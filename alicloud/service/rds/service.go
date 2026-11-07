@@ -1303,23 +1303,25 @@ func deleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout 
 		return err
 	}
 	coverErr := access.modifyGroup(instanceId, groupName, "", "Cover", budget)
-	// A malformed request was rejected without changing the group, so it must
-	// not wait for a disappearance that cannot happen. It falls through to the
-	// Delete fallback, which is verified by the read-back after the write.
-	if coverErr == nil {
-		// A removed group can stay visible for a short while, so poll for it
-		// inside the shared budget instead of deciding on a single read.
-		coverWindow := dbSecurityIpsCoverAbsenceWindow
-		if left, budgetErr := remaining(); budgetErr == nil && left/2 < coverWindow {
-			coverWindow = left / 2
-		}
-		absent, err = pollDBSecurityIpsGroupAbsent(access, instanceId, groupName, remaining, coverWindow)
-		if err != nil {
-			return err
-		}
-		if absent {
-			return nil
-		}
+	// A failed Cover write must not trigger a second write. If the fallback
+	// succeeded the real cause would be hidden, and if it failed it would
+	// replace the original error. The Delete fallback below is only for the
+	// case where Cover was accepted but the group is still visible.
+	if coverErr != nil {
+		return coverErr
+	}
+	// A removed group can stay visible for a short while, so poll for it
+	// inside the shared budget instead of deciding on a single read.
+	coverWindow := dbSecurityIpsCoverAbsenceWindow
+	if left, budgetErr := remaining(); budgetErr == nil && left/2 < coverWindow {
+		coverWindow = left / 2
+	}
+	absent, err = pollDBSecurityIpsGroupAbsent(access, instanceId, groupName, remaining, coverWindow)
+	if err != nil {
+		return err
+	}
+	if absent {
+		return nil
 	}
 
 	if currentIps != "" {
@@ -1340,9 +1342,6 @@ func deleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout 
 		}
 	}
 
-	if coverErr != nil {
-		return coverErr
-	}
 	return WrapErrorf(fmt.Errorf("whitelist group %q still exists after it was removed", groupName), DefaultErrorMsg, instanceId, "ModifySecurityIps", AlibabaCloudSdkGoERROR)
 }
 

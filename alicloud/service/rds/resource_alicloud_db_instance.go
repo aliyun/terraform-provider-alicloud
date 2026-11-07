@@ -3010,8 +3010,9 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	// Re-check ownership before the first write. The plan may not have known the
-	// instance id or the group names, and the cloud may have changed since then.
-	if err := checkDBInstanceIpArraysOwnership(newSet, managedBefore, apiIpArrays); err != nil {
+	// instance id, the legacy group name or the group names, and the cloud may
+	// have changed since then.
+	if err := checkDBInstanceIpArraysOwnership(newSet, managedBefore, apiIpArrays, legacyGroupName); err != nil {
 		return WrapError(err)
 	}
 
@@ -3019,6 +3020,16 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 	confirmed := make(map[string]string, len(managedBefore)+len(names))
 	for name, ips := range managedBefore {
 		confirmed[name] = ips
+	}
+
+	// beforeIps records what an already managed group contained before this
+	// update, so a write that cannot be read back can be rolled back instead of
+	// leaving a group that is neither owned nor deletable.
+	beforeIps := make(map[string]string, len(names))
+	for _, name := range names {
+		if existing, ok := findDBInstanceIpArray(apiIpArrays, name); ok {
+			beforeIps[name], _ = existing["SecurityIPList"].(string)
+		}
 	}
 
 	// Delete only the groups recorded as managed before this update. Groups
@@ -3066,7 +3077,8 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 		}
 		confirmedIps, err := confirmDBInstanceIpArrayWritten(&rdsService, d.Id(), name, ips, updateDeadline)
 		if err != nil {
-			return persistDBInstanceIpArraysOwnership(d, confirmed, err)
+			before, existed := beforeIps[name]
+			return persistDBInstanceIpArraysOwnership(d, confirmed, compensateDBInstanceIpArrayWrite(d, &rdsService, name, before, existed, ips, updateDeadline, err))
 		}
 		confirmed[name] = confirmedIps
 	}
@@ -3085,6 +3097,34 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 func persistDBInstanceIpArraysOwnership(d *schema.ResourceData, confirmed map[string]string, cause error) error {
 	if err := d.Set("db_instance_ip_arrays_managed", confirmed); err == nil {
 		d.Partial(false)
+	}
+	return cause
+}
+
+// ipArrayWriteCompensator is the write surface needed to roll back a group
+// whose write could not be read back.
+type ipArrayWriteCompensator interface {
+	ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error
+	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) error
+}
+
+// compensateDBInstanceIpArrayWrite rolls back a write that the API accepted but
+// that could not be read back, so the group does not become an orphan that is
+// neither owned nor deletable. A previously managed group is restored to its
+// previous content; a new group is removed. The original error is always kept.
+func compensateDBInstanceIpArrayWrite(d *schema.ResourceData, rdsService ipArrayWriteCompensator, name, beforeIps string, existedBefore bool, writtenIps string, deadline time.Time, cause error) error {
+	left := time.Until(deadline)
+	if left <= 0 {
+		return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
+	}
+	if existedBefore && beforeIps != "" {
+		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, beforeIps, left); err != nil {
+			return WrapError(fmt.Errorf("%v; restoring the previous content of group %q also failed: %v", cause, name, err))
+		}
+		return cause
+	}
+	if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, writtenIps, left); err != nil {
+		return WrapError(fmt.Errorf("%v; removing group %q whose write could not be read back also failed: %v", cause, name, err))
 	}
 	return cause
 }
@@ -3136,9 +3176,11 @@ func removedDBInstanceIpArrayNames(managed map[string]string, newGroups map[stri
 }
 
 // checkDBInstanceIpArraysOwnership refuses a group that the configuration does
-// not own yet: a template group, a hidden system group, or an existing ordinary
-// group that is absent from the ownership record.
-func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]string, apiIpArrays []interface{}) error {
+// not own yet: a reserved name, a template group, a hidden system group, or an
+// existing ordinary group that is absent from the ownership record. The legacy
+// group name is passed in because it can be unknown at plan time and is only
+// known for certain during apply.
+func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]string, apiIpArrays []interface{}, legacyGroupName string) error {
 	names := make([]string, 0, groups.Len())
 	for _, item := range groups.List() {
 		group, ok := item.(map[string]interface{})
@@ -3150,6 +3192,12 @@ func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]str
 		}
 	}
 	sort.Strings(names)
+
+	for _, name := range names {
+		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
+			return fmt.Errorf("db_instance_ip_arrays group %q is reserved: manage the default group with security_ips and db_instance_ip_array_name", name)
+		}
+	}
 
 	if name, conflict := findDBInstanceIpArrayTemplateConflict(names, templateDBInstanceIpArrayGroupNames(apiIpArrays)); conflict {
 		return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: it is provided by an attached whitelist template; co-managing the same group is unsupported", name)
@@ -3181,12 +3229,16 @@ func precheckDBInstanceIpArraysOwnership(d *schema.ResourceData, meta interface{
 	if !ok || groups.Len() == 0 {
 		return nil
 	}
+	legacyGroupName, _ := d.Get("db_instance_ip_array_name").(string)
+	if legacyGroupName == "" {
+		legacyGroupName = DefaultDBInstanceIpArrayName
+	}
 	rdsService := RdsService{client}
 	apiIpArrays, err := rdsService.DescribeDBSecurityIps(d.Id())
 	if err != nil {
 		return WrapError(err)
 	}
-	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays)
+	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays, legacyGroupName)
 }
 
 // validateDBInstanceIpArraysOwnership is the plan-time half of the ownership
@@ -3203,12 +3255,16 @@ func validateDBInstanceIpArraysOwnership(_ context.Context, d *schema.ResourceDi
 	if !ok || client == nil {
 		return nil
 	}
+	legacyGroupName, _ := d.Get("db_instance_ip_array_name").(string)
+	if legacyGroupName == "" {
+		legacyGroupName = DefaultDBInstanceIpArrayName
+	}
 	rdsService := RdsService{client}
 	apiIpArrays, err := rdsService.DescribeDBSecurityIps(d.Id())
 	if err != nil {
 		return WrapError(err)
 	}
-	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays)
+	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays, legacyGroupName)
 }
 
 // dbSecurityIpsConfirmPollInterval bounds how often a write read-back re-reads

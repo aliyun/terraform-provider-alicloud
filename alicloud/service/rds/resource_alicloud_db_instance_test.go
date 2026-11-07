@@ -5460,7 +5460,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 						{"name": "office group", "security_ips": []string{"10.10.23.0/24"}},
 					},
 				}),
-				ExpectError: regexp.MustCompile(`(?i)invalid|malformed|format|illegal|not valid|not supported|parameter`),
+				ExpectError: regexp.MustCompile(`(?i)invalid|malformed|illegal|not valid`),
 			},
 			{
 				// End with a valid configuration so the post-test destroy can plan.
@@ -5477,6 +5477,8 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					}),
 					testAccCheckDBInstanceIpArrayExists(resourceId, "finalgrp", "10.10.30.0/24"),
 					testAccCheckDBInstanceIpArrayExists(resourceId, "legacygrp", "10.0.0.9"),
+					// The rejected character-set probe must not have created its group.
+					testAccCheckDBInstanceIpArrayDeleted(resourceId, "office group"),
 				),
 			},
 			importAfterConfigStep(resourceId),
@@ -5806,9 +5808,15 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 // three attributes are compared by the per-step cloud checks instead.
 func importAfterConfigStep(resourceId string) resource.TestStep {
 	return resource.TestStep{
-		ResourceName:            resourceId,
-		ImportState:             true,
-		ImportStateVerify:       true,
+		ResourceName:      resourceId,
+		ImportState:       true,
+		ImportStateVerify: true,
+		// db_instance_ip_array_name is not importable, so Read resolves the
+		// legacy security_ips against the default group after import. Steps
+		// whose legacy selector names a custom group legitimately differ from
+		// the configured security_ips, so both the selector and security_ips
+		// are excluded from the comparison. The whitelist block itself is
+		// checked below: import must not adopt any group.
 		ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_arrays_managed", "db_instance_ip_array_name", "db_instance_ip_array_attribute", "security_ips"},
 		ImportStateCheck: func(states []*terraform.InstanceState) error {
 			if len(states) != 1 {
