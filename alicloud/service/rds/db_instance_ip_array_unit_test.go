@@ -841,3 +841,12 @@ func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
 	restored := map[string]map[string]interface{}{"office": {"name": "office"}}
 	assert.Empty(t, removedDBInstanceIpArrayNames(map[string]string{"office": "10.10.10.0/24"}, restored))
 }
+
+func TestUnitAliCloudDBInstanceIncompleteDescribeDoesNotRevokeOwnership(t *testing.T) {
+	defaultGroup := []interface{}{
+		map[string]interface{}{"DBInstanceIPArrayName": "default", "SecurityIPList": "10.0.0.1"},
+	}
+	assert.False(t, dbInstanceIpArraysResponseIncomplete(defaultGroup, map[string]string{"office": "10.10.10.0/24"}))
+	assert.True(t, dbInstanceIpArraysResponseIncomplete(nil, map[string]string{"office": "10.10.10.0/24"}))
+	assert.False(t, dbInstanceIpArraysResponseIncomplete(nil, nil))
+}

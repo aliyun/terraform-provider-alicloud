@@ -2327,10 +2327,13 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	// Only the groups recorded as managed by this resource are refreshed, so
 	// groups created outside Terraform are neither adopted nor reported as
 	// drift, and a planned set left in state by a failed apply is ignored.
-	ipArrays := flattenDBInstanceIpArrays(apiIpArrays, dbInstanceIpArrayName)
-	trackedIpArrays, managedIpArrays := filterDBInstanceIpArraysByManaged(ipArrays, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
-	d.Set("db_instance_ip_arrays", trackedIpArrays)
-	d.Set("db_instance_ip_arrays_managed", managedIpArrays)
+	managedIpArrays := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+	if !dbInstanceIpArraysResponseIncomplete(apiIpArrays, managedIpArrays) {
+		ipArrays := flattenDBInstanceIpArrays(apiIpArrays, dbInstanceIpArrayName)
+		trackedIpArrays, record := filterDBInstanceIpArraysByManaged(ipArrays, managedIpArrays)
+		d.Set("db_instance_ip_arrays", trackedIpArrays)
+		d.Set("db_instance_ip_arrays_managed", record)
+	}
 	d.Set("db_instance_ip_array_name", d.Get("db_instance_ip_array_name"))
 	d.Set("db_instance_ip_array_attribute", d.Get("db_instance_ip_array_attribute"))
 	d.Set("db_instance_type", instance["DBInstanceType"])
@@ -3002,6 +3005,9 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 	if err != nil {
 		return WrapError(err)
 	}
+	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managedBefore) {
+		return WrapErrorf(fmt.Errorf("describe returned no whitelist groups although %d group(s) are recorded as managed; the response is incomplete, so no group is claimed, deleted or written", len(managedBefore)), DefaultErrorMsg, d.Id(), "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
+	}
 
 	// Re-check ownership before the first write. The plan may not have known the
 	// instance id or the group names, and the cloud may have changed since then.
@@ -3423,4 +3429,12 @@ func filterDBInstanceIpArraysByManaged(ipArrays []map[string]interface{}, manage
 		record[name] = strings.Join(ips, COMMA_SEPARATED)
 	}
 	return tracked, record
+}
+
+// dbInstanceIpArraysResponseIncomplete reports a describe response that cannot
+// be distinguished from an incomplete one. Every instance has at least the
+// default whitelist group, so an empty list while groups are recorded as
+// managed must not revoke ownership or drive a delete.
+func dbInstanceIpArraysResponseIncomplete(ipArrays []interface{}, managed map[string]string) bool {
+	return len(ipArrays) == 0 && len(managed) > 0
 }
