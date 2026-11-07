@@ -753,7 +753,9 @@ The following arguments are supported:
 
   -> **NOTE:** Group names must be unique and must differ from `db_instance_ip_array_name`. The group configured through `security_ips` is managed separately and is not managed by `db_instance_ip_arrays`. Removing a block deletes that group from the instance and renaming a block deletes the old group and creates the new one. The `default` group and groups that are not managed by this resource are never deleted. Groups whose attribute is `hidden` are system groups used by DMS, DTS and DAS and are not managed by this resource.
 
-  -> **NOTE:** Import does not populate `db_instance_ip_arrays`, so that whitelist groups created outside Terraform are not adopted. Declare the groups in the configuration and apply to start managing them.
+  -> **NOTE:** This resource never takes over an existing whitelist group that was created outside Terraform. When a declared group already exists on the instance and is not present in `db_instance_ip_arrays_managed`, the plan fails before any change is made. Delete the group outside Terraform or choose another name. Ownership is recorded only after the API write and a read-back confirm the group, and a failed apply never grants ownership of the declared groups.
+
+  -> **NOTE:** Import does not populate `db_instance_ip_arrays` or `db_instance_ip_arrays_managed`, so whitelist groups created outside Terraform are not adopted. A plan that declares an already existing group after import is refused; remove the group outside Terraform before declaring it.
 
   -> **NOTE:** Groups provided by a whitelist template through `template_id_list` are managed by the template, not by this resource. They are returned with the `template` attribute and never exposed through `db_instance_ip_arrays`. Declaring a group whose name matches a template-provided group fails with an error before any change is made, so the template group and its association stay intact.
 * `security_ip_type` - (Optional, Available since v1.125.0) The type of IP address in the IP address whitelist.
@@ -1066,6 +1068,7 @@ The following attributes are exported:
 * `status` - (Available since v1.204.1) The status of db instance.
 * `create_time` - (Available since v1.204.1) The creation time of db instance.
 * `templates` - (Computed, Available since v1.254.0) Whitelist Template Details.
+* `db_instance_ip_arrays_managed` - (Computed, Available since v2.3.0) The whitelist groups that this resource has confirmed as managed, as a map from the group name to the addresses last confirmed by a read-back. It is maintained by the provider and is used to decide whether a declared group may be updated or removed.
 
 ## Timeouts
 

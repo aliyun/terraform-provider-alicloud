@@ -37,8 +37,11 @@ func resourceAliCloudDBInstance() *schema.Resource {
 		Read:   resourceAliCloudDBInstanceRead,
 		Update: resourceAliCloudDBInstanceUpdate,
 		Delete: resourceAliCloudDBInstanceDelete,
-		CustomizeDiff: func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
-			return validateDBInstanceIpArrays(d)
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+			if err := validateDBInstanceIpArrays(d); err != nil {
+				return err
+			}
+			return validateDBInstanceIpArraysOwnership(ctx, d, meta)
 		},
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
@@ -212,6 +215,18 @@ func resourceAliCloudDBInstance() *schema.Resource {
 						},
 					},
 				},
+			},
+			// db_instance_ip_arrays_managed is the authoritative ownership
+			// record for the groups declared in db_instance_ip_arrays. The
+			// configuration set alone is not proof that a group was taken
+			// over: the SDK copies the planned set back into state even when
+			// the apply fails, so Read, removal and rename decisions must use
+			// this record instead. It is written only after the API call and
+			// a read-back confirm the group.
+			"db_instance_ip_arrays_managed": {
+				Type:     schema.TypeMap,
+				Computed: true,
+				Elem:     &schema.Schema{Type: schema.TypeString},
 			},
 			"db_instance_ip_array_name": {
 				Type:             schema.TypeString,
@@ -806,6 +821,16 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
 	d.Partial(true)
+
+	// Run the ownership check before any other field is modified. A group that
+	// already exists on the instance but is not recorded as managed by this
+	// resource is never taken over, so the refusal must happen before the first
+	// write of the whole update.
+	if !d.IsNewResource() && d.HasChange("db_instance_ip_arrays") {
+		if err := precheckDBInstanceIpArraysOwnership(d, meta); err != nil {
+			return WrapError(err)
+		}
+	}
 	stateConf := BuildStateConf([]string{"DBInstanceClassChanging", "DBInstanceNetTypeChanging", "CONFIG_ENCRYPTING", "SSL_MODIFYING", "TDE_MODIFYING"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if d.HasChange("parameters") {
 		if err := rdsService.ModifyParameters(d, "parameters"); err != nil {
@@ -1718,13 +1743,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
-	if d.HasChange("db_instance_ip_arrays") {
-		if err := modifyDBInstanceIpArrays(d, meta); err != nil {
-			return WrapError(err)
-		}
-	}
-
 	if d.IsNewResource() {
+		if d.HasChange("db_instance_ip_arrays") {
+			if err := modifyDBInstanceIpArrays(d, meta); err != nil {
+				return WrapError(err)
+			}
+		}
 		d.Partial(false)
 		return resourceAliCloudDBInstanceRead(d, meta)
 	}
@@ -2174,6 +2198,15 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
+	// db_instance_ip_arrays is applied last so every other changed field has
+	// already been written when a partial failure has to persist the confirmed
+	// ownership record.
+	if d.HasChange("db_instance_ip_arrays") {
+		if err := modifyDBInstanceIpArrays(d, meta); err != nil {
+			return WrapError(err)
+		}
+	}
+
 	d.Partial(false)
 	return resourceAliCloudDBInstanceRead(d, meta)
 }
@@ -2291,11 +2324,13 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("monitoring_period", monitoringPeriod)
 
 	d.Set("security_ips", FlattenSecurityIps(apiIpArrays, dbInstanceIpArrayName))
-	// Only the groups already tracked in the state are refreshed so groups
-	// created outside Terraform are neither adopted nor reported as drift.
+	// Only the groups recorded as managed by this resource are refreshed, so
+	// groups created outside Terraform are neither adopted nor reported as
+	// drift, and a planned set left in state by a failed apply is ignored.
 	ipArrays := flattenDBInstanceIpArrays(apiIpArrays, dbInstanceIpArrayName)
-	ipArrays = filterDBInstanceIpArraysByNames(ipArrays, d.Get("db_instance_ip_arrays"))
-	d.Set("db_instance_ip_arrays", ipArrays)
+	trackedIpArrays, managedIpArrays := filterDBInstanceIpArraysByManaged(ipArrays, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+	d.Set("db_instance_ip_arrays", trackedIpArrays)
+	d.Set("db_instance_ip_arrays_managed", managedIpArrays)
 	d.Set("db_instance_ip_array_name", d.Get("db_instance_ip_array_name"))
 	d.Set("db_instance_ip_array_attribute", d.Get("db_instance_ip_array_attribute"))
 	d.Set("db_instance_type", instance["DBInstanceType"])
@@ -2950,14 +2985,14 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	newSet := d.Get("db_instance_ip_arrays").(*schema.Set)
-	oldRaw, _ := d.GetChange("db_instance_ip_arrays")
-	oldSet, _ := oldRaw.(*schema.Set)
-
 	newGroups := make(map[string]map[string]interface{}, newSet.Len())
 	for _, item := range newSet.List() {
 		group := item.(map[string]interface{})
 		newGroups[group["name"].(string)] = group
 	}
+	// managedBefore is the only trustworthy ownership record. The block set in
+	// state cannot be used: a failed apply copies the planned set into state.
+	managedBefore := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
 
 	timeout, err := remainingUpdateTime()
 	if err != nil {
@@ -2968,92 +3003,269 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 		return WrapError(err)
 	}
 
-	removed := make([]string, 0)
-	if oldSet != nil {
-		for _, item := range oldSet.List() {
-			group := item.(map[string]interface{})
-			name, _ := group["name"].(string)
-			if name == "" || newGroups[name] != nil {
-				continue
-			}
-			removed = append(removed, name)
-		}
-		sort.Strings(removed)
+	// Re-check ownership before the first write. The plan may not have known the
+	// instance id or the group names, and the cloud may have changed since then.
+	if err := checkDBInstanceIpArraysOwnership(newSet, managedBefore, apiIpArrays); err != nil {
+		return WrapError(err)
 	}
 
-	names := make([]string, 0, len(newGroups))
-	for name := range newGroups {
+	names := sortedDBInstanceIpArrayNames(newGroups)
+	confirmed := make(map[string]string, len(managedBefore)+len(names))
+	for name, ips := range managedBefore {
+		confirmed[name] = ips
+	}
+
+	// Delete only the groups recorded as managed before this update. Groups
+	// created outside Terraform are never considered, even when a failed apply
+	// left them in the planned set that the SDK copied into state.
+	removed := removedDBInstanceIpArrayNames(managedBefore, newGroups)
+	for _, name := range removed {
+		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
+			delete(confirmed, name)
+			continue
+		}
+		existing, ok := findDBInstanceIpArray(apiIpArrays, name)
+		if !ok {
+			delete(confirmed, name)
+			continue
+		}
+		if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute == DBInstanceIpArrayAttributeHidden || attribute == DBInstanceIpArrayAttributeTemplate {
+			// The group is no longer a plain group this resource may own, so
+			// stop tracking it without touching the cloud group.
+			delete(confirmed, name)
+			continue
+		}
+		currentIps, _ := existing["SecurityIPList"].(string)
+		timeout, err := remainingUpdateTime()
+		if err != nil {
+			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapError(err))
+		}
+		if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, timeout); err != nil {
+			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
+		}
+		// DeleteDBSecurityIpsGroup confirms the group is gone before it returns.
+		delete(confirmed, name)
+	}
+
+	// Create or overwrite the configured groups. Ownership advances only after
+	// the write and a read-back confirm the group.
+	for _, name := range names {
+		ips := strings.Join(expandStringList(newGroups[name]["security_ips"].(*schema.Set).List()), COMMA_SEPARATED)
+		timeout, err := remainingUpdateTime()
+		if err != nil {
+			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapError(err))
+		}
+		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, ips, timeout); err != nil {
+			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
+		}
+		confirmedIps, err := confirmDBInstanceIpArrayWritten(&rdsService, d.Id(), name, ips, updateDeadline)
+		if err != nil {
+			return persistDBInstanceIpArraysOwnership(d, confirmed, err)
+		}
+		confirmed[name] = confirmedIps
+	}
+
+	if err := d.Set("db_instance_ip_arrays_managed", confirmed); err != nil {
+		return WrapError(err)
+	}
+	return nil
+}
+
+// persistDBInstanceIpArraysOwnership records only the groups whose write and
+// read-back already succeeded, then keeps the real error. db_instance_ip_arrays
+// is applied after every other field of the update, so leaving partial mode here
+// persists changes that already succeeded; the SDK still copies the planned
+// block set into state, which is exactly why ownership lives in the map.
+func persistDBInstanceIpArraysOwnership(d *schema.ResourceData, confirmed map[string]string, cause error) error {
+	if err := d.Set("db_instance_ip_arrays_managed", confirmed); err == nil {
+		d.Partial(false)
+	}
+	return cause
+}
+
+// dbInstanceIpArraysManaged reads the ownership record from state or a plan.
+func dbInstanceIpArraysManaged(value interface{}) map[string]string {
+	result := make(map[string]string)
+	switch raw := value.(type) {
+	case map[string]interface{}:
+		for name, ips := range raw {
+			if name == "" {
+				continue
+			}
+			if v, ok := ips.(string); ok {
+				result[name] = v
+			}
+		}
+	case map[string]string:
+		for name, ips := range raw {
+			if name != "" {
+				result[name] = ips
+			}
+		}
+	}
+	return result
+}
+
+func sortedDBInstanceIpArrayNames(groups map[string]map[string]interface{}) []string {
+	names := make([]string, 0, len(groups))
+	for name := range groups {
 		names = append(names, name)
 	}
 	sort.Strings(names)
+	return names
+}
 
-	// Groups marked by the API as whitelist-template groups are owned by the
-	// template. Reject a configuration that would write or remove one of those
-	// names before any write, so the template group and the template
-	// association stay unchanged.
-	managedNames := make([]string, 0, len(names)+len(removed))
-	managedNames = append(managedNames, names...)
-	managedNames = append(managedNames, removed...)
-	if name, conflict := findDBInstanceIpArrayTemplateConflict(managedNames, templateDBInstanceIpArrayGroupNames(apiIpArrays)); conflict {
-		return WrapError(fmt.Errorf("db_instance_ip_arrays cannot manage group %q: it is provided by an attached whitelist template; co-managing the same group is unsupported", name))
+// removedDBInstanceIpArrayNames lists the managed groups that the configuration
+// no longer declares. The block set in state is deliberately not an input: a
+// failed apply can leave a group there that this resource never managed.
+func removedDBInstanceIpArrayNames(managed map[string]string, newGroups map[string]map[string]interface{}) []string {
+	removed := make([]string, 0, len(managed))
+	for name := range managed {
+		if newGroups[name] == nil {
+			removed = append(removed, name)
+		}
+	}
+	sort.Strings(removed)
+	return removed
+}
+
+// checkDBInstanceIpArraysOwnership refuses a group that the configuration does
+// not own yet: a template group, a hidden system group, or an existing ordinary
+// group that is absent from the ownership record.
+func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]string, apiIpArrays []interface{}) error {
+	names := make([]string, 0, groups.Len())
+	for _, item := range groups.List() {
+		group, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if name, _ := group["name"].(string); name != "" {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+
+	if name, conflict := findDBInstanceIpArrayTemplateConflict(names, templateDBInstanceIpArrayGroupNames(apiIpArrays)); conflict {
+		return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: it is provided by an attached whitelist template; co-managing the same group is unsupported", name)
 	}
 
-	// A hidden system group is not managed by this resource either. Check it
-	// together with the template conflict so every refusal happens before the
-	// first delete or write leaves a partial change behind.
 	for _, name := range names {
 		existing, ok := findDBInstanceIpArray(apiIpArrays, name)
 		if !ok {
 			continue
 		}
 		if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute == DBInstanceIpArrayAttributeHidden {
-			return WrapError(fmt.Errorf("db_instance_ip_arrays cannot manage group %q: it is a hidden system group used by DMS, DTS or DAS", name))
+			return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: it is a hidden system group used by DMS, DTS or DAS", name)
 		}
-	}
-
-	// Delete the groups this resource managed before but no longer configures.
-	// Only names recorded in the previous state are considered, so groups that
-	// were created outside Terraform are never touched.
-	if oldSet != nil {
-		for _, name := range removed {
-			if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
-				continue
-			}
-			existing, ok := findDBInstanceIpArray(apiIpArrays, name)
-			if !ok {
-				continue
-			}
-			if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute == DBInstanceIpArrayAttributeHidden || attribute == DBInstanceIpArrayAttributeTemplate {
-				continue
-			}
-			currentIps, _ := existing["SecurityIPList"].(string)
-			timeout, err := remainingUpdateTime()
-			if err != nil {
-				return WrapError(err)
-			}
-			if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, timeout); err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
-			}
+		if _, owned := managed[name]; !owned {
+			return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: it already exists on the instance but is not managed by this resource; remove it outside Terraform or use another name", name)
 		}
-	}
-
-	// Create or overwrite the configured groups.
-	for _, name := range names {
-		ips := strings.Join(expandStringList(newGroups[name]["security_ips"].(*schema.Set).List()), COMMA_SEPARATED)
-		timeout, err := remainingUpdateTime()
-		if err != nil {
-			return WrapError(err)
-		}
-		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, ips, timeout); err != nil {
-			return WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
-		}
-	}
-	// Keep the state aligned with the configuration so the following Read does
-	// not re-adopt a group that was just removed.
-	if err := d.Set("db_instance_ip_arrays", newSet.List()); err != nil {
-		return WrapError(err)
 	}
 	return nil
+}
+
+// precheckDBInstanceIpArraysOwnership runs the apply-time ownership check before
+// any other field of the update is modified.
+func precheckDBInstanceIpArraysOwnership(d *schema.ResourceData, meta interface{}) error {
+	client, ok := meta.(*connectivity.AliyunClient)
+	if !ok || client == nil {
+		return nil
+	}
+	groups, ok := d.Get("db_instance_ip_arrays").(*schema.Set)
+	if !ok || groups.Len() == 0 {
+		return nil
+	}
+	rdsService := RdsService{client}
+	apiIpArrays, err := rdsService.DescribeDBSecurityIps(d.Id())
+	if err != nil {
+		return WrapError(err)
+	}
+	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays)
+}
+
+// validateDBInstanceIpArraysOwnership is the plan-time half of the ownership
+// check. It refuses an unmanaged takeover before the plan is applied.
+func validateDBInstanceIpArraysOwnership(_ context.Context, d *schema.ResourceDiff, meta interface{}) error {
+	if d.Id() == "" || !d.HasChange("db_instance_ip_arrays") {
+		return nil
+	}
+	groups, ok := d.Get("db_instance_ip_arrays").(*schema.Set)
+	if !ok || groups.Len() == 0 {
+		return nil
+	}
+	client, ok := meta.(*connectivity.AliyunClient)
+	if !ok || client == nil {
+		return nil
+	}
+	rdsService := RdsService{client}
+	apiIpArrays, err := rdsService.DescribeDBSecurityIps(d.Id())
+	if err != nil {
+		return WrapError(err)
+	}
+	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays)
+}
+
+// dbSecurityIpsConfirmPollInterval bounds how often a write read-back re-reads
+// the group list. Tests override it so the poll runs deterministically.
+var dbSecurityIpsConfirmPollInterval = 2 * time.Second
+
+// confirmDBInstanceIpArrayWritten reads the group back and returns its recorded
+// address list. A write that cannot be observed before the deadline is an
+// error: ownership must never advance on the planned value alone.
+func confirmDBInstanceIpArrayWritten(reader securityIpsGroupReader, instanceId, name, wantIps string, deadline time.Time) (string, error) {
+	want := dbInstanceIpArrayIPSet(wantIps)
+	for {
+		left := time.Until(deadline)
+		if left <= 0 {
+			return "", WrapErrorf(fmt.Errorf("whitelist group %q was written but could not be read back before the update budget was exhausted", name), DefaultErrorMsg, instanceId, "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
+		}
+		ipArrays, err := reader.DescribeDBSecurityIpsWithTimeout(instanceId, left)
+		if err != nil {
+			return "", WrapError(err)
+		}
+		if existing, ok := findDBInstanceIpArray(ipArrays, name); ok {
+			got, _ := existing["SecurityIPList"].(string)
+			if dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(got), want) {
+				return strings.Join(sortedDBInstanceIpArrayIPList(want), COMMA_SEPARATED), nil
+			}
+		}
+		pause := dbSecurityIpsConfirmPollInterval
+		if left < pause {
+			pause = left
+		}
+		time.Sleep(pause)
+	}
+}
+
+func dbInstanceIpArrayIPSet(raw string) map[string]bool {
+	set := make(map[string]bool)
+	for _, ip := range strings.Split(raw, COMMA_SEPARATED) {
+		if ip = strings.TrimSpace(ip); ip != "" {
+			set[ip] = true
+		}
+	}
+	return set
+}
+
+func dbInstanceIpArrayIPSetsEqual(a, b map[string]bool) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for ip := range a {
+		if !b[ip] {
+			return false
+		}
+	}
+	return true
+}
+
+func sortedDBInstanceIpArrayIPList(set map[string]bool) []string {
+	ips := make([]string, 0, len(set))
+	for ip := range set {
+		ips = append(ips, ip)
+	}
+	sort.Strings(ips)
+	return ips
 }
 
 // securityIpsGroupReader is the minimal read surface the update entry needs.
@@ -3191,27 +3403,24 @@ func flattenDBInstanceIpArrays(ipArrays []interface{}, excludeName string) []map
 	return result
 }
 
-// filterDBInstanceIpArraysByNames keeps only the groups already tracked in the
-// state so groups created outside Terraform are neither adopted nor reported as
-// permanent differences.
-func filterDBInstanceIpArraysByNames(ipArrays []map[string]interface{}, existing interface{}) []map[string]interface{} {
-	existingSet, ok := existing.(*schema.Set)
-	if !ok || existingSet == nil || existingSet.Len() == 0 {
-		return make([]map[string]interface{}, 0)
-	}
-	managed := make(map[string]bool, existingSet.Len())
-	for _, item := range existingSet.List() {
-		if group, ok := item.(map[string]interface{}); ok {
-			if name, ok := group["name"].(string); ok && name != "" {
-				managed[name] = true
-			}
-		}
-	}
-	filtered := make([]map[string]interface{}, 0, len(ipArrays))
+// filterDBInstanceIpArraysByManaged keeps only the groups recorded as managed
+// by this resource. The returned record drops groups that no longer exist and
+// refreshes the stored addresses from the API, so ownership always reflects a
+// confirmed cloud state. Groups created outside Terraform are never adopted.
+func filterDBInstanceIpArraysByManaged(ipArrays []map[string]interface{}, managed map[string]string) ([]map[string]interface{}, map[string]string) {
+	tracked := make([]map[string]interface{}, 0, len(ipArrays))
+	record := make(map[string]string, len(managed))
 	for _, group := range ipArrays {
-		if name, ok := group["name"].(string); ok && managed[name] {
-			filtered = append(filtered, group)
+		name, ok := group["name"].(string)
+		if !ok || name == "" {
+			continue
 		}
+		if _, owned := managed[name]; !owned {
+			continue
+		}
+		tracked = append(tracked, group)
+		ips, _ := group["security_ips"].([]string)
+		record[name] = strings.Join(ips, COMMA_SEPARATED)
 	}
-	return filtered
+	return tracked, record
 }

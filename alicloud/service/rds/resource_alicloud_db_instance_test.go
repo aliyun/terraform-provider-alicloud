@@ -25,7 +25,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -5267,6 +5266,28 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
 				),
 			},
+			{
+				// The hidden system group is protected: declaring it in the block
+				// is refused at plan time and the cloud group is left unchanged.
+				// The legacy selector is moved away so the reserved-name check
+				// does not mask the hidden-group check.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_array_name":      "legacyprobe",
+					"db_instance_ip_array_attribute": "",
+					"security_ips":                   []string{"10.0.0.9"},
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+						{
+							"name":         "hiddenlegacy",
+							"security_ips": []string{"10.0.0.7"},
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`hidden system group`),
+			},
 			importAfterConfigStep(resourceId),
 			{
 				// Create a second legacy group that will later fall outside the
@@ -5291,6 +5312,59 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 				),
 			},
 			importAfterConfigStep(resourceId),
+			{
+				// "external" was created through the legacy attributes and is not
+				// in the ownership record, so declaring it in the block is
+				// refused at plan time instead of silently taking it over. The
+				// managed group "officev2" is part of the same configuration and
+				// the legacy selector is moved to another name so the
+				// reserved-name check does not mask the ownership check.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_array_name":      "legacygrp",
+					"db_instance_ip_array_attribute": "",
+					"security_ips":                   []string{"10.0.0.9"},
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+						{
+							"name":         "external",
+							"security_ips": []string{"10.0.0.8"},
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`not managed by this resource`),
+			},
+			{
+				// Restore the previous configuration. The refused plan must not
+				// change state: external keeps its original address, the hidden
+				// group is untouched and officev2 is still recognised as managed.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_array_name":      "external",
+					"db_instance_ip_array_attribute": "",
+					"security_ips":                   []string{"10.0.0.6"},
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_ip_arrays.#": "1",
+					}),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "external", "10.0.0.6"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "hiddenlegacy", "10.0.0.7"),
+				),
+			},
+			{
+				// The refusal and the recovery leave no residual diff.
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
 			{
 				// Switching the legacy group leaves "external" behind; direct group
 				// deletion must not touch it or the hidden group.
@@ -5325,6 +5399,21 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					},
 				}),
 				ExpectError: regexp.MustCompile(`db_instance_ip_arrays group "default" is reserved`),
+			},
+			{
+				// The group selected by the legacy attributes is reserved too.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_array_name":      "legacygrp",
+					"db_instance_ip_array_attribute": "",
+					"security_ips":                   []string{"10.0.0.9"},
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "legacygrp",
+							"security_ips": []string{"10.10.10.0/24"},
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`db_instance_ip_arrays group "legacygrp" is reserved`),
 			},
 			{
 				// Duplicate names are rejected before any API call.
@@ -5392,21 +5481,14 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 			},
 			importAfterConfigStep(resourceId),
 			{
-				// Plannable import runs a real plan against the imported state.
-				// The imported state has no groups, so the plan must update the
-				// resource to add the configured groups instead of a silent
-				// no-op, proving import does not adopt whitelist groups.
-				// ExpectNonEmptyPlan allows the non-noop import plan; the plan
-				// check below requires the concrete update action.
-				ResourceName:       resourceId,
-				ImportState:        true,
-				ImportStateKind:    resource.ImportBlockWithID,
-				ExpectNonEmptyPlan: true,
-				ImportPlanChecks: resource.ImportPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionUpdate),
-					},
-				},
+				// A fresh import never claims the instance's existing groups: the
+				// imported state has no ownership record. A plannable import that
+				// declares the already existing group is therefore refused at plan
+				// time instead of silently adopting it.
+				ResourceName:    resourceId,
+				ImportState:     true,
+				ImportStateKind: resource.ImportBlockWithID,
+				ExpectError:     regexp.MustCompile(`not managed by this resource`),
 			},
 		},
 	})
@@ -5520,6 +5602,12 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, templateGroupName, "10.20.0.0/24"),
 					testAccCheckDBInstanceIpArrayAttribute(resourceId, templateGroupName, "template"),
 				),
+			},
+			{
+				// The refused template-name update and the recovery leave no
+				// residual diff: office is still recognised as managed.
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
 			},
 			importAfterConfigStep(resourceId),
 		},
@@ -5721,7 +5809,7 @@ func importAfterConfigStep(resourceId string) resource.TestStep {
 		ResourceName:            resourceId,
 		ImportState:             true,
 		ImportStateVerify:       true,
-		ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_array_name", "db_instance_ip_array_attribute", "security_ips"},
+		ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_arrays_managed", "db_instance_ip_array_name", "db_instance_ip_array_attribute", "security_ips"},
 		ImportStateCheck: func(states []*terraform.InstanceState) error {
 			if len(states) != 1 {
 				return fmt.Errorf("expected one imported state, got %d", len(states))

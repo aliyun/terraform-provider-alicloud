@@ -1,11 +1,15 @@
 package rds
 
 import (
+	"context"
 	"fmt"
 	"testing"
 	"time"
 
 	sdkerrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
+	cty "github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/go-cty/cty/msgpack"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/stretchr/testify/assert"
 )
@@ -50,27 +54,111 @@ func TestUnitAliCloudDBInstanceFlattenIpArrays(t *testing.T) {
 	assert.Equal(t, 0, len(flattenDBInstanceIpArrays(nil, "default")))
 }
 
-func TestUnitAliCloudDBInstanceFilterIpArraysByNames(t *testing.T) {
+func TestUnitAliCloudDBInstanceFilterIpArraysByManaged(t *testing.T) {
 	input := []map[string]interface{}{
 		{"name": "office", "security_ips": []string{"10.0.0.0/24"}},
 		{"name": "external", "security_ips": []string{"10.1.0.0/24"}},
 	}
 
-	// No group is tracked yet, so nothing is adopted from the API.
-	assert.Equal(t, 0, len(filterDBInstanceIpArraysByNames(input, nil)))
-	assert.Equal(t, 0, len(filterDBInstanceIpArraysByNames(input, schema.NewSet(schema.HashString, nil))))
+	// No group is recorded as managed, so nothing is adopted from the API.
+	tracked, record := filterDBInstanceIpArraysByManaged(input, nil)
+	assert.Equal(t, 0, len(tracked))
+	assert.Empty(t, record)
 
-	existing := schema.NewSet(func(v interface{}) int {
+	// "gone" is owned but absent from the API: the record drops it and keeps
+	// the refreshed address of the group that still exists.
+	tracked, record = filterDBInstanceIpArraysByManaged(input, map[string]string{"office": "stale", "gone": ""})
+	assert.Equal(t, 1, len(tracked))
+	assert.Equal(t, "office", tracked[0]["name"])
+	assert.Equal(t, map[string]string{"office": "10.0.0.0/24"}, record)
+}
+
+func testDBInstanceIpArraySet(groups ...map[string]interface{}) *schema.Set {
+	return schema.NewSet(func(v interface{}) int {
 		group, _ := v.(map[string]interface{})
 		name, _ := group["name"].(string)
 		return schema.HashString(name)
-	}, []interface{}{
-		map[string]interface{}{"name": "office"},
-	})
+	}, toInterfaceSlice(groups))
+}
 
-	got := filterDBInstanceIpArraysByNames(input, existing)
-	assert.Equal(t, 1, len(got))
-	assert.Equal(t, "office", got[0]["name"])
+func toInterfaceSlice(groups []map[string]interface{}) []interface{} {
+	result := make([]interface{}, 0, len(groups))
+	for _, group := range groups {
+		result = append(result, group)
+	}
+	return result
+}
+
+func TestUnitAliCloudDBInstanceOwnershipRefusesUnmanagedExistingGroup(t *testing.T) {
+	groups := testDBInstanceIpArraySet(
+		map[string]interface{}{"name": "office"},
+		map[string]interface{}{"name": "external"},
+	)
+	api := []interface{}{
+		map[string]interface{}{"DBInstanceIPArrayName": "office", "DBInstanceIPArrayAttribute": "", "SecurityIPList": "10.0.0.1"},
+		map[string]interface{}{"DBInstanceIPArrayName": "external", "DBInstanceIPArrayAttribute": "", "SecurityIPList": "10.0.0.6"},
+	}
+
+	// office is owned and may be updated; external exists but was never
+	// confirmed as managed, so the configuration must not take it over.
+	err := checkDBInstanceIpArraysOwnership(groups, map[string]string{"office": "10.0.0.1"}, api)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), `"external"`)
+	assert.Contains(t, err.Error(), "not managed by this resource")
+
+	// A group that does not exist yet may be created.
+	err = checkDBInstanceIpArraysOwnership(
+		testDBInstanceIpArraySet(map[string]interface{}{"name": "newgrp"}),
+		nil,
+		api,
+	)
+	assert.NoError(t, err)
+}
+
+func TestUnitAliCloudDBInstanceOwnershipRefusesTemplateAndHiddenGroups(t *testing.T) {
+	api := []interface{}{
+		map[string]interface{}{"DBInstanceIPArrayName": "tmpl_template_suffix", "DBInstanceIPArrayAttribute": "template", "SecurityIPList": "10.20.0.0/24"},
+		map[string]interface{}{"DBInstanceIPArrayName": "DMS", "DBInstanceIPArrayAttribute": "hidden", "SecurityIPList": "100.64.0.0/10"},
+	}
+
+	err := checkDBInstanceIpArraysOwnership(
+		testDBInstanceIpArraySet(map[string]interface{}{"name": "tmpl_template_suffix"}),
+		map[string]string{"tmpl_template_suffix": "10.20.0.0/24"},
+		api,
+	)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "whitelist template")
+
+	err = checkDBInstanceIpArraysOwnership(
+		testDBInstanceIpArraySet(map[string]interface{}{"name": "DMS"}),
+		map[string]string{"DMS": "100.64.0.0/10"},
+		api,
+	)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "hidden system group")
+}
+
+func TestUnitAliCloudDBInstanceManagedRecord(t *testing.T) {
+	assert.Equal(t, map[string]string{"office": "10.0.0.0/24"}, dbInstanceIpArraysManaged(map[string]interface{}{
+		"office": "10.0.0.0/24",
+		"":       "ignored",
+		"bad":    42,
+	}))
+	assert.Empty(t, dbInstanceIpArraysManaged(nil))
+	assert.Empty(t, dbInstanceIpArraysManaged("not-a-map"))
+}
+
+// A failed apply copies the planned block set into state, so removal must be
+// computed from the ownership record alone. This is the state that the protocol
+// regression below produces.
+func TestUnitAliCloudDBInstanceRemovalUsesOwnershipRecord(t *testing.T) {
+	newGroups := map[string]map[string]interface{}{
+		"office": {"name": "office"},
+	}
+	assert.Empty(t, removedDBInstanceIpArrayNames(map[string]string{"office": "10.10.10.0/24"}, newGroups))
+
+	removed := removedDBInstanceIpArrayNames(map[string]string{"office": "", "partner": ""}, newGroups)
+	assert.Equal(t, []string{"partner"}, removed)
 }
 
 func TestUnitAliCloudDBInstanceProtectedIpArrayNames(t *testing.T) {
@@ -558,4 +646,198 @@ func TestUnitAliCloudDBInstanceDeleteWaitBudgetExhausted(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "timeout while waiting")
 	assert.Equal(t, 0, reader.calls, "an exhausted budget must abort before any read")
+}
+
+type fakeSecurityIpsListReader struct {
+	responses [][]interface{}
+	errs      []error
+	calls     int
+}
+
+func (f *fakeSecurityIpsListReader) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
+	index := f.calls
+	f.calls++
+	if index < len(f.errs) && f.errs[index] != nil {
+		return nil, f.errs[index]
+	}
+	if index < len(f.responses) {
+		return f.responses[index], nil
+	}
+	if len(f.responses) == 0 {
+		return nil, nil
+	}
+	return f.responses[len(f.responses)-1], nil
+}
+
+func fastConfirmPolling(t *testing.T) {
+	t.Helper()
+	old := dbSecurityIpsConfirmPollInterval
+	dbSecurityIpsConfirmPollInterval = time.Millisecond
+	t.Cleanup(func() { dbSecurityIpsConfirmPollInterval = old })
+}
+
+func TestUnitAliCloudDBInstanceConfirmWriteRequiresReadBack(t *testing.T) {
+	fastConfirmPolling(t)
+	missing := []interface{}{
+		map[string]interface{}{"DBInstanceIPArrayName": "office", "SecurityIPList": "10.10.10.0/24"},
+	}
+	written := []interface{}{
+		map[string]interface{}{"DBInstanceIPArrayName": "office", "SecurityIPList": "10.10.12.0/24,10.10.10.0/24"},
+	}
+	reader := &fakeSecurityIpsListReader{responses: [][]interface{}{missing, written}}
+	ips, err := confirmDBInstanceIpArrayWritten(reader, "rm-test", "office", "10.10.10.0/24,10.10.12.0/24", time.Minute)
+	assert.NoError(t, err)
+	assert.Equal(t, "10.10.10.0/24,10.10.12.0/24", ips)
+	assert.Equal(t, 2, reader.calls, "a stale read must not advance ownership")
+}
+
+func TestUnitAliCloudDBInstanceConfirmWriteTimesOutWithoutReadBack(t *testing.T) {
+	fastConfirmPolling(t)
+	other := []interface{}{
+		map[string]interface{}{"DBInstanceIPArrayName": "office", "SecurityIPList": "10.10.99.0/24"},
+	}
+	reader := &fakeSecurityIpsListReader{responses: [][]interface{}{other}}
+	_, err := confirmDBInstanceIpArrayWritten(reader, "rm-test", "office", "10.10.10.0/24", time.Now().Add(20*time.Millisecond))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "could not be read back")
+}
+
+func TestUnitAliCloudDBInstanceConfirmWritePropagatesReadError(t *testing.T) {
+	fastConfirmPolling(t)
+	readErr := fmt.Errorf("network unreachable")
+	reader := &fakeSecurityIpsListReader{errs: []error{readErr}}
+	_, err := confirmDBInstanceIpArrayWritten(reader, "rm-test", "office", "10.10.10.0/24", time.Minute)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "network unreachable")
+}
+
+func cloneCtyObject(base map[string]cty.Value) map[string]cty.Value {
+	result := make(map[string]cty.Value, len(base))
+	for key, value := range base {
+		result[key] = value
+	}
+	return result
+}
+
+func dbInstanceIpArraySetValue(setType cty.Type, groups map[string][]string) cty.Value {
+	elementType := setType.ElementType()
+	attributeTypes := elementType.AttributeTypes()
+	values := make([]cty.Value, 0, len(groups))
+	for name, ips := range groups {
+		ipValues := make([]cty.Value, 0, len(ips))
+		for _, ip := range ips {
+			ipValues = append(ipValues, cty.StringVal(ip))
+		}
+		attributes := make(map[string]cty.Value, len(attributeTypes))
+		for attribute, attributeType := range attributeTypes {
+			attributes[attribute] = cty.NullVal(attributeType)
+		}
+		attributes["name"] = cty.StringVal(name)
+		attributes["security_ips"] = cty.SetVal(ipValues)
+		values = append(values, cty.ObjectVal(attributes))
+	}
+	return cty.SetVal(values)
+}
+
+func mustMsgpackValue(t *testing.T, value cty.Value, valueType cty.Type) []byte {
+	t.Helper()
+	raw, err := msgpack.Marshal(value, valueType)
+	if err != nil {
+		t.Fatalf("marshal cty value: %s", err)
+	}
+	return raw
+}
+
+func diagnosticsHaveError(diagnostics []*tfprotov5.Diagnostic) bool {
+	for _, diagnostic := range diagnostics {
+		if diagnostic != nil && diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			return true
+		}
+	}
+	return false
+}
+
+// TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord runs the real
+// provider resource through the SDK gRPC ApplyResourceChange path. It proves
+// two things at the protocol boundary:
+//   - a failed apply still returns the wholly-known planned block set in state
+//     (SDK normalizeNullValues picks the planned value for TypeSet);
+//   - the computed ownership map keeps only the previously confirmed groups,
+//     so recovery never deletes the phantom unmanaged group.
+func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
+	res := resourceAliCloudDBInstance()
+	originalUpdate := res.Update
+	t.Cleanup(func() { res.Update = originalUpdate })
+	res.Update = func(d *schema.ResourceData, meta interface{}) error {
+		d.Partial(true)
+		return fmt.Errorf(`db_instance_ip_arrays cannot manage group "external": it already exists on the instance but is not managed by this resource`)
+	}
+
+	provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res}}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+
+	base := make(map[string]cty.Value, len(attributeTypes))
+	for name, attributeType := range attributeTypes {
+		base[name] = cty.NullVal(attributeType)
+	}
+	base["id"] = cty.StringVal("rm-test")
+	base["engine"] = cty.StringVal("MySQL")
+	base["engine_version"] = cty.StringVal("8.0")
+	base["instance_type"] = cty.StringVal("rds.mysql.s2.large")
+	base["instance_storage"] = cty.NumberIntVal(20)
+
+	prior := cloneCtyObject(base)
+	prior["db_instance_ip_arrays"] = dbInstanceIpArraySetValue(attributeTypes["db_instance_ip_arrays"], map[string][]string{
+		"office": {"10.10.10.0/24"},
+	})
+	prior["db_instance_ip_arrays_managed"] = cty.MapVal(map[string]cty.Value{
+		"office": cty.StringVal("10.10.10.0/24"),
+	})
+
+	planned := cloneCtyObject(base)
+	planned["db_instance_ip_arrays"] = dbInstanceIpArraySetValue(attributeTypes["db_instance_ip_arrays"], map[string][]string{
+		"office":   {"10.10.10.0/24"},
+		"external": {"10.0.0.6"},
+	})
+	planned["db_instance_ip_arrays_managed"] = cty.UnknownVal(attributeTypes["db_instance_ip_arrays_managed"])
+
+	config := cloneCtyObject(base)
+	config["db_instance_ip_arrays"] = planned["db_instance_ip_arrays"]
+
+	priorValue := cty.ObjectVal(prior)
+	plannedValue := cty.ObjectVal(planned)
+	configValue := cty.ObjectVal(config)
+
+	response, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:     "alicloud_db_instance",
+		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, priorValue, valueType)},
+		PlannedState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, plannedValue, valueType)},
+		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configValue, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.True(t, diagnosticsHaveError(response.Diagnostics), "the refusal must surface an error diagnostic")
+	assert.NotNil(t, response.NewState)
+
+	newValue, err := msgpack.Unmarshal(response.NewState.MsgPack, valueType)
+	assert.NoError(t, err)
+
+	arrays := newValue.GetAttr("db_instance_ip_arrays")
+	assert.Equal(t, 2, arrays.LengthInt(), "the planned block set is expected to reach state")
+	plannedNames := make(map[string]bool, arrays.LengthInt())
+	for _, item := range arrays.AsValueSlice() {
+		plannedNames[item.GetAttr("name").AsString()] = true
+	}
+	assert.True(t, plannedNames["external"])
+
+	managed := newValue.GetAttr("db_instance_ip_arrays_managed")
+	assert.False(t, managed.IsNull())
+	assert.Equal(t, 1, managed.LengthInt(), "only confirmed groups may be recorded as managed")
+	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString())
+
+	// Recovery after restoring the previous configuration: the ownership record
+	// produces no removal for the phantom external group.
+	restored := map[string]map[string]interface{}{"office": {"name": "office"}}
+	assert.Empty(t, removedDBInstanceIpArrayNames(map[string]string{"office": "10.10.10.0/24"}, restored))
 }
