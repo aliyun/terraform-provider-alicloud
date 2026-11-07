@@ -3117,7 +3117,14 @@ func compensateDBInstanceIpArrayWrite(d *schema.ResourceData, rdsService ipArray
 	if left <= 0 {
 		return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
 	}
-	if existedBefore && beforeIps != "" {
+	if existedBefore {
+		if beforeIps == "" {
+			// A pre-existing group without recorded addresses cannot be
+			// restored without deleting it. Keep the ownership record and let
+			// the next apply reconcile the content instead of deleting a group
+			// this update did not create.
+			return cause
+		}
 		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, beforeIps, left); err != nil {
 			return WrapError(fmt.Errorf("%v; restoring the previous content of group %q also failed: %v", cause, name, err))
 		}
@@ -3490,7 +3497,9 @@ func filterDBInstanceIpArraysByManaged(ipArrays []map[string]interface{}, manage
 // dbInstanceIpArraysResponseIncomplete reports a describe response that cannot
 // be distinguished from an incomplete one. Every instance has at least the
 // default whitelist group, so an empty list while groups are recorded as
-// managed must not revoke ownership or drive a delete.
+// managed must not revoke ownership or drive a delete. A truncated response
+// that still contains the default group cannot be told apart from a complete
+// one; that case is documented as a known limitation instead of guessed.
 func dbInstanceIpArraysResponseIncomplete(ipArrays []interface{}, managed map[string]string) bool {
 	return len(ipArrays) == 0 && len(managed) > 0
 }

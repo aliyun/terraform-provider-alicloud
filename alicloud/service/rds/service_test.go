@@ -1249,21 +1249,22 @@ func TestUnitAliCloudDBInstanceModifySecurityIpsRetryGate(t *testing.T) {
 }
 
 type fakeSecurityIpsGroupAccess struct {
-	present                bool
-	coverErr               error
-	deleteErr              error
-	absentErr              error
-	absentErrAfterCalls    int
-	absentErrAfterDelete   bool
-	coverRemoves           bool
-	deleteRemoves          bool
-	coverDelay             time.Duration
-	visibleReads           int
-	visibleReadsAfterWrite int
-	modes                  []string
-	ips                    []string
-	absentBudgets          []time.Duration
-	groupAbsentCalls       int
+	present                   bool
+	coverErr                  error
+	deleteErr                 error
+	absentErr                 error
+	absentErrAfterCalls       int
+	absentErrAfterDelete      bool
+	coverRemoves              bool
+	deleteRemoves             bool
+	deleteRemovesDespiteError bool
+	coverDelay                time.Duration
+	visibleReads              int
+	visibleReadsAfterWrite    int
+	modes                     []string
+	ips                       []string
+	absentBudgets             []time.Duration
+	groupAbsentCalls          int
 }
 
 func (f *fakeSecurityIpsGroupAccess) groupAbsent(instanceId, groupName string, timeout time.Duration) (bool, error) {
@@ -1318,6 +1319,12 @@ func (f *fakeSecurityIpsGroupAccess) modifyGroup(instanceId, groupName, ips, mod
 		return nil
 	}
 	if f.deleteErr != nil {
+		if f.deleteRemovesDespiteError {
+			f.present = false
+			if f.visibleReadsAfterWrite > 0 {
+				f.visibleReads = f.visibleReadsAfterWrite
+			}
+		}
 		return f.deleteErr
 	}
 	if f.deleteRemoves {
@@ -1362,6 +1369,19 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsTerminalCoverErrorReturned(t *te
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "malformed")
 	assert.Equal(t, []string{"Cover"}, access.modes)
+}
+
+func TestUnitAliCloudDBInstanceDeleteSecurityIpsMalformedFallbackAbsent(t *testing.T) {
+	fastAbsencePolling(t)
+	access := &fakeSecurityIpsGroupAccess{
+		present:                   true,
+		coverRemoves:              false,
+		deleteErr:                 errors.NewServerError(400, `{"Code":"InvalidSecurityIps.MalFormed","Message":"malformed"}`, ""),
+		deleteRemovesDespiteError: true,
+	}
+	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	assert.NoError(t, err, "a malformed Delete is tolerated when the read-back confirms the group is gone")
+	assert.Equal(t, []string{"Cover", "Delete"}, access.modes)
 }
 
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsStillExists(t *testing.T) {

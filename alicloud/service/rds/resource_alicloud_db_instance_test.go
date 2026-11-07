@@ -5223,7 +5223,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
 				),
 			},
-			importAfterConfigStep(resourceId),
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// Removing the last managed group keeps the legacy and default
 				// groups unchanged. The generated configuration is cumulative, so
@@ -5242,7 +5242,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "default", "10.0.0.1"),
 				),
 			},
-			importAfterConfigStep(resourceId),
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// A hidden group is created through the legacy attributes; direct
 				// group management must not adopt or modify it.
@@ -5288,7 +5288,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 				}),
 				ExpectError: regexp.MustCompile(`hidden system group`),
 			},
-			importAfterConfigStep(resourceId),
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// Create a second legacy group that will later fall outside the
 				// configuration, modelling a group that Terraform does not manage.
@@ -5311,7 +5311,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "external", "10.0.0.6"),
 				),
 			},
-			importAfterConfigStep(resourceId),
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// "external" was created through the legacy attributes and is not
 				// in the ownership record, so declaring it in the block is
@@ -5384,7 +5384,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "legacygrp", "10.0.0.9"),
 				),
 			},
-			importAfterConfigStep(resourceId),
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// The default group stays managed by security_ips.
 				Config: testAccConfig(map[string]interface{}{
@@ -5481,7 +5481,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayDeleted(resourceId, "office group"),
 				),
 			},
-			importAfterConfigStep(resourceId),
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// A fresh import never claims the instance's existing groups: the
 				// imported state has no ownership record. A plannable import that
@@ -5798,25 +5798,38 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 	})
 }
 
-// importAfterConfigStep verifies that the instance can be imported from the
-// state produced by the successful configuration step before it. Import
-// intentionally does not adopt whitelist groups, so the new block is ignored
-// by the state comparison and asserted separately. The legacy single-group
-// selector cannot be recovered from a bare import either: Read keeps
-// db_instance_ip_array_name and db_instance_ip_array_attribute from the
-// configuration and flattens security_ips from the default group, so those
-// three attributes are compared by the per-step cloud checks instead.
+// importAfterConfigStep verifies an import for a configuration that uses the
+// default legacy selector. security_ips is read back from the default group and
+// must match, so it is compared here.
 func importAfterConfigStep(resourceId string) resource.TestStep {
 	return resource.TestStep{
-		ResourceName:      resourceId,
-		ImportState:       true,
-		ImportStateVerify: true,
-		// db_instance_ip_array_name is not importable, so Read resolves the
-		// legacy security_ips against the default group after import. Steps
-		// whose legacy selector names a custom group legitimately differ from
-		// the configured security_ips, so both the selector and security_ips
-		// are excluded from the comparison. The whitelist block itself is
-		// checked below: import must not adopt any group.
+		ResourceName:            resourceId,
+		ImportState:             true,
+		ImportStateVerify:       true,
+		ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_arrays_managed", "db_instance_ip_array_name", "db_instance_ip_array_attribute"},
+		ImportStateCheck: func(states []*terraform.InstanceState) error {
+			if len(states) != 1 {
+				return fmt.Errorf("expected one imported state, got %d", len(states))
+			}
+			if got := states[0].Attributes["db_instance_ip_arrays.#"]; got != "" && got != "0" {
+				return fmt.Errorf("import must not adopt whitelist groups, got db_instance_ip_arrays.#=%q", got)
+			}
+			return nil
+		},
+	}
+}
+
+// importAfterCustomSelectorStep verifies an import for a configuration whose
+// legacy selector names a custom group. db_instance_ip_array_name is not
+// importable, so Read resolves the legacy security_ips against the default
+// group after import and the two values legitimately differ; both are excluded
+// from the comparison. The whitelist block is still checked: import must not
+// adopt any group.
+func importAfterCustomSelectorStep(resourceId string) resource.TestStep {
+	return resource.TestStep{
+		ResourceName:            resourceId,
+		ImportState:             true,
+		ImportStateVerify:       true,
 		ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_arrays_managed", "db_instance_ip_array_name", "db_instance_ip_array_attribute", "security_ips"},
 		ImportStateCheck: func(states []*terraform.InstanceState) error {
 			if len(states) != 1 {
