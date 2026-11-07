@@ -1966,6 +1966,16 @@ func TestUnitAliCloudDBInstanceCompensateRestoresPreviousContent(t *testing.T) {
 	assert.Empty(t, compensator.deleteCalls)
 }
 
+func TestUnitAliCloudDBInstanceCompensateKeepsExistingGroupWithoutRecordedIps(t *testing.T) {
+	d := testIpArrayCompensationResource(t)
+	compensator := &fakeIpArrayWriteCompensator{}
+	cause := fmt.Errorf("read back failed")
+	err := compensateDBInstanceIpArrayWrite(d, compensator, "office", "", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	assert.Equal(t, cause, err, "the original error must be returned")
+	assert.Empty(t, compensator.modifyCalls, "an existing group without recorded addresses must not be rewritten")
+	assert.Empty(t, compensator.deleteCalls, "a pre-existing group must never be deleted by compensation")
+}
+
 func TestUnitAliCloudDBInstanceCompensateRemovesNewGroup(t *testing.T) {
 	d := testIpArrayCompensationResource(t)
 	compensator := &fakeIpArrayWriteCompensator{}
