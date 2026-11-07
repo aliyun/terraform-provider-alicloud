@@ -1254,6 +1254,7 @@ type fakeSecurityIpsGroupAccess struct {
 	deleteErr              error
 	absentErr              error
 	absentErrAfterCalls    int
+	absentErrAfterDelete   bool
 	coverRemoves           bool
 	deleteRemoves          bool
 	coverDelay             time.Duration
@@ -1268,7 +1269,10 @@ type fakeSecurityIpsGroupAccess struct {
 func (f *fakeSecurityIpsGroupAccess) groupAbsent(instanceId, groupName string, timeout time.Duration) (bool, error) {
 	f.absentBudgets = append(f.absentBudgets, timeout)
 	f.groupAbsentCalls++
-	if f.absentErr != nil && (f.absentErrAfterCalls == 0 || f.groupAbsentCalls > f.absentErrAfterCalls) {
+	if f.absentErr != nil && f.absentErrAfterDelete && len(f.modes) > 0 && f.modes[len(f.modes)-1] == "Delete" {
+		return false, f.absentErr
+	}
+	if f.absentErr != nil && !f.absentErrAfterDelete && (f.absentErrAfterCalls == 0 || f.groupAbsentCalls > f.absentErrAfterCalls) {
 		return false, f.absentErr
 	}
 	if f.visibleReads > 0 {
@@ -1481,12 +1485,11 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsPostCoverPollReadErrorPropagates
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsPostDeletePollReadErrorPropagates(t *testing.T) {
 	fastAbsencePolling(t)
 	access := &fakeSecurityIpsGroupAccess{
-		present:                true,
-		coverErr:               errors.NewServerError(500, `{"Code":"InternalError","Message":"cover failed"}`, ""),
-		deleteRemoves:          true,
-		visibleReadsAfterWrite: 1,
-		absentErr:              errors.NewServerError(500, `{"Code":"InternalError","Message":"read failed"}`, ""),
-		absentErrAfterCalls:    2,
+		present:              true,
+		coverRemoves:         false,
+		deleteRemoves:        true,
+		absentErr:            errors.NewServerError(500, `{"Code":"InternalError","Message":"read failed"}`, ""),
+		absentErrAfterDelete: true,
 	}
 	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.Error(t, err)
