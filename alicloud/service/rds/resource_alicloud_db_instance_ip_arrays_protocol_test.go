@@ -98,8 +98,8 @@ func TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord(t *testing.T
 			return client, nil
 		},
 	}
-	if _, err := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); err != nil {
-		t.Fatalf("configure provider: %s", err)
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
 	}
 	server := schema.NewGRPCProviderServer(provider)
 	valueType := res.CoreConfigSchema().ImpliedType()
