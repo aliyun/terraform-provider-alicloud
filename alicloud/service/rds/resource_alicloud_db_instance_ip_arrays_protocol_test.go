@@ -174,10 +174,10 @@ func TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord(t *testing.T
 	assert.True(t, diagnosticsHaveError(refused.Diagnostics), "an unrecorded existing group must be refused")
 
 	// Recovery converges: the same configuration planned against the state the
-	// failed apply left behind produces no diff and no refusal. Because the plan
-	// is empty Terraform does not re-run the apply for this resource, so this is
-	// the protocol-level form of "recovery apply succeeds"; the full Update+Read
-	// cycle is covered by the acceptance suites.
+	// failed apply left behind produces no refusal and no change to the
+	// whitelist groups. Because the whitelist plan is empty Terraform does not
+	// rewrite the groups, so this is the protocol-level form of "recovery apply
+	// succeeds"; the full Update+Read cycle is covered by the acceptance suites.
 	recoveredPlan := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}},
 		map[string]string{"office": "10.10.10.0/24", "office2": "10.10.20.0/24"})
@@ -193,5 +193,9 @@ func TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord(t *testing.T
 	assert.False(t, diagnosticsHaveError(converged.Diagnostics), "the recovered configuration must plan without a refusal")
 	convergedValue, err := msgpack.Unmarshal(converged.PlannedState.MsgPack, valueType)
 	assert.NoError(t, err)
-	assert.True(t, convergedValue.RawEquals(newState), "the recovered configuration must produce no diff")
+	// The synthetic prior state leaves unrelated computed attributes null, so
+	// convergence is asserted on the whitelist attributes the update owns.
+	for _, name := range []string{"db_instance_ip_arrays", "db_instance_ip_arrays_managed"} {
+		assert.True(t, convergedValue.GetAttr(name).RawEquals(newState.GetAttr(name)), "the recovered configuration must not change %s", name)
+	}
 }

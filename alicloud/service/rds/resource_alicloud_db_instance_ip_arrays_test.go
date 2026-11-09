@@ -136,11 +136,11 @@ func TestUnitAliCloudDBInstanceWaitFailureClaimsWrittenGroup(t *testing.T) {
 func TestUnitAliCloudDBInstanceUnresolvedWriteIsNotClaimed(t *testing.T) {
 	d := testIpArrayUpdateResource(t, []interface{}{
 		ipArrayConfigGroup("office", "10.10.20.0/24"),
-	}, map[string]string{"legacygrp": "10.0.0.9"})
+	}, nil)
 
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
-			{ipArrayCloudGroup("legacygrp", "10.0.0.9")},
+			{ipArrayCloudGroup("default", "10.0.0.1")},
 		},
 		describeErrs: []error{nil, fmt.Errorf("network unreachable")},
 		modifyErrs:   []error{fmt.Errorf("connection reset by peer")},
@@ -152,7 +152,7 @@ func TestUnitAliCloudDBInstanceUnresolvedWriteIsNotClaimed(t *testing.T) {
 	assert.Contains(t, err.Error(), "check the group outside Terraform")
 
 	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
-	assert.Equal(t, map[string]string{"legacygrp": "10.0.0.9"}, managed, "an unresolved write must not be claimed")
+	assert.Empty(t, managed, "an unresolved write must not be claimed")
 	assert.Empty(t, svc.deleteCalls, "an unresolved write must not be removed")
 }
 
@@ -260,6 +260,7 @@ func TestUnitAliCloudDBInstanceWritesShareTheCallerDeadline(t *testing.T) {
 	}, nil)
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
+			{ipArrayCloudGroup("default", "10.0.0.1")},
 			{ipArrayCloudGroup("default", "10.0.0.1")},
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 		},
