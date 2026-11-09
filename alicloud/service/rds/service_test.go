@@ -1544,7 +1544,7 @@ type fakeSecurityIpsReader struct {
 func (f *fakeSecurityIpsReader) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
 	f.called = true
 	f.got = timeout
-	return []interface{}{}, nil
+	return []interface{}{map[string]interface{}{"DBInstanceIPArrayName": "default", "SecurityIPList": "10.0.0.1"}}, nil
 }
 
 func TestUnitAliCloudDBInstanceEntryReadUsesRemainingBudget(t *testing.T) {
