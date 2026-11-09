@@ -3016,7 +3016,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 		return WrapError(err)
 	}
 	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managedBefore) {
-		return WrapErrorf(fmt.Errorf("describe returned no whitelist groups although %d group(s) are recorded as managed; the response is incomplete, so no group is claimed, deleted or written", len(managedBefore)), DefaultErrorMsg, d.Id(), "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
+		return WrapErrorf(fmt.Errorf("describe returned no whitelist groups; every instance keeps at least the default group, so the response is incomplete and no group is claimed, deleted or written"), DefaultErrorMsg, d.Id(), "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
 	}
 
 	// Re-check ownership before the first write. The plan may not have known the
@@ -3336,6 +3336,9 @@ func precheckDBInstanceIpArraysOwnershipWithReader(reader securityIpsGroupReader
 	if err != nil {
 		return WrapError(err)
 	}
+	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, nil) {
+		return WrapError(fmt.Errorf("the ownership precheck read returned no whitelist groups; every instance keeps at least the default group, so the response is incomplete and the update is refused before any write"))
+	}
 	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays, legacyGroupName)
 }
 
@@ -3386,6 +3389,9 @@ func validateDBInstanceIpArraysOwnership(ctx context.Context, d *schema.Resource
 	apiIpArrays, err := describeDBSecurityIpsWithinContext(ctx, &rdsService, d.Id(), 5*time.Minute)
 	if err != nil {
 		return WrapError(err)
+	}
+	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, nil) {
+		return WrapError(fmt.Errorf("the plan-time ownership read returned no whitelist groups; every instance keeps at least the default group, so the response is incomplete and the plan is refused"))
 	}
 	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays, legacyGroupName)
 }
@@ -3612,10 +3618,11 @@ func filterDBInstanceIpArraysByManaged(ipArrays []map[string]interface{}, manage
 
 // dbInstanceIpArraysResponseIncomplete reports a describe response that cannot
 // be distinguished from an incomplete one. Every instance has at least the
-// default whitelist group, so an empty list while groups are recorded as
-// managed must not revoke ownership or drive a delete. A truncated response
-// that still contains the default group cannot be told apart from a complete
-// one; that case is documented as a known limitation instead of guessed.
-func dbInstanceIpArraysResponseIncomplete(ipArrays []interface{}, managed map[string]string) bool {
-	return len(ipArrays) == 0 && len(managed) > 0
+// default whitelist group, so an empty list is never trusted: it must not
+// revoke ownership, allow a takeover, or drive a delete or a write. A truncated
+// response that still contains the default group cannot be told apart from a
+// complete one; that case is documented as a known limitation instead of
+// guessed.
+func dbInstanceIpArraysResponseIncomplete(ipArrays []interface{}, _ map[string]string) bool {
+	return len(ipArrays) == 0
 }

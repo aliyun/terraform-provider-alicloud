@@ -309,7 +309,7 @@ func TestUnitAliCloudDBInstanceEmptyGroupListLeavesOutcomeUnknown(t *testing.T) 
 	}, nil)
 
 	svc := &fakeIpArrayWriteService{
-		describes:  [][]interface{}{{}, {}},
+		describes:  [][]interface{}{{ipArrayCloudGroup("default", "10.0.0.1")}, {}},
 		modifyErrs: []error{fmt.Errorf("Forbidden.RAM: you are not authorized to perform this operation")},
 	}
 
@@ -372,4 +372,33 @@ func TestUnitAliCloudDBInstancePlanOwnershipReadStopsWhenCancelledInFlight(t *te
 	close(reader.release)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "cancelled while reading")
+}
+
+// An empty entry read cannot be trusted: declaring a group must abort before
+// any write or delete instead of assuming the instance has no groups.
+func TestUnitAliCloudDBInstanceEmptyEntryReadBlocksWrites(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.20.0/24"),
+	}, nil)
+	svc := &fakeIpArrayWriteService{describes: [][]interface{}{{}}}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "incomplete")
+	assert.Empty(t, svc.modifyCalls, "an empty response must not drive a write")
+	assert.Empty(t, svc.deleteCalls, "an empty response must not drive a delete")
+}
+
+// The apply precheck also refuses to judge ownership from an empty read, so a
+// truncated response cannot allow an unmanaged group to be taken over.
+func TestUnitAliCloudDBInstancePrecheckEmptyReadRefusesUpdate(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.20.0/24"),
+	}, nil)
+	svc := &fakeIpArrayWriteService{describes: [][]interface{}{{}}}
+
+	err := precheckDBInstanceIpArraysOwnershipWithReader(svc, d, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "incomplete")
+	assert.Empty(t, svc.modifyCalls)
 }
