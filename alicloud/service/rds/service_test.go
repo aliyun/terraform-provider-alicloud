@@ -1959,7 +1959,7 @@ func TestUnitAliCloudDBInstanceCompensateRestoresPreviousContent(t *testing.T) {
 	d := testIpArrayCompensationResource(t)
 	compensator := &fakeIpArrayWriteCompensator{}
 	cause := fmt.Errorf("whitelist group %q was written but could not be read back", "office")
-	err := compensateDBInstanceIpArrayWrite(d, compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "could not be read back")
 	assert.Equal(t, [][2]string{{"office", "10.0.0.1"}}, compensator.modifyCalls)
@@ -1970,7 +1970,7 @@ func TestUnitAliCloudDBInstanceCompensateKeepsExistingGroupWithoutRecordedIps(t 
 	d := testIpArrayCompensationResource(t)
 	compensator := &fakeIpArrayWriteCompensator{}
 	cause := fmt.Errorf("read back failed")
-	err := compensateDBInstanceIpArrayWrite(d, compensator, "office", "", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
 	assert.Equal(t, cause, err, "the original error must be returned")
 	assert.Empty(t, compensator.modifyCalls, "an existing group without recorded addresses must not be rewritten")
 	assert.Empty(t, compensator.deleteCalls, "a pre-existing group must never be deleted by compensation")
@@ -1980,7 +1980,7 @@ func TestUnitAliCloudDBInstanceCompensateRemovesNewGroup(t *testing.T) {
 	d := testIpArrayCompensationResource(t)
 	compensator := &fakeIpArrayWriteCompensator{}
 	cause := fmt.Errorf("whitelist group %q was written but could not be read back", "newgrp")
-	err := compensateDBInstanceIpArrayWrite(d, compensator, "newgrp", "", false, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "newgrp", "", false, "10.0.0.2", time.Now().Add(time.Minute), cause)
 	assert.Error(t, err)
 	assert.Empty(t, compensator.modifyCalls)
 	assert.Equal(t, [][2]string{{"newgrp", "10.0.0.2"}}, compensator.deleteCalls)
@@ -1990,7 +1990,7 @@ func TestUnitAliCloudDBInstanceCompensateKeepsOriginalErrorWhenRollbackFails(t *
 	d := testIpArrayCompensationResource(t)
 	compensator := &fakeIpArrayWriteCompensator{modifyErr: fmt.Errorf("rollback denied")}
 	cause := fmt.Errorf("whitelist group %q was written but could not be read back", "office")
-	err := compensateDBInstanceIpArrayWrite(d, compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "could not be read back")
 	assert.Contains(t, err.Error(), "rollback denied")
@@ -2000,7 +2000,7 @@ func TestUnitAliCloudDBInstanceCompensateBudgetExhausted(t *testing.T) {
 	d := testIpArrayCompensationResource(t)
 	compensator := &fakeIpArrayWriteCompensator{}
 	cause := fmt.Errorf("read back failed")
-	err := compensateDBInstanceIpArrayWrite(d, compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(-time.Second), cause)
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(-time.Second), cause)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "read back failed")
 	assert.Contains(t, err.Error(), "budget is exhausted")

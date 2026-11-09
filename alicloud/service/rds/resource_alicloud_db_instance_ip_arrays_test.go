@@ -1,0 +1,301 @@
+package rds
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/stretchr/testify/assert"
+)
+
+type ipArrayWriteCall struct {
+	name string
+	ips  string
+}
+
+// fakeIpArrayWriteService records every cloud call the whitelist update makes
+// and returns scripted responses, so the write/wait-failure/reconciliation
+// flow can be exercised without cloud access.
+type fakeIpArrayWriteService struct {
+	describes       [][]interface{}
+	describeErrs    []error
+	describeBudgets []time.Duration
+	modifyCalls     []ipArrayWriteCall
+	modifyBudgets   []time.Duration
+	modifyErrs      []error
+	deleteCalls     []ipArrayWriteCall
+	deleteBudgets   []time.Duration
+	deleteErrs      []error
+}
+
+func (f *fakeIpArrayWriteService) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
+	f.describeBudgets = append(f.describeBudgets, timeout)
+	index := len(f.describeBudgets) - 1
+	if index < len(f.describeErrs) && f.describeErrs[index] != nil {
+		return nil, f.describeErrs[index]
+	}
+	if index < len(f.describes) {
+		return f.describes[index], nil
+	}
+	if len(f.describes) == 0 {
+		return nil, nil
+	}
+	return f.describes[len(f.describes)-1], nil
+}
+
+func (f *fakeIpArrayWriteService) ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error {
+	f.modifyCalls = append(f.modifyCalls, ipArrayWriteCall{name: groupName, ips: ips})
+	f.modifyBudgets = append(f.modifyBudgets, timeout)
+	index := len(f.modifyCalls) - 1
+	if index < len(f.modifyErrs) {
+		return f.modifyErrs[index]
+	}
+	return nil
+}
+
+func (f *fakeIpArrayWriteService) DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) error {
+	f.deleteCalls = append(f.deleteCalls, ipArrayWriteCall{name: groupName, ips: currentIps})
+	f.deleteBudgets = append(f.deleteBudgets, timeout)
+	index := len(f.deleteCalls) - 1
+	if index < len(f.deleteErrs) {
+		return f.deleteErrs[index]
+	}
+	return nil
+}
+
+func ipArrayCloudGroup(name, ips string) map[string]interface{} {
+	return map[string]interface{}{
+		"DBInstanceIPArrayName":      name,
+		"SecurityIPList":             ips,
+		"DBInstanceIPArrayAttribute": "",
+	}
+}
+
+func ipArrayConfigGroup(name string, ips ...string) map[string]interface{} {
+	values := make([]interface{}, 0, len(ips))
+	for _, ip := range ips {
+		values = append(values, ip)
+	}
+	return map[string]interface{}{"name": name, "security_ips": values}
+}
+
+func testIpArrayUpdateResource(t *testing.T, groups []interface{}, managed map[string]string) *schema.ResourceData {
+	t.Helper()
+	d := schema.TestResourceDataRaw(t, resourceAliCloudDBInstance().Schema, map[string]interface{}{
+		"engine":                "MySQL",
+		"engine_version":        "8.0",
+		"instance_type":         "rds.mysql.s2.large",
+		"instance_storage":      20,
+		"db_instance_ip_arrays": groups,
+	})
+	d.SetId("rm-test")
+	if managed != nil {
+		if err := d.Set("db_instance_ip_arrays_managed", managed); err != nil {
+			t.Fatalf("seed ownership record: %s", err)
+		}
+	}
+	return d
+}
+
+// A whitelist write that is accepted and then fails to observe Running must not
+// be treated as a no-op: the read-back confirms the group and ownership
+// advances, so the next apply cannot reject the resource's own group as
+// unmanaged. The original error is still returned.
+func TestUnitAliCloudDBInstanceWaitFailureClaimsWrittenGroup(t *testing.T) {
+	fastConfirmPolling(t)
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.10.0/24"),
+		ipArrayConfigGroup("office2", "10.10.20.0/24"),
+	}, map[string]string{"office": "10.10.10.0/24"})
+
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
+		},
+		modifyErrs: []error{nil, fmt.Errorf("timeout while waiting for state to become 'Running'")},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "Running")
+
+	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+	assert.Equal(t, map[string]string{"office": "10.10.10.0/24", "office2": "10.10.20.0/24"}, managed)
+	assert.Empty(t, svc.deleteCalls, "a confirmed write must never be removed")
+}
+
+// When the read-back cannot tell whether the write was applied, nothing may be
+// claimed or deleted on the strength of the planned value; the error must say
+// that the group needs an outside check.
+func TestUnitAliCloudDBInstanceUnresolvedWriteIsNotClaimed(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.20.0/24"),
+	}, map[string]string{"legacygrp": "10.0.0.9"})
+
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("legacygrp", "10.0.0.9")},
+		},
+		describeErrs: []error{nil, fmt.Errorf("network unreachable")},
+		modifyErrs:   []error{fmt.Errorf("connection reset by peer")},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "connection reset by peer")
+	assert.Contains(t, err.Error(), "check the group outside Terraform")
+
+	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+	assert.Equal(t, map[string]string{"legacygrp": "10.0.0.9"}, managed, "an unresolved write must not be claimed")
+	assert.Empty(t, svc.deleteCalls, "an unresolved write must not be removed")
+}
+
+// A rejected write (permission error) leaves the group absent; the original
+// error is returned unchanged and nothing is claimed.
+func TestUnitAliCloudDBInstanceRejectedWriteKeepsOriginalError(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.20.0/24"),
+	}, nil)
+
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+		},
+		modifyErrs: []error{fmt.Errorf("Forbidden.RAM: you are not authorized to perform this operation")},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "Forbidden.RAM")
+	assert.Empty(t, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+	assert.Empty(t, svc.deleteCalls)
+}
+
+// If a write for a new group leaves unexpected content, the group this update
+// created is removed instead of becoming an unowned orphan.
+func TestUnitAliCloudDBInstanceUnexpectedNewGroupIsRemoved(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("newgrp", "10.10.20.0/24"),
+	}, nil)
+
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("default", "10.0.0.1"), ipArrayCloudGroup("newgrp", "10.99.99.0/24")},
+		},
+		modifyErrs: []error{fmt.Errorf("timeout while waiting for state to become 'Running'")},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Empty(t, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+	assert.Equal(t, []ipArrayWriteCall{{name: "newgrp", ips: "10.99.99.0/24"}}, svc.deleteCalls)
+}
+
+// If a managed group is left with unexpected content, its previous content is
+// restored and the ownership record is kept unchanged.
+func TestUnitAliCloudDBInstanceUnexpectedExistingGroupIsRestored(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.20.0/24"),
+	}, map[string]string{"office": "10.10.10.0/24"})
+
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.99.99.0/24")},
+		},
+		modifyErrs: []error{fmt.Errorf("timeout while waiting for state to become 'Running'")},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+	assert.Equal(t, []ipArrayWriteCall{
+		{name: "office", ips: "10.10.20.0/24"},
+		{name: "office", ips: "10.10.10.0/24"},
+	}, svc.modifyCalls, "the previous content must be restored")
+}
+
+// The apply-time ownership precheck reads with the caller's remaining budget,
+// never with a fresh five-minute window.
+func TestUnitAliCloudDBInstancePrecheckUsesRemainingBudget(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.10.0/24"),
+	}, nil)
+	reader := &fakeSecurityIpsReader{}
+	deadline := time.Now().Add(90 * time.Second)
+
+	err := precheckDBInstanceIpArraysOwnershipWithReader(reader, d, deadline)
+	assert.NoError(t, err)
+	assert.True(t, reader.called)
+	assert.LessOrEqual(t, reader.got, 90*time.Second)
+	assert.Greater(t, reader.got, 80*time.Second)
+}
+
+func TestUnitAliCloudDBInstancePrecheckBudgetExhaustedIssuesNoRead(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.10.0/24"),
+	}, nil)
+	reader := &fakeSecurityIpsReader{}
+
+	err := precheckDBInstanceIpArraysOwnershipWithReader(reader, d, time.Now().Add(-time.Second))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "budget is exhausted")
+	assert.False(t, reader.called, "an exhausted budget must abort before any read")
+}
+
+// The precheck and the whitelist writes must share one deadline: the write can
+// only receive what is left of the caller's budget, never a rebuilt full update
+// timeout.
+func TestUnitAliCloudDBInstanceWritesShareTheCallerDeadline(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.10.0/24"),
+	}, nil)
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+		},
+	}
+
+	initial := 2 * time.Second
+	deadline := time.Now().Add(initial)
+	err := precheckDBInstanceIpArraysOwnershipWithReader(svc, d, deadline)
+	assert.NoError(t, err)
+	err = modifyDBInstanceIpArraysWithService(d, svc, deadline)
+	assert.NoError(t, err)
+
+	assert.GreaterOrEqual(t, len(svc.describeBudgets), 2)
+	assert.GreaterOrEqual(t, len(svc.modifyBudgets), 1)
+	for _, budget := range svc.describeBudgets {
+		assert.LessOrEqual(t, budget, initial, "every read must use the shared deadline")
+	}
+	for _, budget := range svc.modifyBudgets {
+		assert.LessOrEqual(t, budget, initial, "a write must not rebuild a full update budget")
+	}
+	assert.LessOrEqual(t, svc.modifyBudgets[0], svc.describeBudgets[0], "the write only gets what the precheck left")
+}
+
+// A cancelled plan issues no ownership read.
+func TestUnitAliCloudDBInstancePlanOwnershipReadHonorsCancellation(t *testing.T) {
+	var calls int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		writeRdsError(t, w, 500, "ServiceUnavailable")
+	})
+	reader := &RdsService{client}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := describeDBSecurityIpsWithinContext(ctx, reader, "rm-test", time.Minute)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "cancelled")
+	assert.Equal(t, int32(0), atomic.LoadInt32(&calls), "a cancelled plan must not read the cloud")
+}

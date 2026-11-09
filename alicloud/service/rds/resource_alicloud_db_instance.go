@@ -822,12 +822,20 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	rdsService := RdsService{client}
 	d.Partial(true)
 
+	// One budget is computed once and shared by the whitelist ownership
+	// precheck, the group writes and every read-back or wait they perform. A
+	// precheck retry must not leave a second full update window for the writes.
+	var ipArraysDeadline time.Time
+	if d.HasChange("db_instance_ip_arrays") {
+		ipArraysDeadline = time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+	}
+
 	// Run the ownership check before any other field is modified. A group that
 	// already exists on the instance but is not recorded as managed by this
 	// resource is never taken over, so the refusal must happen before the first
 	// write of the whole update.
 	if !d.IsNewResource() && d.HasChange("db_instance_ip_arrays") {
-		if err := precheckDBInstanceIpArraysOwnership(d, meta); err != nil {
+		if err := precheckDBInstanceIpArraysOwnership(d, meta, ipArraysDeadline); err != nil {
 			return WrapError(err)
 		}
 	}
@@ -1745,7 +1753,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 	if d.IsNewResource() {
 		if d.HasChange("db_instance_ip_arrays") {
-			if err := modifyDBInstanceIpArrays(d, meta); err != nil {
+			if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
 				return WrapError(err)
 			}
 		}
@@ -2202,7 +2210,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	// already been written when a partial failure has to persist the confirmed
 	// ownership record.
 	if d.HasChange("db_instance_ip_arrays") {
-		if err := modifyDBInstanceIpArrays(d, meta); err != nil {
+		if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
 			return WrapError(err)
 		}
 	}
@@ -2969,11 +2977,13 @@ func ConvertMySQLInstanceOptimizedWritesResponse(source string) string {
 	}
 }
 
-func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
+func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}, updateDeadline time.Time) error {
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
+	return modifyDBInstanceIpArraysWithService(d, &rdsService, updateDeadline)
+}
 
-	updateDeadline := time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipArrayWriteService, updateDeadline time.Time) error {
 	remainingUpdateTime := func() (time.Duration, error) {
 		remaining := time.Until(updateDeadline)
 		if remaining <= 0 {
@@ -3001,7 +3011,7 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 	if err != nil {
 		return WrapError(err)
 	}
-	apiIpArrays, err := loadDBInstanceIpArraysWithinBudget(&rdsService, d.Id(), timeout)
+	apiIpArrays, err := loadDBInstanceIpArraysWithinBudget(rdsService, d.Id(), timeout)
 	if err != nil {
 		return WrapError(err)
 	}
@@ -3065,20 +3075,36 @@ func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	// Create or overwrite the configured groups. Ownership advances only after
-	// the write and a read-back confirm the group.
+	// the write and a read-back confirm the group. A write error never proves
+	// that the cloud was left unchanged: ModifySecurityIps can be accepted and
+	// then fail in the Running wait, or its transport outcome can be unknown.
+	// Every such error is reconciled against a real read-back, and the record
+	// advances only for groups whose desired content is observed.
 	for _, name := range names {
 		ips := strings.Join(expandStringList(newGroups[name]["security_ips"].(*schema.Set).List()), COMMA_SEPARATED)
+		before, existedBefore := beforeIps[name]
 		timeout, err := remainingUpdateTime()
 		if err != nil {
 			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapError(err))
 		}
 		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, ips, timeout); err != nil {
-			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
+			cause := WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+			confirmedIps, written, resolveErr := resolveDBInstanceIpArrayWrite(rdsService, d.Id(), name, ips, before, existedBefore, updateDeadline, cause)
+			if written {
+				confirmed[name] = confirmedIps
+			}
+			return persistDBInstanceIpArraysOwnership(d, confirmed, resolveErr)
 		}
-		confirmedIps, err := confirmDBInstanceIpArrayWritten(&rdsService, d.Id(), name, ips, updateDeadline)
+		confirmedIps, err := confirmDBInstanceIpArrayWritten(rdsService, d.Id(), name, ips, updateDeadline)
 		if err != nil {
-			before, existed := beforeIps[name]
-			return persistDBInstanceIpArraysOwnership(d, confirmed, compensateDBInstanceIpArrayWrite(d, &rdsService, name, before, existed, ips, updateDeadline, err))
+			// A failed read-back is an unknown outcome, not proof of a failed
+			// write, so resolve it the same way as a write error instead of
+			// acting on the planned value.
+			writtenIps, written, resolveErr := resolveDBInstanceIpArrayWrite(rdsService, d.Id(), name, ips, before, existedBefore, updateDeadline, err)
+			if written {
+				confirmed[name] = writtenIps
+			}
+			return persistDBInstanceIpArraysOwnership(d, confirmed, resolveErr)
 		}
 		confirmed[name] = confirmedIps
 	}
@@ -3101,6 +3127,63 @@ func persistDBInstanceIpArraysOwnership(d *schema.ResourceData, confirmed map[st
 	return cause
 }
 
+// ipArrayWriteService is the cloud surface the whitelist update needs: read the
+// groups, write one group and remove one group. It is an interface so the
+// write, wait-failure and reconciliation flow can be tested without cloud
+// access.
+type ipArrayWriteService interface {
+	securityIpsGroupReader
+	ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error
+	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) error
+}
+
+// resolveDBInstanceIpArrayWrite determines what a group write actually left in
+// the cloud. ModifySecurityIps can be accepted and then fail in the Running
+// wait, and a transport error can hide an accepted request, so the error alone
+// never proves that nothing changed. The read-back decides:
+//   - desired content observed: the write is confirmed and ownership may
+//     advance, while the original error is still returned;
+//   - content unchanged or the group absent: nothing is claimed;
+//   - anything else: the pre-write content is restored, or a group this write
+//     created is removed, so no unowned orphan is left behind;
+//   - read-back unavailable: nothing is claimed or deleted and the error says
+//     the group must be checked outside Terraform.
+func resolveDBInstanceIpArrayWrite(rdsService ipArrayWriteService, instanceId, name, wantIps, beforeIps string, existedBefore bool, deadline time.Time, cause error) (string, bool, error) {
+	left := time.Until(deadline)
+	if left <= 0 {
+		return "", false, WrapError(fmt.Errorf("%v; the update budget is exhausted, so the result of writing group %q is unknown and the group must be checked outside Terraform", cause, name))
+	}
+	ipArrays, err := rdsService.DescribeDBSecurityIpsWithTimeout(instanceId, left)
+	if err != nil {
+		return "", false, WrapError(fmt.Errorf("%v; reading group %q back to decide whether the write was applied also failed: %v; check the group outside Terraform before the next apply", cause, name, err))
+	}
+	managedHint := make(map[string]string, 1)
+	if existedBefore {
+		managedHint[name] = beforeIps
+	}
+	if dbInstanceIpArraysResponseIncomplete(ipArrays, managedHint) {
+		return "", false, WrapError(fmt.Errorf("%v; the group list response is empty although group %q existed before the write, so no result is claimed or removed and the group must be checked outside Terraform", cause, name))
+	}
+	existing, found := findDBInstanceIpArray(ipArrays, name)
+	currentIps := ""
+	if found {
+		currentIps, _ = existing["SecurityIPList"].(string)
+		if dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(currentIps), dbInstanceIpArrayIPSet(wantIps)) {
+			return strings.Join(sortedDBInstanceIpArrayIPList(dbInstanceIpArrayIPSet(wantIps)), COMMA_SEPARATED), true, cause
+		}
+		if existedBefore && dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(currentIps), dbInstanceIpArrayIPSet(beforeIps)) {
+			return "", false, cause
+		}
+	}
+	if !found && !existedBefore {
+		// The rejected write left nothing behind; there is nothing to undo.
+		return "", false, cause
+	}
+	// The write did not take effect or left unexpected content. Restore the
+	// pre-write state instead of claiming or keeping an unowned group.
+	return "", false, compensateDBInstanceIpArrayWrite(instanceId, rdsService, name, beforeIps, existedBefore, currentIps, deadline, cause)
+}
+
 // ipArrayWriteCompensator is the write surface needed to roll back a group
 // whose write could not be read back.
 type ipArrayWriteCompensator interface {
@@ -3112,7 +3195,7 @@ type ipArrayWriteCompensator interface {
 // that could not be read back, so the group does not become an orphan that is
 // neither owned nor deletable. A previously managed group is restored to its
 // previous content; a new group is removed. The original error is always kept.
-func compensateDBInstanceIpArrayWrite(d *schema.ResourceData, rdsService ipArrayWriteCompensator, name, beforeIps string, existedBefore bool, writtenIps string, deadline time.Time, cause error) error {
+func compensateDBInstanceIpArrayWrite(instanceId string, rdsService ipArrayWriteCompensator, name, beforeIps string, existedBefore bool, writtenIps string, deadline time.Time, cause error) error {
 	left := time.Until(deadline)
 	if left <= 0 {
 		return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
@@ -3125,12 +3208,12 @@ func compensateDBInstanceIpArrayWrite(d *schema.ResourceData, rdsService ipArray
 			// this update did not create.
 			return cause
 		}
-		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, beforeIps, left); err != nil {
+		if err := rdsService.ModifyDBSecurityIpsGroup(instanceId, name, beforeIps, left); err != nil {
 			return WrapError(fmt.Errorf("%v; restoring the previous content of group %q also failed: %v", cause, name, err))
 		}
 		return cause
 	}
-	if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, writtenIps, left); err != nil {
+	if err := rdsService.DeleteDBSecurityIpsGroup(instanceId, name, writtenIps, left); err != nil {
 		return WrapError(fmt.Errorf("%v; removing group %q whose write could not be read back also failed: %v", cause, name, err))
 	}
 	return cause
@@ -3226,12 +3309,19 @@ func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]str
 }
 
 // precheckDBInstanceIpArraysOwnership runs the apply-time ownership check before
-// any other field of the update is modified.
-func precheckDBInstanceIpArraysOwnership(d *schema.ResourceData, meta interface{}) error {
+// any other field of the update is modified. It reads the groups with the
+// remaining time of the one deadline that also bounds the later writes, so a
+// precheck retry cannot hand the writes a fresh full update window.
+func precheckDBInstanceIpArraysOwnership(d *schema.ResourceData, meta interface{}, deadline time.Time) error {
 	client, ok := meta.(*connectivity.AliyunClient)
 	if !ok || client == nil {
 		return nil
 	}
+	rdsService := RdsService{client}
+	return precheckDBInstanceIpArraysOwnershipWithReader(&rdsService, d, deadline)
+}
+
+func precheckDBInstanceIpArraysOwnershipWithReader(reader securityIpsGroupReader, d *schema.ResourceData, deadline time.Time) error {
 	groups, ok := d.Get("db_instance_ip_arrays").(*schema.Set)
 	if !ok || groups.Len() == 0 {
 		return nil
@@ -3240,17 +3330,45 @@ func precheckDBInstanceIpArraysOwnership(d *schema.ResourceData, meta interface{
 	if legacyGroupName == "" {
 		legacyGroupName = DefaultDBInstanceIpArrayName
 	}
-	rdsService := RdsService{client}
-	apiIpArrays, err := rdsService.DescribeDBSecurityIps(d.Id())
+	left, ok := remainingLifecycleBudget(deadline)
+	if !ok {
+		return WrapError(fmt.Errorf("update timeout budget is exhausted before the db_instance_ip_arrays ownership precheck, so no read or write was issued"))
+	}
+	apiIpArrays, err := reader.DescribeDBSecurityIpsWithTimeout(d.Id(), left)
 	if err != nil {
 		return WrapError(err)
 	}
 	return checkDBInstanceIpArraysOwnership(groups, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), apiIpArrays, legacyGroupName)
 }
 
+// describeDBSecurityIpsWithinContext reads the whitelist groups for the
+// plan-time check. The plan context is the caller's cancellation signal: a
+// cancelled plan issues no read, and an in-flight read is abandoned so no later
+// plan step can consume its result.
+func describeDBSecurityIpsWithinContext(ctx context.Context, reader securityIpsGroupReader, instanceId string, timeout time.Duration) ([]interface{}, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, WrapError(fmt.Errorf("the plan was cancelled before reading whitelist groups: %v", err))
+	}
+	type readResult struct {
+		ipArrays []interface{}
+		err      error
+	}
+	done := make(chan readResult, 1)
+	go func() {
+		ipArrays, err := reader.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
+		done <- readResult{ipArrays: ipArrays, err: err}
+	}()
+	select {
+	case <-ctx.Done():
+		return nil, WrapError(fmt.Errorf("the plan was cancelled while reading whitelist groups: %v", ctx.Err()))
+	case result := <-done:
+		return result.ipArrays, result.err
+	}
+}
+
 // validateDBInstanceIpArraysOwnership is the plan-time half of the ownership
 // check. It refuses an unmanaged takeover before the plan is applied.
-func validateDBInstanceIpArraysOwnership(_ context.Context, d *schema.ResourceDiff, meta interface{}) error {
+func validateDBInstanceIpArraysOwnership(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
 	if d.Id() == "" || !d.HasChange("db_instance_ip_arrays") {
 		return nil
 	}
@@ -3267,7 +3385,7 @@ func validateDBInstanceIpArraysOwnership(_ context.Context, d *schema.ResourceDi
 		legacyGroupName = DefaultDBInstanceIpArrayName
 	}
 	rdsService := RdsService{client}
-	apiIpArrays, err := rdsService.DescribeDBSecurityIps(d.Id())
+	apiIpArrays, err := describeDBSecurityIpsWithinContext(ctx, &rdsService, d.Id(), 5*time.Minute)
 	if err != nil {
 		return WrapError(err)
 	}

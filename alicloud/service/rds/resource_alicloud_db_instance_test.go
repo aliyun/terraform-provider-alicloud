@@ -5360,6 +5360,11 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "hiddenlegacy", "10.0.0.7"),
 				),
 			},
+			// The successful recovery configuration itself must be importable
+			// without adopting anything: the refusal and the recovery leave the
+			// ownership record unchanged. The Import after the later removal
+			// cannot stand in for this step.
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// The refusal and the recovery leave no residual diff.
 				Config:   testAccConfig(map[string]interface{}{}),

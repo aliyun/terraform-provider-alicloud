@@ -1436,7 +1436,14 @@ func (s *RdsService) modifyDBSecurityIpsGroup(instanceId, groupName, ips, modify
 	if !ok {
 		return WrapErrorf(fmt.Errorf("no time left to wait for the instance after ModifySecurityIps"), IdMsg, instanceId)
 	}
-	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, remaining, 1*time.Second, s.dbInstanceStateRefreshFuncWithinDeadline(instanceId, []string{"Deleting"}, deadline))
+	// Reserve half of the remaining budget for the caller's read-back. A wait
+	// that consumes everything would leave an accepted write unverified, and an
+	// unverified write cannot be claimed or cleaned up by the caller.
+	waitBudget := remaining / 2
+	if waitBudget <= 0 {
+		waitBudget = remaining
+	}
+	stateConf := helper.BuildStateConf([]string{}, []string{"Running"}, waitBudget, 1*time.Second, s.dbInstanceStateRefreshFuncWithinDeadline(instanceId, []string{"Deleting"}, deadline))
 	if _, err := stateConf.WaitForState(); err != nil {
 		return WrapErrorf(err, IdMsg, instanceId)
 	}
