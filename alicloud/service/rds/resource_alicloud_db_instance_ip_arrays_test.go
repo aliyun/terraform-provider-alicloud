@@ -299,3 +299,76 @@ func TestUnitAliCloudDBInstancePlanOwnershipReadHonorsCancellation(t *testing.T)
 	assert.Contains(t, err.Error(), "cancelled")
 	assert.Equal(t, int32(0), atomic.LoadInt32(&calls), "a cancelled plan must not read the cloud")
 }
+
+// An empty group list is an incomplete response, not proof that a rejected
+// write changed nothing, so the outcome stays unknown for a new group too.
+func TestUnitAliCloudDBInstanceEmptyGroupListLeavesOutcomeUnknown(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("newgrp", "10.10.20.0/24"),
+	}, nil)
+
+	svc := &fakeIpArrayWriteService{
+		describes:  [][]interface{}{{}, {}},
+		modifyErrs: []error{fmt.Errorf("Forbidden.RAM: you are not authorized to perform this operation")},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "Forbidden.RAM")
+	assert.Contains(t, err.Error(), "must be checked outside Terraform")
+	assert.Empty(t, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+	assert.Empty(t, svc.deleteCalls, "an unknown outcome must not delete anything")
+}
+
+// A failed write that left the previous content untouched claims nothing and
+// rewrites nothing.
+func TestUnitAliCloudDBInstanceFailedWriteWithUnchangedContentDoesNotCompensate(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.20.0/24"),
+	}, map[string]string{"office": "10.10.10.0/24"})
+
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+		},
+		modifyErrs: []error{fmt.Errorf("timeout while waiting for state to become 'Running'")},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Equal(t, []ipArrayWriteCall{{name: "office", ips: "10.10.20.0/24"}}, svc.modifyCalls)
+	assert.Empty(t, svc.deleteCalls)
+	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+}
+
+type blockingSecurityIpsReader struct {
+	started chan struct{}
+	release chan struct{}
+}
+
+func (b *blockingSecurityIpsReader) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
+	close(b.started)
+	<-b.release
+	return []interface{}{}, nil
+}
+
+// A plan cancelled while the ownership read is in flight returns the
+// cancellation instead of waiting for the read.
+func TestUnitAliCloudDBInstancePlanOwnershipReadStopsWhenCancelledInFlight(t *testing.T) {
+	reader := &blockingSecurityIpsReader{started: make(chan struct{}), release: make(chan struct{})}
+	ctx, cancel := context.WithCancel(context.Background())
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := describeDBSecurityIpsWithinContext(ctx, reader, "rm-test", time.Minute)
+		done <- err
+	}()
+	<-reader.started
+	cancel()
+
+	err := <-done
+	close(reader.release)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "cancelled while reading")
+}

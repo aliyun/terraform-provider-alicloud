@@ -3157,12 +3157,10 @@ func resolveDBInstanceIpArrayWrite(rdsService ipArrayWriteService, instanceId, n
 	if err != nil {
 		return "", false, WrapError(fmt.Errorf("%v; reading group %q back to decide whether the write was applied also failed: %v; check the group outside Terraform before the next apply", cause, name, err))
 	}
-	managedHint := make(map[string]string, 1)
-	if existedBefore {
-		managedHint[name] = beforeIps
-	}
-	if dbInstanceIpArraysResponseIncomplete(ipArrays, managedHint) {
-		return "", false, WrapError(fmt.Errorf("%v; the group list response is empty although group %q existed before the write, so no result is claimed or removed and the group must be checked outside Terraform", cause, name))
+	if len(ipArrays) == 0 {
+		// Every instance keeps at least the default group, so an empty list is an
+		// incomplete response, not proof that the write changed nothing.
+		return "", false, WrapError(fmt.Errorf("%v; the group list response is empty although an instance always keeps at least the default group, so the result of writing group %q is unknown and the group must be checked outside Terraform", cause, name))
 	}
 	existing, found := findDBInstanceIpArray(ipArrays, name)
 	currentIps := ""
