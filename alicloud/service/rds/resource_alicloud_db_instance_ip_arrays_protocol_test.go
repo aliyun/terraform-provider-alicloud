@@ -27,6 +27,10 @@ func dbInstanceIpArraysStateValue(t *testing.T, attributeTypes map[string]cty.Ty
 	base["engine_version"] = cty.StringVal("8.0")
 	base["instance_type"] = cty.StringVal("rds.mysql.s2.large")
 	base["instance_storage"] = cty.NumberIntVal(20)
+	// Keep the schema defaults stable so the update only touches the whitelist
+	// groups and does not run the pay-type or deletion-protection branches.
+	base["instance_charge_type"] = cty.StringVal("Postpaid")
+	base["deletion_protection"] = cty.False
 	base["db_instance_ip_arrays"] = dbInstanceIpArraySetValue(attributeTypes["db_instance_ip_arrays"], arrays)
 	if managed != nil {
 		values := make(map[string]cty.Value, len(managed))
