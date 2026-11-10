@@ -2206,11 +2206,12 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
-	// db_instance_ip_arrays is applied last so a refusal or a failed group write
-	// does not leave the earlier fields of the same update half-written. A
-	// failed group write rolls back the groups this apply created, records the
-	// prior state and keeps the previous ownership record, so the retry starts
-	// from a cloud that still matches that record.
+	// db_instance_ip_arrays is written last: the ownership precheck above already
+	// ran before any other field was modified, and every other changed field of
+	// this update has been applied by the time the groups are written. A failed
+	// group write removes the groups this apply created and returns the error
+	// before the partial flag is cleared, so the prior state is recorded and the
+	// retry writes the same groups again instead of adopting orphans.
 	if d.HasChange("db_instance_ip_arrays") {
 		if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
 			return WrapError(err)
