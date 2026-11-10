@@ -67,13 +67,13 @@ func (s *Service) DescribeExpressConnectRouterRouteMapAssociationContext(ctx con
 	}
 
 	// The documented contract returns RouteMapAssociationList as an array.
-	// Validate the container before any NotFound classification: a null, scalar
-	// or object shape is a malformed response, not evidence that the
-	// association no longer exists. Only a confirmed array that is empty or
-	// lacks the requested AssociationId means the association is gone.
-	raw, err := jsonpath.Get("$.RouteMapAssociationList[*]", response)
+	// Read the raw container instead of a "[*]" projection: jsonpath turns a
+	// scalar into an empty list, which would classify contract drift as
+	// NotFound. Only a confirmed array that is empty or lacks the requested
+	// AssociationId means the association is gone.
+	raw, err := jsonpath.Get("$.RouteMapAssociationList", response)
 	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouteMapAssociationList[*]", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouteMapAssociationList", response)
 	}
 	list, ok := raw.([]interface{})
 	if !ok {
