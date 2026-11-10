@@ -148,12 +148,12 @@ data "alicloud_zones" "default" {
     available_resource_creation = "VSwitch"
 }
 data "alicloud_instance_types" "default" {
-	instance_type_family = "ecs.g7"
+	instance_type_family = "ecs.sn1ne"
 	system_disk_category = "cloud_essd"
 	eni_amount           = 2
 }
 data "alicloud_images" "default" {
-    name_regex = "^ubuntu"
+    name_regex = "^ubuntu_[0-9]+_[0-9]+_x64*"
     most_recent = true
     owners = "system"
 }
