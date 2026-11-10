@@ -2206,9 +2206,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
-	// db_instance_ip_arrays is applied last so every other changed field has
-	// already been written when a partial failure has to persist the confirmed
-	// ownership record.
+	// db_instance_ip_arrays is applied last so a refusal or a failed group write
+	// does not leave the earlier fields of the same update half-written. A
+	// failed group write rolls back the groups this apply created, records the
+	// prior state and keeps the previous ownership record, so the retry starts
+	// from a cloud that still matches that record.
 	if d.HasChange("db_instance_ip_arrays") {
 		if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
 			return WrapError(err)
@@ -2231,6 +2233,17 @@ func parseDBInstanceParamGroupId(response map[string]interface{}) (string, bool)
 	}
 	paramGroupId, ok := dbParamGroupInfo["ParamGroupId"].(string)
 	return paramGroupId, ok
+}
+
+// sqlCollectorRetentionValueValid reports whether a retention value returned by
+// DescribeSQLCollectorRetention is one the schema declares. The API answers 0
+// when the collector is disabled.
+func sqlCollectorRetentionValueValid(value int) bool {
+	switch value {
+	case 30, 180, 365, 1095, 1825:
+		return true
+	}
+	return false
 }
 
 // ParseDBInstanceParamGroupId is the exported wrapper for the unexported
@@ -2434,7 +2447,15 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	if err != nil {
 		return WrapError(err)
 	}
-	d.Set("sql_collector_config_value", configValue)
+	// The API reports 0 while the SQL collector is disabled, which is outside the
+	// retention values the schema accepts. Writing it into state would produce a
+	// value that a configuration generated from that state cannot express (an
+	// import plan rejects it before it reaches the provider). The attribute's diff
+	// is already suppressed unless the collector is enabled, so keep the previous
+	// value instead of recording an invalid one.
+	if sqlCollectorRetentionValueValid(configValue) {
+		d.Set("sql_collector_config_value", configValue)
+	}
 
 	if err = rdsService.RefreshParameters(d, "parameters"); err != nil {
 		return WrapError(err)
