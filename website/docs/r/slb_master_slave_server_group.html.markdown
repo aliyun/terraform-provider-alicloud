@@ -153,6 +153,8 @@ The following arguments are supported:
 * `load_balancer_id` - (Required, ForceNew) The Load Balancer ID which is used to launch a new master slave server group.
 * `name` - (Required, ForceNew) Name of the master slave server group. 
 * `servers` - (Optional, ForceNew) A list of ECS instances to be added. Only two ECS instances can be supported in one resource. See [`servers`](#servers) below.
+
+  -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 * `delete_protection_validation` - (Optional, Available in 1.63.0+) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default to false.
 
 ### `servers`
@@ -160,9 +162,9 @@ The following arguments are supported:
 The servers mapping supports the following:
 
 * `server_id` - (Required) A list backend server ID (ECS instance ID).
-* `port` - (Required, ForceNew) The port used by the backend server. Valid value range: [1-65535].
-* `weight` - (Optional, ForceNew) Weight of the backend server. Valid value range: [0-100]. Default to 100.
-* `type` - (Optional, Available in 1.51.0+, ForceNew) Type of the backend server. Valid value ecs, eni. Default to eni.
+* `port` - (Required) The port used by the backend server. Valid value range: [1-65535].
+* `weight` - (Optional) Weight of the backend server. Valid value range: [0-100]. Default to 100.
+* `type` - (Optional, Available in 1.51.0+) Type of the backend server. Valid value ecs, eni. Default to eni.
 * `server_type` - (Optional) The server type of the backend server. Valid value Master, Slave.
 * `description` - (Optional, ForceNew) The description of the backend server. It must be 1 to 80 characters in length and consist of letters, digits, hyphens (-), forward slashes (/), periods (.) and underscores (_).
 
