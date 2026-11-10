@@ -568,7 +568,10 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 		}
 		var response map[string]interface{}
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err := retry.RetryContext(context.Background(), 1*time.Minute, func() *retry.RetryError {
+		// Cbn may hold the account-level route map lock for minutes while another
+		// create is still settling, so the transient budget matches the delete
+		// path instead of failing a parallel case after one minute.
+		err := retry.RetryContext(context.Background(), 5*time.Minute, func() *retry.RetryError {
 			var callErr error
 			response, callErr = client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
 			if callErr != nil {
