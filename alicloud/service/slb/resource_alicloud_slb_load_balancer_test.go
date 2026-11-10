@@ -527,6 +527,42 @@ func AliCloudSlbLoadBalancerBasicDependence1(name string) string {
 `, name)
 }
 
+func AliCloudSlbLoadBalancerVpcDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_slb_zones" "default" {
+  available_slb_address_type = "vpc"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "192.168.0.0/16"
+}
+
+resource "alicloud_vswitch" "default" {
+  vswitch_name = var.name
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "192.168.192.0/24"
+  zone_id      = data.alicloud_slb_zones.default.zones.0.id
+}
+
+resource "alicloud_vpc" "default2" {
+  vpc_name   = "${var.name}-2"
+  cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_vswitch" "default2" {
+  vswitch_name = "${var.name}-2"
+  vpc_id       = alicloud_vpc.default2.id
+  cidr_block   = "172.16.192.0/24"
+  zone_id      = data.alicloud_slb_zones.default.zones.0.id
+}
+`, name)
+}
+
 func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_slb_load_balancer.default"
@@ -538,7 +574,7 @@ func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%sslbloadbalancervpc%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudSlbLoadBalancerBasicDependence1)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudSlbLoadBalancerVpcDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -564,6 +600,29 @@ func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
 						"vswitch_id":         CHECKSET,
 					}),
 					resource.TestCheckResourceAttrPair(resourceId, "vpc_id", "alicloud_vpc.default", "id"),
+				),
+			},
+			{
+				// Switch to a vswitch of another VPC without configuring vpc_id again:
+				// the replacement must derive the VPC from the new vswitch instead of
+				// re-sending the value read back into state.
+				Config: testAccConfig(map[string]interface{}{
+					"address_type":       "intranet",
+					"load_balancer_name": "${var.name}",
+					"load_balancer_spec": "slb.s1.small",
+					"vpc_id":             REMOVEKEY,
+					"vswitch_id":         "${alicloud_vswitch.default2.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"address_type":       "intranet",
+						"load_balancer_name": name,
+						"load_balancer_spec": "slb.s1.small",
+						"vpc_id":             CHECKSET,
+						"vswitch_id":         CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "vpc_id", "alicloud_vpc.default2", "id"),
+					resource.TestCheckResourceAttrPair(resourceId, "vswitch_id", "alicloud_vswitch.default2", "id"),
 				),
 			},
 			{

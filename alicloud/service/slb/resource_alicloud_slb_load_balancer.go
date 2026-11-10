@@ -307,8 +307,16 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 		request["SlaveZoneId"] = v
 	}
 
-	if v, ok := d.GetOk("vpc_id"); ok {
-		request["VpcId"] = v
+	// vpc_id is Optional+Computed, so d.Get would also return the value read back by
+	// DescribeLoadBalancerAttribute. Only the raw configuration says whether the user
+	// actually configured it; otherwise a value removed from the configuration would be
+	// re-sent instead of being derived from vswitch_id.
+	if rawConfig := d.GetRawConfig(); !rawConfig.IsNull() {
+		if vpcIdRaw := rawConfig.GetAttr("vpc_id"); !vpcIdRaw.IsNull() && vpcIdRaw.IsKnown() {
+			if vpcId := vpcIdRaw.AsString(); vpcId != "" {
+				request["VpcId"] = vpcId
+			}
+		}
 	}
 
 	vswitchId := helper.Trim(d.Get("vswitch_id").(string))
