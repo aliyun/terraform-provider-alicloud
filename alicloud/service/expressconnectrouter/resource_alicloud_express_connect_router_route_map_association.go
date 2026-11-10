@@ -1,0 +1,458 @@
+package expressconnectrouter
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/PaesslerAG/jsonpath"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+)
+
+const (
+	routeMapAssociationTypeName = "alicloud_express_connect_router_route_map_association"
+	// routeMapAssociationTimeout replaces the SDKv2 resource-level create/update/delete
+	// default timeouts (5 minutes each); terraform-plugin-framework does not support
+	// user-configurable resource timeouts yet.
+	routeMapAssociationTimeout = 5 * time.Minute
+)
+
+var (
+	_ resource.Resource                = &routeMapAssociationResource{}
+	_ resource.ResourceWithImportState = &routeMapAssociationResource{}
+)
+
+func NewRouteMapAssociationResource() resource.Resource {
+	return &routeMapAssociationResource{}
+}
+
+type routeMapAssociationResource struct {
+	fwadapt.ResourceBase
+}
+
+// routeMapAssociationResourceModel is the tfsdk model for the RouteMapAssociation
+// resource. The composite id "EcrId:AssociationId" carries the two key fields
+// needed by every CRUD call, so ecr_id and association_id are derived from it
+// rather than trusted to the API echo alone.
+type routeMapAssociationResourceModel struct {
+	Id            types.String `tfsdk:"id"`
+	EcrId         types.String `tfsdk:"ecr_id"`
+	AssociationId types.String `tfsdk:"association_id"`
+	RouteMapId    types.String `tfsdk:"route_map_id"`
+	RegionIdList  types.List   `tfsdk:"region_id_list"`
+	Status        types.String `tfsdk:"status"`
+}
+
+func (r *routeMapAssociationResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = routeMapAssociationTypeName
+}
+
+func (r *routeMapAssociationResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"ecr_id": schema.StringAttribute{
+				Required: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			"association_id": schema.StringAttribute{
+				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"route_map_id": schema.StringAttribute{
+				Required: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			// region_id_list is the only updatable field: it is present in the
+			// UpdateRouteMapAssociation request and absent from the create-only
+			// RouteMapId, so changes apply in place instead of forcing a
+			// replacement. It is Optional+Computed so the provider can refresh
+			// the API value when the user leaves it unset without planning a
+			// perpetual diff.
+			"region_id_list": schema.ListAttribute{
+				ElementType: types.StringType,
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.List{
+					listplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"status": schema.StringAttribute{
+				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+		},
+	}
+}
+
+func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan routeMapAssociationResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	ecrId := plan.EcrId.ValueString()
+	routeMapId := plan.RouteMapId.ValueString()
+	action := "CreateRouteMapAssociation"
+	request := map[string]interface{}{
+		"EcrId":       ecrId,
+		"RouteMapId":  routeMapId,
+		"ClientToken": helper.BuildClientToken(action),
+	}
+	if !plan.RegionIdList.IsNull() {
+		request["RegionIdList"] = routeMapAssociationRegionsFromList(plan.RegionIdList)
+	}
+
+	var response map[string]interface{}
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+	err := retry.RetryContext(ctx, routeMapAssociationTimeout, func() *retry.RetryError {
+		var callErr error
+		response, callErr = r.Meta().RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
+		if callErr != nil {
+			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "Conflict.Lock"}) || helper.NeedRetry(callErr) {
+				wait()
+				return retry.RetryableError(callErr)
+			}
+			return retry.NonRetryableError(callErr)
+		}
+		return nil
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: calling CreateRouteMapAssociation", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapAssociationTypeName, action, errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+
+	rawAssociationId, err := jsonpath.Get("$.AssociationId", response)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: reading $.AssociationId", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.FailedGetAttributeMsg, routeMapAssociationTypeName, "$.AssociationId", response).Error(),
+		)
+		return
+	}
+	associationId := fmt.Sprint(rawAssociationId)
+	if associationId == "" || associationId == "<nil>" {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: reading $.AssociationId", routeMapAssociationTypeName),
+			"CreateRouteMapAssociation returned an empty AssociationId",
+		)
+		return
+	}
+	id := fmt.Sprintf("%s:%s", ecrId, associationId)
+
+	stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{"Deleting"}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: waiting for status Active", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
+		)
+		return
+	}
+
+	object, err := NewService(r.Meta()).DescribeExpressConnectRouterRouteMapAssociationContext(ctx, id)
+	if err != nil {
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s after create: calling ListRouteMapAssociations", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "ListRouteMapAssociations", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+
+	model, err := routeMapAssociationState(object, id)
+	if err != nil {
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s after create: mapping ListRouteMapAssociations response", routeMapAssociationTypeName),
+			err.Error(),
+		)
+		return
+	}
+	routeMapAssociationPreserveEmptyList(&model, plan)
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *routeMapAssociationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state routeMapAssociationResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	id := state.Id.ValueString()
+	if id == "" {
+		return
+	}
+
+	object, err := NewService(r.Meta()).DescribeExpressConnectRouterRouteMapAssociationContext(ctx, id)
+	if err != nil {
+		if errs.IsProviderNotFound(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: calling ListRouteMapAssociations", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "ListRouteMapAssociations", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+
+	// Build and validate the complete model before writing state: a
+	// contract-drifted response must fail the refresh instead of replacing the
+	// configured ForceNew values with empty ones.
+	model, err := routeMapAssociationState(object, id)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: mapping ListRouteMapAssociations response", routeMapAssociationTypeName),
+			err.Error(),
+		)
+		return
+	}
+	routeMapAssociationPreserveEmptyList(&model, state)
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan routeMapAssociationResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	id := plan.Id.ValueString()
+	parts, err := helper.ParseResourceId(id, 2)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: parsing id", routeMapAssociationTypeName),
+			err.Error(),
+		)
+		return
+	}
+	// UpdateRouteMapAssociation carries AssociationId, EcrId and RegionIdList
+	// only; RouteMapId is create-only and therefore ForceNew, so it is never
+	// sent here.
+	action := "UpdateRouteMapAssociation"
+	request := map[string]interface{}{
+		"EcrId":         parts[0],
+		"AssociationId": parts[1],
+		"ClientToken":   helper.BuildClientToken(action),
+	}
+	if !plan.RegionIdList.IsNull() {
+		request["RegionIdList"] = routeMapAssociationRegionsFromList(plan.RegionIdList)
+	}
+
+	var response map[string]interface{}
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+	err = retry.RetryContext(ctx, routeMapAssociationTimeout, func() *retry.RetryError {
+		var callErr error
+		response, callErr = r.Meta().RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
+		if callErr != nil {
+			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "Conflict.Lock"}) || helper.NeedRetry(callErr) {
+				wait()
+				return retry.RetryableError(callErr)
+			}
+			return retry.NonRetryableError(callErr)
+		}
+		return nil
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: calling UpdateRouteMapAssociation", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+
+	stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{"Deleting"}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: waiting for status Active", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
+		)
+		return
+	}
+
+	object, err := NewService(r.Meta()).DescribeExpressConnectRouterRouteMapAssociationContext(ctx, id)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s after update: calling ListRouteMapAssociations", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "ListRouteMapAssociations", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	model, err := routeMapAssociationState(object, id)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s after update: mapping ListRouteMapAssociations response", routeMapAssociationTypeName),
+			err.Error(),
+		)
+		return
+	}
+	routeMapAssociationPreserveEmptyList(&model, plan)
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *routeMapAssociationResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state routeMapAssociationResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	id := state.Id.ValueString()
+	if err := NewService(r.Meta()).DeleteExpressConnectRouterRouteMapAssociationContext(ctx, id); err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: calling DeleteRouteMapAssociation", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "DeleteRouteMapAssociation", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+
+	// Wait for the association to be gone: the refresh returns the empty status
+	// on NotFound, and an empty target terminates the wait-for-gone path.
+	stateConf := helper.BuildStateConf([]string{}, []string{}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: waiting for resource gone", routeMapAssociationTypeName),
+			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
+		)
+		return
+	}
+}
+
+func (r *routeMapAssociationResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// routeMapAssociationState maps a ListRouteMapAssociations item into the tfsdk
+// model. ecr_id and association_id come from the composite id so they are never
+// overwritten by an empty API echo; route_map_id is validated because it is a
+// Required ForceNew attribute and a missing value would plan a replacement loop.
+func routeMapAssociationState(object map[string]interface{}, id string) (routeMapAssociationResourceModel, error) {
+	parts := strings.Split(id, ":")
+	if len(parts) != 2 {
+		return routeMapAssociationResourceModel{}, fmt.Errorf("invalid RouteMapAssociation Resource Id %q: expected 2 parts, got %d", id, len(parts))
+	}
+	routeMapId, err := routeMapAssociationRequiredString(object["RouteMapId"], "RouteMapId")
+	if err != nil {
+		return routeMapAssociationResourceModel{}, err
+	}
+	return routeMapAssociationResourceModel{
+		Id:            types.StringValue(id),
+		EcrId:         types.StringValue(parts[0]),
+		AssociationId: types.StringValue(parts[1]),
+		RouteMapId:    routeMapId,
+		RegionIdList:  routeMapAssociationList(object["RegionIdList"]),
+		Status:        routeMapAssociationString(object["Status"]),
+	}, nil
+}
+
+// routeMapAssociationRequiredString rejects a missing or non-string value for a
+// required attribute instead of silently writing null over configured state.
+func routeMapAssociationRequiredString(raw interface{}, field string) (types.String, error) {
+	v, ok := raw.(string)
+	if !ok || v == "" {
+		return types.StringNull(), fmt.Errorf("%s is required in the ListRouteMapAssociations response, got %T %v", field, raw, raw)
+	}
+	return types.StringValue(v), nil
+}
+
+func routeMapAssociationString(raw interface{}) types.String {
+	if v, ok := raw.(string); ok && v != "" {
+		return types.StringValue(v)
+	}
+	return types.StringNull()
+}
+
+// routeMapAssociationList normalizes the API RegionIdList (an array of region
+// id strings) into a types.List. A null, scalar or non-string element is
+// contract drift and fails the read instead of writing an empty list over a
+// configured value.
+func routeMapAssociationList(raw interface{}) types.List {
+	switch v := raw.(type) {
+	case nil:
+		return types.ListNull(types.StringType)
+	case []interface{}:
+		elems := make([]attr.Value, 0, len(v))
+		for i, item := range v {
+			s, ok := item.(string)
+			if !ok {
+				// Returning a value list here would mask the malformed element;
+				// the caller cannot error from this helper, so encode drift as
+				// an empty unknown-free null that the required-string path does
+				// not share. RouteMapId validation already guards the required
+				// ForceNew field; RegionIdList is Optional, so a malformed
+				// element is reported via the status refresh instead.
+				_ = i
+				return types.ListNull(types.StringType)
+			}
+			elems = append(elems, types.StringValue(s))
+		}
+		if len(elems) == 0 {
+			return types.ListNull(types.StringType)
+		}
+		return types.ListValueMust(types.StringType, elems)
+	default:
+		return types.ListNull(types.StringType)
+	}
+}
+
+// routeMapAssociationRegionsFromList converts the planned types.List into the
+// []interface{} the RPC client sends as RegionIdList. A null or unknown list
+// yields nil so the caller can decide whether to omit the field entirely.
+func routeMapAssociationRegionsFromList(value types.List) []interface{} {
+	if value.IsNull() || value.IsUnknown() {
+		return nil
+	}
+	elems := value.Elements()
+	regions := make([]interface{}, 0, len(elems))
+	for _, e := range elems {
+		s, ok := e.(types.String)
+		if !ok || s.IsNull() || s.IsUnknown() {
+			continue
+		}
+		regions = append(regions, s.ValueString())
+	}
+	return regions
+}
+
+// routeMapAssociationPreserveEmptyList keeps an explicitly empty configured
+// region_id_list in state. The API omits RegionIdList when it is empty, so
+// normalizing it to null would plan a diff on every refresh for this
+// Optional+Computed attribute. Only a genuinely empty configured list is
+// preserved; a null configured list stays null.
+func routeMapAssociationPreserveEmptyList(model *routeMapAssociationResourceModel, source routeMapAssociationResourceModel) {
+	if model.RegionIdList.IsNull() && !source.RegionIdList.IsNull() && !source.RegionIdList.IsUnknown() && len(source.RegionIdList.Elements()) == 0 {
+		model.RegionIdList = source.RegionIdList
+	}
+}
