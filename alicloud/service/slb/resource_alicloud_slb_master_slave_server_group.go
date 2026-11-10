@@ -49,18 +49,21 @@ func ResourceMasterSlaveServerGroup() *schema.Resource {
 						"port": {
 							Type:         schema.TypeInt,
 							Required:     true,
+							ForceNew:     true,
 							ValidateFunc: validation.IntBetween(1, 65535),
 						},
 						"weight": {
 							Type:         schema.TypeInt,
 							Optional:     true,
 							Default:      100,
+							ForceNew:     true,
 							ValidateFunc: validation.IntBetween(0, 100),
 						},
 						"type": {
 							Type:         schema.TypeString,
 							Optional:     true,
 							Default:      string(ECS),
+							ForceNew:     true,
 							ValidateFunc: validation.StringInSlice([]string{"eni", "ecs"}, false),
 						},
 						"server_type": {
