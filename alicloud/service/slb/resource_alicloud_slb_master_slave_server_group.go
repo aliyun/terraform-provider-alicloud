@@ -71,7 +71,6 @@ func ResourceMasterSlaveServerGroup() *schema.Resource {
 						"description": {
 							Type:     schema.TypeString,
 							Optional: true,
-							ForceNew: true,
 						},
 					},
 				},
