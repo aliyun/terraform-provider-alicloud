@@ -247,6 +247,187 @@ func TestUnitAliCloudDBInstanceOldStateWithoutIpArraysPlans(t *testing.T) {
 	assert.True(t, diagnosticsHaveError(takeover.Diagnostics), "an existing unmanaged group must not be adopted from an old state")
 }
 
+// The upgrade path must also converge: the plan accepted on a state written
+// before db_instance_ip_arrays existed must apply, record ownership of the new
+// group, and leave a second plan that keeps both the whitelist set and the
+// ownership record unchanged. Apply and both plans go through the SDK gRPC
+// server, so the state under test is the state the real protocol returns instead
+// of a hand-built fixture.
+func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T) {
+	var officeIps atomic.Value
+	officeIps.Store("")
+
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeDBInstanceIPArrayList":
+			items := []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}
+			if ips := officeIps.Load().(string); ips != "" {
+				items = append(items, ipArrayCloudGroup("office", ips))
+			}
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Items": map[string]interface{}{"DBInstanceIPArray": items},
+			}); err != nil {
+				t.Error(err)
+			}
+		case "ModifySecurityIps":
+			officeIps.Store(r.Form.Get("SecurityIps"))
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+				t.Error(err)
+			}
+		default:
+			payload, ok := dbInstanceReadStubPayload(r.Form.Get("Action"))
+			if !ok {
+				t.Errorf("unexpected RDS action: %s", r.Form.Get("Action"))
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(payload); err != nil {
+				t.Error(err)
+			}
+		}
+	})
+
+	res := resourceAliCloudDBInstance()
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+
+	prior := dbInstanceIpArraysOldStateValue(t, attributeTypes)
+	config := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}}, nil)
+
+	firstPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(firstPlan.Diagnostics), "a new group must be accepted from a state that predates the attribute")
+
+	apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:     "alicloud_db_instance",
+		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		PlannedState: firstPlan.PlannedState,
+		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(apply.Diagnostics), "the upgrade apply must succeed")
+	assert.NotNil(t, apply.NewState)
+	newState, err := msgpack.Unmarshal(apply.NewState.MsgPack, valueType)
+	assert.NoError(t, err)
+
+	arrays := newState.GetAttr("db_instance_ip_arrays")
+	assert.False(t, arrays.IsNull())
+	assert.Equal(t, 1, arrays.LengthInt(), "the applied group must stay in state")
+	managed := newState.GetAttr("db_instance_ip_arrays_managed")
+	assert.False(t, managed.IsNull())
+	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString(), "the apply must record the group it wrote")
+
+	// A disabled SQL collector reports 0, which the schema does not accept. The
+	// read-back must keep the planned default instead of writing that 0 into
+	// state, otherwise an import plan generated from the state cannot be parsed.
+	retention, _ := newState.GetAttr("sql_collector_config_value").AsBigFloat().Int64()
+	assert.Equal(t, int64(30), retention, "the disabled collector retention must not be stored as an invalid value")
+
+	secondPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(secondPlan.Diagnostics), "the plan after the upgrade must not be refused")
+	planned, err := msgpack.Unmarshal(secondPlan.PlannedState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.True(t, planned.GetAttr("db_instance_ip_arrays").RawEquals(arrays), "the plan after the upgrade must keep the whitelist groups unchanged")
+	assert.True(t, planned.GetAttr("db_instance_ip_arrays_managed").RawEquals(managed), "the plan after the upgrade must keep the ownership record unchanged")
+}
+
+// dbInstanceReadStubPayload answers the read-only RDS actions that
+// resourceAliCloudDBInstanceRead performs for a running Postpaid MySQL instance
+// with no optional feature enabled. The upgrade protocol test needs it because a
+// successful apply reads the instance back before it returns state.
+func dbInstanceReadStubPayload(action string) (map[string]interface{}, bool) {
+	switch action {
+	case "DescribeDBInstanceAttribute":
+		return map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []interface{}{
+			map[string]interface{}{
+				"DBInstanceId":            "rm-test",
+				"DBInstanceStatus":        "Running",
+				"Engine":                  "MySQL",
+				"EngineVersion":           "8.0",
+				"DBInstanceClass":         "rds.mysql.s2.large",
+				"DBInstanceStorage":       20,
+				"DBInstanceStorageType":   "cloud_essd",
+				"DBInstanceType":          "Primary",
+				"SecurityIPMode":          "normal",
+				"Port":                    "3306",
+				"ZoneId":                  "cn-hangzhou-h",
+				"CreationTime":            "2026-11-10T00:00:00Z",
+				"PayType":                 "Postpaid",
+				"VpcId":                   "vpc-test",
+				"VSwitchId":               "vsw-test",
+				"Category":                "HighAvailability",
+				"DBInstanceDescription":   "tf-testAcc-dbinstance-upgrade",
+				"MaintainTime":            "18:00Z-19:00Z",
+				"AutoUpgradeMinorVersion": "Auto",
+				"CurrentKernelVersion":    "20240101",
+				"DeletionProtection":      false,
+				"ResourceGroupId":         "rg-test",
+				"SlaveZones":              map[string]interface{}{"SlaveZone": []interface{}{map[string]interface{}{"ZoneId": "cn-hangzhou-h"}}},
+				"Extra":                   map[string]interface{}{"RecoveryModel": "Advanced"},
+				"ServerlessConfig":        map[string]interface{}{},
+			},
+		}}}, true
+	case "DescribeTags":
+		return map[string]interface{}{"Items": map[string]interface{}{"TagInfos": []interface{}{}}}, true
+	case "DescribeDBInstanceMonitor":
+		return map[string]interface{}{"Period": "60"}, true
+	case "DescribeSQLCollectorPolicy":
+		return map[string]interface{}{"SQLCollectorStatus": "Disabled"}, true
+	case "DescribeSQLCollectorRetention":
+		return map[string]interface{}{"ConfigValue": "0"}, true
+	case "DescribeDBInstanceNetInfo":
+		return map[string]interface{}{"DBInstanceNetInfos": map[string]interface{}{"DBInstanceNetInfo": []interface{}{
+			map[string]interface{}{"IPType": "Private", "IPAddress": "10.0.0.1"},
+		}}}, true
+	case "DescribeDBInstanceHAConfig":
+		return map[string]interface{}{"HostInstanceInfos": map[string]interface{}{"NodeInfo": []interface{}{
+			map[string]interface{}{"NodeType": "Master", "NodeId": "rm-test"},
+		}}}, true
+	case "DescribeParameters":
+		return map[string]interface{}{
+			"RunningParameters": map[string]interface{}{"DBInstanceParameter": []interface{}{}},
+			"ConfigParameters":  map[string]interface{}{"DBInstanceParameter": []interface{}{}},
+		}, true
+	case "DescribeHASwitchConfig":
+		return map[string]interface{}{"HAConfig": "Disable", "ManualHATime": ""}, true
+	case "DescribeHADiagnoseConfig":
+		return map[string]interface{}{"TcpConnectionType": "proxy"}, true
+	case "DescribeSecurityGroupConfiguration":
+		return map[string]interface{}{"Items": map[string]interface{}{"EcsSecurityGroupRelation": []interface{}{}}}, true
+	case "DescribeDBInstanceSSL":
+		return map[string]interface{}{}, true
+	case "DescribeInstanceLinkedWhitelistTemplate":
+		return map[string]interface{}{"Data": map[string]interface{}{"Templates": []interface{}{}}}, true
+	}
+	return nil, false
+}
+
 // dbInstanceIpArraysOldStateValue builds the prior state an older provider
 // version wrote: the whitelist block and its ownership record did not exist yet,
 // so both attributes are absent instead of holding an empty value.
