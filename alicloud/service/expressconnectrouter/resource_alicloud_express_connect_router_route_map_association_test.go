@@ -243,7 +243,8 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
-		IDRefreshName:            routeMapAssociationResourceId,
+		// No IDRefreshName: the check removes the association on purpose, so the
+		// framework's ID-only refresh would report it as unexpectedly gone.
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             testAccCheckExpressConnectRouterRouteMapAssociationDestroy,
 		Steps: []resource.TestStep{
