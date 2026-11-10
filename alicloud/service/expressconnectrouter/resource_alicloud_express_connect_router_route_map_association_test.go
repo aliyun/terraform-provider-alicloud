@@ -249,6 +249,9 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 		Steps: []resource.TestStep{
 			{
 				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou"}),
+				// The check deletes the association out of band through the sweeper,
+				// so the refresh after apply legitimately plans to recreate it.
+				ExpectNonEmptyPlan: true,
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "id"),
 					captureRouteMapEcrAndAssociationID(&ecrId, &associationId),
