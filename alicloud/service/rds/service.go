@@ -1,6 +1,7 @@
 package rds
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -1387,6 +1388,13 @@ func (s *RdsService) dbSecurityIpsGroupAbsent(instanceId, groupName string, time
 	if err != nil {
 		return false, WrapError(err)
 	}
+	if len(ipArrays) == 0 {
+		// Every instance keeps at least the default group, so an empty list is a
+		// truncated response. Reading it as absence would report a removal that
+		// never happened and drop the group from the ownership record while the
+		// cloud group still exists.
+		return false, WrapErrorf(fmt.Errorf("the group list response is empty although an instance always keeps at least the default group, so the absence of group %q cannot be judged", groupName), DefaultErrorMsg, instanceId, "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
+	}
 	for _, item := range ipArrays {
 		ipArray, ok := item.(map[string]interface{})
 		if !ok {
@@ -1457,6 +1465,18 @@ func (s *RdsService) DescribeDBSecurityIps(instanceId string) ([]interface{}, er
 // DescribeDBSecurityIpsWithTimeout reads the whitelist groups with the caller's
 // remaining update budget instead of a fresh fixed retry window.
 func (s *RdsService) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
+	return s.describeDBSecurityIps(context.Background(), instanceId, timeout)
+}
+
+// DescribeDBSecurityIpsWithContext reads the whitelist groups and stops
+// retrying as soon as ctx is cancelled. A plan-time read is the caller's
+// cancellation signal, so an abandoned plan must not keep retrying in the
+// background after the caller has returned.
+func (s *RdsService) DescribeDBSecurityIpsWithContext(ctx context.Context, instanceId string, timeout time.Duration) ([]interface{}, error) {
+	return s.describeDBSecurityIps(ctx, instanceId, timeout)
+}
+
+func (s *RdsService) describeDBSecurityIps(ctx context.Context, instanceId string, timeout time.Duration) ([]interface{}, error) {
 	action := "DescribeDBInstanceIPArrayList"
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
@@ -1467,7 +1487,10 @@ func (s *RdsService) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout
 	var response map[string]interface{}
 	var err error
 	wait := incrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(timeout, func() *retry.RetryError {
+	err = retry.RetryContext(ctx, timeout, func() *retry.RetryError {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return retry.NonRetryableError(ctxErr)
+		}
 		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
 		if err != nil {
 			if NeedRetry(err) {
@@ -1934,8 +1957,11 @@ func (s *RdsService) dbInstanceStateRefreshFuncWithinDeadline(id string, failSta
 		}
 		object, err := s.DescribeDBInstanceWithTimeout(id, budget)
 		if err != nil {
-			if NotFoundError(err) {
-				// Set this to nil as if we didn't find anything.
+			if isDBInstanceAbsent(err) {
+				// Only an instance-specific absence is read as "not found". The
+				// generic 404 classifier also covers unrelated 404s such as
+				// InvalidClusterKms or Request.NotFound, and swallowing those as
+				// an empty state would hide the real error from the caller.
 				return nil, "", nil
 			}
 			return nil, "", WrapError(err)

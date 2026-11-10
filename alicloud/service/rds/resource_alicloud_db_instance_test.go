@@ -5610,13 +5610,15 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 					testAccCheckDBInstanceIpArrayAttribute(resourceId, templateGroupName, "template"),
 				),
 			},
+			// The successful recovery configuration itself must be importable
+			// without adopting the template or direct groups.
+			importAfterConfigStep(resourceId),
 			{
 				// The refused template-name update and the recovery leave no
 				// residual diff: office is still recognised as managed.
 				Config:   testAccConfig(map[string]interface{}{}),
 				PlanOnly: true,
 			},
-			importAfterConfigStep(resourceId),
 		},
 	})
 }

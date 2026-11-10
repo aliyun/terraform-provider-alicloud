@@ -3117,13 +3117,14 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 
 // persistDBInstanceIpArraysOwnership records only the groups whose write and
 // read-back already succeeded, then keeps the real error. db_instance_ip_arrays
-// is applied after every other field of the update, so leaving partial mode here
-// persists changes that already succeeded; the SDK still copies the planned
-// block set into state, which is exactly why ownership lives in the map.
+// is applied after every other field of the update, so the confirmed subset is
+// written through the ordinary Computed attribute; no SDK partial-state
+// bookkeeping is used, because that mechanism no longer exists in SDKv2 and a
+// leftover Partial(true) would discard a successful update. The block set in
+// state cannot stand in for this record: the SDK copies the planned set into
+// state even when the apply fails.
 func persistDBInstanceIpArraysOwnership(d *schema.ResourceData, confirmed map[string]string, cause error) error {
-	if err := d.Set("db_instance_ip_arrays_managed", confirmed); err == nil {
-		d.Partial(false)
-	}
+	_ = d.Set("db_instance_ip_arrays_managed", confirmed)
 	return cause
 }
 
@@ -3344,9 +3345,9 @@ func precheckDBInstanceIpArraysOwnershipWithReader(reader securityIpsGroupReader
 
 // describeDBSecurityIpsWithinContext reads the whitelist groups for the
 // plan-time check. The plan context is the caller's cancellation signal: a
-// cancelled plan issues no read, and an in-flight read is abandoned so no later
-// plan step can consume its result.
-func describeDBSecurityIpsWithinContext(ctx context.Context, reader securityIpsGroupReader, instanceId string, timeout time.Duration) ([]interface{}, error) {
+// cancelled plan issues no read, and a cancelled read stops retrying instead of
+// continuing in the background after the caller returned.
+func describeDBSecurityIpsWithinContext(ctx context.Context, reader securityIpsGroupContextReader, instanceId string, timeout time.Duration) ([]interface{}, error) {
 	if err := ctx.Err(); err != nil {
 		return nil, WrapError(fmt.Errorf("the plan was cancelled before reading whitelist groups: %v", err))
 	}
@@ -3356,7 +3357,7 @@ func describeDBSecurityIpsWithinContext(ctx context.Context, reader securityIpsG
 	}
 	done := make(chan readResult, 1)
 	go func() {
-		ipArrays, err := reader.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
+		ipArrays, err := reader.DescribeDBSecurityIpsWithContext(ctx, instanceId, timeout)
 		done <- readResult{ipArrays: ipArrays, err: err}
 	}()
 	select {
@@ -3462,6 +3463,14 @@ func sortedDBInstanceIpArrayIPList(set map[string]bool) []string {
 // securityIpsGroupReader is the minimal read surface the update entry needs.
 type securityIpsGroupReader interface {
 	DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error)
+}
+
+// securityIpsGroupContextReader is the read surface the plan-time check needs:
+// the read must observe the plan context so a cancelled plan stops retrying
+// instead of leaving a read running after the caller returned.
+type securityIpsGroupContextReader interface {
+	securityIpsGroupReader
+	DescribeDBSecurityIpsWithContext(ctx context.Context, instanceId string, timeout time.Duration) ([]interface{}, error)
 }
 
 // loadDBInstanceIpArraysWithinBudget reads the current whitelist groups with the

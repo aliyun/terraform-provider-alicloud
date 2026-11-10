@@ -2,6 +2,7 @@ package rds
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"sync/atomic"
@@ -45,6 +46,13 @@ func (f *fakeIpArrayWriteService) DescribeDBSecurityIpsWithTimeout(instanceId st
 		return nil, nil
 	}
 	return f.describes[len(f.describes)-1], nil
+}
+
+func (f *fakeIpArrayWriteService) DescribeDBSecurityIpsWithContext(ctx context.Context, instanceId string, timeout time.Duration) ([]interface{}, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return f.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
 }
 
 func (f *fakeIpArrayWriteService) ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error {
@@ -344,8 +352,9 @@ func TestUnitAliCloudDBInstanceFailedWriteWithUnchangedContentDoesNotCompensate(
 }
 
 type blockingSecurityIpsReader struct {
-	started chan struct{}
-	release chan struct{}
+	started   chan struct{}
+	release   chan struct{}
+	cancelled chan struct{}
 }
 
 func (b *blockingSecurityIpsReader) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
@@ -354,10 +363,26 @@ func (b *blockingSecurityIpsReader) DescribeDBSecurityIpsWithTimeout(instanceId 
 	return []interface{}{}, nil
 }
 
+// DescribeDBSecurityIpsWithContext stops as soon as the plan is cancelled, so
+// the read no longer keeps running after the caller returned.
+func (b *blockingSecurityIpsReader) DescribeDBSecurityIpsWithContext(ctx context.Context, instanceId string, timeout time.Duration) ([]interface{}, error) {
+	close(b.started)
+	select {
+	case <-ctx.Done():
+		if b.cancelled != nil {
+			close(b.cancelled)
+		}
+		return nil, ctx.Err()
+	case <-b.release:
+		return []interface{}{}, nil
+	}
+}
+
 // A plan cancelled while the ownership read is in flight returns the
-// cancellation instead of waiting for the read.
+// cancellation instead of waiting for the read, and the read itself observes the
+// cancellation instead of retrying in the background.
 func TestUnitAliCloudDBInstancePlanOwnershipReadStopsWhenCancelledInFlight(t *testing.T) {
-	reader := &blockingSecurityIpsReader{started: make(chan struct{}), release: make(chan struct{})}
+	reader := &blockingSecurityIpsReader{started: make(chan struct{}), release: make(chan struct{}), cancelled: make(chan struct{})}
 	ctx, cancel := context.WithCancel(context.Background())
 
 	done := make(chan error, 1)
@@ -369,9 +394,15 @@ func TestUnitAliCloudDBInstancePlanOwnershipReadStopsWhenCancelledInFlight(t *te
 	cancel()
 
 	err := <-done
-	close(reader.release)
+	defer close(reader.release)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "cancelled while reading")
+
+	select {
+	case <-reader.cancelled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the underlying read must observe the plan cancellation instead of continuing")
+	}
 }
 
 // An empty entry read cannot be trusted: declaring a group must abort before
@@ -401,4 +432,84 @@ func TestUnitAliCloudDBInstancePrecheckEmptyReadRefusesUpdate(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "incomplete")
 	assert.Empty(t, svc.modifyCalls)
+}
+
+// A plan cancellation must reach the read itself. The retry loop checks the
+// context, so a cancelled plan issues no request instead of retrying in the
+// background after the caller has returned.
+func TestUnitAliCloudDBInstanceContextReadStopsRetrying(t *testing.T) {
+	var calls int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		writeRdsError(t, w, 500, "ServiceUnavailable")
+	})
+	service := &RdsService{client}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, err := service.DescribeDBSecurityIpsWithContext(ctx, "rm-test", time.Minute)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "context canceled")
+	assert.Equal(t, int32(0), atomic.LoadInt32(&calls), "a cancelled plan must not issue a request")
+}
+
+// Removing a group must not read a truncated group list as proof that the group
+// is gone. The service refuses to judge absence from an empty list, so no delete
+// write is issued and the ownership record cannot be dropped for a live group.
+func TestUnitAliCloudDBInstanceDeleteEmptyListIsNotAbsence(t *testing.T) {
+	var modifyCalls int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeDBInstanceIPArrayList":
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{}}); err != nil {
+				t.Error(err)
+			}
+		case "ModifySecurityIps":
+			atomic.AddInt32(&modifyCalls, 1)
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+				t.Error(err)
+			}
+		default:
+			t.Errorf("unexpected action %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	service := &RdsService{client}
+
+	err := service.DeleteDBSecurityIpsGroup("rm-test", "office", "10.10.10.0/24", time.Minute)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "empty although an instance always keeps at least the default group")
+	assert.Equal(t, int32(0), atomic.LoadInt32(&modifyCalls), "an empty read must not drive a delete write")
+}
+
+// A 404 that is not about the instance keeps its original error during the
+// Running refresh. Treating it as an empty state would hide the real cause.
+func TestUnitAliCloudDBInstanceRunningRefreshKeepsNonInstanceNotFound(t *testing.T) {
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		writeRdsError(t, w, http.StatusNotFound, "InvalidClusterKms")
+	})
+	service := &RdsService{client}
+
+	refresh := service.dbInstanceStateRefreshFuncWithinDeadline("rm-test", []string{"Deleting"}, time.Now().Add(time.Minute))
+	object, state, err := refresh()
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "InvalidClusterKms")
+	assert.Nil(t, object)
+	assert.Equal(t, "", state)
+}
+
+// An instance-specific not-found stays a valid absence signal for the refresh.
+func TestUnitAliCloudDBInstanceRunningRefreshTreatsInstanceNotFoundAsAbsent(t *testing.T) {
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		writeRdsError(t, w, http.StatusNotFound, "InvalidDBInstanceId.NotFound")
+	})
+	service := &RdsService{client}
+
+	refresh := service.dbInstanceStateRefreshFuncWithinDeadline("rm-test", []string{"Deleting"}, time.Now().Add(time.Minute))
+	object, state, err := refresh()
+	assert.NoError(t, err)
+	assert.Nil(t, object)
+	assert.Equal(t, "", state)
 }

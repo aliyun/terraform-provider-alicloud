@@ -199,3 +199,67 @@ func TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord(t *testing.T
 		assert.True(t, convergedValue.GetAttr(name).RawEquals(newState.GetAttr(name)), "the recovered configuration must not change %s", name)
 	}
 }
+
+// An instance whose state was written before this attribute existed carries no
+// block set and no ownership record. The upgrade path must still plan: a new
+// group is accepted, while a group that already exists outside Terraform is
+// refused instead of being adopted from the old state.
+func TestUnitAliCloudDBInstanceOldStateWithoutIpArraysPlans(t *testing.T) {
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeDBInstanceIPArrayList":
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Items": map[string]interface{}{
+					"DBInstanceIPArray": []interface{}{
+						ipArrayCloudGroup("default", "10.0.0.1"),
+						ipArrayCloudGroup("external", "10.0.0.9"),
+					},
+				},
+			}); err != nil {
+				t.Error(err)
+			}
+		default:
+			t.Errorf("unexpected RDS action: %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+
+	res := resourceAliCloudDBInstance()
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+
+	// The old provider wrote neither db_instance_ip_arrays nor its ownership
+	// record, so both attributes are absent from this prior state.
+	prior := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+
+	plan := func(groups map[string][]string) *tfprotov5.PlanResourceChangeResponse {
+		config := dbInstanceIpArraysStateValue(t, attributeTypes, groups, nil)
+		proposed := dbInstanceIpArraysStateValue(t, attributeTypes, groups, nil)
+		response, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+			TypeName:         "alicloud_db_instance",
+			PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+			ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, proposed, valueType)},
+			Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		})
+		assert.NoError(t, err)
+		return response
+	}
+
+	fresh := plan(map[string][]string{"office": {"10.10.10.0/24"}})
+	assert.False(t, diagnosticsHaveError(fresh.Diagnostics), "a new group must be accepted from a state that predates the attribute")
+
+	takeover := plan(map[string][]string{"external": {"10.0.0.9"}})
+	assert.True(t, diagnosticsHaveError(takeover.Diagnostics), "an existing unmanaged group must not be adopted from an old state")
+}
