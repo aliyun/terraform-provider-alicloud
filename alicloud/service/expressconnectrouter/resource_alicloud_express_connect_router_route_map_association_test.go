@@ -443,6 +443,72 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 	if len(cleanupErrs) > 0 {
 		return errors.Join(cleanupErrs...)
 	}
+	// The route map fixture is created through the account-level Cbn API, so a
+	// run killed before t.Cleanup leaves it behind. Delete it here, after its
+	// associations are gone: DeleteRouteMap rejects a route map still in use.
+	return sweepOrphanTestRouteMaps(client)
+}
+
+// sweepOrphanTestRouteMaps deletes route maps that createTestRouteMap created
+// for this resource's acceptance tests. ListRouteMaps has no name filter, so
+// every page is read and matched locally.
+func sweepOrphanTestRouteMaps(client *connectivity.AliyunClient) error {
+	const (
+		listAction   = "ListRouteMaps"
+		routeMapName = "tf-testacc-ecr-routemap-"
+	)
+	var targets []string
+	request := map[string]interface{}{"MaxResults": helper.PageSizeLarge}
+	for {
+		var response map[string]interface{}
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+		err := retry.RetryContext(context.Background(), 2*time.Minute, func() *retry.RetryError {
+			var callErr error
+			response, callErr = client.RpcPost("Cbn", "2017-09-12", listAction, map[string]interface{}{}, request, true)
+			if callErr != nil {
+				if helper.NeedRetry(callErr) {
+					wait()
+					return retry.RetryableError(callErr)
+				}
+				return retry.NonRetryableError(callErr)
+			}
+			return nil
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", listAction, errs.AlibabaCloudSdkGoERROR)
+		}
+		if raw := response["RouteMaps"]; raw != nil {
+			list, ok := raw.([]interface{})
+			if !ok {
+				return errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMaps", listAction, raw), errs.FailedGetAttributeMsg, listAction, "$.RouteMaps", response)
+			}
+			for _, v := range list {
+				item, ok := v.(map[string]interface{})
+				if !ok {
+					return errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMaps", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMaps", response)
+				}
+				if !sweep.SweepAll() && !strings.HasPrefix(strings.ToLower(fmt.Sprint(item["Name"])), routeMapName) {
+					continue
+				}
+				targets = append(targets, fmt.Sprint(item["RouteMapId"]))
+			}
+		}
+		nextToken, _ := response["NextToken"].(string)
+		if nextToken == "" {
+			break
+		}
+		request["NextToken"] = nextToken
+	}
+
+	var cleanupErrs []error
+	for _, routeMapId := range targets {
+		if err := deleteTestRouteMap(client, routeMapId); err != nil {
+			cleanupErrs = append(cleanupErrs, err)
+		}
+	}
+	if len(cleanupErrs) > 0 {
+		return errors.Join(cleanupErrs...)
+	}
 	return nil
 }
 
@@ -483,10 +549,14 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 	const action = "CreateRouteMap"
 	var lastErr error
 	for attempt := 0; attempt < 10; attempt++ {
+		// Built per attempt but outside the retry closure: a retried RPC reuses
+		// the token so the server deduplicates it, while a new priority attempt
+		// is a new logical create.
 		request := map[string]interface{}{
-			"Priority":  tfacctest.RandIntRange(1, 100),
-			"Direction": "Inbound",
-			"Name":      fmt.Sprintf("tf-testacc-ecr-routemap-%d", tfacctest.RandIntRange(100000, 999999)),
+			"Priority":    tfacctest.RandIntRange(1, 100),
+			"Direction":   "Inbound",
+			"Name":        fmt.Sprintf("tf-testacc-ecr-routemap-%d", tfacctest.RandIntRange(100000, 999999)),
+			"ClientToken": helper.BuildClientToken(action),
 		}
 		var response map[string]interface{}
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)

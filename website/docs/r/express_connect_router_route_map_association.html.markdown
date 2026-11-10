@@ -14,7 +14,7 @@ For information about Express Connect Router Route Map Association and how to us
 
 -> **NOTE:** Available since v2.3.0.
 
--> **NOTE:** The Route Map Association resource manages the binding between an Express Connect Router and a route map. `route_map_id` references an existing route map and is required; it cannot be created by this resource. Route maps are account-level resources managed through Cloud Enterprise Network; create one with the Cbn `CreateRouteMap` API or in the CEN console before using this resource.
+-> **NOTE:** The Route Map Association resource manages the binding between an Express Connect Router and a route map. `route_map_id` references an existing route map and is required; it cannot be created by this resource. ECR route maps are account-level resources with an `rm-*` id, created with the Cbn `CreateRouteMap` API or on the **Route Policies** (路由策略) page of the Cloud Enterprise Network console. `alicloud_cen_route_map` creates a CEN route map with a `cenrmap-*` id that belongs to a `cen_id`, so it cannot be used here. This provider does not manage account-level route maps; create one outside Terraform and pass its id.
 
 ## Example Usage
 
@@ -33,10 +33,12 @@ variable "name" {
   default = "terraform-example"
 }
 
-# Replace with the id of a route map that already exists in your account.
+# Pass the id of an existing account-level route map (rm-*). This provider does
+# not manage them, so an empty value skips the association and only creates the
+# router below; set it to bind the route map to that router.
 variable "route_map_id" {
   type    = string
-  default = "rm-xxx"
+  default = ""
 }
 
 resource "alicloud_express_connect_router_express_connect_router" "default" {
@@ -45,6 +47,7 @@ resource "alicloud_express_connect_router_express_connect_router" "default" {
 }
 
 resource "alicloud_express_connect_router_route_map_association" "default" {
+  count          = var.route_map_id == "" ? 0 : 1
   ecr_id         = alicloud_express_connect_router_express_connect_router.default.id
   route_map_id   = var.route_map_id
   region_id_list = ["cn-hangzhou"]

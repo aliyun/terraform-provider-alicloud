@@ -146,6 +146,11 @@ func (d *routeMapAssociationsDataSource) Read(ctx context.Context, req datasourc
 		ecrId := routeMapAssociationsString(item, "EcrId")
 		associationId := routeMapAssociationsString(item, "AssociationId")
 		id := fmt.Sprintf("%s:%s", ecrId, associationId)
+		// EcrId is a request-side filter, so a response that ignores it would let
+		// associations of another ECR through. Compare it locally as well.
+		if v := routeMapAssociationsValue(model.EcrId); v != "" && ecrId != v {
+			continue
+		}
 		if v := routeMapAssociationsValue(model.AssociationId); v != "" && associationId != v {
 			continue
 		}
@@ -216,7 +221,7 @@ func (d *routeMapAssociationsDataSource) listAllRouteMapAssociations(ctx context
 			response = result
 			responseMu.Unlock()
 			if rpcErr != nil {
-				if helper.NeedRetry(rpcErr) {
+				if errs.IsExpectedErrors(rpcErr, routeMapAssociationTransientErrors) || helper.NeedRetry(rpcErr) {
 					wait()
 					return retry.RetryableError(rpcErr)
 				}

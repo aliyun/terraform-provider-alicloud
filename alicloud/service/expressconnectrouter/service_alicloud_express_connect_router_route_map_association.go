@@ -14,6 +14,19 @@ import (
 
 const routeMapAssociationReadTimeout = 1 * time.Minute
 
+// routeMapAssociationTransientErrors are the codes that report a concurrent
+// operation on the same ECR/RouteMap rather than a settled failure. Reads,
+// lists and deletes share them so a lock or a forced delete in flight is
+// retried instead of being surfaced as a failure or misread as NotFound.
+var routeMapAssociationTransientErrors = []string{
+	"IncorrectStatus.Ecr",
+	"IncorrectStatus.EcrAssociation",
+	"IncorrectStatus.EcrRegion",
+	"OperationDenied.ForceDeleting",
+	"Conflict.Lock",
+	"InternalErrorTemp",
+}
+
 // DescribeExpressConnectRouterRouteMapAssociation returns the RouteMapAssociation
 // identified by the composite id "EcrId:AssociationId". ListRouteMapAssociations
 // is a collection API, so the target is selected by its exact AssociationId and
@@ -42,7 +55,7 @@ func (s *Service) DescribeExpressConnectRouterRouteMapAssociationContext(ctx con
 		var callErr error
 		response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
 		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "InternalErrorTemp"}) || helper.NeedRetry(callErr) {
+			if errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr) {
 				wait()
 				return retry.RetryableError(callErr)
 			}
@@ -152,7 +165,7 @@ func (s *Service) DeleteExpressConnectRouterRouteMapAssociationContext(ctx conte
 		var callErr error
 		response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
 		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "OperationDenied.ForceDeleting", "Conflict.Lock", "InternalErrorTemp"}) || helper.NeedRetry(callErr) {
+			if errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr) {
 				wait()
 				return retry.RetryableError(callErr)
 			}

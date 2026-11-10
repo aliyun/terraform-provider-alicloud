@@ -6,16 +6,20 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
 
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -305,4 +309,73 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadMalformed(t *testing.T)
 		}
 	}
 	assert.True(t, found, "diagnostics: %+v", resp.Diagnostics)
+}
+
+// EcrId is a required filter and is also sent to the server, but an endpoint
+// that ignores it must not widen the result. With no other filter configured,
+// EcrId is the only thing separating the two routes, so a router's association
+// must not include another router's item.
+func TestUnitExpressConnectRouterRouteMapAssociationsReadEcrIdFilter(t *testing.T) {
+	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		assert.Equal(t, "ListRouteMapAssociations", action)
+		assert.Equal(t, "ecr-1", form.Get("EcrId"))
+		return http.StatusOK, map[string]interface{}{
+			"RouteMapAssociationList": []interface{}{
+				routeMapAssociationItem("ecr-1", "rma-own", "rm-1", "ACTIVE", []interface{}{"cn-hangzhou"}),
+				routeMapAssociationItem("ecr-2", "rma-foreign", "rm-1", "ACTIVE", []interface{}{"cn-hangzhou"}),
+			},
+		}
+	})
+
+	resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+		"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+	})
+	assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
+	if !assert.NotNil(t, state) {
+		return
+	}
+	if assert.Len(t, state.Associations, 1) {
+		assert.Equal(t, "ecr-1:rma-own", state.Associations[0].Id.ValueString())
+		assert.Equal(t, "ecr-1", state.Associations[0].EcrId.ValueString())
+	}
+	assert.Equal(t, []string{"ecr-1:rma-own"}, routeMapAssociationsStringsFromState(t, state.Ids))
+}
+
+// TestAccAliCloudExpressConnectRouterRouteMapAssociations_basic reads the data
+// source against a real association. EcrId is the required server-side filter,
+// and the exported attributes must match the resource that created them.
+func TestAccAliCloudExpressConnectRouterRouteMapAssociations_basic(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
+	}
+	routeMapId := routeMapFixture(t)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	region := os.Getenv("ALICLOUD_REGION")
+	if region == "" {
+		region = "cn-hangzhou"
+	}
+	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapassociations%d", region, rand)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckExpressConnectRouterRouteMapAssociationDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou"}, ""),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "ids.#", "1"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.id", routeMapAssociationResourceId, "id"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.ecr_id", routeMapAssociationResourceId, "ecr_id"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.association_id", routeMapAssociationResourceId, "association_id"),
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.0.route_map_id", routeMapId),
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.0.region_id_list.#", "1"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationsDataSourceId, "associations.0.region_id_list.*", "cn-hangzhou"),
+				),
+			},
+		},
+	})
 }
