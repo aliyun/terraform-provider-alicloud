@@ -603,6 +603,11 @@ func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				// Switch to a vswitch of another VPC without configuring vpc_id again:
 				// the replacement must derive the VPC from the new vswitch instead of
 				// re-sending the value read back into state.
