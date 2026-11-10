@@ -14,11 +14,13 @@ import (
 	"testing"
 	"time"
 
+	"github.com/PaesslerAG/jsonpath"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -29,17 +31,19 @@ import (
 
 const routeMapAssociationResourceId = "alicloud_express_connect_router_route_map_association.default"
 
+const routeMapAssociationsDataSourceId = "data.alicloud_express_connect_router_route_map_associations.default"
+
 // TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0 exercises the
-// create -> update (region_id_list) -> import lifecycle. It depends on a
-// pre-existing route map in the test account because the ExpressConnectRouter
-// public API surface does not expose route map creation; the route_map_id is
-// supplied through the TF_ECR_ROUTE_MAP_ID environment variable. The test is
-// skipped when that fixture is absent so it never invents a route map id.
+// create -> update (region_id_list) -> data source queries -> import lifecycle.
+// A route map must exist before the association can be created; the Express
+// Connect Router API surface cannot create one, so the test provisions it
+// through the account-level Cbn CreateRouteMap API (or uses TF_ECR_ROUTE_MAP_ID
+// when the account provides one) and removes it again on cleanup.
 func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T) {
-	routeMapId := os.Getenv("TF_ECR_ROUTE_MAP_ID")
-	if routeMapId == "" {
-		t.Skip("TF_ECR_ROUTE_MAP_ID is not set; a pre-existing route map is required for the RouteMapAssociation acceptance test")
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
 	}
+	routeMapId := routeMapFixture(t)
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
 	if region == "" {
@@ -73,6 +77,65 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "2"),
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.0", "cn-hangzhou"),
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.1", "cn-shanghai"),
+				),
+			},
+			{
+				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+					"ecr_id = alicloud_express_connect_router_route_map_association.default.ecr_id"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "ids.#", "1"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.id", routeMapAssociationResourceId, "id"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.association_id", routeMapAssociationResourceId, "association_id"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.ecr_id", routeMapAssociationResourceId, "ecr_id"),
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.0.route_map_id", routeMapId),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.status", routeMapAssociationResourceId, "status"),
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.0.region_id_list.#", "2"),
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.0.region_id_list.0", "cn-hangzhou"),
+				),
+			},
+			{
+				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+					"association_id = alicloud_express_connect_router_route_map_association.default.association_id"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.id", routeMapAssociationResourceId, "id"),
+				),
+			},
+			{
+				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+					"route_map_id = var.route_map_id"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.id", routeMapAssociationResourceId, "id"),
+				),
+			},
+			{
+				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+					"status = alicloud_express_connect_router_route_map_association.default.status"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.id", routeMapAssociationResourceId, "id"),
+				),
+			},
+			{
+				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+					"ids = [alicloud_express_connect_router_route_map_association.default.id]"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "ids.0", routeMapAssociationResourceId, "id"),
+				),
+			},
+			{
+				// A legal filter that matches nothing must return an empty result,
+				// not the other association in the account nor an error. No
+				// association is being deleted during this test, so a Deleting
+				// filter can only match nothing.
+				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+					`status = "Deleting"`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "0"),
+					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "ids.#", "0"),
 				),
 			},
 			{
@@ -113,6 +176,14 @@ func checkRouteMapAssociationDestroyed(s *terraform.State, describe func(string)
 	return nil
 }
 
+func testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId string, regions []string, filter string) string {
+	return testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, regions) + fmt.Sprintf(`
+data "alicloud_express_connect_router_route_map_associations" "default" {
+  %s
+}
+`, filter)
+}
+
 func testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId string, regions []string) string {
 	regionList := make([]string, 0, len(regions))
 	for _, r := range regions {
@@ -128,7 +199,8 @@ variable "route_map_id" {
 }
 
 resource "alicloud_express_connect_router_express_connect_router" "default" {
-  name = var.name
+  alibaba_side_asn = 65534
+  ecr_name         = var.name
 }
 
 resource "alicloud_express_connect_router_route_map_association" "default" {
@@ -281,6 +353,150 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 		return errors.Join(cleanupErrs...)
 	}
 	return nil
+}
+
+// routeMapFixture returns a route map id the association can bind to. The
+// account-provided TF_ECR_ROUTE_MAP_ID wins when set; otherwise the test creates
+// one through the account-level Cbn CreateRouteMap API, because the Express
+// Connect Router API surface cannot create route maps, and deletes it on
+// cleanup.
+func routeMapFixture(t *testing.T) string {
+	t.Helper()
+	if v := os.Getenv("TF_ECR_ROUTE_MAP_ID"); v != "" {
+		return v
+	}
+	region := os.Getenv("ALICLOUD_REGION")
+	if region == "" {
+		region = "cn-hangzhou"
+	}
+	rawClient, err := sweep.SharedClientForRegion(region)
+	if err != nil {
+		t.Fatalf("route map fixture: resolving the test account client: %s", err)
+	}
+	client := rawClient.(*connectivity.AliyunClient)
+	routeMapId, err := createTestRouteMap(client)
+	if err != nil {
+		t.Fatalf("route map fixture: %s", err)
+	}
+	t.Cleanup(func() {
+		if err := deleteTestRouteMap(client, routeMapId); err != nil {
+			t.Errorf("route map fixture: deleting %s: %s", routeMapId, err)
+		}
+	})
+	return routeMapId
+}
+
+// createTestRouteMap retries a colliding priority: route map priorities are
+// unique per account, so a concurrent run can claim the random one first.
+func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
+	const action = "CreateRouteMap"
+	var lastErr error
+	for attempt := 0; attempt < 10; attempt++ {
+		request := map[string]interface{}{
+			"Priority":  tfacctest.RandIntRange(1, 100),
+			"Direction": "Inbound",
+			"Name":      fmt.Sprintf("tf-testacc-ecr-routemap-%d", tfacctest.RandIntRange(100000, 999999)),
+		}
+		var response map[string]interface{}
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+		err := retry.RetryContext(context.Background(), 1*time.Minute, func() *retry.RetryError {
+			var callErr error
+			response, callErr = client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
+			if callErr != nil {
+				if helper.NeedRetry(callErr) {
+					wait()
+					return retry.RetryableError(callErr)
+				}
+				return retry.NonRetryableError(callErr)
+			}
+			return nil
+		})
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"InvalidOperation.RouteMapPriorityConflict"}) {
+				lastErr = err
+				continue
+			}
+			return "", errs.WrapErrorf(err, errs.DefaultErrorMsg, "RouteMap", action, errs.AlibabaCloudSdkGoERROR)
+		}
+		raw, err := jsonpath.Get("$.RouteMapId", response)
+		if err != nil {
+			return "", fmt.Errorf("%s returned no RouteMapId: %s", action, err)
+		}
+		routeMapId := fmt.Sprint(raw)
+		if routeMapId == "" || routeMapId == "<nil>" {
+			return "", fmt.Errorf("%s returned an empty RouteMapId: %v", action, response)
+		}
+		if err := waitTestRouteMapStatus(client, routeMapId, "Active"); err != nil {
+			return "", err
+		}
+		return routeMapId, nil
+	}
+	return "", fmt.Errorf("no free route map priority after 10 attempts: %w", lastErr)
+}
+
+// deleteTestRouteMap removes the fixture and waits until ListRouteMaps stops
+// returning it, so the cleanup result is an observed fact rather than a lone
+// successful API call.
+func deleteTestRouteMap(client *connectivity.AliyunClient, routeMapId string) error {
+	const action = "DeleteRouteMap"
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+	err := retry.RetryContext(context.Background(), 5*time.Minute, func() *retry.RetryError {
+		request := map[string]interface{}{"RouteMapId": routeMapId}
+		response, callErr := client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
+		logs.AddDebug(action, response, request)
+		if callErr != nil {
+			if errs.IsExpectedErrors(callErr, []string{"InstanceNotExist.RouteMap", "IncorrectStatus.RouteMap", "InvalidOperation.RouteMapAssociationExist", "Conflict.Lock"}) || helper.NeedRetry(callErr) {
+				wait()
+				return retry.RetryableError(callErr)
+			}
+			return retry.NonRetryableError(callErr)
+		}
+		return nil
+	})
+	if err != nil && !errs.IsExpectedErrors(err, []string{"InstanceNotExist.RouteMap"}) {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapId, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return waitTestRouteMapStatus(client, routeMapId, "")
+}
+
+// waitTestRouteMapStatus polls ListRouteMaps for the route map. An empty target
+// status waits until the route map is gone.
+func waitTestRouteMapStatus(client *connectivity.AliyunClient, routeMapId, targetStatus string) error {
+	const action = "ListRouteMaps"
+	deadline := time.Now().Add(3 * time.Minute)
+	for {
+		request := map[string]interface{}{"RouteMapIds": []string{routeMapId}}
+		response, err := client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
+		logs.AddDebug(action, response, request)
+		if err != nil {
+			if !helper.NeedRetry(err) {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapId, action, errs.AlibabaCloudSdkGoERROR)
+			}
+		} else {
+			status := ""
+			if list, ok := response["RouteMaps"].([]interface{}); ok {
+				for _, v := range list {
+					if item, ok := v.(map[string]interface{}); ok && fmt.Sprint(item["RouteMapId"]) == routeMapId {
+						status = fmt.Sprint(item["Status"])
+					}
+				}
+			}
+			if targetStatus == "" && status == "" {
+				return nil
+			}
+			if targetStatus != "" && status == targetStatus {
+				return nil
+			}
+			if status == "Deleting" && targetStatus == "Active" {
+				return fmt.Errorf("route map %s is already deleting", routeMapId)
+			}
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("route map %s did not reach status %q in time", routeMapId, targetStatus)
+		}
+		time.Sleep(5 * time.Second)
+	}
 }
 
 // ---- unit test scaffolding ----

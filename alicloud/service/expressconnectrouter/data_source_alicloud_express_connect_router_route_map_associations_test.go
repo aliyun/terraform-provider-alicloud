@@ -1,0 +1,282 @@
+package expressconnectrouter_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/url"
+	"strings"
+	"sync/atomic"
+	"testing"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/stretchr/testify/assert"
+)
+
+// routeMapAssociationsStateModel mirrors the data source model for decoding the
+// state after a unit-test Read; the implementation's model is unexported.
+type routeMapAssociationsStateModel struct {
+	Id            types.String                         `tfsdk:"id"`
+	Ids           types.List                           `tfsdk:"ids"`
+	EcrId         types.String                         `tfsdk:"ecr_id"`
+	RouteMapId    types.String                         `tfsdk:"route_map_id"`
+	AssociationId types.String                         `tfsdk:"association_id"`
+	Status        types.String                         `tfsdk:"status"`
+	Associations  []routeMapAssociationsItemStateModel `tfsdk:"associations"`
+}
+
+type routeMapAssociationsItemStateModel struct {
+	Id            types.String `tfsdk:"id"`
+	EcrId         types.String `tfsdk:"ecr_id"`
+	AssociationId types.String `tfsdk:"association_id"`
+	RouteMapId    types.String `tfsdk:"route_map_id"`
+	RegionIdList  types.List   `tfsdk:"region_id_list"`
+	Status        types.String `tfsdk:"status"`
+}
+
+// routeMapAssociationsRead drives one data source Read against the mock client
+// and decodes the resulting state. It returns a nil state when Read reported an
+// error diagnostic.
+func routeMapAssociationsRead(ctx context.Context, t *testing.T, client *connectivity.AliyunClient, config map[string]tftypes.Value) (*datasource.ReadResponse, *routeMapAssociationsStateModel) {
+	t.Helper()
+	ds := expressconnectrouter.NewRouteMapAssociationsDataSource()
+
+	configurable, ok := ds.(datasource.DataSourceWithConfigure)
+	if !ok {
+		t.Fatal("data source does not support Configure")
+	}
+	var cresp datasource.ConfigureResponse
+	configurable.Configure(context.Background(), datasource.ConfigureRequest{ProviderData: client}, &cresp)
+	if cresp.Diagnostics.HasError() {
+		t.Fatalf("Configure diagnostics: %+v", cresp.Diagnostics)
+	}
+
+	var sresp datasource.SchemaResponse
+	ds.Schema(context.Background(), datasource.SchemaRequest{}, &sresp)
+	if sresp.Diagnostics.HasError() {
+		t.Fatalf("Schema diagnostics: %+v", sresp.Diagnostics)
+	}
+	objType, ok := sresp.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("unexpected data source schema type %T", sresp.Schema.Type().TerraformType(context.Background()))
+	}
+
+	raw := make(map[string]tftypes.Value, len(objType.AttributeTypes))
+	for name, attrType := range objType.AttributeTypes {
+		raw[name] = tftypes.NewValue(attrType, nil)
+	}
+	for name, value := range config {
+		if _, ok := objType.AttributeTypes[name]; !ok {
+			t.Fatalf("config attribute %q is not in the schema", name)
+		}
+		raw[name] = value
+	}
+
+	resp := &datasource.ReadResponse{
+		State: tfsdk.State{
+			Schema: sresp.Schema,
+			Raw:    tftypes.NewValue(objType, nil),
+		},
+	}
+	ds.Read(ctx, datasource.ReadRequest{
+		Config: tfsdk.Config{Schema: sresp.Schema, Raw: tftypes.NewValue(objType, raw)},
+	}, resp)
+	if resp.Diagnostics.HasError() {
+		return resp, nil
+	}
+
+	var state routeMapAssociationsStateModel
+	if diags := resp.State.Get(context.Background(), &state); diags.HasError() {
+		t.Fatalf("state decode diagnostics: %+v", diags)
+	}
+	return resp, &state
+}
+
+func routeMapAssociationsListValue(values []string) tftypes.Value {
+	elems := make([]tftypes.Value, 0, len(values))
+	for _, value := range values {
+		elems = append(elems, tftypes.NewValue(tftypes.String, value))
+	}
+	return tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, elems)
+}
+
+func routeMapAssociationsStringsFromState(t *testing.T, value types.List) []string {
+	t.Helper()
+	if value.IsNull() || value.IsUnknown() {
+		return nil
+	}
+	raw, err := value.ToTerraformValue(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entries []tftypes.Value
+	if err := raw.As(&entries); err != nil {
+		t.Fatal(err)
+	}
+	values := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		var s string
+		if err := entry.As(&s); err != nil {
+			t.Fatal(err)
+		}
+		values = append(values, s)
+	}
+	return values
+}
+
+func routeMapAssociationsWriteResponse(t *testing.T, w http.ResponseWriter, items []map[string]interface{}, nextToken string) {
+	t.Helper()
+	w.Header().Set("Content-Type", "application/json")
+	if items == nil {
+		items = []map[string]interface{}{}
+	}
+	body := map[string]interface{}{
+		"RequestId":               "mock-request-id",
+		"RouteMapAssociationList": items,
+	}
+	if nextToken != "" {
+		body["NextToken"] = nextToken
+	}
+	if err := json.NewEncoder(w).Encode(body); err != nil {
+		t.Error(err)
+	}
+}
+
+// Every page is requested with the documented page size and the configured
+// server-side filter, NextToken is followed, and the two pages are merged in
+// order into one result.
+func TestUnitExpressConnectRouterRouteMapAssociationsReadPagination(t *testing.T) {
+	var calls int32
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		atomic.AddInt32(&calls, 1)
+		assert.Equal(t, "ListRouteMapAssociations", action)
+		assert.Equal(t, "ecr-paged", form.Get("EcrId"))
+		assert.Equal(t, fmt.Sprint(50), form.Get("MaxResults"))
+
+		items := make([]map[string]interface{}, 0)
+		switch form.Get("NextToken") {
+		case "":
+			for i := 0; i < 50; i++ {
+				items = append(items, routeMapAssociationItem("ecr-paged", fmt.Sprintf("rma-p1-%02d", i), "rm-1", "Active", []interface{}{"cn-hangzhou"}))
+			}
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": items, "NextToken": "page-2"}
+		case "page-2":
+			items = append(items, routeMapAssociationItem("ecr-paged", "rma-p2-00", "rm-1", "Active", []interface{}{"cn-hangzhou"}))
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": items}
+		default:
+			assert.Failf(t, "unexpected NextToken", "%q", form.Get("NextToken"))
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+		}
+	})
+
+	resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+		"ecr_id": tftypes.NewValue(tftypes.String, "ecr-paged"),
+	})
+	assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
+	if !assert.NotNil(t, state) {
+		return
+	}
+	assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
+	assert.Len(t, recorder.formsByAction("ListRouteMapAssociations"), 2)
+	assert.Len(t, state.Associations, 51)
+	ids := routeMapAssociationsStringsFromState(t, state.Ids)
+	if assert.Len(t, ids, 51) {
+		assert.Equal(t, "ecr-paged:rma-p1-00", ids[0])
+		assert.Equal(t, "ecr-paged:rma-p2-00", ids[50])
+	}
+	assert.NotEmpty(t, state.Id.ValueString())
+}
+
+// The server-side filters are sent, and the provider-side ids and status
+// filters narrow the result so an endpoint that ignores the parameters cannot
+// widen it.
+func TestUnitExpressConnectRouterRouteMapAssociationsReadFilters(t *testing.T) {
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		assert.Equal(t, "ListRouteMapAssociations", action)
+		assert.Equal(t, "ecr-1", form.Get("EcrId"))
+		assert.Equal(t, "rm-1", form.Get("RouteMapId"))
+		assert.Equal(t, "rma-target", form.Get("AssociationId"))
+		return http.StatusOK, map[string]interface{}{
+			"RouteMapAssociationList": []interface{}{
+				routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "Active", []interface{}{"cn-hangzhou", "cn-shanghai"}),
+				routeMapAssociationItem("ecr-1", "rma-other", "rm-1", "Active", []interface{}{"cn-hangzhou"}),
+				routeMapAssociationItem("ecr-2", "rma-target", "rm-1", "Active", []interface{}{"cn-hangzhou"}),
+			},
+		}
+	})
+
+	resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+		"ecr_id":         tftypes.NewValue(tftypes.String, "ecr-1"),
+		"route_map_id":   tftypes.NewValue(tftypes.String, "rm-1"),
+		"association_id": tftypes.NewValue(tftypes.String, "rma-target"),
+		"status":         tftypes.NewValue(tftypes.String, "Active"),
+		"ids":            routeMapAssociationsListValue([]string{"ecr-1:rma-target"}),
+	})
+	assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
+	if !assert.NotNil(t, state) {
+		return
+	}
+	assert.Len(t, recorder.formsByAction("ListRouteMapAssociations"), 1)
+	if !assert.Len(t, state.Associations, 1) {
+		return
+	}
+	item := state.Associations[0]
+	assert.Equal(t, "ecr-1:rma-target", item.Id.ValueString())
+	assert.Equal(t, "ecr-1", item.EcrId.ValueString())
+	assert.Equal(t, "rma-target", item.AssociationId.ValueString())
+	assert.Equal(t, "rm-1", item.RouteMapId.ValueString())
+	assert.Equal(t, "Active", item.Status.ValueString())
+	assert.Equal(t, []string{"cn-hangzhou", "cn-shanghai"}, routeMapAssociationsStringsFromState(t, item.RegionIdList))
+	assert.Equal(t, []string{"ecr-1:rma-target"}, routeMapAssociationsStringsFromState(t, state.Ids))
+}
+
+// A filter that matches nothing is a successful empty result with a stable id,
+// not an error.
+func TestUnitExpressConnectRouterRouteMapAssociationsReadNoMatch(t *testing.T) {
+	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{
+			"RouteMapAssociationList": []interface{}{
+				routeMapAssociationItem("ecr-1", "rma-live", "rm-1", "Active", nil),
+			},
+		}
+	})
+
+	resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+		"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+		"ids":    routeMapAssociationsListValue([]string{"ecr-1:rma-missing"}),
+	})
+	assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
+	if !assert.NotNil(t, state) {
+		return
+	}
+	assert.Empty(t, state.Associations)
+	assert.Empty(t, routeMapAssociationsStringsFromState(t, state.Ids))
+	assert.NotEmpty(t, state.Id.ValueString(), "an empty result must still carry a stable id")
+}
+
+// A malformed collection container is a contract drift and must surface as an
+// error instead of an empty result.
+func TestUnitExpressConnectRouterRouteMapAssociationsReadMalformed(t *testing.T) {
+	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": "not-an-array"}
+	})
+
+	resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+		"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+	})
+	assert.True(t, resp.Diagnostics.HasError())
+	assert.Nil(t, state)
+	found := false
+	for _, e := range resp.Diagnostics.Errors() {
+		if strings.Contains(e.Detail(), "RouteMapAssociationList") {
+			found = true
+		}
+	}
+	assert.True(t, found, "diagnostics: %+v", resp.Diagnostics)
+}

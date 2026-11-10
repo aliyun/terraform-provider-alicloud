@@ -1,0 +1,326 @@
+package expressconnectrouter
+
+import (
+	"context"
+	"fmt"
+	"sync"
+	"time"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+)
+
+const (
+	routeMapAssociationsTypeName = "alicloud_express_connect_router_route_map_associations"
+	routeMapAssociationsAction   = "ListRouteMapAssociations"
+	// routeMapAssociationsMaxPages bounds the NextToken loop. The account quota
+	// for route map associations is far below this, so reaching the cap means the
+	// endpoint ignored NextToken; returning the accumulated rows would silently
+	// be a partial result.
+	routeMapAssociationsMaxPages = 1000
+)
+
+var (
+	_ datasource.DataSource              = &routeMapAssociationsDataSource{}
+	_ datasource.DataSourceWithConfigure = &routeMapAssociationsDataSource{}
+)
+
+func NewRouteMapAssociationsDataSource() datasource.DataSource {
+	return &routeMapAssociationsDataSource{}
+}
+
+type routeMapAssociationsDataSource struct {
+	fwadapt.DataSourceBase
+}
+
+type routeMapAssociationsModel struct {
+	Id            types.String                    `tfsdk:"id"`
+	Ids           types.List                      `tfsdk:"ids"`
+	EcrId         types.String                    `tfsdk:"ecr_id"`
+	RouteMapId    types.String                    `tfsdk:"route_map_id"`
+	AssociationId types.String                    `tfsdk:"association_id"`
+	Status        types.String                    `tfsdk:"status"`
+	Associations  []routeMapAssociationsItemModel `tfsdk:"associations"`
+}
+
+type routeMapAssociationsItemModel struct {
+	Id            types.String `tfsdk:"id"`
+	EcrId         types.String `tfsdk:"ecr_id"`
+	AssociationId types.String `tfsdk:"association_id"`
+	RouteMapId    types.String `tfsdk:"route_map_id"`
+	RegionIdList  types.List   `tfsdk:"region_id_list"`
+	Status        types.String `tfsdk:"status"`
+}
+
+var routeMapAssociationsItemObjectType = types.ObjectType{AttrTypes: map[string]attr.Type{
+	"id":             types.StringType,
+	"ecr_id":         types.StringType,
+	"association_id": types.StringType,
+	"route_map_id":   types.StringType,
+	"region_id_list": types.ListType{ElemType: types.StringType},
+	"status":         types.StringType,
+}}
+
+func (d *routeMapAssociationsDataSource) Metadata(ctx context.Context, req datasource.MetadataRequest, resp *datasource.MetadataResponse) {
+	resp.TypeName = routeMapAssociationsTypeName
+}
+
+func (d *routeMapAssociationsDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Description: "Provides a list of Express Connect Router route map associations.",
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The ID of the data source, derived from the returned associations so that it stays stable while the result set is unchanged.",
+			},
+			"ids": schema.ListAttribute{
+				Optional:    true,
+				Computed:    true,
+				ElementType: types.StringType,
+				Description: "A list of route map association IDs to filter results. Each ID is formatted as `<ecr_id>:<association_id>`.",
+			},
+			"ecr_id": schema.StringAttribute{
+				Optional:    true,
+				Description: "The ID of the Express Connect Router. The value is sent to the server as the `EcrId` filter.",
+			},
+			"route_map_id": schema.StringAttribute{
+				Optional:    true,
+				Description: "The ID of the route map. The value is sent to the server as the `RouteMapId` filter.",
+			},
+			"association_id": schema.StringAttribute{
+				Optional:    true,
+				Description: "The ID of the route map association. The value is sent to the server as the `AssociationId` filter.",
+			},
+			"status": schema.StringAttribute{
+				Optional:    true,
+				Description: "The status of the route map association to filter. The filter is applied on the provider side after all pages are read.",
+			},
+			"associations": schema.ListAttribute{
+				Computed:    true,
+				ElementType: routeMapAssociationsItemObjectType,
+				Description: "A list of route map associations that match the configured filters. The attributes match the `alicloud_express_connect_router_route_map_association` resource.",
+			},
+		},
+	}
+}
+
+func (d *routeMapAssociationsDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
+	var model routeMapAssociationsModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &model)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	items, err := d.listAllRouteMapAssociations(ctx, &model)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: calling %s", routeMapAssociationsTypeName, routeMapAssociationsAction),
+			err.Error(),
+		)
+		return
+	}
+
+	idFilter := make(map[string]struct{})
+	if !model.Ids.IsNull() && !model.Ids.IsUnknown() {
+		for _, e := range model.Ids.Elements() {
+			if s, ok := e.(types.String); ok && !s.IsNull() && !s.IsUnknown() {
+				idFilter[s.ValueString()] = struct{}{}
+			}
+		}
+	}
+	statusFilter := ""
+	if !model.Status.IsNull() && !model.Status.IsUnknown() {
+		statusFilter = model.Status.ValueString()
+	}
+
+	ids := make([]string, 0, len(items))
+	associations := make([]routeMapAssociationsItemModel, 0, len(items))
+	for _, item := range items {
+		id := fmt.Sprintf("%s:%s", routeMapAssociationsString(item, "EcrId"), routeMapAssociationsString(item, "AssociationId"))
+		if len(idFilter) > 0 {
+			if _, ok := idFilter[id]; !ok {
+				continue
+			}
+		}
+		if statusFilter != "" && routeMapAssociationsString(item, "Status") != statusFilter {
+			continue
+		}
+		regionIdList, diags := types.ListValueFrom(ctx, types.StringType, routeMapAssociationsRegions(item["RegionIdList"]))
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		ids = append(ids, id)
+		associations = append(associations, routeMapAssociationsItemModel{
+			Id:            types.StringValue(id),
+			EcrId:         types.StringValue(routeMapAssociationsString(item, "EcrId")),
+			AssociationId: types.StringValue(routeMapAssociationsString(item, "AssociationId")),
+			RouteMapId:    types.StringValue(routeMapAssociationsString(item, "RouteMapId")),
+			RegionIdList:  regionIdList,
+			Status:        types.StringValue(routeMapAssociationsString(item, "Status")),
+		})
+	}
+
+	idsList, diags := types.ListValueFrom(ctx, types.StringType, ids)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	model.Id = types.StringValue(helper.DataResourceIdHash(ids))
+	model.Ids = idsList
+	model.Associations = associations
+	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
+}
+
+// listAllRouteMapAssociations reads every page of ListRouteMapAssociations,
+// sending the configured server-side filters on every request and following
+// NextToken until the endpoint reports no further page.
+func (d *routeMapAssociationsDataSource) listAllRouteMapAssociations(ctx context.Context, model *routeMapAssociationsModel) ([]map[string]interface{}, error) {
+	client := d.Meta()
+	request := routeMapAssociationsRequest(model)
+	return routeMapAssociationsCollectPages(routeMapAssociationsMaxPages, func(nextToken string) ([]map[string]interface{}, string, error) {
+		pageRequest := make(map[string]interface{}, len(request)+1)
+		for k, v := range request {
+			pageRequest[k] = v
+		}
+		if nextToken != "" {
+			pageRequest["NextToken"] = nextToken
+		}
+
+		var response map[string]interface{}
+		// Cancellation can return before the RPC callback finishes.
+		var responseMu sync.Mutex
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+		err := retry.RetryContext(ctx, 5*time.Minute, func() *retry.RetryError {
+			result, rpcErr := client.RpcPost("ExpressConnectRouter", "2023-09-01", routeMapAssociationsAction, map[string]interface{}{}, pageRequest, true)
+			responseMu.Lock()
+			response = result
+			responseMu.Unlock()
+			if rpcErr != nil {
+				if helper.NeedRetry(rpcErr) {
+					wait()
+					return retry.RetryableError(rpcErr)
+				}
+				return retry.NonRetryableError(rpcErr)
+			}
+			return nil
+		})
+		responseMu.Lock()
+		defer responseMu.Unlock()
+		logs.AddDebug(routeMapAssociationsAction, response, pageRequest)
+		if err != nil {
+			return nil, "", errs.WrapErrorf(err, errs.DataDefaultErrorMsg, routeMapAssociationsTypeName, routeMapAssociationsAction, errs.AlibabaCloudSdkGoERROR)
+		}
+
+		items, err := routeMapAssociationsItems(response)
+		if err != nil {
+			return nil, "", err
+		}
+		next, _ := response["NextToken"].(string)
+		return items, next, nil
+	})
+}
+
+// routeMapAssociationsRequest builds the request shared by every page. Only the
+// documented server-side filters are sent; ids and status are applied by the
+// caller, so a server that ignores a parameter cannot widen the result.
+func routeMapAssociationsRequest(model *routeMapAssociationsModel) map[string]interface{} {
+	request := map[string]interface{}{
+		"MaxResults":  helper.PageSizeLarge,
+		"ClientToken": helper.BuildClientToken(routeMapAssociationsAction),
+	}
+	if v := routeMapAssociationsValue(model.EcrId); v != "" {
+		request["EcrId"] = v
+	}
+	if v := routeMapAssociationsValue(model.RouteMapId); v != "" {
+		request["RouteMapId"] = v
+	}
+	if v := routeMapAssociationsValue(model.AssociationId); v != "" {
+		request["AssociationId"] = v
+	}
+	return request
+}
+
+// routeMapAssociationsCollectPages walks the requested pages and rejects a
+// pagination loop that never terminates instead of returning a partial list.
+func routeMapAssociationsCollectPages(maxPages int, fetch func(nextToken string) ([]map[string]interface{}, string, error)) ([]map[string]interface{}, error) {
+	items := make([]map[string]interface{}, 0)
+	nextToken := ""
+	for page := 1; page <= maxPages; page++ {
+		pageItems, next, err := fetch(nextToken)
+		if err != nil {
+			return nil, err
+		}
+		items = append(items, pageItems...)
+		if next == "" {
+			return items, nil
+		}
+		nextToken = next
+	}
+	return nil, fmt.Errorf("%s returned a NextToken for %d consecutive pages, so pagination did not terminate; the result was not returned because it would be incomplete", routeMapAssociationsAction, maxPages)
+}
+
+// routeMapAssociationsItems validates the collection container. A malformed
+// shape is an error rather than an empty result, so a contract drift cannot be
+// read as "no associations".
+func routeMapAssociationsItems(response map[string]interface{}) ([]map[string]interface{}, error) {
+	items := make([]map[string]interface{}, 0)
+	if response == nil {
+		return items, nil
+	}
+	raw, ok := response["RouteMapAssociationList"]
+	if !ok || raw == nil {
+		return items, nil
+	}
+	list, ok := raw.([]interface{})
+	if !ok {
+		return nil, errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", routeMapAssociationsAction, raw), errs.FailedGetAttributeMsg, routeMapAssociationsAction, "$.RouteMapAssociationList", response)
+	}
+	for _, v := range list {
+		item, ok := v.(map[string]interface{})
+		if !ok {
+			return nil, errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", routeMapAssociationsAction, v), errs.FailedGetAttributeMsg, routeMapAssociationsAction, "$.RouteMapAssociationList", response)
+		}
+		items = append(items, item)
+	}
+	return items, nil
+}
+
+// routeMapAssociationsRegions normalizes the RegionIdList element. A malformed
+// element is dropped rather than exported as an empty string, because the list
+// is a read-only projection of the API value.
+func routeMapAssociationsRegions(raw interface{}) []string {
+	list, ok := raw.([]interface{})
+	if !ok {
+		return nil
+	}
+	regions := make([]string, 0, len(list))
+	for _, v := range list {
+		if s, ok := v.(string); ok && s != "" {
+			regions = append(regions, s)
+		}
+	}
+	return regions
+}
+
+func routeMapAssociationsString(item map[string]interface{}, key string) string {
+	if v, ok := item[key].(string); ok {
+		return v
+	}
+	return ""
+}
+
+func routeMapAssociationsValue(value types.String) string {
+	if value.IsNull() || value.IsUnknown() {
+		return ""
+	}
+	return value.ValueString()
+}

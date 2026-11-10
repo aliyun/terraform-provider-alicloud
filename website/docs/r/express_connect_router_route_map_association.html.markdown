@@ -10,9 +10,11 @@ description: |-
 
 Provides a Express Connect Router Route Map Association resource. The association binds an Express Connect Router (ECR) to a route map and scopes the route map to one or more regions.
 
-For information about Express Connect Router Route Map Association and how to use it, see [What is Express Connect Router Route Map Association](https://www.alibabacloud.com/help/en/express-connect/developer-reference/api-expressconnectrouter-2023-09-01-createroutemapassociation).
+For information about Express Connect Router Route Map Association and how to use it, see [What is a route map](https://www.alibabacloud.com/help/express-connect/user-guide/ecr-route-map).
 
--> **NOTE:** The Route Map Association resource manages the binding between an Express Connect Router and a route map. `route_map_id` references an existing route map and is required; it cannot be created by this resource.
+-> **NOTE:** Available since v2.3.0.
+
+-> **NOTE:** The Route Map Association resource manages the binding between an Express Connect Router and a route map. `route_map_id` references an existing route map and is required; it cannot be created by this resource. Route maps are account-level resources managed through Cloud Enterprise Network; create one with the Cbn `CreateRouteMap` API or in the CEN console before using this resource.
 
 ## Example Usage
 
@@ -38,13 +40,19 @@ variable "route_map_id" {
 }
 
 resource "alicloud_express_connect_router_express_connect_router" "default" {
-  name = var.name
+  alibaba_side_asn = 65534
+  ecr_name         = var.name
 }
 
 resource "alicloud_express_connect_router_route_map_association" "default" {
   ecr_id         = alicloud_express_connect_router_express_connect_router.default.id
   route_map_id   = var.route_map_id
   region_id_list = ["cn-hangzhou"]
+}
+
+# The associations of a router can be queried by router id.
+data "alicloud_express_connect_router_route_map_associations" "default" {
+  ecr_id = alicloud_express_connect_router_express_connect_router.default.id
 }
 ```
 

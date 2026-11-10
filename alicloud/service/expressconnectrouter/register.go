@@ -14,6 +14,9 @@ func ServicePackage() conns.ServicePackage {
 		Resources: []conns.Resource{
 			{TypeName: "alicloud_express_connect_router_route_map_association", Factory: NewRouteMapAssociationResource},
 		},
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_express_connect_router_route_map_associations", Factory: NewRouteMapAssociationsDataSource},
+		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_express_connect_router_express_connect_router", Factory: ResourceExpressConnectRouter},
 			{TypeName: "alicloud_express_connect_router_grant_association", Factory: ResourceGrantAssociation},
