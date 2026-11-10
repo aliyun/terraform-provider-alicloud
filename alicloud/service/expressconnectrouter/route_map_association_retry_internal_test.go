@@ -59,7 +59,7 @@ func newRouteMapAssociationsPageTestClient(t *testing.T, handler func(action str
 
 // TestRouteMapAssociationsFetchPageForceDeletingRetry covers the ForceDeleting
 // classification on the data-source list path and the NextToken type check.
-func TestRouteMapAssociationsFetchPageForceDeletingRetry(t *testing.T) {
+func TestUnitRouteMapAssociationsFetchPageForceDeletingRetry(t *testing.T) {
 	t.Run("transientRetriedThenSucceeds", func(t *testing.T) {
 		var calls int32
 		client := newRouteMapAssociationsPageTestClient(t, func(action string, form url.Values) (int, interface{}) {

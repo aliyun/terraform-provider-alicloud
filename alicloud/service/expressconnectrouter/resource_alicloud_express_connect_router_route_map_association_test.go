@@ -222,6 +222,52 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic(t *testing.T) 
 	})
 }
 
+// TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep exercises the
+// sweeper path on real resources: it deletes this router's associations through
+// the same helper the sweep entry uses, requires the List API to confirm that
+// none remain, and then lets Terraform destroy the router and fixture.
+func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
+	}
+	routeMapId := routeMapFixture(t)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	region := os.Getenv("ALICLOUD_REGION")
+	if region == "" {
+		region = "cn-hangzhou"
+	}
+	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapsweep%d", region, rand)
+	var ecrId, associationId string
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		IDRefreshName:            routeMapAssociationResourceId,
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckExpressConnectRouterRouteMapAssociationDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou"}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "id"),
+					captureRouteMapEcrAndAssociationID(&ecrId, &associationId),
+					func(s *terraform.State) error {
+						client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+						if err := sweepRouteMapAssociationsForRouter(client, ecrId); err != nil {
+							return err
+						}
+						if _, err := expressconnectrouter.NewService(client).DescribeExpressConnectRouterRouteMapAssociation(ecrId + ":" + associationId); !errs.NotFoundError(err) {
+							return fmt.Errorf("association %s:%s is still present after the sweep: %v", ecrId, associationId, err)
+						}
+						return nil
+					},
+				),
+			},
+		},
+	})
+}
+
 func testAccCheckExpressConnectRouterRouteMapAssociationDestroy(s *terraform.State) error {
 	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
 	return checkRouteMapAssociationDestroyed(s, func(id string) error {
@@ -333,9 +379,29 @@ func testSweepExpressConnectRouterRouteMapAssociation(region string) error {
 // ECR is described and matched against the test-name prefixes. With
 // ALICLOUD_SWEEP_ALL_RESOURCES set, every association is deleted.
 func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
-	prefixes := []string{"tf-testacc", "tf_testacc", "terraform-example"}
+	testEcrIds, err := testEcrIdsForSweep(client)
+	if err != nil {
+		return err
+	}
+	var cleanupErrs []error
+	for ecrId := range testEcrIds {
+		if err := sweepRouteMapAssociationsForRouter(client, ecrId); err != nil {
+			cleanupErrs = append(cleanupErrs, err)
+		}
+	}
+	if len(cleanupErrs) > 0 {
+		return errors.Join(cleanupErrs...)
+	}
+	// The route map fixture is created through the account-level Cbn API, so a
+	// run killed before t.Cleanup leaves it behind. Delete it here, after its
+	// associations are gone: DeleteRouteMap rejects a route map still in use.
+	return sweepOrphanTestRouteMaps(client)
+}
 
-	// Build the set of test-created ECR ids by listing every ECR.
+// testEcrIdsForSweep lists every ECR and keeps the ones whose name matches a
+// test prefix, or all of them when ALICLOUD_SWEEP_ALL_RESOURCES is set.
+func testEcrIdsForSweep(client *connectivity.AliyunClient) (map[string]struct{}, error) {
+	prefixes := []string{"tf-testacc", "tf_testacc", "terraform-example"}
 	testEcrIds := make(map[string]struct{})
 	ecrRequest := map[string]interface{}{
 		"MaxResults": helper.PageSizeLarge,
@@ -356,12 +422,12 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 			return nil
 		})
 		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", "DescribeExpressConnectRouter", errs.AlibabaCloudSdkGoERROR)
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", "DescribeExpressConnectRouter", errs.AlibabaCloudSdkGoERROR)
 		}
 		if raw := ecrResp["EcrList"]; raw != nil {
 			ecrList, ok := raw.([]interface{})
 			if !ok {
-				return errs.WrapErrorf(fmt.Errorf("unexpected DescribeExpressConnectRouter response type %T for $.EcrList", raw), errs.FailedGetAttributeMsg, "alicloud_express_connect_router_route_map_association", "$.EcrList", ecrResp)
+				return nil, errs.WrapErrorf(fmt.Errorf("unexpected DescribeExpressConnectRouter response type %T for $.EcrList", raw), errs.FailedGetAttributeMsg, "alicloud_express_connect_router_route_map_association", "$.EcrList", ecrResp)
 			}
 			for _, v := range ecrList {
 				item, ok := v.(map[string]interface{})
@@ -386,75 +452,27 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 		}
 		nextToken, err := routeMapNextToken(ecrResp)
 		if err != nil {
-			return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, "alicloud_express_connect_router_route_map_association", "$.NextToken", ecrResp)
+			return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, "alicloud_express_connect_router_route_map_association", "$.NextToken", ecrResp)
 		}
 		if nextToken == "" {
-			break
+			return testEcrIds, nil
 		}
 		ecrRequest["NextToken"] = nextToken
 	}
+}
 
-	// List the associations of each test ECR and delete them (or all
-	// associations when sweep-all is set). ListRouteMapAssociations requires
-	// EcrId, so the enumeration is one paginated call per router.
-	const listAction = "ListRouteMapAssociations"
-	type assocRef struct {
-		ecrId         string
-		associationId string
+// sweepRouteMapAssociationsForRouter deletes every association of one router
+// and then re-reads the same list to confirm that none remain, so a sweep ends
+// with an observed result instead of a lone delete call.
+func sweepRouteMapAssociationsForRouter(client *connectivity.AliyunClient, ecrId string) error {
+	associationIds, err := listRouteMapAssociationIds(client, ecrId)
+	if err != nil {
+		return err
 	}
-	var targets []assocRef
-	for ecrId := range testEcrIds {
-		listRequest := map[string]interface{}{
-			"EcrId":       ecrId,
-			"MaxResults":  helper.PageSizeLarge,
-			"ClientToken": helper.BuildClientToken(listAction),
-		}
-		for {
-			var response map[string]interface{}
-			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-			err := retry.RetryContext(context.Background(), 2*time.Minute, func() *retry.RetryError {
-				var callErr error
-				response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", listAction, map[string]interface{}{}, listRequest, true)
-				if callErr != nil {
-					if helper.NeedRetry(callErr) {
-						wait()
-						return retry.RetryableError(callErr)
-					}
-					return retry.NonRetryableError(callErr)
-				}
-				return nil
-			})
-			if err != nil {
-				return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", listAction, errs.AlibabaCloudSdkGoERROR)
-			}
-			if raw := response["RouteMapAssociationList"]; raw != nil {
-				list, ok := raw.([]interface{})
-				if !ok {
-					return errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", listAction, raw), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
-				}
-				for _, v := range list {
-					item, ok := v.(map[string]interface{})
-					if !ok {
-						return errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
-					}
-					targets = append(targets, assocRef{ecrId: ecrId, associationId: fmt.Sprint(item["AssociationId"])})
-				}
-			}
-			nextToken, err := routeMapNextToken(response)
-			if err != nil {
-				return errs.WrapErrorf(err, errs.FailedGetAttributeMsg, listAction, "$.NextToken", response)
-			}
-			if nextToken == "" {
-				break
-			}
-			listRequest["NextToken"] = nextToken
-		}
-	}
-
 	service := expressconnectrouter.NewService(client)
 	var cleanupErrs []error
-	for _, target := range targets {
-		id := fmt.Sprintf("%s:%s", target.ecrId, target.associationId)
+	for _, associationId := range associationIds {
+		id := fmt.Sprintf("%s:%s", ecrId, associationId)
 		if err := service.DeleteExpressConnectRouterRouteMapAssociation(id); err != nil {
 			cleanupErrs = append(cleanupErrs, err)
 		}
@@ -462,10 +480,68 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 	if len(cleanupErrs) > 0 {
 		return errors.Join(cleanupErrs...)
 	}
-	// The route map fixture is created through the account-level Cbn API, so a
-	// run killed before t.Cleanup leaves it behind. Delete it here, after its
-	// associations are gone: DeleteRouteMap rejects a route map still in use.
-	return sweepOrphanTestRouteMaps(client)
+	remaining, err := listRouteMapAssociationIds(client, ecrId)
+	if err != nil {
+		return err
+	}
+	if len(remaining) > 0 {
+		return fmt.Errorf("%d route map associations of %s are still present after the sweep", len(remaining), ecrId)
+	}
+	fmt.Printf("[cleanup] router %s has no route map associations after sweep\n", ecrId)
+	return nil
+}
+
+// listRouteMapAssociationIds reads every association id of one router.
+// ListRouteMapAssociations requires EcrId, so the enumeration is one paginated
+// call per router.
+func listRouteMapAssociationIds(client *connectivity.AliyunClient, ecrId string) ([]string, error) {
+	const listAction = "ListRouteMapAssociations"
+	associationIds := make([]string, 0)
+	listRequest := map[string]interface{}{
+		"EcrId":       ecrId,
+		"MaxResults":  helper.PageSizeLarge,
+		"ClientToken": helper.BuildClientToken(listAction),
+	}
+	for {
+		var response map[string]interface{}
+		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+		err := retry.RetryContext(context.Background(), 2*time.Minute, func() *retry.RetryError {
+			var callErr error
+			response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", listAction, map[string]interface{}{}, listRequest, true)
+			if callErr != nil {
+				if helper.NeedRetry(callErr) {
+					wait()
+					return retry.RetryableError(callErr)
+				}
+				return retry.NonRetryableError(callErr)
+			}
+			return nil
+		})
+		if err != nil {
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", listAction, errs.AlibabaCloudSdkGoERROR)
+		}
+		if raw := response["RouteMapAssociationList"]; raw != nil {
+			list, ok := raw.([]interface{})
+			if !ok {
+				return nil, errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", listAction, raw), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
+			}
+			for _, v := range list {
+				item, ok := v.(map[string]interface{})
+				if !ok {
+					return nil, errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
+				}
+				associationIds = append(associationIds, fmt.Sprint(item["AssociationId"]))
+			}
+		}
+		nextToken, err := routeMapNextToken(response)
+		if err != nil {
+			return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, listAction, "$.NextToken", response)
+		}
+		if nextToken == "" {
+			return associationIds, nil
+		}
+		listRequest["NextToken"] = nextToken
+	}
 }
 
 // sweepOrphanTestRouteMaps deletes route maps that createTestRouteMap created
@@ -651,7 +727,11 @@ func deleteTestRouteMap(client *connectivity.AliyunClient, routeMapId string) er
 	}
 	// Keep observing the List API even after an idempotent NotFound response, so
 	// the cleanup result stays an observed fact.
-	return waitTestRouteMapStatus(client, routeMapId, "")
+	if err := waitTestRouteMapStatus(client, routeMapId, ""); err != nil {
+		return err
+	}
+	fmt.Printf("[cleanup] route map %s deleted and absent from ListRouteMaps\n", routeMapId)
+	return nil
 }
 
 // waitTestRouteMapStatus polls ListRouteMaps for the route map. An empty target
@@ -767,6 +847,26 @@ func assertRouteMapAssociationIDUnchanged(expected *string) resource.TestCheckFu
 		if rs.Primary.ID != *expected {
 			return fmt.Errorf("association id changed from %q to %q during the update; the provider replaced the association instead of updating it in place", *expected, rs.Primary.ID)
 		}
+		return nil
+	}
+}
+
+// captureRouteMapEcrAndAssociationID splits the composite id captured from state
+// so the sweeper test can address the same association through the list API.
+func captureRouteMapEcrAndAssociationID(ecrId, associationId *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[routeMapAssociationResourceId]
+		if !ok {
+			return fmt.Errorf("resource %s is missing from state", routeMapAssociationResourceId)
+		}
+		if rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("resource %s has no id in state", routeMapAssociationResourceId)
+		}
+		parts := strings.SplitN(rs.Primary.ID, ":", 2)
+		if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+			return fmt.Errorf("unexpected composite id %q", rs.Primary.ID)
+		}
+		*ecrId, *associationId = parts[0], parts[1]
 		return nil
 	}
 }
