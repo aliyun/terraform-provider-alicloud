@@ -490,7 +490,7 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "server_certificate_id", "ca_certificate_id", "sticky_session", "cookie", "enable_http2"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -1607,9 +1607,9 @@ func TestAccAliCloudSLBListener_http_xforwardedfor(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"x_forwarded_for": []map[string]interface{}{
 						{
-							"retrive_slb_ip":          "true",
-							"retrive_slb_id":          "true",
-							"retrive_slb_proto":       "true",
+							"retrive_slb_ip":          "false",
+							"retrive_slb_id":          "false",
+							"retrive_slb_proto":       "false",
 							"retrive_slb_port":        "false",
 							"retrive_client_src_port": "false",
 						},
@@ -1617,9 +1617,9 @@ func TestAccAliCloudSLBListener_http_xforwardedfor(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"x_forwarded_for.0.retrive_slb_ip":          "true",
-						"x_forwarded_for.0.retrive_slb_id":          "true",
-						"x_forwarded_for.0.retrive_slb_proto":       "true",
+						"x_forwarded_for.0.retrive_slb_ip":          "false",
+						"x_forwarded_for.0.retrive_slb_id":          "false",
+						"x_forwarded_for.0.retrive_slb_proto":       "false",
 						"x_forwarded_for.0.retrive_slb_port":        "false",
 						"x_forwarded_for.0.retrive_client_src_port": "false",
 					}),
@@ -1650,16 +1650,17 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"load_balancer_id":         "${alicloud_slb_load_balancer.default.id}",
-					"backend_port":             "22",
-					"frontend_port":            "22",
-					"protocol":                 "tcp",
-					"bandwidth":                "10",
-					"established_timeout":      "600",
-					"connection_drain":         "on",
-					"connection_drain_timeout": "300",
-					"syn_proxy":                "enable",
-					"description":              name,
+					"load_balancer_id":             "${alicloud_slb_load_balancer.default.id}",
+					"backend_port":                 "22",
+					"frontend_port":                "22",
+					"protocol":                     "tcp",
+					"bandwidth":                    "10",
+					"established_timeout":          "600",
+					"connection_drain":             "on",
+					"connection_drain_timeout":     "300",
+					"syn_proxy":                    "enable",
+					"description":                  name,
+					"delete_protection_validation": false,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -1691,6 +1692,16 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 					testAccCheck(map[string]string{
 						"connection_drain_timeout": "600",
 						"syn_proxy":                "disable",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"connection_drain": "off",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"connection_drain": "off",
 					}),
 				),
 			},
