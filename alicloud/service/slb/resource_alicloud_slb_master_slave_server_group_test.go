@@ -69,6 +69,39 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 				),
 			},
 			{
+				// description modify-step: value change exercises description
+				// across steps (servers is ForceNew, so this recreates the group).
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_id":             "${alicloud_slb_load_balancer.default.id}",
+					"delete_protection_validation": false,
+					"name":                         "${var.name}",
+					"servers": []map[string]interface{}{
+						{
+							"server_id":   "${alicloud_instance.default.0.id}",
+							"port":        "100",
+							"weight":      "100",
+							"type":        "ecs",
+							"server_type": "Master",
+							"description": "tf-testAccMasterSlaveDesc-modify",
+						},
+						{
+							"server_id":   "${alicloud_instance.default.1.id}",
+							"port":        "100",
+							"weight":      "100",
+							"type":        "ecs",
+							"server_type": "Slave",
+							"description": "tf-testAccMasterSlaveDesc-modify",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":      name,
+						"servers.#": "2",
+					}),
+				),
+			},
+			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
