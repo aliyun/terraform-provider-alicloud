@@ -225,7 +225,7 @@ func TestUnitAliCloudDBInstanceOldStateWithoutIpArraysPlans(t *testing.T) {
 
 	// The old provider wrote neither db_instance_ip_arrays nor its ownership
 	// record, so both attributes are absent from this prior state.
-	prior := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+	prior := dbInstanceIpArraysOldStateValue(t, attributeTypes)
 
 	plan := func(groups map[string][]string) *tfprotov5.PlanResourceChangeResponse {
 		config := dbInstanceIpArraysStateValue(t, attributeTypes, groups, nil)
@@ -245,4 +245,23 @@ func TestUnitAliCloudDBInstanceOldStateWithoutIpArraysPlans(t *testing.T) {
 
 	takeover := plan(map[string][]string{"external": {"10.0.0.9"}})
 	assert.True(t, diagnosticsHaveError(takeover.Diagnostics), "an existing unmanaged group must not be adopted from an old state")
+}
+
+// dbInstanceIpArraysOldStateValue builds the prior state an older provider
+// version wrote: the whitelist block and its ownership record did not exist yet,
+// so both attributes are absent instead of holding an empty value.
+func dbInstanceIpArraysOldStateValue(t *testing.T, attributeTypes map[string]cty.Type) cty.Value {
+	t.Helper()
+	base := make(map[string]cty.Value, len(attributeTypes))
+	for name, attributeType := range attributeTypes {
+		base[name] = cty.NullVal(attributeType)
+	}
+	base["id"] = cty.StringVal("rm-test")
+	base["engine"] = cty.StringVal("MySQL")
+	base["engine_version"] = cty.StringVal("8.0")
+	base["instance_type"] = cty.StringVal("rds.mysql.s2.large")
+	base["instance_storage"] = cty.NumberIntVal(20)
+	base["instance_charge_type"] = cty.StringVal("Postpaid")
+	base["deletion_protection"] = cty.False
+	return cty.ObjectVal(base)
 }
