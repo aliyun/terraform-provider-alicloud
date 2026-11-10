@@ -42,7 +42,7 @@ func (s *Service) DescribeExpressConnectRouterRouteMapAssociationContext(ctx con
 		var callErr error
 		response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
 		if callErr != nil {
-			if helper.NeedRetry(callErr) {
+			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "InternalErrorTemp"}) || helper.NeedRetry(callErr) {
 				wait()
 				return retry.RetryableError(callErr)
 			}
@@ -152,7 +152,7 @@ func (s *Service) DeleteExpressConnectRouterRouteMapAssociationContext(ctx conte
 		var callErr error
 		response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
 		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "Conflict.Lock"}) || helper.NeedRetry(callErr) {
+			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "OperationDenied.ForceDeleting", "Conflict.Lock", "InternalErrorTemp"}) || helper.NeedRetry(callErr) {
 				wait()
 				return retry.RetryableError(callErr)
 			}

@@ -345,29 +345,31 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", "DescribeExpressConnectRouter", errs.AlibabaCloudSdkGoERROR)
 		}
-		ecrList, ok := ecrResp["EcrList"].([]interface{})
-		if !ok {
-			break
-		}
-		for _, v := range ecrList {
-			item, ok := v.(map[string]interface{})
+		if raw := ecrResp["EcrList"]; raw != nil {
+			ecrList, ok := raw.([]interface{})
 			if !ok {
-				continue
+				return errs.WrapErrorf(fmt.Errorf("unexpected DescribeExpressConnectRouter response type %T for $.EcrList", raw), errs.FailedGetAttributeMsg, "alicloud_express_connect_router_route_map_association", "$.EcrList", ecrResp)
 			}
-			ecrName := fmt.Sprint(item["Name"])
-			if !sweep.SweepAll() {
-				matched := false
-				for _, prefix := range prefixes {
-					if strings.HasPrefix(strings.ToLower(ecrName), strings.ToLower(prefix)) {
-						matched = true
-						break
-					}
-				}
-				if !matched {
+			for _, v := range ecrList {
+				item, ok := v.(map[string]interface{})
+				if !ok {
 					continue
 				}
+				ecrName := fmt.Sprint(item["Name"])
+				if !sweep.SweepAll() {
+					matched := false
+					for _, prefix := range prefixes {
+						if strings.HasPrefix(strings.ToLower(ecrName), strings.ToLower(prefix)) {
+							matched = true
+							break
+						}
+					}
+					if !matched {
+						continue
+					}
+				}
+				testEcrIds[fmt.Sprint(item["EcrId"])] = struct{}{}
 			}
-			testEcrIds[fmt.Sprint(item["EcrId"])] = struct{}{}
 		}
 		nextToken, _ := ecrResp["NextToken"].(string)
 		if nextToken == "" {
@@ -409,16 +411,18 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 			if err != nil {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", listAction, errs.AlibabaCloudSdkGoERROR)
 			}
-			raw, ok := response["RouteMapAssociationList"].([]interface{})
-			if !ok {
-				return errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", listAction, response["RouteMapAssociationList"]), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
-			}
-			for _, v := range raw {
-				item, ok := v.(map[string]interface{})
+			if raw := response["RouteMapAssociationList"]; raw != nil {
+				list, ok := raw.([]interface{})
 				if !ok {
-					return errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
+					return errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", listAction, raw), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
 				}
-				targets = append(targets, assocRef{ecrId: ecrId, associationId: fmt.Sprint(item["AssociationId"])})
+				for _, v := range list {
+					item, ok := v.(map[string]interface{})
+					if !ok {
+						return errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
+					}
+					targets = append(targets, assocRef{ecrId: ecrId, associationId: fmt.Sprint(item["AssociationId"])})
+				}
 			}
 			nextToken, _ := response["NextToken"].(string)
 			if nextToken == "" {

@@ -98,10 +98,11 @@ func (r *routeMapAssociationResource) Schema(ctx context.Context, req resource.S
 			// region_id_list is the only updatable field: it is present in the
 			// UpdateRouteMapAssociation request and absent from the create-only
 			// RouteMapId, so changes apply in place instead of forcing a
-			// replacement. It is a set because the service treats the regions as
-			// an unordered scope, so a different order must not plan a diff. It is
-			// Optional+Computed so the provider can refresh the API value when the
-			// user leaves it unset without planning a perpetual diff.
+			// replacement. It is modelled as a set so users cannot depend on an
+			// element order the provider does not guarantee; the API field itself
+			// is an array. It is Optional+Computed so the provider can refresh the
+			// API value when the user leaves it unset without planning a perpetual
+			// diff.
 			"region_id_list": schema.SetAttribute{
 				ElementType: types.StringType,
 				Optional:    true,
@@ -145,7 +146,7 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		var callErr error
 		response, callErr = r.Meta().RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
 		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "Conflict.Lock"}) || helper.NeedRetry(callErr) {
+			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "OperationDenied.ForceDeleting", "Conflict.Lock", "InternalErrorTemp"}) || helper.NeedRetry(callErr) {
 				wait()
 				return retry.RetryableError(callErr)
 			}
@@ -276,6 +277,10 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		"AssociationId": parts[1],
 		"ClientToken":   helper.BuildClientToken(action),
 	}
+	// An explicitly empty plan still assigns RegionIdList here; the RPC layer
+	// drops empty slices, so the request carries the field absent and the
+	// service clears the region scope, which the empty-scope acceptance step
+	// verifies.
 	if !plan.RegionIdList.IsNull() {
 		request["RegionIdList"] = routeMapAssociationRegionsFromSet(plan.RegionIdList)
 	}
@@ -286,7 +291,7 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		var callErr error
 		response, callErr = r.Meta().RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
 		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "Conflict.Lock"}) || helper.NeedRetry(callErr) {
+			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "OperationDenied.ForceDeleting", "Conflict.Lock", "InternalErrorTemp"}) || helper.NeedRetry(callErr) {
 				wait()
 				return retry.RetryableError(callErr)
 			}
