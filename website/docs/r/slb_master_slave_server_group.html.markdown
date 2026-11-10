@@ -164,7 +164,7 @@ The servers mapping supports the following:
 * `weight` - (Optional) Weight of the backend server. Valid value range: [0-100]. Default to 100.
 * `type` - (Optional, Available in 1.51.0+) Type of the backend server. Valid value ecs, eni. Default to eni.
 * `server_type` - (Optional) The server type of the backend server. Valid value Master, Slave.
-* `description` - (Optional) The description of the backend server. It must be 1 to 80 characters in length and consist of letters, digits, hyphens (-), forward slashes (/), periods (.) and underscores (_).
+* `description` - (Optional, ForceNew) The description of the backend server. It must be 1 to 80 characters in length and consist of letters, digits, hyphens (-), forward slashes (/), periods (.) and underscores (_).
 
 ## Attributes Reference
 
