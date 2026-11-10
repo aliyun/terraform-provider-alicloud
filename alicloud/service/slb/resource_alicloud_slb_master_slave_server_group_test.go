@@ -148,6 +148,7 @@ data "alicloud_zones" "default" {
     available_resource_creation = "VSwitch"
 }
 data "alicloud_instance_types" "default" {
+	system_disk_category = "cloud_essd"
 	eni_amount        = 2
 }
 data "alicloud_images" "default" {
