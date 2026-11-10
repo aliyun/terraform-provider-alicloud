@@ -80,8 +80,9 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				),
 			},
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
-					"ecr_id = alicloud_express_connect_router_route_map_association.default.ecr_id"),
+				// ecr_id is the required server-side filter; the query returns the
+				// single association of that router with all exported attributes.
+				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"}, ""),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "ids.#", "1"),
@@ -177,11 +178,15 @@ func checkRouteMapAssociationDestroyed(s *terraform.State, describe func(string)
 }
 
 func testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId string, regions []string, filter string) string {
-	return testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, regions) + fmt.Sprintf(`
+	query := `
 data "alicloud_express_connect_router_route_map_associations" "default" {
-  %s
-}
-`, filter)
+  ecr_id = alicloud_express_connect_router_route_map_association.default.ecr_id
+`
+	if filter != "" {
+		query += "  " + filter + "\n"
+	}
+	query += "}\n"
+	return testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, regions) + query
 }
 
 func testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId string, regions []string) string {

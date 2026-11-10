@@ -87,8 +87,8 @@ func (d *routeMapAssociationsDataSource) Schema(ctx context.Context, req datasou
 				Description: "A list of route map association IDs to filter results. Each ID is formatted as `<ecr_id>:<association_id>`.",
 			},
 			"ecr_id": schema.StringAttribute{
-				Optional:    true,
-				Description: "The ID of the Express Connect Router. The value is sent to the server as the `EcrId` filter.",
+				Required:    true,
+				Description: "The ID of the Express Connect Router. The value is sent to the server as the `EcrId` filter, which `ListRouteMapAssociations` requires.",
 			},
 			"route_map_id": schema.StringAttribute{
 				Optional:    true,
