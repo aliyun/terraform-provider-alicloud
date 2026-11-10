@@ -163,11 +163,11 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadPagination(t *testing.T
 		switch form.Get("NextToken") {
 		case "":
 			for i := 0; i < 50; i++ {
-				items = append(items, routeMapAssociationItem("ecr-paged", fmt.Sprintf("rma-p1-%02d", i), "rm-1", "Active", []interface{}{"cn-hangzhou"}))
+				items = append(items, routeMapAssociationItem("ecr-paged", fmt.Sprintf("rma-p1-%02d", i), "rm-1", "ACTIVE", []interface{}{"cn-hangzhou"}))
 			}
 			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": items, "NextToken": "page-2"}
 		case "page-2":
-			items = append(items, routeMapAssociationItem("ecr-paged", "rma-p2-00", "rm-1", "Active", []interface{}{"cn-hangzhou"}))
+			items = append(items, routeMapAssociationItem("ecr-paged", "rma-p2-00", "rm-1", "ACTIVE", []interface{}{"cn-hangzhou"}))
 			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": items}
 		default:
 			assert.Failf(t, "unexpected NextToken", "%q", form.Get("NextToken"))
@@ -204,9 +204,9 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadFilters(t *testing.T) {
 		assert.Equal(t, "rma-target", form.Get("AssociationId"))
 		return http.StatusOK, map[string]interface{}{
 			"RouteMapAssociationList": []interface{}{
-				routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "Active", []interface{}{"cn-hangzhou", "cn-shanghai"}),
-				routeMapAssociationItem("ecr-1", "rma-other", "rm-1", "Active", []interface{}{"cn-hangzhou"}),
-				routeMapAssociationItem("ecr-2", "rma-target", "rm-1", "Active", []interface{}{"cn-hangzhou"}),
+				routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "ACTIVE", []interface{}{"cn-hangzhou", "cn-shanghai"}),
+				routeMapAssociationItem("ecr-1", "rma-other", "rm-1", "ACTIVE", []interface{}{"cn-hangzhou"}),
+				routeMapAssociationItem("ecr-2", "rma-target", "rm-1", "ACTIVE", []interface{}{"cn-hangzhou"}),
 			},
 		}
 	})
@@ -215,7 +215,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadFilters(t *testing.T) {
 		"ecr_id":         tftypes.NewValue(tftypes.String, "ecr-1"),
 		"route_map_id":   tftypes.NewValue(tftypes.String, "rm-1"),
 		"association_id": tftypes.NewValue(tftypes.String, "rma-target"),
-		"status":         tftypes.NewValue(tftypes.String, "Active"),
+		"status":         tftypes.NewValue(tftypes.String, "ACTIVE"),
 		"ids":            routeMapAssociationsListValue([]string{"ecr-1:rma-target"}),
 	})
 	assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
@@ -231,7 +231,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadFilters(t *testing.T) {
 	assert.Equal(t, "ecr-1", item.EcrId.ValueString())
 	assert.Equal(t, "rma-target", item.AssociationId.ValueString())
 	assert.Equal(t, "rm-1", item.RouteMapId.ValueString())
-	assert.Equal(t, "Active", item.Status.ValueString())
+	assert.Equal(t, "ACTIVE", item.Status.ValueString())
 	assert.Equal(t, []string{"cn-hangzhou", "cn-shanghai"}, routeMapAssociationsStringsFromState(t, item.RegionIdList))
 	assert.Equal(t, []string{"ecr-1:rma-target"}, routeMapAssociationsStringsFromState(t, state.Ids))
 }
@@ -242,7 +242,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadNoMatch(t *testing.T) {
 	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		return http.StatusOK, map[string]interface{}{
 			"RouteMapAssociationList": []interface{}{
-				routeMapAssociationItem("ecr-1", "rma-live", "rm-1", "Active", nil),
+				routeMapAssociationItem("ecr-1", "rma-live", "rm-1", "ACTIVE", nil),
 			},
 		}
 	})

@@ -129,10 +129,10 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 			{
 				// A legal filter that matches nothing must return an empty result,
 				// not the other association in the account nor an error. No
-				// association is being deleted during this test, so a Deleting
+				// association is being deleted during this test, so a DELETING
 				// filter can only match nothing.
 				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
-					`status = "Deleting"`),
+					`status = "DELETING"`),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "0"),
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "ids.#", "0"),
@@ -581,8 +581,8 @@ func routeMapAssociationTestClient(t *testing.T, handler func(action string, for
 // AssociationId/EcrId filters are sent, and that a confirmed empty array maps
 // to NotFound while a malformed container stays an error.
 func TestUnitExpressConnectRouterRouteMapAssociationDescribeIdentity(t *testing.T) {
-	target := routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "Active", nil)
-	decoy := routeMapAssociationItem("ecr-1", "rma-decoy", "rm-2", "Active", nil)
+	target := routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "ACTIVE", nil)
+	decoy := routeMapAssociationItem("ecr-1", "rma-decoy", "rm-2", "ACTIVE", nil)
 	cases := map[string]struct {
 		list         []interface{}
 		wantId       string

@@ -171,11 +171,11 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 	}
 	id := fmt.Sprintf("%s:%s", ecrId, associationId)
 
-	stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE"}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{"DELETING"}))
 	if _, err := stateConf.WaitForState(); err != nil {
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
 		resp.Diagnostics.AddError(
-			fmt.Sprintf("Creating %s: waiting for status Active", routeMapAssociationTypeName),
+			fmt.Sprintf("Creating %s: waiting for status ACTIVE", routeMapAssociationTypeName),
 			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
 		)
 		return
@@ -294,10 +294,10 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		return
 	}
 
-	stateConf := helper.BuildStateConf([]string{}, []string{"Active"}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{"Deleting"}))
+	stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE"}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{"DELETING"}))
 	if _, err := stateConf.WaitForState(); err != nil {
 		resp.Diagnostics.AddError(
-			fmt.Sprintf("Updating %s: waiting for status Active", routeMapAssociationTypeName),
+			fmt.Sprintf("Updating %s: waiting for status ACTIVE", routeMapAssociationTypeName),
 			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
 		)
 		return
