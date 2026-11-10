@@ -109,11 +109,11 @@ func testIpArrayUpdateResource(t *testing.T, groups []interface{}, managed map[s
 	return d
 }
 
-// A whitelist write that is accepted and then fails to observe Running must not
-// be treated as a no-op: the read-back confirms the group and ownership
-// advances, so the next apply cannot reject the resource's own group as
-// unmanaged. The original error is still returned.
-func TestUnitAliCloudDBInstanceWaitFailureClaimsWrittenGroup(t *testing.T) {
+// A whitelist group created by an apply that then fails must not survive as an
+// existing unmanaged group: the failed apply records the prior state, so the
+// group is rolled back and the retry starts from a cloud that matches the
+// record. The original error is still returned.
+func TestUnitAliCloudDBInstanceFailedApplyRollsBackNewGroup(t *testing.T) {
 	fastConfirmPolling(t)
 	d := testIpArrayUpdateResource(t, []interface{}{
 		ipArrayConfigGroup("office", "10.10.10.0/24"),
@@ -125,6 +125,7 @@ func TestUnitAliCloudDBInstanceWaitFailureClaimsWrittenGroup(t *testing.T) {
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 			{ipArrayCloudGroup("office", "10.10.10.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
 		},
 		modifyErrs: []error{nil, fmt.Errorf("timeout while waiting for state to become 'Running'")},
 	}
@@ -134,8 +135,8 @@ func TestUnitAliCloudDBInstanceWaitFailureClaimsWrittenGroup(t *testing.T) {
 	assert.Contains(t, err.Error(), "Running")
 
 	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
-	assert.Equal(t, map[string]string{"office": "10.10.10.0/24", "office2": "10.10.20.0/24"}, managed)
-	assert.Empty(t, svc.deleteCalls, "a confirmed write must never be removed")
+	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, managed, "a failed apply must keep the prior ownership record")
+	assert.Equal(t, []ipArrayWriteCall{{name: "office2", ips: ""}}, svc.deleteCalls, "the group created by the failed apply must be rolled back")
 }
 
 // When the read-back cannot tell whether the write was applied, nothing may be

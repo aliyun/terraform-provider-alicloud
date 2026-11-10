@@ -42,19 +42,21 @@ func dbInstanceIpArraysStateValue(t *testing.T, attributeTypes map[string]cty.Ty
 	return cty.ObjectVal(base)
 }
 
-// TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord drives the real
+// TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup drives the real
 // resource Update through the SDK gRPC ApplyResourceChange path against an
 // in-process RDS endpoint. The second group write is accepted and then the
-// Running wait fails; the read-back must confirm that group and advance the
-// ownership record while the apply still reports the real error. The next plan
-// must accept the recovered state, whereas a state whose ownership record was
-// not advanced is still refused.
-func TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord(t *testing.T) {
+// Running wait fails; the apply keeps the prior ownership record and removes the
+// group it created, because a failed apply records the prior state and a
+// leftover group would be refused as unmanaged on the retry. The retry plans the
+// same groups without a refusal, whereas a group that survives without a
+// recorded owner is still refused.
+func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	var officeIps atomic.Value
 	officeIps.Store("10.10.10.0/24")
 	var office2Ips atomic.Value
 	office2Ips.Store("")
 	var failWait int32
+	var rolledBack int32
 
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.Form.Get("Action") {
@@ -80,7 +82,11 @@ func TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord(t *testing.T
 			ips := r.Form.Get("SecurityIps")
 			if name == "office2" {
 				office2Ips.Store(ips)
-				atomic.StoreInt32(&failWait, 1)
+				if ips == "" {
+					atomic.AddInt32(&rolledBack, 1)
+				} else {
+					atomic.StoreInt32(&failWait, 1)
+				}
 			} else {
 				officeIps.Store(ips)
 			}
@@ -132,35 +138,38 @@ func TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord(t *testing.T
 
 	managed := newState.GetAttr("db_instance_ip_arrays_managed")
 	assert.False(t, managed.IsNull())
-	assert.Equal(t, 2, managed.LengthInt(), "the group whose write was confirmed must be recorded")
-	assert.Equal(t, "10.10.20.0/24", managed.Index(cty.StringVal("office2")).AsString())
+	assert.Equal(t, 1, managed.LengthInt(), "a failed apply must keep the prior ownership record")
+	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString())
+	assert.Equal(t, int32(1), atomic.LoadInt32(&rolledBack), "the group created by the failed apply must be rolled back")
 
-	// The recovered state is accepted by the next plan: declaring one more group
-	// does not refuse the resource's own confirmed group.
-	configNext := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}, "office3": {"10.10.30.0/24"}}, nil)
-	proposedNext := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}, "office3": {"10.10.30.0/24"}},
-		map[string]string{"office": "10.10.10.0/24", "office2": "10.10.20.0/24"})
-	planResponse, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+	// The rollback leaves the cloud matched to the recorded state, so the retry
+	// plans the same two groups again without being refused.
+	retryConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}}, nil)
+	retryProposed := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}},
+		map[string]string{"office": "10.10.10.0/24"})
+	retryPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
 		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
-		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, proposedNext, valueType)},
-		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configNext, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, retryProposed, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, retryConfig, valueType)},
 	})
 	assert.NoError(t, err)
-	assert.False(t, diagnosticsHaveError(planResponse.Diagnostics), "a recorded group must not be refused by the next plan")
-	plannedValue, err := msgpack.Unmarshal(planResponse.PlannedState.MsgPack, valueType)
+	assert.False(t, diagnosticsHaveError(retryPlan.Diagnostics), "the retry after the rollback must not be refused")
+	retryValue, err := msgpack.Unmarshal(retryPlan.PlannedState.MsgPack, valueType)
 	assert.NoError(t, err)
-	assert.Equal(t, 3, plannedValue.GetAttr("db_instance_ip_arrays").LengthInt())
+	assert.Equal(t, 2, retryValue.GetAttr("db_instance_ip_arrays").LengthInt())
 
-	// Contrast: the same cloud state with an ownership record that was not
-	// advanced must still be refused, which is the regression this test guards.
-	// A computed attribute is planned from the prior state, so the proposed
-	// state carries the unadvanced record.
+	// Contrast: a group that exists without a recorded owner is still refused,
+	// which is the regression this test guards. Model it by putting the group
+	// back, as an apply that left an orphan or an outside change would.
+	office2Ips.Store("10.10.20.0/24")
 	unadvanced := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}},
 		map[string]string{"office": "10.10.10.0/24"})
+	configNext := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}, "office3": {"10.10.30.0/24"}}, nil)
 	proposedUnadvanced := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}, "office3": {"10.10.30.0/24"}},
 		map[string]string{"office": "10.10.10.0/24"})
@@ -172,32 +181,6 @@ func TestUnitAliCloudDBInstanceApplyWaitFailureKeepsOwnershipRecord(t *testing.T
 	})
 	assert.NoError(t, err)
 	assert.True(t, diagnosticsHaveError(refused.Diagnostics), "an unrecorded existing group must be refused")
-
-	// Recovery converges: the same configuration planned against the state the
-	// failed apply left behind produces no refusal and no change to the
-	// whitelist groups. Because the whitelist plan is empty Terraform does not
-	// rewrite the groups, so this is the protocol-level form of "recovery apply
-	// succeeds"; the full Update+Read cycle is covered by the acceptance suites.
-	recoveredPlan := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}},
-		map[string]string{"office": "10.10.10.0/24", "office2": "10.10.20.0/24"})
-	configRecovered := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}}, nil)
-	converged, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
-		TypeName:         "alicloud_db_instance",
-		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
-		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, recoveredPlan, valueType)},
-		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configRecovered, valueType)},
-	})
-	assert.NoError(t, err)
-	assert.False(t, diagnosticsHaveError(converged.Diagnostics), "the recovered configuration must plan without a refusal")
-	convergedValue, err := msgpack.Unmarshal(converged.PlannedState.MsgPack, valueType)
-	assert.NoError(t, err)
-	// The synthetic prior state leaves unrelated computed attributes null, so
-	// convergence is asserted on the whitelist attributes the update owns.
-	for _, name := range []string{"db_instance_ip_arrays", "db_instance_ip_arrays_managed"} {
-		assert.True(t, convergedValue.GetAttr(name).RawEquals(newState.GetAttr(name)), "the recovered configuration must not change %s", name)
-	}
 }
 
 // An instance whose state was written before this attribute existed carries no

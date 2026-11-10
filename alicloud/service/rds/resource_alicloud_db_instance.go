@@ -3065,10 +3065,10 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 		currentIps, _ := existing["SecurityIPList"].(string)
 		timeout, err := remainingUpdateTime()
 		if err != nil {
-			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapError(err))
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, WrapError(err))
 		}
 		if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, timeout); err != nil {
-			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
 		}
 		// DeleteDBSecurityIpsGroup confirms the group is gone before it returns.
 		delete(confirmed, name)
@@ -3085,7 +3085,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 		before, existedBefore := beforeIps[name]
 		timeout, err := remainingUpdateTime()
 		if err != nil {
-			return persistDBInstanceIpArraysOwnership(d, confirmed, WrapError(err))
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, WrapError(err))
 		}
 		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, ips, timeout); err != nil {
 			cause := WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
@@ -3093,7 +3093,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 			if written {
 				confirmed[name] = confirmedIps
 			}
-			return persistDBInstanceIpArraysOwnership(d, confirmed, resolveErr)
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, resolveErr)
 		}
 		confirmedIps, err := confirmDBInstanceIpArrayWritten(rdsService, d.Id(), name, ips, updateDeadline)
 		if err != nil {
@@ -3104,7 +3104,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 			if written {
 				confirmed[name] = writtenIps
 			}
-			return persistDBInstanceIpArraysOwnership(d, confirmed, resolveErr)
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, resolveErr)
 		}
 		confirmed[name] = confirmedIps
 	}
@@ -3115,16 +3115,37 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 	return nil
 }
 
-// persistDBInstanceIpArraysOwnership records only the groups whose write and
-// read-back already succeeded, then keeps the real error. db_instance_ip_arrays
-// is applied after every other field of the update, so the confirmed subset is
-// written through the ordinary Computed attribute; no SDK partial-state
-// bookkeeping is used, because that mechanism no longer exists in SDKv2 and a
-// leftover Partial(true) would discard a successful update. The block set in
-// state cannot stand in for this record: the SDK copies the planned set into
-// state even when the apply fails.
-func persistDBInstanceIpArraysOwnership(d *schema.ResourceData, confirmed map[string]string, cause error) error {
-	_ = d.Set("db_instance_ip_arrays_managed", confirmed)
+// rollbackNewDBInstanceIpArrays removes the groups this update created and then
+// keeps the real error. The update runs inside the resource legacy partial
+// region, so a failed apply records the prior state; a group created by this
+// apply would otherwise survive as an existing group that the next apply has to
+// refuse as unmanaged. Rolling the new groups back makes the retry idempotent
+// without any partial-state bookkeeping, which SDKv2 no longer supports (R2.2).
+// Groups that were already managed keep their record: rewriting them is
+// idempotent on the next apply, so they are not rolled back.
+func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWriteService, managedBefore, confirmed map[string]string, deadline time.Time, cause error) error {
+	created := make([]string, 0, len(confirmed))
+	for name := range confirmed {
+		if _, managed := managedBefore[name]; !managed {
+			created = append(created, name)
+		}
+	}
+	sort.Strings(created)
+
+	residual := make([]string, 0, len(created))
+	for _, name := range created {
+		left := time.Until(deadline)
+		if left <= 0 {
+			residual = append(residual, name)
+			continue
+		}
+		if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, "", left); err != nil {
+			residual = append(residual, name)
+		}
+	}
+	if len(residual) > 0 {
+		return WrapError(fmt.Errorf("%v; groups created by this failed apply could not be removed and must be checked outside Terraform: %s", cause, strings.Join(residual, ", ")))
+	}
 	return cause
 }
 
