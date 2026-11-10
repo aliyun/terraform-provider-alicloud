@@ -33,6 +33,13 @@ const routeMapAssociationResourceId = "alicloud_express_connect_router_route_map
 
 const routeMapAssociationsDataSourceId = "data.alicloud_express_connect_router_route_map_associations.default"
 
+// routeMapFixtureTransientErrors are the Cbn codes that report a concurrent
+// route map operation instead of a settled failure: the API serialises route
+// map changes per account, so a parallel test run or an in-flight delete
+// answers Operation.Blocking/Conflict.Lock for a short while and the call has
+// to be retried rather than failed.
+var routeMapFixtureTransientErrors = []string{"Operation.Blocking", "Conflict.Lock"}
+
 // TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0 exercises the
 // create -> import -> update (region_id_list) -> import -> data source queries
 // -> explicit empty scope -> import lifecycle. A route map must exist before
@@ -564,7 +571,7 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 			var callErr error
 			response, callErr = client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
 			if callErr != nil {
-				if helper.NeedRetry(callErr) {
+				if errs.IsExpectedErrors(callErr, routeMapFixtureTransientErrors) || helper.NeedRetry(callErr) {
 					wait()
 					return retry.RetryableError(callErr)
 				}
@@ -607,7 +614,8 @@ func deleteTestRouteMap(client *connectivity.AliyunClient, routeMapId string) er
 		response, callErr := client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
 		logs.AddDebug(action, response, request)
 		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, []string{"InstanceNotExist.RouteMap", "IncorrectStatus.RouteMap", "InvalidOperation.RouteMapAssociationExist", "Conflict.Lock"}) || helper.NeedRetry(callErr) {
+			if errs.IsExpectedErrors(callErr, []string{"InstanceNotExist.RouteMap", "IncorrectStatus.RouteMap", "InvalidOperation.RouteMapAssociationExist"}) ||
+				errs.IsExpectedErrors(callErr, routeMapFixtureTransientErrors) || helper.NeedRetry(callErr) {
 				wait()
 				return retry.RetryableError(callErr)
 			}
@@ -631,7 +639,7 @@ func waitTestRouteMapStatus(client *connectivity.AliyunClient, routeMapId, targe
 		response, err := client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
 		logs.AddDebug(action, response, request)
 		if err != nil {
-			if !helper.NeedRetry(err) {
+			if !errs.IsExpectedErrors(err, routeMapFixtureTransientErrors) && !helper.NeedRetry(err) {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapId, action, errs.AlibabaCloudSdkGoERROR)
 			}
 		} else {
