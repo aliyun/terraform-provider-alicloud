@@ -6,6 +6,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -210,39 +211,66 @@ func (d *routeMapAssociationsDataSource) listAllRouteMapAssociations(ctx context
 		if nextToken != "" {
 			pageRequest["NextToken"] = nextToken
 		}
-
-		var response map[string]interface{}
-		// Cancellation can return before the RPC callback finishes.
-		var responseMu sync.Mutex
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err := retry.RetryContext(ctx, 5*time.Minute, func() *retry.RetryError {
-			result, rpcErr := client.RpcPost("ExpressConnectRouter", "2023-09-01", routeMapAssociationsAction, map[string]interface{}{}, pageRequest, true)
-			responseMu.Lock()
-			response = result
-			responseMu.Unlock()
-			if rpcErr != nil {
-				if errs.IsExpectedErrors(rpcErr, routeMapAssociationTransientErrors) || helper.NeedRetry(rpcErr) {
-					wait()
-					return retry.RetryableError(rpcErr)
-				}
-				return retry.NonRetryableError(rpcErr)
-			}
-			return nil
-		})
-		responseMu.Lock()
-		defer responseMu.Unlock()
-		logs.AddDebug(routeMapAssociationsAction, response, pageRequest)
-		if err != nil {
-			return nil, "", errs.WrapErrorf(err, errs.DataDefaultErrorMsg, routeMapAssociationsTypeName, routeMapAssociationsAction, errs.AlibabaCloudSdkGoERROR)
-		}
-
-		items, err := routeMapAssociationsItems(response)
-		if err != nil {
-			return nil, "", err
-		}
-		next, _ := response["NextToken"].(string)
-		return items, next, nil
+		return routeMapAssociationsFetchPage(ctx, client, pageRequest)
 	})
+}
+
+// routeMapAssociationsFetchPage performs one paginated ListRouteMapAssociations
+// call with the shared transient retry, validates the collection container and
+// returns the page with its NextToken. A non-string NextToken is an error: the
+// alternative is to read it as the end of the pages and return a partial list.
+func routeMapAssociationsFetchPage(ctx context.Context, client *connectivity.AliyunClient, pageRequest map[string]interface{}) ([]map[string]interface{}, string, error) {
+	var response map[string]interface{}
+	// Cancellation can return before the RPC callback finishes.
+	var responseMu sync.Mutex
+	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+	err := retry.RetryContext(ctx, 5*time.Minute, func() *retry.RetryError {
+		result, rpcErr := client.RpcPost("ExpressConnectRouter", "2023-09-01", routeMapAssociationsAction, map[string]interface{}{}, pageRequest, true)
+		responseMu.Lock()
+		response = result
+		responseMu.Unlock()
+		if rpcErr != nil {
+			if errs.IsExpectedErrors(rpcErr, routeMapAssociationTransientErrors) || helper.NeedRetry(rpcErr) {
+				wait()
+				return retry.RetryableError(rpcErr)
+			}
+			return retry.NonRetryableError(rpcErr)
+		}
+		return nil
+	})
+	responseMu.Lock()
+	defer responseMu.Unlock()
+	logs.AddDebug(routeMapAssociationsAction, response, pageRequest)
+	if err != nil {
+		return nil, "", errs.WrapErrorf(err, errs.DataDefaultErrorMsg, routeMapAssociationsTypeName, routeMapAssociationsAction, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	items, err := routeMapAssociationsItems(response)
+	if err != nil {
+		return nil, "", err
+	}
+	next, err := routeMapAssociationsNextToken(response)
+	if err != nil {
+		return nil, "", err
+	}
+	return items, next, nil
+}
+
+// routeMapAssociationsNextToken reads the pagination token and rejects a
+// non-string value instead of treating it as the final page.
+func routeMapAssociationsNextToken(response map[string]interface{}) (string, error) {
+	if response == nil {
+		return "", nil
+	}
+	raw, ok := response["NextToken"]
+	if !ok || raw == nil {
+		return "", nil
+	}
+	token, ok := raw.(string)
+	if !ok {
+		return "", fmt.Errorf("unexpected %s NextToken type %T", routeMapAssociationsAction, raw)
+	}
+	return token, nil
 }
 
 // routeMapAssociationsRequest builds the request shared by every page. Only the
