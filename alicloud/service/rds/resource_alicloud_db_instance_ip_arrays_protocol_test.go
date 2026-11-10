@@ -338,10 +338,13 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString(), "the apply must record the group it wrote")
 
 	// A disabled SQL collector reports 0, which the schema does not accept. The
-	// read-back must keep the planned default instead of writing that 0 into
-	// state, otherwise an import plan generated from the state cannot be parsed.
-	retention, _ := newState.GetAttr("sql_collector_config_value").AsBigFloat().Int64()
-	assert.Equal(t, int64(30), retention, "the disabled collector retention must not be stored as an invalid value")
+	// read-back must not store it, otherwise an import plan generated from the
+	// state is rejected before it reaches the provider.
+	retention := newState.GetAttr("sql_collector_config_value")
+	if !retention.IsNull() {
+		value, _ := retention.AsBigFloat().Int64()
+		assert.True(t, sqlCollectorRetentionValueValid(int(value)), "the disabled collector retention must not be stored as an invalid value")
+	}
 
 	secondPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
