@@ -1607,6 +1607,9 @@ func TestAccAliCloudSLBListener_http_xforwardedfor(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"x_forwarded_for": []map[string]interface{}{
 						{
+							"retrive_slb_ip":          "true",
+							"retrive_slb_id":          "true",
+							"retrive_slb_proto":       "true",
 							"retrive_slb_port":        "false",
 							"retrive_client_src_port": "false",
 						},
@@ -1614,6 +1617,9 @@ func TestAccAliCloudSLBListener_http_xforwardedfor(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
+						"x_forwarded_for.0.retrive_slb_ip":          "true",
+						"x_forwarded_for.0.retrive_slb_id":          "true",
+						"x_forwarded_for.0.retrive_slb_proto":       "true",
 						"x_forwarded_for.0.retrive_slb_port":        "false",
 						"x_forwarded_for.0.retrive_client_src_port": "false",
 					}),
