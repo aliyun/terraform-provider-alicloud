@@ -287,6 +287,18 @@ func ResourceListener() *schema.Resource {
 							Optional: true,
 							Default:  false,
 						},
+						// http & https: whether to retrieve the listener port via the XForwardedFor_SLBPORT header.
+						"retrive_slb_port": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Default:  false,
+						},
+						// http & https: whether to retrieve the client source port via the XForwardedFor_ClientSrcPort header.
+						"retrive_client_src_port": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							Default:  false,
+						},
 					},
 				},
 				MaxItems: 1,
@@ -298,6 +310,45 @@ func ResourceListener() *schema.Resource {
 				Optional:         true,
 				Default:          900,
 				DiffSuppressFunc: establishedTimeoutDiffSuppressFunc,
+			},
+
+			//tcp: whether to enable connection drain (graceful connection interruption).
+			"connection_drain": {
+				Type:             schema.TypeString,
+				ValidateFunc:     validators.StringInSlice([]string{"on", "off"}, false),
+				Optional:         true,
+				Default:          OffFlag,
+				DiffSuppressFunc: establishedTimeoutDiffSuppressFunc,
+			},
+			//tcp: the timeout of connection drain, required when connection_drain is on.
+			"connection_drain_timeout": {
+				Type:             schema.TypeInt,
+				ValidateFunc:     validators.IntBetween(10, 900),
+				Optional:         true,
+				DiffSuppressFunc: establishedTimeoutDiffSuppressFunc,
+			},
+			//tcp: whether to enable SynProxy (attack protection). It is managed by the serverless load balancer by default.
+			"syn_proxy": {
+				Type:             schema.TypeString,
+				ValidateFunc:     validators.StringInSlice([]string{"enable", "disable"}, false),
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: establishedTimeoutDiffSuppressFunc,
+			},
+
+			//udp: the request string of the UDP health check.
+			"health_check_req": {
+				Type:             schema.TypeString,
+				ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^[a-zA-Z0-9]{1,64}$`), "must only contain letters and numbers, and the length is 1~64 characters"),
+				Optional:         true,
+				DiffSuppressFunc: udpDiffSuppressFunc,
+			},
+			//udp: the response string of the UDP health check.
+			"health_check_exp": {
+				Type:             schema.TypeString,
+				ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^[a-zA-Z0-9]{1,64}$`), "must only contain letters and numbers, and the length is 1~64 characters"),
+				Optional:         true,
+				DiffSuppressFunc: udpDiffSuppressFunc,
 			},
 
 			//http & https
@@ -614,6 +665,16 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 		} else {
 			httpArgs.QueryParams["XForwardedFor_proto"] = string(OffFlag)
 		}
+		if xff["retrive_slb_port"].(bool) {
+			httpArgs.QueryParams["XForwardedFor_SLBPORT"] = string(OnFlag)
+		} else {
+			httpArgs.QueryParams["XForwardedFor_SLBPORT"] = string(OffFlag)
+		}
+		if xff["retrive_client_src_port"].(bool) {
+			httpArgs.QueryParams["XForwardedFor_ClientSrcPort"] = string(OnFlag)
+		} else {
+			httpArgs.QueryParams["XForwardedFor_ClientSrcPort"] = string(OffFlag)
+		}
 	}
 
 	if d.HasChange("gzip") || d.HasChange("x_forwarded_for") {
@@ -696,6 +757,45 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 	// tcp
 	if d.HasChange("established_timeout") {
 		tcpArgs.QueryParams["EstablishedTimeout"] = string(requests.NewInteger(d.Get("established_timeout").(int)))
+		update = true
+	}
+
+	// tcp: connection drain and its timeout. The timeout is required when connection_drain is on.
+	if protocol == helper.Tcp {
+		if d.Get("connection_drain").(string) == string(OnFlag) {
+			if v, ok := d.GetOk("connection_drain_timeout"); !ok || v.(int) == 0 {
+				return errs.WrapError(errs.Error("'connection_drain_timeout': required field is not set when the ConnectionDrain is %s.", OnFlag))
+			}
+		}
+	}
+	if d.HasChange("connection_drain") {
+		tcpArgs.QueryParams["ConnectionDrain"] = d.Get("connection_drain").(string)
+		update = true
+	}
+	if d.HasChange("connection_drain_timeout") {
+		if v, ok := d.GetOk("connection_drain_timeout"); ok {
+			tcpArgs.QueryParams["ConnectionDrainTimeout"] = string(requests.NewInteger(v.(int)))
+		}
+		update = true
+	}
+	if d.HasChange("syn_proxy") {
+		if v, ok := d.GetOk("syn_proxy"); ok && v.(string) != "" {
+			tcpArgs.QueryParams["SynProxy"] = v.(string)
+		}
+		update = true
+	}
+
+	// udp: health check request and expect strings.
+	if d.HasChange("health_check_req") {
+		if v, ok := d.GetOk("health_check_req"); ok && v.(string) != "" {
+			udpArgs.QueryParams["healthCheckReq"] = v.(string)
+		}
+		update = true
+	}
+	if d.HasChange("health_check_exp") {
+		if v, ok := d.GetOk("health_check_exp"); ok && v.(string) != "" {
+			udpArgs.QueryParams["healthCheckExp"] = v.(string)
+		}
 		update = true
 	}
 
@@ -1054,12 +1154,34 @@ func readListener(d *schema.ResourceData, protocol string, listener map[string]i
 	if val, ok := listener["PersistenceTimeout"]; ok {
 		d.Set("persistence_timeout", val.(float64))
 	}
+	// udp: health check request and expect strings. The response key casing is read
+	// defensively because the UDP API exposes the request parameters in camelCase
+	// (healthCheckReq/healthCheckExp) while some Describe responses use PascalCase.
+	if val, ok := listener["healthCheckReq"]; ok {
+		d.Set("health_check_req", val.(string))
+	} else if val, ok := listener["HealthCheckReq"]; ok {
+		d.Set("health_check_req", val.(string))
+	}
+	if val, ok := listener["healthCheckExp"]; ok {
+		d.Set("health_check_exp", val.(string))
+	} else if val, ok := listener["HealthCheckExp"]; ok {
+		d.Set("health_check_exp", val.(string))
+	}
 	// Since only the tcp slb listener can explicitly set the field health_check_type, field health_check_type takes effect only if field protocol is set to tcp.
 	if val, ok := listener["HealthCheckType"]; ok && protocol == "tcp" {
 		d.Set("health_check_type", val.(string))
 	}
 	if val, ok := listener["EstablishedTimeout"]; ok {
 		d.Set("established_timeout", val.(float64))
+	}
+	if val, ok := listener["ConnectionDrain"]; ok {
+		d.Set("connection_drain", val.(string))
+	}
+	if val, ok := listener["ConnectionDrainTimeout"]; ok {
+		d.Set("connection_drain_timeout", val.(float64))
+	}
+	if val, ok := listener["SynProxy"]; ok {
+		d.Set("syn_proxy", val.(string))
 	}
 	if val, ok := listener["HealthCheckDomain"]; ok {
 		d.Set("health_check_domain", val.(string))
@@ -1135,6 +1257,12 @@ func readListener(d *schema.ResourceData, protocol string, listener map[string]i
 	}
 	if val, ok := listener["XForwardedFor_proto"]; ok {
 		xff["retrive_slb_proto"] = val.(string) == string(OnFlag)
+	}
+	if val, ok := listener["XForwardedFor_SLBPORT"]; ok {
+		xff["retrive_slb_port"] = val.(string) == string(OnFlag)
+	}
+	if val, ok := listener["XForwardedFor_ClientSrcPort"]; ok {
+		xff["retrive_client_src_port"] = val.(string) == string(OnFlag)
 	}
 
 	if len(xff) > 0 {

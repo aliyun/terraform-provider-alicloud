@@ -33,6 +33,10 @@ Basic Usage
 </div></div>
 
 ```terraform
+provider "aliyun" {
+  source = "aliyun/alicloud"
+}
+
 variable "name" {
   default = "tf-example"
 }
@@ -237,6 +241,9 @@ The TCP Listener supports the following:
 * `health_check_interval` - (Optional, Int) The interval between two consecutive health checks. Unit: seconds. Default value: `2`. Valid values: `1` to `50`.
 * `health_check_http_code` - (Optional) The HTTP status code for a successful health check. Separate multiple HTTP status codes with commas (`,`). Default value: `http_2xx`. Valid values: `http_2xx`, `http_3xx`, `http_4xx` and `http_5xx`.
 * `established_timeout` - (Optional, Int) The timeout period of a connection. Unit: seconds. Default value: `900`. Valid values: `10` to `900`.
+* `connection_drain` - (Optional) Specifies whether to enable connection drain. Default value: `off`. Valid values: `on`, `off`. **NOTE:** Only TCP listeners support this field. `connection_drain` takes effect only if `established_timeout` is set.
+* `connection_drain_timeout` - (Optional, Int) The timeout period of connection drain. Unit: seconds. Valid values: `10` to `900`. **NOTE:** `connection_drain_timeout` is required when `connection_drain` is set to `on`. Only TCP listeners support this field.
+* `syn_proxy` - (Optional) Specifies whether to enable SYN proxy. Default value: `disable`. Valid values: `enable`, `disable`. **NOTE:** Only TCP listeners support this field.
 * `proxy_protocol_v2_enabled` - (Optional, Bool, Available since v1.187.0) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Default value: `false`. Valid values: `true`, `false`.
 * `description` - (Optional, Available since v1.69.0) The name of the listener. The name must be 1 to 256 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), and underscores (_).
 * `delete_protection_validation` - (Optional, Bool, Available since v1.63.0) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default value: `false`.
@@ -272,6 +279,8 @@ The UDP Listener supports the following:
 * `unhealthy_threshold` - (Optional, Int) The number of times that a healthy backend server must consecutively fail health checks before it is declared unhealthy. Default value: `3`. Valid values: `2` to `10`.
 * `health_check_timeout` - (Optional, Int) The maximum timeout period of a health check response. Unit: seconds. Default value: `5`. Valid values: `1` to `300`.
 * `health_check_interval` - (Optional, Int) The interval between two consecutive health checks. Unit: seconds. Default value: `2`. Valid values: `1` to `50`.
+* `health_check_req` - (Optional) The request string for UDP health checks. The value must be `1` to `64` characters in length and can contain only letters and digits. **NOTE:** Only UDP listeners support this field.
+* `health_check_exp` - (Optional) The expected response string for UDP health checks. The value must be `1` to `64` characters in length and can contain only letters and digits. **NOTE:** Only UDP listeners support this field.
 * `proxy_protocol_v2_enabled` - (Optional, Bool, Available since v1.187.0) Specifies whether to use the Proxy protocol to pass client IP addresses to backend servers. Default value: `false`. Valid values: `true`, `false`.
 * `description` - (Optional, Available since v1.69.0) The name of the listener. The name must be 1 to 256 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), and underscores (_).
 * `delete_protection_validation` - (Optional, Bool, Available since v1.63.0) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default value: `false`.
@@ -288,6 +297,8 @@ The x_forwarded_for mapping supports the following:
 * `retrive_slb_ip` - (Optional, Bool) Indicates whether the SLB-IP header is used to retrieve the virtual IP address (VIP) requested by the client. Default value: `false`. Valid values: `true`, `false`.
 * `retrive_slb_id` - (Optional, Bool) Indicates whether the SLB-ID header is used to retrieve the ID of the CLB instance. Default value: `false`. Valid values: `true`, `false`.
 * `retrive_slb_proto` - (Optional, Bool) Specifies whether to use the X-Forwarded-Proto header to retrieve the listener protocol. Default value: `false`. Valid values: `true`, `false`.
+* `retrive_slb_port` - (Optional, Bool) Specifies whether to use the X-Forwarded-Port header to retrieve the listener port. Default value: `false`. Valid values: `true`, `false`. **NOTE:** Only HTTP and HTTPS listeners support this field.
+* `retrive_client_src_port` - (Optional, Bool) Specifies whether to use the X-Forwarded-ClientSrcPort header to retrieve the source port of the client. Default value: `false`. Valid values: `true`, `false`. **NOTE:** Only HTTP and HTTPS listeners support this field.
 
 ## Attributes Reference
 

@@ -1536,6 +1536,232 @@ func TestAccAliCloudSLBListener_udp_ProxyProtocolV2Enabled(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudSLBListener_http_xforwardedfor(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_slb_listener.default"
+	ra := acctest.ResourceAttrInit(resourceId, nil)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeSlbListener")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testAccSlbListenerConfigSpot%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbListenerConfigDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      testAccCheckSlbListenerDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_id":          "${alicloud_slb_load_balancer.default.id}",
+					"backend_port":              "80",
+					"frontend_port":             "80",
+					"protocol":                  "http",
+					"bandwidth":                 "10",
+					"health_check":              "on",
+					"health_check_uri":          "/cons",
+					"health_check_connect_port": "20",
+					"healthy_threshold":         "8",
+					"unhealthy_threshold":       "8",
+					"health_check_timeout":      "8",
+					"health_check_interval":     "5",
+					"x_forwarded_for": []map[string]interface{}{
+						{
+							"retrive_slb_ip":          "true",
+							"retrive_slb_id":          "true",
+							"retrive_slb_proto":       "true",
+							"retrive_slb_port":        "true",
+							"retrive_client_src_port": "true",
+						},
+					},
+					"description": name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"load_balancer_id":                          CHECKSET,
+						"backend_port":                              "80",
+						"frontend_port":                             "80",
+						"protocol":                                  "http",
+						"bandwidth":                                 "10",
+						"health_check":                              "on",
+						"x_forwarded_for.0.retrive_slb_ip":          "true",
+						"x_forwarded_for.0.retrive_slb_id":          "true",
+						"x_forwarded_for.0.retrive_slb_proto":       "true",
+						"x_forwarded_for.0.retrive_slb_port":        "true",
+						"x_forwarded_for.0.retrive_client_src_port": "true",
+						"description":                               name,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"x_forwarded_for": []map[string]interface{}{
+						{
+							"retrive_slb_port":        "false",
+							"retrive_client_src_port": "false",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"x_forwarded_for.0.retrive_slb_port":        "false",
+						"x_forwarded_for.0.retrive_client_src_port": "false",
+					}),
+				),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_slb_listener.default"
+	ra := acctest.ResourceAttrInit(resourceId, nil)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeSlbListener")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testAccSlbListenerConfigSpot%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbListenerConfigDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      testAccCheckSlbListenerDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_id":         "${alicloud_slb_load_balancer.default.id}",
+					"backend_port":             "22",
+					"frontend_port":            "22",
+					"protocol":                 "tcp",
+					"bandwidth":                "10",
+					"established_timeout":      "600",
+					"connection_drain":         "on",
+					"connection_drain_timeout": "300",
+					"syn_proxy":                "enable",
+					"description":              name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"load_balancer_id":         CHECKSET,
+						"backend_port":             "22",
+						"frontend_port":            "22",
+						"protocol":                 "tcp",
+						"bandwidth":                "10",
+						"established_timeout":      "600",
+						"connection_drain":         "on",
+						"connection_drain_timeout": "300",
+						"syn_proxy":                "enable",
+						"description":              name,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"connection_drain_timeout": "600",
+					"syn_proxy":                "disable",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"connection_drain_timeout": "600",
+						"syn_proxy":                "disable",
+					}),
+				),
+			},
+		},
+	})
+}
+
+func TestAccAliCloudSLBListener_udp_HealthCheck(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_slb_listener.default"
+	ra := acctest.ResourceAttrInit(resourceId, nil)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeSlbListener")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tf-testAccSlbListenerConfigSpot%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbListenerConfigDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      testAccCheckSlbListenerDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"load_balancer_id":          "${alicloud_slb_load_balancer.default.id}",
+					"backend_port":              "2001",
+					"frontend_port":             "2001",
+					"protocol":                  "udp",
+					"bandwidth":                 "10",
+					"healthy_threshold":         "8",
+					"unhealthy_threshold":       "8",
+					"health_check_timeout":      "8",
+					"health_check_interval":     "4",
+					"health_check_connect_port": "20",
+					"health_check_req":          "hello",
+					"health_check_exp":          "ok",
+					"description":               name,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"load_balancer_id": CHECKSET,
+						"backend_port":     "2001",
+						"frontend_port":    "2001",
+						"protocol":         "udp",
+						"bandwidth":        "10",
+						"health_check_req": "hello",
+						"health_check_exp": "ok",
+						"description":      name,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"health_check_req": "world",
+					"health_check_exp": "done",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"health_check_req": "world",
+						"health_check_exp": "done",
+					}),
+				),
+			},
+		},
+	})
+}
+
 func testAccSlbListenerHttpForward(name string) string {
 	return fmt.Sprintf(`
 	%s
