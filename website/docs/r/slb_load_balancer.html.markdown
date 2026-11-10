@@ -29,6 +29,14 @@ For more details about guaranteed-performance instance, see [Guaranteed-performa
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 # Create a intranet SLB instance
 variable "slb_load_balancer_name" {
   default = "forSlbLoadBalancer"
