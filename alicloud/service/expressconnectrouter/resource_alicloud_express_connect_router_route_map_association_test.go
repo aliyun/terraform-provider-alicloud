@@ -11,6 +11,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -739,9 +740,11 @@ func routeMapAssociationTestClient(t *testing.T, handler func(action string, for
 	// ExpressConnectRouter's config-endpoint key is mapped to "ecr" in
 	// productCodeToConfigEndpoints, while loadApiEndpoint falls back to the
 	// raw product code. Store both so the unit-test client resolves the
-	// endpoint regardless of which lookup path runs.
+	// endpoint regardless of which lookup path runs. Cbn serves the route map
+	// fixture and is keyed by its lower-cased product code.
 	endpoints.Store("expressconnectrouter", endpoint)
 	endpoints.Store("ecr", endpoint)
+	endpoints.Store("cbn", endpoint)
 	return client, recorder
 }
 
@@ -848,4 +851,57 @@ func routeMapAssociationItem(ecrId, associationId, routeMapId, status string, re
 		item["RegionIdList"] = regions
 	}
 	return item
+}
+
+// TestUnitExpressConnectRouterRouteMapAssociationFixtureCreateReusesClientToken
+// covers the request-level retry contract of the route map fixture: when the
+// first create reaches the service but its response is lost behind a retryable
+// error, the retry must resend the same ClientToken and request body so Cbn
+// deduplicates the call instead of leaving a second route map behind.
+func TestUnitExpressConnectRouterRouteMapAssociationFixtureCreateReusesClientToken(t *testing.T) {
+	var creates int32
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		switch action {
+		case "CreateRouteMap":
+			if atomic.AddInt32(&creates, 1) == 1 {
+				return http.StatusBadRequest, map[string]interface{}{
+					"Code":      "Operation.Blocking",
+					"Message":   "the previous route map operation is still running",
+					"RequestId": "unit-request-1",
+				}
+			}
+			return http.StatusOK, map[string]interface{}{"RouteMapId": "rm-unit-1"}
+		case "ListRouteMaps":
+			return http.StatusOK, map[string]interface{}{
+				"RouteMaps": []interface{}{
+					map[string]interface{}{"RouteMapId": "rm-unit-1", "Status": "Active"},
+				},
+			}
+		}
+		t.Errorf("unexpected action %q", action)
+		return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedAction"}
+	})
+
+	routeMapId, err := createTestRouteMap(client)
+	if err != nil {
+		t.Fatalf("createTestRouteMap: %s", err)
+	}
+	if routeMapId != "rm-unit-1" {
+		t.Fatalf("createTestRouteMap id = %q, want rm-unit-1", routeMapId)
+	}
+
+	forms := recorder.formsByAction("CreateRouteMap")
+	if len(forms) != 2 {
+		t.Fatalf("expected one retry of the create, got %d calls: %v", len(forms), recorder.actions)
+	}
+	firstToken, secondToken := forms[0].Get("ClientToken"), forms[1].Get("ClientToken")
+	if firstToken == "" {
+		t.Fatal("the first create carried no ClientToken")
+	}
+	if firstToken != secondToken {
+		t.Fatalf("the retry changed the ClientToken: %q then %q", firstToken, secondToken)
+	}
+	if forms[0].Get("Priority") != forms[1].Get("Priority") || forms[0].Get("Name") != forms[1].Get("Name") {
+		t.Fatalf("the retry changed the create body: %v then %v", forms[0], forms[1])
+	}
 }
