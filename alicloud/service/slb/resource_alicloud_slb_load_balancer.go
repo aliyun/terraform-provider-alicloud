@@ -203,6 +203,12 @@ func ResourceLoadBalancer() *schema.Resource {
 				ValidateFunc: validation.StringInSlice([]string{"active", "inactive", "locked"}, false),
 			},
 			"tags": tags.TagsSchemaComputed(),
+			"vpc_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 			"vswitch_id": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -301,13 +307,19 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 		request["SlaveZoneId"] = v
 	}
 
+	if v, ok := d.GetOk("vpc_id"); ok {
+		request["VpcId"] = v
+	}
+
 	vswitchId := helper.Trim(d.Get("vswitch_id").(string))
 	if vswitchId != "" {
 		vsw, err := slbService.DescribeVSwitchWithTeadsl(vswitchId)
 		if err != nil {
 			return errs.WrapError(err)
 		}
-		request["VpcId"] = vsw["VpcId"]
+		if _, ok := request["VpcId"]; !ok {
+			request["VpcId"] = vsw["VpcId"]
+		}
 		request["VSwitchId"] = vswitchId
 	}
 	request["ClientToken"] = helper.BuildClientToken("CreateLoadBalancer")
@@ -370,6 +382,7 @@ func resourceLoadBalancerRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("resource_group_id", object["ResourceGroupId"])
 	d.Set("slave_zone_id", object["SlaveZoneId"])
 	d.Set("status", object["LoadBalancerStatus"])
+	d.Set("vpc_id", object["VpcId"])
 	d.Set("vswitch_id", object["VSwitchId"])
 
 	listTagResourcesObject, err := slbService.ListTagResources(d.Id(), "instance")

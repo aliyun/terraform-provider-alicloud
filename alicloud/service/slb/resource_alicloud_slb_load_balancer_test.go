@@ -326,6 +326,7 @@ var AliCloudSlbLoadBalancerMap0 = map[string]string{
 	"instance_charge_type":           "PayBySpec",
 	"status":                         "active",
 	"tags.#":                         "0",
+	"vpc_id":                         "",
 	"vswitch_id":                     "",
 }
 
@@ -497,6 +498,7 @@ var AliCloudSlbLoadBalancerMap1 = map[string]string{
 	"load_balancer_spec":             "slb.s1.small",
 	"status":                         "active",
 	"tags.#":                         "0",
+	"vpc_id":                         CHECKSET,
 	"vswitch_id":                     CHECKSET,
 }
 
@@ -523,6 +525,54 @@ func AliCloudSlbLoadBalancerBasicDependence1(name string) string {
   		zone_id      = data.alicloud_slb_zones.default.zones.0.id
 	}
 `, name)
+}
+
+func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_slb_load_balancer.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudSlbLoadBalancerMap1)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeSlbLoadBalancer")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sslbloadbalancervpc%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudSlbLoadBalancerBasicDependence1)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"address_type":       "intranet",
+					"load_balancer_name": "${var.name}",
+					"load_balancer_spec": "slb.s1.small",
+					"vpc_id":             "${alicloud_vpc.default.id}",
+					"vswitch_id":         "${alicloud_vswitch.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"address_type":       "intranet",
+						"load_balancer_name": name,
+						"load_balancer_spec": "slb.s1.small",
+						"vpc_id":             CHECKSET,
+						"vswitch_id":         CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "vpc_id", "alicloud_vpc.default", "id"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
 }
 
 func TestAccAliCloudSLBLoadBalancer_basic2(t *testing.T) {
