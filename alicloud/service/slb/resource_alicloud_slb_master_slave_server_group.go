@@ -68,6 +68,10 @@ func ResourceMasterSlaveServerGroup() *schema.Resource {
 							Optional:     true,
 							ValidateFunc: validation.StringInSlice([]string{"Master", "Slave"}, false),
 						},
+						"description": {
+							Type:     schema.TypeString,
+							Optional: true,
+						},
 					},
 				},
 				MaxItems: 2,
@@ -131,6 +135,7 @@ func resourceMasterSlaveServerGroupRead(d *schema.ResourceData, meta interface{}
 			"weight":      server.Weight,
 			"type":        server.Type,
 			"server_type": server.ServerType,
+			"description": server.Description,
 		}
 		servers = append(servers, s)
 	}

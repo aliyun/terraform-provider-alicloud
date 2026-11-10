@@ -49,6 +49,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 							"weight":      "100",
 							"type":        "ecs",
 							"server_type": "Master",
+							"description": "tf-testAccMasterSlaveDesc",
 						},
 						{
 							"server_id":   "${alicloud_instance.default.1.id}",
@@ -56,6 +57,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 							"weight":      "100",
 							"type":        "ecs",
 							"server_type": "Slave",
+							"description": "tf-testAccMasterSlaveDesc",
 						},
 					},
 				}),
@@ -113,6 +115,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 							"weight":      "100",
 							"type":        "ecs",
 							"server_type": "Master",
+							"description": "tf-testAccMasterSlaveDesc",
 						},
 						{
 							"server_id":   "${alicloud_instance.default.1.id}",
@@ -120,6 +123,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 							"weight":      "100",
 							"type":        "ecs",
 							"server_type": "Slave",
+							"description": "tf-testAccMasterSlaveDesc",
 						},
 					},
 				}),
