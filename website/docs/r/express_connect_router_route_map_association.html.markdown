@@ -62,7 +62,7 @@ The following arguments are supported:
 
 * `ecr_id` - (Required, ForceNew) The id of the Express Connect Router.
 * `route_map_id` - (Required, ForceNew) The id of the route map to associate with the ECR.
-* `region_id_list` - (Optional) The list of region ids in which the route map takes effect. Updating this field modifies the association in place.
+* `region_id_list` - (Optional) The list of region ids in which the route map takes effect. Up to 100 regions are allowed. The regions are an unordered scope, so the order of the values is not significant. Updating this field modifies the association in place. When the argument is omitted, the provider keeps the scope returned by the API; removing the argument after it has been set does not clear the remote scope, so set it to an empty list to clear all regions.
 
 ## Attributes Reference
 
@@ -74,7 +74,7 @@ The following attributes are exported:
 
 ## Timeouts
 
--> **NOTE:** `terraform-plugin-framework` does not yet support user-configurable resource timeouts. The create, update and delete operations each wait up to 5 minutes for the association to reach the target state.
+-> **NOTE:** This resource does not offer user-configurable operation timeouts. The create, update and delete operations each wait up to 5 minutes for the association to reach the target state.
 
 ## Import
 

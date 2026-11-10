@@ -101,10 +101,11 @@ func (s *Service) DescribeExpressConnectRouterRouteMapAssociationContext(ctx con
 // ExpressConnectRouterRouteMapAssociationStateRefreshFunc polls the
 // RouteMapAssociation status. A NotFound from Describe is mapped to the empty
 // status so the wait-for-gone delete path can terminate; any other error is
-// surfaced unchanged.
-func (s *Service) ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
+// surfaced unchanged. The caller's context bounds every poll so a cancelled
+// operation stops instead of running until the timeout.
+func (s *Service) ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx context.Context, id string, field string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeExpressConnectRouterRouteMapAssociation(id)
+		object, err := s.DescribeExpressConnectRouterRouteMapAssociationContext(ctx, id)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				return nil, "", nil

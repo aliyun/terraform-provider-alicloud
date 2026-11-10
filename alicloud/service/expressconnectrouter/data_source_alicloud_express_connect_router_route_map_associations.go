@@ -55,7 +55,7 @@ type routeMapAssociationsItemModel struct {
 	EcrId         types.String `tfsdk:"ecr_id"`
 	AssociationId types.String `tfsdk:"association_id"`
 	RouteMapId    types.String `tfsdk:"route_map_id"`
-	RegionIdList  types.List   `tfsdk:"region_id_list"`
+	RegionIdList  types.Set    `tfsdk:"region_id_list"`
 	Status        types.String `tfsdk:"status"`
 }
 
@@ -64,7 +64,7 @@ var routeMapAssociationsItemObjectType = types.ObjectType{AttrTypes: map[string]
 	"ecr_id":         types.StringType,
 	"association_id": types.StringType,
 	"route_map_id":   types.StringType,
-	"region_id_list": types.ListType{ElemType: types.StringType},
+	"region_id_list": types.SetType{ElemType: types.StringType},
 	"status":         types.StringType,
 }}
 
@@ -143,7 +143,15 @@ func (d *routeMapAssociationsDataSource) Read(ctx context.Context, req datasourc
 	ids := make([]string, 0, len(items))
 	associations := make([]routeMapAssociationsItemModel, 0, len(items))
 	for _, item := range items {
-		id := fmt.Sprintf("%s:%s", routeMapAssociationsString(item, "EcrId"), routeMapAssociationsString(item, "AssociationId"))
+		ecrId := routeMapAssociationsString(item, "EcrId")
+		associationId := routeMapAssociationsString(item, "AssociationId")
+		id := fmt.Sprintf("%s:%s", ecrId, associationId)
+		if v := routeMapAssociationsValue(model.AssociationId); v != "" && associationId != v {
+			continue
+		}
+		if v := routeMapAssociationsValue(model.RouteMapId); v != "" && routeMapAssociationsString(item, "RouteMapId") != v {
+			continue
+		}
 		if len(idFilter) > 0 {
 			if _, ok := idFilter[id]; !ok {
 				continue
@@ -152,16 +160,19 @@ func (d *routeMapAssociationsDataSource) Read(ctx context.Context, req datasourc
 		if statusFilter != "" && routeMapAssociationsString(item, "Status") != statusFilter {
 			continue
 		}
-		regionIdList, diags := types.ListValueFrom(ctx, types.StringType, routeMapAssociationsRegions(item["RegionIdList"]))
-		resp.Diagnostics.Append(diags...)
-		if resp.Diagnostics.HasError() {
+		regionIdList, err := routeMapAssociationRegionSet(item["RegionIdList"])
+		if err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s: mapping $.RouteMapAssociationList", routeMapAssociationsTypeName),
+				err.Error(),
+			)
 			return
 		}
 		ids = append(ids, id)
 		associations = append(associations, routeMapAssociationsItemModel{
 			Id:            types.StringValue(id),
-			EcrId:         types.StringValue(routeMapAssociationsString(item, "EcrId")),
-			AssociationId: types.StringValue(routeMapAssociationsString(item, "AssociationId")),
+			EcrId:         types.StringValue(ecrId),
+			AssociationId: types.StringValue(associationId),
 			RouteMapId:    types.StringValue(routeMapAssociationsString(item, "RouteMapId")),
 			RegionIdList:  regionIdList,
 			Status:        types.StringValue(routeMapAssociationsString(item, "Status")),
@@ -292,23 +303,6 @@ func routeMapAssociationsItems(response map[string]interface{}) ([]map[string]in
 		items = append(items, item)
 	}
 	return items, nil
-}
-
-// routeMapAssociationsRegions normalizes the RegionIdList element. A malformed
-// element is dropped rather than exported as an empty string, because the list
-// is a read-only projection of the API value.
-func routeMapAssociationsRegions(raw interface{}) []string {
-	list, ok := raw.([]interface{})
-	if !ok {
-		return nil
-	}
-	regions := make([]string, 0, len(list))
-	for _, v := range list {
-		if s, ok := v.(string); ok && s != "" {
-			regions = append(regions, s)
-		}
-	}
-	return regions
 }
 
 func routeMapAssociationsString(item map[string]interface{}, key string) string {

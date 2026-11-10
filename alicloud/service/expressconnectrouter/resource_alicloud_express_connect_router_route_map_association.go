@@ -15,8 +15,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -24,10 +24,18 @@ import (
 
 const (
 	routeMapAssociationTypeName = "alicloud_express_connect_router_route_map_association"
-	// routeMapAssociationTimeout replaces the SDKv2 resource-level create/update/delete
-	// default timeouts (5 minutes each); terraform-plugin-framework does not support
-	// user-configurable resource timeouts yet.
+	// routeMapAssociationTimeout bounds each internal wait (create, update and
+	// delete). terraform-plugin-framework has no resource-level default timeout
+	// unless a timeouts block is declared, which this resource does not offer.
 	routeMapAssociationTimeout = 5 * time.Minute
+)
+
+// routeMapAssociationStatusActive is the Active value of the association status
+// enum declared by the CloudSpec model; the sibling association types use the
+// same upper-case values.
+const (
+	routeMapAssociationStatusActive   = "ACTIVE"
+	routeMapAssociationStatusDeleting = "DELETING"
 )
 
 var (
@@ -52,7 +60,7 @@ type routeMapAssociationResourceModel struct {
 	EcrId         types.String `tfsdk:"ecr_id"`
 	AssociationId types.String `tfsdk:"association_id"`
 	RouteMapId    types.String `tfsdk:"route_map_id"`
-	RegionIdList  types.List   `tfsdk:"region_id_list"`
+	RegionIdList  types.Set    `tfsdk:"region_id_list"`
 	Status        types.String `tfsdk:"status"`
 }
 
@@ -90,15 +98,16 @@ func (r *routeMapAssociationResource) Schema(ctx context.Context, req resource.S
 			// region_id_list is the only updatable field: it is present in the
 			// UpdateRouteMapAssociation request and absent from the create-only
 			// RouteMapId, so changes apply in place instead of forcing a
-			// replacement. It is Optional+Computed so the provider can refresh
-			// the API value when the user leaves it unset without planning a
-			// perpetual diff.
-			"region_id_list": schema.ListAttribute{
+			// replacement. It is a set because the service treats the regions as
+			// an unordered scope, so a different order must not plan a diff. It is
+			// Optional+Computed so the provider can refresh the API value when the
+			// user leaves it unset without planning a perpetual diff.
+			"region_id_list": schema.SetAttribute{
 				ElementType: types.StringType,
 				Optional:    true,
 				Computed:    true,
-				PlanModifiers: []planmodifier.List{
-					listplanmodifier.UseStateForUnknown(),
+				PlanModifiers: []planmodifier.Set{
+					setplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"status": schema.StringAttribute{
@@ -127,7 +136,7 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		"ClientToken": helper.BuildClientToken(action),
 	}
 	if !plan.RegionIdList.IsNull() {
-		request["RegionIdList"] = routeMapAssociationRegionsFromList(plan.RegionIdList)
+		request["RegionIdList"] = routeMapAssociationRegionsFromSet(plan.RegionIdList)
 	}
 
 	var response map[string]interface{}
@@ -171,11 +180,11 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 	}
 	id := fmt.Sprintf("%s:%s", ecrId, associationId)
 
-	stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE"}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{"DELETING"}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{routeMapAssociationStatusActive}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{routeMapAssociationStatusDeleting}))
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
 		resp.Diagnostics.AddError(
-			fmt.Sprintf("Creating %s: waiting for status ACTIVE", routeMapAssociationTypeName),
+			fmt.Sprintf("Creating %s: waiting for status %s", routeMapAssociationTypeName, routeMapAssociationStatusActive),
 			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
 		)
 		return
@@ -200,7 +209,7 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		)
 		return
 	}
-	routeMapAssociationPreserveEmptyList(&model, plan)
+	routeMapAssociationPreserveEmptySet(&model, plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 }
 
@@ -239,7 +248,7 @@ func (r *routeMapAssociationResource) Read(ctx context.Context, req resource.Rea
 		)
 		return
 	}
-	routeMapAssociationPreserveEmptyList(&model, state)
+	routeMapAssociationPreserveEmptySet(&model, state)
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 }
 
@@ -268,7 +277,7 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		"ClientToken":   helper.BuildClientToken(action),
 	}
 	if !plan.RegionIdList.IsNull() {
-		request["RegionIdList"] = routeMapAssociationRegionsFromList(plan.RegionIdList)
+		request["RegionIdList"] = routeMapAssociationRegionsFromSet(plan.RegionIdList)
 	}
 
 	var response map[string]interface{}
@@ -294,10 +303,10 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		return
 	}
 
-	stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE"}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{"DELETING"}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{routeMapAssociationStatusActive}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{routeMapAssociationStatusDeleting}))
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		resp.Diagnostics.AddError(
-			fmt.Sprintf("Updating %s: waiting for status ACTIVE", routeMapAssociationTypeName),
+			fmt.Sprintf("Updating %s: waiting for status %s", routeMapAssociationTypeName, routeMapAssociationStatusActive),
 			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
 		)
 		return
@@ -319,7 +328,7 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		)
 		return
 	}
-	routeMapAssociationPreserveEmptyList(&model, plan)
+	routeMapAssociationPreserveEmptySet(&model, plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 }
 
@@ -340,8 +349,8 @@ func (r *routeMapAssociationResource) Delete(ctx context.Context, req resource.D
 
 	// Wait for the association to be gone: the refresh returns the empty status
 	// on NotFound, and an empty target terminates the wait-for-gone path.
-	stateConf := helper.BuildStateConf([]string{}, []string{}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(id, "Status", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stateConf := helper.BuildStateConf([]string{}, []string{}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{}))
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: waiting for resource gone", routeMapAssociationTypeName),
 			errs.WrapErrorf(err, errs.IdMsg, id).Error(),
@@ -367,12 +376,16 @@ func routeMapAssociationState(object map[string]interface{}, id string) (routeMa
 	if err != nil {
 		return routeMapAssociationResourceModel{}, err
 	}
+	regionIdList, err := routeMapAssociationRegionSet(object["RegionIdList"])
+	if err != nil {
+		return routeMapAssociationResourceModel{}, err
+	}
 	return routeMapAssociationResourceModel{
 		Id:            types.StringValue(id),
 		EcrId:         types.StringValue(parts[0]),
 		AssociationId: types.StringValue(parts[1]),
 		RouteMapId:    routeMapId,
-		RegionIdList:  routeMapAssociationList(object["RegionIdList"]),
+		RegionIdList:  regionIdList,
 		Status:        routeMapAssociationString(object["Status"]),
 	}, nil
 }
@@ -394,43 +407,36 @@ func routeMapAssociationString(raw interface{}) types.String {
 	return types.StringNull()
 }
 
-// routeMapAssociationList normalizes the API RegionIdList (an array of region
-// id strings) into a types.List. A null, scalar or non-string element is
-// contract drift and fails the read instead of writing an empty list over a
+// routeMapAssociationRegionSet normalizes the API RegionIdList (an array of
+// region id strings) into a types.Set. A null, scalar or non-string element is
+// contract drift and fails the read instead of writing an empty scope over a
 // configured value.
-func routeMapAssociationList(raw interface{}) types.List {
+func routeMapAssociationRegionSet(raw interface{}) (types.Set, error) {
 	switch v := raw.(type) {
 	case nil:
-		return types.ListNull(types.StringType)
+		return types.SetNull(types.StringType), nil
 	case []interface{}:
 		elems := make([]attr.Value, 0, len(v))
-		for i, item := range v {
+		for _, item := range v {
 			s, ok := item.(string)
-			if !ok {
-				// Returning a value list here would mask the malformed element;
-				// the caller cannot error from this helper, so encode drift as
-				// an empty unknown-free null that the required-string path does
-				// not share. RouteMapId validation already guards the required
-				// ForceNew field; RegionIdList is Optional, so a malformed
-				// element is reported via the status refresh instead.
-				_ = i
-				return types.ListNull(types.StringType)
+			if !ok || s == "" {
+				return types.SetNull(types.StringType), fmt.Errorf("unexpected RegionIdList element %T %v in the ListRouteMapAssociations response", item, item)
 			}
 			elems = append(elems, types.StringValue(s))
 		}
 		if len(elems) == 0 {
-			return types.ListNull(types.StringType)
+			return types.SetNull(types.StringType), nil
 		}
-		return types.ListValueMust(types.StringType, elems)
+		return types.SetValueMust(types.StringType, elems), nil
 	default:
-		return types.ListNull(types.StringType)
+		return types.SetNull(types.StringType), fmt.Errorf("unexpected RegionIdList response type %T in the ListRouteMapAssociations response", raw)
 	}
 }
 
-// routeMapAssociationRegionsFromList converts the planned types.List into the
-// []interface{} the RPC client sends as RegionIdList. A null or unknown list
-// yields nil so the caller can decide whether to omit the field entirely.
-func routeMapAssociationRegionsFromList(value types.List) []interface{} {
+// routeMapAssociationRegionsFromSet converts the planned types.Set into the
+// []interface{} the RPC client sends as RegionIdList. A null or unknown set
+// yields nil so the caller can omit the field entirely.
+func routeMapAssociationRegionsFromSet(value types.Set) []interface{} {
 	if value.IsNull() || value.IsUnknown() {
 		return nil
 	}
@@ -446,12 +452,12 @@ func routeMapAssociationRegionsFromList(value types.List) []interface{} {
 	return regions
 }
 
-// routeMapAssociationPreserveEmptyList keeps an explicitly empty configured
+// routeMapAssociationPreserveEmptySet keeps an explicitly empty configured
 // region_id_list in state. The API omits RegionIdList when it is empty, so
 // normalizing it to null would plan a diff on every refresh for this
-// Optional+Computed attribute. Only a genuinely empty configured list is
-// preserved; a null configured list stays null.
-func routeMapAssociationPreserveEmptyList(model *routeMapAssociationResourceModel, source routeMapAssociationResourceModel) {
+// Optional+Computed attribute. Only a genuinely empty configured set is
+// preserved; a null configured set stays null.
+func routeMapAssociationPreserveEmptySet(model *routeMapAssociationResourceModel, source routeMapAssociationResourceModel) {
 	if model.RegionIdList.IsNull() && !source.RegionIdList.IsNull() && !source.RegionIdList.IsUnknown() && len(source.RegionIdList.Elements()) == 0 {
 		model.RegionIdList = source.RegionIdList
 	}

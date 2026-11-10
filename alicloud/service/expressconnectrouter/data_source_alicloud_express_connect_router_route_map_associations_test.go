@@ -36,7 +36,7 @@ type routeMapAssociationsItemStateModel struct {
 	EcrId         types.String `tfsdk:"ecr_id"`
 	AssociationId types.String `tfsdk:"association_id"`
 	RouteMapId    types.String `tfsdk:"route_map_id"`
-	RegionIdList  types.List   `tfsdk:"region_id_list"`
+	RegionIdList  types.Set    `tfsdk:"region_id_list"`
 	Status        types.String `tfsdk:"status"`
 }
 
@@ -107,6 +107,32 @@ func routeMapAssociationsListValue(values []string) tftypes.Value {
 }
 
 func routeMapAssociationsStringsFromState(t *testing.T, value types.List) []string {
+	t.Helper()
+	if value.IsNull() || value.IsUnknown() {
+		return nil
+	}
+	raw, err := value.ToTerraformValue(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var entries []tftypes.Value
+	if err := raw.As(&entries); err != nil {
+		t.Fatal(err)
+	}
+	values := make([]string, 0, len(entries))
+	for _, entry := range entries {
+		var s string
+		if err := entry.As(&s); err != nil {
+			t.Fatal(err)
+		}
+		values = append(values, s)
+	}
+	return values
+}
+
+// routeMapAssociationsSetStrings unpacks a computed set of strings; the order
+// of a set is not significant, so callers compare it as a set.
+func routeMapAssociationsSetStrings(t *testing.T, value types.Set) []string {
 	t.Helper()
 	if value.IsNull() || value.IsUnknown() {
 		return nil
@@ -232,7 +258,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadFilters(t *testing.T) {
 	assert.Equal(t, "rma-target", item.AssociationId.ValueString())
 	assert.Equal(t, "rm-1", item.RouteMapId.ValueString())
 	assert.Equal(t, "ACTIVE", item.Status.ValueString())
-	assert.Equal(t, []string{"cn-hangzhou", "cn-shanghai"}, routeMapAssociationsStringsFromState(t, item.RegionIdList))
+	assert.ElementsMatch(t, []string{"cn-hangzhou", "cn-shanghai"}, routeMapAssociationsSetStrings(t, item.RegionIdList))
 	assert.Equal(t, []string{"ecr-1:rma-target"}, routeMapAssociationsStringsFromState(t, state.Ids))
 }
 

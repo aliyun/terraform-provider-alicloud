@@ -34,11 +34,12 @@ const routeMapAssociationResourceId = "alicloud_express_connect_router_route_map
 const routeMapAssociationsDataSourceId = "data.alicloud_express_connect_router_route_map_associations.default"
 
 // TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0 exercises the
-// create -> update (region_id_list) -> data source queries -> import lifecycle.
-// A route map must exist before the association can be created; the Express
-// Connect Router API surface cannot create one, so the test provisions it
-// through the account-level Cbn CreateRouteMap API (or uses TF_ECR_ROUTE_MAP_ID
-// when the account provides one) and removes it again on cleanup.
+// create -> import -> update (region_id_list) -> import -> data source queries
+// -> explicit empty scope -> import lifecycle. A route map must exist before
+// the association can be created; the Express Connect Router API surface cannot
+// create one, so the test provisions it through the account-level Cbn
+// CreateRouteMap API (or uses TF_ECR_ROUTE_MAP_ID when the account provides
+// one) and removes it again on cleanup.
 func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
@@ -65,9 +66,14 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "id"),
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "association_id"),
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "1"),
-					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.0", "cn-hangzhou"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-hangzhou"),
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "status"),
 				),
+			},
+			{
+				ResourceName:      routeMapAssociationResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				// region_id_list is updatable in place, so this step updates the
@@ -75,9 +81,14 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"}),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "2"),
-					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.0", "cn-hangzhou"),
-					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.1", "cn-shanghai"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-hangzhou"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-shanghai"),
 				),
+			},
+			{
+				ResourceName:      routeMapAssociationResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				// ecr_id is the required server-side filter; the query returns the
@@ -92,7 +103,8 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.0.route_map_id", routeMapId),
 					resource.TestCheckResourceAttrPair(routeMapAssociationsDataSourceId, "associations.0.status", routeMapAssociationResourceId, "status"),
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.0.region_id_list.#", "2"),
-					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.0.region_id_list.0", "cn-hangzhou"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationsDataSourceId, "associations.0.region_id_list.*", "cn-hangzhou"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationsDataSourceId, "associations.0.region_id_list.*", "cn-shanghai"),
 				),
 			},
 			{
@@ -137,6 +149,55 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "0"),
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "ids.#", "0"),
+				),
+			},
+			{
+				// An explicit empty scope clears the regions and must stay
+				// convergent (no perpetual diff from the omitted API field).
+				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "0"),
+				),
+			},
+			{
+				ResourceName:      routeMapAssociationResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+// TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic covers the
+// minimal configuration: region_id_list is omitted, so the association keeps no
+// explicit region scope and the post-apply plan must stay empty.
+func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
+	}
+	routeMapId := routeMapFixture(t)
+	rand := tfacctest.RandIntRange(10000, 99999)
+	region := os.Getenv("ALICLOUD_REGION")
+	if region == "" {
+		region = "cn-hangzhou"
+	}
+	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapassociationminimal%d", region, rand)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		IDRefreshName:            routeMapAssociationResourceId,
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckExpressConnectRouterRouteMapAssociationDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccExpressConnectRouterRouteMapAssociationMinimal(name, routeMapId),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "id"),
+					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "association_id"),
+					resource.TestCheckResourceAttrPair(routeMapAssociationResourceId, "ecr_id", "alicloud_express_connect_router_express_connect_router.default", "id"),
+					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "status"),
 				),
 			},
 			{
@@ -216,6 +277,28 @@ resource "alicloud_express_connect_router_route_map_association" "default" {
 `, name, routeMapId, strings.Join(regionList, ", "))
 }
 
+func testAccExpressConnectRouterRouteMapAssociationMinimal(name, routeMapId string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+variable "route_map_id" {
+  default = "%s"
+}
+
+resource "alicloud_express_connect_router_express_connect_router" "default" {
+  alibaba_side_asn = 65534
+  ecr_name         = var.name
+}
+
+resource "alicloud_express_connect_router_route_map_association" "default" {
+  ecr_id       = alicloud_express_connect_router_express_connect_router.default.id
+  route_map_id = var.route_map_id
+}
+`, name, routeMapId)
+}
+
 func init() {
 	resource.AddTestSweepers("alicloud_express_connect_router_route_map_association", &resource.Sweeper{
 		Name: "alicloud_express_connect_router_route_map_association",
@@ -293,57 +376,56 @@ func sweepRouteMapAssociation(client *connectivity.AliyunClient) error {
 		ecrRequest["NextToken"] = nextToken
 	}
 
-	// List every association and delete those whose EcrId is a test ECR (or all
-	// when sweep-all is set).
+	// List the associations of each test ECR and delete them (or all
+	// associations when sweep-all is set). ListRouteMapAssociations requires
+	// EcrId, so the enumeration is one paginated call per router.
 	const listAction = "ListRouteMapAssociations"
-	listRequest := map[string]interface{}{
-		"ClientToken": helper.BuildClientToken(listAction),
-	}
 	type assocRef struct {
 		ecrId         string
 		associationId string
 	}
 	var targets []assocRef
-	for {
-		var response map[string]interface{}
-		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-		err := retry.RetryContext(context.Background(), 2*time.Minute, func() *retry.RetryError {
-			var callErr error
-			response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", listAction, map[string]interface{}{}, listRequest, true)
-			if callErr != nil {
-				if helper.NeedRetry(callErr) {
-					wait()
-					return retry.RetryableError(callErr)
+	for ecrId := range testEcrIds {
+		listRequest := map[string]interface{}{
+			"EcrId":       ecrId,
+			"MaxResults":  helper.PageSizeLarge,
+			"ClientToken": helper.BuildClientToken(listAction),
+		}
+		for {
+			var response map[string]interface{}
+			wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+			err := retry.RetryContext(context.Background(), 2*time.Minute, func() *retry.RetryError {
+				var callErr error
+				response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", listAction, map[string]interface{}{}, listRequest, true)
+				if callErr != nil {
+					if helper.NeedRetry(callErr) {
+						wait()
+						return retry.RetryableError(callErr)
+					}
+					return retry.NonRetryableError(callErr)
 				}
-				return retry.NonRetryableError(callErr)
+				return nil
+			})
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", listAction, errs.AlibabaCloudSdkGoERROR)
 			}
-			return nil
-		})
-		if err != nil {
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", listAction, errs.AlibabaCloudSdkGoERROR)
-		}
-		raw, ok := response["RouteMapAssociationList"].([]interface{})
-		if !ok {
-			return errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", listAction, response["RouteMapAssociationList"]), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
-		}
-		for _, v := range raw {
-			item, ok := v.(map[string]interface{})
+			raw, ok := response["RouteMapAssociationList"].([]interface{})
 			if !ok {
-				return errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
+				return errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", listAction, response["RouteMapAssociationList"]), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
 			}
-			ecrId := fmt.Sprint(item["EcrId"])
-			if !sweep.SweepAll() {
-				if _, ok := testEcrIds[ecrId]; !ok {
-					continue
+			for _, v := range raw {
+				item, ok := v.(map[string]interface{})
+				if !ok {
+					return errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
 				}
+				targets = append(targets, assocRef{ecrId: ecrId, associationId: fmt.Sprint(item["AssociationId"])})
 			}
-			targets = append(targets, assocRef{ecrId: ecrId, associationId: fmt.Sprint(item["AssociationId"])})
+			nextToken, _ := response["NextToken"].(string)
+			if nextToken == "" {
+				break
+			}
+			listRequest["NextToken"] = nextToken
 		}
-		nextToken, _ := response["NextToken"].(string)
-		if nextToken == "" {
-			break
-		}
-		listRequest["NextToken"] = nextToken
 	}
 
 	service := expressconnectrouter.NewService(client)
