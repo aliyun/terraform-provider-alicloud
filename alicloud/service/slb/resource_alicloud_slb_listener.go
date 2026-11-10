@@ -762,6 +762,10 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	// tcp: connection drain and its timeout. The timeout is required when connection_drain is on.
+	// SetLoadBalancerTCPListenerAttribute only applies ConnectionDrainTimeout when ConnectionDrain
+	// is present in the same request (the API marks the timeout as required while ConnectionDrain
+	// is on), so the two are coupled on update: when either changes, both are sent together using
+	// their current configured values, even if only the timeout changed.
 	if protocol == helper.Tcp {
 		if d.Get("connection_drain").(string) == string(OnFlag) {
 			if v, ok := d.GetOk("connection_drain_timeout"); !ok || v.(int) == 0 {
@@ -769,12 +773,9 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 			}
 		}
 	}
-	if d.HasChange("connection_drain") {
+	if d.HasChange("connection_drain") || d.HasChange("connection_drain_timeout") {
 		tcpArgs.QueryParams["ConnectionDrain"] = d.Get("connection_drain").(string)
-		update = true
-	}
-	if d.HasChange("connection_drain_timeout") {
-		if v, ok := d.GetOk("connection_drain_timeout"); ok {
+		if v, ok := d.GetOk("connection_drain_timeout"); ok && v.(int) > 0 {
 			tcpArgs.QueryParams["ConnectionDrainTimeout"] = string(requests.NewInteger(v.(int)))
 		}
 		update = true
