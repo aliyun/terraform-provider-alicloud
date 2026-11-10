@@ -1170,3 +1170,36 @@ func TestUnitExpressConnectRouterRouteMapAssociationForceDeletingRetry(t *testin
 		}
 	})
 }
+
+// TestUnitExpressConnectRouterRouteMapAssociationCleanupShapeChecks covers the
+// fixtures' response-shape guards: a non-string pagination token and a missing
+// or malformed ListRouteMaps container must be errors rather than a truncated
+// page or a successful delete.
+func TestUnitExpressConnectRouterRouteMapAssociationCleanupShapeChecks(t *testing.T) {
+	if _, err := routeMapNextToken(map[string]interface{}{"NextToken": 5}); err == nil {
+		t.Fatal("a non-string NextToken must be an error")
+	}
+	if token, err := routeMapNextToken(map[string]interface{}{"NextToken": "next-1"}); err != nil || token != "next-1" {
+		t.Fatalf("string NextToken = %q, %v; want next-1, nil", token, err)
+	}
+
+	for name, response := range map[string]map[string]interface{}{
+		"missingContainer": {},
+		"scalarContainer":  {"RouteMaps": "not-an-array"},
+		"scalarElement":    {"RouteMaps": []interface{}{"not-a-map"}},
+	} {
+		if _, _, err := routeMapTestStatus(response, "rm-1"); err == nil {
+			t.Fatalf("%s must be an error, not an absent route map", name)
+		}
+	}
+
+	if _, found, err := routeMapTestStatus(map[string]interface{}{"RouteMaps": []interface{}{}}, "rm-1"); err != nil || found {
+		t.Fatalf("a valid empty array must report absence without an error, got found=%v err=%v", found, err)
+	}
+	status, found, err := routeMapTestStatus(map[string]interface{}{
+		"RouteMaps": []interface{}{map[string]interface{}{"RouteMapId": "rm-1", "Status": "Active"}},
+	}, "rm-1")
+	if err != nil || !found || status != "Active" {
+		t.Fatalf("valid item = status %q found %v err %v; want Active, true, nil", status, found, err)
+	}
+}
