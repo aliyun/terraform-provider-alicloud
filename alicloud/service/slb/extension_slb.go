@@ -169,7 +169,7 @@ func expandMasterSlaveBackendServersToString(items []interface{}) string {
 		}
 		str := fmt.Sprintf("{'ServerId':'%s','Port':'%d','Weight':'%d', 'Type': '%s', 'ServerType': '%s', 'IsBackup':'%d'", strings.Trim(serverId, " "), port, weight, strings.Trim(stype, " "), strings.Trim(serveType, " "), isBackup)
 		if description != "" {
-			str += fmt.Sprintf(", 'Description':'%s'", strings.Trim(description, " "))
+			str += fmt.Sprintf(", 'Description':'%s'", description)
 		}
 		str += "}"
 		servers = append(servers, str)

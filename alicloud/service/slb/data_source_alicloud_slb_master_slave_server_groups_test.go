@@ -84,7 +84,7 @@ func TestAccAlicloudSLBMasterSlaveServerGroupsDataSource_basic(t *testing.T) {
 			Config: config,
 			Check: resource.ComposeTestCheckFunc(
 				existCheck(nil),
-				testAccCheckSlbMasterSlaveServerGroupDescriptions(),
+				testAccCheckMasterSlaveServerGroupDescriptions(),
 			),
 		}
 	}
@@ -112,7 +112,7 @@ func TestAccAlicloudSLBMasterSlaveServerGroupsDataSource_basic(t *testing.T) {
 	})
 }
 
-func testAccCheckSlbMasterSlaveServerGroupDescriptions() resource.TestCheckFunc {
+func testAccCheckMasterSlaveServerGroupDescriptions() resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		group, ok := s.RootModule().Resources["alicloud_slb_master_slave_server_group.default"]
 		if !ok {
