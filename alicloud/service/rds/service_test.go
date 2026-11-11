@@ -1248,6 +1248,25 @@ func TestUnitAliCloudDBInstanceModifySecurityIpsRetryGate(t *testing.T) {
 	assert.False(t, isRetryableModifySecurityIpsError(nil))
 }
 
+func TestUnitAliCloudDBInstanceDeleteRetryGate(t *testing.T) {
+	cases := []struct {
+		code string
+		want bool
+	}{
+		{"OperationDenied.DBInstanceStatus", true},
+		{"OperationDenied.ReadDBInstanceStatus", true},
+		{"IncorrectDBInstanceState", true},
+		{"EngineMigration.ActionDisabled", true},
+		{"OperationDenied.DeletionProtection", false},
+		{"InvalidReleasedKeepPolicy.Format", false},
+	}
+	for _, item := range cases {
+		err := errors.NewServerError(400, fmt.Sprintf(`{"Code":%q,"Message":"test"}`, item.code), "")
+		assert.Equal(t, item.want, isRetryableDBInstanceDeleteError(err), item.code)
+	}
+	assert.False(t, isRetryableDBInstanceDeleteError(nil))
+}
+
 type fakeSecurityIpsGroupAccess struct {
 	present                   bool
 	coverErr                  error

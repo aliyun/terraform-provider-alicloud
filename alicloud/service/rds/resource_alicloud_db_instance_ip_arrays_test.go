@@ -136,7 +136,7 @@ func TestUnitAliCloudDBInstanceFailedApplyRollsBackNewGroup(t *testing.T) {
 
 	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
 	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, managed, "a failed apply must keep the prior ownership record")
-	assert.Equal(t, []ipArrayWriteCall{{name: "office2", ips: ""}}, svc.deleteCalls, "the group created by the failed apply must be rolled back")
+	assert.Equal(t, []ipArrayWriteCall{{name: "office2", ips: "10.10.20.0/24"}}, svc.deleteCalls, "rollback must pass the confirmed addresses so the Delete fallback can run")
 }
 
 // When the read-back cannot tell whether the write was applied, nothing may be

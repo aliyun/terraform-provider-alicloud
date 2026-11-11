@@ -757,7 +757,7 @@ The following arguments are supported:
 
   -> **NOTE:** Import does not populate `db_instance_ip_arrays` or `db_instance_ip_arrays_managed`, so whitelist groups created outside Terraform are not adopted. A plan that declares an already existing group after import is refused; remove the group outside Terraform before declaring it.
 
-  -> **NOTE:** The group name must be unique within the block and is validated by the API; it is limited to 1 to 64 characters, and names the API rejects (for example, names containing spaces) are not created. A refused group leaves the instance unchanged.
+  -> **NOTE:** The group name must be unique within the block and is validated by the API; it is limited to 1 to 64 characters, and names the API rejects (for example, names containing spaces) are not created. If the API rejects a group during apply, other field updates and earlier group writes may already have taken effect. The provider attempts to remove groups created earlier in the same apply, but previously managed groups and other completed field changes are not restored; the original error is returned.
 
   -> **NOTE:** Groups provided by a whitelist template through `template_id_list` are managed by the template, not by this resource. They are returned with the `template` attribute and never exposed through `db_instance_ip_arrays`. Declaring a group whose name matches a template-provided group fails with an error before any change is made, so the template group and its association stay intact.
 * `security_ip_type` - (Optional, Available since v1.125.0) The type of IP address in the IP address whitelist.
@@ -1070,7 +1070,7 @@ The following attributes are exported:
 * `status` - (Available since v1.204.1) The status of db instance.
 * `create_time` - (Available since v1.204.1) The creation time of db instance.
 * `templates` - (Computed, Available since v1.254.0) Whitelist Template Details.
-* `db_instance_ip_arrays_managed` - (Computed, Available since v2.3.0) The whitelist groups that this resource has confirmed as managed, as a map from the group name to the addresses last confirmed by a read-back. It is maintained by the provider and is used to decide whether a declared group may be updated or removed.
+* `db_instance_ip_arrays_managed` - (Map, Computed, Available since v2.3.0) The whitelist groups that this resource has confirmed as managed, as a map from the group name to the addresses last confirmed by a read-back. It is maintained by the provider and is used to decide whether a declared group may be updated or removed.
 
 ## Timeouts
 

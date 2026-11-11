@@ -47,9 +47,10 @@ func dbInstanceIpArraysStateValue(t *testing.T, attributeTypes map[string]cty.Ty
 // in-process RDS endpoint. The second group write is accepted and then the
 // Running wait fails; the apply keeps the prior ownership record and removes the
 // group it created, because a failed apply records the prior state and a
-// leftover group would be refused as unmanaged on the retry. The retry plans the
-// same groups without a refusal, whereas a group that survives without a
-// recorded owner is still refused.
+// leftover group would be refused as unmanaged on the retry. Cover leaves the
+// new group visible, so rollback must pass its confirmed addresses to the Delete
+// fallback. The retry then plans the same groups without a refusal, whereas a
+// group that survives without a recorded owner is still refused.
 func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	var officeIps atomic.Value
 	officeIps.Store("10.10.10.0/24")
@@ -81,11 +82,20 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 			name := r.Form.Get("DBInstanceIPArrayName")
 			ips := r.Form.Get("SecurityIps")
 			if name == "office2" {
-				office2Ips.Store(ips)
-				if ips == "" {
-					atomic.AddInt32(&rolledBack, 1)
-				} else {
-					atomic.StoreInt32(&failWait, 1)
+				switch r.Form.Get("ModifyMode") {
+				case "Cover":
+					if ips == "" {
+						// Cover is accepted but leaves the group visible, which requires
+						// the Delete fallback to receive the confirmed addresses.
+					} else {
+						office2Ips.Store(ips)
+						atomic.StoreInt32(&failWait, 1)
+					}
+				case "Delete":
+					if ips == "10.10.20.0/24" {
+						office2Ips.Store("")
+						atomic.AddInt32(&rolledBack, 1)
+					}
 				}
 			} else {
 				officeIps.Store(ips)
@@ -358,6 +368,54 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	assert.NoError(t, err)
 	assert.True(t, planned.GetAttr("db_instance_ip_arrays").RawEquals(arrays), "the plan after the upgrade must keep the whitelist groups unchanged")
 	assert.True(t, planned.GetAttr("db_instance_ip_arrays_managed").RawEquals(managed), "the plan after the upgrade must keep the ownership record unchanged")
+}
+
+func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		missing bool
+	}{{"missing_array", true}, {"empty_array", false}} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Form.Get("Action") == "DescribeDBInstanceIPArrayList" {
+					items := map[string]interface{}{}
+					if !tc.missing {
+						items["DBInstanceIPArray"] = []interface{}{}
+					}
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{"Items": items}); err != nil {
+						t.Error(err)
+					}
+					return
+				}
+				payload, ok := dbInstanceReadStubPayload(r.Form.Get("Action"))
+				if !ok {
+					t.Errorf("unexpected RDS action: %s", r.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(w).Encode(payload); err != nil {
+					t.Error(err)
+				}
+			})
+			res := resourceAliCloudDBInstance()
+			d := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{
+				"engine":                        "MySQL",
+				"engine_version":                "8.0",
+				"instance_type":                 "rds.mysql.s2.large",
+				"instance_storage":              20,
+				"security_ips":                  []interface{}{"10.0.0.1"},
+				"db_instance_ip_arrays_managed": map[string]interface{}{"office": "10.10.10.0/24"},
+			})
+			d.SetId("rm-test")
+			err := resourceAliCloudDBInstanceRead(d, client)
+			assert.Error(t, err)
+			assert.Contains(t, err.Error(), "always keeps at least the default group")
+			assert.Equal(t, []interface{}{"10.0.0.1"}, d.Get("security_ips").(*schema.Set).List(), "an incomplete response must not erase the legacy whitelist")
+			assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), "an incomplete response must not erase ownership")
+		})
+	}
 }
 
 // dbInstanceReadStubPayload answers the read-only RDS actions that

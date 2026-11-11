@@ -1512,9 +1512,12 @@ func (s *RdsService) describeDBSecurityIps(ctx context.Context, instanceId strin
 	ipArrays, ok := items["DBInstanceIPArray"].([]interface{})
 	if !ok {
 		if _, exists := items["DBInstanceIPArray"]; !exists {
-			return []interface{}{}, nil
+			return nil, WrapErrorf(fmt.Errorf("describe response is empty although an instance always keeps at least the default group"), DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
 		}
 		return nil, WrapErrorf(fmt.Errorf("describe response has an invalid DBInstanceIPArray value"), DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+	}
+	if len(ipArrays) == 0 {
+		return nil, WrapErrorf(fmt.Errorf("describe response is empty although an instance always keeps at least the default group"), DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
 	}
 	return ipArrays, nil
 }
