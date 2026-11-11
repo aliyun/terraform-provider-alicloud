@@ -399,6 +399,11 @@ func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {
 					t.Error(err)
 				}
 			})
+			service := RdsService{client}
+			ips, err := service.GetSecurityIps("rm-test", "default")
+			assert.Error(t, err)
+			assert.Nil(t, ips, "shared callers must not flatten an incomplete response")
+
 			res := resourceAliCloudDBInstance()
 			d := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{
 				"engine":                        "MySQL",
@@ -409,7 +414,7 @@ func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {
 				"db_instance_ip_arrays_managed": map[string]interface{}{"office": "10.10.10.0/24"},
 			})
 			d.SetId("rm-test")
-			err := resourceAliCloudDBInstanceRead(d, client)
+			err = resourceAliCloudDBInstanceRead(d, client)
 			assert.Error(t, err)
 			assert.Contains(t, err.Error(), "always keeps at least the default group")
 			assert.Equal(t, []interface{}{"10.0.0.1"}, d.Get("security_ips").(*schema.Set).List(), "an incomplete response must not erase the legacy whitelist")
