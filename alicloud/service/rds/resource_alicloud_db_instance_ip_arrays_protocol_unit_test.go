@@ -258,15 +258,17 @@ func TestUnitAliCloudDBInstanceTemplateAdditionConflictPrecedesWrites(t *testing
 			w.WriteHeader(http.StatusBadRequest)
 		}
 	})
-	d := testIpArrayUpdateResource(t, []interface{}{
-		ipArrayConfigGroup("tmpl_template_suffix", "10.20.0.0/24"),
-	}, nil)
-	if err := d.Set("template_id_list", []interface{}{1}); err != nil {
-		t.Fatal(err)
-	}
-	if err := d.Set("deletion_protection", true); err != nil {
-		t.Fatal(err)
-	}
+	d := schema.TestResourceDataRaw(t, resourceAliCloudDBInstance().Schema, map[string]interface{}{
+		"engine":                "MySQL",
+		"engine_version":        "8.0",
+		"instance_type":         "rds.mysql.s2.large",
+		"instance_storage":      20,
+		"instance_charge_type":  "Postpaid",
+		"deletion_protection":   true,
+		"template_id_list":      []interface{}{1},
+		"db_instance_ip_arrays": []interface{}{ipArrayConfigGroup("tmpl_template_suffix", "10.20.0.0/24")},
+	})
+	d.SetId("rm-test")
 
 	err := resourceAliCloudDBInstanceUpdate(d, client)
 	assert.Error(t, err)
