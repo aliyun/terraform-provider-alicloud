@@ -50,7 +50,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 							"weight":      "100",
 							"type":        "ecs",
 							"server_type": "Master",
-							"description": "tf-testAccMasterSlaveDesc",
+							"description": "tf-testAccMasterDesc",
 						},
 						{
 							"server_id":   "${alicloud_instance.default.1.id}",
@@ -58,16 +58,22 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 							"weight":      "100",
 							"type":        "ecs",
 							"server_type": "Slave",
-							"description": "tf-testAccMasterSlaveDesc",
+							"description": "tf-testAccSlaveDesc",
 						},
 					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"name":                  name,
-						"servers.#":             "2",
-						"servers.0.description": "tf-testAccMasterSlaveDesc",
-						"servers.1.description": "tf-testAccMasterSlaveDesc",
+						"name":      name,
+						"servers.#": "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Master",
+						"description": "tf-testAccMasterDesc",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Slave",
+						"description": "tf-testAccSlaveDesc",
 					}),
 				),
 			},
@@ -118,7 +124,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 							"weight":      "100",
 							"type":        "ecs",
 							"server_type": "Master",
-							"description": "tf-testAccMasterSlaveDesc",
+							"description": "tf-testAccMasterDesc",
 						},
 						{
 							"server_id":   "${alicloud_instance.default.1.id}",
@@ -126,16 +132,22 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 							"weight":      "100",
 							"type":        "ecs",
 							"server_type": "Slave",
-							"description": "tf-testAccMasterSlaveDesc",
+							"description": "tf-testAccSlaveDesc",
 						},
 					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"name":                  name,
-						"servers.#":             "2",
-						"servers.0.description": "tf-testAccMasterSlaveDesc",
-						"servers.1.description": "tf-testAccMasterSlaveDesc",
+						"name":      name,
+						"servers.#": "2",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Master",
+						"description": "tf-testAccMasterDesc",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Slave",
+						"description": "tf-testAccSlaveDesc",
 					}),
 				),
 			},

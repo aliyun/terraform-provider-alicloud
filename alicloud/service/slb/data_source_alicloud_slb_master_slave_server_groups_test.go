@@ -2,6 +2,7 @@ package slb_test
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -126,13 +127,24 @@ func testAccCheckSlbMasterSlaveServerGroupDescriptions() resource.TestCheckFunc 
 			serverType  string
 			description string
 		}
+		expectedDescriptions := map[string]string{
+			"Master": "ds-master-desc",
+			"Slave":  "ds-slave-desc",
+		}
 		expected := make(map[string]expectedServer, 2)
-		for i := 0; i < 2; i++ {
-			serverId := group.Primary.Attributes[fmt.Sprintf("servers.%d.server_id", i)]
-			expected[serverId] = expectedServer{
-				serverType:  group.Primary.Attributes[fmt.Sprintf("servers.%d.server_type", i)],
-				description: group.Primary.Attributes[fmt.Sprintf("servers.%d.description", i)],
+		serverKeyPattern := regexp.MustCompile(`^servers\.([^.]+)\.server_id$`)
+		for key, serverId := range group.Primary.Attributes {
+			match := serverKeyPattern.FindStringSubmatch(key)
+			if match == nil {
+				continue
 			}
+			prefix := "servers." + match[1]
+			serverType := group.Primary.Attributes[prefix+".server_type"]
+			want, ok := expectedDescriptions[serverType]
+			if !ok {
+				return fmt.Errorf("unexpected configured server_type %q", serverType)
+			}
+			expected[serverId] = expectedServer{serverType: serverType, description: want}
 		}
 		if len(expected) != 2 {
 			return fmt.Errorf("expected 2 configured backend servers, got %d", len(expected))
