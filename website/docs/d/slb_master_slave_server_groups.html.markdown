@@ -108,6 +108,7 @@ resource "alicloud_slb_master_slave_server_group" "group" {
 
 data "alicloud_slb_master_slave_server_groups" "sample_ds" {
   load_balancer_id = alicloud_slb_load_balancer.instance.id
+  depends_on       = [alicloud_slb_master_slave_server_group.group]
 }
 
 output "first_slb_server_group_id" {
