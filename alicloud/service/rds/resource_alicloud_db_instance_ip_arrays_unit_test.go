@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -22,19 +23,22 @@ type ipArrayWriteCall struct {
 // and returns scripted responses, so the write/wait-failure/reconciliation
 // flow can be exercised without cloud access.
 type fakeIpArrayWriteService struct {
-	describes       [][]interface{}
-	describeErrs    []error
-	describeBudgets []time.Duration
-	modifyCalls     []ipArrayWriteCall
-	modifyBudgets   []time.Duration
-	modifyErrs      []error
-	deleteCalls     []ipArrayWriteCall
-	deleteBudgets   []time.Duration
-	deleteErrs      []error
+	describes          [][]interface{}
+	describeErrs       []error
+	describeBudgets    []time.Duration
+	templateDelay      time.Duration
+	operationDeadlines []time.Time
+	modifyCalls        []ipArrayWriteCall
+	modifyBudgets      []time.Duration
+	modifyErrs         []error
+	deleteCalls        []ipArrayWriteCall
+	deleteBudgets      []time.Duration
+	deleteErrs         []error
 }
 
 func (f *fakeIpArrayWriteService) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
 	f.describeBudgets = append(f.describeBudgets, timeout)
+	f.operationDeadlines = append(f.operationDeadlines, time.Now().Add(timeout))
 	index := len(f.describeBudgets) - 1
 	if index < len(f.describeErrs) && f.describeErrs[index] != nil {
 		return nil, f.describeErrs[index]
@@ -55,9 +59,23 @@ func (f *fakeIpArrayWriteService) DescribeDBSecurityIpsWithContext(ctx context.C
 	return f.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
 }
 
+func (f *fakeIpArrayWriteService) DescribeWhitelistTemplateWithContext(ctx context.Context, name string) (map[string]interface{}, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		return nil, fmt.Errorf("template read has no deadline")
+	}
+	f.operationDeadlines = append(f.operationDeadlines, deadline)
+	time.Sleep(f.templateDelay)
+	return map[string]interface{}{"TemplateName": "tmpl"}, nil
+}
+
 func (f *fakeIpArrayWriteService) ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error {
 	f.modifyCalls = append(f.modifyCalls, ipArrayWriteCall{name: groupName, ips: ips})
 	f.modifyBudgets = append(f.modifyBudgets, timeout)
+	f.operationDeadlines = append(f.operationDeadlines, time.Now().Add(timeout))
 	index := len(f.modifyCalls) - 1
 	if index < len(f.modifyErrs) {
 		return f.modifyErrs[index]
@@ -305,24 +323,111 @@ func TestUnitAliCloudDBInstanceWritesShareTheCallerDeadline(t *testing.T) {
 			{ipArrayCloudGroup("default", "10.0.0.1")},
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 		},
+		templateDelay: 20 * time.Millisecond,
 	}
 
 	initial := 2 * time.Second
 	deadline := time.Now().Add(initial)
+	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
 	err := precheckDBInstanceIpArraysOwnershipWithReader(svc, d, deadline)
+	assert.NoError(t, err)
+	err = precheckDBInstanceIpArraysTemplateAdditionsWithReader(svc, groups, []int{1}, deadline)
 	assert.NoError(t, err)
 	err = modifyDBInstanceIpArraysWithService(d, svc, deadline)
 	assert.NoError(t, err)
 
 	assert.GreaterOrEqual(t, len(svc.describeBudgets), 2)
 	assert.GreaterOrEqual(t, len(svc.modifyBudgets), 1)
-	for _, budget := range svc.describeBudgets {
-		assert.LessOrEqual(t, budget, initial, "every read must use the shared deadline")
+	assert.GreaterOrEqual(t, len(svc.operationDeadlines), 4)
+	for _, observed := range svc.operationDeadlines {
+		assert.WithinDuration(t, deadline, observed, time.Millisecond, "every phase must retain the caller's absolute deadline")
 	}
-	for _, budget := range svc.modifyBudgets {
-		assert.LessOrEqual(t, budget, initial, "a write must not rebuild a full update budget")
+}
+
+func TestUnitAliCloudDBInstanceTemplatePrecheckBudgetExhaustedIssuesNoRead(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.10.0/24"),
+	}, nil)
+	svc := &fakeIpArrayWriteService{}
+	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
+
+	err := precheckDBInstanceIpArraysTemplateAdditionsWithReader(svc, groups, []int{1}, time.Now().Add(-time.Second))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "budget is exhausted")
+	assert.Empty(t, svc.operationDeadlines, "an exhausted budget must abort before the template read")
+	assert.Empty(t, svc.describeBudgets)
+	assert.Empty(t, svc.modifyCalls)
+	assert.Empty(t, svc.deleteCalls)
+}
+
+func TestUnitAliCloudDBInstanceTemplatePrecheckCancelsInFlightRead(t *testing.T) {
+	var calls int32
+	requestCancelled := make(chan struct{})
+	release := make(chan struct{})
+	var cancelledOnce sync.Once
+	defer close(release)
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		action := r.Form.Get("Action")
+		if action != "DescribeWhitelistTemplate" {
+			t.Errorf("the timed-out template precheck must not issue another operation: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		atomic.AddInt32(&calls, 1)
+		select {
+		case <-r.Context().Done():
+			cancelledOnce.Do(func() { close(requestCancelled) })
+		case <-release:
+		case <-time.After(3 * time.Second):
+		}
+	})
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.10.0/24"),
+	}, nil)
+	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
+	service := &RdsService{client}
+
+	start := time.Now()
+	err := precheckDBInstanceIpArraysTemplateAdditionsWithReader(service, groups, []int{1}, time.Now().Add(time.Second))
+	assert.Error(t, err)
+	assert.Less(t, time.Since(start), 5*time.Second, "the in-flight template request must stop at the shared deadline")
+	select {
+	case <-requestCancelled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the template HTTP request did not observe its deadline")
 	}
-	assert.LessOrEqual(t, svc.modifyBudgets[0], svc.describeBudgets[0], "the write only gets what the precheck left")
+	time.Sleep(100 * time.Millisecond)
+	assert.Equal(t, int32(1), atomic.LoadInt32(&calls), "a timed-out request must not be retried")
+}
+
+func TestUnitAliCloudDBInstanceTemplateReadRetriesWithinDeadline(t *testing.T) {
+	var calls int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if action := r.Form.Get("Action"); action != "DescribeWhitelistTemplate" {
+			t.Errorf("unexpected action: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		if atomic.AddInt32(&calls, 1) == 1 {
+			writeRdsError(t, w, 500, "ServiceUnavailable")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(map[string]interface{}{
+			"Data": map[string]interface{}{"Template": map[string]interface{}{"TemplateId": 1, "TemplateName": "tmpl"}},
+		}); err != nil {
+			t.Error(err)
+		}
+	})
+	service := &RdsService{client}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	template, err := service.DescribeWhitelistTemplateWithContext(ctx, "1")
+	if assert.NoError(t, err) {
+		assert.Equal(t, "tmpl", template["TemplateName"])
+	}
+	assert.Equal(t, int32(2), atomic.LoadInt32(&calls), "a transient failure must retain its retry within the deadline")
 }
 
 // A cancelled plan issues no ownership read.

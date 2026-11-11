@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	cty "github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-cty/cty/msgpack"
@@ -276,6 +277,66 @@ func TestUnitAliCloudDBInstanceTemplateAdditionConflictPrecedesWrites(t *testing
 	assert.ElementsMatch(t, []string{"DescribeDBInstanceIPArrayList", "DescribeWhitelistTemplate"}, actions)
 	assert.NotContains(t, actions, "AttachWhitelistTemplateToInstance")
 	assert.NotContains(t, actions, "ModifyDBInstanceDeletionProtection")
+}
+
+func TestUnitAliCloudDBInstanceTemplateAdditionExpiredBudgetPrecedesWrites(t *testing.T) {
+	var actions []string
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		actions = append(actions, r.Form.Get("Action"))
+		t.Errorf("an exhausted update budget must precede every read and write: %s", r.Form.Get("Action"))
+		w.WriteHeader(http.StatusBadRequest)
+	})
+	res := resourceAliCloudDBInstance()
+	res.Timeouts.Update = schema.DefaultTimeout(-time.Second)
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+	withTemplate := func(value cty.Value) cty.Value {
+		attributes := value.AsValueMap()
+		attributes["template_id_list"] = cty.ListVal([]cty.Value{cty.NumberIntVal(1)})
+		return cty.ObjectVal(attributes)
+	}
+	prior := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}},
+		map[string]string{"office": "10.10.10.0/24"})
+	proposed := withTemplate(dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}},
+		map[string]string{"office": "10.10.10.0/24"}))
+	config := withTemplate(dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}}, nil))
+
+	plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, proposed, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	if diagnosticsHaveError(plan.Diagnostics) {
+		t.Fatalf("plan failed before the apply regression: %v", plan.Diagnostics)
+	}
+	response, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:       "alicloud_db_instance",
+		PriorState:     &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		PlannedState:   plan.PlannedState,
+		PlannedPrivate: plan.PlannedPrivate,
+		Config:         &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	if assert.True(t, diagnosticsHaveError(response.Diagnostics), "the exhausted budget must fail the real Apply") {
+		assert.Contains(t, response.Diagnostics[0].Summary+response.Diagnostics[0].Detail, "budget is exhausted")
+	}
+	assert.Empty(t, actions, "only template_id_list changed; an exhausted budget must issue no template read, attach or other field write")
 }
 
 // An instance whose state was written before this attribute existed carries no

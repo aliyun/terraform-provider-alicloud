@@ -822,11 +822,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	rdsService := RdsService{client}
 	d.Partial(true)
 
-	// One budget is computed once and shared by the whitelist ownership
-	// precheck, the group writes and every read-back or wait they perform. A
-	// precheck retry must not leave a second full update window for the writes.
+	// One budget is computed once and shared by the whitelist ownership and
+	// template prechecks, the group writes and every read-back or wait they
+	// perform. A precheck retry must not leave a second full update window.
 	var ipArraysDeadline time.Time
-	if d.HasChange("db_instance_ip_arrays") {
+	if d.HasChange("db_instance_ip_arrays") || d.HasChange("template_id_list") {
 		ipArraysDeadline = time.Now().Add(d.Timeout(schema.TimeoutUpdate))
 	}
 
@@ -839,7 +839,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 			return WrapError(err)
 		}
 	}
-	if err := precheckDBInstanceIpArraysTemplateAdditions(d, meta); err != nil {
+	if err := precheckDBInstanceIpArraysTemplateAdditions(d, meta, ipArraysDeadline); err != nil {
 		return WrapError(err)
 	}
 	stateConf := BuildStateConf([]string{"DBInstanceClassChanging", "DBInstanceNetTypeChanging", "CONFIG_ENCRYPTING", "SSL_MODIFYING", "TDE_MODIFYING"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
@@ -3344,7 +3344,7 @@ func removedDBInstanceIpArrayNames(managed map[string]string, newGroups map[stri
 // that newly attached templates will provide. AttachWhitelistTemplateToInstance
 // creates groups named <TemplateName>_template_suffix, so the future conflict
 // can be detected before the association or any other field is written.
-func precheckDBInstanceIpArraysTemplateAdditions(d *schema.ResourceData, meta interface{}) error {
+func precheckDBInstanceIpArraysTemplateAdditions(d *schema.ResourceData, meta interface{}, deadline time.Time) error {
 	if !d.HasChange("template_id_list") {
 		return nil
 	}
@@ -3362,9 +3362,23 @@ func precheckDBInstanceIpArraysTemplateAdditions(d *schema.ResourceData, meta in
 		return nil
 	}
 	rdsService := RdsService{client}
+	return precheckDBInstanceIpArraysTemplateAdditionsWithReader(&rdsService, groups, addedIDs, deadline)
+}
+
+type whitelistTemplateReader interface {
+	DescribeWhitelistTemplateWithContext(ctx context.Context, name string) (map[string]interface{}, error)
+}
+
+func precheckDBInstanceIpArraysTemplateAdditionsWithReader(reader whitelistTemplateReader, groups *schema.Set, addedIDs []int, deadline time.Time) error {
+	if _, ok := remainingLifecycleBudget(deadline); !ok {
+		return WrapError(fmt.Errorf("update timeout budget is exhausted before the whitelist template precheck, so no read or write was issued"))
+	}
+	ctx, cancel := context.WithDeadline(context.Background(), deadline)
+	defer cancel()
+
 	templateGroups := make(map[string]bool)
 	for _, id := range addedIDs {
-		template, err := rdsService.DescribeWhitelistTemplate(strconv.Itoa(id))
+		template, err := reader.DescribeWhitelistTemplateWithContext(ctx, strconv.Itoa(id))
 		if err != nil {
 			return WrapError(err)
 		}

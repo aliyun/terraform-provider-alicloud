@@ -3393,13 +3393,38 @@ func (s *RdsService) DescribeAllWhitelistTemplate(name string) (object map[strin
 }
 
 func (s *RdsService) DescribeWhitelistTemplate(name string) (object map[string]interface{}, err error) {
+	return s.describeWhitelistTemplate(name, func(action string, request map[string]interface{}) (map[string]interface{}, error) {
+		return s.client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
+	})
+}
+
+// DescribeWhitelistTemplateWithContext binds retries and each template request
+// to the caller's context so the shared Update deadline bounds the whole read.
+func (s *RdsService) DescribeWhitelistTemplateWithContext(ctx context.Context, name string) (object map[string]interface{}, err error) {
+	return s.describeWhitelistTemplate(name, func(action string, request map[string]interface{}) (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		timeout := 5 * time.Minute
+		if deadline, ok := ctx.Deadline(); ok {
+			timeout = time.Until(deadline)
+		}
+		return helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			return s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
+		}, timeout, NeedRetry)
+	})
+}
+
+func (s *RdsService) describeWhitelistTemplate(name string, post func(string, map[string]interface{}) (map[string]interface{}, error)) (object map[string]interface{}, err error) {
 	action := "DescribeWhitelistTemplate"
 	request := map[string]interface{}{
 		"RegionId":   s.client.RegionId,
 		"TemplateId": name,
 	}
-	client := s.client
-	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
+	response, err := post(action, request)
 	if err != nil {
 		if IsExpectedErrors(err, []string{}) {
 			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
