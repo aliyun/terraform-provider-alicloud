@@ -834,10 +834,13 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	// already exists on the instance but is not recorded as managed by this
 	// resource is never taken over, so the refusal must happen before the first
 	// write of the whole update.
-	if !d.IsNewResource() && d.HasChange("db_instance_ip_arrays") {
+	if d.HasChange("db_instance_ip_arrays") {
 		if err := precheckDBInstanceIpArraysOwnership(d, meta, ipArraysDeadline); err != nil {
 			return WrapError(err)
 		}
+	}
+	if err := precheckDBInstanceIpArraysTemplateAdditions(d, meta); err != nil {
+		return WrapError(err)
 	}
 	stateConf := BuildStateConf([]string{"DBInstanceClassChanging", "DBInstanceNetTypeChanging", "CONFIG_ENCRYPTING", "SSL_MODIFYING", "TDE_MODIFYING"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if d.HasChange("parameters") {
@@ -2209,9 +2212,9 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	// db_instance_ip_arrays is written last: the ownership precheck above already
 	// ran before any other field was modified, and every other changed field of
 	// this update has been applied by the time the groups are written. A failed
-	// group write removes the groups this apply created and returns the error
-	// before the partial flag is cleared, so the prior state is recorded and the
-	// retry writes the same groups again instead of adopting orphans.
+	// group write removes new groups and restores confirmed changes and deletions
+	// of managed groups before returning the error, so the recorded prior state
+	// matches the whitelist and the retry does not adopt orphans.
 	if d.HasChange("db_instance_ip_arrays") {
 		if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
 			return WrapError(err)
@@ -3053,6 +3056,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 	for name, ips := range managedBefore {
 		confirmed[name] = ips
 	}
+	deleted := make(map[string]string)
 
 	// beforeIps records what an already managed group contained before this
 	// update, so a write that cannot be read back can be rolled back instead of
@@ -3087,12 +3091,13 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 		currentIps, _ := existing["SecurityIPList"].(string)
 		timeout, err := remainingUpdateTime()
 		if err != nil {
-			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, WrapError(err))
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, deleted, updateDeadline, WrapError(err))
 		}
 		if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, timeout); err != nil {
-			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, deleted, updateDeadline, WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
 		}
 		// DeleteDBSecurityIpsGroup confirms the group is gone before it returns.
+		deleted[name] = currentIps
 		delete(confirmed, name)
 	}
 
@@ -3107,7 +3112,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 		before, existedBefore := beforeIps[name]
 		timeout, err := remainingUpdateTime()
 		if err != nil {
-			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, WrapError(err))
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, deleted, updateDeadline, WrapError(err))
 		}
 		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, ips, timeout); err != nil {
 			cause := WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
@@ -3115,7 +3120,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 			if written {
 				confirmed[name] = confirmedIps
 			}
-			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, resolveErr)
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, deleted, updateDeadline, resolveErr)
 		}
 		confirmedIps, err := confirmDBInstanceIpArrayWritten(rdsService, d.Id(), name, ips, updateDeadline)
 		if err != nil {
@@ -3126,7 +3131,7 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 			if written {
 				confirmed[name] = writtenIps
 			}
-			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, updateDeadline, resolveErr)
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, deleted, updateDeadline, resolveErr)
 		}
 		confirmed[name] = confirmedIps
 	}
@@ -3137,15 +3142,13 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 	return nil
 }
 
-// rollbackNewDBInstanceIpArrays removes the groups this update created and then
-// keeps the real error. The update runs inside the resource legacy partial
-// region, so a failed apply records the prior state; a group created by this
-// apply would otherwise survive as an existing group that the next apply has to
-// refuse as unmanaged. Rolling the new groups back makes the retry idempotent
-// without any partial-state bookkeeping, which SDKv2 no longer supports (R2.2).
-// Groups that were already managed keep their record: rewriting them is
-// idempotent on the next apply, so they are not rolled back.
-func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWriteService, managedBefore, confirmed map[string]string, deadline time.Time, cause error) error {
+// rollbackNewDBInstanceIpArrays restores the whitelist to the recorded prior
+// state and then keeps the real error. It removes groups created by this apply,
+// recreates groups deleted earlier in the apply, and restores confirmed changes
+// to previously managed groups. SDKv2 records the prior state on this failure
+// path, so every confirmed whitelist mutation must be undone for that state to
+// match the cloud. Unconfirmed outcomes are never claimed or deleted.
+func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWriteService, managedBefore, confirmed, deleted map[string]string, deadline time.Time, cause error) error {
 	created := make([]string, 0, len(confirmed))
 	for name := range confirmed {
 		if _, managed := managedBefore[name]; !managed {
@@ -3165,8 +3168,38 @@ func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWri
 			residual = append(residual, name)
 		}
 	}
+
+	restore := make(map[string]bool)
+	for name, before := range managedBefore {
+		if after, ok := confirmed[name]; ok && after != before {
+			restore[name] = true
+		}
+	}
+	for name := range deleted {
+		restore[name] = true
+	}
+	names := make([]string, 0, len(restore))
+	for name := range restore {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		before := managedBefore[name]
+		left := time.Until(deadline)
+		if before == "" || left <= 0 {
+			residual = append(residual, name)
+			continue
+		}
+		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, before, left); err != nil {
+			residual = append(residual, name)
+			continue
+		}
+		if _, err := confirmDBInstanceIpArrayWritten(rdsService, d.Id(), name, before, deadline); err != nil {
+			residual = append(residual, name)
+		}
+	}
 	if len(residual) > 0 {
-		return WrapError(fmt.Errorf("%v; groups created by this failed apply could not be removed and must be checked outside Terraform: %s", cause, strings.Join(residual, ", ")))
+		return WrapError(fmt.Errorf("%v; the previous whitelist state could not be restored for groups %s; check them outside Terraform", cause, strings.Join(residual, ", ")))
 	}
 	return cause
 }
@@ -3307,12 +3340,47 @@ func removedDBInstanceIpArrayNames(managed map[string]string, newGroups map[stri
 	return removed
 }
 
-// checkDBInstanceIpArraysOwnership refuses a group that the configuration does
-// not own yet: a reserved name, a template group, a hidden system group, or an
-// existing ordinary group that is absent from the ownership record. The legacy
-// group name is passed in because it can be unknown at plan time and is only
-// known for certain during apply.
-func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]string, apiIpArrays []interface{}, legacyGroupName string) error {
+// precheckDBInstanceIpArraysTemplateAdditions rejects conflicts with groups
+// that newly attached templates will provide. AttachWhitelistTemplateToInstance
+// creates groups named <TemplateName>_template_suffix, so the future conflict
+// can be detected before the association or any other field is written.
+func precheckDBInstanceIpArraysTemplateAdditions(d *schema.ResourceData, meta interface{}) error {
+	if !d.HasChange("template_id_list") {
+		return nil
+	}
+	groups, ok := d.Get("db_instance_ip_arrays").(*schema.Set)
+	if !ok || groups.Len() == 0 {
+		return nil
+	}
+	oldIDs, newIDs := d.GetChange("template_id_list")
+	addedIDs := getDifference(convertInterfaceListToSet(newIDs.([]interface{})), convertInterfaceListToSet(oldIDs.([]interface{})))
+	if len(addedIDs) == 0 {
+		return nil
+	}
+	client, ok := meta.(*connectivity.AliyunClient)
+	if !ok || client == nil {
+		return nil
+	}
+	rdsService := RdsService{client}
+	templateGroups := make(map[string]bool)
+	for _, id := range addedIDs {
+		template, err := rdsService.DescribeWhitelistTemplate(strconv.Itoa(id))
+		if err != nil {
+			return WrapError(err)
+		}
+		name, _ := template["TemplateName"].(string)
+		if name == "" {
+			return fmt.Errorf("cannot verify the whitelist group for template %d before attaching it", id)
+		}
+		templateGroups[name+"_template_suffix"] = true
+	}
+	if name, conflict := findDBInstanceIpArrayTemplateConflict(configuredDBInstanceIpArrayNames(groups), templateGroups); conflict {
+		return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: an added whitelist template will provide it after attachment; co-managing the same group is unsupported", name)
+	}
+	return nil
+}
+
+func configuredDBInstanceIpArrayNames(groups *schema.Set) []string {
 	names := make([]string, 0, groups.Len())
 	for _, item := range groups.List() {
 		group, ok := item.(map[string]interface{})
@@ -3324,6 +3392,16 @@ func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]str
 		}
 	}
 	sort.Strings(names)
+	return names
+}
+
+// checkDBInstanceIpArraysOwnership refuses a group that the configuration does
+// not own yet: a reserved name, a template group, a hidden system group, or an
+// existing ordinary group that is absent from the ownership record. The legacy
+// group name is passed in because it can be unknown at plan time and is only
+// known for certain during apply.
+func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]string, apiIpArrays []interface{}, legacyGroupName string) error {
+	names := configuredDBInstanceIpArrayNames(groups)
 
 	for _, name := range names {
 		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
