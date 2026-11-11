@@ -556,10 +556,12 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				),
 			},
 			{
+				// Cookie is only returned by the Describe API while StickySessionType is
+				// server; insert-type imports cannot carry the value kept in state.
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "cookie"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -576,10 +578,12 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				),
 			},
 			{
+				// Cookie is only returned by the Describe API while StickySessionType is
+				// server; insert-type imports cannot carry the value kept in state.
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "cookie"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -600,10 +604,12 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				),
 			},
 			{
+				// Cookie is only returned by the Describe API while StickySessionType is
+				// server; insert-type imports cannot carry the value kept in state.
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "cookie"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -801,10 +807,12 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				),
 			},
 			{
+				// Cookie is only returned by the Describe API while StickySessionType is
+				// server; with session persistence off the import cannot carry it.
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "cookie"},
 			},
 		},
 	})
