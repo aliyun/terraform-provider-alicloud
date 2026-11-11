@@ -63,8 +63,10 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"name":      name,
-						"servers.#": "2",
+						"name":                  name,
+						"servers.#":             "2",
+						"servers.0.description": "tf-testAccMasterSlaveDesc",
+						"servers.1.description": "tf-testAccMasterSlaveDesc",
 					}),
 				),
 			},
@@ -129,10 +131,18 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"name":      name,
-						"servers.#": "2",
+						"name":                  name,
+						"servers.#":             "2",
+						"servers.0.description": "tf-testAccMasterSlaveDesc",
+						"servers.1.description": "tf-testAccMasterSlaveDesc",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
 			},
 		},
 	})

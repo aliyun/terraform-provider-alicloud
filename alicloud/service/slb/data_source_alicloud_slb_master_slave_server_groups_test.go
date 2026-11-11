@@ -60,6 +60,11 @@ func TestAccAlicloudSLBMasterSlaveServerGroupsDataSource_basic(t *testing.T) {
 			"groups.0.servers.#":             "2",
 			"groups.0.servers.0.weight":      "100",
 			"groups.0.servers.0.instance_id": CHECKSET,
+			"groups.0.servers.0.server_type": "Master",
+			"groups.0.servers.0.description": "ds-master-desc",
+			"groups.0.servers.1.instance_id": CHECKSET,
+			"groups.0.servers.1.server_type": "Slave",
+			"groups.0.servers.1.description": "ds-slave-desc",
 		}
 	}
 
@@ -93,10 +98,11 @@ variable "name" {
 
 data "alicloud_zones" "default" {
   available_resource_creation = "VSwitch"
-  available_disk_category     = "cloud_efficiency"
+  available_disk_category     = "cloud_essd"
 }
 
 data "alicloud_images" "default" {
+  instance_type = "${data.alicloud_instance_types.default.instance_types.0.id}"
   name_regex = "^ubuntu"
   most_recent = true
   owners = "system"
@@ -105,6 +111,7 @@ data "alicloud_images" "default" {
 data "alicloud_instance_types" "default" {
   cpu_core_count = 2
   memory_size = 4
+  system_disk_category = "cloud_essd"
 }
 
 resource "alicloud_vpc" "default" {
@@ -153,7 +160,7 @@ resource "alicloud_instance" "default" {
 
   instance_type = "${data.alicloud_instance_types.default.instance_types.0.id}"
   internet_charge_type = "PayByTraffic"
-  system_disk_category = "cloud_efficiency"
+  system_disk_category = "cloud_essd"
 
   security_groups = ["${alicloud_security_group.default.id}"]
   instance_name = "${var.name}"
@@ -173,12 +180,14 @@ resource "alicloud_slb_master_slave_server_group" "default" {
       port = 80
       weight = 100
       server_type = "Master"
+      description = "ds-master-desc"
   }
   servers {
       server_id = "${alicloud_instance.default.1.id}"
       port = 80
       weight = 100
       server_type = "Slave"
+      description = "ds-slave-desc"
   }
 }
 
