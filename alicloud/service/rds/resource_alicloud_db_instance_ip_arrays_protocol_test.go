@@ -88,6 +88,7 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 					if ips == "" {
 						// Cover is accepted but leaves the group visible, which requires
 						// the Delete fallback to receive the confirmed addresses.
+						atomic.StoreInt32(&failWait, 0)
 					} else {
 						office2Ips.Store(ips)
 						atomic.StoreInt32(&failWait, 1)
