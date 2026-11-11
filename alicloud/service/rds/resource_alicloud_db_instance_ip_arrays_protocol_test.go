@@ -58,6 +58,7 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	office2Ips.Store("")
 	var failWait int32
 	var rolledBack int32
+	var deleteAttempts []string
 
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.Form.Get("Action") {
@@ -92,6 +93,7 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 						atomic.StoreInt32(&failWait, 1)
 					}
 				case "Delete":
+					deleteAttempts = append(deleteAttempts, r.Form.Get("ModifyMode")+":"+ips)
 					if ips == "10.10.20.0/24" {
 						office2Ips.Store("")
 						atomic.AddInt32(&rolledBack, 1)
@@ -150,6 +152,7 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	assert.False(t, managed.IsNull())
 	assert.Equal(t, 1, managed.LengthInt(), "a failed apply must keep the prior ownership record")
 	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString())
+	assert.Equal(t, []string{"Delete:10.10.20.0/24"}, deleteAttempts, "rollback must invoke Delete with the confirmed addresses")
 	assert.Equal(t, int32(1), atomic.LoadInt32(&rolledBack), "the group created by the failed apply must be rolled back")
 
 	// The rollback leaves the cloud matched to the recorded state, so the retry
