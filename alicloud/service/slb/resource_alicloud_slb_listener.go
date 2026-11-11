@@ -338,17 +338,23 @@ func ResourceListener() *schema.Resource {
 			},
 
 			//udp: the request string of the UDP health check.
+			//The SetLoadBalancerUDPListenerAttribute API cannot clear this value, so an
+			//omitted configuration keeps the value already stored on the server.
 			"health_check_req": {
 				Type:             schema.TypeString,
 				ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^[a-zA-Z0-9]{1,64}$`), "must only contain letters and numbers, and the length is 1~64 characters"),
 				Optional:         true,
+				Computed:         true,
 				DiffSuppressFunc: udpDiffSuppressFunc,
 			},
 			//udp: the response string of the UDP health check.
+			//The SetLoadBalancerUDPListenerAttribute API cannot clear this value, so an
+			//omitted configuration keeps the value already stored on the server.
 			"health_check_exp": {
 				Type:             schema.TypeString,
 				ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^[a-zA-Z0-9]{1,64}$`), "must only contain letters and numbers, and the length is 1~64 characters"),
 				Optional:         true,
+				Computed:         true,
 				DiffSuppressFunc: udpDiffSuppressFunc,
 			},
 

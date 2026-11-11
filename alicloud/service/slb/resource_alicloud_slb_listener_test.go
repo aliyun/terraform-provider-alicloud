@@ -411,7 +411,7 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	rand := tfacctest.RandIntRange(1000, 9999)
 	name := fmt.Sprintf("tf-testAccSlbListenerConfigSpot%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbHTTPSListenerConfigDependence)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbHTTPSListenerCertificateUpdateDependence)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -443,8 +443,10 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 					"health_check_http_code":    "http_2xx,http_3xx",
 					"x_forwarded_for": []map[string]interface{}{
 						{
-							"retrive_slb_ip": "true",
-							"retrive_slb_id": "true",
+							"retrive_slb_ip":          "true",
+							"retrive_slb_id":          "true",
+							"retrive_slb_port":        "true",
+							"retrive_client_src_port": "true",
 						},
 					},
 					"request_timeout":       "80",
@@ -457,32 +459,34 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"load_balancer_id":          CHECKSET,
-						"frontend_port":             "80",
-						"backend_port":              "80",
-						"protocol":                  "https",
-						"bandwidth":                 "10",
-						"scheduler":                 string(slb.WRRScheduler),
-						"sticky_session":            string(slb.OnFlag),
-						"sticky_session_type":       string(slb.InsertStickySessionType),
-						"cookie_timeout":            "86400",
-						"health_check":              "on",
-						"health_check_connect_port": "20",
-						"health_check_domain":       "internal-health-check",
-						"healthy_threshold":         "8",
-						"unhealthy_threshold":       "8",
-						"health_check_timeout":      "8",
-						"health_check_interval":     "5",
-						"gzip":                      "true",
-						"idle_timeout":              "30",
-						"request_timeout":           "80",
-						"health_check_http_code":    string(slb.HTTP_2XX) + "," + string(slb.HTTP_3XX),
-						"server_certificate_id":     CHECKSET,
-						"ca_certificate_id":         CHECKSET,
-						"enable_http2":              "on",
-						"x_forwarded_for.#":         "1",
-						"tls_cipher_policy":         "tls_cipher_policy_1_2",
-						"description":               name,
+						"load_balancer_id":                   CHECKSET,
+						"frontend_port":                      "80",
+						"backend_port":                       "80",
+						"protocol":                           "https",
+						"bandwidth":                          "10",
+						"scheduler":                          string(slb.WRRScheduler),
+						"sticky_session":                     string(slb.OnFlag),
+						"sticky_session_type":                string(slb.InsertStickySessionType),
+						"cookie_timeout":                     "86400",
+						"health_check":                       "on",
+						"health_check_connect_port":          "20",
+						"health_check_domain":                "internal-health-check",
+						"healthy_threshold":                  "8",
+						"unhealthy_threshold":                "8",
+						"health_check_timeout":               "8",
+						"health_check_interval":              "5",
+						"gzip":                               "true",
+						"idle_timeout":                       "30",
+						"request_timeout":                    "80",
+						"health_check_http_code":             string(slb.HTTP_2XX) + "," + string(slb.HTTP_3XX),
+						"server_certificate_id":              CHECKSET,
+						"ca_certificate_id":                  CHECKSET,
+						"enable_http2":                       "on",
+						"x_forwarded_for.#":                  "1",
+						"x_forwarded_for.0.retrive_slb_port": "true",
+						"x_forwarded_for.0.retrive_client_src_port": "true",
+						"tls_cipher_policy":                         "tls_cipher_policy_1_2",
+						"description":                               name,
 					}),
 				),
 			},
@@ -490,7 +494,81 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation", "server_certificate_id", "ca_certificate_id", "sticky_session", "cookie", "enable_http2"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"cookie": "testslblistenercookie2",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"cookie": "testslblistenercookie2",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"enable_http2": "off",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"enable_http2": "off",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"server_certificate_id": "${alicloud_slb_server_certificate.default2.id}",
+					"ca_certificate_id":     "${alicloud_slb_ca_certificate.default2.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"server_certificate_id": CHECKSET,
+						"ca_certificate_id":     CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"x_forwarded_for": []map[string]interface{}{
+						{
+							"retrive_slb_ip":          "true",
+							"retrive_slb_id":          "true",
+							"retrive_slb_port":        "false",
+							"retrive_client_src_port": "false",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"x_forwarded_for.0.retrive_slb_port":        "false",
+						"x_forwarded_for.0.retrive_client_src_port": "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -676,6 +754,22 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 						"health_check_domain": "internal-health-check",
 					}),
 				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"sticky_session": "off",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"sticky_session": "off",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
 			},
 		},
 	})
@@ -1625,6 +1719,12 @@ func TestAccAliCloudSLBListener_http_xforwardedfor(t *testing.T) {
 					}),
 				),
 			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
 		},
 	})
 }
@@ -1696,6 +1796,12 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"connection_drain": "off",
 				}),
@@ -1704,6 +1810,12 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 						"connection_drain": "off",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
 			},
 		},
 	})
@@ -1774,6 +1886,30 @@ func TestAccAliCloudSLBListener_udp_HealthCheck(t *testing.T) {
 						"health_check_exp": "done",
 					}),
 				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"health_check_req": REMOVEKEY,
+					"health_check_exp": REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"health_check_req": "world",
+						"health_check_exp": "done",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
 			},
 		},
 	})
@@ -1858,6 +1994,24 @@ resource "alicloud_slb_acl" "acl" {
   ip_version = "ipv4"
 }
 	`, SlbListenerCommonTestCase, name)
+}
+
+// resourceSlbHTTPSListenerCertificateUpdateDependence extends the HTTPS listener
+// dependence with a second CA/server certificate pair so the https_update case can
+// exercise certificate replacement with a different certificate ID.
+func resourceSlbHTTPSListenerCertificateUpdateDependence(name string) string {
+	return fmt.Sprintf(`
+	%s
+	resource "alicloud_slb_ca_certificate" "default2" {
+	  ca_certificate_name = "${var.name}-2"
+	  ca_certificate      = alicloud_slb_ca_certificate.default.ca_certificate
+	}
+	resource "alicloud_slb_server_certificate" "default2" {
+	  name               = "${var.name}-2"
+	  server_certificate = alicloud_slb_server_certificate.default.server_certificate
+	  private_key        = alicloud_slb_server_certificate.default.private_key
+	}
+	`, resourceSlbHTTPSListenerConfigDependence(name))
 }
 
 func testAccCheckSlbListenerDestroy(s *terraform.State) error {
