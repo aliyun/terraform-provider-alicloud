@@ -2659,10 +2659,6 @@ func transformDBInstancePayTypeForDelete(d *schema.ResourceData, meta interface{
 	return nil
 }
 
-func isRetryableDBInstanceDeleteError(err error) bool {
-	return IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus", "IncorrectDBInstanceState", "EngineMigration.ActionDisabled"}) || NeedRetry(err)
-}
-
 func resourceAliCloudDBInstanceDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
@@ -2695,7 +2691,7 @@ func resourceAliCloudDBInstanceDelete(d *schema.ResourceData, meta interface{}) 
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil && !NotFoundError(err) {
-			if isRetryableDBInstanceDeleteError(err) {
+			if IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus", "IncorrectDBInstanceState", "EngineMigration.ActionDisabled"}) || NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)

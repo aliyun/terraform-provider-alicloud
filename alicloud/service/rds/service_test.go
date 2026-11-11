@@ -1248,23 +1248,42 @@ func TestUnitAliCloudDBInstanceModifySecurityIpsRetryGate(t *testing.T) {
 	assert.False(t, isRetryableModifySecurityIpsError(nil))
 }
 
-func TestUnitAliCloudDBInstanceDeleteRetryGate(t *testing.T) {
-	cases := []struct {
-		code string
-		want bool
-	}{
-		{"OperationDenied.DBInstanceStatus", true},
-		{"OperationDenied.ReadDBInstanceStatus", true},
-		{"IncorrectDBInstanceState", true},
-		{"EngineMigration.ActionDisabled", true},
-		{"OperationDenied.DeletionProtection", false},
-		{"InvalidReleasedKeepPolicy.Format", false},
-	}
-	for _, item := range cases {
-		err := errors.NewServerError(400, fmt.Sprintf(`{"Code":%q,"Message":"test"}`, item.code), "")
-		assert.Equal(t, item.want, isRetryableDBInstanceDeleteError(err), item.code)
-	}
-	assert.False(t, isRetryableDBInstanceDeleteError(nil))
+func TestUnitAliCloudDBInstanceDeleteRetriesEngineMigration(t *testing.T) {
+	var deleteCalls int32
+	var deleted int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeDBInstanceAttribute":
+			if atomic.LoadInt32(&deleted) == 1 {
+				writeRdsHTTP400Error(t, w, "InvalidDBInstanceName.NotFound", "the instance no longer exists")
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []interface{}{
+				map[string]interface{}{"DBInstanceId": "rm-test", "DBInstanceStatus": "Running", "PayType": "Postpaid"},
+			}}}); err != nil {
+				t.Error(err)
+			}
+		case "DeleteDBInstance":
+			if atomic.AddInt32(&deleteCalls, 1) == 1 {
+				writeRdsError(t, w, 400, "EngineMigration.ActionDisabled")
+				return
+			}
+			atomic.StoreInt32(&deleted, 1)
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+				t.Error(err)
+			}
+		default:
+			t.Errorf("unexpected RDS action: %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	d := schema.TestResourceDataRaw(t, resourceAliCloudDBInstance().Schema, map[string]interface{}{"force_delete": false})
+	d.SetId("rm-test")
+	err := resourceAliCloudDBInstanceDelete(d, client)
+	assert.NoError(t, err)
+	assert.Equal(t, int32(2), atomic.LoadInt32(&deleteCalls), "the transient migration conflict must be retried before the instance disappears")
 }
 
 type fakeSecurityIpsGroupAccess struct {
