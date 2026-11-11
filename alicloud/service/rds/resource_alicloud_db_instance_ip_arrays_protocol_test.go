@@ -143,6 +143,7 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
+	t.Logf("apply diagnostics: %v", response.Diagnostics)
 	assert.True(t, diagnosticsHaveError(response.Diagnostics), "the Running wait error must surface as a diagnostic")
 	assert.NotNil(t, response.NewState)
 	newState, err := msgpack.Unmarshal(response.NewState.MsgPack, valueType)
