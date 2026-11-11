@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 func TestAccAlicloudSLBMasterSlaveServerGroupsDataSource_basic(t *testing.T) {
@@ -60,11 +62,7 @@ func TestAccAlicloudSLBMasterSlaveServerGroupsDataSource_basic(t *testing.T) {
 			"groups.0.servers.#":             "2",
 			"groups.0.servers.0.weight":      "100",
 			"groups.0.servers.0.instance_id": CHECKSET,
-			"groups.0.servers.0.server_type": "Master",
-			"groups.0.servers.0.description": "ds-master-desc",
 			"groups.0.servers.1.instance_id": CHECKSET,
-			"groups.0.servers.1.server_type": "Slave",
-			"groups.0.servers.1.description": "ds-slave-desc",
 		}
 	}
 
@@ -76,13 +74,85 @@ func TestAccAlicloudSLBMasterSlaveServerGroupsDataSource_basic(t *testing.T) {
 		}
 	}
 
-	var slbServerGroupsCheckInfo = acctest.DataSourceAttr{
-		ResourceId:   "data.alicloud_slb_master_slave_server_groups.default",
-		ExistMapFunc: existSLBMasterSlaveServerGroupsMapFunc,
-		FakeMapFunc:  fakeSLBMasterSlaveServerGroupsMapFunc,
+	const dsResourceId = "data.alicloud_slb_master_slave_server_groups.default"
+	existCheck := acctest.ResourceAttrInit(dsResourceId, existSLBMasterSlaveServerGroupsMapFunc(-1)).ResourceAttrMapUpdateSet()
+	fakeCheck := acctest.ResourceAttrInit(dsResourceId, fakeSLBMasterSlaveServerGroupsMapFunc(-1)).ResourceAttrMapUpdateSet()
+
+	existStep := func(config string) resource.TestStep {
+		return resource.TestStep{
+			Config: config,
+			Check: resource.ComposeTestCheckFunc(
+				existCheck(nil),
+				testAccCheckSlbMasterSlaveServerGroupDescriptions(),
+			),
+		}
+	}
+	fakeStep := func(config string) resource.TestStep {
+		return resource.TestStep{
+			Config: config,
+			Check:  resource.ComposeTestCheckFunc(fakeCheck(nil)),
+		}
 	}
 
-	slbServerGroupsCheckInfo.DataSourceTestCheck(t, -1, allConf, basicConf, nameRegexConf, idsConf)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		Steps: []resource.TestStep{
+			existStep(allConf.ExistConfig),
+			fakeStep(allConf.FakeConfig),
+			existStep(basicConf.ExistConfig),
+			existStep(nameRegexConf.ExistConfig),
+			fakeStep(nameRegexConf.FakeConfig),
+			existStep(idsConf.ExistConfig),
+			fakeStep(idsConf.FakeConfig),
+		},
+	})
+}
+
+func testAccCheckSlbMasterSlaveServerGroupDescriptions() resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		group, ok := s.RootModule().Resources["alicloud_slb_master_slave_server_group.default"]
+		if !ok {
+			return fmt.Errorf("master slave server group not found in state")
+		}
+		ds, ok := s.RootModule().Resources["data.alicloud_slb_master_slave_server_groups.default"]
+		if !ok {
+			return fmt.Errorf("master slave server groups data source not found in state")
+		}
+
+		type expectedServer struct {
+			serverType  string
+			description string
+		}
+		expected := make(map[string]expectedServer, 2)
+		for i := 0; i < 2; i++ {
+			serverId := group.Primary.Attributes[fmt.Sprintf("servers.%d.server_id", i)]
+			expected[serverId] = expectedServer{
+				serverType:  group.Primary.Attributes[fmt.Sprintf("servers.%d.server_type", i)],
+				description: group.Primary.Attributes[fmt.Sprintf("servers.%d.description", i)],
+			}
+		}
+		if len(expected) != 2 {
+			return fmt.Errorf("expected 2 configured backend servers, got %d", len(expected))
+		}
+
+		for i := 0; i < 2; i++ {
+			serverId := ds.Primary.Attributes[fmt.Sprintf("groups.0.servers.%d.instance_id", i)]
+			gotType := ds.Primary.Attributes[fmt.Sprintf("groups.0.servers.%d.server_type", i)]
+			gotDescription := ds.Primary.Attributes[fmt.Sprintf("groups.0.servers.%d.description", i)]
+			expect, ok := expected[serverId]
+			if !ok {
+				return fmt.Errorf("data source returned unexpected backend server %q", serverId)
+			}
+			if gotType != expect.serverType || gotDescription != expect.description {
+				return fmt.Errorf("data source backend server %s: got server_type=%q description=%q, want server_type=%q description=%q",
+					serverId, gotType, gotDescription, expect.serverType, expect.description)
+			}
+		}
+		return nil
+	}
 }
 
 func testAccCheckAlicloudSlbMasterSlaveServerGroupsDataSourceConfig(attrMap map[string]string) string {

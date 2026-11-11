@@ -10,6 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
@@ -143,6 +144,13 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateIdFunc: func(s *terraform.State) (string, error) {
+					rs, ok := s.RootModule().Resources["alicloud_slb_master_slave_server_group.default.1"]
+					if !ok {
+						return "", fmt.Errorf("master slave server group default.1 not found in state")
+					}
+					return rs.Primary.ID, nil
+				},
 			},
 		},
 	})
