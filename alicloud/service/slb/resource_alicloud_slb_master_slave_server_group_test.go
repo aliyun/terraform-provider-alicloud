@@ -139,7 +139,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:            resourceId,
+				ResourceName:            "alicloud_slb_master_slave_server_group.default[1]",
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
