@@ -44,13 +44,12 @@ func dbInstanceIpArraysStateValue(t *testing.T, attributeTypes map[string]cty.Ty
 
 // TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup drives the real
 // resource Update through the SDK gRPC ApplyResourceChange path against an
-// in-process RDS endpoint. The second group write is accepted and then the
-// Running wait fails; the apply keeps the prior ownership record and removes the
-// group it created, because a failed apply records the prior state and a
-// leftover group would be refused as unmanaged on the retry. Cover leaves the
-// new group visible, so rollback must pass its confirmed addresses to the Delete
-// fallback. The retry then plans the same groups without a refusal, whereas a
-// group that survives without a recorded owner is still refused.
+// in-process RDS endpoint. An existing managed group is changed and confirmed,
+// then the second group write is accepted and its Running wait fails. The apply
+// restores the existing group's old addresses and removes the new group, because
+// a failed apply records the prior state. Cover leaves the new group visible, so
+// rollback must pass its confirmed addresses to the Delete fallback. The retry
+// then plans the same groups without a refusal, whereas an unowned group is refused.
 func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	var officeIps atomic.Value
 	officeIps.Store("10.10.10.0/24")
@@ -59,6 +58,7 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	var failWait int32
 	var rolledBack int32
 	var deleteAttempts []string
+	var officeWrites []string
 
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.Form.Get("Action") {
@@ -101,6 +101,7 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 					}
 				}
 			} else {
+				officeWrites = append(officeWrites, ips)
 				officeIps.Store(ips)
 			}
 			w.Header().Set("Content-Type", "application/json")
@@ -132,10 +133,10 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 		map[string][]string{"office": {"10.10.10.0/24"}},
 		map[string]string{"office": "10.10.10.0/24"})
 	planned := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}},
+		map[string][]string{"office": {"10.10.11.0/24"}, "office2": {"10.10.20.0/24"}},
 		map[string]string{"office": "10.10.10.0/24"})
 	config := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}}, nil)
+		map[string][]string{"office": {"10.10.11.0/24"}, "office2": {"10.10.20.0/24"}}, nil)
 
 	response, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
 		TypeName:     "alicloud_db_instance",
@@ -154,15 +155,17 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	assert.False(t, managed.IsNull())
 	assert.Equal(t, 1, managed.LengthInt(), "a failed apply must keep the prior ownership record")
 	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString())
+	assert.Equal(t, "10.10.10.0/24", officeIps.Load().(string), "the failed state and cloud must both retain the prior addresses")
+	assert.Equal(t, []string{"10.10.11.0/24", "10.10.10.0/24"}, officeWrites, "the confirmed change must be restored before the error is returned")
 	assert.Equal(t, []string{"Delete:10.10.20.0/24"}, deleteAttempts, "rollback must invoke Delete with the confirmed addresses")
 	assert.Equal(t, int32(1), atomic.LoadInt32(&rolledBack), "the group created by the failed apply must be rolled back")
 
 	// The rollback leaves the cloud matched to the recorded state, so the retry
 	// plans the same two groups again without being refused.
 	retryConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}}, nil)
+		map[string][]string{"office": {"10.10.11.0/24"}, "office2": {"10.10.20.0/24"}}, nil)
 	retryProposed := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}, "office2": {"10.10.20.0/24"}},
+		map[string][]string{"office": {"10.10.11.0/24"}, "office2": {"10.10.20.0/24"}},
 		map[string]string{"office": "10.10.10.0/24"})
 	retryPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
@@ -196,6 +199,81 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	})
 	assert.NoError(t, err)
 	assert.True(t, diagnosticsHaveError(refused.Diagnostics), "an unrecorded existing group must be refused")
+}
+
+func TestUnitAliCloudDBInstanceNewResourceOwnershipPrecheckPrecedesWrites(t *testing.T) {
+	var actions []string
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		action := r.Form.Get("Action")
+		actions = append(actions, action)
+		if action != "DescribeDBInstanceIPArrayList" {
+			t.Errorf("the new-resource refusal must precede every other update: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(map[string]interface{}{
+			"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{
+				map[string]interface{}{"DBInstanceIPArrayName": "DMS", "DBInstanceIPArrayAttribute": "hidden", "SecurityIPList": "100.64.0.0/10"},
+			}},
+		}); err != nil {
+			t.Error(err)
+		}
+	})
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("DMS", "100.64.0.0/10"),
+	}, nil)
+	d.MarkNewResource()
+	if err := d.Set("deletion_protection", true); err != nil {
+		t.Fatal(err)
+	}
+
+	err := resourceAliCloudDBInstanceUpdate(d, client)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "hidden system group")
+	assert.Equal(t, []string{"DescribeDBInstanceIPArrayList"}, actions, "a new instance must run the ownership check before any other field write")
+}
+
+func TestUnitAliCloudDBInstanceTemplateAdditionConflictPrecedesWrites(t *testing.T) {
+	var actions []string
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		action := r.Form.Get("Action")
+		actions = append(actions, action)
+		w.Header().Set("Content-Type", "application/json")
+		switch action {
+		case "DescribeDBInstanceIPArrayList":
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}},
+			}); err != nil {
+				t.Error(err)
+			}
+		case "DescribeWhitelistTemplate":
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Data": map[string]interface{}{"Template": map[string]interface{}{"TemplateId": 1, "TemplateName": "tmpl"}},
+			}); err != nil {
+				t.Error(err)
+			}
+		default:
+			t.Errorf("the template conflict must be refused before any write: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("tmpl_template_suffix", "10.20.0.0/24"),
+	}, nil)
+	if err := d.Set("template_id_list", []interface{}{1}); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("deletion_protection", true); err != nil {
+		t.Fatal(err)
+	}
+
+	err := resourceAliCloudDBInstanceUpdate(d, client)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "added whitelist template")
+	assert.ElementsMatch(t, []string{"DescribeDBInstanceIPArrayList", "DescribeWhitelistTemplate"}, actions)
+	assert.NotContains(t, actions, "AttachWhitelistTemplateToInstance")
+	assert.NotContains(t, actions, "ModifyDBInstanceDeletionProtection")
 }
 
 // An instance whose state was written before this attribute existed carries no

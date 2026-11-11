@@ -109,25 +109,24 @@ func testIpArrayUpdateResource(t *testing.T, groups []interface{}, managed map[s
 	return d
 }
 
-// A whitelist group created by an apply that then fails must not survive as an
-// existing unmanaged group: the failed apply records the prior state, so the
-// group is rolled back and the retry starts from a cloud that matches the
-// record. The original error is still returned.
+// A failed apply records the prior state, so a new group is removed and a
+// previously managed group whose changed addresses were confirmed is restored.
+// The original error is still returned.
 func TestUnitAliCloudDBInstanceFailedApplyRollsBackNewGroup(t *testing.T) {
 	fastConfirmPolling(t)
 	d := testIpArrayUpdateResource(t, []interface{}{
-		ipArrayConfigGroup("office", "10.10.10.0/24"),
+		ipArrayConfigGroup("office", "10.10.11.0/24"),
 		ipArrayConfigGroup("office2", "10.10.20.0/24"),
 	}, map[string]string{"office": "10.10.10.0/24"})
 
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
-			{ipArrayCloudGroup("office", "10.10.10.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
-			{ipArrayCloudGroup("office", "10.10.10.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
 		},
-		modifyErrs: []error{nil, fmt.Errorf("timeout while waiting for state to become 'Running'")},
+		modifyErrs: []error{nil, fmt.Errorf("timeout while waiting for state to become 'Running'"), nil},
 	}
 
 	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
@@ -137,6 +136,39 @@ func TestUnitAliCloudDBInstanceFailedApplyRollsBackNewGroup(t *testing.T) {
 	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
 	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, managed, "a failed apply must keep the prior ownership record")
 	assert.Equal(t, []ipArrayWriteCall{{name: "office2", ips: "10.10.20.0/24"}}, svc.deleteCalls, "rollback must pass the confirmed addresses so the Delete fallback can run")
+	assert.Equal(t, []ipArrayWriteCall{
+		{name: "office", ips: "10.10.11.0/24"},
+		{name: "office2", ips: "10.10.20.0/24"},
+		{name: "office", ips: "10.10.10.0/24"},
+	}, svc.modifyCalls, "the confirmed change to the existing managed group must also be restored")
+}
+
+func TestUnitAliCloudDBInstanceFailedApplyRestoresRemovedGroup(t *testing.T) {
+	fastConfirmPolling(t)
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office2", "10.10.20.0/24"),
+	}, map[string]string{"office": "10.10.10.0/24"})
+
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office2", "10.10.20.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+		},
+		modifyErrs: []error{fmt.Errorf("timeout while waiting for state to become 'Running'"), nil},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "Running")
+	assert.Equal(t, []ipArrayWriteCall{
+		{name: "office", ips: "10.10.10.0/24"},
+		{name: "office2", ips: "10.10.20.0/24"},
+	}, svc.deleteCalls)
+	assert.Equal(t, []ipArrayWriteCall{
+		{name: "office2", ips: "10.10.20.0/24"},
+		{name: "office", ips: "10.10.10.0/24"},
+	}, svc.modifyCalls, "a managed group deleted before a later failure must be recreated with its prior addresses")
 }
 
 // When the read-back cannot tell whether the write was applied, nothing may be
