@@ -498,11 +498,38 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"sticky_session_type": string(slb.ServerStickySessionType),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"sticky_session_type": string(slb.ServerStickySessionType),
+						"cookie":              "testslblistenercookie",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"cookie": "testslblistenercookie2",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"cookie": "testslblistenercookie2",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"sticky_session_type": string(slb.InsertStickySessionType),
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"sticky_session_type": string(slb.InsertStickySessionType),
 					}),
 				),
 			},
@@ -538,6 +565,8 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 						"server_certificate_id": CHECKSET,
 						"ca_certificate_id":     CHECKSET,
 					}),
+					testAccCheckSlbListenerCertificateSwitched(resourceId, "server_certificate_id", "alicloud_slb_server_certificate.default2", "alicloud_slb_server_certificate.default"),
+					testAccCheckSlbListenerCertificateSwitched(resourceId, "ca_certificate_id", "alicloud_slb_ca_certificate.default2", "alicloud_slb_ca_certificate.default"),
 				),
 			},
 			{
@@ -1812,10 +1841,13 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 				),
 			},
 			{
+				// DescribeLoadBalancerTCPListenerAttribute only returns ConnectionDrainTimeout
+				// when ConnectionDrain is on, so the imported state cannot carry the value
+				// configured before drain was turned off.
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "connection_drain_timeout"},
 			},
 		},
 	})
@@ -2012,6 +2044,33 @@ func resourceSlbHTTPSListenerCertificateUpdateDependence(name string) string {
 	  private_key        = alicloud_slb_server_certificate.default.private_key
 	}
 	`, resourceSlbHTTPSListenerConfigDependence(name))
+}
+
+// testAccCheckSlbListenerCertificateSwitched asserts that the listener attribute
+// references the replacement certificate and that the replacement really has a
+// different ID from the original certificate.
+func testAccCheckSlbListenerCertificateSwitched(resourceId, attrName, newCertResource, oldCertResource string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("can't find resource by id: %s", resourceId)
+		}
+		newCert, ok := s.RootModule().Resources[newCertResource]
+		if !ok {
+			return fmt.Errorf("can't find resource by id: %s", newCertResource)
+		}
+		oldCert, ok := s.RootModule().Resources[oldCertResource]
+		if !ok {
+			return fmt.Errorf("can't find resource by id: %s", oldCertResource)
+		}
+		if newCert.Primary.ID == oldCert.Primary.ID {
+			return fmt.Errorf("expected %s and %s to have different certificate IDs, both are %s", newCertResource, oldCertResource, newCert.Primary.ID)
+		}
+		if got := rs.Primary.Attributes[attrName]; got != newCert.Primary.ID {
+			return fmt.Errorf("expected %s.%s to be %s, got %s", resourceId, attrName, newCert.Primary.ID, got)
+		}
+		return nil
+	}
 }
 
 func testAccCheckSlbListenerDestroy(s *terraform.State) error {

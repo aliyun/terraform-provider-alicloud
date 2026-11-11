@@ -338,8 +338,8 @@ func ResourceListener() *schema.Resource {
 			},
 
 			//udp: the request string of the UDP health check.
-			//The SetLoadBalancerUDPListenerAttribute API cannot clear this value, so an
-			//omitted configuration keeps the value already stored on the server.
+			//The provider only sends this value when it is configured; omitting it from
+			//the configuration keeps the value already stored on the server.
 			"health_check_req": {
 				Type:             schema.TypeString,
 				ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^[a-zA-Z0-9]{1,64}$`), "must only contain letters and numbers, and the length is 1~64 characters"),
@@ -348,8 +348,8 @@ func ResourceListener() *schema.Resource {
 				DiffSuppressFunc: udpDiffSuppressFunc,
 			},
 			//udp: the response string of the UDP health check.
-			//The SetLoadBalancerUDPListenerAttribute API cannot clear this value, so an
-			//omitted configuration keeps the value already stored on the server.
+			//The provider only sends this value when it is configured; omitting it from
+			//the configuration keeps the value already stored on the server.
 			"health_check_exp": {
 				Type:             schema.TypeString,
 				ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^[a-zA-Z0-9]{1,64}$`), "must only contain letters and numbers, and the length is 1~64 characters"),
@@ -1162,17 +1162,13 @@ func readListener(d *schema.ResourceData, protocol string, listener map[string]i
 	if val, ok := listener["PersistenceTimeout"]; ok {
 		d.Set("persistence_timeout", val.(float64))
 	}
-	// udp: health check request and expect strings. The response key casing is read
-	// defensively because the UDP API exposes the request parameters in camelCase
-	// (healthCheckReq/healthCheckExp) while some Describe responses use PascalCase.
-	if val, ok := listener["healthCheckReq"]; ok {
-		d.Set("health_check_req", val.(string))
-	} else if val, ok := listener["HealthCheckReq"]; ok {
+	// udp: health check request and response strings. The Set request parameters use
+	// camelCase (healthCheckReq/healthCheckExp) while the Describe response properties
+	// use PascalCase (HealthCheckReq/HealthCheckExp).
+	if val, ok := listener["HealthCheckReq"]; ok {
 		d.Set("health_check_req", val.(string))
 	}
-	if val, ok := listener["healthCheckExp"]; ok {
-		d.Set("health_check_exp", val.(string))
-	} else if val, ok := listener["HealthCheckExp"]; ok {
+	if val, ok := listener["HealthCheckExp"]; ok {
 		d.Set("health_check_exp", val.(string))
 	}
 	// Since only the tcp slb listener can explicitly set the field health_check_type, field health_check_type takes effect only if field protocol is set to tcp.
