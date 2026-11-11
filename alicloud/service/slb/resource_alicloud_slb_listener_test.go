@@ -537,10 +537,13 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				),
 			},
 			{
+				// DescribeLoadBalancerHTTPSListenerAttribute only returns Cookie while
+				// StickySessionType is server, so the imported state cannot carry the
+				// value observed during the server-type steps.
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "cookie"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
