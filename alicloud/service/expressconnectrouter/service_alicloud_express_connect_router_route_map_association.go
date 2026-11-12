@@ -79,17 +79,11 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 		return object, errs.WrapErrorf(fmt.Errorf("unexpected RouteMapAssociationList response type %T", raw), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	// A body-level ResourceNotFound code is only meaningful after the collection
-	// container has been validated. Checking it before the container shape would
-	// let a malformed or missing container be turned into a false NotFound.
 	code, _ := jsonpath.Get("$.Code", response)
-	if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.AssociationId"}) {
-		return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
-	}
-
 	if len(list) == 0 {
 		return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
 	}
+	var matched map[string]interface{}
 	for _, item := range list {
 		m, ok := item.(map[string]interface{})
 		if !ok {
@@ -99,17 +93,19 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 		if !ok || itemAssociationId == "" {
 			return object, errs.WrapErrorf(fmt.Errorf("RouteMapAssociationList item has a non-string or empty AssociationId: %T %v", m["AssociationId"], m["AssociationId"]), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		if itemAssociationId != associationId {
-			continue
-		}
 		itemEcrId, ok := m["EcrId"].(string)
 		if !ok || itemEcrId == "" {
 			return object, errs.WrapErrorf(fmt.Errorf("RouteMapAssociationList item has a non-string or empty EcrId: %T %v", m["EcrId"], m["EcrId"]), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		if itemEcrId != ecrId {
-			continue
+		if itemAssociationId == associationId && itemEcrId == ecrId {
+			matched = m
 		}
-		return m, nil
+	}
+	if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.AssociationId"}) {
+		return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
+	}
+	if matched != nil {
+		return matched, nil
 	}
 	return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
 }

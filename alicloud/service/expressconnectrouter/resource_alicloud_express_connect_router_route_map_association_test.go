@@ -24,9 +24,12 @@ import (
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	frameworkresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	frameworkschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -863,7 +866,11 @@ func routeMapTestStatus(response map[string]interface{}, routeMapId string) (str
 		if !ok {
 			return "", false, fmt.Errorf("unexpected ListRouteMaps element type %T in $.RouteMaps", v)
 		}
-		if fmt.Sprint(item["RouteMapId"]) == routeMapId {
+		itemRouteMapId, ok := item["RouteMapId"].(string)
+		if !ok || itemRouteMapId == "" {
+			return "", false, fmt.Errorf("ListRouteMaps item has a non-string or empty RouteMapId: %T %v", item["RouteMapId"], item["RouteMapId"])
+		}
+		if itemRouteMapId == routeMapId {
 			return fmt.Sprint(item["Status"]), true, nil
 		}
 	}
@@ -1277,6 +1284,41 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		}
 	})
 
+	t.Run("notFoundCodeWithMalformedElementsIsError", func(t *testing.T) {
+		cases := map[string][]interface{}{
+			"scalarElement": {"not-a-map"},
+			"nonStringAssociationId": {
+				map[string]interface{}{"EcrId": "ecr-1", "AssociationId": 12345},
+			},
+			"emptyAssociationId": {
+				map[string]interface{}{"EcrId": "ecr-1", "AssociationId": ""},
+			},
+			"nonStringEcrId": {
+				map[string]interface{}{"EcrId": 999, "AssociationId": "rma-gone"},
+			},
+			"emptyEcrId": {
+				map[string]interface{}{"EcrId": "", "AssociationId": "rma-gone"},
+			},
+		}
+		for name, list := range cases {
+			t.Run(name, func(t *testing.T) {
+				apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+					return http.StatusOK, map[string]interface{}{
+						"Code":                    "ResourceNotFound.AssociationId",
+						"RouteMapAssociationList": list,
+					}
+				})
+				_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
+				if err == nil {
+					t.Fatal("a NotFound code with malformed list elements must be an error")
+				}
+				if errs.NotFoundError(err) {
+					t.Fatalf("a NotFound code with malformed list elements must not be NotFound: %v", err)
+				}
+			})
+		}
+	})
+
 	t.Run("deleteNotFoundIsIdempotent", func(t *testing.T) {
 		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 			return http.StatusOK, map[string]interface{}{"Code": "ResourceNotFound.AssociationId"}
@@ -1373,6 +1415,31 @@ func TestUnitRouteMapAssociationNonStringIdentityRejected(t *testing.T) {
 		_, err := createTestRouteMap(client)
 		if err == nil {
 			t.Fatal("a non-string RouteMapId must fail the fixture create")
+		}
+	})
+
+	t.Run("fixtureListRouteMapIdValidation", func(t *testing.T) {
+		for name, item := range map[string]map[string]interface{}{
+			"missing":   {"Status": "Active"},
+			"empty":     {"RouteMapId": "", "Status": "Active"},
+			"nonString": {"RouteMapId": 12345, "Status": "Active"},
+		} {
+			t.Run(name, func(t *testing.T) {
+				_, _, err := routeMapTestStatus(map[string]interface{}{"RouteMaps": []interface{}{item}}, "12345")
+				if err == nil {
+					t.Fatal("a missing, empty or non-string RouteMapId must be an error")
+				}
+			})
+		}
+		status, found, err := routeMapTestStatus(map[string]interface{}{"RouteMaps": []interface{}{
+			map[string]interface{}{"RouteMapId": "12345", "Status": "Active"},
+		}}, "12345")
+		if err != nil || !found || status != "Active" {
+			t.Fatalf("a valid string RouteMapId must be returned: status=%q found=%v err=%v", status, found, err)
+		}
+		_, found, err = routeMapTestStatus(map[string]interface{}{"RouteMaps": []interface{}{}}, "12345")
+		if err != nil || found {
+			t.Fatalf("a legal empty RouteMaps array must be not found without error: found=%v err=%v", found, err)
 		}
 	})
 }
@@ -1625,6 +1692,64 @@ func TestUnitRouteMapAssociationCheckDestroyVerifiesEcr(t *testing.T) {
 	})
 }
 
+type routeMapAssociationWireStateModel struct {
+	Id            types.String `tfsdk:"id"`
+	EcrId         types.String `tfsdk:"ecr_id"`
+	AssociationId types.String `tfsdk:"association_id"`
+	RouteMapId    types.String `tfsdk:"route_map_id"`
+	RegionIdList  types.Set    `tfsdk:"region_id_list"`
+	Status        types.String `tfsdk:"status"`
+}
+
+func assertRouteMapAssociationRegionForm(t *testing.T, form url.Values, want []string) {
+	t.Helper()
+	if values, ok := form["RegionIdList"]; ok {
+		t.Fatalf("RegionIdList must use indexed POP array keys, got bare key values %v", values)
+	}
+	var keys []string
+	for key := range form {
+		if strings.HasPrefix(key, "RegionIdList.") {
+			keys = append(keys, key)
+		}
+	}
+	if len(keys) != len(want) {
+		t.Fatalf("RegionIdList indexed key count = %d, want %d; form=%v", len(keys), len(want), form)
+	}
+	for i, expected := range want {
+		key := fmt.Sprintf("RegionIdList.%d", i+1)
+		values, ok := form[key]
+		if !ok || len(values) != 1 || values[0] != expected {
+			t.Fatalf("%s = %v, want [%s]; form=%v", key, values, expected, form)
+		}
+	}
+}
+
+func assertRouteMapAssociationWireRegions(t *testing.T, state tfsdk.State, want []string, wantNull bool) {
+	t.Helper()
+	var model routeMapAssociationWireStateModel
+	if diags := state.Get(context.Background(), &model); diags.HasError() {
+		t.Fatalf("decoding response state: %+v", diags)
+	}
+	if wantNull {
+		if !model.RegionIdList.IsNull() {
+			t.Fatalf("response RegionIdList = %v, want null", model.RegionIdList)
+		}
+		return
+	}
+	if model.RegionIdList.IsNull() || model.RegionIdList.IsUnknown() {
+		t.Fatalf("response RegionIdList = %v, want %v", model.RegionIdList, want)
+	}
+	actual := routeMapAssociationSetStrings(t, model.RegionIdList)
+	if len(actual) != len(want) {
+		t.Fatalf("response RegionIdList = %v, want %v", actual, want)
+	}
+	for i := range want {
+		if actual[i] != want[i] {
+			t.Fatalf("response RegionIdList = %v, want %v", actual, want)
+		}
+	}
+}
+
 // TestUnitRouteMapAssociationCreateWireEvidence verifies the actual HTTP
 // request body sent by Create for the three RegionIdList variants: omitted
 // (null), non-empty, and explicitly empty. The recorder captures the form
@@ -1670,12 +1795,11 @@ func TestUnitRouteMapAssociationCreateWireEvidence(t *testing.T) {
 		if len(creates) != 1 {
 			t.Fatalf("expected 1 CreateRouteMapAssociation call, got %d", len(creates))
 		}
-		if creates[0].Get("RegionIdList") != "" {
-			t.Fatalf("omitted region_id_list must not send RegionIdList, got %q", creates[0].Get("RegionIdList"))
-		}
+		assertRouteMapAssociationRegionForm(t, creates[0], nil)
 		if creates[0].Get("EcrId") != "ecr-wire-1" || creates[0].Get("RouteMapId") != "rm-wire-1" {
 			t.Fatalf("unexpected create body: EcrId=%q RouteMapId=%q", creates[0].Get("EcrId"), creates[0].Get("RouteMapId"))
 		}
+		assertRouteMapAssociationWireRegions(t, resp.State, nil, true)
 	})
 
 	t.Run("nonEmptyRegionIdList", func(t *testing.T) {
@@ -1710,10 +1834,8 @@ func TestUnitRouteMapAssociationCreateWireEvidence(t *testing.T) {
 		if len(creates) != 1 {
 			t.Fatalf("expected 1 CreateRouteMapAssociation call, got %d", len(creates))
 		}
-		regionValues := popArrayParam(creates[0], "RegionIdList")
-		if len(regionValues) == 0 {
-			t.Fatal("non-empty region_id_list must send RegionIdList values")
-		}
+		assertRouteMapAssociationRegionForm(t, creates[0], []string{"cn-hangzhou", "cn-shanghai"})
+		assertRouteMapAssociationWireRegions(t, resp.State, []string{"cn-hangzhou", "cn-shanghai"}, false)
 	})
 
 	t.Run("explicitEmptyRegionIdList", func(t *testing.T) {
@@ -1745,6 +1867,8 @@ func TestUnitRouteMapAssociationCreateWireEvidence(t *testing.T) {
 		if len(creates) != 1 {
 			t.Fatalf("expected 1 CreateRouteMapAssociation call, got %d", len(creates))
 		}
+		assertRouteMapAssociationRegionForm(t, creates[0], nil)
+		assertRouteMapAssociationWireRegions(t, resp.State, []string{}, false)
 	})
 }
 
@@ -1770,7 +1894,7 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 			case "ListRouteMapAssociations":
 				return http.StatusOK, map[string]interface{}{
 					"RouteMapAssociationList": []interface{}{
-						routeMapAssociationItem("ecr-wire-1", "rma-wire-1", "rm-wire-1", "ACTIVE", []interface{}{"cn-hangzhou"}),
+						routeMapAssociationItem("ecr-wire-1", "rma-wire-1", "rm-wire-1", "ACTIVE", []interface{}{"cn-hangzhou", "cn-shanghai"}),
 					},
 				}
 			default:
@@ -1779,11 +1903,53 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 		})
 		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
 		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
-		raw := buildUpdatePlan(tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, nil))
+		setType := tftypes.Set{ElementType: tftypes.String}
+		stateRaw := buildUpdatePlan(tftypes.NewValue(setType, []tftypes.Value{
+			tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+			tftypes.NewValue(tftypes.String, "cn-shanghai"),
+		}))
+		planRaw := buildUpdatePlan(tftypes.NewValue(setType, tftypes.UnknownValue))
+		configRaw := buildUpdatePlan(tftypes.NewValue(setType, nil))
+		state := tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, stateRaw)}
+		plan := tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, planRaw)}
+		config := tfsdk.Config{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, configRaw)}
+		var stateValue, planValue, configValue types.Set
+		if diags := state.GetAttribute(context.Background(), path.Root("region_id_list"), &stateValue); diags.HasError() {
+			t.Fatalf("reading prior RegionIdList: %+v", diags)
+		}
+		if diags := plan.GetAttribute(context.Background(), path.Root("region_id_list"), &planValue); diags.HasError() {
+			t.Fatalf("reading planned RegionIdList: %+v", diags)
+		}
+		if diags := config.GetAttribute(context.Background(), path.Root("region_id_list"), &configValue); diags.HasError() {
+			t.Fatalf("reading configured RegionIdList: %+v", diags)
+		}
+		attribute, ok := resourceSchema.Attributes["region_id_list"].(frameworkschema.SetAttribute)
+		if !ok || len(attribute.PlanModifiers) == 0 {
+			t.Fatal("region_id_list must have the state-preserving plan modifier")
+		}
+		for _, modifier := range attribute.PlanModifiers {
+			modified := &planmodifier.SetResponse{PlanValue: planValue}
+			modifier.PlanModifySet(context.Background(), planmodifier.SetRequest{
+				Path: path.Root("region_id_list"), Config: config, ConfigValue: configValue,
+				Plan: plan, PlanValue: planValue, State: state, StateValue: stateValue,
+			}, modified)
+			if modified.Diagnostics.HasError() {
+				t.Fatalf("applying RegionIdList plan modifier: %+v", modified.Diagnostics)
+			}
+			planValue = modified.PlanValue
+		}
+		if planValue.IsUnknown() || planValue.IsNull() {
+			t.Fatalf("omitted configuration did not retain prior scope: %v", planValue)
+		}
+		modifiedRaw, err := planValue.ToTerraformValue(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		planRaw["region_id_list"] = modifiedRaw
 		resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
 		r.Update(context.Background(), frameworkresource.UpdateRequest{
-			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
-			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, planRaw)},
+			State: state,
 		}, resp)
 		if resp.Diagnostics.HasError() {
 			t.Fatalf("Update with omitted region_id_list failed: %+v", resp.Diagnostics)
@@ -1792,12 +1958,11 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 		if len(updates) != 1 {
 			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
 		}
-		if updates[0].Get("RegionIdList") != "" {
-			t.Fatalf("omitted region_id_list must not send RegionIdList, got %q", updates[0].Get("RegionIdList"))
-		}
+		assertRouteMapAssociationRegionForm(t, updates[0], []string{"cn-hangzhou", "cn-shanghai"})
 		if updates[0].Get("EcrId") != "ecr-wire-1" || updates[0].Get("AssociationId") != "rma-wire-1" {
 			t.Fatalf("unexpected update body: EcrId=%q AssociationId=%q", updates[0].Get("EcrId"), updates[0].Get("AssociationId"))
 		}
+		assertRouteMapAssociationWireRegions(t, resp.State, []string{"cn-hangzhou", "cn-shanghai"}, false)
 	})
 
 	t.Run("nonEmptyRegionIdList", func(t *testing.T) {
@@ -1833,10 +1998,8 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 		if len(updates) != 1 {
 			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
 		}
-		regionValues := popArrayParam(updates[0], "RegionIdList")
-		if len(regionValues) == 0 {
-			t.Fatal("non-empty region_id_list must send RegionIdList values")
-		}
+		assertRouteMapAssociationRegionForm(t, updates[0], []string{"cn-hangzhou", "cn-shanghai"})
+		assertRouteMapAssociationWireRegions(t, resp.State, []string{"cn-hangzhou", "cn-shanghai"}, false)
 	})
 
 	t.Run("explicitEmptyRegionIdList", func(t *testing.T) {
@@ -1869,21 +2032,7 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 		if len(updates) != 1 {
 			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
 		}
+		assertRouteMapAssociationRegionForm(t, updates[0], nil)
+		assertRouteMapAssociationWireRegions(t, resp.State, []string{}, false)
 	})
-}
-
-// popArrayParam extracts POP RPC array parameters from form values. The POP
-// RPC style serialises arrays as Name.1=val1&Name.2=val2, so a direct
-// form["Name"] lookup misses them.
-func popArrayParam(form url.Values, name string) []string {
-	var values []string
-	for i := 1; ; i++ {
-		key := fmt.Sprintf("%s.%d", name, i)
-		v := form.Get(key)
-		if v == "" {
-			break
-		}
-		values = append(values, v)
-	}
-	return values
 }
