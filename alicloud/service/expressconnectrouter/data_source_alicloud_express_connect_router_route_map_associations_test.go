@@ -291,25 +291,80 @@ func TestUnitRouteMapAssociationsReadNoMatch(t *testing.T) {
 	assert.NotEmpty(t, state.Id.ValueString(), "an empty result must still carry a stable id")
 }
 
-// A malformed collection container is a contract drift and must surface as an
-// error instead of an empty result.
-func TestUnitRouteMapAssociationsReadMalformed(t *testing.T) {
-	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
-		return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": "not-an-array"}
-	})
-
-	resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
-		"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
-	})
-	assert.True(t, resp.Diagnostics.HasError())
-	assert.Nil(t, state)
-	found := false
-	for _, e := range resp.Diagnostics.Errors() {
-		if strings.Contains(e.Detail(), "RouteMapAssociationList") {
-			found = true
-		}
+func TestUnitRouteMapAssociationsReadRejectsNullIds(t *testing.T) {
+	for name, elements := range map[string][]tftypes.Value{
+		"nullOnly": {tftypes.NewValue(tftypes.String, nil)},
+		"validAndNull": {
+			tftypes.NewValue(tftypes.String, "ecr-1:rma-target"),
+			tftypes.NewValue(tftypes.String, nil),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+			})
+			resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+				"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+				"ids":    tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, elements),
+			})
+			assert.True(t, resp.Diagnostics.HasError())
+			assert.Nil(t, state)
+			assert.Empty(t, recorder.actions, "invalid ids must be rejected before any RPC")
+		})
 	}
-	assert.True(t, found, "diagnostics: %+v", resp.Diagnostics)
+}
+
+// A malformed collection container or association identity is a contract drift
+// and must surface as an error instead of an empty result or invalid ID.
+func TestUnitRouteMapAssociationsReadMalformed(t *testing.T) {
+	for name, testCase := range map[string]struct {
+		response   map[string]interface{}
+		wantDetail string
+	}{
+		"missingContainer": {
+			response:   map[string]interface{}{},
+			wantDetail: "RouteMapAssociationList",
+		},
+		"nullContainer": {
+			response:   map[string]interface{}{"RouteMapAssociationList": nil},
+			wantDetail: "RouteMapAssociationList",
+		},
+		"scalarContainer": {
+			response:   map[string]interface{}{"RouteMapAssociationList": "not-an-array"},
+			wantDetail: "RouteMapAssociationList",
+		},
+		"missingAssociationId": {
+			response: map[string]interface{}{"RouteMapAssociationList": []interface{}{
+				map[string]interface{}{"EcrId": "ecr-1", "RouteMapId": "rm-1"},
+			}},
+			wantDetail: "EcrId and AssociationId",
+		},
+		"nonStringAssociationId": {
+			response: map[string]interface{}{"RouteMapAssociationList": []interface{}{
+				map[string]interface{}{"EcrId": "ecr-1", "AssociationId": 5, "RouteMapId": "rm-1"},
+			}},
+			wantDetail: "EcrId and AssociationId",
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusOK, testCase.response
+			})
+
+			resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+				"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+			})
+			assert.True(t, resp.Diagnostics.HasError())
+			assert.Nil(t, state)
+			found := false
+			for _, e := range resp.Diagnostics.Errors() {
+				if strings.Contains(e.Detail(), testCase.wantDetail) {
+					found = true
+				}
+			}
+			assert.True(t, found, "diagnostics: %+v", resp.Diagnostics)
+		})
+	}
 }
 
 // EcrId is a required filter and is also sent to the server, but an endpoint

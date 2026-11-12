@@ -13,6 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -117,6 +118,18 @@ func (d *routeMapAssociationsDataSource) Read(ctx context.Context, req datasourc
 		return
 	}
 
+	idFilter := make(map[string]struct{})
+	if !model.Ids.IsNull() && !model.Ids.IsUnknown() {
+		for i, e := range model.Ids.Elements() {
+			s, ok := e.(types.String)
+			if !ok || s.IsNull() || s.IsUnknown() {
+				resp.Diagnostics.AddAttributeError(path.Root("ids"), fmt.Sprintf("Reading %s: validating ids", routeMapAssociationsTypeName), fmt.Sprintf("ids[%d] must be a known, non-null string", i))
+				return
+			}
+			idFilter[s.ValueString()] = struct{}{}
+		}
+	}
+
 	items, err := d.listAllRouteMapAssociations(ctx, &model)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -126,14 +139,6 @@ func (d *routeMapAssociationsDataSource) Read(ctx context.Context, req datasourc
 		return
 	}
 
-	idFilter := make(map[string]struct{})
-	if !model.Ids.IsNull() && !model.Ids.IsUnknown() {
-		for _, e := range model.Ids.Elements() {
-			if s, ok := e.(types.String); ok && !s.IsNull() && !s.IsUnknown() {
-				idFilter[s.ValueString()] = struct{}{}
-			}
-		}
-	}
 	statusFilter := ""
 	if !model.Status.IsNull() && !model.Status.IsUnknown() {
 		statusFilter = model.Status.ValueString()
@@ -142,8 +147,15 @@ func (d *routeMapAssociationsDataSource) Read(ctx context.Context, req datasourc
 	ids := make([]string, 0, len(items))
 	associations := make([]routeMapAssociationsItemModel, 0, len(items))
 	for _, item := range items {
-		ecrId := routeMapAssociationsString(item, "EcrId")
-		associationId := routeMapAssociationsString(item, "AssociationId")
+		ecrId, ecrIdOk := item["EcrId"].(string)
+		associationId, associationIdOk := item["AssociationId"].(string)
+		if !ecrIdOk || ecrId == "" || !associationIdOk || associationId == "" {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s: mapping $.RouteMapAssociationList", routeMapAssociationsTypeName),
+				"every association must contain non-empty string EcrId and AssociationId fields",
+			)
+			return
+		}
 		id := fmt.Sprintf("%s:%s", ecrId, associationId)
 		// EcrId is a request-side filter, so a response that ignores it would let
 		// associations of another ECR through. Compare it locally as well.
@@ -301,11 +313,11 @@ func routeMapAssociationsCollectPages(maxPages int, fetch func(nextToken string)
 func routeMapAssociationsItems(response map[string]interface{}) ([]map[string]interface{}, error) {
 	items := make([]map[string]interface{}, 0)
 	if response == nil {
-		return items, nil
+		return nil, fmt.Errorf("%s returned an empty response without $.RouteMapAssociationList", routeMapAssociationsAction)
 	}
 	raw, ok := response["RouteMapAssociationList"]
 	if !ok || raw == nil {
-		return items, nil
+		return nil, fmt.Errorf("%s response is missing the RouteMapAssociationList container", routeMapAssociationsAction)
 	}
 	list, ok := raw.([]interface{})
 	if !ok {

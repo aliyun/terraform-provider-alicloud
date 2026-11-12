@@ -136,7 +136,12 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		"ClientToken": helper.BuildClientToken(action),
 	}
 	if !plan.RegionIdList.IsNull() {
-		request["RegionIdList"] = routeMapAssociationRegionsFromSet(plan.RegionIdList)
+		regions, err := routeMapAssociationRegionsFromSet(plan.RegionIdList)
+		if err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("region_id_list"), fmt.Sprintf("Creating %s: reading region_id_list", routeMapAssociationTypeName), err.Error())
+			return
+		}
+		request["RegionIdList"] = regions
 	}
 
 	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
@@ -272,7 +277,12 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 	// service clears the region scope, which the empty-scope acceptance step
 	// verifies.
 	if !plan.RegionIdList.IsNull() {
-		request["RegionIdList"] = routeMapAssociationRegionsFromSet(plan.RegionIdList)
+		regions, err := routeMapAssociationRegionsFromSet(plan.RegionIdList)
+		if err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("region_id_list"), fmt.Sprintf("Updating %s: reading region_id_list", routeMapAssociationTypeName), err.Error())
+			return
+		}
+		request["RegionIdList"] = regions
 	}
 
 	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
@@ -421,21 +431,22 @@ func routeMapAssociationRegionSet(raw interface{}) (types.Set, error) {
 
 // routeMapAssociationRegionsFromSet converts the planned types.Set into the
 // []interface{} the RPC client sends as RegionIdList. A null or unknown set
-// yields nil so the caller can omit the field entirely.
-func routeMapAssociationRegionsFromSet(value types.Set) []interface{} {
+// yields nil so the caller can omit the field entirely; invalid elements are
+// rejected rather than silently becoming an empty request.
+func routeMapAssociationRegionsFromSet(value types.Set) ([]interface{}, error) {
 	if value.IsNull() || value.IsUnknown() {
-		return nil
+		return nil, nil
 	}
 	elems := value.Elements()
 	regions := make([]interface{}, 0, len(elems))
-	for _, e := range elems {
+	for i, e := range elems {
 		s, ok := e.(types.String)
 		if !ok || s.IsNull() || s.IsUnknown() {
-			continue
+			return nil, fmt.Errorf("region_id_list[%d] must be a known, non-null string", i)
 		}
 		regions = append(regions, s.ValueString())
 	}
-	return regions
+	return regions, nil
 }
 
 // routeMapAssociationPreserveEmptySet keeps an explicitly empty configured

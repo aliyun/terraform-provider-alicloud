@@ -24,6 +24,10 @@ import (
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
+	frameworkresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	frameworkschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -445,31 +449,37 @@ func testEcrIdsForSweep(client *connectivity.AliyunClient) (map[string]struct{},
 		if err != nil {
 			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", "DescribeExpressConnectRouter", errs.AlibabaCloudSdkGoERROR)
 		}
-		if raw := ecrResp["EcrList"]; raw != nil {
-			ecrList, ok := raw.([]interface{})
+		raw, ok := ecrResp["EcrList"]
+		if !ok || raw == nil {
+			return nil, fmt.Errorf("DescribeExpressConnectRouter response is missing the EcrList container")
+		}
+		ecrList, ok := raw.([]interface{})
+		if !ok {
+			return nil, errs.WrapErrorf(fmt.Errorf("unexpected DescribeExpressConnectRouter response type %T for $.EcrList", raw), errs.FailedGetAttributeMsg, "alicloud_express_connect_router_route_map_association", "$.EcrList", ecrResp)
+		}
+		for _, v := range ecrList {
+			item, ok := v.(map[string]interface{})
 			if !ok {
-				return nil, errs.WrapErrorf(fmt.Errorf("unexpected DescribeExpressConnectRouter response type %T for $.EcrList", raw), errs.FailedGetAttributeMsg, "alicloud_express_connect_router_route_map_association", "$.EcrList", ecrResp)
+				return nil, fmt.Errorf("unexpected DescribeExpressConnectRouter element type %T in $.EcrList", v)
 			}
-			for _, v := range ecrList {
-				item, ok := v.(map[string]interface{})
-				if !ok {
+			ecrId, ok := item["EcrId"].(string)
+			if !ok || ecrId == "" {
+				return nil, fmt.Errorf("DescribeExpressConnectRouter returned an item without a non-empty string EcrId")
+			}
+			ecrName := fmt.Sprint(item["Name"])
+			if !sweep.SweepAll() {
+				matched := false
+				for _, prefix := range prefixes {
+					if strings.HasPrefix(strings.ToLower(ecrName), strings.ToLower(prefix)) {
+						matched = true
+						break
+					}
+				}
+				if !matched {
 					continue
 				}
-				ecrName := fmt.Sprint(item["Name"])
-				if !sweep.SweepAll() {
-					matched := false
-					for _, prefix := range prefixes {
-						if strings.HasPrefix(strings.ToLower(ecrName), strings.ToLower(prefix)) {
-							matched = true
-							break
-						}
-					}
-					if !matched {
-						continue
-					}
-				}
-				testEcrIds[fmt.Sprint(item["EcrId"])] = struct{}{}
 			}
+			testEcrIds[ecrId] = struct{}{}
 		}
 		nextToken, err := routeMapNextToken(ecrResp)
 		if err != nil {
@@ -547,18 +557,24 @@ func listRouteMapAssociationIds(client *connectivity.AliyunClient, ecrId string)
 		if err != nil {
 			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", listAction, errs.AlibabaCloudSdkGoERROR)
 		}
-		if raw := response["RouteMapAssociationList"]; raw != nil {
-			list, ok := raw.([]interface{})
+		raw, ok := response["RouteMapAssociationList"]
+		if !ok || raw == nil {
+			return nil, fmt.Errorf("%s response is missing the RouteMapAssociationList container", listAction)
+		}
+		list, ok := raw.([]interface{})
+		if !ok {
+			return nil, errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", listAction, raw), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
+		}
+		for _, v := range list {
+			item, ok := v.(map[string]interface{})
 			if !ok {
-				return nil, errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMapAssociationList", listAction, raw), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
+				return nil, errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
 			}
-			for _, v := range list {
-				item, ok := v.(map[string]interface{})
-				if !ok {
-					return nil, errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMapAssociationList", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMapAssociationList", response)
-				}
-				associationIds = append(associationIds, fmt.Sprint(item["AssociationId"]))
+			associationId, ok := item["AssociationId"].(string)
+			if !ok || associationId == "" {
+				return nil, fmt.Errorf("%s returned an item without a non-empty string AssociationId", listAction)
 			}
+			associationIds = append(associationIds, associationId)
 		}
 		nextToken, err := routeMapNextToken(response)
 		if err != nil {
@@ -599,21 +615,27 @@ func sweepOrphanTestRouteMaps(client *connectivity.AliyunClient) error {
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_route_map_association", listAction, errs.AlibabaCloudSdkGoERROR)
 		}
-		if raw := response["RouteMaps"]; raw != nil {
-			list, ok := raw.([]interface{})
+		raw, ok := response["RouteMaps"]
+		if !ok || raw == nil {
+			return fmt.Errorf("%s response is missing the RouteMaps container", listAction)
+		}
+		list, ok := raw.([]interface{})
+		if !ok {
+			return errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMaps", listAction, raw), errs.FailedGetAttributeMsg, listAction, "$.RouteMaps", response)
+		}
+		for _, v := range list {
+			item, ok := v.(map[string]interface{})
 			if !ok {
-				return errs.WrapErrorf(fmt.Errorf("unexpected %s response type %T for $.RouteMaps", listAction, raw), errs.FailedGetAttributeMsg, listAction, "$.RouteMaps", response)
+				return errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMaps", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMaps", response)
 			}
-			for _, v := range list {
-				item, ok := v.(map[string]interface{})
-				if !ok {
-					return errs.WrapErrorf(fmt.Errorf("unexpected %s element type %T in $.RouteMaps", listAction, v), errs.FailedGetAttributeMsg, listAction, "$.RouteMaps", response)
-				}
-				if !sweep.SweepAll() && !strings.HasPrefix(strings.ToLower(fmt.Sprint(item["Name"])), routeMapName) {
-					continue
-				}
-				targets = append(targets, fmt.Sprint(item["RouteMapId"]))
+			routeMapId, ok := item["RouteMapId"].(string)
+			if !ok || routeMapId == "" {
+				return fmt.Errorf("%s returned an item without a non-empty string RouteMapId", listAction)
 			}
+			if !sweep.SweepAll() && !strings.HasPrefix(strings.ToLower(fmt.Sprint(item["Name"])), routeMapName) {
+				continue
+			}
+			targets = append(targets, routeMapId)
 		}
 		nextToken, err := routeMapNextToken(response)
 		if err != nil {
@@ -987,6 +1009,71 @@ func routeMapAssociationTestClient(t *testing.T, handler func(action string, for
 	return client, recorder
 }
 
+func routeMapAssociationResourceSchemaForTest(t *testing.T, client *connectivity.AliyunClient) (frameworkresource.Resource, frameworkschema.Schema) {
+	t.Helper()
+	r := expressconnectrouter.NewRouteMapAssociationResource()
+	configurable, ok := r.(frameworkresource.ResourceWithConfigure)
+	if !ok {
+		t.Fatal("resource does not support Configure")
+	}
+	var cresp frameworkresource.ConfigureResponse
+	configurable.Configure(context.Background(), frameworkresource.ConfigureRequest{ProviderData: client}, &cresp)
+	if cresp.Diagnostics.HasError() {
+		t.Fatalf("Configure diagnostics: %+v", cresp.Diagnostics)
+	}
+	var sresp frameworkresource.SchemaResponse
+	r.Schema(context.Background(), frameworkresource.SchemaRequest{}, &sresp)
+	if sresp.Diagnostics.HasError() {
+		t.Fatalf("Schema diagnostics: %+v", sresp.Diagnostics)
+	}
+	return r, sresp.Schema
+}
+
+func TestUnitRouteMapAssociationRejectsNullRegionElements(t *testing.T) {
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+	})
+	r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+	objectType, ok := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("unexpected resource schema type %T", resourceSchema.Type().TerraformType(context.Background()))
+	}
+	raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attrType := range objectType.AttributeTypes {
+		raw[name] = tftypes.NewValue(attrType, nil)
+	}
+	raw["id"] = tftypes.NewValue(tftypes.String, "ecr-1:rma-1")
+	raw["ecr_id"] = tftypes.NewValue(tftypes.String, "ecr-1")
+	raw["association_id"] = tftypes.NewValue(tftypes.String, "rma-1")
+	raw["route_map_id"] = tftypes.NewValue(tftypes.String, "rm-1")
+	raw["region_id_list"] = tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, []tftypes.Value{
+		tftypes.NewValue(tftypes.String, nil),
+	})
+
+	t.Run("create", func(t *testing.T) {
+		resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), frameworkresource.CreateRequest{
+			Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("a null region_id_list element must fail Create")
+		}
+	})
+	t.Run("update", func(t *testing.T) {
+		resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Update(context.Background(), frameworkresource.UpdateRequest{
+			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("a null region_id_list element must fail Update")
+		}
+	})
+	if len(recorder.actions) != 0 {
+		t.Fatalf("invalid region elements must not trigger RPC calls: %v", recorder.actions)
+	}
+}
+
 func TestUnitRouteMapAssociationFixtureCleanupOnWaitFailure(t *testing.T) {
 	const routeMapId = "rm-wait-failure"
 	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
@@ -1297,4 +1384,71 @@ func TestUnitRouteMapAssociationCleanupShapeChecks(t *testing.T) {
 	if err != nil || !found || status != "Active" {
 		t.Fatalf("valid item = status %q found %v err %v; want Active, true, nil", status, found, err)
 	}
+
+	for name, response := range map[string]map[string]interface{}{
+		"missingEcrContainer": {},
+		"nullEcrContainer":    {"EcrList": nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusOK, response
+			})
+			if _, err := testEcrIdsForSweep(client); err == nil {
+				t.Fatal("a missing EcrList container must be an error")
+			}
+		})
+	}
+	for name, response := range map[string]map[string]interface{}{
+		"missingAssociationContainer": {},
+		"nullAssociationContainer":    {"RouteMapAssociationList": nil},
+		"missingAssociationId":        {"RouteMapAssociationList": []interface{}{map[string]interface{}{"EcrId": "ecr-1"}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusOK, response
+			})
+			if _, err := listRouteMapAssociationIds(client, "ecr-1"); err == nil {
+				t.Fatal("a malformed association collection or identity must be an error")
+			}
+		})
+	}
+	for name, response := range map[string]map[string]interface{}{
+		"missingRouteMapContainer": {},
+		"nullRouteMapContainer":    {"RouteMaps": nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusOK, response
+			})
+			if err := sweepOrphanTestRouteMaps(client); err == nil {
+				t.Fatal("a missing RouteMaps container must not be treated as successful cleanup")
+			}
+		})
+	}
+
+	t.Run("validEmptyContainers", func(t *testing.T) {
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DescribeExpressConnectRouter":
+				return http.StatusOK, map[string]interface{}{"EcrList": []interface{}{}}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+			case "ListRouteMaps":
+				return http.StatusOK, map[string]interface{}{"RouteMaps": []interface{}{}}
+			default:
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			}
+		})
+		ecrIds, err := testEcrIdsForSweep(client)
+		if err != nil || len(ecrIds) != 0 {
+			t.Fatalf("empty EcrList = %v, %v; want empty, nil", ecrIds, err)
+		}
+		associationIds, err := listRouteMapAssociationIds(client, "ecr-1")
+		if err != nil || len(associationIds) != 0 {
+			t.Fatalf("empty association list = %v, %v; want empty, nil", associationIds, err)
+		}
+		if err := sweepOrphanTestRouteMaps(client); err != nil {
+			t.Fatalf("empty RouteMaps must be valid cleanup evidence: %v", err)
+		}
+	})
 }
