@@ -19,7 +19,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
 const (
@@ -140,19 +139,10 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		request["RegionIdList"] = routeMapAssociationRegionsFromSet(plan.RegionIdList)
 	}
 
-	var response map[string]interface{}
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err := retry.RetryContext(ctx, routeMapAssociationTimeout, func() *retry.RetryError {
-		var callErr error
-		response, callErr = r.Meta().RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
-		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "OperationDenied.ForceDeleting", "Conflict.Lock", "InternalErrorTemp"}) || helper.NeedRetry(callErr) {
-				wait()
-				return retry.RetryableError(callErr)
-			}
-			return retry.NonRetryableError(callErr)
-		}
-		return nil
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		return r.Meta().RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
+	}, routeMapAssociationTimeout, func(callErr error) bool {
+		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -285,19 +275,10 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		request["RegionIdList"] = routeMapAssociationRegionsFromSet(plan.RegionIdList)
 	}
 
-	var response map[string]interface{}
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.RetryContext(ctx, routeMapAssociationTimeout, func() *retry.RetryError {
-		var callErr error
-		response, callErr = r.Meta().RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
-		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "IncorrectStatus.EcrRegion", "OperationDenied.ForceDeleting", "Conflict.Lock", "InternalErrorTemp"}) || helper.NeedRetry(callErr) {
-				wait()
-				return retry.RetryableError(callErr)
-			}
-			return retry.NonRetryableError(callErr)
-		}
-		return nil
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		return r.Meta().RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
+	}, routeMapAssociationTimeout, func(callErr error) bool {
+		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {

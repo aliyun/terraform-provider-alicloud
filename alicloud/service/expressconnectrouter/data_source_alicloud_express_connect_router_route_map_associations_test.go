@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -404,6 +405,66 @@ func TestUnitRouteMapAssociationsReadRetryAndTokenValidation(t *testing.T) {
 		assert.True(t, resp.Diagnostics.HasError())
 		assert.Nil(t, state)
 	})
+}
+
+func TestUnitRouteMapAssociationsReadCancellation(t *testing.T) {
+	var calls int32
+	requestStarted := make(chan struct{})
+	releaseResponse := make(chan struct{})
+	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		if atomic.AddInt32(&calls, 1) == 1 {
+			close(requestStarted)
+		}
+		<-releaseResponse
+		return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+	})
+	defer func() {
+		select {
+		case <-releaseResponse:
+		default:
+			close(releaseResponse)
+		}
+	}()
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	go func() {
+		select {
+		case <-requestStarted:
+			cancel()
+		case <-time.After(2 * time.Second):
+		}
+	}()
+
+	type readResult struct {
+		resp  *datasource.ReadResponse
+		state *routeMapAssociationsStateModel
+	}
+	done := make(chan readResult, 1)
+	go func() {
+		resp, state := routeMapAssociationsRead(ctx, t, client, map[string]tftypes.Value{
+			"ecr_id": tftypes.NewValue(tftypes.String, "ecr-cancelled"),
+		})
+		done <- readResult{resp: resp, state: state}
+	}()
+
+	select {
+	case result := <-done:
+		close(releaseResponse)
+		assert.True(t, result.resp.Diagnostics.HasError())
+		assert.Nil(t, result.state)
+		foundCancellation := false
+		for _, diagnostic := range result.resp.Diagnostics.Errors() {
+			if strings.Contains(diagnostic.Detail(), context.Canceled.Error()) {
+				foundCancellation = true
+			}
+		}
+		assert.True(t, foundCancellation, "diagnostics: %+v", result.resp.Diagnostics)
+		assert.Equal(t, int32(1), atomic.LoadInt32(&calls))
+	case <-time.After(2 * time.Second):
+		close(releaseResponse)
+		t.Fatal("data source Read did not cancel its in-flight RPC")
+	}
 }
 
 // TestAccAliCloudExpressConnectRouterRouteMapAssociations_basic reads the data

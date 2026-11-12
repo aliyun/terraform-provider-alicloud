@@ -49,19 +49,10 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 		"AssociationId": associationId,
 		"ClientToken":   helper.BuildClientToken(action),
 	}
-	var response map[string]interface{}
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.RetryContext(ctx, routeMapAssociationReadTimeout, func() *retry.RetryError {
-		var callErr error
-		response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
-		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr) {
-				wait()
-				return retry.RetryableError(callErr)
-			}
-			return retry.NonRetryableError(callErr)
-		}
-		return nil
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
+	}, routeMapAssociationReadTimeout, func(callErr error) bool {
+		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -159,19 +150,10 @@ func (s *Service) DeleteRouteMapAssociationContext(ctx context.Context, id strin
 		"AssociationId": parts[1],
 		"ClientToken":   helper.BuildClientToken(action),
 	}
-	var response map[string]interface{}
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.RetryContext(ctx, routeMapAssociationTimeout, func() *retry.RetryError {
-		var callErr error
-		response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request, true)
-		if callErr != nil {
-			if errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr) {
-				wait()
-				return retry.RetryableError(callErr)
-			}
-			return retry.NonRetryableError(callErr)
-		}
-		return nil
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
+	}, routeMapAssociationTimeout, func(callErr error) bool {
+		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
