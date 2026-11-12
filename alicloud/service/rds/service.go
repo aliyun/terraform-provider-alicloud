@@ -106,6 +106,10 @@ func (s *RdsService) DescribeDBInstanceWithTimeout(id string, timeout time.Durat
 	return s.describeDBInstance(id, timeout)
 }
 
+func (s *RdsService) DescribeDBInstanceWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
+	return s.queryDBInstanceWithContext(ctx, id, timeout, false)
+}
+
 func (s *RdsService) describeDBInstance(id string, retryTimeout time.Duration) (object map[string]interface{}, err error) {
 	return s.queryDBInstance(id, retryTimeout, false)
 }
@@ -155,6 +159,53 @@ func (s *RdsService) queryDBInstance(id string, retryTimeout time.Duration, pare
 		}
 		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
 	}
+	v, err := jsonpath.Get("$.Items.DBInstanceAttribute", response)
+	if err != nil {
+		return nil, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
+	}
+	if len(v.([]interface{})) < 1 {
+		return nil, WrapErrorf(NotFoundErr("DBInstance", id), NotFoundMsg, ProviderERROR)
+	}
+	return v.([]interface{})[0].(map[string]interface{}), nil
+}
+
+func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, retryTimeout time.Duration, parentCheck bool) (object map[string]interface{}, err error) {
+	action := "DescribeDBInstanceAttribute"
+	request := map[string]interface{}{
+		"RegionId":     s.client.RegionId,
+		"DBInstanceId": id,
+		"SourceIp":     s.client.SourceIp,
+	}
+	if retryTimeout > 0 {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, retryTimeout)
+		defer cancel()
+	}
+	call := func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
+		response, err := s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
+		if err != nil && parentCheck && NotFoundError(err) && !rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBInstanceId.NotFoundError", "Forbidden.InstanceNotFound") {
+			return nil, &rdsParentQueryError{cause: err}
+		}
+		return response, err
+	}
+	var response map[string]interface{}
+	if retryTimeout > 0 {
+		response, err = helper.RetryRpcPost(ctx, action, call, retryTimeout, func(err error) bool {
+			return NeedRetry(err) || IsExpectedErrors(err, []string{"InvalidParameter"})
+		})
+	} else {
+		response, err = call()
+	}
+	if err != nil {
+		if rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBInstanceId.NotFoundError") {
+			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
+		}
+		return nil, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+	}
+	addDebug(action, response, request)
 	v, err := jsonpath.Get("$.Items.DBInstanceAttribute", response)
 	if err != nil {
 		return nil, WrapErrorf(err, FailedGetAttributeMsg, id, "$.Items.DBInstanceAttribute", response)
@@ -1230,7 +1281,7 @@ func (s *RdsService) ModifyDBSecurityIpsGroup(instanceId, groupName, ips string,
 // is tried first, and Delete mode with the group's current IP list is used as a
 // fallback when the group survives. A removal is only reported as done when the
 // group list is read back and the group is really absent.
-func (s *RdsService) DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) error {
+func (s *RdsService) DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error) {
 	return deleteDBSecurityIpsGroup(instanceId, groupName, currentIps, timeout, serviceSecurityIpsGroupAccess{service: s})
 }
 
@@ -1277,7 +1328,7 @@ func remainingLifecycleBudget(deadline time.Time) (time.Duration, bool) {
 	return left, left > 0
 }
 
-func deleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration, access securityIpsGroupAccess) error {
+func deleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration, access securityIpsGroupAccess) (bool, error) {
 	deadline := time.Now().Add(timeout)
 	remaining := func() (time.Duration, error) {
 		left, ok := remainingLifecycleBudget(deadline)
@@ -1289,27 +1340,25 @@ func deleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout 
 
 	budget, err := remaining()
 	if err != nil {
-		return err
+		return false, err
 	}
 	absent, err := access.groupAbsent(instanceId, groupName, budget)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if absent {
-		return nil
+		return true, nil
 	}
 
 	budget, err = remaining()
 	if err != nil {
-		return err
+		return false, err
 	}
 	coverErr := access.modifyGroup(instanceId, groupName, "", "Cover", budget)
-	// A failed Cover write must not trigger a second write. If the fallback
-	// succeeded the real cause would be hidden, and if it failed it would
-	// replace the original error. The Delete fallback below is only for the
-	// case where Cover was accepted but the group is still visible.
+	// A failed Cover write must not trigger a second write. Its outcome is
+	// reconciled by read-back because the request may have been accepted.
 	if coverErr != nil {
-		return coverErr
+		return reconcileDBSecurityIpsGroupWriteError(access, instanceId, groupName, remaining, coverErr)
 	}
 	// A removed group can stay visible for a short while, so poll for it
 	// inside the shared budget instead of deciding on a single read.
@@ -1319,31 +1368,39 @@ func deleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout 
 	}
 	absent, err = pollDBSecurityIpsGroupAbsent(access, instanceId, groupName, remaining, coverWindow)
 	if err != nil {
-		return err
+		return false, err
 	}
 	if absent {
-		return nil
+		return true, nil
 	}
 
 	if currentIps != "" {
 		budget, err = remaining()
 		if err != nil {
-			return err
+			return false, err
 		}
 		deleteErr := access.modifyGroup(instanceId, groupName, currentIps, "Delete", budget)
-		if deleteErr != nil && !IsExpectedErrors(deleteErr, []string{"InvalidSecurityIps.MalFormed"}) {
-			return deleteErr
+		if deleteErr != nil {
+			return reconcileDBSecurityIpsGroupWriteError(access, instanceId, groupName, remaining, deleteErr)
 		}
 		absent, err = pollDBSecurityIpsGroupAbsent(access, instanceId, groupName, remaining, dbSecurityIpsDeleteAbsenceWindow)
 		if err != nil {
-			return err
+			return false, err
 		}
 		if absent {
-			return nil
+			return true, nil
 		}
 	}
 
-	return WrapErrorf(fmt.Errorf("whitelist group %q still exists after it was removed", groupName), DefaultErrorMsg, instanceId, "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+	return false, WrapErrorf(fmt.Errorf("whitelist group %q still exists after it was removed", groupName), DefaultErrorMsg, instanceId, "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+}
+
+func reconcileDBSecurityIpsGroupWriteError(access securityIpsGroupAccess, instanceId, groupName string, remaining func() (time.Duration, error), cause error) (bool, error) {
+	absent, readErr := pollDBSecurityIpsGroupAbsent(access, instanceId, groupName, remaining, dbSecurityIpsDeleteAbsenceWindow)
+	if readErr != nil {
+		return false, WrapError(fmt.Errorf("%v; reading group %q back after the write error also failed: %v; check the group outside Terraform before the next apply", cause, groupName, readErr))
+	}
+	return absent, cause
 }
 
 // pollDBSecurityIpsGroupAbsent re-reads the group list until the named group is
@@ -1483,28 +1540,18 @@ func (s *RdsService) describeDBSecurityIps(ctx context.Context, instanceId strin
 		"DBInstanceId": instanceId,
 		"SourceIp":     s.client.SourceIp,
 	}
-	client := s.client
-	var response map[string]interface{}
-	var err error
-	wait := incrementalWait(3*time.Second, 3*time.Second)
-	err = retry.RetryContext(ctx, timeout, func() *retry.RetryError {
-		if ctxErr := ctx.Err(); ctxErr != nil {
-			return retry.NonRetryableError(ctxErr)
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
 		}
-		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
-		if err != nil {
-			if NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		addDebug(action, response, request)
-		return nil
-	})
+		return s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
+	}, timeout, NeedRetry)
 	if err != nil {
 		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
 	}
+	addDebug(action, response, request)
 	items, ok := response["Items"].(map[string]interface{})
 	if !ok {
 		return nil, WrapErrorf(fmt.Errorf("describe response has no Items object"), DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
@@ -1970,6 +2017,31 @@ func (s *RdsService) dbInstanceStateRefreshFuncWithinDeadline(id string, failSta
 			return nil, "", WrapError(err)
 		}
 
+		for _, failState := range failStates {
+			if object["DBInstanceStatus"] == failState {
+				return object, fmt.Sprint(object["DBInstanceStatus"]), WrapError(Error(FailedToReachTargetStatus, object["DBInstanceStatus"]))
+			}
+		}
+		return object, fmt.Sprint(object["DBInstanceStatus"]), nil
+	}
+}
+
+func (s *RdsService) dbInstanceStateRefreshFuncWithContext(ctx context.Context, id string, failStates []string, deadline time.Time) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, "", WrapError(err)
+		}
+		budget, ok := remainingLifecycleBudget(deadline)
+		if !ok {
+			return nil, "", WrapError(fmt.Errorf("timeout budget is exhausted while waiting for DB instance %q", id))
+		}
+		object, err := s.DescribeDBInstanceWithContext(ctx, id, budget)
+		if err != nil {
+			if isDBInstanceAbsent(err) {
+				return nil, "", nil
+			}
+			return nil, "", WrapError(err)
+		}
 		for _, failState := range failStates {
 			if object["DBInstanceStatus"] == failState {
 				return object, fmt.Sprint(object["DBInstanceStatus"]), WrapError(Error(FailedToReachTargetStatus, object["DBInstanceStatus"]))
@@ -3426,7 +3498,7 @@ func (s *RdsService) describeWhitelistTemplate(name string, post func(string, ma
 	}
 	response, err := post(action, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{}) {
+		if IsExpectedErrors(err, []string{"WhitelistTemplateId.NotFound"}) {
 			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
 		}
 		return nil, WrapErrorf(err, DefaultErrorMsg, action, AlibabaCloudSdkGoERROR)

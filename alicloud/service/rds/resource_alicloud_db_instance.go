@@ -995,55 +995,46 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 		addedIDs := getDifference(newIDSet, oldIDSet)
 		removedIDs := getDifference(oldIDSet, newIDSet)
+		templateCtx, cancel := context.WithDeadline(context.Background(), ipArraysDeadline)
+		defer cancel()
+		applyTemplateChanges := func(action string, ids []int) error {
+			for _, id := range ids {
+				if err := templateCtx.Err(); err != nil {
+					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				}
+				request := map[string]interface{}{
+					"RegionId":   client.RegionId,
+					"InsName":    d.Id(),
+					"TemplateId": id,
+				}
+				response, err := client.RpcPostWithContext(templateCtx, "Rds", "2014-08-15", action, nil, request)
+				if err != nil {
+					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				}
+				addDebug(action, response, request)
 
-		for _, id := range addedIDs {
-			action := "AttachWhitelistTemplateToInstance"
-			request := map[string]interface{}{
-				"RegionId":   client.RegionId,
-				"InsName":    d.Id(),
-				"TemplateId": id,
+				budget, ok := remainingLifecycleBudget(ipArraysDeadline)
+				if !ok {
+					return WrapErrorf(fmt.Errorf("update timeout budget is exhausted after %s", action), IdMsg, d.Id())
+				}
+				stateConf := BuildStateConf(
+					[]string{},
+					[]string{"Running"},
+					budget,
+					5*time.Second,
+					rdsService.dbInstanceStateRefreshFuncWithContext(templateCtx, d.Id(), []string{"Deleting"}, ipArraysDeadline),
+				)
+				if _, err := stateConf.WaitForStateContext(templateCtx); err != nil {
+					return WrapErrorf(err, IdMsg, d.Id())
+				}
 			}
-			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
-			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
-			}
-			addDebug(action, response, request)
-
-			stateConf := BuildStateConf(
-				[]string{},
-				[]string{"Running"},
-				d.Timeout(schema.TimeoutUpdate),
-				5*time.Second,
-				rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}),
-			)
-			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
-			}
+			return nil
 		}
-
-		for _, id := range removedIDs {
-			action := "DetachWhitelistTemplateToInstance"
-			request := map[string]interface{}{
-				"RegionId":   client.RegionId,
-				"InsName":    d.Id(),
-				"TemplateId": id,
-			}
-			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
-			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
-			}
-			addDebug(action, response, request)
-
-			stateConf := BuildStateConf(
-				[]string{},
-				[]string{"Running"},
-				d.Timeout(schema.TimeoutUpdate),
-				5*time.Second,
-				rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}),
-			)
-			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
-			}
+		if err := applyTemplateChanges("AttachWhitelistTemplateToInstance", addedIDs); err != nil {
+			return err
+		}
+		if err := applyTemplateChanges("DetachWhitelistTemplateToInstance", removedIDs); err != nil {
+			return err
 		}
 	}
 
@@ -3093,12 +3084,14 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 		if err != nil {
 			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, deleted, updateDeadline, WrapError(err))
 		}
-		if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, timeout); err != nil {
-			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, deleted, updateDeadline, WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
+		confirmedAbsent, deleteErr := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, timeout)
+		if confirmedAbsent {
+			deleted[name] = currentIps
+			delete(confirmed, name)
 		}
-		// DeleteDBSecurityIpsGroup confirms the group is gone before it returns.
-		deleted[name] = currentIps
-		delete(confirmed, name)
+		if deleteErr != nil {
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, confirmed, deleted, updateDeadline, WrapErrorf(deleteErr, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR))
+		}
 	}
 
 	// Create or overwrite the configured groups. Ownership advances only after
@@ -3164,8 +3157,9 @@ func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWri
 			residual = append(residual, name)
 			continue
 		}
-		if err := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, confirmed[name], left); err != nil {
-			residual = append(residual, name)
+		confirmedAbsent, deleteErr := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, confirmed[name], left)
+		if !confirmedAbsent {
+			residual = append(residual, fmt.Sprintf("%s (removal: %v)", name, deleteErr))
 		}
 	}
 
@@ -3190,12 +3184,9 @@ func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWri
 			residual = append(residual, name)
 			continue
 		}
-		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, before, left); err != nil {
-			residual = append(residual, name)
-			continue
-		}
-		if _, err := confirmDBInstanceIpArrayWritten(rdsService, d.Id(), name, before, deadline); err != nil {
-			residual = append(residual, name)
+		modifyErr := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, before, left)
+		if _, confirmErr := confirmDBInstanceIpArrayWritten(rdsService, d.Id(), name, before, deadline); confirmErr != nil {
+			residual = append(residual, fmt.Sprintf("%s (write: %v; read-back: %v)", name, modifyErr, confirmErr))
 		}
 	}
 	if len(residual) > 0 {
@@ -3211,7 +3202,7 @@ func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWri
 type ipArrayWriteService interface {
 	securityIpsGroupReader
 	ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error
-	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) error
+	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error)
 }
 
 // resolveDBInstanceIpArrayWrite determines what a group write actually left in
@@ -3262,8 +3253,9 @@ func resolveDBInstanceIpArrayWrite(rdsService ipArrayWriteService, instanceId, n
 // ipArrayWriteCompensator is the write surface needed to roll back a group
 // whose write could not be read back.
 type ipArrayWriteCompensator interface {
+	securityIpsGroupReader
 	ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error
-	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) error
+	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error)
 }
 
 // compensateDBInstanceIpArrayWrite rolls back a write that the API accepted but
@@ -3283,15 +3275,18 @@ func compensateDBInstanceIpArrayWrite(instanceId string, rdsService ipArrayWrite
 			// this update did not create.
 			return cause
 		}
-		if err := rdsService.ModifyDBSecurityIpsGroup(instanceId, name, beforeIps, left); err != nil {
-			return WrapError(fmt.Errorf("%v; restoring the previous content of group %q also failed: %v", cause, name, err))
+		modifyErr := rdsService.ModifyDBSecurityIpsGroup(instanceId, name, beforeIps, left)
+		_, confirmErr := confirmDBInstanceIpArrayWritten(rdsService, instanceId, name, beforeIps, deadline)
+		if confirmErr != nil {
+			return WrapError(fmt.Errorf("%v; restoring the previous content of group %q returned write error %v and read-back error %v; check the group outside Terraform", cause, name, modifyErr, confirmErr))
 		}
 		return cause
 	}
-	if err := rdsService.DeleteDBSecurityIpsGroup(instanceId, name, writtenIps, left); err != nil {
-		return WrapError(fmt.Errorf("%v; removing group %q whose write could not be read back also failed: %v", cause, name, err))
+	confirmedAbsent, deleteErr := rdsService.DeleteDBSecurityIpsGroup(instanceId, name, writtenIps, left)
+	if confirmedAbsent {
+		return cause
 	}
-	return cause
+	return WrapError(fmt.Errorf("%v; removing group %q whose write could not be read back did not confirm absence (write/read-back error: %v); check the group outside Terraform", cause, name, deleteErr))
 }
 
 // dbInstanceIpArraysManaged reads the ownership record from state or a plan.

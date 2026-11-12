@@ -339,6 +339,108 @@ func TestUnitAliCloudDBInstanceTemplateAdditionExpiredBudgetPrecedesWrites(t *te
 	assert.Empty(t, actions, "only template_id_list changed; an exhausted budget must issue no template read, attach or other field write")
 }
 
+func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWait(t *testing.T) {
+	var attachCalls int32
+	var detachCalls int32
+	var refreshCalls int32
+	var otherWrites int32
+	refreshCancelled := make(chan struct{}, 1)
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeWhitelistTemplate":
+			time.Sleep(600 * time.Millisecond)
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Data": map[string]interface{}{"Template": map[string]interface{}{"TemplateId": 1, "TemplateName": "tmpl"}},
+			}); err != nil {
+				t.Error(err)
+			}
+		case "AttachWhitelistTemplateToInstance":
+			atomic.AddInt32(&attachCalls, 1)
+			time.Sleep(100 * time.Millisecond)
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+				t.Error(err)
+			}
+		case "DescribeDBInstanceAttribute":
+			atomic.AddInt32(&refreshCalls, 1)
+			select {
+			case <-r.Context().Done():
+				select {
+				case refreshCancelled <- struct{}{}:
+				default:
+				}
+			case <-time.After(5 * time.Second):
+				t.Error("the instance refresh did not observe the original Update deadline")
+				writeRdsParent(w, "Running")
+			}
+		case "DetachWhitelistTemplateToInstance":
+			atomic.AddInt32(&detachCalls, 1)
+			w.WriteHeader(http.StatusBadRequest)
+		default:
+			atomic.AddInt32(&otherWrites, 1)
+			t.Errorf("unexpected operation after the shared deadline: %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+
+	res := resourceAliCloudDBInstance()
+	res.Timeouts.Update = schema.DefaultTimeout(2 * time.Second)
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+	withTemplate := func(value cty.Value) cty.Value {
+		attributes := value.AsValueMap()
+		attributes["template_id_list"] = cty.ListVal([]cty.Value{cty.NumberIntVal(1)})
+		return cty.ObjectVal(attributes)
+	}
+	prior := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}},
+		map[string]string{"office": "10.10.10.0/24"})
+	proposed := withTemplate(prior)
+	config := withTemplate(dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}}, nil))
+	plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, proposed, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(plan.Diagnostics), "the slow-precheck Apply fixture must plan successfully")
+
+	started := time.Now()
+	response, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:       "alicloud_db_instance",
+		PriorState:     &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		PlannedState:   plan.PlannedState,
+		PlannedPrivate: plan.PlannedPrivate,
+		Config:         &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.True(t, diagnosticsHaveError(response.Diagnostics), "the non-Running refresh must fail at the original deadline")
+	assert.Less(t, time.Since(started), 4*time.Second, "precheck, Attach and refresh must share one Update budget")
+	assert.Equal(t, int32(1), atomic.LoadInt32(&attachCalls), "Attach must be attempted only once")
+	assert.Equal(t, int32(1), atomic.LoadInt32(&refreshCalls), "the refresh must start with only the remaining budget and must not retry after expiry")
+	assert.Equal(t, int32(0), atomic.LoadInt32(&detachCalls))
+	assert.Equal(t, int32(0), atomic.LoadInt32(&otherWrites), "no later field write may start after the deadline")
+	select {
+	case <-refreshCancelled:
+	default:
+		t.Fatal("the in-flight instance refresh did not observe the shared deadline")
+	}
+}
+
 // An instance whose state was written before this attribute existed carries no
 // block set and no ownership record. The upgrade path must still plan: a new
 // group is accepted, while a group that already exists outside Terraform is
@@ -403,12 +505,9 @@ func TestUnitAliCloudDBInstanceOldStateWithoutIpArraysPlans(t *testing.T) {
 	assert.True(t, diagnosticsHaveError(takeover.Diagnostics), "an existing unmanaged group must not be adopted from an old state")
 }
 
-// The upgrade path must also converge: the plan accepted on a state written
-// before db_instance_ip_arrays existed must apply, record ownership of the new
-// group, and leave a second plan that keeps both the whitelist set and the
-// ownership record unchanged. Apply and both plans go through the SDK gRPC
-// server, so the state under test is the state the real protocol returns instead
-// of a hand-built fixture.
+// The upgrade path must apply, record only the new group's ownership, preserve
+// an existing unmanaged group, and produce a complete second plan with no diff
+// or replacement. Apply and both plans use the real SDK gRPC protocol state.
 func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T) {
 	var officeIps atomic.Value
 	officeIps.Store("")
@@ -416,7 +515,10 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.Form.Get("Action") {
 		case "DescribeDBInstanceIPArrayList":
-			items := []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}
+			items := []interface{}{
+				ipArrayCloudGroup("default", "10.0.0.1"),
+				ipArrayCloudGroup("external", "10.0.0.9"),
+			}
 			if ips := officeIps.Load().(string); ips != "" {
 				items = append(items, ipArrayCloudGroup("office", ips))
 			}
@@ -492,6 +594,7 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	managed := newState.GetAttr("db_instance_ip_arrays_managed")
 	assert.False(t, managed.IsNull())
 	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString(), "the apply must record the group it wrote")
+	assert.NotContains(t, managed.AsValueMap(), "external", "the apply must not adopt the existing unmanaged group")
 
 	// A disabled SQL collector reports 0, which the schema does not accept. The
 	// read-back must not store it, otherwise an import plan generated from the
@@ -512,8 +615,9 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	assert.False(t, diagnosticsHaveError(secondPlan.Diagnostics), "the plan after the upgrade must not be refused")
 	planned, err := msgpack.Unmarshal(secondPlan.PlannedState.MsgPack, valueType)
 	assert.NoError(t, err)
-	assert.True(t, planned.GetAttr("db_instance_ip_arrays").RawEquals(arrays), "the plan after the upgrade must keep the whitelist groups unchanged")
-	assert.True(t, planned.GetAttr("db_instance_ip_arrays_managed").RawEquals(managed), "the plan after the upgrade must keep the ownership record unchanged")
+	assert.Empty(t, secondPlan.RequiresReplace, "the plan after the upgrade must not replace the instance")
+	assert.True(t, planned.RawEquals(newState), "the complete planned state after the upgrade must have no residual diff")
+	assert.NotContains(t, planned.GetAttr("db_instance_ip_arrays_managed").AsValueMap(), "external", "the second plan must not adopt the existing unmanaged group")
 }
 
 func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {

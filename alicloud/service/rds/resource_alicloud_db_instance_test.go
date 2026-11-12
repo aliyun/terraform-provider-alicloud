@@ -1,9 +1,11 @@
 package rds_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"math/rand"
+	"net/http"
 	"reflect"
 	"regexp"
 	"sort"
@@ -5030,20 +5032,87 @@ func testAccCheckDBInstanceIpArrayDeleted(resourceId, groupName string) resource
 	return testAccCheckDBInstanceIpArrayInCloud(resourceId, groupName, "", false)
 }
 
-// testAccCheckDBInstanceWhitelistTemplateDeleted verifies that the whitelist
-// template created by the test is really gone, so the account-level fixture
-// cannot leak when CheckDestroy for the instance passes.
-func testAccCheckDBInstanceWhitelistTemplateDeleted(templateName string) resource.TestCheckFunc {
-	return func(_ *terraform.State) error {
-		service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
-		template, err := service.DescribeAllWhitelistTemplate(templateName)
-		if err == nil && template != nil {
-			return fmt.Errorf("whitelist template %q still exists", templateName)
+type whitelistTemplateDestroyReader interface {
+	DescribeWhitelistTemplate(name string) (map[string]interface{}, error)
+}
+
+var newWhitelistTemplateDestroyReader = func() whitelistTemplateDestroyReader {
+	return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+}
+
+func testAccCheckDBInstanceWhitelistTemplateDeleted(resourceId, templateName string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("whitelist template resource %s has no authoritative ID", resourceId)
 		}
-		if err != nil && !errs.NotFoundError(err) {
-			return fmt.Errorf("failed to check whitelist template %q: %s", templateName, err)
+		service := newWhitelistTemplateDestroyReader()
+		template, err := service.DescribeWhitelistTemplate(rs.Primary.ID)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil
+			}
+			return fmt.Errorf("failed to check whitelist template %q by ID %q: %s", templateName, rs.Primary.ID, err)
 		}
-		return nil
+		if template == nil {
+			return fmt.Errorf("whitelist template %q lookup by ID %q returned no object without NotFound", templateName, rs.Primary.ID)
+		}
+		return fmt.Errorf("whitelist template %q still exists with ID %q", templateName, rs.Primary.ID)
+	}
+}
+
+func TestUnitAliCloudDBInstanceWhitelistTemplateDestroyByAuthoritativeID(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		status      int
+		code        string
+		existing    bool
+		wantErr     bool
+		wantMessage string
+	}{
+		{name: "not_found", status: http.StatusBadRequest, code: "WhitelistTemplateId.NotFound"},
+		{name: "unrelated_error", status: http.StatusInternalServerError, code: "InternalError", wantErr: true, wantMessage: "failed to check"},
+		{name: "still_exists", existing: true, wantErr: true, wantMessage: "still exists"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			client := rdsBackupDeleteTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Error(err)
+				}
+				if r.Form.Get("Action") != "DescribeWhitelistTemplate" || r.Form.Get("TemplateId") != "630000001" {
+					t.Errorf("unexpected template query: %v", r.Form)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if tc.existing {
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{
+						"Data": map[string]interface{}{"Template": map[string]interface{}{"TemplateId": 630000001, "TemplateName": "tmpl"}},
+					}); err != nil {
+						t.Error(err)
+					}
+					return
+				}
+				w.WriteHeader(tc.status)
+				if err := json.NewEncoder(w).Encode(map[string]string{"Code": tc.code, "Message": "template lookup failed"}); err != nil {
+					t.Error(err)
+				}
+			})
+			oldFactory := newWhitelistTemplateDestroyReader
+			newWhitelistTemplateDestroyReader = func() whitelistTemplateDestroyReader { return rds.NewRdsService(client) }
+			t.Cleanup(func() { newWhitelistTemplateDestroyReader = oldFactory })
+
+			state := terraform.NewState()
+			state.RootModule().Resources["alicloud_rds_whitelist_template.default"] = &terraform.ResourceState{
+				Primary: &terraform.InstanceState{ID: "630000001"},
+			}
+			err := testAccCheckDBInstanceWhitelistTemplateDeleted("alicloud_rds_whitelist_template.default", "tmpl")(state)
+			if tc.wantErr {
+				if err == nil || !strings.Contains(err.Error(), tc.wantMessage) {
+					t.Fatalf("expected error containing %q, got %v", tc.wantMessage, err)
+				}
+			} else if err != nil {
+				t.Fatalf("documented NotFound must prove cleanup: %v", err)
+			}
+		})
 	}
 }
 
@@ -5266,6 +5335,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
 				),
 			},
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// The hidden system group is protected: declaring it in the block
 				// is refused at plan time and the cloud group is left unchanged.
@@ -5288,7 +5358,6 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 				}),
 				ExpectError: regexp.MustCompile(`hidden system group`),
 			},
-			importAfterCustomSelectorStep(resourceId),
 			{
 				// Create a second legacy group that will later fall outside the
 				// configuration, modelling a group that Terraform does not manage.
@@ -5536,7 +5605,7 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy: resource.ComposeTestCheckFunc(
 			rac.CheckResourceDestroy(),
-			testAccCheckDBInstanceWhitelistTemplateDeleted(templateName),
+			testAccCheckDBInstanceWhitelistTemplateDeleted("alicloud_rds_whitelist_template.default", templateName),
 		),
 		Steps: []resource.TestStep{
 			{

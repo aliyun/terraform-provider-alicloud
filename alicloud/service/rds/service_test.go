@@ -1294,6 +1294,7 @@ type fakeSecurityIpsGroupAccess struct {
 	absentErrAfterCalls       int
 	absentErrAfterDelete      bool
 	coverRemoves              bool
+	coverRemovesDespiteError  bool
 	deleteRemoves             bool
 	deleteRemovesDespiteError bool
 	coverDelay                time.Duration
@@ -1346,6 +1347,9 @@ func (f *fakeSecurityIpsGroupAccess) modifyGroup(instanceId, groupName, ips, mod
 			time.Sleep(f.coverDelay)
 		}
 		if f.coverErr != nil {
+			if f.coverRemovesDespiteError {
+				f.present = false
+			}
 			return f.coverErr
 		}
 		if f.coverRemoves {
@@ -1377,7 +1381,7 @@ func (f *fakeSecurityIpsGroupAccess) modifyGroup(instanceId, groupName, ips, mod
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsCoverPath(t *testing.T) {
 	fastAbsencePolling(t)
 	access := &fakeSecurityIpsGroupAccess{present: true, coverRemoves: true}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.NoError(t, err)
 	assert.Equal(t, []string{"Cover"}, access.modes)
 	assert.Equal(t, []string{""}, access.ips)
@@ -1390,7 +1394,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsCoverErrorStopsBeforeFallback(t 
 		coverErr:      errors.NewServerError(500, `{"Code":"InternalError","Message":"cover failed"}`, ""),
 		deleteRemoves: true,
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "cover failed", "the real Cover error must be returned")
 	assert.Equal(t, []string{"Cover"}, access.modes, "a failed Cover write must not be followed by a Delete write")
@@ -1403,7 +1407,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsTerminalCoverErrorReturned(t *te
 		coverErr:      errors.NewServerError(400, `{"Code":"InvalidSecurityIps.MalFormed","Message":"malformed"}`, ""),
 		deleteRemoves: true,
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "malformed")
 	assert.Equal(t, []string{"Cover"}, access.modes)
@@ -1417,15 +1421,17 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsMalformedFallbackAbsent(t *testi
 		deleteErr:                 errors.NewServerError(400, `{"Code":"InvalidSecurityIps.MalFormed","Message":"malformed"}`, ""),
 		deleteRemovesDespiteError: true,
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
-	assert.NoError(t, err, "a malformed Delete is tolerated when the read-back confirms the group is gone")
+	absent, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	assert.True(t, absent, "read-back independently confirms the group is gone")
+	assert.Error(t, err, "the original Delete error must not be swallowed")
+	assert.Contains(t, err.Error(), "malformed")
 	assert.Equal(t, []string{"Cover", "Delete"}, access.modes)
 }
 
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsStillExists(t *testing.T) {
 	fastAbsencePolling(t)
 	access := &fakeSecurityIpsGroupAccess{present: true}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "still exists after it was removed")
 }
@@ -1436,15 +1442,88 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsDeleteError(t *testing.T) {
 		coverErr:  errors.NewServerError(403, `{"Code":"IncorrectDBInstanceState","Message":"state"}`, ""),
 		deleteErr: errors.NewServerError(400, `{"Code":"InvalidParameter","Message":"bad request"}`, ""),
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "IncorrectDBInstanceState", "the Cover error must not be replaced by a fallback error")
 	assert.Equal(t, []string{"Cover"}, access.modes)
 }
 
+func TestUnitAliCloudDBInstanceDeleteSecurityIpsCoverAppliedBeforeError(t *testing.T) {
+	fastAbsencePolling(t)
+	access := &fakeSecurityIpsGroupAccess{
+		present:                  true,
+		coverErr:                 errors.NewServerError(500, `{"Code":"InternalError","Message":"cover failed"}`, ""),
+		coverRemovesDespiteError: true,
+		deleteRemoves:            true,
+	}
+	absent, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	assert.True(t, absent, "the post-error read-back must confirm the applied removal")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "cover failed", "the original Cover error must be preserved")
+	assert.Equal(t, []string{"Cover"}, access.modes, "a failed Cover write must not trigger Delete")
+}
+
+func TestUnitAliCloudDBInstanceDeleteSecurityIpsDeleteAppliedBeforeError(t *testing.T) {
+	fastAbsencePolling(t)
+	access := &fakeSecurityIpsGroupAccess{
+		present:                   true,
+		deleteErr:                 errors.NewServerError(500, `{"Code":"InternalError","Message":"delete failed"}`, ""),
+		deleteRemovesDespiteError: true,
+	}
+	absent, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	assert.True(t, absent)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "delete failed")
+	assert.Equal(t, []string{"Cover", "Delete"}, access.modes)
+}
+
+func TestUnitAliCloudDBInstanceDeleteSecurityIpsCoverErrorReadBackFails(t *testing.T) {
+	access := &fakeSecurityIpsGroupAccess{
+		present:             true,
+		coverErr:            errors.NewServerError(500, `{"Code":"InternalError","Message":"cover failed"}`, ""),
+		absentErr:           errors.NewServerError(500, `{"Code":"InternalError","Message":"read failed"}`, ""),
+		absentErrAfterCalls: 1,
+	}
+	absent, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	assert.False(t, absent)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "cover failed")
+	assert.Contains(t, err.Error(), "read failed")
+	assert.Contains(t, err.Error(), "outside Terraform")
+	assert.Equal(t, []string{"Cover"}, access.modes)
+}
+
+func TestUnitAliCloudDBInstanceDeleteSecurityIpsDeleteErrorReadBackFails(t *testing.T) {
+	access := &fakeSecurityIpsGroupAccess{
+		present:              true,
+		deleteErr:            errors.NewServerError(500, `{"Code":"InternalError","Message":"delete failed"}`, ""),
+		absentErr:            errors.NewServerError(500, `{"Code":"InternalError","Message":"read failed"}`, ""),
+		absentErrAfterDelete: true,
+	}
+	absent, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	assert.False(t, absent)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "delete failed")
+	assert.Contains(t, err.Error(), "read failed")
+	assert.Equal(t, []string{"Cover", "Delete"}, access.modes)
+}
+
+func TestUnitAliCloudDBInstanceDeleteSecurityIpsCoverErrorGroupRemains(t *testing.T) {
+	fastAbsencePolling(t)
+	access := &fakeSecurityIpsGroupAccess{
+		present:  true,
+		coverErr: errors.NewServerError(500, `{"Code":"InternalError","Message":"cover failed"}`, ""),
+	}
+	absent, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	assert.False(t, absent)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "cover failed")
+	assert.Equal(t, []string{"Cover"}, access.modes)
+}
+
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsBudgetExhausted(t *testing.T) {
 	access := &fakeSecurityIpsGroupAccess{present: true}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", 0, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", 0, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "budget is exhausted")
 	assert.Empty(t, access.modes)
@@ -1454,7 +1533,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsBudgetExhausted(t *testing.T) {
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsBudgetPassedDown(t *testing.T) {
 	fastAbsencePolling(t)
 	access := &fakeSecurityIpsGroupAccess{present: true, coverRemoves: false, coverDelay: 1200 * time.Millisecond}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", 3*time.Second, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", 3*time.Second, access)
 	assert.Error(t, err)
 	assert.Equal(t, []string{"Cover", "Delete"}, access.modes)
 	assert.NotEmpty(t, access.absentBudgets)
@@ -1473,7 +1552,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsNoFallbackAfterCoverError(t *tes
 		coverDelay: 400 * time.Millisecond,
 		coverErr:   errors.NewServerError(500, `{"Code":"InternalError","Message":"cover failed"}`, ""),
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", 200*time.Millisecond, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", 200*time.Millisecond, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "cover failed")
 	assert.Equal(t, []string{"Cover"}, access.modes)
@@ -1482,7 +1561,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsNoFallbackAfterCoverError(t *tes
 func TestUnitAliCloudDBInstanceDeleteSecurityIpsDelayedVisibility(t *testing.T) {
 	fastAbsencePolling(t)
 	access := &fakeSecurityIpsGroupAccess{present: true, coverRemoves: true, visibleReads: 3}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.NoError(t, err)
 	assert.Equal(t, []string{"Cover"}, access.modes)
 	assert.GreaterOrEqual(t, access.groupAbsentCalls, 4, "a group that stays visible briefly must be polled again")
@@ -1494,7 +1573,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsAbsenceErrorPropagates(t *testin
 		present:   true,
 		absentErr: errors.NewServerError(500, `{"Code":"InternalError","Message":"read failed"}`, ""),
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "read failed")
 	assert.Empty(t, access.modes, "a failed read must stop before any write")
@@ -1511,7 +1590,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsDeleteFallbackDelayedVisibility(
 		deleteRemoves:          true,
 		visibleReadsAfterWrite: 3,
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.NoError(t, err)
 	assert.Equal(t, []string{"Cover", "Delete"}, access.modes)
 	assert.GreaterOrEqual(t, access.groupAbsentCalls, 5, "the Delete fallback must poll after the write until the group disappears")
@@ -1531,7 +1610,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsPostCoverPollReadErrorPropagates
 		absentErr:              errors.NewServerError(500, `{"Code":"InternalError","Message":"read failed"}`, ""),
 		absentErrAfterCalls:    3,
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "read failed")
 	assert.Equal(t, []string{"Cover"}, access.modes, "the write happens before the failing poll read")
@@ -1549,7 +1628,7 @@ func TestUnitAliCloudDBInstanceDeleteSecurityIpsPostDeletePollReadErrorPropagate
 		absentErr:            errors.NewServerError(500, `{"Code":"InternalError","Message":"read failed"}`, ""),
 		absentErrAfterDelete: true,
 	}
-	err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
+	_, err := deleteDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", time.Minute, access)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "read failed")
 	assert.Equal(t, []string{"Cover", "Delete"}, access.modes, "the fallback write happens before the failing poll read")
@@ -1965,10 +2044,15 @@ func TestUnitAliCloudDBInstanceOwnershipRefusesLegacyGroupNameAtApply(t *testing
 }
 
 type fakeIpArrayWriteCompensator struct {
-	modifyCalls [][2]string
-	deleteCalls [][2]string
-	modifyErr   error
-	deleteErr   error
+	modifyCalls              [][2]string
+	deleteCalls              [][2]string
+	modifyErr                error
+	deleteErr                error
+	deleteUnconfirmed        bool
+	deleteAbsentDespiteError bool
+	describes                [][]interface{}
+	describeErrs             []error
+	describeCalls            int
 }
 
 func (f *fakeIpArrayWriteCompensator) ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error {
@@ -1976,9 +2060,31 @@ func (f *fakeIpArrayWriteCompensator) ModifyDBSecurityIpsGroup(instanceId, group
 	return f.modifyErr
 }
 
-func (f *fakeIpArrayWriteCompensator) DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) error {
+func (f *fakeIpArrayWriteCompensator) DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error) {
 	f.deleteCalls = append(f.deleteCalls, [2]string{groupName, currentIps})
-	return f.deleteErr
+	if f.deleteErr != nil {
+		return f.deleteAbsentDespiteError, f.deleteErr
+	}
+	return !f.deleteUnconfirmed, nil
+}
+
+func (f *fakeIpArrayWriteCompensator) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
+	index := f.describeCalls
+	f.describeCalls++
+	if index < len(f.describeErrs) && f.describeErrs[index] != nil {
+		return nil, f.describeErrs[index]
+	}
+	if index < len(f.describes) {
+		return f.describes[index], nil
+	}
+	if len(f.describes) > 0 {
+		return f.describes[len(f.describes)-1], nil
+	}
+	if len(f.modifyCalls) > 0 {
+		last := f.modifyCalls[len(f.modifyCalls)-1]
+		return []interface{}{ipArrayCloudGroup(last[0], last[1])}, nil
+	}
+	return []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}, nil
 }
 
 func testIpArrayCompensationResource(t *testing.T) *schema.ResourceData {
@@ -2026,12 +2132,63 @@ func TestUnitAliCloudDBInstanceCompensateRemovesNewGroup(t *testing.T) {
 
 func TestUnitAliCloudDBInstanceCompensateKeepsOriginalErrorWhenRollbackFails(t *testing.T) {
 	d := testIpArrayCompensationResource(t)
-	compensator := &fakeIpArrayWriteCompensator{modifyErr: fmt.Errorf("rollback denied")}
+	compensator := &fakeIpArrayWriteCompensator{
+		modifyErr:    fmt.Errorf("rollback denied"),
+		describeErrs: []error{fmt.Errorf("read-back denied")},
+	}
 	cause := fmt.Errorf("whitelist group %q was written but could not be read back", "office")
 	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "could not be read back")
 	assert.Contains(t, err.Error(), "rollback denied")
+	assert.Contains(t, err.Error(), "read-back denied")
+}
+
+func TestUnitAliCloudDBInstanceCompensateRestorationConfirmedDespiteWriteError(t *testing.T) {
+	d := testIpArrayCompensationResource(t)
+	compensator := &fakeIpArrayWriteCompensator{modifyErr: fmt.Errorf("response lost after restore")}
+	cause := fmt.Errorf("original write failed")
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	assert.Equal(t, cause, err, "confirmed restoration returns only the original cause")
+}
+
+func TestUnitAliCloudDBInstanceCompensateRestorationContentNotConfirmed(t *testing.T) {
+	fastConfirmPolling(t)
+	d := testIpArrayCompensationResource(t)
+	compensator := &fakeIpArrayWriteCompensator{
+		describes: [][]interface{}{{ipArrayCloudGroup("office", "10.0.0.2")}},
+	}
+	cause := fmt.Errorf("original write failed")
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(20*time.Millisecond), cause)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "original write failed")
+	assert.Contains(t, err.Error(), "read-back error")
+	assert.Contains(t, err.Error(), "outside Terraform")
+}
+
+func TestUnitAliCloudDBInstanceCompensateNewGroupAbsenceNotConfirmed(t *testing.T) {
+	d := testIpArrayCompensationResource(t)
+	compensator := &fakeIpArrayWriteCompensator{
+		deleteErr:         fmt.Errorf("delete response lost"),
+		deleteUnconfirmed: true,
+	}
+	cause := fmt.Errorf("original write failed")
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "newgrp", "", false, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "original write failed")
+	assert.Contains(t, err.Error(), "delete response lost")
+	assert.Contains(t, err.Error(), "did not confirm absence")
+}
+
+func TestUnitAliCloudDBInstanceCompensateNewGroupAbsenceConfirmedDespiteWriteError(t *testing.T) {
+	d := testIpArrayCompensationResource(t)
+	compensator := &fakeIpArrayWriteCompensator{
+		deleteErr:                fmt.Errorf("delete response lost"),
+		deleteAbsentDespiteError: true,
+	}
+	cause := fmt.Errorf("original write failed")
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "newgrp", "", false, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	assert.Equal(t, cause, err, "confirmed absence returns only the original cause")
 }
 
 func TestUnitAliCloudDBInstanceCompensateBudgetExhausted(t *testing.T) {

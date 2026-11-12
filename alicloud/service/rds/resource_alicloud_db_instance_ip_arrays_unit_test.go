@@ -34,6 +34,7 @@ type fakeIpArrayWriteService struct {
 	deleteCalls        []ipArrayWriteCall
 	deleteBudgets      []time.Duration
 	deleteErrs         []error
+	deleteAbsence      []bool
 }
 
 func (f *fakeIpArrayWriteService) DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error) {
@@ -83,14 +84,19 @@ func (f *fakeIpArrayWriteService) ModifyDBSecurityIpsGroup(instanceId, groupName
 	return nil
 }
 
-func (f *fakeIpArrayWriteService) DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) error {
+func (f *fakeIpArrayWriteService) DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error) {
 	f.deleteCalls = append(f.deleteCalls, ipArrayWriteCall{name: groupName, ips: currentIps})
 	f.deleteBudgets = append(f.deleteBudgets, timeout)
 	index := len(f.deleteCalls) - 1
+	var err error
 	if index < len(f.deleteErrs) {
-		return f.deleteErrs[index]
+		err = f.deleteErrs[index]
 	}
-	return nil
+	absent := err == nil
+	if index < len(f.deleteAbsence) {
+		absent = f.deleteAbsence[index]
+	}
+	return absent, err
 }
 
 func ipArrayCloudGroup(name, ips string) map[string]interface{} {
@@ -189,6 +195,44 @@ func TestUnitAliCloudDBInstanceFailedApplyRestoresRemovedGroup(t *testing.T) {
 	}, svc.modifyCalls, "a managed group deleted before a later failure must be recreated with its prior addresses")
 }
 
+func TestUnitAliCloudDBInstanceDeleteErrorConfirmedAbsentRestoresOldGroup(t *testing.T) {
+	fastConfirmPolling(t)
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office2", "10.10.20.0/24"),
+	}, map[string]string{"office": "10.10.10.0/24"})
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+		},
+		deleteErrs:    []error{fmt.Errorf("delete response lost")},
+		deleteAbsence: []bool{true},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "delete response lost")
+	assert.Equal(t, []ipArrayWriteCall{{name: "office", ips: "10.10.10.0/24"}}, svc.modifyCalls, "a confirmed deleted managed group must be recreated and read back")
+	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+}
+
+func TestUnitAliCloudDBInstanceDeleteErrorUnconfirmedDoesNotRebuild(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office2", "10.10.20.0/24"),
+	}, map[string]string{"office": "10.10.10.0/24"})
+	svc := &fakeIpArrayWriteService{
+		describes:     [][]interface{}{{ipArrayCloudGroup("office", "10.10.10.0/24")}},
+		deleteErrs:    []error{fmt.Errorf("read-back failed")},
+		deleteAbsence: []bool{false},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "read-back failed")
+	assert.Empty(t, svc.modifyCalls, "an unconfirmed deletion must not be treated as proof that rebuilding is needed")
+	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+}
+
 // When the read-back cannot tell whether the write was applied, nothing may be
 // claimed or deleted on the strength of the planned value; the error must say
 // that the group needs an outside check.
@@ -269,6 +313,7 @@ func TestUnitAliCloudDBInstanceUnexpectedExistingGroupIsRestored(t *testing.T) {
 		describes: [][]interface{}{
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 			{ipArrayCloudGroup("office", "10.99.99.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 		},
 		modifyErrs: []error{fmt.Errorf("timeout while waiting for state to become 'Running'")},
 	}
@@ -591,6 +636,59 @@ func TestUnitAliCloudDBInstanceContextReadStopsRetrying(t *testing.T) {
 	assert.Equal(t, int32(0), atomic.LoadInt32(&calls), "a cancelled plan must not issue a request")
 }
 
+func TestUnitAliCloudDBInstanceContextReadCancelsInFlightHTTP(t *testing.T) {
+	var calls int32
+	requestStarted := make(chan struct{})
+	requestCancelled := make(chan struct{})
+	var startedOnce sync.Once
+	var cancelledOnce sync.Once
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if action := r.Form.Get("Action"); action != "DescribeDBInstanceIPArrayList" {
+			t.Errorf("unexpected action after cancellation: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		atomic.AddInt32(&calls, 1)
+		startedOnce.Do(func() { close(requestStarted) })
+		select {
+		case <-r.Context().Done():
+			cancelledOnce.Do(func() { close(requestCancelled) })
+		case <-time.After(5 * time.Second):
+			t.Error("the in-flight HTTP request did not observe plan cancellation")
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}},
+			}); err != nil {
+				t.Error(err)
+			}
+		}
+	})
+	service := &RdsService{client}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		_, err := service.DescribeDBSecurityIpsWithContext(ctx, "rm-test", time.Minute)
+		done <- err
+	}()
+	<-requestStarted
+	cancel()
+
+	select {
+	case err := <-done:
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "context canceled")
+	case <-time.After(5 * time.Second):
+		t.Fatal("the whitelist read did not return after plan cancellation")
+	}
+	select {
+	case <-requestCancelled:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the underlying HTTP request did not observe plan cancellation")
+	}
+	time.Sleep(4 * time.Second)
+	assert.Equal(t, int32(1), atomic.LoadInt32(&calls), "a cancelled in-flight request must not be retried")
+}
+
 // Removing a group must not read a truncated group list as proof that the group
 // is gone. The service refuses to judge absence from an empty list, so no delete
 // write is issued and the ownership record cannot be dropped for a live group.
@@ -616,7 +714,7 @@ func TestUnitAliCloudDBInstanceDeleteEmptyListIsNotAbsence(t *testing.T) {
 	})
 	service := &RdsService{client}
 
-	err := service.DeleteDBSecurityIpsGroup("rm-test", "office", "10.10.10.0/24", time.Minute)
+	_, err := service.DeleteDBSecurityIpsGroup("rm-test", "office", "10.10.10.0/24", time.Minute)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "empty although an instance always keeps at least the default group")
 	assert.Equal(t, int32(0), atomic.LoadInt32(&modifyCalls), "an empty read must not drive a delete write")
