@@ -24,6 +24,7 @@ import (
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	frameworkresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	frameworkschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -2035,4 +2036,369 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 		assertRouteMapAssociationRegionForm(t, updates[0], nil)
 		assertRouteMapAssociationWireRegions(t, resp.State, []string{}, false)
 	})
+}
+
+func routeMapAssociationBodyCodeRaw(objectType tftypes.Object, existing bool) map[string]tftypes.Value {
+	raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attrType := range objectType.AttributeTypes {
+		raw[name] = tftypes.NewValue(attrType, nil)
+	}
+	raw["ecr_id"] = tftypes.NewValue(tftypes.String, "ecr-1")
+	raw["route_map_id"] = tftypes.NewValue(tftypes.String, "rm-1")
+	if existing {
+		raw["id"] = tftypes.NewValue(tftypes.String, "ecr-1:rma-1")
+		raw["association_id"] = tftypes.NewValue(tftypes.String, "rma-1")
+		raw["status"] = tftypes.NewValue(tftypes.String, "ACTIVE")
+	}
+	return raw
+}
+
+func routeMapAssociationDiagnosticText(diags diag.Diagnostics) string {
+	var text strings.Builder
+	for _, diagnostic := range diags.Errors() {
+		text.WriteString(diagnostic.Summary())
+		text.WriteString(diagnostic.Detail())
+	}
+	return text.String()
+}
+
+func assertRouteMapAssociationBodyError(t *testing.T, diags diag.Diagnostics, code, message, requestId string) {
+	t.Helper()
+	if !diags.HasError() {
+		t.Fatalf("expected body-level %s to fail", code)
+	}
+	text := routeMapAssociationDiagnosticText(diags)
+	for _, expected := range []string{code, message, requestId} {
+		if !strings.Contains(text, expected) {
+			t.Fatalf("diagnostics do not preserve %q: %s", expected, text)
+		}
+	}
+}
+
+func TestUnitRouteMapAssociationCreateBodyCodeClassification(t *testing.T) {
+	t.Run("terminalBodyCodeFailsWithoutRetry", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "InvalidParameter", "Message": "create body failure", "RequestId": "create-terminal-request",
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), frameworkresource.CreateRequest{
+			Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, routeMapAssociationBodyCodeRaw(objectType, false))},
+		}, resp)
+		assertRouteMapAssociationBodyError(t, resp.Diagnostics, "InvalidParameter", "create body failure", "create-terminal-request")
+		if got := len(recorder.formsByAction("CreateRouteMapAssociation")); got != 1 {
+			t.Fatalf("terminal Create calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 0 {
+			t.Fatalf("terminal Create must not enter the status wait, List calls = %d", got)
+		}
+	})
+
+	t.Run("transientBodyCodeRetriesThenSucceeds", func(t *testing.T) {
+		var creates int32
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "CreateRouteMapAssociation":
+				if atomic.AddInt32(&creates, 1) == 1 {
+					return http.StatusOK, map[string]interface{}{
+						"Code": "Conflict.Lock", "Message": "create is locked", "RequestId": "create-transient-request",
+					}
+				}
+				return http.StatusOK, map[string]interface{}{"AssociationId": "rma-1"}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+					routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "ACTIVE", nil),
+				}}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), frameworkresource.CreateRequest{
+			Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, routeMapAssociationBodyCodeRaw(objectType, false))},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create after a transient body error failed: %+v", resp.Diagnostics)
+		}
+		if got := len(recorder.formsByAction("CreateRouteMapAssociation")); got != 2 {
+			t.Fatalf("transient Create calls = %d, want 2", got)
+		}
+	})
+
+	for _, code := range []string{"ServiceUnavailable", "Throttling.User"} {
+		t.Run("genericTransientBodyCodeRetries_"+code, func(t *testing.T) {
+			var creates int32
+			client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				switch action {
+				case "CreateRouteMapAssociation":
+					if atomic.AddInt32(&creates, 1) == 1 {
+						return http.StatusOK, map[string]interface{}{
+							"Code": code, "Message": "generic transient failure", "RequestId": "create-generic-transient-request",
+						}
+					}
+					return http.StatusOK, map[string]interface{}{"AssociationId": "rma-1"}
+				case "ListRouteMapAssociations":
+					return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+						routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "ACTIVE", nil),
+					}}
+				default:
+					t.Fatalf("unexpected action %q", action)
+					return http.StatusBadRequest, nil
+				}
+			})
+			r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+			objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+			resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+			r.Create(context.Background(), frameworkresource.CreateRequest{
+				Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, routeMapAssociationBodyCodeRaw(objectType, false))},
+			}, resp)
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("Create after generic transient body error %s failed: %+v", code, resp.Diagnostics)
+			}
+			if got := len(recorder.formsByAction("CreateRouteMapAssociation")); got != 2 {
+				t.Fatalf("generic transient %s Create calls = %d, want 2", code, got)
+			}
+		})
+	}
+}
+
+func TestUnitRouteMapAssociationUpdateBodyCodeClassification(t *testing.T) {
+	t.Run("terminalBodyCodeFailsWithoutRetry", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "InvalidParameter", "Message": "update body failure", "RequestId": "update-terminal-request",
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Update(context.Background(), frameworkresource.UpdateRequest{
+			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		assertRouteMapAssociationBodyError(t, resp.Diagnostics, "InvalidParameter", "update body failure", "update-terminal-request")
+		if got := len(recorder.formsByAction("UpdateRouteMapAssociation")); got != 1 {
+			t.Fatalf("terminal Update calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("transientBodyCodeRetriesAndEmptySuccessIsAccepted", func(t *testing.T) {
+		var updates int32
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "UpdateRouteMapAssociation":
+				if atomic.AddInt32(&updates, 1) == 1 {
+					return http.StatusOK, map[string]interface{}{
+						"Code": "IncorrectStatus.EcrAssociation", "Message": "update is still converging", "RequestId": "update-transient-request",
+					}
+				}
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+					routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "ACTIVE", nil),
+				}}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Update(context.Background(), frameworkresource.UpdateRequest{
+			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Update after a transient body error and empty success response failed: %+v", resp.Diagnostics)
+		}
+		if got := len(recorder.formsByAction("UpdateRouteMapAssociation")); got != 2 {
+			t.Fatalf("transient Update calls = %d, want 2", got)
+		}
+	})
+}
+
+func TestUnitRouteMapAssociationDeleteBodyCodeClassification(t *testing.T) {
+	t.Run("terminalBodyCodeFailsBeforeWait", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "InvalidParameter", "Message": "delete body failure", "RequestId": "delete-terminal-request",
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Delete(context.Background(), frameworkresource.DeleteRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		assertRouteMapAssociationBodyError(t, resp.Diagnostics, "InvalidParameter", "delete body failure", "delete-terminal-request")
+		if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 1 {
+			t.Fatalf("terminal Delete calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 0 {
+			t.Fatalf("terminal Delete must not enter the wait, List calls = %d", got)
+		}
+	})
+
+	t.Run("transientBodyCodeRetriesAndEmptySuccessWaitsForGone", func(t *testing.T) {
+		var deletes int32
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteRouteMapAssociation":
+				if atomic.AddInt32(&deletes, 1) == 1 {
+					return http.StatusOK, map[string]interface{}{
+						"Code": "OperationDenied.ForceDeleting", "Message": "delete is still converging", "RequestId": "delete-transient-request",
+					}
+				}
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Delete(context.Background(), frameworkresource.DeleteRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Delete after a transient body error and empty success response failed: %+v", resp.Diagnostics)
+		}
+		if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 2 {
+			t.Fatalf("transient Delete calls = %d, want 2", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("Delete wait List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("nonNotFoundHttp404DuringWaitFails", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusNotFound, map[string]interface{}{
+					"Code": "AccessDenied", "Message": "list is not authorized", "RequestId": "delete-wait-denied-request",
+				}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Delete(context.Background(), frameworkresource.DeleteRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		assertRouteMapAssociationBodyError(t, resp.Diagnostics, "AccessDenied", "list is not authorized", "delete-wait-denied-request")
+		if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 1 {
+			t.Fatalf("Delete calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("failed Delete wait List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("expectedNotFoundDuringWaitSucceeds", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{
+					"Code": "ResourceNotFound.AssociationId", "RouteMapAssociationList": []interface{}{},
+				}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Delete(context.Background(), frameworkresource.DeleteRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Delete with expected NotFound during wait failed: %+v", resp.Diagnostics)
+		}
+		if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 1 {
+			t.Fatalf("Delete calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("NotFound Delete wait List calls = %d, want 1", got)
+		}
+	})
+}
+
+func TestUnitRouteMapAssociationDescribePagination(t *testing.T) {
+	for name, testCase := range map[string]struct {
+		secondPage   []interface{}
+		wantNotFound bool
+	}{
+		"targetOnLaterPage": {
+			secondPage: []interface{}{routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "ACTIVE", nil)},
+		},
+		"absentAfterAllPages": {
+			secondPage:   []interface{}{routeMapAssociationItem("ecr-1", "rma-other", "rm-2", "ACTIVE", nil)},
+			wantNotFound: true,
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				if action != "ListRouteMapAssociations" {
+					t.Fatalf("unexpected action %q", action)
+				}
+				switch form.Get("NextToken") {
+				case "":
+					return http.StatusOK, map[string]interface{}{
+						"RouteMapAssociationList": []interface{}{routeMapAssociationItem("ecr-1", "rma-decoy", "rm-2", "ACTIVE", nil)},
+						"NextToken":               "page-2",
+					}
+				case "page-2":
+					return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": testCase.secondPage}
+				default:
+					t.Fatalf("unexpected NextToken %q", form.Get("NextToken"))
+					return http.StatusBadRequest, nil
+				}
+			})
+			object, err := expressconnectrouter.NewService(client).DescribeRouteMapAssociation("ecr-1:rma-target")
+			if testCase.wantNotFound {
+				if err == nil || !errs.NotFoundError(err) {
+					t.Fatalf("an exhaustive miss must be NotFound, got object=%v err=%v", object, err)
+				}
+			} else if err != nil || fmt.Sprint(object["AssociationId"]) != "rma-target" {
+				t.Fatalf("later-page target was not resolved: object=%v err=%v", object, err)
+			}
+			forms := recorder.formsByAction("ListRouteMapAssociations")
+			if len(forms) != 2 {
+				t.Fatalf("List calls = %d, want 2", len(forms))
+			}
+			for i, form := range forms {
+				if form.Get("EcrId") != "ecr-1" || form.Get("AssociationId") != "rma-target" || form.Get("MaxResults") != fmt.Sprint(helper.PageSizeLarge) {
+					t.Fatalf("page %d lost its filters or page size: %v", i+1, form)
+				}
+			}
+			if forms[0].Get("NextToken") != "" || forms[1].Get("NextToken") != "page-2" {
+				t.Fatalf("pagination tokens were not forwarded: %q then %q", forms[0].Get("NextToken"), forms[1].Get("NextToken"))
+			}
+		})
+	}
 }

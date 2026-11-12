@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -25,6 +26,41 @@ var routeMapAssociationTransientErrors = []string{
 	"OperationDenied.ForceDeleting",
 	"Conflict.Lock",
 	"InternalErrorTemp",
+	errs.ServiceUnavailable,
+	"Rejected.Throttling",
+	errs.Throttling,
+}
+
+func routeMapAssociationResponseError(response map[string]interface{}, allowedCodes ...string) error {
+	if response == nil {
+		return nil
+	}
+	raw, ok := response["Code"]
+	if !ok || raw == nil {
+		return nil
+	}
+	code, ok := raw.(string)
+	if !ok {
+		return errs.NewProviderError(fmt.Sprint(raw), fmt.Sprintf("RouteMapAssociation API returned a non-string Code; response: %v", response))
+	}
+	if code == "" || code == "200" || code == "Success" || errs.IsExpectedErrorCodes(code, allowedCodes) {
+		return nil
+	}
+	return errs.NewProviderError(code, fmt.Sprintf("%v; response: %v", response["Message"], response))
+}
+
+func routeMapAssociationRpcPost(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration, allowedCodes ...string) (map[string]interface{}, error) {
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		response, err := client.RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
+		if err != nil {
+			return response, err
+		}
+		return response, routeMapAssociationResponseError(response, allowedCodes...)
+	}, timeout, func(callErr error) bool {
+		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
+	})
+	logs.AddDebug(action, response, request)
+	return response, err
 }
 
 // DescribeRouteMapAssociation returns the RouteMapAssociation
@@ -47,67 +83,65 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 	request := map[string]interface{}{
 		"EcrId":         ecrId,
 		"AssociationId": associationId,
+		"MaxResults":    helper.PageSizeLarge,
 		"ClientToken":   helper.BuildClientToken(action),
 	}
-	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		return client.RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
-	}, routeMapAssociationReadTimeout, func(callErr error) bool {
-		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
+	responses := make([]map[string]interface{}, 0)
+	items, err := routeMapAssociationsCollectPages(routeMapAssociationsMaxPages, func(nextToken string) ([]map[string]interface{}, string, error) {
+		pageRequest := make(map[string]interface{}, len(request)+1)
+		for k, v := range request {
+			pageRequest[k] = v
+		}
+		if nextToken != "" {
+			pageRequest["NextToken"] = nextToken
+		}
+		response, err := routeMapAssociationRpcPost(ctx, client, action, pageRequest, routeMapAssociationReadTimeout, "ResourceNotFound.AssociationId")
+		if response != nil {
+			responses = append(responses, response)
+		}
+		if err != nil {
+			return nil, "", err
+		}
+		pageItems, err := routeMapAssociationsItems(response)
+		if err != nil {
+			return nil, "", err
+		}
+		next, err := routeMapAssociationsNextToken(response)
+		if err != nil {
+			return nil, "", err
+		}
+		return pageItems, next, nil
 	})
-	logs.AddDebug(action, response, request)
 	if err != nil {
-		// A transport-level ResourceNotFound is definitive. A successful RPC
-		// carrying the Code only in its body is classified after the collection
-		// container is validated, so a malformed body cannot be turned
-		// into NotFound.
 		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, responses)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
-	// The documented contract returns RouteMapAssociationList as an array.
-	// Read the raw container instead of a "[*]" projection: jsonpath turns a
-	// scalar into an empty list, which would classify contract drift as
-	// NotFound. Only a confirmed array that is empty or lacks the requested
-	// AssociationId means the association is gone.
-	raw, err := jsonpath.Get("$.RouteMapAssociationList", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.RouteMapAssociationList", response)
-	}
-	list, ok := raw.([]interface{})
-	if !ok {
-		return object, errs.WrapErrorf(fmt.Errorf("unexpected RouteMapAssociationList response type %T", raw), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
 
-	code, _ := jsonpath.Get("$.Code", response)
-	if len(list) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
-	}
 	var matched map[string]interface{}
-	for _, item := range list {
-		m, ok := item.(map[string]interface{})
-		if !ok {
-			return object, errs.WrapErrorf(fmt.Errorf("unexpected RouteMapAssociationList element type %T", item), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-		}
-		itemAssociationId, ok := m["AssociationId"].(string)
+	for _, item := range items {
+		itemAssociationId, ok := item["AssociationId"].(string)
 		if !ok || itemAssociationId == "" {
-			return object, errs.WrapErrorf(fmt.Errorf("RouteMapAssociationList item has a non-string or empty AssociationId: %T %v", m["AssociationId"], m["AssociationId"]), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(fmt.Errorf("RouteMapAssociationList item has a non-string or empty AssociationId: %T %v", item["AssociationId"], item["AssociationId"]), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
-		itemEcrId, ok := m["EcrId"].(string)
+		itemEcrId, ok := item["EcrId"].(string)
 		if !ok || itemEcrId == "" {
-			return object, errs.WrapErrorf(fmt.Errorf("RouteMapAssociationList item has a non-string or empty EcrId: %T %v", m["EcrId"], m["EcrId"]), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+			return object, errs.WrapErrorf(fmt.Errorf("RouteMapAssociationList item has a non-string or empty EcrId: %T %v", item["EcrId"], item["EcrId"]), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 		}
 		if itemAssociationId == associationId && itemEcrId == ecrId {
-			matched = m
+			matched = item
 		}
 	}
-	if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.AssociationId"}) {
-		return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
+	for _, response := range responses {
+		if code, _ := response["Code"].(string); code == "ResourceNotFound.AssociationId" {
+			return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
+		}
 	}
 	if matched != nil {
 		return matched, nil
 	}
-	return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
+	return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, responses)
 }
 
 // RouteMapAssociationStateRefreshFunc polls the
@@ -119,7 +153,7 @@ func (s *Service) RouteMapAssociationStateRefreshFunc(ctx context.Context, id st
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeRouteMapAssociationContext(ctx, id)
 		if err != nil {
-			if errs.NotFoundError(err) {
+			if errs.IsProviderNotFound(err) {
 				return nil, "", nil
 			}
 			return nil, "", errs.WrapError(err)
@@ -158,12 +192,7 @@ func (s *Service) DeleteRouteMapAssociationContext(ctx context.Context, id strin
 		"AssociationId": parts[1],
 		"ClientToken":   helper.BuildClientToken(action),
 	}
-	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		return client.RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
-	}, routeMapAssociationTimeout, func(callErr error) bool {
-		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
-	})
-	logs.AddDebug(action, response, request)
+	response, err := routeMapAssociationRpcPost(ctx, client, action, request, routeMapAssociationTimeout)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId"}) {
 			return nil

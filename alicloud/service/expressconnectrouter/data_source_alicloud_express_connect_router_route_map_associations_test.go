@@ -462,6 +462,59 @@ func TestUnitRouteMapAssociationsReadRetryAndTokenValidation(t *testing.T) {
 	})
 }
 
+func TestUnitRouteMapAssociationsReadBodyCodeClassification(t *testing.T) {
+	t.Run("terminalBodyCodeIsNotAnEmptyResult", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "InvalidParameter", "Message": "list body failure", "RequestId": "list-terminal-request",
+				"RouteMapAssociationList": []interface{}{},
+			}
+		})
+		resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+			"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+		})
+		assertRouteMapAssociationBodyError(t, resp.Diagnostics, "InvalidParameter", "list body failure", "list-terminal-request")
+		assert.Nil(t, state)
+		assert.Len(t, recorder.formsByAction("ListRouteMapAssociations"), 1)
+	})
+
+	t.Run("transientBodyCodeRetriesThenLegalEmptySucceeds", func(t *testing.T) {
+		var calls int32
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			if atomic.AddInt32(&calls, 1) == 1 {
+				return http.StatusOK, map[string]interface{}{
+					"Code": "Conflict.Lock", "Message": "list is locked", "RequestId": "list-transient-request",
+				}
+			}
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+		})
+		resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+			"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+		})
+		assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
+		if assert.NotNil(t, state) {
+			assert.Empty(t, state.Associations)
+			assert.Empty(t, routeMapAssociationsStringsFromState(t, state.Ids))
+			assert.NotEmpty(t, state.Id.ValueString())
+		}
+		assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
+	})
+
+	t.Run("legalEmptyWithoutCodeSucceeds", func(t *testing.T) {
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+		})
+		resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+			"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+		})
+		assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
+		if assert.NotNil(t, state) {
+			assert.Empty(t, state.Associations)
+			assert.NotEmpty(t, state.Id.ValueString())
+		}
+	})
+}
+
 func TestUnitRouteMapAssociationsReadCancellation(t *testing.T) {
 	var calls int32
 	requestStarted := make(chan struct{})

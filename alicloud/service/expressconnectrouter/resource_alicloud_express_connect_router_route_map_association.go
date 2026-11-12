@@ -9,7 +9,6 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
-	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -144,12 +143,7 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		request["RegionIdList"] = regions
 	}
 
-	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		return r.Meta().RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
-	}, routeMapAssociationTimeout, func(callErr error) bool {
-		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
-	})
-	logs.AddDebug(action, response, request)
+	response, err := routeMapAssociationRpcPost(ctx, r.Meta(), action, request, routeMapAssociationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: calling CreateRouteMapAssociation", routeMapAssociationTypeName),
@@ -285,12 +279,7 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		request["RegionIdList"] = regions
 	}
 
-	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		return r.Meta().RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
-	}, routeMapAssociationTimeout, func(callErr error) bool {
-		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
-	})
-	logs.AddDebug(action, response, request)
+	response, err := routeMapAssociationRpcPost(ctx, r.Meta(), action, request, routeMapAssociationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Updating %s: calling UpdateRouteMapAssociation", routeMapAssociationTypeName),
