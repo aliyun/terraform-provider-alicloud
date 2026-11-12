@@ -279,7 +279,7 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		request["RegionIdList"] = regions
 	}
 
-	_, err := routeMapAssociationRpcPost(ctx, r.Meta(), action, request, routeMapAssociationTimeout)
+	_, err = routeMapAssociationRpcPost(ctx, r.Meta(), action, request, routeMapAssociationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Updating %s: calling UpdateRouteMapAssociation", routeMapAssociationTypeName),
