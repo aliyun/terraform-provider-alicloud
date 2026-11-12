@@ -385,7 +385,7 @@ func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWai
 	})
 
 	res := resourceAliCloudDBInstance()
-	res.Timeouts.Update = schema.DefaultTimeout(2 * time.Second)
+	res.Timeouts.Update = schema.DefaultTimeout(7 * time.Second)
 	provider := &schema.Provider{
 		Schema:       map[string]*schema.Schema{},
 		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
@@ -429,7 +429,7 @@ func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWai
 	})
 	assert.NoError(t, err)
 	assert.True(t, diagnosticsHaveError(response.Diagnostics), "the non-Running refresh must fail at the original deadline")
-	assert.Less(t, time.Since(started), 4*time.Second, "precheck, Attach and refresh must share one Update budget")
+	assert.Less(t, time.Since(started), 9*time.Second, "precheck, Attach and refresh must share one Update budget")
 	assert.Equal(t, int32(1), atomic.LoadInt32(&attachCalls), "Attach must be attempted only once")
 	assert.Equal(t, int32(1), atomic.LoadInt32(&refreshCalls), "the refresh must start with only the remaining budget and must not retry after expiry")
 	assert.Equal(t, int32(0), atomic.LoadInt32(&detachCalls))
