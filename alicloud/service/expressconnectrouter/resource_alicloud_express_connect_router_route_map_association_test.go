@@ -295,10 +295,34 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 
 func testAccCheckRouteMapAssociationDestroy(s *terraform.State) error {
 	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
-	return checkRouteMapAssociationDestroyed(s, func(id string) error {
+	if err := checkRouteMapAssociationDestroyed(s, func(id string) error {
 		_, err := expressconnectrouter.NewService(client).DescribeRouteMapAssociation(id)
 		return err
+	}); err != nil {
+		return err
+	}
+	return checkRouteMapRouterDestroyed(s, func(id string) error {
+		_, err := expressconnectrouter.NewService(client).DescribeExpressConnectRouterExpressConnectRouter(id)
+		return err
 	})
+}
+
+func checkRouteMapRouterDestroyed(s *terraform.State, describe func(string) error) error {
+	for _, rs := range s.RootModule().Resources {
+		if rs.Type != "alicloud_express_connect_router_express_connect_router" || rs.Primary == nil || rs.Primary.ID == "" {
+			continue
+		}
+		ecrId := rs.Primary.ID
+		err := describe(ecrId)
+		if err == nil {
+			return fmt.Errorf("express connect router %s still exists", ecrId)
+		}
+		if !errs.NotFoundError(err) {
+			return fmt.Errorf("describing express connect router %s failed: %s", ecrId, err)
+		}
+		fmt.Printf("[cleanup] router %s is absent from DescribeExpressConnectRouter\n", ecrId)
+	}
+	return nil
 }
 
 // checkRouteMapAssociationDestroyed accepts only the NotFound that
@@ -1449,6 +1473,42 @@ func TestUnitRouteMapAssociationCleanupShapeChecks(t *testing.T) {
 		}
 		if err := sweepOrphanTestRouteMaps(client); err != nil {
 			t.Fatalf("empty RouteMaps must be valid cleanup evidence: %v", err)
+		}
+	})
+}
+
+func TestUnitRouteMapAssociationCheckDestroyVerifiesEcr(t *testing.T) {
+	state := &terraform.State{Modules: []*terraform.ModuleState{{
+		Path: []string{"root"},
+		Resources: map[string]*terraform.ResourceState{
+			"alicloud_express_connect_router_express_connect_router.default": {
+				Type:    "alicloud_express_connect_router_express_connect_router",
+				Primary: &terraform.InstanceState{ID: "ecr-1"},
+			},
+		},
+	}}}
+
+	t.Run("absent", func(t *testing.T) {
+		var ids []string
+		err := checkRouteMapRouterDestroyed(state, func(id string) error {
+			ids = append(ids, id)
+			return errs.NotFoundErr("ExpressConnectRouter", id)
+		})
+		if err != nil {
+			t.Fatalf("authoritative ECR absence must pass: %v", err)
+		}
+		if len(ids) != 1 || ids[0] != "ecr-1" {
+			t.Fatalf("described ECR IDs = %v; want [ecr-1]", ids)
+		}
+	})
+	t.Run("stillExists", func(t *testing.T) {
+		if err := checkRouteMapRouterDestroyed(state, func(id string) error { return nil }); err == nil {
+			t.Fatal("an ECR that still exists must fail CheckDestroy")
+		}
+	})
+	t.Run("readError", func(t *testing.T) {
+		if err := checkRouteMapRouterDestroyed(state, func(id string) error { return fmt.Errorf("access denied") }); err == nil {
+			t.Fatal("a non-NotFound ECR read error must fail CheckDestroy")
 		}
 	})
 }
