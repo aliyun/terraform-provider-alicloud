@@ -1710,7 +1710,7 @@ func TestUnitRouteMapAssociationCreateWireEvidence(t *testing.T) {
 		if len(creates) != 1 {
 			t.Fatalf("expected 1 CreateRouteMapAssociation call, got %d", len(creates))
 		}
-		regionValues := creates[0]["RegionIdList"]
+		regionValues := popArrayParam(creates[0], "RegionIdList")
 		if len(regionValues) == 0 {
 			t.Fatal("non-empty region_id_list must send RegionIdList values")
 		}
@@ -1833,7 +1833,7 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 		if len(updates) != 1 {
 			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
 		}
-		regionValues := updates[0]["RegionIdList"]
+		regionValues := popArrayParam(updates[0], "RegionIdList")
 		if len(regionValues) == 0 {
 			t.Fatal("non-empty region_id_list must send RegionIdList values")
 		}
@@ -1870,4 +1870,20 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
 		}
 	})
+}
+
+// popArrayParam extracts POP RPC array parameters from form values. The POP
+// RPC style serialises arrays as Name.1=val1&Name.2=val2, so a direct
+// form["Name"] lookup misses them.
+func popArrayParam(form url.Values, name string) []string {
+	var values []string
+	for i := 1; ; i++ {
+		key := fmt.Sprintf("%s.%d", name, i)
+		v := form.Get(key)
+		if v == "" {
+			break
+		}
+		values = append(values, v)
+	}
+	return values
 }
