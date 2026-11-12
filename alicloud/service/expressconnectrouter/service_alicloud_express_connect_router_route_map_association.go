@@ -2,10 +2,12 @@ package expressconnectrouter
 
 import (
 	"context"
+	stderrors "errors"
 	"fmt"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -49,6 +51,25 @@ func routeMapAssociationResponseError(response map[string]interface{}, allowedCo
 	return errs.NewProviderError(code, fmt.Sprintf("%v; response: %v", response["Message"], response))
 }
 
+func routeMapAssociationHasErrorCode(err error, codes ...string) bool {
+	for err != nil {
+		if complexErr, ok := err.(*errs.ComplexError); ok {
+			err = complexErr.Cause
+			continue
+		}
+		var sdkErr *tea.SDKError
+		if stderrors.As(err, &sdkErr) {
+			return errs.IsExpectedErrorCodes(tea.StringValue(sdkErr.Code), codes)
+		}
+		var codedErr interface{ ErrorCode() string }
+		if stderrors.As(err, &codedErr) {
+			return errs.IsExpectedErrorCodes(codedErr.ErrorCode(), codes)
+		}
+		return false
+	}
+	return false
+}
+
 func routeMapAssociationRpcPost(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration, allowedCodes ...string) (map[string]interface{}, error) {
 	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		response, err := client.RpcPostWithContext(ctx, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
@@ -57,7 +78,7 @@ func routeMapAssociationRpcPost(ctx context.Context, client *connectivity.Aliyun
 		}
 		return response, routeMapAssociationResponseError(response, allowedCodes...)
 	}, timeout, func(callErr error) bool {
-		return errs.IsExpectedErrors(callErr, routeMapAssociationTransientErrors) || helper.NeedRetry(callErr)
+		return routeMapAssociationHasErrorCode(callErr, routeMapAssociationTransientErrors...) || helper.NeedRetry(callErr)
 	})
 	logs.AddDebug(action, response, request)
 	return response, err
@@ -113,7 +134,7 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 		return pageItems, next, nil
 	})
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId"}) {
+		if routeMapAssociationHasErrorCode(err, "ResourceNotFound.AssociationId") {
 			return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, responses)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
@@ -194,7 +215,7 @@ func (s *Service) DeleteRouteMapAssociationContext(ctx context.Context, id strin
 	}
 	_, err = routeMapAssociationRpcPost(ctx, client, action, request, routeMapAssociationTimeout)
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId"}) {
+		if routeMapAssociationHasErrorCode(err, "ResourceNotFound.AssociationId") {
 			return nil
 		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)

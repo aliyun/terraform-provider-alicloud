@@ -16,6 +16,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -42,12 +43,68 @@ const routeMapAssociationResourceId = "alicloud_express_connect_router_route_map
 
 const routeMapAssociationsDataSourceId = "data.alicloud_express_connect_router_route_map_associations.default"
 
-// routeMapFixtureTransientErrors are the Cbn codes that report a concurrent
-// route map operation instead of a settled failure: the API serialises route
-// map changes per account, so a parallel test run or an in-flight delete
-// answers Operation.Blocking/Conflict.Lock for a short while and the call has
-// to be retried rather than failed.
-var routeMapFixtureTransientErrors = []string{"Operation.Blocking", "Conflict.Lock"}
+var routeMapFixtureTransientErrors = []string{
+	"Operation.Blocking",
+	"Conflict.Lock",
+	"IncorrectStatus.Ecr",
+	"IncorrectStatus.EcrAssociation",
+	"IncorrectStatus.EcrRegion",
+	"OperationDenied.ForceDeleting",
+	"InternalErrorTemp",
+	errs.ServiceUnavailable,
+	"Rejected.Throttling",
+	errs.Throttling,
+	errs.ThrottlingUser,
+}
+
+func routeMapFixtureResponseError(response map[string]interface{}) error {
+	if response == nil {
+		return nil
+	}
+	raw, ok := response["Code"]
+	if !ok || raw == nil {
+		return nil
+	}
+	code, ok := raw.(string)
+	if !ok {
+		return errs.NewProviderError(fmt.Sprint(raw), fmt.Sprintf("fixture API returned a non-string Code; response: %v", response))
+	}
+	if code == "" || code == "200" || code == "Success" {
+		return nil
+	}
+	return errs.NewProviderError(code, fmt.Sprintf("%v; response: %v", response["Message"], response))
+}
+
+func routeMapFixtureRpcPost(client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}) (map[string]interface{}, error) {
+	response, err := client.RpcPost(product, version, action, map[string]interface{}{}, request, true)
+	if err != nil {
+		return response, err
+	}
+	return response, routeMapFixtureResponseError(response)
+}
+
+func routeMapFixtureHasErrorCode(err error, codes ...string) bool {
+	for err != nil {
+		if complexErr, ok := err.(*errs.ComplexError); ok {
+			err = complexErr.Cause
+			continue
+		}
+		var sdkErr *tea.SDKError
+		if errors.As(err, &sdkErr) {
+			return errs.IsExpectedErrorCodes(tea.StringValue(sdkErr.Code), codes)
+		}
+		var codedErr interface{ ErrorCode() string }
+		if errors.As(err, &codedErr) {
+			return errs.IsExpectedErrorCodes(codedErr.ErrorCode(), codes)
+		}
+		return false
+	}
+	return false
+}
+
+func routeMapFixtureNeedRetry(err error) bool {
+	return routeMapFixtureHasErrorCode(err, routeMapFixtureTransientErrors...) || helper.NeedRetry(err)
+}
 
 // TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0 exercises the
 // create -> import -> update (region_id_list) -> import -> omitted-scope
@@ -458,9 +515,9 @@ func testEcrIdsForSweep(client *connectivity.AliyunClient) (map[string]struct{},
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err := retry.RetryContext(context.Background(), 2*time.Minute, func() *retry.RetryError {
 			var callErr error
-			ecrResp, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", "DescribeExpressConnectRouter", map[string]interface{}{}, ecrRequest, true)
+			ecrResp, callErr = routeMapFixtureRpcPost(client, "ExpressConnectRouter", "2023-09-01", "DescribeExpressConnectRouter", ecrRequest)
 			if callErr != nil {
-				if helper.NeedRetry(callErr) {
+				if routeMapFixtureNeedRetry(callErr) {
 					wait()
 					return retry.RetryableError(callErr)
 				}
@@ -566,9 +623,9 @@ func listRouteMapAssociationIds(client *connectivity.AliyunClient, ecrId string)
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err := retry.RetryContext(context.Background(), 2*time.Minute, func() *retry.RetryError {
 			var callErr error
-			response, callErr = client.RpcPost("ExpressConnectRouter", "2023-09-01", listAction, map[string]interface{}{}, listRequest, true)
+			response, callErr = routeMapFixtureRpcPost(client, "ExpressConnectRouter", "2023-09-01", listAction, listRequest)
 			if callErr != nil {
-				if helper.NeedRetry(callErr) {
+				if routeMapFixtureNeedRetry(callErr) {
 					wait()
 					return retry.RetryableError(callErr)
 				}
@@ -624,9 +681,9 @@ func sweepOrphanTestRouteMaps(client *connectivity.AliyunClient) error {
 		wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 		err := retry.RetryContext(context.Background(), 2*time.Minute, func() *retry.RetryError {
 			var callErr error
-			response, callErr = client.RpcPost("Cbn", "2017-09-12", listAction, map[string]interface{}{}, request, true)
+			response, callErr = routeMapFixtureRpcPost(client, "Cbn", "2017-09-12", listAction, request)
 			if callErr != nil {
-				if helper.NeedRetry(callErr) {
+				if routeMapFixtureNeedRetry(callErr) {
 					wait()
 					return retry.RetryableError(callErr)
 				}
@@ -744,9 +801,9 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 		// path instead of failing a parallel case after one minute.
 		err := retry.RetryContext(context.Background(), 5*time.Minute, func() *retry.RetryError {
 			var callErr error
-			response, callErr = client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
+			response, callErr = routeMapFixtureRpcPost(client, "Cbn", "2017-09-12", action, request)
 			if callErr != nil {
-				if errs.IsExpectedErrors(callErr, routeMapFixtureTransientErrors) || helper.NeedRetry(callErr) {
+				if routeMapFixtureNeedRetry(callErr) {
 					wait()
 					return retry.RetryableError(callErr)
 				}
@@ -756,7 +813,7 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 		})
 		logs.AddDebug(action, response, request)
 		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"InvalidOperation.RouteMapPriorityConflict"}) {
+			if routeMapFixtureHasErrorCode(err, "InvalidOperation.RouteMapPriorityConflict") {
 				lastErr = err
 				continue
 			}
@@ -783,16 +840,16 @@ func deleteTestRouteMap(client *connectivity.AliyunClient, routeMapId string) er
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err := retry.RetryContext(context.Background(), 5*time.Minute, func() *retry.RetryError {
 		request := map[string]interface{}{"RouteMapId": routeMapId}
-		response, callErr := client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
+		response, callErr := routeMapFixtureRpcPost(client, "Cbn", "2017-09-12", action, request)
 		logs.AddDebug(action, response, request)
 		if callErr != nil {
 			// A confirmed absent route map is the terminal success of a delete.
 			// Retrying it would only burn the whole budget before being ignored.
-			if errs.IsExpectedErrors(callErr, []string{"InstanceNotExist.RouteMap"}) {
+			if routeMapFixtureHasErrorCode(callErr, "InstanceNotExist.RouteMap") {
 				return nil
 			}
-			if errs.IsExpectedErrors(callErr, []string{"IncorrectStatus.RouteMap", "InvalidOperation.RouteMapAssociationExist"}) ||
-				errs.IsExpectedErrors(callErr, routeMapFixtureTransientErrors) || helper.NeedRetry(callErr) {
+			if routeMapFixtureHasErrorCode(callErr, "IncorrectStatus.RouteMap", "InvalidOperation.RouteMapAssociationExist") ||
+				routeMapFixtureNeedRetry(callErr) {
 				wait()
 				return retry.RetryableError(callErr)
 			}
@@ -819,10 +876,16 @@ func waitTestRouteMapStatus(client *connectivity.AliyunClient, routeMapId, targe
 	deadline := time.Now().Add(3 * time.Minute)
 	for {
 		request := map[string]interface{}{"RouteMapIds": []string{routeMapId}}
-		response, err := client.RpcPost("Cbn", "2017-09-12", action, map[string]interface{}{}, request, true)
+		response, err := routeMapFixtureRpcPost(client, "Cbn", "2017-09-12", action, request)
 		logs.AddDebug(action, response, request)
 		if err != nil {
-			if !errs.IsExpectedErrors(err, routeMapFixtureTransientErrors) && !helper.NeedRetry(err) {
+			if routeMapFixtureHasErrorCode(err, "InstanceNotExist.RouteMap") {
+				if targetStatus == "" {
+					return nil
+				}
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapId, action, errs.AlibabaCloudSdkGoERROR)
+			}
+			if !routeMapFixtureNeedRetry(err) {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapId, action, errs.AlibabaCloudSdkGoERROR)
 			}
 		} else {
@@ -1097,6 +1160,56 @@ func TestUnitRouteMapAssociationRejectsNullRegionElements(t *testing.T) {
 	}
 }
 
+func TestUnitRouteMapAssociationRejectsUnknownRegionElements(t *testing.T) {
+	for name, elements := range map[string][]tftypes.Value{
+		"unknownOnly": {tftypes.NewValue(tftypes.String, tftypes.UnknownValue)},
+		"validAndUnknown": {
+			tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+			tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			})
+			r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+			objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+			raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+			for attributeName, attrType := range objectType.AttributeTypes {
+				raw[attributeName] = tftypes.NewValue(attrType, nil)
+			}
+			raw["id"] = tftypes.NewValue(tftypes.String, "ecr-1:rma-1")
+			raw["ecr_id"] = tftypes.NewValue(tftypes.String, "ecr-1")
+			raw["association_id"] = tftypes.NewValue(tftypes.String, "rma-1")
+			raw["route_map_id"] = tftypes.NewValue(tftypes.String, "rm-1")
+			raw["region_id_list"] = tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, elements)
+
+			t.Run("create", func(t *testing.T) {
+				resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+				r.Create(context.Background(), frameworkresource.CreateRequest{
+					Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+				}, resp)
+				if !resp.Diagnostics.HasError() || !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), "known, non-null string") {
+					t.Fatalf("an unknown region_id_list element must fail Create with a useful diagnostic: %+v", resp.Diagnostics)
+				}
+			})
+			t.Run("update", func(t *testing.T) {
+				resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+				r.Update(context.Background(), frameworkresource.UpdateRequest{
+					Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+					State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+				}, resp)
+				if !resp.Diagnostics.HasError() || !strings.Contains(resp.Diagnostics.Errors()[0].Detail(), "known, non-null string") {
+					t.Fatalf("an unknown region_id_list element must fail Update with a useful diagnostic: %+v", resp.Diagnostics)
+				}
+			})
+			if len(recorder.actions) != 0 {
+				t.Fatalf("unknown region elements must not trigger RPC calls: %v", recorder.actions)
+			}
+		})
+	}
+}
+
 func TestUnitRouteMapAssociationFixtureCleanupOnWaitFailure(t *testing.T) {
 	const routeMapId = "rm-wait-failure"
 	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
@@ -1156,6 +1269,233 @@ func TestUnitRouteMapAssociationSweepWaitsForDeletion(t *testing.T) {
 	deletes := recorder.formsByAction("DeleteRouteMapAssociation")
 	if len(deletes) != 1 || deletes[0].Get("EcrId") != "ecr-1" || deletes[0].Get("AssociationId") != "rma-1" {
 		t.Fatalf("unexpected delete requests: %v", deletes)
+	}
+}
+
+func TestUnitRouteMapFixtureTerminalBodyCodeClassification(t *testing.T) {
+	tests := []struct {
+		name   string
+		action string
+		body   map[string]interface{}
+		run    func(*connectivity.AliyunClient) error
+	}{
+		{
+			name: "describeEcr", action: "DescribeExpressConnectRouter",
+			body: map[string]interface{}{"EcrList": []interface{}{}},
+			run: func(client *connectivity.AliyunClient) error {
+				_, err := testEcrIdsForSweep(client)
+				return err
+			},
+		},
+		{
+			name: "listAssociations", action: "ListRouteMapAssociations",
+			body: map[string]interface{}{"RouteMapAssociationList": []interface{}{}},
+			run: func(client *connectivity.AliyunClient) error {
+				_, err := listRouteMapAssociationIds(client, "ecr-1")
+				return err
+			},
+		},
+		{
+			name: "sweepRouteMaps", action: "ListRouteMaps",
+			body: map[string]interface{}{"RouteMaps": []interface{}{}},
+			run:  sweepOrphanTestRouteMaps,
+		},
+		{
+			name: "createRouteMap", action: "CreateRouteMap",
+			body: map[string]interface{}{"RouteMapId": "rm-terminal"},
+			run: func(client *connectivity.AliyunClient) error {
+				_, err := createTestRouteMap(client)
+				return err
+			},
+		},
+		{
+			name: "deleteRouteMap", action: "DeleteRouteMap",
+			body: map[string]interface{}{},
+			run: func(client *connectivity.AliyunClient) error {
+				return deleteTestRouteMap(client, "rm-terminal")
+			},
+		},
+		{
+			name: "waitRouteMapAbsence", action: "ListRouteMaps",
+			body: map[string]interface{}{"RouteMaps": []interface{}{}},
+			run: func(client *connectivity.AliyunClient) error {
+				return waitTestRouteMapStatus(client, "rm-terminal", "")
+			},
+		},
+	}
+	for _, test := range tests {
+		for _, message := range []interface{}{"", nil} {
+			t.Run(fmt.Sprintf("%s/message_%v", test.name, message), func(t *testing.T) {
+				client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+					body := map[string]interface{}{
+						"Code": "AccessDenied", "Message": message, "RequestId": "fixture-terminal-request",
+					}
+					for key, value := range test.body {
+						body[key] = value
+					}
+					return http.StatusOK, body
+				})
+				err := test.run(client)
+				if err == nil {
+					t.Fatal("a terminal body Code with an empty container must not become successful empty/absence")
+				}
+				if !strings.Contains(err.Error(), "AccessDenied") || !strings.Contains(err.Error(), "fixture-terminal-request") {
+					t.Fatalf("terminal error lost Code or RequestId: %v", err)
+				}
+				if len(recorder.actions) != 1 || recorder.actions[0] != test.action {
+					t.Fatalf("terminal error must fail fast on %s, got actions %v", test.action, recorder.actions)
+				}
+			})
+		}
+	}
+}
+
+func TestUnitRouteMapFixtureTransientBodyCodeClassification(t *testing.T) {
+	tests := []struct {
+		name           string
+		action         string
+		transientCode  string
+		successBody    map[string]interface{}
+		followupAction string
+		followupBody   map[string]interface{}
+		run            func(*connectivity.AliyunClient) error
+	}{
+		{
+			name: "describeEcr", action: "DescribeExpressConnectRouter", transientCode: "OperationDenied.ForceDeleting",
+			successBody: map[string]interface{}{"EcrList": []interface{}{}},
+			run: func(client *connectivity.AliyunClient) error {
+				_, err := testEcrIdsForSweep(client)
+				return err
+			},
+		},
+		{
+			name: "listAssociations", action: "ListRouteMapAssociations", transientCode: "Conflict.Lock",
+			successBody: map[string]interface{}{"RouteMapAssociationList": []interface{}{}},
+			run: func(client *connectivity.AliyunClient) error {
+				_, err := listRouteMapAssociationIds(client, "ecr-1")
+				return err
+			},
+		},
+		{
+			name: "sweepRouteMaps", action: "ListRouteMaps", transientCode: "Operation.Blocking",
+			successBody: map[string]interface{}{"RouteMaps": []interface{}{}},
+			run:         sweepOrphanTestRouteMaps,
+		},
+		{
+			name: "createRouteMap", action: "CreateRouteMap", transientCode: "ServiceUnavailable",
+			successBody: map[string]interface{}{"RouteMapId": "rm-transient"},
+			run: func(client *connectivity.AliyunClient) error {
+				_, err := createTestRouteMap(client)
+				return err
+			},
+		},
+		{
+			name: "deleteRouteMap", action: "DeleteRouteMap", transientCode: "Throttling.User",
+			successBody: map[string]interface{}{}, followupAction: "ListRouteMaps",
+			followupBody: map[string]interface{}{"RouteMaps": []interface{}{}},
+			run: func(client *connectivity.AliyunClient) error {
+				return deleteTestRouteMap(client, "rm-transient")
+			},
+		},
+		{
+			name: "waitRouteMapActive", action: "ListRouteMaps", transientCode: "Rejected.Throttling",
+			successBody: map[string]interface{}{"RouteMaps": []interface{}{map[string]interface{}{"RouteMapId": "rm-transient", "Status": "Active"}}},
+			run: func(client *connectivity.AliyunClient) error {
+				return waitTestRouteMapStatus(client, "rm-transient", "Active")
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			var actionCalls int32
+			client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				switch action {
+				case test.action:
+					if atomic.AddInt32(&actionCalls, 1) == 1 {
+						return http.StatusOK, map[string]interface{}{
+							"Code": test.transientCode, "Message": nil, "RequestId": "fixture-transient-request",
+						}
+					}
+					return http.StatusOK, test.successBody
+				case test.followupAction:
+					return http.StatusOK, test.followupBody
+				default:
+					t.Fatalf("unexpected action %q", action)
+					return http.StatusBadRequest, nil
+				}
+			})
+			if err := test.run(client); err != nil {
+				t.Fatalf("transient body Code %s was not retried to a valid success: %v", test.transientCode, err)
+			}
+			if got := atomic.LoadInt32(&actionCalls); got != 2 {
+				t.Fatalf("%s calls = %d, want one transient failure and one success", test.action, got)
+			}
+		})
+	}
+}
+
+func TestUnitRouteMapFixtureNotFoundBodyCode(t *testing.T) {
+	t.Run("deleteAndAbsenceWaitSucceed", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "InstanceNotExist.RouteMap", "Message": nil, "RequestId": "fixture-not-found-request",
+				"RouteMaps": []interface{}{},
+			}
+		})
+		if err := deleteTestRouteMap(client, "rm-gone"); err != nil {
+			t.Fatalf("authoritative route map NotFound must be idempotent: %v", err)
+		}
+		if len(recorder.formsByAction("DeleteRouteMap")) != 1 || len(recorder.formsByAction("ListRouteMaps")) != 1 {
+			t.Fatalf("unexpected Delete/List calls for authoritative NotFound: %v", recorder.actions)
+		}
+	})
+
+	t.Run("activeWaitDoesNotAcceptAbsence", func(t *testing.T) {
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "InstanceNotExist.RouteMap", "Message": nil, "RouteMaps": []interface{}{},
+			}
+		})
+		if err := waitTestRouteMapStatus(client, "rm-gone", "Active"); err == nil {
+			t.Fatal("an Active wait must not treat authoritative absence as Active")
+		}
+	})
+}
+
+func TestUnitRouteMapFixtureRejectsNotFoundTextCollision(t *testing.T) {
+	for _, test := range []struct {
+		name   string
+		action string
+		run    func(*connectivity.AliyunClient) error
+	}{
+		{
+			name: "delete", action: "DeleteRouteMap",
+			run: func(client *connectivity.AliyunClient) error {
+				return deleteTestRouteMap(client, "rm-denied")
+			},
+		},
+		{
+			name: "absenceWait", action: "ListRouteMaps",
+			run: func(client *connectivity.AliyunClient) error {
+				return waitTestRouteMapStatus(client, "rm-denied", "")
+			},
+		},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusOK, map[string]interface{}{
+					"Code": "AccessDenied", "Message": "InstanceNotExist.RouteMap", "RequestId": "fixture-collision-request",
+					"RouteMaps": []interface{}{},
+				}
+			})
+			err := test.run(client)
+			if err == nil || !strings.Contains(err.Error(), "AccessDenied") {
+				t.Fatalf("a terminal Code must not become NotFound through message text: %v", err)
+			}
+			if len(recorder.actions) != 1 || recorder.actions[0] != test.action {
+				t.Fatalf("text-collision error must fail fast on %s, got %v", test.action, recorder.actions)
+			}
+		})
 	}
 }
 
@@ -1235,6 +1575,25 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
 		if err == nil || !errs.NotFoundError(err) {
 			t.Fatalf("a confirmed empty array with ResourceNotFound must be NotFound, got %v", err)
+		}
+	})
+
+	t.Run("terminalCodeWithNotFoundMessageIsError", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "AccessDenied", "Message": "ResourceNotFound.AssociationId", "RequestId": "describe-collision-request",
+				"RouteMapAssociationList": []interface{}{},
+			}
+		})
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-denied")
+		if err == nil {
+			t.Fatal("a terminal Code must not become NotFound through message text")
+		}
+		if errs.NotFoundError(err) {
+			t.Fatalf("a terminal Code with NotFound message text must remain an error: %v", err)
+		}
+		if !strings.Contains(err.Error(), "AccessDenied") || !strings.Contains(err.Error(), "describe-collision-request") {
+			t.Fatalf("terminal error lost Code or RequestId: %v", err)
 		}
 	})
 
@@ -2249,6 +2608,36 @@ func TestUnitRouteMapAssociationDeleteBodyCodeClassification(t *testing.T) {
 		}
 	})
 
+	t.Run("terminalCodeWithNotFoundMessageFailsBeforeWait", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{
+					"Code": "AccessDenied", "Message": "ResourceNotFound.AssociationId", "RequestId": "delete-collision-request",
+				}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Delete(context.Background(), frameworkresource.DeleteRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		assertRouteMapAssociationBodyError(t, resp.Diagnostics, "AccessDenied", "ResourceNotFound.AssociationId", "delete-collision-request")
+		if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 1 {
+			t.Fatalf("text-collision Delete calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 0 {
+			t.Fatalf("text-collision Delete must not enter the wait, List calls = %d", got)
+		}
+	})
+
 	t.Run("transientBodyCodeRetriesAndEmptySuccessWaitsForGone", func(t *testing.T) {
 		var deletes int32
 		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
@@ -2400,5 +2789,42 @@ func TestUnitRouteMapAssociationDescribePagination(t *testing.T) {
 				t.Fatalf("pagination tokens were not forwarded: %q then %q", forms[0].Get("NextToken"), forms[1].Get("NextToken"))
 			}
 		})
+	}
+}
+
+func TestUnitRouteMapAssociationDescribePaginationCap(t *testing.T) {
+	var calls int32
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		if action != "ListRouteMapAssociations" {
+			t.Fatalf("unexpected action %q", action)
+		}
+		call := atomic.AddInt32(&calls, 1)
+		if call > 1000 {
+			return http.StatusOK, map[string]interface{}{
+				"RouteMapAssociationList": []interface{}{routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "ACTIVE", nil)},
+			}
+		}
+		return http.StatusOK, map[string]interface{}{
+			"RouteMapAssociationList": []interface{}{routeMapAssociationItem("ecr-1", "rma-decoy", "rm-2", "ACTIVE", nil)},
+			"NextToken":               fmt.Sprintf("page-%d", call+1),
+		}
+	})
+
+	object, err := expressconnectrouter.NewService(client).DescribeRouteMapAssociation("ecr-1:rma-target")
+	if err == nil {
+		t.Fatalf("a target beyond the page cap must remain unfinished, got object %v", object)
+	}
+	if errs.NotFoundError(err) {
+		t.Fatalf("page-cap exhaustion must not become NotFound: %v", err)
+	}
+	if !strings.Contains(err.Error(), "pagination did not terminate") {
+		t.Fatalf("page-cap exhaustion returned an unrelated error: %v", err)
+	}
+	if got := atomic.LoadInt32(&calls); got != 1000 {
+		t.Fatalf("List calls = %d, want the exact 1000-page cap", got)
+	}
+	forms := recorder.formsByAction("ListRouteMapAssociations")
+	if len(forms) != 1000 || forms[len(forms)-1].Get("NextToken") != "page-1000" {
+		t.Fatalf("the target beyond page 1000 must not be requested; calls=%d", len(forms))
 	}
 }

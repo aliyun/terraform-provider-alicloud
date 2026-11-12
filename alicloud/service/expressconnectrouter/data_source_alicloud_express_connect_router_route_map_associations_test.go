@@ -224,6 +224,38 @@ func TestUnitRouteMapAssociationsReadPagination(t *testing.T) {
 	assert.NotEmpty(t, state.Id.ValueString())
 }
 
+func TestUnitRouteMapAssociationsReadPaginationCap(t *testing.T) {
+	var calls int32
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		assert.Equal(t, "ListRouteMapAssociations", action)
+		call := atomic.AddInt32(&calls, 1)
+		if call > 1000 {
+			return http.StatusOK, map[string]interface{}{
+				"RouteMapAssociationList": []interface{}{routeMapAssociationItem("ecr-paged", "rma-target", "rm-1", "ACTIVE", nil)},
+			}
+		}
+		return http.StatusOK, map[string]interface{}{
+			"RouteMapAssociationList": []interface{}{routeMapAssociationItem("ecr-paged", "rma-decoy", "rm-2", "ACTIVE", nil)},
+			"NextToken":               fmt.Sprintf("page-%d", call+1),
+		}
+	})
+
+	resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+		"ecr_id": tftypes.NewValue(tftypes.String, "ecr-paged"),
+	})
+	assert.True(t, resp.Diagnostics.HasError())
+	assert.Nil(t, state, "page-cap exhaustion must not write a partial data source state")
+	assert.True(t, resp.State.Raw.IsNull(), "the public response state must remain the initial null object after page-cap exhaustion")
+	if assert.NotEmpty(t, resp.Diagnostics.Errors()) {
+		assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "pagination did not terminate")
+	}
+	assert.Equal(t, int32(1000), atomic.LoadInt32(&calls))
+	forms := recorder.formsByAction("ListRouteMapAssociations")
+	if assert.Len(t, forms, 1000) {
+		assert.Equal(t, "page-1000", forms[len(forms)-1].Get("NextToken"))
+	}
+}
+
 // The server-side filters are sent, and the provider-side ids and status
 // filters narrow the result so an endpoint that ignores the parameters cannot
 // widen it.
@@ -310,6 +342,32 @@ func TestUnitRouteMapAssociationsReadRejectsNullIds(t *testing.T) {
 			assert.True(t, resp.Diagnostics.HasError())
 			assert.Nil(t, state)
 			assert.Empty(t, recorder.actions, "invalid ids must be rejected before any RPC")
+		})
+	}
+}
+
+func TestUnitRouteMapAssociationsReadRejectsUnknownIds(t *testing.T) {
+	for name, elements := range map[string][]tftypes.Value{
+		"unknownOnly": {tftypes.NewValue(tftypes.String, tftypes.UnknownValue)},
+		"validAndUnknown": {
+			tftypes.NewValue(tftypes.String, "ecr-1:rma-target"),
+			tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+			})
+			resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+				"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+				"ids":    tftypes.NewValue(tftypes.List{ElementType: tftypes.String}, elements),
+			})
+			assert.True(t, resp.Diagnostics.HasError())
+			assert.Nil(t, state)
+			if assert.NotEmpty(t, resp.Diagnostics.Errors()) {
+				assert.Contains(t, resp.Diagnostics.Errors()[0].Detail(), "known, non-null string")
+			}
+			assert.Empty(t, recorder.actions, "unknown ids must be rejected before any RPC")
 		})
 	}
 }
