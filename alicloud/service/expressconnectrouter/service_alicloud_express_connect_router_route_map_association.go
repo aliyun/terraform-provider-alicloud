@@ -192,7 +192,7 @@ func (s *Service) DeleteRouteMapAssociationContext(ctx context.Context, id strin
 		"AssociationId": parts[1],
 		"ClientToken":   helper.BuildClientToken(action),
 	}
-	response, err := routeMapAssociationRpcPost(ctx, client, action, request, routeMapAssociationTimeout)
+	_, err = routeMapAssociationRpcPost(ctx, client, action, request, routeMapAssociationTimeout)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId"}) {
 			return nil
