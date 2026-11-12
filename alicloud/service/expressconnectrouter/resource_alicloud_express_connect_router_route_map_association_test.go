@@ -1492,7 +1492,7 @@ func TestUnitRouteMapAssociationCheckDestroyVerifiesEcr(t *testing.T) {
 		var ids []string
 		err := checkRouteMapRouterDestroyed(state, func(id string) error {
 			ids = append(ids, id)
-			return errs.NotFoundErr("ExpressConnectRouter", id)
+			return errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouter", id), errs.NotFoundMsg, map[string]interface{}{"EcrList": []interface{}{}})
 		})
 		if err != nil {
 			t.Fatalf("authoritative ECR absence must pass: %v", err)
