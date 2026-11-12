@@ -181,7 +181,7 @@ func routeMapAssociationsWriteResponse(t *testing.T, w http.ResponseWriter, item
 // Every page is requested with the documented page size and the configured
 // server-side filter, NextToken is followed, and the two pages are merged in
 // order into one result.
-func TestUnitExpressConnectRouterRouteMapAssociationsReadPagination(t *testing.T) {
+func TestUnitRouteMapAssociationsReadPagination(t *testing.T) {
 	var calls int32
 	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		atomic.AddInt32(&calls, 1)
@@ -226,7 +226,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadPagination(t *testing.T
 // The server-side filters are sent, and the provider-side ids and status
 // filters narrow the result so an endpoint that ignores the parameters cannot
 // widen it.
-func TestUnitExpressConnectRouterRouteMapAssociationsReadFilters(t *testing.T) {
+func TestUnitRouteMapAssociationsReadFilters(t *testing.T) {
 	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		assert.Equal(t, "ListRouteMapAssociations", action)
 		assert.Equal(t, "ecr-1", form.Get("EcrId"))
@@ -268,7 +268,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadFilters(t *testing.T) {
 
 // A filter that matches nothing is a successful empty result with a stable id,
 // not an error.
-func TestUnitExpressConnectRouterRouteMapAssociationsReadNoMatch(t *testing.T) {
+func TestUnitRouteMapAssociationsReadNoMatch(t *testing.T) {
 	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		return http.StatusOK, map[string]interface{}{
 			"RouteMapAssociationList": []interface{}{
@@ -292,7 +292,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadNoMatch(t *testing.T) {
 
 // A malformed collection container is a contract drift and must surface as an
 // error instead of an empty result.
-func TestUnitExpressConnectRouterRouteMapAssociationsReadMalformed(t *testing.T) {
+func TestUnitRouteMapAssociationsReadMalformed(t *testing.T) {
 	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": "not-an-array"}
 	})
@@ -315,7 +315,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadMalformed(t *testing.T)
 // that ignores it must not widen the result. With no other filter configured,
 // EcrId is the only thing separating the two routes, so a router's association
 // must not include another router's item.
-func TestUnitExpressConnectRouterRouteMapAssociationsReadEcrIdFilter(t *testing.T) {
+func TestUnitRouteMapAssociationsReadEcrIdFilter(t *testing.T) {
 	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		assert.Equal(t, "ListRouteMapAssociations", action)
 		assert.Equal(t, "ecr-1", form.Get("EcrId"))
@@ -341,7 +341,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadEcrIdFilter(t *testing.
 	assert.Equal(t, []string{"ecr-1:rma-own"}, routeMapAssociationsStringsFromState(t, state.Ids))
 }
 
-func TestUnitExpressConnectRouterRouteMapAssociationsReadRetryAndTokenValidation(t *testing.T) {
+func TestUnitRouteMapAssociationsReadRetryAndTokenValidation(t *testing.T) {
 	t.Run("transientRetriedThenSucceeds", func(t *testing.T) {
 		var calls int32
 		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
@@ -426,10 +426,10 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociations_basic(t *testing.T)
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
-		CheckDestroy:             testAccCheckExpressConnectRouterRouteMapAssociationDestroy,
+		CheckDestroy:             testAccCheckRouteMapAssociationDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou"}, ""),
+				Config: testAccRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou"}, ""),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "ids.#", "1"),

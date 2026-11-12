@@ -181,7 +181,7 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 	}
 	id := fmt.Sprintf("%s:%s", ecrId, associationId)
 
-	stateConf := helper.BuildStateConf([]string{}, []string{routeMapAssociationStatusActive}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{routeMapAssociationStatusDeleting}))
+	stateConf := helper.BuildStateConf([]string{}, []string{routeMapAssociationStatusActive}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).RouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{routeMapAssociationStatusDeleting}))
 	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
 		resp.Diagnostics.AddError(
@@ -191,7 +191,7 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		return
 	}
 
-	object, err := NewService(r.Meta()).DescribeExpressConnectRouterRouteMapAssociationContext(ctx, id)
+	object, err := NewService(r.Meta()).DescribeRouteMapAssociationContext(ctx, id)
 	if err != nil {
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
 		resp.Diagnostics.AddError(
@@ -225,7 +225,7 @@ func (r *routeMapAssociationResource) Read(ctx context.Context, req resource.Rea
 		return
 	}
 
-	object, err := NewService(r.Meta()).DescribeExpressConnectRouterRouteMapAssociationContext(ctx, id)
+	object, err := NewService(r.Meta()).DescribeRouteMapAssociationContext(ctx, id)
 	if err != nil {
 		if errs.IsProviderNotFound(err) {
 			resp.State.RemoveResource(ctx)
@@ -308,7 +308,7 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		return
 	}
 
-	stateConf := helper.BuildStateConf([]string{}, []string{routeMapAssociationStatusActive}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{routeMapAssociationStatusDeleting}))
+	stateConf := helper.BuildStateConf([]string{}, []string{routeMapAssociationStatusActive}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).RouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{routeMapAssociationStatusDeleting}))
 	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Updating %s: waiting for status %s", routeMapAssociationTypeName, routeMapAssociationStatusActive),
@@ -317,7 +317,7 @@ func (r *routeMapAssociationResource) Update(ctx context.Context, req resource.U
 		return
 	}
 
-	object, err := NewService(r.Meta()).DescribeExpressConnectRouterRouteMapAssociationContext(ctx, id)
+	object, err := NewService(r.Meta()).DescribeRouteMapAssociationContext(ctx, id)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s after update: calling ListRouteMapAssociations", routeMapAssociationTypeName),
@@ -344,7 +344,7 @@ func (r *routeMapAssociationResource) Delete(ctx context.Context, req resource.D
 		return
 	}
 	id := state.Id.ValueString()
-	if err := NewService(r.Meta()).DeleteExpressConnectRouterRouteMapAssociationContext(ctx, id); err != nil {
+	if err := NewService(r.Meta()).DeleteRouteMapAssociationContext(ctx, id); err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: calling DeleteRouteMapAssociation", routeMapAssociationTypeName),
 			errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "DeleteRouteMapAssociation", errs.AlibabaCloudSdkGoERROR).Error(),
@@ -354,7 +354,7 @@ func (r *routeMapAssociationResource) Delete(ctx context.Context, req resource.D
 
 	// Wait for the association to be gone: the refresh returns the empty status
 	// on NotFound, and an empty target terminates the wait-for-gone path.
-	stateConf := helper.BuildStateConf([]string{}, []string{}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{}))
+	stateConf := helper.BuildStateConf([]string{}, []string{}, routeMapAssociationTimeout, 5*time.Second, NewService(r.Meta()).RouteMapAssociationStateRefreshFunc(ctx, id, "Status", []string{}))
 	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: waiting for resource gone", routeMapAssociationTypeName),

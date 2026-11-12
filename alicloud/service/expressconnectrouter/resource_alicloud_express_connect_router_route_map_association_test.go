@@ -70,10 +70,10 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 		},
 		IDRefreshName:            routeMapAssociationResourceId,
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
-		CheckDestroy:             testAccCheckExpressConnectRouterRouteMapAssociationDestroy,
+		CheckDestroy:             testAccCheckRouteMapAssociationDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou"}),
+				Config: testAccRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou"}),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "id"),
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "association_id"),
@@ -91,7 +91,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 			{
 				// region_id_list is updatable in place, so this step updates the
 				// association without forcing a replacement.
-				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"}),
+				Config: testAccRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"}),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "2"),
 					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-hangzhou"),
@@ -107,7 +107,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 			{
 				// Removing an Optional+Computed argument retains the remote scope;
 				// it is different from the explicit empty update tested below.
-				Config: testAccExpressConnectRouterRouteMapAssociationMinimal(name, routeMapId),
+				Config: testAccRouteMapAssociationMinimal(name, routeMapId),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "2"),
 					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-hangzhou"),
@@ -123,7 +123,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 			{
 				// ecr_id is the required server-side filter; the query returns the
 				// single association of that router with all exported attributes.
-				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"}, ""),
+				Config: testAccRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"}, ""),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "ids.#", "1"),
@@ -138,7 +138,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				),
 			},
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+				Config: testAccRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
 					"association_id = alicloud_express_connect_router_route_map_association.default.association_id"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
@@ -146,7 +146,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				),
 			},
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+				Config: testAccRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
 					"route_map_id = var.route_map_id"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
@@ -154,7 +154,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				),
 			},
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+				Config: testAccRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
 					"status = alicloud_express_connect_router_route_map_association.default.status"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
@@ -162,7 +162,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				),
 			},
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+				Config: testAccRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
 					"ids = [alicloud_express_connect_router_route_map_association.default.id]"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "1"),
@@ -174,7 +174,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				// not the other association in the account nor an error. No
 				// association is being deleted during this test, so a DELETING
 				// filter can only match nothing.
-				Config: testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
+				Config: testAccRouteMapAssociationsQuery(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"},
 					`status = "DELETING"`),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationsDataSourceId, "associations.#", "0"),
@@ -184,7 +184,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 			{
 				// An explicit empty scope clears the regions and must stay
 				// convergent (no perpetual diff from the omitted API field).
-				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{}),
+				Config: testAccRouteMapAssociationBasic(name, routeMapId, []string{}),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "0"),
 				),
@@ -219,10 +219,10 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic(t *testing.T) 
 		},
 		IDRefreshName:            routeMapAssociationResourceId,
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
-		CheckDestroy:             testAccCheckExpressConnectRouterRouteMapAssociationDestroy,
+		CheckDestroy:             testAccCheckRouteMapAssociationDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationMinimal(name, routeMapId),
+				Config: testAccRouteMapAssociationMinimal(name, routeMapId),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "id"),
 					resource.TestCheckResourceAttrSet(routeMapAssociationResourceId, "association_id"),
@@ -263,10 +263,10 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 		// No IDRefreshName: the check removes the association on purpose, so the
 		// framework's ID-only refresh would report it as unexpectedly gone.
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
-		CheckDestroy:             testAccCheckExpressConnectRouterRouteMapAssociationDestroy,
+		CheckDestroy:             testAccCheckRouteMapAssociationDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou"}),
+				Config: testAccRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou"}),
 				// The check deletes the association out of band through the sweeper,
 				// so the refresh after apply legitimately plans to recreate it.
 				ExpectNonEmptyPlan: true,
@@ -278,7 +278,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 						if err := sweepRouteMapAssociationsForRouter(client, ecrId); err != nil {
 							return err
 						}
-						if _, err := expressconnectrouter.NewService(client).DescribeExpressConnectRouterRouteMapAssociation(ecrId + ":" + associationId); !errs.NotFoundError(err) {
+						if _, err := expressconnectrouter.NewService(client).DescribeRouteMapAssociation(ecrId + ":" + associationId); !errs.NotFoundError(err) {
 							return fmt.Errorf("association %s:%s is still present after the sweep: %v", ecrId, associationId, err)
 						}
 						return nil
@@ -289,16 +289,16 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 	})
 }
 
-func testAccCheckExpressConnectRouterRouteMapAssociationDestroy(s *terraform.State) error {
+func testAccCheckRouteMapAssociationDestroy(s *terraform.State) error {
 	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
 	return checkRouteMapAssociationDestroyed(s, func(id string) error {
-		_, err := expressconnectrouter.NewService(client).DescribeExpressConnectRouterRouteMapAssociation(id)
+		_, err := expressconnectrouter.NewService(client).DescribeRouteMapAssociation(id)
 		return err
 	})
 }
 
 // checkRouteMapAssociationDestroyed accepts only the NotFound that
-// DescribeExpressConnectRouterRouteMapAssociation constructs itself. A
+// DescribeRouteMapAssociation constructs itself. A
 // permission or other non-404 failure must surface as a cleanup failure
 // instead of pretending the association was deleted.
 func checkRouteMapAssociationDestroyed(s *terraform.State, describe func(string) error) error {
@@ -318,7 +318,7 @@ func checkRouteMapAssociationDestroyed(s *terraform.State, describe func(string)
 	return nil
 }
 
-func testAccExpressConnectRouterRouteMapAssociationsQuery(name, routeMapId string, regions []string, filter string) string {
+func testAccRouteMapAssociationsQuery(name, routeMapId string, regions []string, filter string) string {
 	query := `
 data "alicloud_express_connect_router_route_map_associations" "default" {
   ecr_id = alicloud_express_connect_router_route_map_association.default.ecr_id
@@ -327,10 +327,10 @@ data "alicloud_express_connect_router_route_map_associations" "default" {
 		query += "  " + filter + "\n"
 	}
 	query += "}\n"
-	return testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, regions) + query
+	return testAccRouteMapAssociationBasic(name, routeMapId, regions) + query
 }
 
-func testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId string, regions []string) string {
+func testAccRouteMapAssociationBasic(name, routeMapId string, regions []string) string {
 	regionList := make([]string, 0, len(regions))
 	for _, r := range regions {
 		regionList = append(regionList, fmt.Sprintf("%q", r))
@@ -357,7 +357,7 @@ resource "alicloud_express_connect_router_route_map_association" "default" {
 `, name, routeMapId, strings.Join(regionList, ", "))
 }
 
-func testAccExpressConnectRouterRouteMapAssociationMinimal(name, routeMapId string) string {
+func testAccRouteMapAssociationMinimal(name, routeMapId string) string {
 	return fmt.Sprintf(`
 variable "name" {
   default = "%s"
@@ -382,11 +382,11 @@ resource "alicloud_express_connect_router_route_map_association" "default" {
 func init() {
 	resource.AddTestSweepers("alicloud_express_connect_router_route_map_association", &resource.Sweeper{
 		Name: "alicloud_express_connect_router_route_map_association",
-		F:    testSweepExpressConnectRouterRouteMapAssociation,
+		F:    testSweepRouteMapAssociation,
 	})
 }
 
-func testSweepExpressConnectRouterRouteMapAssociation(region string) error {
+func testSweepRouteMapAssociation(region string) error {
 	rawClient, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		return fmt.Errorf("error getting Alicloud client: %s", err)
@@ -494,7 +494,7 @@ func sweepRouteMapAssociationsForRouter(client *connectivity.AliyunClient, ecrId
 	var cleanupErrs []error
 	for _, associationId := range associationIds {
 		id := fmt.Sprintf("%s:%s", ecrId, associationId)
-		if err := service.DeleteExpressConnectRouterRouteMapAssociation(id); err != nil {
+		if err := service.DeleteRouteMapAssociation(id); err != nil {
 			cleanupErrs = append(cleanupErrs, err)
 		}
 	}
@@ -987,7 +987,7 @@ func routeMapAssociationTestClient(t *testing.T, handler func(action string, for
 	return client, recorder
 }
 
-func TestUnitExpressConnectRouterRouteMapAssociationFixtureCleanupOnWaitFailure(t *testing.T) {
+func TestUnitRouteMapAssociationFixtureCleanupOnWaitFailure(t *testing.T) {
 	const routeMapId = "rm-wait-failure"
 	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		switch action {
@@ -1018,7 +1018,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationFixtureCleanupOnWaitFailure(
 	}
 }
 
-func TestUnitExpressConnectRouterRouteMapAssociationSweepWaitsForDeletion(t *testing.T) {
+func TestUnitRouteMapAssociationSweepWaitsForDeletion(t *testing.T) {
 	var listCalls int32
 	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		switch action {
@@ -1049,11 +1049,11 @@ func TestUnitExpressConnectRouterRouteMapAssociationSweepWaitsForDeletion(t *tes
 	}
 }
 
-// TestUnitExpressConnectRouterRouteMapAssociationDescribeIdentity verifies the
+// TestUnitRouteMapAssociationDescribeIdentity verifies the
 // collection read resolves the target by exact AssociationId/EcrId, that the
 // AssociationId/EcrId filters are sent, and that a confirmed empty array maps
 // to NotFound while a malformed container stays an error.
-func TestUnitExpressConnectRouterRouteMapAssociationDescribeIdentity(t *testing.T) {
+func TestUnitRouteMapAssociationDescribeIdentity(t *testing.T) {
 	target := routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "ACTIVE", nil)
 	decoy := routeMapAssociationItem("ecr-1", "rma-decoy", "rm-2", "ACTIVE", nil)
 	cases := map[string]struct {
@@ -1070,7 +1070,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationDescribeIdentity(t *testing.
 			apiClient, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": c.list}
 			})
-			object, err := expressconnectrouter.NewService(apiClient).DescribeExpressConnectRouterRouteMapAssociation("ecr-1:rma-target")
+			object, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-target")
 			if c.wantNotFound {
 				if err == nil {
 					t.Fatalf("expected NotFound, got object %v", object)
@@ -1097,16 +1097,16 @@ func TestUnitExpressConnectRouterRouteMapAssociationDescribeIdentity(t *testing.
 	}
 }
 
-// TestUnitExpressConnectRouterRouteMapAssociationNotFoundClassification
+// TestUnitRouteMapAssociationNotFoundClassification
 // verifies that a malformed RouteMapAssociationList container is reported as
 // an error instead of being turned into NotFound, while a confirmed empty
 // array is NotFound.
-func TestUnitExpressConnectRouterRouteMapAssociationNotFoundClassification(t *testing.T) {
+func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 	t.Run("malformedContainerIsError", func(t *testing.T) {
 		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": "not-an-array"}
 		})
-		_, err := expressconnectrouter.NewService(apiClient).DescribeExpressConnectRouterRouteMapAssociation("ecr-1:rma-live")
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-live")
 		if err == nil {
 			t.Fatal("a malformed container must be an error")
 		}
@@ -1122,7 +1122,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationNotFoundClassification(t *te
 				"RouteMapAssociationList": []interface{}{},
 			}
 		})
-		_, err := expressconnectrouter.NewService(apiClient).DescribeExpressConnectRouterRouteMapAssociation("ecr-1:rma-gone")
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
 		if err == nil || !errs.NotFoundError(err) {
 			t.Fatalf("a confirmed empty array with ResourceNotFound must be NotFound, got %v", err)
 		}
@@ -1135,7 +1135,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationNotFoundClassification(t *te
 		// The handler above always returns ResourceNotFound; a typed error path
 		// exercised by the service maps it to nil. A 200 with ResourceNotFound
 		// Code in body is classified by errs.IsExpectedErrors after the RPC.
-		if err := expressconnectrouter.NewService(apiClient).DeleteExpressConnectRouterRouteMapAssociation("ecr-1:rma-gone"); err != nil {
+		if err := expressconnectrouter.NewService(apiClient).DeleteRouteMapAssociation("ecr-1:rma-gone"); err != nil {
 			t.Fatalf("a ResourceNotFound delete must be idempotent, got %v", err)
 		}
 	})
@@ -1154,12 +1154,12 @@ func routeMapAssociationItem(ecrId, associationId, routeMapId, status string, re
 	return item
 }
 
-// TestUnitExpressConnectRouterRouteMapAssociationFixtureCreateReusesClientToken
+// TestUnitRouteMapAssociationFixtureCreateReusesClientToken
 // covers the request-level retry contract of the route map fixture: when the
 // first create reaches the service but its response is lost behind a retryable
 // error, the retry must resend the same ClientToken and request body so Cbn
 // deduplicates the call instead of leaving a second route map behind.
-func TestUnitExpressConnectRouterRouteMapAssociationFixtureCreateReusesClientToken(t *testing.T) {
+func TestUnitRouteMapAssociationFixtureCreateReusesClientToken(t *testing.T) {
 	var creates int32
 	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 		switch action {
@@ -1207,11 +1207,11 @@ func TestUnitExpressConnectRouterRouteMapAssociationFixtureCreateReusesClientTok
 	}
 }
 
-// TestUnitExpressConnectRouterRouteMapAssociationForceDeletingRetry covers the
+// TestUnitRouteMapAssociationForceDeletingRetry covers the
 // ForceDeleting classification on the resource read path: the first exact
 // transient error is retried and the second call succeeds, while a
 // non-transient error fails without a retry.
-func TestUnitExpressConnectRouterRouteMapAssociationForceDeletingRetry(t *testing.T) {
+func TestUnitRouteMapAssociationForceDeletingRetry(t *testing.T) {
 	t.Run("transientRetriedThenSucceeds", func(t *testing.T) {
 		var calls int32
 		apiClient, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
@@ -1233,7 +1233,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationForceDeletingRetry(t *testin
 			}
 		})
 
-		object, err := expressconnectrouter.NewService(apiClient).DescribeExpressConnectRouterRouteMapAssociation("ecr-1:rma-1")
+		object, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-1")
 		if err != nil {
 			t.Fatalf("Describe after a ForceDeleting retry returned an error: %v", err)
 		}
@@ -1257,7 +1257,7 @@ func TestUnitExpressConnectRouterRouteMapAssociationForceDeletingRetry(t *testin
 			}
 		})
 
-		if _, err := expressconnectrouter.NewService(apiClient).DescribeExpressConnectRouterRouteMapAssociation("ecr-1:rma-1"); err == nil {
+		if _, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-1"); err == nil {
 			t.Fatal("a non-transient error must fail the read")
 		}
 		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
@@ -1266,11 +1266,11 @@ func TestUnitExpressConnectRouterRouteMapAssociationForceDeletingRetry(t *testin
 	})
 }
 
-// TestUnitExpressConnectRouterRouteMapAssociationCleanupShapeChecks covers the
+// TestUnitRouteMapAssociationCleanupShapeChecks covers the
 // fixtures' response-shape guards: a non-string pagination token and a missing
 // or malformed ListRouteMaps container must be errors rather than a truncated
 // page or a successful delete.
-func TestUnitExpressConnectRouterRouteMapAssociationCleanupShapeChecks(t *testing.T) {
+func TestUnitRouteMapAssociationCleanupShapeChecks(t *testing.T) {
 	if _, err := routeMapNextToken(map[string]interface{}{"NextToken": 5}); err == nil {
 		t.Fatal("a non-string NextToken must be an error")
 	}

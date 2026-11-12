@@ -27,15 +27,15 @@ var routeMapAssociationTransientErrors = []string{
 	"InternalErrorTemp",
 }
 
-// DescribeExpressConnectRouterRouteMapAssociation returns the RouteMapAssociation
+// DescribeRouteMapAssociation returns the RouteMapAssociation
 // identified by the composite id "EcrId:AssociationId". ListRouteMapAssociations
 // is a collection API, so the target is selected by its exact AssociationId and
 // EcrId instead of the first returned item.
-func (s *Service) DescribeExpressConnectRouterRouteMapAssociation(id string) (object map[string]interface{}, err error) {
-	return s.DescribeExpressConnectRouterRouteMapAssociationContext(context.Background(), id)
+func (s *Service) DescribeRouteMapAssociation(id string) (object map[string]interface{}, err error) {
+	return s.DescribeRouteMapAssociationContext(context.Background(), id)
 }
 
-func (s *Service) DescribeExpressConnectRouterRouteMapAssociationContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
+func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
 	client := s.client
 	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
@@ -70,13 +70,13 @@ func (s *Service) DescribeExpressConnectRouterRouteMapAssociationContext(ctx con
 		// container is validated below, so a malformed body cannot be turned
 		// into NotFound.
 		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterRouteMapAssociation", id), errs.NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	code, _ := jsonpath.Get("$.Code", response)
 	if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.AssociationId"}) {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterRouteMapAssociation", id), errs.NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
 	}
 
 	// The documented contract returns RouteMapAssociationList as an array.
@@ -93,7 +93,7 @@ func (s *Service) DescribeExpressConnectRouterRouteMapAssociationContext(ctx con
 		return object, errs.WrapErrorf(fmt.Errorf("unexpected RouteMapAssociationList response type %T", raw), errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 	if len(list) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterRouteMapAssociation", id), errs.NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
 	}
 	for _, item := range list {
 		m, ok := item.(map[string]interface{})
@@ -108,17 +108,17 @@ func (s *Service) DescribeExpressConnectRouterRouteMapAssociationContext(ctx con
 		}
 		return m, nil
 	}
-	return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterRouteMapAssociation", id), errs.NotFoundMsg, response)
+	return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, response)
 }
 
-// ExpressConnectRouterRouteMapAssociationStateRefreshFunc polls the
+// RouteMapAssociationStateRefreshFunc polls the
 // RouteMapAssociation status. A NotFound from Describe is mapped to the empty
 // status so the wait-for-gone delete path can terminate; any other error is
 // surfaced unchanged. The caller's context bounds every poll so a cancelled
 // operation stops instead of running until the timeout.
-func (s *Service) ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx context.Context, id string, field string, failStates []string) retry.StateRefreshFunc {
+func (s *Service) RouteMapAssociationStateRefreshFunc(ctx context.Context, id string, field string, failStates []string) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeExpressConnectRouterRouteMapAssociationContext(ctx, id)
+		object, err := s.DescribeRouteMapAssociationContext(ctx, id)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				return nil, "", nil
@@ -139,15 +139,15 @@ func (s *Service) ExpressConnectRouterRouteMapAssociationStateRefreshFunc(ctx co
 	}
 }
 
-// DeleteExpressConnectRouterRouteMapAssociation issues the delete call for the
+// DeleteRouteMapAssociation issues the delete call for the
 // association identified by the composite id "EcrId:AssociationId". A
 // confirmed ResourceNotFound means the association is already gone. The caller
 // (resource Delete and the sweeper) decides whether to wait for the gone state.
-func (s *Service) DeleteExpressConnectRouterRouteMapAssociation(id string) error {
-	return s.DeleteExpressConnectRouterRouteMapAssociationContext(context.Background(), id)
+func (s *Service) DeleteRouteMapAssociation(id string) error {
+	return s.DeleteRouteMapAssociationContext(context.Background(), id)
 }
 
-func (s *Service) DeleteExpressConnectRouterRouteMapAssociationContext(ctx context.Context, id string) error {
+func (s *Service) DeleteRouteMapAssociationContext(ctx context.Context, id string) error {
 	client := s.client
 	parts, err := helper.ParseResourceId(id, 2)
 	if err != nil {
