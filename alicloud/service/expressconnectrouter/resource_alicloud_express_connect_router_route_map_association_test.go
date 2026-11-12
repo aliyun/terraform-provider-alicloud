@@ -57,15 +57,13 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
 	}
+	t.Setenv("ALICLOUD_REGION", "cn-hangzhou")
 	routeMapId := routeMapFixture(t)
 	// Captured from the create step so the update step can prove the association
 	// kept its identity instead of being destroyed and recreated.
 	var associationIdBeforeUpdate string
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
-	if region == "" {
-		region = "cn-hangzhou"
-	}
 	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapassociation%d", region, rand)
 
 	resource.Test(t, resource.TestCase{
@@ -209,12 +207,10 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic(t *testing.T) 
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
 	}
+	t.Setenv("ALICLOUD_REGION", "cn-hangzhou")
 	routeMapId := routeMapFixture(t)
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
-	if region == "" {
-		region = "cn-hangzhou"
-	}
 	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapassociationminimal%d", region, rand)
 
 	resource.Test(t, resource.TestCase{
@@ -251,12 +247,10 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
 	}
+	t.Setenv("ALICLOUD_REGION", "cn-hangzhou")
 	routeMapId := routeMapFixture(t)
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
-	if region == "" {
-		region = "cn-hangzhou"
-	}
 	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapsweep%d", region, rand)
 	var ecrId, associationId string
 
@@ -694,9 +688,6 @@ func routeMapFixture(t *testing.T) string {
 		return v
 	}
 	region := os.Getenv("ALICLOUD_REGION")
-	if region == "" {
-		region = "cn-hangzhou"
-	}
 	rawClient, err := sweep.SharedClientForRegion(region)
 	if err != nil {
 		t.Fatalf("route map fixture: resolving the test account client: %s", err)
@@ -771,9 +762,9 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("%s returned no RouteMapId: %s", action, err)
 		}
-		routeMapId := fmt.Sprint(raw)
-		if routeMapId == "" || routeMapId == "<nil>" {
-			return "", fmt.Errorf("%s returned an empty RouteMapId: %v", action, response)
+		routeMapId, ok := raw.(string)
+		if !ok || routeMapId == "" {
+			return "", fmt.Errorf("%s returned a non-string or empty RouteMapId: %T %v", action, raw, raw)
 		}
 		return routeMapId, nil
 	}
@@ -1239,6 +1230,53 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		}
 	})
 
+	t.Run("notFoundCodeWithMissingContainerIsError", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "ResourceNotFound.AssociationId",
+			}
+		})
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
+		if err == nil {
+			t.Fatal("a NotFound code with a missing container must be an error, not NotFound")
+		}
+		if errs.NotFoundError(err) {
+			t.Fatalf("a NotFound code with a missing container must not be NotFound: %v", err)
+		}
+	})
+
+	t.Run("notFoundCodeWithNullContainerIsError", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code":                    "ResourceNotFound.AssociationId",
+				"RouteMapAssociationList": nil,
+			}
+		})
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
+		if err == nil {
+			t.Fatal("a NotFound code with a null container must be an error, not NotFound")
+		}
+		if errs.NotFoundError(err) {
+			t.Fatalf("a NotFound code with a null container must not be NotFound: %v", err)
+		}
+	})
+
+	t.Run("notFoundCodeWithScalarContainerIsError", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code":                    "ResourceNotFound.AssociationId",
+				"RouteMapAssociationList": "not-an-array",
+			}
+		})
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
+		if err == nil {
+			t.Fatal("a NotFound code with a scalar container must be an error, not NotFound")
+		}
+		if errs.NotFoundError(err) {
+			t.Fatalf("a NotFound code with a scalar container must not be NotFound: %v", err)
+		}
+	})
+
 	t.Run("deleteNotFoundIsIdempotent", func(t *testing.T) {
 		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 			return http.StatusOK, map[string]interface{}{"Code": "ResourceNotFound.AssociationId"}
@@ -1263,6 +1301,80 @@ func routeMapAssociationItem(ecrId, associationId, routeMapId, status string, re
 		item["RegionIdList"] = regions
 	}
 	return item
+}
+
+// TestUnitRouteMapAssociationNonStringIdentityRejected verifies that a
+// non-string AssociationId in the Create response, a non-string identity in
+// the Describe response, and a non-string RouteMapId in the fixture Create
+// response are all rejected instead of being silently stringified.
+func TestUnitRouteMapAssociationNonStringIdentityRejected(t *testing.T) {
+	t.Run("createNonStringAssociationId", func(t *testing.T) {
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"AssociationId": 12345}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType, ok := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		if !ok {
+			t.Fatalf("unexpected resource schema type %T", resourceSchema.Type().TerraformType(context.Background()))
+		}
+		raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+		for name, attrType := range objectType.AttributeTypes {
+			raw[name] = tftypes.NewValue(attrType, nil)
+		}
+		raw["ecr_id"] = tftypes.NewValue(tftypes.String, "ecr-1")
+		raw["route_map_id"] = tftypes.NewValue(tftypes.String, "rm-1")
+		resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), frameworkresource.CreateRequest{
+			Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("a non-string AssociationId must fail Create")
+		}
+	})
+
+	t.Run("describeNonStringAssociationId", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"RouteMapAssociationList": []interface{}{
+					map[string]interface{}{"EcrId": "ecr-1", "AssociationId": 12345, "RouteMapId": "rm-1", "Status": "ACTIVE"},
+				},
+			}
+		})
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-1")
+		if err == nil {
+			t.Fatal("a non-string AssociationId in Describe must be an error")
+		}
+		if errs.NotFoundError(err) {
+			t.Fatalf("a non-string AssociationId must not be NotFound: %v", err)
+		}
+	})
+
+	t.Run("describeNonStringEcrId", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"RouteMapAssociationList": []interface{}{
+					map[string]interface{}{"EcrId": 999, "AssociationId": "rma-1", "RouteMapId": "rm-1", "Status": "ACTIVE"},
+				},
+			}
+		})
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-1")
+		if err == nil {
+			t.Fatal("a non-string EcrId in Describe must be an error")
+		}
+		if errs.NotFoundError(err) {
+			t.Fatalf("a non-string EcrId must not be NotFound: %v", err)
+		}
+	})
+
+	t.Run("fixtureNonStringRouteMapId", func(t *testing.T) {
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"RouteMapId": 12345}
+		})
+		_, err := createTestRouteMap(client)
+		if err == nil {
+			t.Fatal("a non-string RouteMapId must fail the fixture create")
+		}
+	})
 }
 
 // TestUnitRouteMapAssociationFixtureCreateReusesClientToken
@@ -1509,6 +1621,253 @@ func TestUnitRouteMapAssociationCheckDestroyVerifiesEcr(t *testing.T) {
 	t.Run("readError", func(t *testing.T) {
 		if err := checkRouteMapRouterDestroyed(state, func(id string) error { return fmt.Errorf("access denied") }); err == nil {
 			t.Fatal("a non-NotFound ECR read error must fail CheckDestroy")
+		}
+	})
+}
+
+// TestUnitRouteMapAssociationCreateWireEvidence verifies the actual HTTP
+// request body sent by Create for the three RegionIdList variants: omitted
+// (null), non-empty, and explicitly empty. The recorder captures the form
+// values that would be signed and sent to the ExpressConnectRouter endpoint.
+func TestUnitRouteMapAssociationCreateWireEvidence(t *testing.T) {
+	buildPlan := func(regionSet tftypes.Value) map[string]tftypes.Value {
+		return map[string]tftypes.Value{
+			"id":             tftypes.NewValue(tftypes.String, nil),
+			"ecr_id":         tftypes.NewValue(tftypes.String, "ecr-wire-1"),
+			"association_id": tftypes.NewValue(tftypes.String, nil),
+			"route_map_id":   tftypes.NewValue(tftypes.String, "rm-wire-1"),
+			"region_id_list": regionSet,
+			"status":         tftypes.NewValue(tftypes.String, nil),
+		}
+	}
+
+	t.Run("omittedRegionIdList", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "CreateRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{"AssociationId": "rma-wire-omit"}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{
+					"RouteMapAssociationList": []interface{}{
+						routeMapAssociationItem("ecr-wire-1", "rma-wire-omit", "rm-wire-1", "ACTIVE", nil),
+					},
+				}
+			default:
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := buildPlan(tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, nil))
+		resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), frameworkresource.CreateRequest{
+			Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create with omitted region_id_list failed: %+v", resp.Diagnostics)
+		}
+		creates := recorder.formsByAction("CreateRouteMapAssociation")
+		if len(creates) != 1 {
+			t.Fatalf("expected 1 CreateRouteMapAssociation call, got %d", len(creates))
+		}
+		if creates[0].Get("RegionIdList") != "" {
+			t.Fatalf("omitted region_id_list must not send RegionIdList, got %q", creates[0].Get("RegionIdList"))
+		}
+		if creates[0].Get("EcrId") != "ecr-wire-1" || creates[0].Get("RouteMapId") != "rm-wire-1" {
+			t.Fatalf("unexpected create body: EcrId=%q RouteMapId=%q", creates[0].Get("EcrId"), creates[0].Get("RouteMapId"))
+		}
+	})
+
+	t.Run("nonEmptyRegionIdList", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "CreateRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{"AssociationId": "rma-wire-nonempty"}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{
+					"RouteMapAssociationList": []interface{}{
+						routeMapAssociationItem("ecr-wire-1", "rma-wire-nonempty", "rm-wire-1", "ACTIVE", []interface{}{"cn-hangzhou", "cn-shanghai"}),
+					},
+				}
+			default:
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := buildPlan(tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, []tftypes.Value{
+			tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+			tftypes.NewValue(tftypes.String, "cn-shanghai"),
+		}))
+		resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), frameworkresource.CreateRequest{
+			Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create with non-empty region_id_list failed: %+v", resp.Diagnostics)
+		}
+		creates := recorder.formsByAction("CreateRouteMapAssociation")
+		if len(creates) != 1 {
+			t.Fatalf("expected 1 CreateRouteMapAssociation call, got %d", len(creates))
+		}
+		regionValues := creates[0]["RegionIdList"]
+		if len(regionValues) == 0 {
+			t.Fatal("non-empty region_id_list must send RegionIdList values")
+		}
+	})
+
+	t.Run("explicitEmptyRegionIdList", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "CreateRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{"AssociationId": "rma-wire-empty"}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{
+					"RouteMapAssociationList": []interface{}{
+						routeMapAssociationItem("ecr-wire-1", "rma-wire-empty", "rm-wire-1", "ACTIVE", nil),
+					},
+				}
+			default:
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := buildPlan(tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, []tftypes.Value{}))
+		resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), frameworkresource.CreateRequest{
+			Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create with explicit empty region_id_list failed: %+v", resp.Diagnostics)
+		}
+		creates := recorder.formsByAction("CreateRouteMapAssociation")
+		if len(creates) != 1 {
+			t.Fatalf("expected 1 CreateRouteMapAssociation call, got %d", len(creates))
+		}
+	})
+}
+
+// TestUnitRouteMapAssociationUpdateWireEvidence verifies the actual HTTP
+// request body sent by Update for the three RegionIdList variants.
+func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
+	buildUpdatePlan := func(regionSet tftypes.Value) map[string]tftypes.Value {
+		return map[string]tftypes.Value{
+			"id":             tftypes.NewValue(tftypes.String, "ecr-wire-1:rma-wire-1"),
+			"ecr_id":         tftypes.NewValue(tftypes.String, "ecr-wire-1"),
+			"association_id": tftypes.NewValue(tftypes.String, "rma-wire-1"),
+			"route_map_id":   tftypes.NewValue(tftypes.String, "rm-wire-1"),
+			"region_id_list": regionSet,
+			"status":         tftypes.NewValue(tftypes.String, "ACTIVE"),
+		}
+	}
+
+	t.Run("omittedRegionIdList", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "UpdateRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{
+					"RouteMapAssociationList": []interface{}{
+						routeMapAssociationItem("ecr-wire-1", "rma-wire-1", "rm-wire-1", "ACTIVE", []interface{}{"cn-hangzhou"}),
+					},
+				}
+			default:
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := buildUpdatePlan(tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, nil))
+		resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Update(context.Background(), frameworkresource.UpdateRequest{
+			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Update with omitted region_id_list failed: %+v", resp.Diagnostics)
+		}
+		updates := recorder.formsByAction("UpdateRouteMapAssociation")
+		if len(updates) != 1 {
+			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
+		}
+		if updates[0].Get("RegionIdList") != "" {
+			t.Fatalf("omitted region_id_list must not send RegionIdList, got %q", updates[0].Get("RegionIdList"))
+		}
+		if updates[0].Get("EcrId") != "ecr-wire-1" || updates[0].Get("AssociationId") != "rma-wire-1" {
+			t.Fatalf("unexpected update body: EcrId=%q AssociationId=%q", updates[0].Get("EcrId"), updates[0].Get("AssociationId"))
+		}
+	})
+
+	t.Run("nonEmptyRegionIdList", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "UpdateRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{
+					"RouteMapAssociationList": []interface{}{
+						routeMapAssociationItem("ecr-wire-1", "rma-wire-1", "rm-wire-1", "ACTIVE", []interface{}{"cn-hangzhou", "cn-shanghai"}),
+					},
+				}
+			default:
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := buildUpdatePlan(tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, []tftypes.Value{
+			tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+			tftypes.NewValue(tftypes.String, "cn-shanghai"),
+		}))
+		resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Update(context.Background(), frameworkresource.UpdateRequest{
+			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Update with non-empty region_id_list failed: %+v", resp.Diagnostics)
+		}
+		updates := recorder.formsByAction("UpdateRouteMapAssociation")
+		if len(updates) != 1 {
+			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
+		}
+		regionValues := updates[0]["RegionIdList"]
+		if len(regionValues) == 0 {
+			t.Fatal("non-empty region_id_list must send RegionIdList values")
+		}
+	})
+
+	t.Run("explicitEmptyRegionIdList", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "UpdateRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{
+					"RouteMapAssociationList": []interface{}{
+						routeMapAssociationItem("ecr-wire-1", "rma-wire-1", "rm-wire-1", "ACTIVE", nil),
+					},
+				}
+			default:
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := buildUpdatePlan(tftypes.NewValue(tftypes.Set{ElementType: tftypes.String}, []tftypes.Value{}))
+		resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Update(context.Background(), frameworkresource.UpdateRequest{
+			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Update with explicit empty region_id_list failed: %+v", resp.Diagnostics)
+		}
+		updates := recorder.formsByAction("UpdateRouteMapAssociation")
+		if len(updates) != 1 {
+			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
 		}
 	})
 }

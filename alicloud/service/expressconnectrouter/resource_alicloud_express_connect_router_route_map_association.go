@@ -166,11 +166,11 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 		)
 		return
 	}
-	associationId := fmt.Sprint(rawAssociationId)
-	if associationId == "" || associationId == "<nil>" {
+	associationId, ok := rawAssociationId.(string)
+	if !ok || associationId == "" {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: reading $.AssociationId", routeMapAssociationTypeName),
-			"CreateRouteMapAssociation returned an empty AssociationId",
+			fmt.Sprintf("CreateRouteMapAssociation returned a non-string or empty AssociationId: %T %v", rawAssociationId, rawAssociationId),
 		)
 		return
 	}

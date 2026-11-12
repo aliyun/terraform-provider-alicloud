@@ -529,12 +529,10 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociations_basic(t *testing.T)
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
 	}
+	t.Setenv("ALICLOUD_REGION", "cn-hangzhou")
 	routeMapId := routeMapFixture(t)
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
-	if region == "" {
-		region = "cn-hangzhou"
-	}
 	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapassociations%d", region, rand)
 
 	resource.Test(t, resource.TestCase{
