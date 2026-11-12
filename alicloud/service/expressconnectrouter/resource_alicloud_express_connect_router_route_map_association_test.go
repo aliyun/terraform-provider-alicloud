@@ -1739,7 +1739,7 @@ func assertRouteMapAssociationWireRegions(t *testing.T, state tfsdk.State, want 
 	if model.RegionIdList.IsNull() || model.RegionIdList.IsUnknown() {
 		t.Fatalf("response RegionIdList = %v, want %v", model.RegionIdList, want)
 	}
-	actual := routeMapAssociationSetStrings(t, model.RegionIdList)
+	actual := routeMapAssociationsSetStrings(t, model.RegionIdList)
 	if len(actual) != len(want) {
 		t.Fatalf("response RegionIdList = %v, want %v", actual, want)
 	}
