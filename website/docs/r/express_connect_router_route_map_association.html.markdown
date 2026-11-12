@@ -57,8 +57,7 @@ resource "alicloud_express_connect_router_route_map_association" "default" {
 
 # The associations of a router can be queried by router id.
 data "alicloud_express_connect_router_route_map_associations" "default" {
-  ecr_id     = alicloud_express_connect_router_express_connect_router.default.id
-  depends_on = [alicloud_express_connect_router_route_map_association.default]
+  ecr_id = var.route_map_id == "" ? alicloud_express_connect_router_express_connect_router.default.id : alicloud_express_connect_router_route_map_association.default[0].ecr_id
 }
 ```
 
