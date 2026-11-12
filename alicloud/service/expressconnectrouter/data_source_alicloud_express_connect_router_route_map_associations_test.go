@@ -341,6 +341,71 @@ func TestUnitExpressConnectRouterRouteMapAssociationsReadEcrIdFilter(t *testing.
 	assert.Equal(t, []string{"ecr-1:rma-own"}, routeMapAssociationsStringsFromState(t, state.Ids))
 }
 
+func TestUnitExpressConnectRouterRouteMapAssociationsReadRetryAndTokenValidation(t *testing.T) {
+	t.Run("transientRetriedThenSucceeds", func(t *testing.T) {
+		var calls int32
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			assert.Equal(t, "ListRouteMapAssociations", action)
+			if atomic.AddInt32(&calls, 1) == 1 {
+				return http.StatusBadRequest, map[string]interface{}{
+					"Code":    "OperationDenied.ForceDeleting",
+					"Message": "the router is being force deleted",
+				}
+			}
+			return http.StatusOK, map[string]interface{}{
+				"RouteMapAssociationList": []interface{}{
+					routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "ACTIVE", nil),
+				},
+			}
+		})
+
+		resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+			"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+		})
+		assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
+		if assert.NotNil(t, state) {
+			assert.Len(t, state.Associations, 1)
+		}
+		assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
+	})
+
+	t.Run("nonTransientNotRetried", func(t *testing.T) {
+		var calls int32
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			assert.Equal(t, "ListRouteMapAssociations", action)
+			atomic.AddInt32(&calls, 1)
+			return http.StatusBadRequest, map[string]interface{}{
+				"Code":    "InvalidParameter",
+				"Message": "the request is invalid",
+			}
+		})
+
+		resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+			"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+		})
+		assert.True(t, resp.Diagnostics.HasError())
+		assert.Nil(t, state)
+		assert.Equal(t, int32(1), atomic.LoadInt32(&calls))
+	})
+
+	t.Run("nonStringNextTokenIsError", func(t *testing.T) {
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"RouteMapAssociationList": []interface{}{
+					routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "ACTIVE", nil),
+				},
+				"NextToken": 123,
+			}
+		})
+
+		resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+			"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+		})
+		assert.True(t, resp.Diagnostics.HasError())
+		assert.Nil(t, state)
+	})
+}
+
 // TestAccAliCloudExpressConnectRouterRouteMapAssociations_basic reads the data
 // source against a real association. EcrId is the required server-side filter,
 // and the exported attributes must match the resource that created them.

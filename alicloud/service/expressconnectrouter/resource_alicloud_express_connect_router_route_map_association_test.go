@@ -42,8 +42,9 @@ const routeMapAssociationsDataSourceId = "data.alicloud_express_connect_router_r
 var routeMapFixtureTransientErrors = []string{"Operation.Blocking", "Conflict.Lock"}
 
 // TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0 exercises the
-// create -> import -> update (region_id_list) -> import -> data source queries
-// -> explicit empty scope -> import lifecycle. A route map must exist before
+// create -> import -> update (region_id_list) -> import -> omitted-scope
+// retention -> import -> data source queries -> explicit empty scope -> import
+// lifecycle. A route map must exist before
 // the association can be created; the Express Connect Router API surface cannot
 // create one, so the test provisions it through the account-level Cbn
 // CreateRouteMap API (or uses TF_ECR_ROUTE_MAP_ID when the account provides
@@ -91,6 +92,22 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				// region_id_list is updatable in place, so this step updates the
 				// association without forcing a replacement.
 				Config: testAccExpressConnectRouterRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou", "cn-shanghai"}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "2"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-hangzhou"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-shanghai"),
+					assertRouteMapAssociationIDUnchanged(&associationIdBeforeUpdate),
+				),
+			},
+			{
+				ResourceName:      routeMapAssociationResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// Removing an Optional+Computed argument retains the remote scope;
+				// it is different from the explicit empty update tested below.
+				Config: testAccExpressConnectRouterRouteMapAssociationMinimal(name, routeMapId),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "2"),
 					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-hangzhou"),
@@ -484,12 +501,18 @@ func sweepRouteMapAssociationsForRouter(client *connectivity.AliyunClient, ecrId
 	if len(cleanupErrs) > 0 {
 		return errors.Join(cleanupErrs...)
 	}
-	remaining, err := listRouteMapAssociationIds(client, ecrId)
+	err = retry.RetryContext(context.Background(), 5*time.Minute, func() *retry.RetryError {
+		remaining, err := listRouteMapAssociationIds(client, ecrId)
+		if err != nil {
+			return retry.NonRetryableError(err)
+		}
+		if len(remaining) > 0 {
+			return retry.RetryableError(fmt.Errorf("%d route map associations of %s are still present after the sweep", len(remaining), ecrId))
+		}
+		return nil
+	})
 	if err != nil {
 		return err
-	}
-	if len(remaining) > 0 {
-		return fmt.Errorf("%d route map associations of %s are still present after the sweep", len(remaining), ecrId)
 	}
 	fmt.Printf("[cleanup] router %s has no route map associations after sweep\n", ecrId)
 	return nil
@@ -633,16 +656,29 @@ func routeMapFixture(t *testing.T) string {
 		t.Fatalf("route map fixture: resolving the test account client: %s", err)
 	}
 	client := rawClient.(*connectivity.AliyunClient)
-	routeMapId, err := createTestRouteMap(client)
+	routeMapId, err := prepareTestRouteMap(client, func(routeMapId string) {
+		t.Cleanup(func() {
+			if err := deleteTestRouteMap(client, routeMapId); err != nil {
+				t.Errorf("route map fixture: deleting %s: %s", routeMapId, err)
+			}
+		})
+	})
 	if err != nil {
 		t.Fatalf("route map fixture: %s", err)
 	}
-	t.Cleanup(func() {
-		if err := deleteTestRouteMap(client, routeMapId); err != nil {
-			t.Errorf("route map fixture: deleting %s: %s", routeMapId, err)
-		}
-	})
 	return routeMapId
+}
+
+func prepareTestRouteMap(client *connectivity.AliyunClient, registerCleanup func(string)) (string, error) {
+	routeMapId, err := createTestRouteMap(client)
+	if err != nil {
+		return "", err
+	}
+	registerCleanup(routeMapId)
+	if err := waitTestRouteMapStatus(client, routeMapId, "Active"); err != nil {
+		return routeMapId, err
+	}
+	return routeMapId, nil
 }
 
 // createTestRouteMap retries a colliding priority: route map priorities are
@@ -692,9 +728,6 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 		routeMapId := fmt.Sprint(raw)
 		if routeMapId == "" || routeMapId == "<nil>" {
 			return "", fmt.Errorf("%s returned an empty RouteMapId: %v", action, response)
-		}
-		if err := waitTestRouteMapStatus(client, routeMapId, "Active"); err != nil {
-			return "", err
 		}
 		return routeMapId, nil
 	}
@@ -952,6 +985,68 @@ func routeMapAssociationTestClient(t *testing.T, handler func(action string, for
 	endpoints.Store("ecr", endpoint)
 	endpoints.Store("cbn", endpoint)
 	return client, recorder
+}
+
+func TestUnitExpressConnectRouterRouteMapAssociationFixtureCleanupOnWaitFailure(t *testing.T) {
+	const routeMapId = "rm-wait-failure"
+	client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		switch action {
+		case "CreateRouteMap":
+			return http.StatusOK, map[string]interface{}{"RouteMapId": routeMapId}
+		case "ListRouteMaps":
+			return http.StatusOK, map[string]interface{}{"RouteMaps": []interface{}{
+				map[string]interface{}{"RouteMapId": routeMapId, "Status": "Deleting"},
+			}}
+		default:
+			t.Fatalf("unexpected action %q", action)
+			return http.StatusBadRequest, nil
+		}
+	})
+
+	var cleanupId string
+	gotId, err := prepareTestRouteMap(client, func(id string) {
+		cleanupId = id
+	})
+	if err == nil {
+		t.Fatal("the terminal Deleting status must fail the Active wait")
+	}
+	if gotId != routeMapId {
+		t.Fatalf("returned route map id = %q, want %q", gotId, routeMapId)
+	}
+	if cleanupId != routeMapId {
+		t.Fatalf("cleanup registered id = %q, want %q", cleanupId, routeMapId)
+	}
+}
+
+func TestUnitExpressConnectRouterRouteMapAssociationSweepWaitsForDeletion(t *testing.T) {
+	var listCalls int32
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		switch action {
+		case "ListRouteMapAssociations":
+			if atomic.AddInt32(&listCalls, 1) <= 2 {
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+					routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "DELETING", nil),
+				}}
+			}
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+		case "DeleteRouteMapAssociation":
+			return http.StatusOK, map[string]interface{}{}
+		default:
+			t.Fatalf("unexpected action %q", action)
+			return http.StatusBadRequest, nil
+		}
+	})
+
+	if err := sweepRouteMapAssociationsForRouter(client, "ecr-1"); err != nil {
+		t.Fatalf("sweep did not wait for asynchronous deletion: %v", err)
+	}
+	if got := atomic.LoadInt32(&listCalls); got != 3 {
+		t.Fatalf("ListRouteMapAssociations calls = %d, want initial list plus two cleanup reads", got)
+	}
+	deletes := recorder.formsByAction("DeleteRouteMapAssociation")
+	if len(deletes) != 1 || deletes[0].Get("EcrId") != "ecr-1" || deletes[0].Get("AssociationId") != "rma-1" {
+		t.Fatalf("unexpected delete requests: %v", deletes)
+	}
 }
 
 // TestUnitExpressConnectRouterRouteMapAssociationDescribeIdentity verifies the
