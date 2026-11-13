@@ -31,6 +31,7 @@ var routeMapAssociationTransientErrors = []string{
 	errs.ServiceUnavailable,
 	"Rejected.Throttling",
 	errs.Throttling,
+	errs.ThrottlingUser,
 }
 
 func routeMapAssociationResponseError(response map[string]interface{}, allowedCodes ...string) error {
