@@ -202,22 +202,18 @@ func fields(expr ast.Expr) map[string]ast.Expr {
 }
 func falseOrAbsent(expr ast.Expr) bool { return expr == nil || ident(expr) == "false" }
 
-// importVerifyKind reports whether an ImportStateKind selector denotes a plain
-// import verification — the imported state is compared against the expected
-// state and, without ImportStatePersist, discarded afterwards. Shared-state and
-// import-block kinds hand state to other steps instead and do not qualify.
-func importVerifyKind(expr ast.Expr) bool {
+// importVerifyKind reports whether an ImportStateKind expression denotes a
+// plain import verification — the imported state is compared against the
+// expected state and, without ImportStatePersist, discarded afterwards.
+// Shared-state and import-block kinds hand state to other steps instead and do
+// not qualify. The symbol is matched only on the harness import alias, so
+// same-named fields from other packages stay out.
+func importVerifyKind(expr ast.Expr, sdk string) bool {
 	switch e := expr.(type) {
 	case *ast.SelectorExpr:
-		switch e.Sel.Name {
-		case "ImportStateKindVerify", "ImportVerify":
-			return true
-		}
+		return selector(e, sdk, "ImportStateKindVerify")
 	case *ast.Ident:
-		switch e.Name {
-		case "ImportStateKindVerify", "ImportVerify":
-			return true
-		}
+		return e.Name == "ImportStateKindVerify"
 	}
 	return false
 }
@@ -228,9 +224,16 @@ func importVerifyKind(expr ast.Expr) bool {
 // convergent apply of a reordered config is still reorder coverage for the
 // earlier apply. Persistent imports, shared-state or import-block kinds, and
 // any option that can change or assert state disqualify the step.
-func isNonPersistentImportStep(attrs map[string]ast.Expr) bool {
-	importing := ident(attrs["ImportState"]) == "true" || importVerifyKind(attrs["ImportStateKind"])
+func isNonPersistentImportStep(attrs map[string]ast.Expr, sdk string) bool {
+	kind := attrs["ImportStateKind"]
+	importing := ident(attrs["ImportState"]) == "true" || importVerifyKind(kind, sdk)
 	if !importing {
+		return false
+	}
+	// A non-verify ImportStateKind hands the imported state to other steps
+	// (shared state, import block) even when ImportState is also set, so the
+	// previous apply no longer describes what later steps see.
+	if kind != nil && !importVerifyKind(kind, sdk) {
 		return false
 	}
 	return attrs["Config"] == nil &&
@@ -373,7 +376,7 @@ func inspectSteps(expr ast.Expr, sdk string, builders map[string]*builder, candi
 			// it. Anything that actually changes or asserts state — a
 			// persistent import, destroy, refresh, taint, pre-config callback,
 			// skip or expected error — breaks that chain.
-			if !isNonPersistentImportStep(attrs) {
+			if !isNonPersistentImportStep(attrs, sdk) {
 				previous = nil
 			}
 			continue

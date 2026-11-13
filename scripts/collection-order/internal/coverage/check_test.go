@@ -53,6 +53,8 @@ func TestListReorderCoverage(t *testing.T) {
 		{"repeated intervening imports", fixture(apply + plan + `{ImportState:true},{ImportState:true},` + reorderedApply), true},
 		{"persistent import breaks chain", fixture(apply + plan + `{ImportState:true,ImportStatePersist:true},` + reorderedApply), false},
 		{"import kind shared state breaks chain", fixture(apply + plan + `{ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
+		{"import kind shared state with import state breaks chain", fixture(apply + plan + `{ImportState:true,ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
+		{"import kind from another package is not an import", fixture(apply + plan + `{ImportState:true,ImportStateKind:other.ImportStateKindVerify},` + reorderedApply), false},
 		{"import with destroy breaks chain", fixture(apply + plan + `{ImportState:true,Destroy:true},` + reorderedApply), false},
 		{"import with refresh breaks chain", fixture(apply + plan + `{ImportState:true,RefreshState:true},` + reorderedApply), false},
 		{"import with taint breaks chain", fixture(apply + plan + `{ImportState:true,Taint:[]string{"alicloud_example.default"}},` + reorderedApply), false},
