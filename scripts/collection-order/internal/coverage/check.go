@@ -202,6 +202,47 @@ func fields(expr ast.Expr) map[string]ast.Expr {
 }
 func falseOrAbsent(expr ast.Expr) bool { return expr == nil || ident(expr) == "false" }
 
+// importVerifyKind reports whether an ImportStateKind selector denotes a plain
+// import verification — the imported state is compared against the expected
+// state and, without ImportStatePersist, discarded afterwards. Shared-state and
+// import-block kinds hand state to other steps instead and do not qualify.
+func importVerifyKind(expr ast.Expr) bool {
+	switch e := expr.(type) {
+	case *ast.SelectorExpr:
+		switch e.Sel.Name {
+		case "ImportStateKindVerify", "ImportVerify":
+			return true
+		}
+	case *ast.Ident:
+		switch e.Name {
+		case "ImportStateKindVerify", "ImportVerify":
+			return true
+		}
+	}
+	return false
+}
+
+// isNonPersistentImportStep reports whether a config-less step only performs a
+// non-persistent import verification. Such a step leaves the previously
+// applied configuration as the description of the remote world, so a following
+// convergent apply of a reordered config is still reorder coverage for the
+// earlier apply. Persistent imports, shared-state or import-block kinds, and
+// any option that can change or assert state disqualify the step.
+func isNonPersistentImportStep(attrs map[string]ast.Expr) bool {
+	importing := ident(attrs["ImportState"]) == "true" || importVerifyKind(attrs["ImportStateKind"])
+	if !importing {
+		return false
+	}
+	return attrs["Config"] == nil &&
+		falseOrAbsent(attrs["ImportStatePersist"]) &&
+		falseOrAbsent(attrs["Destroy"]) &&
+		falseOrAbsent(attrs["RefreshState"]) &&
+		attrs["Taint"] == nil &&
+		attrs["PreConfig"] == nil &&
+		attrs["SkipFunc"] == nil &&
+		attrs["ExpectError"] == nil
+}
+
 type builder struct {
 	address string
 	config  map[string]interface{}
@@ -325,7 +366,16 @@ func inspectSteps(expr ast.Expr, sdk string, builders map[string]*builder, candi
 		}
 		config, ok := attrs["Config"].(*ast.CallExpr)
 		if !ok || len(config.Args) != 1 {
-			previous = nil
+			// A config-less step can still be a legal non-persistent import
+			// verification between two applies: the imported state is compared
+			// and then discarded, so the last applied config keeps describing
+			// the remote world and the next apply can still be attributed to
+			// it. Anything that actually changes or asserts state — a
+			// persistent import, destroy, refresh, taint, pre-config callback,
+			// skip or expected error — breaks that chain.
+			if !isNonPersistentImportStep(attrs) {
+				previous = nil
+			}
 			continue
 		}
 		key := ident(config.Fun)
