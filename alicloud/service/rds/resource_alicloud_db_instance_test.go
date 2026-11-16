@@ -4958,37 +4958,6 @@ func testAccCheckDBInstanceIpArrays(resourceId string, expected map[string][]str
 	}
 }
 
-// logLegacyFallbackState records the state read-back and the cloud whitelist
-// groups at the legacy empty-list step, so a mismatch can be attributed to the
-// write, the group-name filter or the state refresh without another rerun.
-func logLegacyFallbackState(t *testing.T, resourceId string) resource.TestCheckFunc {
-	return func(s *terraform.State) error {
-		rs, ok := s.RootModule().Resources[resourceId]
-		if !ok || rs.Primary == nil {
-			return fmt.Errorf("resource %s not found", resourceId)
-		}
-		t.Logf("ACC2DIAG state: security_ips.#=%q name=%q managed.#=%q",
-			rs.Primary.Attributes["security_ips.#"],
-			rs.Primary.Attributes["db_instance_ip_array_name"],
-			rs.Primary.Attributes["db_instance_ip_arrays_managed.%"])
-		service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
-		ipArrays, err := service.DescribeDBSecurityIps(rs.Primary.ID)
-		if err != nil {
-			t.Logf("ACC2DIAG cloud describe error: %v", err)
-			return nil
-		}
-		for _, item := range ipArrays {
-			ipArray, ok := item.(map[string]interface{})
-			if !ok {
-				continue
-			}
-			t.Logf("ACC2DIAG cloud group name=%v attribute=%v ips=%v",
-				ipArray["DBInstanceIPArrayName"], ipArray["DBInstanceIPArrayAttribute"], ipArray["SecurityIPList"])
-		}
-		return nil
-	}
-}
-
 func testAccCheckDBInstanceIpArrayInCloud(resourceId, groupName, wantIps string, wantExist bool) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources[resourceId]
@@ -6008,7 +5977,6 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 				}),
 				ExpectNonEmptyPlan: true,
 				Check: resource.ComposeTestCheckFunc(
-					logLegacyFallbackState(t, resourceId),
 					testAccCheck(map[string]string{
 						"security_ips.#":          "1",
 						"db_instance_ip_arrays.#": "0",

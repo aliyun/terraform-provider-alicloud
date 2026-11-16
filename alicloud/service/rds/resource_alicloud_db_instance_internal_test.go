@@ -1507,3 +1507,81 @@ func dbInstanceIpArraysOldStateValue(t *testing.T, attributeTypes map[string]cty
 	base["deletion_protection"] = cty.False
 	return cty.ObjectVal(base)
 }
+
+// dbInstanceLegacySecurityIpsStateValue builds a state for the legacy whitelist
+// attributes. A nil ips slice leaves security_ips absent (the attribute is
+// unset in the configuration); an empty non-nil slice is the explicitly empty
+// list.
+func dbInstanceLegacySecurityIpsStateValue(t *testing.T, attributeTypes map[string]cty.Type, ips []string, name string) cty.Value {
+	t.Helper()
+	base := make(map[string]cty.Value, len(attributeTypes))
+	for attributeName, attributeType := range attributeTypes {
+		base[attributeName] = cty.NullVal(attributeType)
+	}
+	base["id"] = cty.StringVal("rm-test")
+	base["engine"] = cty.StringVal("MySQL")
+	base["engine_version"] = cty.StringVal("8.0")
+	base["instance_type"] = cty.StringVal("rds.mysql.s2.large")
+	base["instance_storage"] = cty.NumberIntVal(20)
+	base["instance_charge_type"] = cty.StringVal("Postpaid")
+	base["deletion_protection"] = cty.False
+	base["db_instance_ip_array_name"] = cty.StringVal(name)
+	if ips != nil {
+		if len(ips) == 0 {
+			base["security_ips"] = cty.SetValEmpty(attributeTypes["security_ips"].ElementType())
+		} else {
+			values := make([]cty.Value, 0, len(ips))
+			for _, ip := range ips {
+				values = append(values, cty.StringVal(ip))
+			}
+			base["security_ips"] = cty.SetVal(values)
+		}
+	}
+	return cty.ObjectVal(base)
+}
+
+// TestUnitAliCloudDBInstanceExplicitEmptySecurityIpsPlansComputedFallback drives
+// the SDK gRPC plan entry for the legacy whitelist fallback. An explicitly empty
+// security_ips list must be planned as computed: the provider writes
+// LOCAL_HOST_IP and reads it back, and Terraform only keeps that read-back when
+// the planned value is unknown. A known planned empty set makes Terraform drop
+// the fallback and report security_ips.# as zero.
+func TestUnitAliCloudDBInstanceExplicitEmptySecurityIpsPlansComputedFallback(t *testing.T) {
+	res := resourceAliCloudDBInstance()
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+
+	plan := func(prior, proposed, config cty.Value) *tfprotov5.PlanResourceChangeResponse {
+		response, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+			TypeName:         "alicloud_db_instance",
+			PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+			ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, proposed, valueType)},
+			Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		})
+		assert.NoError(t, err)
+		return response
+	}
+
+	prior := dbInstanceLegacySecurityIpsStateValue(t, attributeTypes, []string{"10.0.0.4", "10.0.0.5"}, "legacygrp")
+
+	explicitEmpty := dbInstanceLegacySecurityIpsStateValue(t, attributeTypes, []string{}, "legacygrp")
+	response := plan(prior, explicitEmpty, explicitEmpty)
+	assert.False(t, diagnosticsHaveError(response.Diagnostics), "planning the explicit empty list must not fail: %v", response.Diagnostics)
+	planned, err := msgpack.Unmarshal(response.PlannedState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.False(t, planned.GetAttr("security_ips").IsKnown(),
+		"the explicit empty list must be planned as computed so the LOCAL_HOST_IP read-back is kept in state")
+
+	absent := dbInstanceLegacySecurityIpsStateValue(t, attributeTypes, nil, "legacygrp")
+	response = plan(prior, absent, absent)
+	assert.False(t, diagnosticsHaveError(response.Diagnostics), "planning an unset security_ips must not fail: %v", response.Diagnostics)
+	planned, err = msgpack.Unmarshal(response.PlannedState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.True(t, planned.GetAttr("security_ips").IsKnown(),
+		"an unset security_ips keeps the cloud value and must not be planned as the fallback")
+}

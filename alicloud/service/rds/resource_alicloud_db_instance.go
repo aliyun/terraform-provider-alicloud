@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"log"
 	"sort"
 	"strconv"
 	"strings"
@@ -13,6 +12,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/id"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -39,8 +39,11 @@ func resourceAliCloudDBInstance() *schema.Resource {
 		Update: resourceAliCloudDBInstanceUpdate,
 		Delete: resourceAliCloudDBInstanceDelete,
 		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
-			log.Printf("[WARN] ACC2DIAG customize: id=%q secChanged=%t newKnown=%t sec=%v name=%q",
-				d.Id(), d.HasChange("security_ips"), d.NewValueKnown("security_ips"), d.Get("security_ips"), d.Get("db_instance_ip_array_name"))
+			if legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) {
+				if err := d.SetNewComputed("security_ips"); err != nil {
+					return err
+				}
+			}
 			if err := validateDBInstanceIpArrays(d); err != nil {
 				return err
 			}
@@ -824,8 +827,6 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
 	d.Partial(true)
-	log.Printf("[WARN] ACC2DIAG update-entry: security_ips=%v name=%q secChanged=%t arraysChanged=%t isNew=%t",
-		d.Get("security_ips"), d.Get("db_instance_ip_array_name"), d.HasChange("security_ips"), d.HasChange("db_instance_ip_arrays"), d.IsNewResource())
 
 	// One budget is computed once and shared by the whitelist ownership and
 	// template prechecks, the group writes and every read-back or wait they
@@ -1779,8 +1780,15 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
-	if d.HasChange("security_ips") {
+	securityIpsConfiguredEmpty := legacySecurityIpsConfiguredEmpty(d.GetRawConfig())
+	if d.HasChange("security_ips") || securityIpsConfiguredEmpty {
 		ipList := expandStringList(d.Get("security_ips").(*schema.Set).List())
+		// An explicitly empty list is planned as computed, so the resource data
+		// still reports the previous addresses here. The fallback, not those
+		// stale addresses, is what the plan promises to write.
+		if securityIpsConfiguredEmpty {
+			ipList = nil
+		}
 
 		ipstr := strings.Join(ipList[:], COMMA_SEPARATED)
 		// default disable connect from outside
@@ -1812,7 +1820,6 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		if v, ok := d.GetOk("fresh_white_list_readins"); ok && v.(string) != "" {
 			request["FreshWhiteListReadins"] = v
 		}
-		log.Printf("[WARN] ACC2DIAG legacy-write: %v", request)
 		var response map[string]interface{}
 		wait := incrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -2345,10 +2352,7 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("resource_group_id", instance["ResourceGroupId"])
 	d.Set("monitoring_period", monitoringPeriod)
 
-	flatSecurityIps := FlattenSecurityIps(apiIpArrays, dbInstanceIpArrayName)
-	setErr := d.Set("security_ips", flatSecurityIps)
-	stateNow := d.State()
-	log.Printf("[WARN] ACC2DIAG read: name=%q flat=%v setErr=%v state.#=%q get=%v", dbInstanceIpArrayName, flatSecurityIps, setErr, stateNow.Attributes["security_ips.#"], d.Get("security_ips"))
+	d.Set("security_ips", FlattenSecurityIps(apiIpArrays, dbInstanceIpArrayName))
 	// Only the groups recorded as managed by this resource are refreshed, so
 	// groups created outside Terraform are neither adopted nor reported as
 	// drift, and a planned set left in state by a failed apply is ignored.
@@ -3654,6 +3658,31 @@ func findDBInstanceIpArrayTemplateConflict(names []string, templateGroups map[st
 		}
 	}
 	return "", false
+}
+
+// legacySecurityIpsConfiguredEmpty reports whether the configuration sets the
+// legacy security_ips attribute to an explicit empty list. A null value means
+// the attribute is unset: it stays computed and keeps the cloud value. Only the
+// explicitly empty list gets the LOCAL_HOST_IP fallback, so only that case must
+// be planned as computed; otherwise Terraform keeps the configured empty set as
+// the known planned value and discards the fallback read back by the provider,
+// leaving security_ips at zero in state.
+func legacySecurityIpsConfiguredEmpty(raw cty.Value) bool {
+	if raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() {
+		return false
+	}
+	if _, ok := raw.Type().AttributeTypes()["security_ips"]; !ok {
+		return false
+	}
+	configured := raw.GetAttr("security_ips")
+	if configured.IsNull() || !configured.IsKnown() {
+		return false
+	}
+	configuredType := configured.Type()
+	if !configuredType.IsSetType() && !configuredType.IsListType() && !configuredType.IsTupleType() {
+		return false
+	}
+	return configured.LengthInt() == 0
 }
 
 // validateDBInstanceIpArrays rejects reserved and duplicate group names at plan
