@@ -551,6 +551,22 @@ func TestRdsWaitInstanceRetriesTransient(t *testing.T) {
 	}
 }
 
+func TestUnitAliCloudDBInstanceContextReadRetriesInvalidParameter(t *testing.T) {
+	var calls int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if atomic.AddInt32(&calls, 1) == 1 {
+			writeRdsError(t, w, 400, "InvalidParameter")
+			return
+		}
+		writeRdsParent(w, "Running")
+	})
+	service := RdsService{client}
+	object, err := service.DescribeDBInstanceWithContext(context.Background(), "rm-test", 6*time.Second)
+	assert.NoError(t, err)
+	assert.Equal(t, "Running", object["DBInstanceStatus"])
+	assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
+}
+
 func TestRdsWaitDatabaseRetriesTransient(t *testing.T) {
 	var calls int32
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
@@ -1067,7 +1083,7 @@ func TestUnitAliCloudDBInstanceFlattenIpArrays(t *testing.T) {
 			"SecurityIPList":             "100.64.0.0/10",
 		},
 		map[string]interface{}{
-			"DBInstanceIPArrayName":      "template_group_template_suffix",
+			"DBInstanceIPArrayName":      "template_group",
 			"DBInstanceIPArrayAttribute": "template",
 			"SecurityIPList":             "10.20.0.0/24",
 		},
@@ -1146,20 +1162,20 @@ func TestUnitAliCloudDBInstanceOwnershipRefusesUnmanagedExistingGroup(t *testing
 	assert.NoError(t, err)
 }
 
-func TestUnitAliCloudDBInstanceOwnershipRefusesTemplateAndHiddenGroups(t *testing.T) {
+func TestUnitAliCloudDBInstanceOwnershipRefusesNonemptyAttributeGroups(t *testing.T) {
 	api := []interface{}{
-		map[string]interface{}{"DBInstanceIPArrayName": "tmpl_template_suffix", "DBInstanceIPArrayAttribute": "template", "SecurityIPList": "10.20.0.0/24"},
+		map[string]interface{}{"DBInstanceIPArrayName": "tmpl", "DBInstanceIPArrayAttribute": "template", "SecurityIPList": "10.20.0.0/24"},
 		map[string]interface{}{"DBInstanceIPArrayName": "DMS", "DBInstanceIPArrayAttribute": "hidden", "SecurityIPList": "100.64.0.0/10"},
 	}
 
 	err := checkDBInstanceIpArraysOwnership(
-		testDBInstanceIpArraySet(map[string]interface{}{"name": "tmpl_template_suffix"}),
-		map[string]string{"tmpl_template_suffix": "10.20.0.0/24"},
+		testDBInstanceIpArraySet(map[string]interface{}{"name": "tmpl"}),
+		map[string]string{"tmpl": "10.20.0.0/24"},
 		api,
 		"default",
 	)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "whitelist template")
+	assert.Contains(t, err.Error(), "nonempty attribute")
 
 	err = checkDBInstanceIpArraysOwnership(
 		testDBInstanceIpArraySet(map[string]interface{}{"name": "DMS"}),
@@ -1168,17 +1184,30 @@ func TestUnitAliCloudDBInstanceOwnershipRefusesTemplateAndHiddenGroups(t *testin
 		"default",
 	)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "hidden system group")
+	assert.Contains(t, err.Error(), "nonempty attribute")
 }
 
 func TestUnitAliCloudDBInstanceManagedRecord(t *testing.T) {
 	assert.Equal(t, map[string]string{"office": "10.0.0.0/24"}, dbInstanceIpArraysManaged(map[string]interface{}{
-		"office": "10.0.0.0/24",
-		"":       "ignored",
-		"bad":    42,
+		dbInstanceIpArraysManagedStateKey("office"): "10.0.0.0/24",
+		"":                                       "ignored",
+		dbInstanceIpArraysManagedStateKey("bad"): 42,
 	}))
 	assert.Empty(t, dbInstanceIpArraysManaged(nil))
 	assert.Empty(t, dbInstanceIpArraysManaged("not-a-map"))
+}
+
+func TestUnitAliCloudDBInstanceManagedRecordReadsRawKeysAndResolvesCollisions(t *testing.T) {
+	assert.Equal(t, map[string]string{
+		"office":  "10.0.0.2/32",
+		"partner": "10.0.0.3/32",
+	}, dbInstanceIpArraysManaged(map[string]string{
+		"office":  "10.0.0.1/32",
+		"partner": "10.0.0.3/32",
+		dbInstanceIpArraysManagedStateKey("office"): "10.0.0.2/32",
+		"v1:not-base64!": "ignored",
+		"":               "ignored",
+	}))
 }
 
 // A failed apply copies the planned block set into state, so removal must be
@@ -1664,6 +1693,10 @@ func (f *fakeSecurityIpsReader) DescribeDBSecurityIpsWithTimeout(instanceId stri
 	return []interface{}{map[string]interface{}{"DBInstanceIPArrayName": "default", "SecurityIPList": "10.0.0.1"}}, nil
 }
 
+func (f *fakeSecurityIpsReader) DescribeInstanceLinkedWhitelistTemplateWithTimeout(instanceId string, timeout time.Duration) (map[string]interface{}, error) {
+	return map[string]interface{}{"Templates": []interface{}{}}, nil
+}
+
 func TestUnitAliCloudDBInstanceEntryReadUsesRemainingBudget(t *testing.T) {
 	reader := &fakeSecurityIpsReader{}
 	_, err := loadDBInstanceIpArraysWithinBudget(reader, "rm-test", 2*time.Second)
@@ -1680,27 +1713,80 @@ func TestUnitAliCloudDBInstanceEntryReadBudgetExhausted(t *testing.T) {
 	assert.False(t, reader.called, "an exhausted budget must abort before any read or write")
 }
 
-func TestUnitAliCloudDBInstanceTemplateGroupNames(t *testing.T) {
+func TestUnitAliCloudDBInstanceNonemptyAttributesAreProtected(t *testing.T) {
 	ipArrays := []interface{}{
-		map[string]interface{}{"DBInstanceIPArrayName": "office", "DBInstanceIPArrayAttribute": ""},
-		map[string]interface{}{"DBInstanceIPArrayName": "tmpl_template_suffix", "DBInstanceIPArrayAttribute": "template"},
-		map[string]interface{}{"DBInstanceIPArrayName": "", "DBInstanceIPArrayAttribute": "template"},
-		"not-a-map",
+		map[string]interface{}{"DBInstanceIPArrayName": "office", "DBInstanceIPArrayAttribute": "", "SecurityIPList": "10.0.0.1"},
+		map[string]interface{}{"DBInstanceIPArrayName": "hidden", "DBInstanceIPArrayAttribute": "hidden", "SecurityIPList": "100.64.0.0/10"},
+		map[string]interface{}{"DBInstanceIPArrayName": "partner", "DBInstanceIPArrayAttribute": "future-owner", "SecurityIPList": "10.0.0.9"},
 	}
-	assert.Equal(t, map[string]bool{"tmpl_template_suffix": true}, templateDBInstanceIpArrayGroupNames(ipArrays))
-	assert.Empty(t, templateDBInstanceIpArrayGroupNames(nil))
+
+	flattened := flattenDBInstanceIpArrays(ipArrays, "default")
+	assert.Len(t, flattened, 1)
+	assert.Equal(t, "office", flattened[0]["name"])
+
+	err := validateManagedDBInstanceIpArrayAttributes(ipArrays, map[string]string{"partner": "10.0.0.8"})
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "future-owner")
+	assert.Contains(t, err.Error(), "refusing")
+
+	err = checkDBInstanceIpArraysOwnership(testDBInstanceIpArraySet(map[string]interface{}{"name": "hidden"}), nil, ipArrays, "default")
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "nonempty attribute")
 }
 
-func TestUnitAliCloudDBInstanceTemplateGroupConflict(t *testing.T) {
-	protected := map[string]bool{"tmpl_template_suffix": true}
+func TestUnitAliCloudDBInstanceOwnershipKeysRoundTripSpecialCharacters(t *testing.T) {
+	managed := map[string]string{
+		"office.prod": "10.0.0.1",
+		"office":      "10.0.0.2",
+		"%":           "10.0.0.3",
+		"#":           "10.0.0.4",
+		"100%ready":   "10.0.0.5",
+		"%25":         "10.0.0.6",
+		"%23":         "10.0.0.7",
+		"办公室":         "10.0.0.8",
+	}
+	encoded := encodeDBInstanceIpArraysManaged(managed)
+	assert.Len(t, encoded, len(managed))
+	for name := range managed {
+		assert.NotContains(t, encoded, name)
+		assert.Equal(t, managed[name], encoded[dbInstanceIpArraysManagedStateKey(name)])
+	}
+	encoded["office"] = "stale raw duplicate"
+	encoded["v1:not-base64!"] = "must not be interpreted as an ownership key"
+	assert.Equal(t, managed, dbInstanceIpArraysManaged(encoded))
+}
 
-	name, conflict := findDBInstanceIpArrayTemplateConflict([]string{"office", "tmpl_template_suffix"}, protected)
-	assert.True(t, conflict)
-	assert.Equal(t, "tmpl_template_suffix", name)
-
-	name, conflict = findDBInstanceIpArrayTemplateConflict([]string{"office", "partner"}, protected)
-	assert.False(t, conflict)
-	assert.Empty(t, name)
+func TestUnitAliCloudDBInstanceSecurityIpsResponseCompatibilityAndStrictParsing(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		response map[string]interface{}
+	}{
+		{name: "missing_items", response: map[string]interface{}{}},
+		{name: "missing_array", response: map[string]interface{}{"Items": map[string]interface{}{}}},
+		{name: "empty_array", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{}}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			actual, err := parseDBSecurityIpsResponse(tc.response, false)
+			assert.NoError(t, err)
+			assert.Empty(t, actual)
+			_, err = parseDBSecurityIpsResponse(tc.response, true)
+			assert.Error(t, err)
+		})
+	}
+	for _, tc := range []struct {
+		name     string
+		response map[string]interface{}
+	}{
+		{name: "malformed_items", response: map[string]interface{}{"Items": "invalid"}},
+		{name: "malformed_array", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": "invalid"}}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := parseDBSecurityIpsResponse(tc.response, false)
+			assert.Error(t, err)
+			_, err = parseDBSecurityIpsResponse(tc.response, true)
+			assert.Error(t, err)
+		})
+	}
 }
 
 type fakeDBInstanceReadResult struct {
@@ -1728,8 +1814,6 @@ func dbInstanceNotFoundError(id string) error {
 	return WrapErrorf(errors.NewServerError(404, `{"Code":"InvalidDBInstanceName.NotFound","Message":"instance not found"}`, ""), NotFoundMsg, id, "request-id")
 }
 
-// fastDeleteWait shrinks the delete poll interval so the wait loop does not
-// spend the production interval in real time.
 func fastDeleteWait(t *testing.T) {
 	t.Helper()
 	oldInterval := dbInstanceDeletePollInterval
@@ -1742,14 +1826,9 @@ func TestUnitAliCloudDBInstanceDeleteWaitSucceedsOnNotFound(t *testing.T) {
 	reader := &fakeDBInstanceExistenceReader{responses: []fakeDBInstanceReadResult{{err: dbInstanceNotFoundError("rm-test")}}}
 	err := waitForDBInstanceDeleted(reader, "rm-test", time.Minute)
 	assert.NoError(t, err)
-	assert.Equal(t, 1, reader.calls, "an absent instance must end the wait on the first read")
+	assert.Equal(t, 1, reader.calls)
 }
 
-// The instance can outlive DeleteDBInstance, and a released instance reports an
-// empty task list, so the wait must keep reading the instance itself until the
-// lookup confirms it is gone. Every read must receive less budget than the one
-// before it, so an implementation that rebuilds the full timeout per round
-// cannot pass this test.
 func TestUnitAliCloudDBInstanceDeleteWaitPollsWhileInstanceExists(t *testing.T) {
 	fastDeleteWait(t)
 	dbInstanceDeletePollInterval = 5 * time.Millisecond
@@ -1761,9 +1840,8 @@ func TestUnitAliCloudDBInstanceDeleteWaitPollsWhileInstanceExists(t *testing.T) 
 	err := waitForDBInstanceDeleted(reader, "rm-test", time.Minute)
 	assert.NoError(t, err)
 	assert.Equal(t, 3, reader.calls)
-	assert.GreaterOrEqual(t, len(reader.budgets), 3)
 	for i := 1; i < len(reader.budgets); i++ {
-		assert.Less(t, reader.budgets[i], reader.budgets[i-1], "each read must spend the remaining delete budget, never a rebuilt timeout")
+		assert.Less(t, reader.budgets[i], reader.budgets[i-1])
 	}
 }
 
@@ -1775,19 +1853,13 @@ func TestUnitAliCloudDBInstanceDeleteWaitErrorPropagates(t *testing.T) {
 	err := waitForDBInstanceDeleted(reader, "rm-test", time.Minute)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "permission denied")
-	assert.Equal(t, 1, reader.calls, "an authorization error must not be retried into absence")
+	assert.Equal(t, 1, reader.calls)
 }
 
-// dbInstanceGenericNotFoundError reproduces the production wrapper for a 404
-// that is not about this instance: queryDBInstance wraps it with DefaultErrorMsg.
 func dbInstanceGenericNotFoundError(id string) error {
 	return WrapErrorf(errors.NewServerError(404, `{"Code":"InvalidClusterKms","Message":"The specified cluster kms is not found."}`, ""), DefaultErrorMsg, id, "DescribeDBInstanceAttribute", AlibabaCloudSdkGoERROR)
 }
 
-// A generic 404 from DescribeDBInstanceAttribute does not prove that the
-// instance was released. The shared NotFoundError classifier treats any 404 as
-// not found, so the wait must apply its own instance-specific check, otherwise
-// destroy would report success while the instance still exists.
 func TestUnitAliCloudDBInstanceDeleteWaitPropagatesNonInstanceNotFound(t *testing.T) {
 	fastDeleteWait(t)
 	reader := &fakeDBInstanceExistenceReader{responses: []fakeDBInstanceReadResult{
@@ -1796,7 +1868,7 @@ func TestUnitAliCloudDBInstanceDeleteWaitPropagatesNonInstanceNotFound(t *testin
 	err := waitForDBInstanceDeleted(reader, "rm-test", time.Minute)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "InvalidClusterKms")
-	assert.Equal(t, 1, reader.calls, "a non-instance 404 must not be retried into absence")
+	assert.Equal(t, 1, reader.calls)
 }
 
 func TestUnitAliCloudDBInstanceAbsenceEvidence(t *testing.T) {
@@ -1804,13 +1876,10 @@ func TestUnitAliCloudDBInstanceAbsenceEvidence(t *testing.T) {
 	emptyListNotFound := WrapErrorf(NotFoundErr("DBInstance", "rm-test"), NotFoundMsg, ProviderERROR)
 	genericNotFound := dbInstanceGenericNotFoundError("rm-test")
 	permissionDenied := errors.NewServerError(403, `{"Code":"Forbidden.RAM","Message":"permission denied"}`, "")
-
-	// The shared classifier is deliberately broad: every 404 matches it.
 	assert.True(t, NotFoundError(genericNotFound))
-
-	assert.True(t, isDBInstanceAbsent(instanceNotFound), "an instance-specific NotFound code ends the wait")
-	assert.True(t, isDBInstanceAbsent(emptyListNotFound), "an empty attribute list is the synthetic instance absence")
-	assert.False(t, isDBInstanceAbsent(genericNotFound), "a generic 404 is not instance absence")
+	assert.True(t, isDBInstanceAbsent(instanceNotFound))
+	assert.True(t, isDBInstanceAbsent(emptyListNotFound))
+	assert.False(t, isDBInstanceAbsent(genericNotFound))
 	assert.False(t, isDBInstanceAbsent(permissionDenied))
 	assert.False(t, isDBInstanceAbsent(nil))
 	assert.False(t, isDBInstanceAbsent(fmt.Errorf("plain error")))
@@ -1821,7 +1890,7 @@ func TestUnitAliCloudDBInstanceDeleteWaitBudgetExhausted(t *testing.T) {
 	err := waitForDBInstanceDeleted(reader, "rm-test", 0)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "timeout while waiting")
-	assert.Equal(t, 0, reader.calls, "an exhausted budget must abort before any read")
+	assert.Equal(t, 0, reader.calls)
 }
 
 type fakeSecurityIpsListReader struct {
@@ -1912,6 +1981,9 @@ func dbInstanceIpArraySetValue(setType cty.Type, groups map[string][]string) cty
 		attributes["security_ips"] = cty.SetVal(ipValues)
 		values = append(values, cty.ObjectVal(attributes))
 	}
+	if len(values) == 0 {
+		return cty.SetValEmpty(elementType)
+	}
 	return cty.SetVal(values)
 }
 
@@ -1969,7 +2041,7 @@ func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
 		"office": {"10.10.10.0/24"},
 	})
 	prior["db_instance_ip_arrays_managed"] = cty.MapVal(map[string]cty.Value{
-		"office": cty.StringVal("10.10.10.0/24"),
+		dbInstanceIpArraysManagedStateKey("office"): cty.StringVal("10.10.10.0/24"),
 	})
 
 	planned := cloneCtyObject(base)
@@ -2010,7 +2082,7 @@ func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
 	managed := newValue.GetAttr("db_instance_ip_arrays_managed")
 	assert.False(t, managed.IsNull())
 	assert.Equal(t, 1, managed.LengthInt(), "only confirmed groups may be recorded as managed")
-	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString())
+	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString())
 
 	// Recovery after restoring the previous configuration: the ownership record
 	// produces no removal for the phantom external group.
@@ -2019,12 +2091,45 @@ func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
 }
 
 func TestUnitAliCloudDBInstanceIncompleteDescribeDoesNotRevokeOwnership(t *testing.T) {
-	defaultGroup := []interface{}{
-		map[string]interface{}{"DBInstanceIPArrayName": "default", "SecurityIPList": "10.0.0.1"},
-	}
-	assert.False(t, dbInstanceIpArraysResponseIncomplete(defaultGroup, map[string]string{"office": "10.10.10.0/24"}))
-	assert.True(t, dbInstanceIpArraysResponseIncomplete(nil, map[string]string{"office": "10.10.10.0/24"}))
+	defaultGroup := []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}
+	complete := []interface{}{ipArrayCloudGroup("default", "10.0.0.1"), ipArrayCloudGroup("office", "10.10.10.0/24")}
+	managed := map[string]string{"office": "10.10.10.0/24"}
+	assert.True(t, dbInstanceIpArraysResponseIncomplete(defaultGroup, managed))
+	assert.False(t, dbInstanceIpArraysResponseIncomplete(complete, managed))
+	assert.True(t, dbInstanceIpArraysResponseIncomplete(nil, managed))
 	assert.True(t, dbInstanceIpArraysResponseIncomplete(nil, nil), "an empty response is never trusted")
+}
+
+func TestUnitAliCloudDBInstanceReadRequiresConsistentExternalDeletion(t *testing.T) {
+	defaultGroup := []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}
+	complete := []interface{}{ipArrayCloudGroup("default", "10.0.0.1"), ipArrayCloudGroup("office", "10.10.10.0/24")}
+	managed := map[string]string{"office": "10.10.10.0/24"}
+
+	t.Run("consistent absence is external deletion", func(t *testing.T) {
+		reader := &fakeIpArrayWriteService{describes: [][]interface{}{defaultGroup, defaultGroup}}
+		actual, err := readDBInstanceIpArraysForState(reader, "rm-test", managed, time.Minute)
+		assert.NoError(t, err)
+		assert.Equal(t, defaultGroup, actual)
+		assert.Len(t, reader.describeBudgets, 2)
+	})
+
+	t.Run("complete second read is authoritative", func(t *testing.T) {
+		reader := &fakeIpArrayWriteService{describes: [][]interface{}{defaultGroup, complete}}
+		actual, err := readDBInstanceIpArraysForState(reader, "rm-test", managed, time.Minute)
+		assert.NoError(t, err)
+		assert.Equal(t, complete, actual)
+		assert.Len(t, reader.describeBudgets, 2)
+	})
+
+	t.Run("changing responses preserve state", func(t *testing.T) {
+		changedDefault := []interface{}{ipArrayCloudGroup("default", "10.0.0.2")}
+		reader := &fakeIpArrayWriteService{describes: [][]interface{}{defaultGroup, changedDefault}}
+		actual, err := readDBInstanceIpArraysForState(reader, "rm-test", managed, time.Minute)
+		assert.Error(t, err)
+		assert.Nil(t, actual)
+		assert.Contains(t, err.Error(), "preserving the previous state")
+		assert.Len(t, reader.describeBudgets, 2)
+	})
 }
 
 func TestUnitAliCloudDBInstanceOwnershipRefusesLegacyGroupNameAtApply(t *testing.T) {
@@ -2084,7 +2189,11 @@ func (f *fakeIpArrayWriteCompensator) DescribeDBSecurityIpsWithTimeout(instanceI
 		last := f.modifyCalls[len(f.modifyCalls)-1]
 		return []interface{}{ipArrayCloudGroup(last[0], last[1])}, nil
 	}
-	return []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}, nil
+	return []interface{}{
+		ipArrayCloudGroup("default", "10.0.0.1"),
+		ipArrayCloudGroup("office", "10.0.0.2"),
+		ipArrayCloudGroup("newgrp", "10.0.0.2"),
+	}, nil
 }
 
 func testIpArrayCompensationResource(t *testing.T) *schema.ResourceData {
@@ -2130,11 +2239,37 @@ func TestUnitAliCloudDBInstanceCompensateRemovesNewGroup(t *testing.T) {
 	assert.Equal(t, [][2]string{{"newgrp", "10.0.0.2"}}, compensator.deleteCalls)
 }
 
+func TestUnitAliCloudDBInstanceCompensateDoesNotWriteProtectedGroups(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		group         string
+		existedBefore bool
+	}{
+		{name: "restore existing", group: "office", existedBefore: true},
+		{name: "remove new", group: "newgrp", existedBefore: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := testIpArrayCompensationResource(t)
+			protected := ipArrayCloudGroup(tc.group, "10.0.0.2")
+			protected["DBInstanceIPArrayAttribute"] = "hidden"
+			compensator := &fakeIpArrayWriteCompensator{describes: [][]interface{}{{protected}}}
+			cause := fmt.Errorf("original write failed")
+
+			err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, tc.group, "10.0.0.1", tc.existedBefore, "10.0.0.2", time.Now().Add(time.Minute), cause)
+			assert.Error(t, err)
+			assert.Contains(t, err.Error(), "original write failed")
+			assert.Contains(t, err.Error(), "nonempty attribute")
+			assert.Empty(t, compensator.modifyCalls)
+			assert.Empty(t, compensator.deleteCalls)
+		})
+	}
+}
+
 func TestUnitAliCloudDBInstanceCompensateKeepsOriginalErrorWhenRollbackFails(t *testing.T) {
 	d := testIpArrayCompensationResource(t)
 	compensator := &fakeIpArrayWriteCompensator{
 		modifyErr:    fmt.Errorf("rollback denied"),
-		describeErrs: []error{fmt.Errorf("read-back denied")},
+		describeErrs: []error{nil, fmt.Errorf("read-back denied")},
 	}
 	cause := fmt.Errorf("whitelist group %q was written but could not be read back", "office")
 	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(time.Minute), cause)

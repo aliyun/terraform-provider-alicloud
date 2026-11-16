@@ -4965,7 +4965,7 @@ func testAccCheckDBInstanceIpArrayInCloud(resourceId, groupName, wantIps string,
 			return fmt.Errorf("resource %s not found", resourceId)
 		}
 		service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
-		ipArrays, err := service.DescribeDBSecurityIps(rs.Primary.ID)
+		ipArrays, err := service.DescribeDBSecurityIpsWithTimeout(rs.Primary.ID, 5*time.Minute)
 		if err != nil {
 			return err
 		}
@@ -5003,7 +5003,7 @@ func testAccCheckDBInstanceIpArrayAttribute(resourceId, groupName, wantAttribute
 			return fmt.Errorf("resource %s not found", resourceId)
 		}
 		service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
-		ipArrays, err := service.DescribeDBSecurityIps(rs.Primary.ID)
+		ipArrays, err := service.DescribeDBSecurityIpsWithTimeout(rs.Primary.ID, 5*time.Minute)
 		if err != nil {
 			return err
 		}
@@ -5278,6 +5278,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					captureDriftInstanceId,
 				),
 			},
+			importAfterConfigStep(resourceId),
 			{
 				// AC6: change the managed group through the API, outside
 				// Terraform, before this plan so the drift has to be reported.
@@ -5305,6 +5306,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
 				),
 			},
+			importAfterConfigStep(resourceId),
 			{
 				// AC6: the second plan after convergence reports no changes.
 				Config:   testAccConfig(map[string]interface{}{}),
@@ -5435,7 +5437,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 						},
 					},
 				}),
-				ExpectError: regexp.MustCompile(`hidden system group`),
+				ExpectError: regexp.MustCompile(`nonempty attribute .*protected system or template group`),
 			},
 			{
 				// Create a second legacy group that will later fall outside the
@@ -5674,8 +5676,12 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	name := fmt.Sprintf("tf-testAcc-iparray-tpl-%d", rand.Intn(100000))
 	templateName := fmt.Sprintf("tf-testAcc-iparray-tmpl-%d", rand.Intn(100000))
-	templateGroupName := templateName + "_template_suffix"
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBInstanceIpArraysTemplateDependence(templateName, "MySQL", "8.0", "HighAvailability", "cloud_essd"))
+	directGroups := []map[string]interface{}{
+		{"name": "office", "security_ips": []string{"10.10.10.0/24"}},
+		{"name": "partner", "security_ips": []string{"172.16.0.0/24"}},
+	}
+	templateIDs := []string{"${alicloud_rds_whitelist_template.default.id}"}
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -5688,83 +5694,55 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 		),
 		Steps: []resource.TestStep{
 			{
-				// A whitelist template attached through template_id_list owns a
-				// group of its own while direct groups are managed separately.
 				Config: testAccConfig(mergeStringInterfaceMap(testAccDBInstanceIpArraysMysqlConfig(), map[string]interface{}{
-					"template_id_list": []string{"${alicloud_rds_whitelist_template.default.id}"},
-					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": "office", "security_ips": []string{"10.10.10.0/24"}},
-						{"name": "partner", "security_ips": []string{"172.16.0.0/24"}},
-					},
+					"db_instance_ip_arrays": directGroups,
 				})),
 				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"db_instance_ip_arrays.#": "2",
-						"template_id_list.#":      "1",
-					}),
+					testAccCheck(map[string]string{"db_instance_ip_arrays.#": "2", "template_id_list.#": "0"}),
 					testAccCheckDBInstanceIpArrayExists(resourceId, "office", "10.10.10.0/24"),
-					testAccCheckDBInstanceIpArrayExists(resourceId, templateGroupName, "10.20.0.0/24"),
-					testAccCheckDBInstanceIpArrayAttribute(resourceId, templateGroupName, "template"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "partner", "172.16.0.0/24"),
 				),
 			},
 			importAfterConfigStep(resourceId),
 			{
-				// Changing and deleting direct groups must not touch the template
-				// group or detach the template.
 				Config: testAccConfig(map[string]interface{}{
-					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": "office", "security_ips": []string{"10.10.10.0/24", "10.10.11.0/24"}},
-					},
+					"template_id_list":      templateIDs,
+					"db_instance_ip_arrays": directGroups,
+				}),
+				ExpectError: regexp.MustCompile(`mutually exclusive`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"template_id_list":      []string{},
+					"db_instance_ip_arrays": []map[string]interface{}{},
 				}),
 				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"db_instance_ip_arrays.#": "1",
-						"template_id_list.#":      "1",
-					}),
-					testAccCheckDBInstanceIpArrayExists(resourceId, "office", "10.10.10.0/24,10.10.11.0/24"),
+					testAccCheck(map[string]string{"db_instance_ip_arrays.#": "0", "template_id_list.#": "0"}),
+					testAccCheckDBInstanceIpArrayDeleted(resourceId, "office"),
 					testAccCheckDBInstanceIpArrayDeleted(resourceId, "partner"),
-					testAccCheckDBInstanceIpArrayExists(resourceId, templateGroupName, "10.20.0.0/24"),
 				),
 			},
 			importAfterConfigStep(resourceId),
 			{
-				// A direct group may not reuse the name of a group provided by an
-				// attached whitelist template. The update is rejected before any
-				// write, so the template group and its association stay intact.
 				Config: testAccConfig(map[string]interface{}{
-					"template_id_list": []string{"${alicloud_rds_whitelist_template.default.id}"},
-					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": templateGroupName, "security_ips": []string{"10.30.0.0/24"}},
-					},
+					"template_id_list":      templateIDs,
+					"db_instance_ip_arrays": []map[string]interface{}{},
 				}),
-				ExpectError: regexp.MustCompile(`co-managing the same group is unsupported|DuplicatedWithTemplate`),
+				Check: testAccCheck(map[string]string{"db_instance_ip_arrays.#": "0", "template_id_list.#": "1"}),
 			},
-			{
-				// After the rejected update the template group, its addresses and
-				// the template association are unchanged.
-				Config: testAccConfig(map[string]interface{}{
-					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": "office", "security_ips": []string{"10.10.10.0/24", "10.10.11.0/24"}},
-					},
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"db_instance_ip_arrays.#": "1",
-						"template_id_list.#":      "1",
-					}),
-					testAccCheckDBInstanceIpArrayExists(resourceId, "office", "10.10.10.0/24,10.10.11.0/24"),
-					testAccCheckDBInstanceIpArrayDeleted(resourceId, "partner"),
-					testAccCheckDBInstanceIpArrayExists(resourceId, templateGroupName, "10.20.0.0/24"),
-					testAccCheckDBInstanceIpArrayAttribute(resourceId, templateGroupName, "template"),
-				),
-			},
-			// The successful recovery configuration itself must be importable
-			// without adopting the template or direct groups.
 			importAfterConfigStep(resourceId),
 			{
-				// The refused template-name update and the recovery leave no
-				// residual diff: office is still recognised as managed.
-				Config:   testAccConfig(map[string]interface{}{}),
+				Config: testAccConfig(map[string]interface{}{
+					"template_id_list":      templateIDs,
+					"db_instance_ip_arrays": []map[string]interface{}{{"name": "office", "security_ips": []string{"10.30.0.0/24"}}},
+				}),
+				ExpectError: regexp.MustCompile(`mutually exclusive`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"template_id_list":      templateIDs,
+					"db_instance_ip_arrays": []map[string]interface{}{},
+				}),
 				PlanOnly: true,
 			},
 		},
@@ -5965,6 +5943,7 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "default", "10.0.0.2,10.0.0.3"),
 				),
 			},
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// AC2: an empty legacy list falls back to LOCAL_HOST_IP on the
 				// selected custom group; the default group keeps its addresses.
@@ -5986,6 +5965,7 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{}),
 				),
 			},
+			importAfterCustomSelectorStep(resourceId),
 			{
 				// AC2: declaring the fallback address is stable, so the plan that
 				// follows converges without another change.
@@ -5998,6 +5978,7 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "default", "10.0.0.2,10.0.0.3"),
 				),
 			},
+			importAfterCustomSelectorStep(resourceId),
 			{
 				Config:   testAccConfig(map[string]interface{}{}),
 				PlanOnly: true,

@@ -190,7 +190,7 @@ func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, 
 	var response map[string]interface{}
 	if retryTimeout > 0 {
 		response, err = helper.RetryRpcPost(ctx, action, call, retryTimeout, func(err error) bool {
-			return NeedRetry(err)
+			return NeedRetry(err) || IsExpectedErrors(err, []string{"InvalidParameter"})
 		})
 	} else {
 		response, err = call()
@@ -373,41 +373,56 @@ func (s *RdsService) DescribeParameters(id string) (object map[string]interface{
 	return response, err
 }
 
-func (s *RdsService) DescribeInstanceLinkedWhitelistTemplate(id string) (object map[string]interface{}, err error) {
-	client := s.client
+func (s *RdsService) DescribeInstanceLinkedWhitelistTemplate(id string) (map[string]interface{}, error) {
+	return s.describeInstanceLinkedWhitelistTemplate(id, func(action string, request map[string]interface{}) (map[string]interface{}, error) {
+		return s.client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
+	})
+}
+
+func (s *RdsService) DescribeInstanceLinkedWhitelistTemplateWithTimeout(id string, timeout time.Duration) (map[string]interface{}, error) {
+	return s.DescribeInstanceLinkedWhitelistTemplateWithContext(context.Background(), id, timeout)
+}
+
+func (s *RdsService) DescribeInstanceLinkedWhitelistTemplateWithContext(ctx context.Context, id string, timeout time.Duration) (map[string]interface{}, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	return s.describeInstanceLinkedWhitelistTemplate(id, func(action string, request map[string]interface{}) (map[string]interface{}, error) {
+		return helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
+			return s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
+		}, timeout, NeedRetry)
+	})
+}
+
+func (s *RdsService) describeInstanceLinkedWhitelistTemplate(id string, post func(string, map[string]interface{}) (map[string]interface{}, error)) (map[string]interface{}, error) {
 	action := "DescribeInstanceLinkedWhitelistTemplate"
 	request := map[string]interface{}{
 		"RegionId": s.client.RegionId,
 		"InsName":  id,
 	}
-	response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
+	response, err := post(action, request)
 	if err != nil {
-		if IsExpectedErrors(err, []string{}) {
-			return nil, WrapErrorf(err, NotFoundMsg, AlibabaCloudSdkGoERROR)
-		}
 		return nil, WrapErrorf(err, DefaultErrorMsg, action, AlibabaCloudSdkGoERROR)
 	}
 	addDebug(action, response, request)
 
-	object = make(map[string]interface{})
-
 	v, err := jsonpath.Get("$.Data.Templates", response)
 	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, action, "$.Data.Templates", response)
+		return nil, WrapErrorf(err, FailedGetAttributeMsg, action, "$.Data.Templates", response)
 	}
-
 	templates, ok := v.([]interface{})
 	if !ok {
 		return nil, WrapErrorf(Error("Failed to parse Templates as array"), FailedGetAttributeMsg, action, "$.Data.Templates", response)
 	}
 
-	var templateIds []int
+	templateIds := make([]int, 0, len(templates))
 	for _, item := range templates {
 		templateMap, ok := item.(map[string]interface{})
 		if !ok {
 			continue
 		}
-
 		if templateId, ok := templateMap["TemplateId"].(json.Number); ok {
 			if id, err := strconv.Atoi(templateId.String()); err == nil {
 				templateIds = append(templateIds, id)
@@ -424,12 +439,7 @@ func (s *RdsService) DescribeInstanceLinkedWhitelistTemplate(id string) (object 
 			log.Printf("[WARN] Invalid TemplateId type in response: %T", templateMap["TemplateId"])
 		}
 	}
-	log.Printf("[DEBUG] Generated TemplateIds: %v", templateIds)
-
-	object["Templates"] = templates
-	object["TemplateIds"] = templateIds
-
-	return object, nil
+	return map[string]interface{}{"Templates": templates, "TemplateIds": templateIds}, nil
 }
 
 func (s *RdsService) SetTimeZone(d *schema.ResourceData) error {
@@ -1441,13 +1451,6 @@ func (s *RdsService) dbSecurityIpsGroupAbsent(instanceId, groupName string, time
 	if err != nil {
 		return false, WrapError(err)
 	}
-	if len(ipArrays) == 0 {
-		// Every instance keeps at least the default group, so an empty list is a
-		// truncated response. Reading it as absence would report a removal that
-		// never happened and drop the group from the ownership record while the
-		// cloud group still exists.
-		return false, WrapErrorf(fmt.Errorf("the group list response is empty although an instance always keeps at least the default group, so the absence of group %q cannot be judged", groupName), DefaultErrorMsg, instanceId, "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
-	}
 	for _, item := range ipArrays {
 		ipArray, ok := item.(map[string]interface{})
 		if !ok {
@@ -1512,7 +1515,65 @@ func (s *RdsService) modifyDBSecurityIpsGroup(instanceId, groupName, ips, modify
 }
 
 func (s *RdsService) DescribeDBSecurityIps(instanceId string) ([]interface{}, error) {
-	return s.DescribeDBSecurityIpsWithTimeout(instanceId, 5*time.Minute)
+	action := "DescribeDBInstanceIPArrayList"
+	request := map[string]interface{}{
+		"RegionId":     s.client.RegionId,
+		"DBInstanceId": instanceId,
+		"SourceIp":     s.client.SourceIp,
+	}
+	client := s.client
+	var response map[string]interface{}
+	var err error
+	wait := incrementalWait(3*time.Second, 3*time.Second)
+	err = retry.Retry(5*time.Minute, func() *retry.RetryError {
+		response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
+		if err != nil {
+			if NeedRetry(err) {
+				wait()
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		addDebug(action, response, request)
+		return nil
+	})
+	if err != nil {
+		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+	}
+	ipArrays, err := parseDBSecurityIpsResponse(response, false)
+	if err != nil {
+		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+	}
+	return ipArrays, nil
+}
+
+func parseDBSecurityIpsResponse(response map[string]interface{}, requireNonempty bool) ([]interface{}, error) {
+	itemsValue, exists := response["Items"]
+	if !exists || itemsValue == nil {
+		if requireNonempty {
+			return nil, fmt.Errorf("describe response has no Items object")
+		}
+		return []interface{}{}, nil
+	}
+	items, ok := itemsValue.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("describe response has an invalid Items value")
+	}
+	arrayValue, exists := items["DBInstanceIPArray"]
+	if !exists || arrayValue == nil {
+		if requireNonempty {
+			return nil, fmt.Errorf("describe response contains no whitelist groups")
+		}
+		return []interface{}{}, nil
+	}
+	ipArrays, ok := arrayValue.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("describe response has an invalid DBInstanceIPArray value")
+	}
+	if requireNonempty && len(ipArrays) == 0 {
+		return nil, fmt.Errorf("describe response contains no whitelist groups")
+	}
+	return ipArrays, nil
 }
 
 // DescribeDBSecurityIpsWithTimeout reads the whitelist groups with the caller's
@@ -1548,19 +1609,9 @@ func (s *RdsService) describeDBSecurityIps(ctx context.Context, instanceId strin
 		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
 	}
 	addDebug(action, response, request)
-	items, ok := response["Items"].(map[string]interface{})
-	if !ok {
-		return nil, WrapErrorf(fmt.Errorf("describe response has no Items object"), DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
-	}
-	ipArrays, ok := items["DBInstanceIPArray"].([]interface{})
-	if !ok {
-		if _, exists := items["DBInstanceIPArray"]; !exists {
-			return nil, WrapErrorf(fmt.Errorf("describe response is empty although an instance always keeps at least the default group"), DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
-		}
-		return nil, WrapErrorf(fmt.Errorf("describe response has an invalid DBInstanceIPArray value"), DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
-	}
-	if len(ipArrays) == 0 {
-		return nil, WrapErrorf(fmt.Errorf("describe response is empty although an instance always keeps at least the default group"), DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
+	ipArrays, err := parseDBSecurityIpsResponse(response, true)
+	if err != nil {
+		return nil, WrapErrorf(err, DefaultErrorMsg, instanceId, action, AlibabaCloudSdkGoERROR)
 	}
 	return ipArrays, nil
 }
@@ -2047,21 +2098,12 @@ func (s *RdsService) dbInstanceStateRefreshFuncWithContext(ctx context.Context, 
 	}
 }
 
-// dbInstanceDeletePollInterval spaces the instance reads of the delete wait.
-// Tests lower it together with the timeout to keep the loop short.
 var dbInstanceDeletePollInterval = 10 * time.Second
 
 type dbInstanceExistenceReader interface {
 	DescribeDBInstanceWithTimeout(id string, timeout time.Duration) (map[string]interface{}, error)
 }
 
-// isDBInstanceAbsent reports whether an instance lookup result proves that this
-// instance no longer exists. queryDBInstance wraps exactly two instance-specific
-// outcomes with NotFoundMsg: an instance-specific NotFound code and an empty
-// attribute list. A generic 404 from DescribeDBInstanceAttribute (for example
-// InvalidClusterKms, Request.NotFound or HostInfo.NotFound) is wrapped with
-// DefaultErrorMsg and must not be read as absence, even though the shared
-// NotFoundError classifier treats every 404 as not found.
 func isDBInstanceAbsent(err error) bool {
 	for {
 		e, ok := err.(*ComplexError)
@@ -2075,12 +2117,6 @@ func isDBInstanceAbsent(err error) bool {
 	}
 }
 
-// waitForDBInstanceDeleted waits until the instance lookup confirms absence.
-// DeleteDBInstance stops reporting task entries once the instance is released,
-// so an empty DescribeTasks list cannot prove completion; only instance-specific
-// absence evidence from the lookup can. Reads spend the remaining delete budget,
-// and every other error, including non-instance 404s, keeps its original
-// handling instead of being read as absence.
 func waitForDBInstanceDeleted(reader dbInstanceExistenceReader, id string, timeout time.Duration) error {
 	deadline := time.Now().Add(timeout)
 	for {
@@ -3463,26 +3499,6 @@ func (s *RdsService) DescribeAllWhitelistTemplate(name string) (object map[strin
 func (s *RdsService) DescribeWhitelistTemplate(name string) (object map[string]interface{}, err error) {
 	return s.describeWhitelistTemplate(name, func(action string, request map[string]interface{}) (map[string]interface{}, error) {
 		return s.client.RpcPost("Rds", "2014-08-15", action, nil, request, true)
-	})
-}
-
-// DescribeWhitelistTemplateWithContext binds retries and each template request
-// to the caller's context so the shared Update deadline bounds the whole read.
-func (s *RdsService) DescribeWhitelistTemplateWithContext(ctx context.Context, name string) (object map[string]interface{}, err error) {
-	return s.describeWhitelistTemplate(name, func(action string, request map[string]interface{}) (map[string]interface{}, error) {
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
-		timeout := 5 * time.Minute
-		if deadline, ok := ctx.Deadline(); ok {
-			timeout = time.Until(deadline)
-		}
-		return helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-			if err := ctx.Err(); err != nil {
-				return nil, err
-			}
-			return s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
-		}, timeout, NeedRetry)
 	})
 }
 

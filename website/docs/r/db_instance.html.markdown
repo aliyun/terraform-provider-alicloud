@@ -516,17 +516,15 @@ resource "alicloud_db_instance" "example" {
 }
 ```
 
-### Create an RDS SQLServer Instance
+### Create a Serverless RDS SQLServer Instance
+
+<div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
+  <a href="https://api.aliyun.com/terraform?resource=alicloud_db_instance&exampleId=1b056009-c0c0-8b06-5c28-a9f20c80f344d64f33d0&activeTab=example&spm=docs.r.db_instance.7.1b056009c0&intl_lang=EN_US" target="_blank">
+    <img alt="Open in AliCloud" src="https://img.alicdn.com/imgextra/i1/O1CN01hjjqXv1uYUlY56FyX_!!6000000006049-55-tps-254-36.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div></div>
 
 ```terraform
-terraform {
-  required_providers {
-    alicloud = {
-      source = "aliyun/alicloud"
-    }
-  }
-}
-
 variable "name" {
   default = "tf-accdbinstance"
 }
@@ -537,19 +535,20 @@ provider "alicloud" {
 
 data "alicloud_db_zones" "example" {
   engine                   = "SQLServer"
-  engine_version           = "2019_std_ha"
-  instance_charge_type     = "PostPaid"
-  category                 = "HighAvailability"
+  engine_version           = "2019_std_sl"
+  instance_charge_type     = "Serverless"
+  category                 = "serverless_ha"
   db_instance_storage_type = "cloud_essd"
 }
 
 data "alicloud_db_instance_classes" "example" {
-  zone_id                  = data.alicloud_db_zones.example.zones.0.id
+  zone_id                  = data.alicloud_db_zones.example.ids.1
   engine                   = "SQLServer"
-  engine_version           = "2019_std_ha"
-  category                 = "HighAvailability"
+  engine_version           = "2019_std_sl"
+  category                 = "serverless_ha"
   db_instance_storage_type = "cloud_essd"
-  instance_charge_type     = "PostPaid"
+  instance_charge_type     = "Serverless"
+  commodity_code           = "rds_serverless_public_cn"
 }
 
 resource "alicloud_vpc" "example" {
@@ -560,22 +559,28 @@ resource "alicloud_vpc" "example" {
 resource "alicloud_vswitch" "example" {
   vpc_id       = alicloud_vpc.example.id
   cidr_block   = "172.16.0.0/24"
-  zone_id      = data.alicloud_db_zones.example.zones.0.id
+  zone_id      = data.alicloud_db_zones.example.ids.1
   vswitch_name = var.name
 }
 
 resource "alicloud_db_instance" "example" {
   engine                   = "SQLServer"
-  engine_version           = "2019_std_ha"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
+  engine_version           = "2019_std_sl"
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_charge_type     = "Postpaid"
+  instance_charge_type     = "Serverless"
   instance_name            = var.name
-  zone_id                  = data.alicloud_db_zones.example.zones.0.id
-  vswitch_id               = alicloud_vswitch.example.id
+  zone_id                  = data.alicloud_db_zones.example.ids.1
+  zone_id_slave_a          = data.alicloud_db_zones.example.ids.1
+  vswitch_id               = join(",", [alicloud_vswitch.example.id, alicloud_vswitch.example.id])
   db_instance_storage_type = "cloud_essd"
-  category                 = "HighAvailability"
+  category                 = "serverless_ha"
+  serverless_config {
+    max_capacity = 8
+    min_capacity = 2
+  }
 }
+
 ```
 
 ### Create a RDS MySQL instance with multiple whitelist groups
@@ -742,16 +747,16 @@ The following arguments are supported:
   The multiple zone ID can be retrieved by setting `multi` to "true" in the data source `alicloud_zones`.
 * `vswitch_id` - (ForceNew, Optional) The virtual switch ID to launch DB instances in one VPC. If there are multiple vswitches, separate them with commas.
 * `private_ip_address` - (Optional, Available since v1.125.0) The private IP address of the instance. The private IP address must be within the Classless Inter-Domain Routing (CIDR) block of the vSwitch that is specified by the VSwitchId parameter.
-* `security_ips` - (Optional) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
+* `security_ips` - (Optional) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]). Setting `security_ips = []` writes `127.0.0.1` to the selected whitelist group. Read returns that address, so an empty list produces a non-empty plan on subsequent runs; use `security_ips = ["127.0.0.1"]` for a convergent configuration.
 * `db_instance_ip_array_name` - (Optional, Available since v1.125.0) The name of the IP address whitelist. Default value: Default.
 
   -> **NOTE:** A maximum of 200 IP address whitelists can be configured for each instance.
 * `db_instance_ip_array_attribute` - (Optional, Available since v1.125.0) The attribute of the IP address whitelist. By default, this parameter is empty.
 
   -> **NOTE:** The IP address whitelists that have the hidden attribute are not displayed in the ApsaraDB RDS console. These IP address whitelists are used to access Alibaba Cloud services, such as Data Transmission Service (DTS).
-* `db_instance_ip_arrays` - (Optional, Set, Available since v2.3.0) A set of IP address whitelist group blocks. Each block manages one whitelist group, and all configured groups are created, updated or deleted within a single apply. At most 199 groups can be declared here: an instance supports 200 whitelist groups in total and the group managed through `security_ips` always counts against that limit. See [`db_instance_ip_arrays`](#db_instance_ip_arrays) below.
+* `db_instance_ip_arrays` - (Optional, Set, Available since v2.3.0) A set of IP address whitelist group blocks for MySQL and PostgreSQL instances. Each block manages one whitelist group, and all configured groups are created, updated or deleted within a single apply. At most 199 groups can be declared here: an instance supports 200 whitelist groups in total and the group managed through `security_ips` always counts against that limit. See [`db_instance_ip_arrays`](#db_instance_ip_arrays) below.
 
-  -> **NOTE:** Group names must be unique and must differ from `db_instance_ip_array_name`. The group configured through `security_ips` is managed separately and is not managed by `db_instance_ip_arrays`. Removing a block removes that group from the instance and renaming a block removes the old group and creates the new one; removal overwrites the group with an empty address list first, falls back to deleting the group's current addresses when the group is still present, and fails with an error if the group is still readable after both attempts, so the state is not advanced past a group that may remain. Removal was verified on the MySQL and PostgreSQL instances used by this resource's acceptance tests; for other engines and versions confirm the group is removed after applying. The `default` group and groups that are not managed by this resource are never deleted. Groups whose attribute is `hidden` are system groups used by DMS, DTS and DAS and are not managed by this resource.
+  -> **NOTE:** Group names must be unique and must differ from `db_instance_ip_array_name`. The group configured through `security_ips` is managed separately and is not managed by `db_instance_ip_arrays`. Removing a block removes that group from the instance and renaming a block removes the old group and creates the new one. The apply returns an error if the removed group remains readable afterward. The `default` group and groups that are not managed by this resource are never deleted. Groups with a nonempty `DBInstanceIPArrayAttribute`, including system- or template-provided groups, are protected: they are not adopted, modified or deleted through `db_instance_ip_arrays`. If a previously managed group acquires a nonempty attribute, direct management stops with an error instead of removing its ownership record or changing the group.
 
   -> **NOTE:** This resource never takes over an existing whitelist group that was created outside Terraform. When a declared group already exists on the instance and is not present in `db_instance_ip_arrays_managed`, the plan fails before any change is made. Delete the group outside Terraform or choose another name. Ownership is recorded only after the API write and a read-back confirm the group, and a failed apply never grants ownership of the declared groups.
 
@@ -759,7 +764,7 @@ The following arguments are supported:
 
   -> **NOTE:** The group name must be unique within the block and is validated by the API; it is limited to 1 to 64 characters, and names the API rejects (for example, names containing spaces) are not created. If the API rejects a group during apply, other field updates may already have taken effect. The provider attempts to remove groups created in the same apply and to restore confirmed changes and deletions of previously managed groups, so the recorded prior whitelist matches the cloud; other completed field changes are not restored, and any group whose write outcome is unknown must be checked outside Terraform. The original error is returned.
 
-  -> **NOTE:** Groups provided by a whitelist template through `template_id_list` are managed by the template, not by this resource. They are returned with the `template` attribute and never exposed through `db_instance_ip_arrays`. Declaring a group whose name matches a template-provided group fails with an error before any change is made, so the template group and its association stay intact.
+  -> **NOTE:** `db_instance_ip_arrays` and `template_id_list` are mutually exclusive. Remove all directly managed groups before attaching a whitelist template, and detach the template before declaring directly managed groups. Before creating, modifying or finally removing direct groups, the provider also checks for externally linked whitelist templates and rejects the change if any are linked, so direct writes cannot interfere with template-managed groups.
 * `security_ip_type` - (Optional, Available since v1.125.0) The type of IP address in the IP address whitelist.
 * `db_is_ignore_case` - (Optional, Available since v1.168.0) Specifies whether table names on the instance are case-sensitive. Valid values: `true`, `false`.
   * `true` - Table names are not case-sensitive. This is the default value.
@@ -1070,7 +1075,7 @@ The following attributes are exported:
 * `status` - (Available since v1.204.1) The status of db instance.
 * `create_time` - (Available since v1.204.1) The creation time of db instance.
 * `templates` - (Computed, Available since v1.254.0) Whitelist Template Details.
-* `db_instance_ip_arrays_managed` - (Map, Computed, Available since v2.3.0) The whitelist groups that this resource has confirmed as managed, as a map from the group name to the addresses last confirmed by a read-back. It is maintained by the provider and is used to decide whether a declared group may be updated or removed.
+* `db_instance_ip_arrays_managed` - (Map, Computed, Available since v2.3.0) The provider-maintained ownership record for directly managed whitelist groups and their last confirmed addresses. It is used to decide whether a declared group may be updated or removed. Its keys and values are internal state data and must not be configured or relied upon as a stable user-facing representation.
 
 ## Timeouts
 

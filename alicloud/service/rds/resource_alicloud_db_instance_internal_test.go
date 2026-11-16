@@ -39,6 +39,9 @@ type fakeIpArrayWriteService struct {
 	describeErrs       []error
 	describeBudgets    []time.Duration
 	templateDelay      time.Duration
+	linkedTemplates    []interface{}
+	linkedErr          error
+	linkedCalls        int
 	operationDeadlines []time.Time
 	modifyCalls        []ipArrayWriteCall
 	modifyBudgets      []time.Duration
@@ -72,17 +75,18 @@ func (f *fakeIpArrayWriteService) DescribeDBSecurityIpsWithContext(ctx context.C
 	return f.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
 }
 
-func (f *fakeIpArrayWriteService) DescribeWhitelistTemplateWithContext(ctx context.Context, name string) (map[string]interface{}, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	deadline, ok := ctx.Deadline()
-	if !ok {
-		return nil, fmt.Errorf("template read has no deadline")
-	}
-	f.operationDeadlines = append(f.operationDeadlines, deadline)
+func (f *fakeIpArrayWriteService) DescribeInstanceLinkedWhitelistTemplateWithTimeout(instanceId string, timeout time.Duration) (map[string]interface{}, error) {
+	f.linkedCalls++
+	f.operationDeadlines = append(f.operationDeadlines, time.Now().Add(timeout))
 	time.Sleep(f.templateDelay)
-	return map[string]interface{}{"TemplateName": "tmpl"}, nil
+	if f.linkedErr != nil {
+		return nil, f.linkedErr
+	}
+	templates := f.linkedTemplates
+	if templates == nil {
+		templates = []interface{}{}
+	}
+	return map[string]interface{}{"Templates": templates}, nil
 }
 
 func (f *fakeIpArrayWriteService) ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error {
@@ -138,7 +142,7 @@ func testIpArrayUpdateResource(t *testing.T, groups []interface{}, managed map[s
 	})
 	d.SetId("rm-test")
 	if managed != nil {
-		if err := d.Set("db_instance_ip_arrays_managed", managed); err != nil {
+		if err := setDBInstanceIpArraysManaged(d, managed); err != nil {
 			t.Fatalf("seed ownership record: %s", err)
 		}
 	}
@@ -160,6 +164,7 @@ func TestUnitAliCloudDBInstanceFailedApplyRollsBackNewGroup(t *testing.T) {
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 			{ipArrayCloudGroup("office", "10.10.11.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 		},
 		modifyErrs: []error{nil, fmt.Errorf("timeout while waiting for state to become 'Running'"), nil},
@@ -179,17 +184,20 @@ func TestUnitAliCloudDBInstanceFailedApplyRollsBackNewGroup(t *testing.T) {
 	}, svc.modifyCalls, "the confirmed change to the existing managed group must also be restored")
 }
 
-func TestUnitAliCloudDBInstanceFailedApplyRestoresRemovedGroup(t *testing.T) {
+func TestUnitAliCloudDBInstanceFailedApplyRestoresRemovedGroupFromCloudBefore(t *testing.T) {
 	fastConfirmPolling(t)
 	d := testIpArrayUpdateResource(t, []interface{}{
 		ipArrayConfigGroup("office2", "10.10.20.0/24"),
 	}, map[string]string{"office": "10.10.10.0/24"})
+	assert.NoError(t, d.Set("db_instance_ip_arrays_managed", map[string]string{"office": "10.10.10.0/24"}), "seed the raw ownership representation written by the previous provider")
 
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
-			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 			{ipArrayCloudGroup("office2", "10.10.20.0/24")},
-			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office2", "10.10.20.0/24")},
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 		},
 		modifyErrs: []error{fmt.Errorf("timeout while waiting for state to become 'Running'"), nil},
 	}
@@ -198,13 +206,13 @@ func TestUnitAliCloudDBInstanceFailedApplyRestoresRemovedGroup(t *testing.T) {
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "Running")
 	assert.Equal(t, []ipArrayWriteCall{
-		{name: "office", ips: "10.10.10.0/24"},
+		{name: "office", ips: "10.10.11.0/24"},
 		{name: "office2", ips: "10.10.20.0/24"},
 	}, svc.deleteCalls)
 	assert.Equal(t, []ipArrayWriteCall{
 		{name: "office2", ips: "10.10.20.0/24"},
-		{name: "office", ips: "10.10.10.0/24"},
-	}, svc.modifyCalls, "a managed group deleted before a later failure must be recreated with its prior addresses")
+		{name: "office", ips: "10.10.11.0/24"},
+	}, svc.modifyCalls, "a deleted managed group must be recreated with its actual pre-apply cloud addresses instead of stale ownership")
 }
 
 func TestUnitAliCloudDBInstanceDeleteErrorConfirmedAbsentRestoresOldGroup(t *testing.T) {
@@ -228,12 +236,17 @@ func TestUnitAliCloudDBInstanceDeleteErrorConfirmedAbsentRestoresOldGroup(t *tes
 	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
 }
 
-func TestUnitAliCloudDBInstanceDeleteErrorUnconfirmedDoesNotRebuild(t *testing.T) {
+func TestUnitAliCloudDBInstanceDeleteErrorUnconfirmedRestoresCloudBefore(t *testing.T) {
+	fastConfirmPolling(t)
 	d := testIpArrayUpdateResource(t, []interface{}{
 		ipArrayConfigGroup("office2", "10.10.20.0/24"),
 	}, map[string]string{"office": "10.10.10.0/24"})
 	svc := &fakeIpArrayWriteService{
-		describes:     [][]interface{}{{ipArrayCloudGroup("office", "10.10.10.0/24")}},
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
+			{ipArrayCloudGroup("office", "10.10.12.0/24")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
+		},
 		deleteErrs:    []error{fmt.Errorf("read-back failed")},
 		deleteAbsence: []bool{false},
 	}
@@ -241,8 +254,65 @@ func TestUnitAliCloudDBInstanceDeleteErrorUnconfirmedDoesNotRebuild(t *testing.T
 	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "read-back failed")
-	assert.Empty(t, svc.modifyCalls, "an unconfirmed deletion must not be treated as proof that rebuilding is needed")
+	assert.Equal(t, []ipArrayWriteCall{{name: "office", ips: "10.10.11.0/24"}}, svc.modifyCalls, "an authoritative read after the delete error must restore the actual pre-apply cloud addresses, not stale ownership or changed content")
 	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+}
+
+func TestUnitAliCloudDBInstanceDeleteErrorProtectedGroupIsNotRestored(t *testing.T) {
+	d := testIpArrayUpdateResource(t, nil, map[string]string{"office": "10.10.10.0/24"})
+	protected := ipArrayCloudGroup("office", "10.10.12.0/24")
+	protected["DBInstanceIPArrayAttribute"] = "hidden"
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
+			{protected},
+		},
+		deleteErrs:    []error{fmt.Errorf("delete response lost")},
+		deleteAbsence: []bool{false},
+	}
+
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "nonempty attribute")
+	assert.Empty(t, svc.modifyCalls, "a group that acquired a protected attribute must not be restored even when ownership is stale")
+	assert.Empty(t, svc.deleteCalls[1:], "a protected group must not be deleted again during rollback")
+	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+}
+
+func TestUnitAliCloudDBInstanceGeneralRollbackDoesNotWriteProtectedGroups(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		managedBefore map[string]string
+		confirmed     map[string]string
+		group         string
+	}{
+		{
+			name:          "existing group restoration",
+			managedBefore: map[string]string{"office": "10.10.10.0/24"},
+			confirmed:     map[string]string{"office": "10.10.20.0/24"},
+			group:         "office",
+		},
+		{
+			name:      "created group cleanup",
+			confirmed: map[string]string{"partner": "10.10.20.0/24"},
+			group:     "partner",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := testIpArrayUpdateResource(t, nil, nil)
+			protected := ipArrayCloudGroup(tc.group, "10.10.20.0/24")
+			protected["DBInstanceIPArrayAttribute"] = "template"
+			svc := &fakeIpArrayWriteService{describes: [][]interface{}{{protected}}}
+			cause := fmt.Errorf("original apply failure")
+
+			err := rollbackNewDBInstanceIpArrays(d, svc, tc.managedBefore, map[string]string{}, tc.confirmed, map[string]string{}, time.Now().Add(time.Minute), cause)
+			assert.Error(t, err)
+			assert.Contains(t, err.Error(), "original apply failure")
+			assert.Contains(t, err.Error(), "nonempty attribute")
+			assert.Empty(t, svc.modifyCalls)
+			assert.Empty(t, svc.deleteCalls)
+		})
+	}
 }
 
 // When the read-back cannot tell whether the write was applied, nothing may be
@@ -289,6 +359,8 @@ func TestUnitAliCloudDBInstanceRejectedWriteKeepsOriginalError(t *testing.T) {
 	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "Forbidden.RAM")
+	assert.NotContains(t, err.Error(), "unknown")
+	assert.NotContains(t, err.Error(), "outside Terraform")
 	assert.Empty(t, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
 	assert.Empty(t, svc.deleteCalls)
 }
@@ -316,16 +388,16 @@ func TestUnitAliCloudDBInstanceUnexpectedNewGroupIsRemoved(t *testing.T) {
 
 // If a managed group is left with unexpected content, its previous content is
 // restored and the ownership record is kept unchanged.
-func TestUnitAliCloudDBInstanceUnexpectedExistingGroupIsRestored(t *testing.T) {
+func TestUnitAliCloudDBInstanceUnexpectedExistingGroupRestoresCloudBefore(t *testing.T) {
 	d := testIpArrayUpdateResource(t, []interface{}{
 		ipArrayConfigGroup("office", "10.10.20.0/24"),
 	}, map[string]string{"office": "10.10.10.0/24"})
 
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
-			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 			{ipArrayCloudGroup("office", "10.99.99.0/24")},
-			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 		},
 		modifyErrs: []error{fmt.Errorf("timeout while waiting for state to become 'Running'")},
 	}
@@ -335,8 +407,8 @@ func TestUnitAliCloudDBInstanceUnexpectedExistingGroupIsRestored(t *testing.T) {
 	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
 	assert.Equal(t, []ipArrayWriteCall{
 		{name: "office", ips: "10.10.20.0/24"},
-		{name: "office", ips: "10.10.10.0/24"},
-	}, svc.modifyCalls, "the previous content must be restored")
+		{name: "office", ips: "10.10.11.0/24"},
+	}, svc.modifyCalls, "rollback must restore the actual pre-apply cloud content instead of the stale ownership value")
 }
 
 // The apply-time ownership precheck reads with the caller's remaining budget,
@@ -385,10 +457,7 @@ func TestUnitAliCloudDBInstanceWritesShareTheCallerDeadline(t *testing.T) {
 
 	initial := 2 * time.Second
 	deadline := time.Now().Add(initial)
-	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
 	err := precheckDBInstanceIpArraysOwnershipWithReader(svc, d, deadline)
-	assert.NoError(t, err)
-	err = precheckDBInstanceIpArraysTemplateAdditionsWithReader(svc, groups, []int{1}, deadline)
 	assert.NoError(t, err)
 	err = modifyDBInstanceIpArraysWithService(d, svc, deadline)
 	assert.NoError(t, err)
@@ -401,23 +470,39 @@ func TestUnitAliCloudDBInstanceWritesShareTheCallerDeadline(t *testing.T) {
 	}
 }
 
-func TestUnitAliCloudDBInstanceTemplatePrecheckBudgetExhaustedIssuesNoRead(t *testing.T) {
+func TestUnitAliCloudDBInstanceLinkedTemplatePrecheckRejectsBeforeWrites(t *testing.T) {
 	d := testIpArrayUpdateResource(t, []interface{}{
 		ipArrayConfigGroup("office", "10.10.10.0/24"),
 	}, nil)
-	svc := &fakeIpArrayWriteService{}
-	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
+	svc := &fakeIpArrayWriteService{
+		describes:       [][]interface{}{{ipArrayCloudGroup("default", "10.0.0.1")}},
+		linkedTemplates: []interface{}{map[string]interface{}{"TemplateId": 1}},
+	}
 
-	err := precheckDBInstanceIpArraysTemplateAdditionsWithReader(svc, groups, []int{1}, time.Now().Add(-time.Second))
+	err := precheckDBInstanceIpArraysOwnershipWithReader(svc, d, time.Now().Add(time.Minute))
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "budget is exhausted")
-	assert.Empty(t, svc.operationDeadlines, "an exhausted budget must abort before the template read")
-	assert.Empty(t, svc.describeBudgets)
+	assert.Contains(t, err.Error(), "external whitelist template")
+	assert.Equal(t, 1, svc.linkedCalls)
 	assert.Empty(t, svc.modifyCalls)
 	assert.Empty(t, svc.deleteCalls)
 }
 
-func TestUnitAliCloudDBInstanceTemplatePrecheckCancelsInFlightRead(t *testing.T) {
+func TestUnitAliCloudDBInstanceFinalRemovalRunsLinkedTemplatePrecheck(t *testing.T) {
+	d := testIpArrayUpdateResource(t, nil, map[string]string{"office": "10.10.10.0/24"})
+	svc := &fakeIpArrayWriteService{
+		describes:       [][]interface{}{{ipArrayCloudGroup("office", "10.10.10.0/24")}},
+		linkedTemplates: []interface{}{map[string]interface{}{"TemplateId": 1}},
+	}
+
+	err := precheckDBInstanceIpArraysOwnershipWithReader(svc, d, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "external whitelist template")
+	assert.Equal(t, 1, svc.linkedCalls)
+	assert.Empty(t, svc.modifyCalls)
+	assert.Empty(t, svc.deleteCalls)
+}
+
+func TestUnitAliCloudDBInstanceLinkedTemplatePrecheckCancelsInFlightRead(t *testing.T) {
 	var calls int32
 	requestCancelled := make(chan struct{})
 	release := make(chan struct{})
@@ -425,8 +510,8 @@ func TestUnitAliCloudDBInstanceTemplatePrecheckCancelsInFlightRead(t *testing.T)
 	defer close(release)
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		action := r.Form.Get("Action")
-		if action != "DescribeWhitelistTemplate" {
-			t.Errorf("the timed-out template precheck must not issue another operation: %s", action)
+		if action != "DescribeInstanceLinkedWhitelistTemplate" {
+			t.Errorf("the timed-out linked-template precheck must not issue another operation: %s", action)
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -438,14 +523,10 @@ func TestUnitAliCloudDBInstanceTemplatePrecheckCancelsInFlightRead(t *testing.T)
 		case <-time.After(3 * time.Second):
 		}
 	})
-	d := testIpArrayUpdateResource(t, []interface{}{
-		ipArrayConfigGroup("office", "10.10.10.0/24"),
-	}, nil)
-	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
 	service := &RdsService{client}
 
 	start := time.Now()
-	err := precheckDBInstanceIpArraysTemplateAdditionsWithReader(service, groups, []int{1}, time.Now().Add(time.Second))
+	_, err := service.DescribeInstanceLinkedWhitelistTemplateWithTimeout("rm-test", time.Second)
 	assert.Error(t, err)
 	assert.Less(t, time.Since(start), 5*time.Second, "the in-flight template request must stop at the shared deadline")
 	select {
@@ -457,10 +538,10 @@ func TestUnitAliCloudDBInstanceTemplatePrecheckCancelsInFlightRead(t *testing.T)
 	assert.Equal(t, int32(1), atomic.LoadInt32(&calls), "a timed-out request must not be retried")
 }
 
-func TestUnitAliCloudDBInstanceTemplateReadRetriesWithinDeadline(t *testing.T) {
+func TestUnitAliCloudDBInstanceLinkedTemplateReadRetriesWithinDeadline(t *testing.T) {
 	var calls int32
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		if action := r.Form.Get("Action"); action != "DescribeWhitelistTemplate" {
+		if action := r.Form.Get("Action"); action != "DescribeInstanceLinkedWhitelistTemplate" {
 			t.Errorf("unexpected action: %s", action)
 			w.WriteHeader(http.StatusBadRequest)
 			return
@@ -471,18 +552,16 @@ func TestUnitAliCloudDBInstanceTemplateReadRetriesWithinDeadline(t *testing.T) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		if err := json.NewEncoder(w).Encode(map[string]interface{}{
-			"Data": map[string]interface{}{"Template": map[string]interface{}{"TemplateId": 1, "TemplateName": "tmpl"}},
+			"Data": map[string]interface{}{"Templates": []interface{}{map[string]interface{}{"TemplateId": 1, "TemplateName": "tmpl"}}},
 		}); err != nil {
 			t.Error(err)
 		}
 	})
 	service := &RdsService{client}
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-
-	template, err := service.DescribeWhitelistTemplateWithContext(ctx, "1")
+	linked, err := service.DescribeInstanceLinkedWhitelistTemplateWithTimeout("rm-test", 10*time.Second)
 	if assert.NoError(t, err) {
-		assert.Equal(t, "tmpl", template["TemplateName"])
+		assert.Len(t, linked["Templates"], 1)
+		assert.Equal(t, []int{1}, linked["TemplateIds"])
 	}
 	assert.Equal(t, int32(2), atomic.LoadInt32(&calls), "a transient failure must retain its retry within the deadline")
 }
@@ -728,7 +807,7 @@ func TestUnitAliCloudDBInstanceDeleteEmptyListIsNotAbsence(t *testing.T) {
 
 	_, err := service.DeleteDBSecurityIpsGroup("rm-test", "office", "10.10.10.0/24", time.Minute)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "empty although an instance always keeps at least the default group")
+	assert.Contains(t, err.Error(), "contains no whitelist groups")
 	assert.Equal(t, int32(0), atomic.LoadInt32(&modifyCalls), "an empty read must not drive a delete write")
 }
 
@@ -781,21 +860,34 @@ func dbInstanceIpArraysStateValue(t *testing.T, attributeTypes map[string]cty.Ty
 	if managed != nil {
 		values := make(map[string]cty.Value, len(managed))
 		for name, ips := range managed {
-			values[name] = cty.StringVal(ips)
+			values[dbInstanceIpArraysManagedStateKey(name)] = cty.StringVal(ips)
 		}
 		base["db_instance_ip_arrays_managed"] = cty.MapVal(values)
 	}
 	return cty.ObjectVal(base)
 }
 
+func dbInstanceIpArraysRawManagedStateValue(t *testing.T, attributeTypes map[string]cty.Type, arrays map[string][]string, managed map[string]string) cty.Value {
+	t.Helper()
+	value := dbInstanceIpArraysStateValue(t, attributeTypes, arrays, nil)
+	attributes := value.AsValueMap()
+	raw := make(map[string]cty.Value, len(managed))
+	for name, ips := range managed {
+		raw[name] = cty.StringVal(ips)
+	}
+	attributes["db_instance_ip_arrays_managed"] = cty.MapVal(raw)
+	return cty.ObjectVal(attributes)
+}
+
 // TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup drives the real
 // resource Update through the SDK gRPC ApplyResourceChange path against an
 // in-process RDS endpoint. An existing managed group is changed and confirmed,
 // then the second group write is accepted and its Running wait fails. The apply
-// restores the existing group's old addresses and removes the new group, because
-// a failed apply records the prior state. Cover leaves the new group visible, so
-// rollback must pass its confirmed addresses to the Delete fallback. The retry
-// then plans the same groups without a refusal, whereas an unowned group is refused.
+// restores the existing group's old addresses and removes the new group. The
+// failed state retains the planned set but the computed ownership map keeps its
+// prior value. Cover leaves the new group visible, so rollback must pass its
+// confirmed addresses to the Delete fallback. The retry then plans the same
+// groups without a refusal, whereas an unowned group is refused.
 func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	var officeIps atomic.Value
 	officeIps.Store("10.10.10.0/24")
@@ -817,6 +909,11 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 			if err := json.NewEncoder(w).Encode(map[string]interface{}{
 				"Items": map[string]interface{}{"DBInstanceIPArray": items},
 			}); err != nil {
+				t.Error(err)
+			}
+		case "DescribeInstanceLinkedWhitelistTemplate":
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{"Data": map[string]interface{}{"Templates": []interface{}{}}}); err != nil {
 				t.Error(err)
 			}
 		case "DescribeDBInstanceAttribute":
@@ -900,7 +997,7 @@ func TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup(t *testing.T) {
 	managed := newState.GetAttr("db_instance_ip_arrays_managed")
 	assert.False(t, managed.IsNull())
 	assert.Equal(t, 1, managed.LengthInt(), "a failed apply must keep the prior ownership record")
-	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString())
+	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString())
 	assert.Equal(t, "10.10.10.0/24", officeIps.Load().(string), "the failed state and cloud must both retain the prior addresses")
 	assert.Equal(t, []string{"10.10.11.0/24", "10.10.10.0/24"}, officeWrites, "the confirmed change must be restored before the error is returned")
 	assert.Equal(t, []string{"Delete:10.10.20.0/24"}, deleteAttempts, "rollback must invoke Delete with the confirmed addresses")
@@ -976,33 +1073,15 @@ func TestUnitAliCloudDBInstanceNewResourceOwnershipPrecheckPrecedesWrites(t *tes
 
 	err := resourceAliCloudDBInstanceUpdate(d, client)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "hidden system group")
+	assert.Contains(t, err.Error(), "nonempty attribute")
 	assert.Equal(t, []string{"DescribeDBInstanceIPArrayList"}, actions, "a new instance must run the ownership check before any other field write")
 }
 
-func TestUnitAliCloudDBInstanceTemplateAdditionConflictPrecedesWrites(t *testing.T) {
+func TestUnitAliCloudDBInstanceTemplateCoexistencePrecedesWrites(t *testing.T) {
 	var actions []string
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
-		action := r.Form.Get("Action")
-		actions = append(actions, action)
-		w.Header().Set("Content-Type", "application/json")
-		switch action {
-		case "DescribeDBInstanceIPArrayList":
-			if err := json.NewEncoder(w).Encode(map[string]interface{}{
-				"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}},
-			}); err != nil {
-				t.Error(err)
-			}
-		case "DescribeWhitelistTemplate":
-			if err := json.NewEncoder(w).Encode(map[string]interface{}{
-				"Data": map[string]interface{}{"Template": map[string]interface{}{"TemplateId": 1, "TemplateName": "tmpl"}},
-			}); err != nil {
-				t.Error(err)
-			}
-		default:
-			t.Errorf("the template conflict must be refused before any write: %s", action)
-			w.WriteHeader(http.StatusBadRequest)
-		}
+		actions = append(actions, r.Form.Get("Action"))
+		w.WriteHeader(http.StatusBadRequest)
 	})
 	d := schema.TestResourceDataRaw(t, resourceAliCloudDBInstance().Schema, map[string]interface{}{
 		"engine":                "MySQL",
@@ -1012,16 +1091,14 @@ func TestUnitAliCloudDBInstanceTemplateAdditionConflictPrecedesWrites(t *testing
 		"instance_charge_type":  "Postpaid",
 		"deletion_protection":   true,
 		"template_id_list":      []interface{}{1},
-		"db_instance_ip_arrays": []interface{}{ipArrayConfigGroup("tmpl_template_suffix", "10.20.0.0/24")},
+		"db_instance_ip_arrays": []interface{}{ipArrayConfigGroup("office", "10.20.0.0/24")},
 	})
 	d.SetId("rm-test")
 
 	err := resourceAliCloudDBInstanceUpdate(d, client)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "added whitelist template")
-	assert.ElementsMatch(t, []string{"DescribeDBInstanceIPArrayList", "DescribeWhitelistTemplate"}, actions)
-	assert.NotContains(t, actions, "AttachWhitelistTemplateToInstance")
-	assert.NotContains(t, actions, "ModifyDBInstanceDeletionProtection")
+	assert.Contains(t, err.Error(), "mutually exclusive")
+	assert.Empty(t, actions, "the invalid combination must be rejected before reads, writes and template attachment")
 }
 
 func TestUnitAliCloudDBInstanceTemplateAdditionExpiredBudgetPrecedesWrites(t *testing.T) {
@@ -1051,14 +1128,9 @@ func TestUnitAliCloudDBInstanceTemplateAdditionExpiredBudgetPrecedesWrites(t *te
 		attributes["template_id_list"] = cty.ListVal([]cty.Value{cty.NumberIntVal(1)})
 		return cty.ObjectVal(attributes)
 	}
-	prior := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}},
-		map[string]string{"office": "10.10.10.0/24"})
-	proposed := withTemplate(dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}},
-		map[string]string{"office": "10.10.10.0/24"}))
-	config := withTemplate(dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}}, nil))
+	prior := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+	proposed := withTemplate(prior)
+	config := withTemplate(dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil))
 
 	plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
@@ -1084,7 +1156,7 @@ func TestUnitAliCloudDBInstanceTemplateAdditionExpiredBudgetPrecedesWrites(t *te
 	assert.Empty(t, actions, "only template_id_list changed; an exhausted budget must issue no template read, attach or other field write")
 }
 
-func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWait(t *testing.T) {
+func TestUnitAliCloudDBInstanceTemplateSlowAttachSharesDeadlineWithWait(t *testing.T) {
 	var attachCalls int32
 	var detachCalls int32
 	var refreshCalls int32
@@ -1092,17 +1164,9 @@ func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWai
 	refreshCancelled := make(chan struct{}, 1)
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		switch r.Form.Get("Action") {
-		case "DescribeWhitelistTemplate":
-			time.Sleep(600 * time.Millisecond)
-			w.Header().Set("Content-Type", "application/json")
-			if err := json.NewEncoder(w).Encode(map[string]interface{}{
-				"Data": map[string]interface{}{"Template": map[string]interface{}{"TemplateId": 1, "TemplateName": "tmpl"}},
-			}); err != nil {
-				t.Error(err)
-			}
 		case "AttachWhitelistTemplateToInstance":
 			atomic.AddInt32(&attachCalls, 1)
-			time.Sleep(100 * time.Millisecond)
+			time.Sleep(600 * time.Millisecond)
 			w.Header().Set("Content-Type", "application/json")
 			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
 				t.Error(err)
@@ -1149,12 +1213,9 @@ func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWai
 		attributes["template_id_list"] = cty.ListVal([]cty.Value{cty.NumberIntVal(1)})
 		return cty.ObjectVal(attributes)
 	}
-	prior := dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}},
-		map[string]string{"office": "10.10.10.0/24"})
+	prior := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
 	proposed := withTemplate(prior)
-	config := withTemplate(dbInstanceIpArraysStateValue(t, attributeTypes,
-		map[string][]string{"office": {"10.10.10.0/24"}}, nil))
+	config := withTemplate(dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil))
 	plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
 		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
@@ -1162,7 +1223,7 @@ func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWai
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
-	assert.False(t, diagnosticsHaveError(plan.Diagnostics), "the slow-precheck Apply fixture must plan successfully")
+	assert.False(t, diagnosticsHaveError(plan.Diagnostics), "the slow-attach Apply fixture must plan successfully")
 
 	started := time.Now()
 	response, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
@@ -1174,7 +1235,7 @@ func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWai
 	})
 	assert.NoError(t, err)
 	assert.True(t, diagnosticsHaveError(response.Diagnostics), "the non-Running refresh must fail at the original deadline")
-	assert.Less(t, time.Since(started), 9*time.Second, "precheck, Attach and refresh must share one Update budget")
+	assert.Less(t, time.Since(started), 9*time.Second, "Attach and refresh must share one Update budget")
 	assert.Equal(t, int32(1), atomic.LoadInt32(&attachCalls), "Attach must be attempted only once")
 	assert.Equal(t, int32(1), atomic.LoadInt32(&refreshCalls), "the refresh must start with only the remaining budget and must not retry after expiry")
 	assert.Equal(t, int32(0), atomic.LoadInt32(&detachCalls))
@@ -1183,6 +1244,200 @@ func TestUnitAliCloudDBInstanceTemplateSlowPrecheckSharesDeadlineWithWriteAndWai
 	case <-refreshCancelled:
 	default:
 		t.Fatal("the in-flight instance refresh did not observe the shared deadline")
+	}
+}
+
+func TestUnitAliCloudDBInstanceUnsupportedEngineApplyIssuesNoWhitelistWrites(t *testing.T) {
+	for _, engine := range []string{"SQLServer", "MariaDB", "PPAS"} {
+		for _, removal := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/removal_%t", engine, removal), func(t *testing.T) {
+				var actions []string
+				client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+					actions = append(actions, r.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+				})
+				groups := []interface{}{ipArrayConfigGroup("office", "10.10.10.0/24")}
+				var managed map[string]string
+				if removal {
+					groups = nil
+					managed = map[string]string{"office": "10.10.10.0/24"}
+				}
+				d := testIpArrayUpdateResource(t, groups, managed)
+				if err := d.Set("engine", engine); err != nil {
+					t.Fatal(err)
+				}
+
+				err := resourceAliCloudDBInstanceUpdate(d, client)
+				assert.Error(t, err)
+				assert.Contains(t, err.Error(), "supports only MySQL and PostgreSQL")
+				assert.Empty(t, actions, "an unsupported engine must be rejected before every API call, including final removal")
+			})
+		}
+	}
+}
+
+func TestUnitAliCloudDBInstanceUnsupportedEnginePlanIsRejected(t *testing.T) {
+	var actions []string
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		actions = append(actions, r.Form.Get("Action"))
+		w.WriteHeader(http.StatusBadRequest)
+	})
+	res := resourceAliCloudDBInstance()
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+	withEngine := func(value cty.Value, engine string) cty.Value {
+		attributes := value.AsValueMap()
+		attributes["engine"] = cty.StringVal(engine)
+		return cty.ObjectVal(attributes)
+	}
+
+	for _, engine := range []string{"SQLServer", "MariaDB", "PPAS"} {
+		for _, removal := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/removal_%t", engine, removal), func(t *testing.T) {
+				groups := map[string][]string{"office": {"10.10.10.0/24"}}
+				var managed map[string]string
+				if removal {
+					groups = nil
+					managed = map[string]string{"office": "10.10.10.0/24"}
+				}
+				prior := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+				if removal {
+					prior = dbInstanceIpArraysStateValue(t, attributeTypes, map[string][]string{"office": {"10.10.10.0/24"}}, managed)
+				}
+				proposed := dbInstanceIpArraysStateValue(t, attributeTypes, groups, managed)
+				config := dbInstanceIpArraysStateValue(t, attributeTypes, groups, nil)
+				plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+					TypeName:         "alicloud_db_instance",
+					PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, withEngine(prior, engine), valueType)},
+					ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, withEngine(proposed, engine), valueType)},
+					Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, withEngine(config, engine), valueType)},
+				})
+				assert.NoError(t, err)
+				assert.True(t, diagnosticsHaveError(plan.Diagnostics), "an unsupported engine must fail during plan, including final removal")
+			})
+		}
+	}
+	assert.Empty(t, actions, "plan validation must reject unsupported engines before cloud reads")
+}
+
+func TestUnitAliCloudDBInstanceExternalTemplateApplyPrecedesWrites(t *testing.T) {
+	var actions []string
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		action := r.Form.Get("Action")
+		actions = append(actions, action)
+		w.Header().Set("Content-Type", "application/json")
+		switch action {
+		case "DescribeDBInstanceIPArrayList":
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}},
+			}); err != nil {
+				t.Error(err)
+			}
+		case "DescribeInstanceLinkedWhitelistTemplate":
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Data": map[string]interface{}{"Templates": []interface{}{map[string]interface{}{"TemplateId": 1}}},
+			}); err != nil {
+				t.Error(err)
+			}
+		default:
+			t.Errorf("external template rejection must precede writes: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	d := testIpArrayUpdateResource(t, []interface{}{ipArrayConfigGroup("office", "10.10.10.0/24")}, nil)
+
+	err := resourceAliCloudDBInstanceUpdate(d, client)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "external whitelist template")
+	assert.Equal(t, []string{"DescribeDBInstanceIPArrayList", "DescribeInstanceLinkedWhitelistTemplate"}, actions)
+}
+
+func TestUnitAliCloudDBInstanceFinalRemovalPlanRejectsProtectedCloudState(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		attribute   string
+		templates   []interface{}
+		wantError   string
+		wantActions []string
+	}{
+		{
+			name:        "protected_attribute",
+			attribute:   "hidden",
+			wantError:   "nonempty attribute",
+			wantActions: []string{"DescribeDBInstanceIPArrayList"},
+		},
+		{
+			name:        "external_template",
+			templates:   []interface{}{map[string]interface{}{"TemplateId": 1}},
+			wantError:   "external whitelist template",
+			wantActions: []string{"DescribeDBInstanceIPArrayList", "DescribeInstanceLinkedWhitelistTemplate"},
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var actions []string
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				action := r.Form.Get("Action")
+				actions = append(actions, action)
+				w.Header().Set("Content-Type", "application/json")
+				switch action {
+				case "DescribeDBInstanceIPArrayList":
+					group := ipArrayCloudGroup("office", "10.10.10.0/24")
+					group["DBInstanceIPArrayAttribute"] = tc.attribute
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{
+						"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{ipArrayCloudGroup("default", "10.0.0.1"), group}},
+					}); err != nil {
+						t.Error(err)
+					}
+				case "DescribeInstanceLinkedWhitelistTemplate":
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{"Data": map[string]interface{}{"Templates": tc.templates}}); err != nil {
+						t.Error(err)
+					}
+				default:
+					t.Errorf("unexpected RDS action: %s", action)
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			})
+			res := resourceAliCloudDBInstance()
+			provider := &schema.Provider{
+				Schema:       map[string]*schema.Schema{},
+				ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+				ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+					return client, nil
+				},
+			}
+			if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+				t.Fatalf("configure provider: %v", diags)
+			}
+			server := schema.NewGRPCProviderServer(provider)
+			valueType := res.CoreConfigSchema().ImpliedType()
+			attributeTypes := valueType.AttributeTypes()
+			managed := map[string]string{"office": "10.10.10.0/24"}
+			prior := dbInstanceIpArraysStateValue(t, attributeTypes, map[string][]string{"office": {"10.10.10.0/24"}}, managed)
+			proposed := dbInstanceIpArraysStateValue(t, attributeTypes, nil, managed)
+			config := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+
+			plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+				TypeName:         "alicloud_db_instance",
+				PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+				ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, proposed, valueType)},
+				Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+			})
+			assert.NoError(t, err)
+			assert.True(t, diagnosticsHaveError(plan.Diagnostics))
+			assert.Contains(t, fmt.Sprint(plan.Diagnostics), tc.wantError)
+			assert.Equal(t, tc.wantActions, actions)
+		})
 	}
 }
 
@@ -1203,6 +1458,11 @@ func TestUnitAliCloudDBInstanceOldStateWithoutIpArraysPlans(t *testing.T) {
 					},
 				},
 			}); err != nil {
+				t.Error(err)
+			}
+		case "DescribeInstanceLinkedWhitelistTemplate":
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{"Data": map[string]interface{}{"Templates": []interface{}{}}}); err != nil {
 				t.Error(err)
 			}
 		default:
@@ -1338,12 +1598,9 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	assert.Equal(t, 1, arrays.LengthInt(), "the applied group must stay in state")
 	managed := newState.GetAttr("db_instance_ip_arrays_managed")
 	assert.False(t, managed.IsNull())
-	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal("office")).AsString(), "the apply must record the group it wrote")
-	assert.NotContains(t, managed.AsValueMap(), "external", "the apply must not adopt the existing unmanaged group")
+	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString(), "the apply must record the group it wrote")
+	assert.NotContains(t, managed.AsValueMap(), dbInstanceIpArraysManagedStateKey("external"), "the apply must not adopt the existing unmanaged group")
 
-	// A disabled SQL collector reports 0, which the schema does not accept. The
-	// read-back must not store it, otherwise an import plan generated from the
-	// state is rejected before it reaches the provider.
 	retention := newState.GetAttr("sql_collector_config_value")
 	if !retention.IsNull() {
 		value, _ := retention.AsBigFloat().Int64()
@@ -1362,7 +1619,291 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	assert.NoError(t, err)
 	assert.Empty(t, secondPlan.RequiresReplace, "the plan after the upgrade must not replace the instance")
 	assert.True(t, planned.RawEquals(newState), "the complete planned state after the upgrade must have no residual diff")
-	assert.NotContains(t, planned.GetAttr("db_instance_ip_arrays_managed").AsValueMap(), "external", "the second plan must not adopt the existing unmanaged group")
+	assert.NotContains(t, planned.GetAttr("db_instance_ip_arrays_managed").AsValueMap(), dbInstanceIpArraysManagedStateKey("external"), "the second plan must not adopt the existing unmanaged group")
+}
+
+func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
+	fastConfirmPolling(t)
+	fastAbsencePolling(t)
+	var mu sync.Mutex
+	cloud := map[string]string{"office": "10.10.10.0/24"}
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		action := r.Form.Get("Action")
+		switch action {
+		case "DescribeDBInstanceIPArrayList":
+			mu.Lock()
+			items := []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}
+			for name, ips := range cloud {
+				items = append(items, ipArrayCloudGroup(name, ips))
+			}
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": items}}); err != nil {
+				t.Error(err)
+			}
+		case "ModifySecurityIps":
+			name := r.Form.Get("DBInstanceIPArrayName")
+			ips := r.Form.Get("SecurityIps")
+			mu.Lock()
+			switch r.Form.Get("ModifyMode") {
+			case "Cover":
+				if ips != "" {
+					cloud[name] = ips
+				}
+			case "Delete":
+				delete(cloud, name)
+			}
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+				t.Error(err)
+			}
+		default:
+			payload, ok := dbInstanceReadStubPayload(action)
+			if !ok {
+				t.Errorf("unexpected RDS action: %s", action)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(payload); err != nil {
+				t.Error(err)
+			}
+		}
+	})
+
+	res := resourceAliCloudDBInstance()
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+	prior := dbInstanceIpArraysRawManagedStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}},
+		map[string]string{"office": "10.10.10.0/24"})
+	unchangedConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.10.0/24"}}, nil)
+
+	unchangedPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, unchangedConfig, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(unchangedPlan.Diagnostics), "raw ownership must keep an unchanged configuration plannable")
+	unchanged, err := msgpack.Unmarshal(unchangedPlan.PlannedState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.True(t, unchanged.RawEquals(prior), "an unchanged raw-key state must not produce a residual diff")
+
+	refreshed, err := server.ReadResourceChange(context.Background(), &tfprotov5.ReadResourceChangeRequest{
+		TypeName:     "alicloud_db_instance",
+		CurrentState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(refreshed.Diagnostics))
+	refreshedState, err := msgpack.Unmarshal(refreshed.NewState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.Equal(t, "10.10.10.0/24", refreshedState.GetAttr("db_instance_ip_arrays_managed").Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString(), "refresh must preserve ownership while encoding its state key")
+
+	planAndApply := func(priorState, config, proposed cty.Value) cty.Value {
+		t.Helper()
+		plan, planErr := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+			TypeName:         "alicloud_db_instance",
+			PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, priorState, valueType)},
+			ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, proposed, valueType)},
+			Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		})
+		assert.NoError(t, planErr)
+		assert.False(t, diagnosticsHaveError(plan.Diagnostics))
+		applied, applyErr := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+			TypeName:     "alicloud_db_instance",
+			PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, priorState, valueType)},
+			PlannedState: plan.PlannedState,
+			Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		})
+		assert.NoError(t, applyErr)
+		assert.False(t, diagnosticsHaveError(applied.Diagnostics))
+		state, stateErr := msgpack.Unmarshal(applied.NewState.MsgPack, valueType)
+		assert.NoError(t, stateErr)
+		return state
+	}
+
+	updateConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"office": {"10.10.11.0/24"}}, nil)
+	updated := planAndApply(prior, updateConfig, updateConfig)
+	assert.Equal(t, "10.10.11.0/24", updated.GetAttr("db_instance_ip_arrays_managed").Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString(), "continued updates must retain raw-key ownership")
+
+	renameConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
+		map[string][]string{"partner": {"10.10.12.0/24"}}, nil)
+	renamed := planAndApply(updated, renameConfig, renameConfig)
+	renameOwnership := renamed.GetAttr("db_instance_ip_arrays_managed").AsValueMap()
+	assert.NotContains(t, renameOwnership, dbInstanceIpArraysManagedStateKey("office"))
+	assert.Equal(t, "10.10.12.0/24", renameOwnership[dbInstanceIpArraysManagedStateKey("partner")].AsString())
+
+	removalConfig := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+	removalProposed := dbInstanceIpArraysStateValue(t, attributeTypes, nil, map[string]string{"partner": "10.10.12.0/24"})
+	removed := planAndApply(renamed, removalConfig, removalProposed)
+	assert.Equal(t, 0, removed.GetAttr("db_instance_ip_arrays").LengthInt())
+	mu.Lock()
+	assert.Empty(t, cloud, "rename and final removal must continue to delete the groups owned by the raw-key predecessor state")
+	mu.Unlock()
+}
+
+func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.T) {
+	fastConfirmPolling(t)
+	fastAbsencePolling(t)
+	names := []string{"office.prod", "office", "%", "#", "100%ready", "%25", "%23", "办公室"}
+	groups := make(map[string][]string, len(names))
+	for _, name := range names {
+		groups[name] = []string{"10.10.10.0/24"}
+	}
+
+	var mu sync.Mutex
+	cloud := make(map[string]string)
+	deleteModes := make(map[string][]string)
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		action := r.Form.Get("Action")
+		switch action {
+		case "DescribeDBInstanceIPArrayList":
+			mu.Lock()
+			items := []interface{}{ipArrayCloudGroup("default", "10.0.0.1")}
+			for name, ips := range cloud {
+				items = append(items, ipArrayCloudGroup(name, ips))
+			}
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{
+				"Items": map[string]interface{}{"DBInstanceIPArray": items},
+			}); err != nil {
+				t.Error(err)
+			}
+		case "ModifySecurityIps":
+			name := r.Form.Get("DBInstanceIPArrayName")
+			ips := r.Form.Get("SecurityIps")
+			mode := r.Form.Get("ModifyMode")
+			mu.Lock()
+			switch {
+			case mode == "Cover" && ips != "":
+				cloud[name] = ips
+			case mode == "Delete":
+				delete(cloud, name)
+				deleteModes[name] = append(deleteModes[name], mode)
+			}
+			mu.Unlock()
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+				t.Error(err)
+			}
+		default:
+			payload, ok := dbInstanceReadStubPayload(action)
+			if !ok {
+				t.Errorf("unexpected RDS action: %s", action)
+				w.WriteHeader(http.StatusBadRequest)
+				return
+			}
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(payload); err != nil {
+				t.Error(err)
+			}
+		}
+	})
+
+	res := resourceAliCloudDBInstance()
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+	prior := dbInstanceIpArraysOldStateValue(t, attributeTypes)
+	config := dbInstanceIpArraysStateValue(t, attributeTypes, groups, nil)
+
+	firstPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(firstPlan.Diagnostics), "special-character groups must plan")
+	apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:     "alicloud_db_instance",
+		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		PlannedState: firstPlan.PlannedState,
+		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(apply.Diagnostics), "special-character groups must apply")
+	newState, err := msgpack.Unmarshal(apply.NewState.MsgPack, valueType)
+	assert.NoError(t, err)
+	managed := newState.GetAttr("db_instance_ip_arrays_managed")
+	assert.Equal(t, len(names), managed.LengthInt())
+	for _, name := range names {
+		assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal(dbInstanceIpArraysManagedStateKey(name))).AsString())
+	}
+
+	secondPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(secondPlan.Diagnostics))
+	planned, err := msgpack.Unmarshal(secondPlan.PlannedState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.True(t, planned.RawEquals(newState), "encoded ownership keys must not cause a residual diff")
+
+	managedRecord := make(map[string]string, len(names))
+	for _, name := range names {
+		managedRecord[name] = "10.10.10.0/24"
+	}
+	removalConfig := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+	removalProposed := dbInstanceIpArraysStateValue(t, attributeTypes, nil, managedRecord)
+	removalPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, removalProposed, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, removalConfig, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(removalPlan.Diagnostics), "all encoded ownership records must remain removable")
+	removed, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:     "alicloud_db_instance",
+		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
+		PlannedState: removalPlan.PlannedState,
+		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, removalConfig, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(removed.Diagnostics), "every special-character group must be removed")
+	removedState, err := msgpack.Unmarshal(removed.NewState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.Equal(t, 0, removedState.GetAttr("db_instance_ip_arrays").LengthInt())
+	if ownership := removedState.GetAttr("db_instance_ip_arrays_managed"); !ownership.IsNull() {
+		assert.Equal(t, 0, ownership.LengthInt())
+	}
+	mu.Lock()
+	assert.Empty(t, cloud)
+	for _, name := range names {
+		assert.Contains(t, deleteModes[name], "Delete", "removal must retain the exact API group name for %q", name)
+	}
+	mu.Unlock()
 }
 
 func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {
@@ -1394,11 +1935,6 @@ func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {
 					t.Error(err)
 				}
 			})
-			service := RdsService{client}
-			ips, err := service.GetSecurityIps("rm-test", "default")
-			assert.Error(t, err)
-			assert.Nil(t, ips, "shared callers must not flatten an incomplete response")
-
 			res := resourceAliCloudDBInstance()
 			d := schema.TestResourceDataRaw(t, res.Schema, map[string]interface{}{
 				"engine":                        "MySQL",
@@ -1406,12 +1942,12 @@ func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {
 				"instance_type":                 "rds.mysql.s2.large",
 				"instance_storage":              20,
 				"security_ips":                  []interface{}{"10.0.0.1"},
-				"db_instance_ip_arrays_managed": map[string]interface{}{"office": "10.10.10.0/24"},
+				"db_instance_ip_arrays_managed": map[string]interface{}{dbInstanceIpArraysManagedStateKey("office"): "10.10.10.0/24"},
 			})
 			d.SetId("rm-test")
-			err = resourceAliCloudDBInstanceRead(d, client)
+			err := resourceAliCloudDBInstanceRead(d, client)
 			assert.Error(t, err)
-			assert.Contains(t, err.Error(), "always keeps at least the default group")
+			assert.Contains(t, err.Error(), "contains no whitelist groups")
 			assert.Equal(t, []interface{}{"10.0.0.1"}, d.Get("security_ips").(*schema.Set).List(), "an incomplete response must not erase the legacy whitelist")
 			assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")), "an incomplete response must not erase ownership")
 		})
@@ -1424,6 +1960,8 @@ func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {
 // successful apply reads the instance back before it returns state.
 func dbInstanceReadStubPayload(action string) (map[string]interface{}, bool) {
 	switch action {
+	case "DescribeInstanceLinkedWhitelistTemplate":
+		return map[string]interface{}{"Data": map[string]interface{}{"Templates": []interface{}{}}}, true
 	case "DescribeDBInstanceAttribute":
 		return map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []interface{}{
 			map[string]interface{}{
@@ -1483,8 +2021,6 @@ func dbInstanceReadStubPayload(action string) (map[string]interface{}, bool) {
 		return map[string]interface{}{"Items": map[string]interface{}{"EcsSecurityGroupRelation": []interface{}{}}}, true
 	case "DescribeDBInstanceSSL":
 		return map[string]interface{}{}, true
-	case "DescribeInstanceLinkedWhitelistTemplate":
-		return map[string]interface{}{"Data": map[string]interface{}{"Templates": []interface{}{}}}, true
 	}
 	return nil, false
 }
@@ -1584,4 +2120,132 @@ func TestUnitAliCloudDBInstanceExplicitEmptySecurityIpsPlansComputedFallback(t *
 	assert.NoError(t, err)
 	assert.True(t, planned.GetAttr("security_ips").IsKnown(),
 		"an unset security_ips keeps the cloud value and must not be planned as the fallback")
+}
+
+func TestUnitAliCloudDBInstanceLegacySecurityIpsApplyRequests(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		configIps    []string
+		instanceName string
+		wantRequest  bool
+		wantIps      string
+		wantStateIps []string
+	}{
+		{name: "unset preserves cloud value", configIps: nil, wantStateIps: []string{"10.0.0.4", "10.0.0.5"}},
+		{name: "explicit empty writes localhost", configIps: []string{}, wantRequest: true, wantIps: LOCAL_HOST_IP, wantStateIps: []string{LOCAL_HOST_IP}},
+		{name: "nonempty writes declared addresses", configIps: []string{"10.0.0.8", "10.0.0.9"}, wantRequest: true, wantIps: "10.0.0.8,10.0.0.9", wantStateIps: []string{"10.0.0.8", "10.0.0.9"}},
+		{name: "unrelated update preserves whitelist", configIps: []string{"10.0.0.4", "10.0.0.5"}, instanceName: "tf-test-renamed", wantStateIps: []string{"10.0.0.4", "10.0.0.5"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var mu sync.Mutex
+			var requests []ipArrayWriteCall
+			var legacyIps atomic.Value
+			legacyIps.Store("10.0.0.4,10.0.0.5")
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Form.Get("Action") {
+				case "DescribeDBInstanceIPArrayList":
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{
+						ipArrayCloudGroup("default", "10.0.0.1"),
+						ipArrayCloudGroup("legacygrp", legacyIps.Load().(string)),
+					}}}); err != nil {
+						t.Error(err)
+					}
+				case "ModifySecurityIps":
+					mu.Lock()
+					requests = append(requests, ipArrayWriteCall{name: r.Form.Get("DBInstanceIPArrayName"), ips: r.Form.Get("SecurityIps")})
+					mu.Unlock()
+					legacyIps.Store(r.Form.Get("SecurityIps"))
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+						t.Error(err)
+					}
+				case "ModifyDBInstanceDescription":
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+						t.Error(err)
+					}
+				default:
+					payload, ok := dbInstanceReadStubPayload(r.Form.Get("Action"))
+					if !ok {
+						t.Errorf("unexpected RDS action: %s", r.Form.Get("Action"))
+						w.WriteHeader(http.StatusBadRequest)
+						return
+					}
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(payload); err != nil {
+						t.Error(err)
+					}
+				}
+			})
+
+			res := resourceAliCloudDBInstance()
+			provider := &schema.Provider{
+				Schema:       map[string]*schema.Schema{},
+				ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+				ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+					return client, nil
+				},
+			}
+			if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+				t.Fatalf("configure provider: %v", diags)
+			}
+			server := schema.NewGRPCProviderServer(provider)
+			valueType := res.CoreConfigSchema().ImpliedType()
+			attributeTypes := valueType.AttributeTypes()
+			prior := dbInstanceLegacySecurityIpsStateValue(t, attributeTypes, []string{"10.0.0.4", "10.0.0.5"}, "legacygrp")
+			config := dbInstanceLegacySecurityIpsStateValue(t, attributeTypes, tc.configIps, "legacygrp")
+			if tc.instanceName != "" {
+				withName := func(value cty.Value, name string) cty.Value {
+					attributes := value.AsValueMap()
+					attributes["instance_name"] = cty.StringVal(name)
+					return cty.ObjectVal(attributes)
+				}
+				prior = withName(prior, "tf-test-original")
+				config = withName(config, tc.instanceName)
+			}
+
+			plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+				TypeName:         "alicloud_db_instance",
+				PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+				ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+				Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+			})
+			assert.NoError(t, err)
+			if diagnosticsHaveError(plan.Diagnostics) {
+				t.Fatalf("plan failed: %v", plan.Diagnostics)
+			}
+			apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+				TypeName:     "alicloud_db_instance",
+				PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+				PlannedState: plan.PlannedState,
+				Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+			})
+			assert.NoError(t, err)
+			if diagnosticsHaveError(apply.Diagnostics) {
+				t.Fatalf("apply failed: %v", apply.Diagnostics)
+			}
+
+			mu.Lock()
+			actualRequests := append([]ipArrayWriteCall(nil), requests...)
+			mu.Unlock()
+			if !tc.wantRequest {
+				assert.Empty(t, actualRequests, "this path must not issue ModifySecurityIps")
+			} else {
+				if assert.Len(t, actualRequests, 1) {
+					assert.Equal(t, "legacygrp", actualRequests[0].name)
+					assert.Equal(t, dbInstanceIpArrayIPSet(tc.wantIps), dbInstanceIpArrayIPSet(actualRequests[0].ips), "the serialized SecurityIps request value must contain exactly the declared fallback or addresses")
+				}
+			}
+			newState, err := msgpack.Unmarshal(apply.NewState.MsgPack, valueType)
+			assert.NoError(t, err)
+			stateIps := newState.GetAttr("security_ips")
+			assert.False(t, stateIps.IsNull())
+			actualStateIps := make([]string, 0, stateIps.LengthInt())
+			for _, value := range stateIps.AsValueSlice() {
+				actualStateIps = append(actualStateIps, value.AsString())
+			}
+			assert.ElementsMatch(t, tc.wantStateIps, actualStateIps)
+		})
+	}
 }
