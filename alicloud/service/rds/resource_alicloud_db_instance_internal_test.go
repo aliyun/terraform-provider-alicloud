@@ -1572,6 +1572,19 @@ func TestUnitAliCloudDBInstanceOldStateWithoutIpArraysPlans(t *testing.T) {
 	assert.True(t, diagnosticsHaveError(takeover.Diagnostics), "an existing unmanaged group must not be adopted from an old state")
 }
 
+func requireDBInstanceProtocolSuccess(t *testing.T, message string, diagnostics []*tfprotov5.Diagnostic) {
+	t.Helper()
+	if !diagnosticsHaveError(diagnostics) {
+		return
+	}
+	for _, diagnostic := range diagnostics {
+		if diagnostic != nil && diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			t.Logf("%s: %s: %s", message, diagnostic.Summary, diagnostic.Detail)
+		}
+	}
+	t.Fatal(message)
+}
+
 // The upgrade path must apply, record only the new group's ownership, preserve
 // an existing unmanaged group, and produce a complete second plan with no diff
 // or replacement. Apply and both plans use the real SDK gRPC protocol state.
@@ -1657,9 +1670,7 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
-	if diagnosticsHaveError(firstPlan.Diagnostics) {
-		t.Fatalf("a new group must be accepted from a state that predates the attribute: %v", firstPlan.Diagnostics)
-	}
+	requireDBInstanceProtocolSuccess(t, "a new group must be accepted from a state that predates the attribute", firstPlan.Diagnostics)
 
 	apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
 		TypeName:     "alicloud_db_instance",
@@ -1668,9 +1679,7 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
-	if diagnosticsHaveError(apply.Diagnostics) {
-		t.Fatalf("the upgrade apply must succeed: %v", apply.Diagnostics)
-	}
+	requireDBInstanceProtocolSuccess(t, "the upgrade apply must succeed", apply.Diagnostics)
 	if apply.NewState == nil {
 		t.Fatal("the upgrade apply must return a new state")
 	}
@@ -1974,7 +1983,7 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
-	assert.False(t, diagnosticsHaveError(firstPlan.Diagnostics), "special-character groups must plan")
+	requireDBInstanceProtocolSuccess(t, "special-character groups must plan", firstPlan.Diagnostics)
 	apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
 		TypeName:     "alicloud_db_instance",
 		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
@@ -1982,7 +1991,10 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
-	assert.False(t, diagnosticsHaveError(apply.Diagnostics), "special-character groups must apply")
+	requireDBInstanceProtocolSuccess(t, "special-character groups must apply", apply.Diagnostics)
+	if apply.NewState == nil {
+		t.Fatal("special-character apply must return a new state")
+	}
 	newState, err := msgpack.Unmarshal(apply.NewState.MsgPack, valueType)
 	assert.NoError(t, err)
 	managed := newState.GetAttr("db_instance_ip_arrays_managed")
