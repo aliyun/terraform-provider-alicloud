@@ -39,6 +39,8 @@ func resourceAliCloudDBInstance() *schema.Resource {
 		Update: resourceAliCloudDBInstanceUpdate,
 		Delete: resourceAliCloudDBInstanceDelete,
 		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+			log.Printf("[WARN] ACC2DIAG customize: id=%q secChanged=%t newKnown=%t sec=%v name=%q",
+				d.Id(), d.HasChange("security_ips"), d.NewValueKnown("security_ips"), d.Get("security_ips"), d.Get("db_instance_ip_array_name"))
 			if err := validateDBInstanceIpArrays(d); err != nil {
 				return err
 			}
@@ -2344,8 +2346,9 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("monitoring_period", monitoringPeriod)
 
 	flatSecurityIps := FlattenSecurityIps(apiIpArrays, dbInstanceIpArrayName)
-	log.Printf("[WARN] ACC2DIAG read: name=%q groups=%v flat=%v", dbInstanceIpArrayName, apiIpArrays, flatSecurityIps)
-	d.Set("security_ips", flatSecurityIps)
+	setErr := d.Set("security_ips", flatSecurityIps)
+	stateNow := d.State()
+	log.Printf("[WARN] ACC2DIAG read: name=%q flat=%v setErr=%v state.#=%q get=%v", dbInstanceIpArrayName, flatSecurityIps, setErr, stateNow.Attributes["security_ips.#"], d.Get("security_ips"))
 	// Only the groups recorded as managed by this resource are refreshed, so
 	// groups created outside Terraform are neither adopted nor reported as
 	// drift, and a planned set left in state by a failed apply is ignored.
