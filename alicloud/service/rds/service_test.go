@@ -13,8 +13,11 @@ import (
 	cty "github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 )
@@ -2027,14 +2030,37 @@ func diagnosticsHaveError(diagnostics []*tfprotov5.Diagnostic) bool {
 //   - the computed ownership map keeps only the previously confirmed groups,
 //     so recovery never deletes the phantom unmanaged group.
 func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
-	res := resourceAliCloudDBInstance()
-	originalUpdate := res.Update
-	t.Cleanup(func() { res.Update = originalUpdate })
-	res.Update = func(d *schema.ResourceData, meta interface{}) error {
-		return fmt.Errorf(`db_instance_ip_arrays cannot manage group "external": it already exists on the instance but is not managed by this resource`)
-	}
+	var actions []string
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		action := r.Form.Get("Action")
+		actions = append(actions, action)
+		if action != "DescribeDBInstanceIPArrayList" {
+			t.Errorf("unexpected RDS action: %s", action)
+			writeRdsHTTP400Error(t, w, http.StatusBadRequest, "UnexpectedAction", "the ownership refusal must happen before any write")
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		if err := json.NewEncoder(w).Encode(map[string]interface{}{
+			"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{
+				ipArrayCloudGroup("office", "10.10.10.0/24"),
+				ipArrayCloudGroup("external", "10.0.0.6"),
+			}},
+		}); err != nil {
+			t.Error(err)
+		}
+	})
 
-	provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res}}
+	res := resourceAliCloudDBInstance()
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), terraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
 	server := schema.NewGRPCProviderServer(provider)
 	valueType := res.CoreConfigSchema().ImpliedType()
 	attributeTypes := valueType.AttributeTypes()
@@ -2077,12 +2103,13 @@ func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
 		PlannedState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, plannedValue, valueType)},
 		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configValue, valueType)},
 	})
-	assert.NoError(t, err)
-	assert.True(t, diagnosticsHaveError(response.Diagnostics), "the refusal must surface an error diagnostic")
-	assert.NotNil(t, response.NewState)
+	require.NoError(t, err)
+	require.True(t, diagnosticsHaveError(response.Diagnostics), "the refusal must surface an error diagnostic")
+	require.NotNil(t, response.NewState)
+	assert.Equal(t, []string{"DescribeDBInstanceIPArrayList"}, actions, "the real Update must refuse the unmanaged group before any write")
 
 	newValue, err := msgpack.Unmarshal(response.NewState.MsgPack, valueType)
-	assert.NoError(t, err)
+	require.NoError(t, err)
 
 	arrays := newValue.GetAttr("db_instance_ip_arrays")
 	assert.Equal(t, 2, arrays.LengthInt(), "the planned block set is expected to reach state")
@@ -2093,8 +2120,8 @@ func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
 	assert.True(t, plannedNames["external"])
 
 	managed := newValue.GetAttr("db_instance_ip_arrays_managed")
-	assert.False(t, managed.IsNull())
-	assert.Equal(t, 1, managed.LengthInt(), "only confirmed groups may be recorded as managed")
+	require.False(t, managed.IsNull())
+	require.Equal(t, 1, managed.LengthInt(), "only confirmed groups may be recorded as managed")
 	assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString())
 
 	// Recovery after restoring the previous configuration: the ownership record
