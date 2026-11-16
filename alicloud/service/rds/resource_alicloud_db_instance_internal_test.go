@@ -1704,7 +1704,7 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 	assert.NoError(t, err)
 	assert.True(t, unchanged.RawEquals(prior), "an unchanged raw-key state must not produce a residual diff")
 
-	refreshed, err := server.ReadResourceChange(context.Background(), &tfprotov5.ReadResourceChangeRequest{
+	refreshed, err := server.ReadResource(context.Background(), &tfprotov5.ReadResourceRequest{
 		TypeName:     "alicloud_db_instance",
 		CurrentState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
 	})
