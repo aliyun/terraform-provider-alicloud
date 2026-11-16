@@ -1886,9 +1886,12 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 	valueType := res.CoreConfigSchema().ImpliedType()
 	attributeTypes := valueType.AttributeTypes()
 	prior := dbInstanceIpArraysOldStateValue(t, attributeTypes)
+	priorAttributes := prior.AsValueMap()
+	priorAttributes["instance_name"] = cty.StringVal("tf-testAcc-dbinstance-upgrade")
+	prior = cty.ObjectVal(priorAttributes)
 	config := dbInstanceIpArraysStateValue(t, attributeTypes, groups, nil)
 	configAttributes := config.AsValueMap()
-	configAttributes["instance_name"] = cty.StringVal("tf-testAcc-dbinstance-upgrade")
+	configAttributes["instance_name"] = prior.GetAttr("instance_name")
 	config = cty.ObjectVal(configAttributes)
 
 	firstPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
