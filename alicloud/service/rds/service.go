@@ -107,7 +107,7 @@ func (s *RdsService) DescribeDBInstanceWithTimeout(id string, timeout time.Durat
 }
 
 func (s *RdsService) DescribeDBInstanceWithContext(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
-	return s.queryDBInstanceWithContext(ctx, id, timeout, false)
+	return s.queryDBInstanceWithContext(ctx, id, timeout)
 }
 
 func (s *RdsService) describeDBInstance(id string, retryTimeout time.Duration) (object map[string]interface{}, err error) {
@@ -169,7 +169,7 @@ func (s *RdsService) queryDBInstance(id string, retryTimeout time.Duration, pare
 	return v.([]interface{})[0].(map[string]interface{}), nil
 }
 
-func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, retryTimeout time.Duration, parentCheck bool) (object map[string]interface{}, err error) {
+func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, retryTimeout time.Duration) (object map[string]interface{}, err error) {
 	action := "DescribeDBInstanceAttribute"
 	request := map[string]interface{}{
 		"RegionId":     s.client.RegionId,
@@ -185,16 +185,12 @@ func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, 
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		response, err := s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
-		if err != nil && parentCheck && NotFoundError(err) && !rdsErrorHasCode(err, "InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound", "InvalidDBInstanceId.NotFoundError", "Forbidden.InstanceNotFound") {
-			return nil, &rdsParentQueryError{cause: err}
-		}
-		return response, err
+		return s.client.RpcPostWithContext(ctx, "Rds", "2014-08-15", action, nil, request)
 	}
 	var response map[string]interface{}
 	if retryTimeout > 0 {
 		response, err = helper.RetryRpcPost(ctx, action, call, retryTimeout, func(err error) bool {
-			return NeedRetry(err) || IsExpectedErrors(err, []string{"InvalidParameter"})
+			return NeedRetry(err)
 		})
 	} else {
 		response, err = call()
