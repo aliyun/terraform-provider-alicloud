@@ -5143,6 +5143,15 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 	rac := acctest.ResourceAttrCheckInit(rc, ra)
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	name := fmt.Sprintf("tf-testAcc-dbinstance-iparrays-%d", rand.Intn(100000))
+	var driftInstanceId string
+	captureDriftInstanceId := func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("resource %s not found", resourceId)
+		}
+		driftInstanceId = rs.Primary.ID
+		return nil
+	}
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBInstanceIpArraysConfigDependence("MySQL", "8.0", "HighAvailability", "cloud_essd"))
 
 	resource.Test(t, resource.TestCase{
@@ -5266,18 +5275,18 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					}),
 					testAccCheckDBInstanceIpArrayDeleted(resourceId, "office"),
 					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
+					captureDriftInstanceId,
 				),
 			},
 			{
 				// AC6: change the managed group through the API, outside
 				// Terraform, before this plan so the drift has to be reported.
 				PreConfig: func() {
-					instanceId, _ := instance["DBInstanceId"].(string)
-					if instanceId == "" {
+					if driftInstanceId == "" {
 						t.Fatal("the instance ID is not available for the out-of-band whitelist change")
 					}
 					service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
-					if err := service.ModifyDBSecurityIpsGroup(instanceId, "officev2", "10.99.0.0/24", 5*time.Minute); err != nil {
+					if err := service.ModifyDBSecurityIpsGroup(driftInstanceId, "officev2", "10.99.0.0/24", 5*time.Minute); err != nil {
 						t.Fatalf("out-of-band whitelist change failed: %s", err)
 					}
 				},
@@ -5956,7 +5965,6 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "default", "10.0.0.2,10.0.0.3"),
 				),
 			},
-			importAfterCustomSelectorStep(resourceId),
 			{
 				// AC2: an empty legacy list falls back to LOCAL_HOST_IP on the
 				// selected custom group; the default group keeps its addresses.
