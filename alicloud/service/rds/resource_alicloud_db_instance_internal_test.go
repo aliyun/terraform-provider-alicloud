@@ -1657,7 +1657,9 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
-	assert.False(t, diagnosticsHaveError(firstPlan.Diagnostics), "a new group must be accepted from a state that predates the attribute")
+	if diagnosticsHaveError(firstPlan.Diagnostics) {
+		t.Fatalf("a new group must be accepted from a state that predates the attribute: %v", firstPlan.Diagnostics)
+	}
 
 	apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
 		TypeName:     "alicloud_db_instance",
@@ -1666,8 +1668,12 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
-	assert.False(t, diagnosticsHaveError(apply.Diagnostics), "the upgrade apply must succeed")
-	assert.NotNil(t, apply.NewState)
+	if diagnosticsHaveError(apply.Diagnostics) {
+		t.Fatalf("the upgrade apply must succeed: %v", apply.Diagnostics)
+	}
+	if apply.NewState == nil {
+		t.Fatal("the upgrade apply must return a new state")
+	}
 	newState, err := msgpack.Unmarshal(apply.NewState.MsgPack, valueType)
 	assert.NoError(t, err)
 
