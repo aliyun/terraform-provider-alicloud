@@ -435,6 +435,12 @@ func (s *RdsService) describeInstanceLinkedWhitelistTemplate(id string, post fun
 			} else {
 				log.Printf("[WARN] Failed to convert string TemplateId to int: %s", templateIdStr)
 			}
+		} else if templateId, ok := templateMap["TemplateId"].(float64); ok {
+			if id, err := strconv.Atoi(strconv.FormatFloat(templateId, 'f', -1, 64)); err == nil {
+				templateIds = append(templateIds, id)
+			} else {
+				log.Printf("[WARN] Failed to convert float64 TemplateId to int: %v", templateId)
+			}
 		} else {
 			log.Printf("[WARN] Invalid TemplateId type in response: %T", templateMap["TemplateId"])
 		}

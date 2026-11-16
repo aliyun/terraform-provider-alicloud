@@ -825,10 +825,8 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 	groups, _ := d.Get("db_instance_ip_arrays").(*schema.Set)
 	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
-	if d.HasChange("db_instance_ip_arrays") {
-		if err := validateDBInstanceIpArraysEngine(d.Get("engine").(string), groups, managed); err != nil {
-			return WrapError(err)
-		}
+	if err := validateDBInstanceIpArraysEngine(d.Get("engine").(string), groups, managed); err != nil {
+		return WrapError(err)
 	}
 	if d.HasChange("db_instance_ip_arrays") || d.HasChange("template_id_list") {
 		if err := validateDBInstanceIpArraysTemplateCoexistence(groups, managed, d.Get("template_id_list").([]interface{})); err != nil {
@@ -1011,7 +1009,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		applyTemplateChanges := func(action string, ids []int) error {
 			for _, id := range ids {
 				if err := templateCtx.Err(); err != nil {
-					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+					return WrapErrorf(fmt.Errorf("update timeout budget is exhausted before %s: %v", action, err), IdMsg, d.Id())
 				}
 				request := map[string]interface{}{
 					"RegionId":   client.RegionId,
@@ -3581,7 +3579,7 @@ func precheckDBInstanceIpArraysOwnershipWithReader(reader dbInstanceIpArraysAppl
 		return WrapError(err)
 	}
 	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managed) {
-		return WrapError(fmt.Errorf("the ownership precheck read did not return every previously managed group in a nonempty response; the update is refused before any write"))
+		return WrapError(fmt.Errorf("the ownership precheck read is incomplete: it did not return every previously managed group in a nonempty response; the update is refused before any write"))
 	}
 	if err := checkDBInstanceIpArraysOwnership(groups, managed, apiIpArrays, legacyGroupName); err != nil {
 		return WrapError(err)
