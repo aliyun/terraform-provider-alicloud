@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/go-cty/cty/gocty"
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -879,20 +880,63 @@ func dbInstanceIpArraysRawManagedStateValue(t *testing.T, attributeTypes map[str
 	return cty.ObjectVal(attributes)
 }
 
-func assertDBInstanceIpArraysProtocolConfig(t *testing.T, res *schema.Resource, config, prior, proposed cty.Value) {
+func dbInstanceIpArraysProtocolConfig(t *testing.T, res *schema.Resource, config, declaredState cty.Value) cty.Value {
 	t.Helper()
+	configAttributes := config.AsValueMap()
 	for name, attributeSchema := range res.Schema {
-		if attributeSchema.Computed && !attributeSchema.Optional {
-			assert.True(t, config.GetAttr(name).IsNull(), "computed-only attribute %s must be null in Config", name)
+		if !attributeSchema.Optional || attributeSchema.Computed || name == "db_instance_ip_arrays" || !configAttributes[name].IsNull() {
+			continue
+		}
+		declared := declaredState.GetAttr(name)
+		if !declared.IsNull() {
+			configAttributes[name] = declared
+			continue
+		}
+		if attributeSchema.Default != nil {
+			defaultValue, err := gocty.ToCtyValue(attributeSchema.Default, declaredState.Type().AttributeType(name))
+			if err != nil {
+				t.Fatalf("convert schema default for %s: %v", name, err)
+			}
+			configAttributes[name] = defaultValue
 		}
 	}
-	for _, name := range []string{"db_instance_type", "status", "create_time", "templates"} {
-		assert.False(t, prior.GetAttr(name).IsNull(), "the refreshed fixture must contain %s", name)
-		assert.True(t, proposed.GetAttr(name).RawEquals(prior.GetAttr(name)), "ProposedNewState must preserve refreshed %s", name)
+	return cty.ObjectVal(configAttributes)
+}
+
+func dbInstanceIpArraysProtocolProposed(res *schema.Resource, config, prior cty.Value) cty.Value {
+	proposedAttributes := prior.AsValueMap()
+	for name, attributeSchema := range res.Schema {
+		configured := config.GetAttr(name)
+		if !attributeSchema.Computed || (attributeSchema.Optional && !configured.IsNull()) {
+			proposedAttributes[name] = configured
+		}
+	}
+	return cty.ObjectVal(proposedAttributes)
+}
+
+func assertDBInstanceIpArraysProtocolConfig(t *testing.T, res *schema.Resource, config, prior, proposed cty.Value, refreshedPrior bool) {
+	t.Helper()
+	for name, attributeSchema := range res.Schema {
+		configured := config.GetAttr(name)
+		priorValue := prior.GetAttr(name)
+		proposedValue := proposed.GetAttr(name)
+		switch {
+		case attributeSchema.Computed && !attributeSchema.Optional:
+			assert.True(t, configured.IsNull(), "computed-only attribute %s must be null in Config", name)
+			assert.True(t, proposedValue.RawEquals(priorValue), "computed-only attribute %s must preserve its refreshed proposed value", name)
+		case attributeSchema.Computed && configured.IsNull():
+			assert.True(t, proposedValue.RawEquals(priorValue), "omitted Optional+Computed attribute %s must preserve its refreshed proposed value", name)
+		default:
+			assert.True(t, proposedValue.RawEquals(configured), "configured attribute %s must have the same Config and ProposedNewState value", name)
+		}
+	}
+	if refreshedPrior {
+		for _, name := range []string{"db_instance_type", "status", "create_time", "templates"} {
+			assert.False(t, prior.GetAttr(name).IsNull(), "the refreshed fixture must contain %s", name)
+		}
 	}
 	assert.False(t, prior.GetAttr("instance_name").IsNull())
 	assert.True(t, config.GetAttr("instance_name").RawEquals(prior.GetAttr("instance_name")), "ordinary configured attributes must retain their values")
-	assert.True(t, proposed.GetAttr("instance_name").RawEquals(prior.GetAttr("instance_name")))
 }
 
 // TestUnitAliCloudDBInstanceApplyFailureRollsBackNewGroup drives the real
@@ -1587,13 +1631,29 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	attributeTypes := valueType.AttributeTypes()
 
 	prior := dbInstanceIpArraysOldStateValue(t, attributeTypes)
+	priorAttributes := prior.AsValueMap()
+	priorAttributes["instance_name"] = cty.StringVal("tf-testAcc-dbinstance-upgrade")
+	prior = cty.ObjectVal(priorAttributes)
+	configurationRead, err := server.ReadResource(context.Background(), &tfprotov5.ReadResourceRequest{
+		TypeName:     "alicloud_db_instance",
+		CurrentState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(configurationRead.Diagnostics))
+	configurationState, err := msgpack.Unmarshal(configurationRead.NewState.MsgPack, valueType)
+	assert.NoError(t, err)
 	config := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"office": {"10.10.10.0/24"}}, nil)
+	configAttributes := config.AsValueMap()
+	configAttributes["instance_name"] = prior.GetAttr("instance_name")
+	config = dbInstanceIpArraysProtocolConfig(t, res, cty.ObjectVal(configAttributes), configurationState)
+	initialProposed := dbInstanceIpArraysProtocolProposed(res, config, prior)
+	assertDBInstanceIpArraysProtocolConfig(t, res, config, prior, initialProposed, false)
 
 	firstPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
 		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
-		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, initialProposed, valueType)},
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
@@ -1625,10 +1685,12 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 		assert.True(t, sqlCollectorRetentionValueValid(int(value)), "the disabled collector retention must not be stored as an invalid value")
 	}
 
+	secondProposed := dbInstanceIpArraysProtocolProposed(res, config, newState)
+	assertDBInstanceIpArraysProtocolConfig(t, res, config, newState, secondProposed, true)
 	secondPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
 		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
-		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, secondProposed, valueType)},
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
@@ -1738,12 +1800,13 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 	stableConfigAttributes := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"office": {"10.10.10.0/24"}}, nil).AsValueMap()
 	stableConfigAttributes["instance_name"] = stablePrior.GetAttr("instance_name")
-	stableConfig := cty.ObjectVal(stableConfigAttributes)
-	assertDBInstanceIpArraysProtocolConfig(t, res, stableConfig, stablePrior, stablePrior)
+	stableConfig := dbInstanceIpArraysProtocolConfig(t, res, cty.ObjectVal(stableConfigAttributes), stablePrior)
+	stableProposed := dbInstanceIpArraysProtocolProposed(res, stableConfig, stablePrior)
+	assertDBInstanceIpArraysProtocolConfig(t, res, stableConfig, stablePrior, stableProposed, true)
 	unchangedPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
 		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stablePrior, valueType)},
-		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stablePrior, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stableProposed, valueType)},
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stableConfig, valueType)},
 	})
 	assert.NoError(t, err)
@@ -1758,18 +1821,13 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 	}
 	assert.True(t, unchanged.RawEquals(stablePrior), "an unchanged raw-key state must not produce a residual diff; differing attributes: %v", residualAttributes)
 
-	planAndApply := func(priorState, config, proposed cty.Value) cty.Value {
+	planAndApply := func(priorState, config cty.Value) cty.Value {
 		t.Helper()
-		proposedAttributes := priorState.AsValueMap()
-		proposedAttributes["db_instance_ip_arrays"] = config.GetAttr("db_instance_ip_arrays")
-		if managed := proposed.GetAttr("db_instance_ip_arrays_managed"); !managed.IsNull() {
-			proposedAttributes["db_instance_ip_arrays_managed"] = managed
-		}
-		stableProposed := cty.ObjectVal(proposedAttributes)
 		configAttributes := stableConfig.AsValueMap()
 		configAttributes["db_instance_ip_arrays"] = config.GetAttr("db_instance_ip_arrays")
 		currentConfig := cty.ObjectVal(configAttributes)
-		assertDBInstanceIpArraysProtocolConfig(t, res, currentConfig, priorState, stableProposed)
+		stableProposed := dbInstanceIpArraysProtocolProposed(res, currentConfig, priorState)
+		assertDBInstanceIpArraysProtocolConfig(t, res, currentConfig, priorState, stableProposed, true)
 		plan, planErr := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 			TypeName:         "alicloud_db_instance",
 			PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, priorState, valueType)},
@@ -1793,19 +1851,18 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 
 	updateConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"office": {"10.10.11.0/24"}}, nil)
-	updated := planAndApply(stablePrior, updateConfig, updateConfig)
+	updated := planAndApply(stablePrior, updateConfig)
 	assert.Equal(t, "10.10.11.0/24", updated.GetAttr("db_instance_ip_arrays_managed").Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString(), "continued updates must retain raw-key ownership")
 
 	renameConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"partner": {"10.10.12.0/24"}}, nil)
-	renamed := planAndApply(updated, renameConfig, renameConfig)
+	renamed := planAndApply(updated, renameConfig)
 	renameOwnership := renamed.GetAttr("db_instance_ip_arrays_managed").AsValueMap()
 	assert.NotContains(t, renameOwnership, dbInstanceIpArraysManagedStateKey("office"))
 	assert.Equal(t, "10.10.12.0/24", renameOwnership[dbInstanceIpArraysManagedStateKey("partner")].AsString())
 
 	removalConfig := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
-	removalProposed := dbInstanceIpArraysStateValue(t, attributeTypes, nil, map[string]string{"partner": "10.10.12.0/24"})
-	removed := planAndApply(renamed, removalConfig, removalProposed)
+	removed := planAndApply(renamed, removalConfig)
 	assert.Equal(t, 0, removed.GetAttr("db_instance_ip_arrays").LengthInt())
 	mu.Lock()
 	assert.Empty(t, cloud, "rename and final removal must continue to delete the groups owned by the raw-key predecessor state")
@@ -1889,15 +1946,25 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 	priorAttributes := prior.AsValueMap()
 	priorAttributes["instance_name"] = cty.StringVal("tf-testAcc-dbinstance-upgrade")
 	prior = cty.ObjectVal(priorAttributes)
+	configurationRead, err := server.ReadResource(context.Background(), &tfprotov5.ReadResourceRequest{
+		TypeName:     "alicloud_db_instance",
+		CurrentState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(configurationRead.Diagnostics))
+	configurationState, err := msgpack.Unmarshal(configurationRead.NewState.MsgPack, valueType)
+	assert.NoError(t, err)
 	config := dbInstanceIpArraysStateValue(t, attributeTypes, groups, nil)
 	configAttributes := config.AsValueMap()
 	configAttributes["instance_name"] = prior.GetAttr("instance_name")
-	config = cty.ObjectVal(configAttributes)
+	config = dbInstanceIpArraysProtocolConfig(t, res, cty.ObjectVal(configAttributes), configurationState)
+	initialProposed := dbInstanceIpArraysProtocolProposed(res, config, prior)
+	assertDBInstanceIpArraysProtocolConfig(t, res, config, prior, initialProposed, false)
 
 	firstPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
 		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
-		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, initialProposed, valueType)},
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
@@ -1918,13 +1985,13 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 		assert.Equal(t, "10.10.10.0/24", managed.Index(cty.StringVal(dbInstanceIpArraysManagedStateKey(name))).AsString())
 	}
 
-	secondConfig := config
-	assertDBInstanceIpArraysProtocolConfig(t, res, secondConfig, newState, newState)
+	secondProposed := dbInstanceIpArraysProtocolProposed(res, config, newState)
+	assertDBInstanceIpArraysProtocolConfig(t, res, config, newState, secondProposed, true)
 	secondPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
 		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
-		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},
-		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, secondConfig, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, secondProposed, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
 	assert.NoError(t, err)
 	assert.False(t, diagnosticsHaveError(secondPlan.Diagnostics))
@@ -1932,13 +1999,11 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 	assert.NoError(t, err)
 	assert.True(t, planned.RawEquals(newState), "encoded ownership keys must not cause a residual diff")
 
-	removalProposedAttributes := newState.AsValueMap()
-	removalProposedAttributes["db_instance_ip_arrays"] = dbInstanceIpArraySetValue(attributeTypes["db_instance_ip_arrays"], nil)
-	removalProposed := cty.ObjectVal(removalProposedAttributes)
 	removalConfigAttributes := config.AsValueMap()
 	removalConfigAttributes["db_instance_ip_arrays"] = dbInstanceIpArraySetValue(attributeTypes["db_instance_ip_arrays"], nil)
 	removalConfig := cty.ObjectVal(removalConfigAttributes)
-	assertDBInstanceIpArraysProtocolConfig(t, res, removalConfig, newState, removalProposed)
+	removalProposed := dbInstanceIpArraysProtocolProposed(res, removalConfig, newState)
+	assertDBInstanceIpArraysProtocolConfig(t, res, removalConfig, newState, removalProposed, true)
 	removalPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
 		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, newState, valueType)},

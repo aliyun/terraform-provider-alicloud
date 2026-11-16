@@ -551,11 +551,11 @@ func TestRdsWaitInstanceRetriesTransient(t *testing.T) {
 	}
 }
 
-func TestUnitAliCloudDBInstanceContextReadRetriesInvalidParameter(t *testing.T) {
+func TestUnitAliCloudDBInstanceContextReadRetriesTransientInvalidParameter(t *testing.T) {
 	var calls int32
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
 		if atomic.AddInt32(&calls, 1) == 1 {
-			writeRdsError(t, w, 400, "InvalidParameter")
+			writeRdsHTTP400Error(t, w, "InvalidParameter", "The request processing has failed due to some unknown error")
 			return
 		}
 		writeRdsParent(w, "Running")
@@ -565,6 +565,20 @@ func TestUnitAliCloudDBInstanceContextReadRetriesInvalidParameter(t *testing.T) 
 	assert.NoError(t, err)
 	assert.Equal(t, "Running", object["DBInstanceStatus"])
 	assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
+}
+
+func TestUnitAliCloudDBInstanceContextReadRejectsTerminalInvalidParameter(t *testing.T) {
+	var calls int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		writeRdsHTTP400Error(t, w, "InvalidParameter", "The specified parameter DBInstanceId is not valid")
+	})
+	service := RdsService{client}
+	object, err := service.DescribeDBInstanceWithContext(context.Background(), "rm-test", 6*time.Second)
+	assert.Error(t, err)
+	assert.Nil(t, object)
+	assert.True(t, rdsErrorHasCode(err, "InvalidParameter"))
+	assert.Equal(t, int32(1), atomic.LoadInt32(&calls))
 }
 
 func TestRdsWaitDatabaseRetriesTransient(t *testing.T) {
