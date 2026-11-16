@@ -5268,6 +5268,76 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
 				),
 			},
+			{
+				// AC6: change the managed group through the API, outside
+				// Terraform, before this plan so the drift has to be reported.
+				PreConfig: func() {
+					instanceId, _ := instance["DBInstanceId"].(string)
+					if instanceId == "" {
+						t.Fatal("the instance ID is not available for the out-of-band whitelist change")
+					}
+					service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+					if err := service.ModifyDBSecurityIpsGroup(instanceId, "officev2", "10.99.0.0/24", 5*time.Minute); err != nil {
+						t.Fatalf("out-of-band whitelist change failed: %s", err)
+					}
+				},
+				Config:             testAccConfig(map[string]interface{}{}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				// AC6: applying the declared configuration converges the cloud
+				// back to the declared addresses.
+				Config: testAccConfig(map[string]interface{}{}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"officev2": {"10.10.10.0/24", "10.10.12.0/24"},
+					}),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
+				),
+			},
+			{
+				// AC6: the second plan after convergence reports no changes.
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
+			{
+				// AC3: a rejected cloud write keeps the original error. The API
+				// refuses the malformed address, so the update returns that error
+				// and the managed group keeps its previous addresses.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24", "not-an-address"},
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`(?i)invalid|illegal|malformed|not valid`),
+			},
+			{
+				// AC3: after the rejected write the managed, default and legacy
+				// groups still carry their previous content, and the recorded
+				// ownership matches the cloud.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_ip_arrays.#": "1",
+					}),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "default", "10.0.0.1"),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"officev2": {"10.10.10.0/24", "10.10.12.0/24"},
+					}),
+				),
+			},
 			importAfterConfigStep(resourceId),
 			{
 				// The legacy single group and the default group stay outside
@@ -5870,6 +5940,61 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 				),
 			},
 			importAfterConfigStep(resourceId),
+			{
+				// AC2: moving the legacy attributes to a custom group writes the
+				// addresses there and leaves the default group untouched.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_array_name": "legacygrp",
+					"security_ips":              []string{"10.0.0.4", "10.0.0.5"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_ips.#":          "2",
+						"db_instance_ip_arrays.#": "0",
+					}),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "legacygrp", "10.0.0.4,10.0.0.5"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "default", "10.0.0.2,10.0.0.3"),
+				),
+			},
+			importAfterCustomSelectorStep(resourceId),
+			{
+				// AC2: an empty legacy list falls back to LOCAL_HOST_IP on the
+				// selected custom group; the default group keeps its addresses.
+				// The attribute is Optional+Computed and Read echoes the fallback
+				// address, so an explicitly empty list is not a stable plan value;
+				// this step asserts the cloud result and the state read-back.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_array_name": "legacygrp",
+					"security_ips":              []string{},
+				}),
+				ExpectNonEmptyPlan: true,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"security_ips.#":          "1",
+						"db_instance_ip_arrays.#": "0",
+					}),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "legacygrp", "127.0.0.1"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "default", "10.0.0.2,10.0.0.3"),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{}),
+				),
+			},
+			{
+				// AC2: declaring the fallback address is stable, so the plan that
+				// follows converges without another change.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_array_name": "legacygrp",
+					"security_ips":              []string{"127.0.0.1"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckDBInstanceIpArrayExists(resourceId, "legacygrp", "127.0.0.1"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "default", "10.0.0.2,10.0.0.3"),
+				),
+			},
+			{
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
+			importAfterCustomSelectorStep(resourceId),
 		},
 	})
 }
@@ -5889,6 +6014,9 @@ func importAfterConfigStep(resourceId string) resource.TestStep {
 			}
 			if got := states[0].Attributes["db_instance_ip_arrays.#"]; got != "" && got != "0" {
 				return fmt.Errorf("import must not adopt whitelist groups, got db_instance_ip_arrays.#=%q", got)
+			}
+			if got := states[0].Attributes["db_instance_ip_arrays_managed.%"]; got != "" && got != "0" {
+				return fmt.Errorf("import must not record whitelist group ownership, got db_instance_ip_arrays_managed.%%=%q", got)
 			}
 			return nil
 		},
@@ -5913,6 +6041,9 @@ func importAfterCustomSelectorStep(resourceId string) resource.TestStep {
 			}
 			if got := states[0].Attributes["db_instance_ip_arrays.#"]; got != "" && got != "0" {
 				return fmt.Errorf("import must not adopt whitelist groups, got db_instance_ip_arrays.#=%q", got)
+			}
+			if got := states[0].Attributes["db_instance_ip_arrays_managed.%"]; got != "" && got != "0" {
+				return fmt.Errorf("import must not record whitelist group ownership, got db_instance_ip_arrays_managed.%%=%q", got)
 			}
 			return nil
 		},
