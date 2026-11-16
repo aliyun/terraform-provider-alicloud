@@ -1435,7 +1435,9 @@ func TestUnitAliCloudDBInstanceFinalRemovalPlanRejectsProtectedCloudState(t *tes
 			})
 			assert.NoError(t, err)
 			assert.True(t, diagnosticsHaveError(plan.Diagnostics))
-			assert.Contains(t, fmt.Sprint(plan.Diagnostics), tc.wantError)
+			if assert.NotEmpty(t, plan.Diagnostics) {
+				assert.Contains(t, plan.Diagnostics[0].Summary+plan.Diagnostics[0].Detail, tc.wantError)
+			}
 			assert.Equal(t, tc.wantActions, actions)
 		})
 	}
@@ -1692,18 +1694,6 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 	unchangedConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"office": {"10.10.10.0/24"}}, nil)
 
-	unchangedPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
-		TypeName:         "alicloud_db_instance",
-		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
-		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
-		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, unchangedConfig, valueType)},
-	})
-	assert.NoError(t, err)
-	assert.False(t, diagnosticsHaveError(unchangedPlan.Diagnostics), "raw ownership must keep an unchanged configuration plannable")
-	unchanged, err := msgpack.Unmarshal(unchangedPlan.PlannedState.MsgPack, valueType)
-	assert.NoError(t, err)
-	assert.True(t, unchanged.RawEquals(prior), "an unchanged raw-key state must not produce a residual diff")
-
 	refreshed, err := server.ReadResource(context.Background(), &tfprotov5.ReadResourceRequest{
 		TypeName:     "alicloud_db_instance",
 		CurrentState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
@@ -1713,6 +1703,23 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 	refreshedState, err := msgpack.Unmarshal(refreshed.NewState.MsgPack, valueType)
 	assert.NoError(t, err)
 	assert.Equal(t, "10.10.10.0/24", refreshedState.GetAttr("db_instance_ip_arrays_managed").Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString(), "refresh must preserve ownership while encoding its state key")
+
+	stableAttributes := refreshedState.AsValueMap()
+	stableAttributes["db_instance_ip_arrays_managed"] = cty.MapVal(map[string]cty.Value{
+		"office": cty.StringVal("10.10.10.0/24"),
+	})
+	stablePrior := cty.ObjectVal(stableAttributes)
+	unchangedPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_db_instance",
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stablePrior, valueType)},
+		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stablePrior, valueType)},
+		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, unchangedConfig, valueType)},
+	})
+	assert.NoError(t, err)
+	assert.False(t, diagnosticsHaveError(unchangedPlan.Diagnostics), "raw ownership must keep an unchanged configuration plannable")
+	unchanged, err := msgpack.Unmarshal(unchangedPlan.PlannedState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.True(t, unchanged.RawEquals(stablePrior), "an unchanged raw-key state must not produce a residual diff")
 
 	planAndApply := func(priorState, config, proposed cty.Value) cty.Value {
 		t.Helper()
@@ -1739,7 +1746,7 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 
 	updateConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
 		map[string][]string{"office": {"10.10.11.0/24"}}, nil)
-	updated := planAndApply(prior, updateConfig, updateConfig)
+	updated := planAndApply(stablePrior, updateConfig, updateConfig)
 	assert.Equal(t, "10.10.11.0/24", updated.GetAttr("db_instance_ip_arrays_managed").Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString(), "continued updates must retain raw-key ownership")
 
 	renameConfig := dbInstanceIpArraysStateValue(t, attributeTypes,
