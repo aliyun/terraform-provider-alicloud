@@ -1660,12 +1660,12 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 	configAttributes := config.AsValueMap()
 	configAttributes["instance_name"] = prior.GetAttr("instance_name")
 	config = dbInstanceIpArraysProtocolConfig(t, res, cty.ObjectVal(configAttributes), configurationState)
-	initialProposed := dbInstanceIpArraysProtocolProposed(res, config, prior)
-	assertDBInstanceIpArraysProtocolConfig(t, res, config, prior, initialProposed, false)
+	initialProposed := dbInstanceIpArraysProtocolProposed(res, config, configurationState)
+	assertDBInstanceIpArraysProtocolConfig(t, res, config, configurationState, initialProposed, true)
 
 	firstPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
-		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configurationState, valueType)},
 		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, initialProposed, valueType)},
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
@@ -1674,7 +1674,7 @@ func TestUnitAliCloudDBInstanceOldStateApplyThenPlanKeepsWhitelist(t *testing.T)
 
 	apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
 		TypeName:     "alicloud_db_instance",
-		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configurationState, valueType)},
 		PlannedState: firstPlan.PlannedState,
 		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
@@ -1973,12 +1973,12 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 	configAttributes := config.AsValueMap()
 	configAttributes["instance_name"] = prior.GetAttr("instance_name")
 	config = dbInstanceIpArraysProtocolConfig(t, res, cty.ObjectVal(configAttributes), configurationState)
-	initialProposed := dbInstanceIpArraysProtocolProposed(res, config, prior)
-	assertDBInstanceIpArraysProtocolConfig(t, res, config, prior, initialProposed, false)
+	initialProposed := dbInstanceIpArraysProtocolProposed(res, config, configurationState)
+	assertDBInstanceIpArraysProtocolConfig(t, res, config, configurationState, initialProposed, true)
 
 	firstPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName:         "alicloud_db_instance",
-		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configurationState, valueType)},
 		ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, initialProposed, valueType)},
 		Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
@@ -1986,7 +1986,7 @@ func TestUnitAliCloudDBInstanceSpecialCharacterOwnershipFullProtocol(t *testing.
 	requireDBInstanceProtocolSuccess(t, "special-character groups must plan", firstPlan.Diagnostics)
 	apply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
 		TypeName:     "alicloud_db_instance",
-		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+		PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, configurationState, valueType)},
 		PlannedState: firstPlan.PlannedState,
 		Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 	})
