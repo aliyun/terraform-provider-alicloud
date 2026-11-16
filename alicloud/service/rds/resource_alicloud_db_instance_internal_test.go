@@ -1719,15 +1719,30 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 	assert.False(t, diagnosticsHaveError(unchangedPlan.Diagnostics), "raw ownership must keep an unchanged configuration plannable")
 	unchanged, err := msgpack.Unmarshal(unchangedPlan.PlannedState.MsgPack, valueType)
 	assert.NoError(t, err)
-	assert.True(t, unchanged.RawEquals(stablePrior), "an unchanged raw-key state must not produce a residual diff")
+	residualAttributes := make([]string, 0)
+	for name := range attributeTypes {
+		if !unchanged.GetAttr(name).RawEquals(stablePrior.GetAttr(name)) {
+			residualAttributes = append(residualAttributes, name)
+		}
+	}
+	assert.True(t, unchanged.RawEquals(stablePrior), "an unchanged raw-key state must not produce a residual diff; differing attributes: %v", residualAttributes)
 
 	planAndApply := func(priorState, config, proposed cty.Value) cty.Value {
 		t.Helper()
+		proposedAttributes := priorState.AsValueMap()
+		proposedAttributes["db_instance_ip_arrays"] = config.GetAttr("db_instance_ip_arrays")
+		if managed := proposed.GetAttr("db_instance_ip_arrays_managed"); !managed.IsNull() {
+			proposedAttributes["db_instance_ip_arrays_managed"] = managed
+		}
+		stableProposed := cty.ObjectVal(proposedAttributes)
+		configAttributes := stableProposed.AsValueMap()
+		configAttributes["db_instance_ip_arrays_managed"] = cty.NullVal(attributeTypes["db_instance_ip_arrays_managed"])
+		stableConfig := cty.ObjectVal(configAttributes)
 		plan, planErr := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
 			TypeName:         "alicloud_db_instance",
 			PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, priorState, valueType)},
-			ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, proposed, valueType)},
-			Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+			ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stableProposed, valueType)},
+			Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stableConfig, valueType)},
 		})
 		assert.NoError(t, planErr)
 		assert.False(t, diagnosticsHaveError(plan.Diagnostics))
@@ -1735,7 +1750,7 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 			TypeName:     "alicloud_db_instance",
 			PriorState:   &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, priorState, valueType)},
 			PlannedState: plan.PlannedState,
-			Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+			Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, stableConfig, valueType)},
 		})
 		assert.NoError(t, applyErr)
 		assert.False(t, diagnosticsHaveError(applied.Diagnostics))
