@@ -111,9 +111,6 @@ func (r *routeMapAssociationResource) Schema(ctx context.Context, req resource.S
 			},
 			"status": schema.StringAttribute{
 				Computed: true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
 			},
 		},
 	}

@@ -644,7 +644,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociations_basic(t *testing.T)
 	routeMapId := routeMapFixture(t)
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
-	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapassociations%d", region, rand)
+	name := fmt.Sprintf("tf-testAcc%sexpressconnectrouterroutemapassociations%d", region, rand)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {

@@ -25,13 +25,18 @@ import (
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
+	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
+	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	frameworkresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	frameworkschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -106,15 +111,14 @@ func routeMapFixtureNeedRetry(err error) bool {
 	return routeMapFixtureHasErrorCode(err, routeMapFixtureTransientErrors...) || helper.NeedRetry(err)
 }
 
-// TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0 exercises the
+// TestAccAliCloudExpressConnectRouterRouteMapAssociation_complete exercises the
 // create -> import -> update (region_id_list) -> import -> omitted-scope
-// retention -> import -> data source queries -> explicit empty scope -> import
-// lifecycle. A route map must exist before
-// the association can be created; the Express Connect Router API surface cannot
-// create one, so the test provisions it through the account-level Cbn
-// CreateRouteMap API (or uses TF_ECR_ROUTE_MAP_ID when the account provides
-// one) and removes it again on cleanup.
-func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T) {
+// retention -> import -> data source queries -> partial and empty scope updates
+// -> import lifecycle. A route map must exist before the association can be
+// created; the Express Connect Router API surface cannot create one, so the
+// test provisions it through the account-level Cbn CreateRouteMap API (or uses
+// TF_ECR_ROUTE_MAP_ID when the account provides one) and removes it on cleanup.
+func TestAccAliCloudExpressConnectRouterRouteMapAssociation_complete(t *testing.T) {
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("acceptance tests require TF_ACC; the route map fixture needs the test account credentials")
 	}
@@ -125,7 +129,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 	var associationIdBeforeUpdate string
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
-	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapassociation%d", region, rand)
+	name := fmt.Sprintf("tf-testAcc%sexpressconnectrouterroutemapassociation%d", region, rand)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -245,11 +249,25 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic0(t *testing.T)
 				),
 			},
 			{
+				Config: testAccRouteMapAssociationBasic(name, routeMapId, []string{"cn-hangzhou"}),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "1"),
+					resource.TestCheckTypeSetElemAttr(routeMapAssociationResourceId, "region_id_list.*", "cn-hangzhou"),
+					assertRouteMapAssociationIDUnchanged(&associationIdBeforeUpdate),
+				),
+			},
+			{
+				ResourceName:      routeMapAssociationResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				// An explicit empty scope clears the regions and must stay
 				// convergent (no perpetual diff from the omitted API field).
 				Config: testAccRouteMapAssociationBasic(name, routeMapId, []string{}),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(routeMapAssociationResourceId, "region_id_list.#", "0"),
+					assertRouteMapAssociationIDUnchanged(&associationIdBeforeUpdate),
 				),
 			},
 			{
@@ -272,7 +290,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_basic(t *testing.T) 
 	routeMapId := routeMapFixture(t)
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
-	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapassociationminimal%d", region, rand)
+	name := fmt.Sprintf("tf-testAcc%sexpressconnectrouterroutemapassociationminimal%d", region, rand)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -312,7 +330,7 @@ func TestAccAliCloudExpressConnectRouterRouteMapAssociation_sweep(t *testing.T) 
 	routeMapId := routeMapFixture(t)
 	rand := tfacctest.RandIntRange(10000, 99999)
 	region := os.Getenv("ALICLOUD_REGION")
-	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterroutemapsweep%d", region, rand)
+	name := fmt.Sprintf("tf-testAcc%sexpressconnectrouterroutemapsweep%d", region, rand)
 	var ecrId, associationId string
 
 	resource.Test(t, resource.TestCase{
@@ -791,7 +809,7 @@ func createTestRouteMap(client *connectivity.AliyunClient) (string, error) {
 		request := map[string]interface{}{
 			"Priority":    tfacctest.RandIntRange(1, 100),
 			"Direction":   "Inbound",
-			"Name":        fmt.Sprintf("tf-testacc-ecr-routemap-%d", tfacctest.RandIntRange(100000, 999999)),
+			"Name":        fmt.Sprintf("tf-testAcc-ecr-routemap-%d", tfacctest.RandIntRange(100000, 999999)),
 			"ClientToken": helper.BuildClientToken(action),
 		}
 		var response map[string]interface{}
@@ -2052,6 +2070,197 @@ func TestUnitRouteMapAssociationCheckDestroyVerifiesEcr(t *testing.T) {
 	})
 }
 
+const routeMapAssociationProtocolTypeName = "alicloud_express_connect_router_route_map_association"
+
+var routeMapAssociationProtocolType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
+	"id":             tftypes.String,
+	"ecr_id":         tftypes.String,
+	"association_id": tftypes.String,
+	"route_map_id":   tftypes.String,
+	"region_id_list": tftypes.Set{ElementType: tftypes.String},
+	"status":         tftypes.String,
+}}
+
+type routeMapAssociationProtocolProvider struct {
+	client *connectivity.AliyunClient
+}
+
+func (p *routeMapAssociationProtocolProvider) Metadata(ctx context.Context, req fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
+	resp.TypeName = "alicloud"
+}
+
+func (p *routeMapAssociationProtocolProvider) Schema(ctx context.Context, req fwprovider.SchemaRequest, resp *fwprovider.SchemaResponse) {
+	resp.Schema = providerschema.Schema{}
+}
+
+func (p *routeMapAssociationProtocolProvider) Configure(ctx context.Context, req fwprovider.ConfigureRequest, resp *fwprovider.ConfigureResponse) {
+	resp.ResourceData = p.client
+	resp.DataSourceData = p.client
+}
+
+func (p *routeMapAssociationProtocolProvider) Resources(ctx context.Context) []func() frameworkresource.Resource {
+	return []func() frameworkresource.Resource{expressconnectrouter.NewRouteMapAssociationResource}
+}
+
+func (p *routeMapAssociationProtocolProvider) DataSources(ctx context.Context) []func() fwdatasource.DataSource {
+	return nil
+}
+
+func routeMapAssociationProtocolRequireNoError(t *testing.T, operation string, diags []*tfprotov5.Diagnostic) {
+	t.Helper()
+	for _, diagnostic := range diags {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			t.Fatalf("%s: %s: %s", operation, diagnostic.Summary, diagnostic.Detail)
+		}
+	}
+}
+
+func newRouteMapAssociationProtocolServer(t *testing.T, client *connectivity.AliyunClient) tfprotov5.ProviderServer {
+	t.Helper()
+	server := providerserver.NewProtocol5(&routeMapAssociationProtocolProvider{client: client})()
+	providerType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}
+	config, err := tfprotov5.NewDynamicValue(providerType, tftypes.NewValue(providerType, map[string]tftypes.Value{}))
+	if err != nil {
+		t.Fatalf("encoding the provider config: %s", err)
+	}
+	resp, err := server.ConfigureProvider(context.Background(), &tfprotov5.ConfigureProviderRequest{Config: &config})
+	if err != nil {
+		t.Fatalf("ConfigureProvider: %s", err)
+	}
+	routeMapAssociationProtocolRequireNoError(t, "ConfigureProvider", resp.Diagnostics)
+	return server
+}
+
+func routeMapAssociationProtocolObject(attrs map[string]tftypes.Value) tftypes.Value {
+	full := make(map[string]tftypes.Value, len(routeMapAssociationProtocolType.AttributeTypes))
+	for name, attrType := range routeMapAssociationProtocolType.AttributeTypes {
+		if value, ok := attrs[name]; ok {
+			full[name] = value
+			continue
+		}
+		full[name] = tftypes.NewValue(attrType, nil)
+	}
+	return tftypes.NewValue(routeMapAssociationProtocolType, full)
+}
+
+func routeMapAssociationProtocolDynamic(t *testing.T, value tftypes.Value) *tfprotov5.DynamicValue {
+	t.Helper()
+	dynamic, err := tfprotov5.NewDynamicValue(routeMapAssociationProtocolType, value)
+	if err != nil {
+		t.Fatalf("encoding the resource value: %s", err)
+	}
+	return &dynamic
+}
+
+func routeMapAssociationProtocolAttrs(t *testing.T, value *tfprotov5.DynamicValue) map[string]tftypes.Value {
+	t.Helper()
+	if value == nil {
+		t.Fatal("the protocol response carried no resource value")
+	}
+	decoded, err := value.Unmarshal(routeMapAssociationProtocolType)
+	if err != nil {
+		t.Fatalf("decoding the resource value: %s", err)
+	}
+	attrs := map[string]tftypes.Value{}
+	if err := decoded.As(&attrs); err != nil {
+		t.Fatalf("reading the resource attributes: %s", err)
+	}
+	return attrs
+}
+
+func TestUnitRouteMapAssociationProtocolUpdateFromTransientStatus(t *testing.T) {
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		switch action {
+		case "UpdateRouteMapAssociation":
+			return http.StatusOK, map[string]interface{}{}
+		case "ListRouteMapAssociations":
+			return http.StatusOK, map[string]interface{}{
+				"RouteMapAssociationList": []interface{}{
+					routeMapAssociationItem("ecr-protocol-1", "rma-protocol-1", "rm-protocol-1", "ACTIVE", []interface{}{"cn-hangzhou"}),
+				},
+			}
+		default:
+			return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+		}
+	})
+	server := newRouteMapAssociationProtocolServer(t, client)
+	setType := tftypes.Set{ElementType: tftypes.String}
+	identity := map[string]tftypes.Value{
+		"id":             tftypes.NewValue(tftypes.String, "ecr-protocol-1:rma-protocol-1"),
+		"ecr_id":         tftypes.NewValue(tftypes.String, "ecr-protocol-1"),
+		"association_id": tftypes.NewValue(tftypes.String, "rma-protocol-1"),
+		"route_map_id":   tftypes.NewValue(tftypes.String, "rm-protocol-1"),
+	}
+	priorAttrs := make(map[string]tftypes.Value, len(identity)+2)
+	for name, value := range identity {
+		priorAttrs[name] = value
+	}
+	priorAttrs["region_id_list"] = tftypes.NewValue(setType, []tftypes.Value{
+		tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+		tftypes.NewValue(tftypes.String, "cn-shanghai"),
+	})
+	priorAttrs["status"] = tftypes.NewValue(tftypes.String, "UPDATING")
+	prior := routeMapAssociationProtocolDynamic(t, routeMapAssociationProtocolObject(priorAttrs))
+
+	configAttrs := make(map[string]tftypes.Value, len(identity)+1)
+	for name, value := range identity {
+		if name == "ecr_id" || name == "route_map_id" {
+			configAttrs[name] = value
+		}
+	}
+	configAttrs["region_id_list"] = tftypes.NewValue(setType, []tftypes.Value{
+		tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+	})
+	config := routeMapAssociationProtocolDynamic(t, routeMapAssociationProtocolObject(configAttrs))
+	proposedAttrs := make(map[string]tftypes.Value, len(configAttrs)+3)
+	for name, value := range configAttrs {
+		proposedAttrs[name] = value
+	}
+	proposedAttrs["id"] = tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+	proposedAttrs["association_id"] = tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+	proposedAttrs["status"] = tftypes.NewValue(tftypes.String, tftypes.UnknownValue)
+	proposed := routeMapAssociationProtocolDynamic(t, routeMapAssociationProtocolObject(proposedAttrs))
+
+	plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         routeMapAssociationProtocolTypeName,
+		PriorState:       prior,
+		ProposedNewState: proposed,
+		Config:           config,
+	})
+	if err != nil {
+		t.Fatalf("PlanResourceChange: %s", err)
+	}
+	routeMapAssociationProtocolRequireNoError(t, "PlanResourceChange", plan.Diagnostics)
+	plannedStatus := routeMapAssociationProtocolAttrs(t, plan.PlannedState)["status"]
+	if plannedStatus.IsKnown() {
+		t.Fatalf("mutable status was planned as the stale prior value %s; want unknown", plannedStatus)
+	}
+
+	applied, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:       routeMapAssociationProtocolTypeName,
+		PriorState:     prior,
+		PlannedState:   plan.PlannedState,
+		Config:         config,
+		PlannedPrivate: plan.PlannedPrivate,
+	})
+	if err != nil {
+		t.Fatalf("ApplyResourceChange: %s", err)
+	}
+	routeMapAssociationProtocolRequireNoError(t, "ApplyResourceChange", applied.Diagnostics)
+	var status string
+	if err := routeMapAssociationProtocolAttrs(t, applied.NewState)["status"].As(&status); err != nil {
+		t.Fatalf("reading the applied status: %s", err)
+	}
+	if status != "ACTIVE" {
+		t.Fatalf("applied status = %q, want ACTIVE", status)
+	}
+	updates := recorder.formsByAction("UpdateRouteMapAssociation")
+	if len(updates) != 1 {
+		t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
+	}
+	assertRouteMapAssociationRegionForm(t, updates[0], []string{"cn-hangzhou"})
+}
+
 type routeMapAssociationWireStateModel struct {
 	Id            types.String `tfsdk:"id"`
 	EcrId         types.String `tfsdk:"ecr_id"`
@@ -2360,6 +2569,47 @@ func TestUnitRouteMapAssociationUpdateWireEvidence(t *testing.T) {
 		}
 		assertRouteMapAssociationRegionForm(t, updates[0], []string{"cn-hangzhou", "cn-shanghai"})
 		assertRouteMapAssociationWireRegions(t, resp.State, []string{"cn-hangzhou", "cn-shanghai"}, false)
+	})
+
+	t.Run("partiallyReducedRegionIdList", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "UpdateRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{
+					"RouteMapAssociationList": []interface{}{
+						routeMapAssociationItem("ecr-wire-1", "rma-wire-1", "rm-wire-1", "ACTIVE", []interface{}{"cn-hangzhou"}),
+					},
+				}
+			default:
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedTestCall"}
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		setType := tftypes.Set{ElementType: tftypes.String}
+		priorRaw := buildUpdatePlan(tftypes.NewValue(setType, []tftypes.Value{
+			tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+			tftypes.NewValue(tftypes.String, "cn-shanghai"),
+		}))
+		planRaw := buildUpdatePlan(tftypes.NewValue(setType, []tftypes.Value{
+			tftypes.NewValue(tftypes.String, "cn-hangzhou"),
+		}))
+		resp := &frameworkresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Update(context.Background(), frameworkresource.UpdateRequest{
+			Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, planRaw)},
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, priorRaw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Update with a partially reduced region_id_list failed: %+v", resp.Diagnostics)
+		}
+		updates := recorder.formsByAction("UpdateRouteMapAssociation")
+		if len(updates) != 1 {
+			t.Fatalf("expected 1 UpdateRouteMapAssociation call, got %d", len(updates))
+		}
+		assertRouteMapAssociationRegionForm(t, updates[0], []string{"cn-hangzhou"})
+		assertRouteMapAssociationWireRegions(t, resp.State, []string{"cn-hangzhou"}, false)
 	})
 
 	t.Run("explicitEmptyRegionIdList", func(t *testing.T) {
