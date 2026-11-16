@@ -2036,7 +2036,7 @@ func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
 		actions = append(actions, action)
 		if action != "DescribeDBInstanceIPArrayList" {
 			t.Errorf("unexpected RDS action: %s", action)
-			writeRdsHTTP400Error(t, w, http.StatusBadRequest, "UnexpectedAction", "the ownership refusal must happen before any write")
+			writeRdsHTTP400Error(t, w, "UnexpectedAction", "the ownership refusal must happen before any write")
 			return
 		}
 		w.Header().Set("Content-Type", "application/json")
