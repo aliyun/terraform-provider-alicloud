@@ -2031,7 +2031,6 @@ func TestUnitAliCloudDBInstanceApplyRefusalKeepsOwnershipRecord(t *testing.T) {
 	originalUpdate := res.Update
 	t.Cleanup(func() { res.Update = originalUpdate })
 	res.Update = func(d *schema.ResourceData, meta interface{}) error {
-		d.Partial(true)
 		return fmt.Errorf(`db_instance_ip_arrays cannot manage group "external": it already exists on the instance but is not managed by this resource`)
 	}
 
