@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log"
 	"sort"
 	"strconv"
 	"strings"
@@ -821,6 +822,8 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
 	d.Partial(true)
+	log.Printf("[WARN] ACC2DIAG update-entry: security_ips=%v name=%q secChanged=%t arraysChanged=%t isNew=%t",
+		d.Get("security_ips"), d.Get("db_instance_ip_array_name"), d.HasChange("security_ips"), d.HasChange("db_instance_ip_arrays"), d.IsNewResource())
 
 	// One budget is computed once and shared by the whitelist ownership and
 	// template prechecks, the group writes and every read-back or wait they
@@ -1807,6 +1810,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		if v, ok := d.GetOk("fresh_white_list_readins"); ok && v.(string) != "" {
 			request["FreshWhiteListReadins"] = v
 		}
+		log.Printf("[WARN] ACC2DIAG legacy-write: %v", request)
 		var response map[string]interface{}
 		wait := incrementalWait(3*time.Second, 3*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
@@ -2339,7 +2343,9 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("resource_group_id", instance["ResourceGroupId"])
 	d.Set("monitoring_period", monitoringPeriod)
 
-	d.Set("security_ips", FlattenSecurityIps(apiIpArrays, dbInstanceIpArrayName))
+	flatSecurityIps := FlattenSecurityIps(apiIpArrays, dbInstanceIpArrayName)
+	log.Printf("[WARN] ACC2DIAG read: name=%q groups=%v flat=%v", dbInstanceIpArrayName, apiIpArrays, flatSecurityIps)
+	d.Set("security_ips", flatSecurityIps)
 	// Only the groups recorded as managed by this resource are refreshed, so
 	// groups created outside Terraform are neither adopted nor reported as
 	// drift, and a planned set left in state by a failed apply is ignored.
