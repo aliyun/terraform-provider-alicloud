@@ -162,6 +162,14 @@ func testAccCheckMasterSlaveServerGroupDescriptions() resource.TestCheckFunc {
 				return fmt.Errorf("data source backend server %s: got server_type=%q description=%q, want server_type=%q description=%q",
 					serverId, gotType, gotDescription, expect.serverType, expect.description)
 			}
+			delete(expected, serverId)
+		}
+		if len(expected) != 0 {
+			missingServerIds := make([]string, 0, len(expected))
+			for serverId := range expected {
+				missingServerIds = append(missingServerIds, serverId)
+			}
+			return fmt.Errorf("data source did not return expected backend servers: %v", missingServerIds)
 		}
 		return nil
 	}
