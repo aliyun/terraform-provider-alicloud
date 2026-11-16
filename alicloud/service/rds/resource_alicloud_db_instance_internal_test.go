@@ -1703,6 +1703,18 @@ func TestUnitAliCloudDBInstanceRawOwnershipUpgradeFullProtocol(t *testing.T) {
 	assert.Equal(t, "10.10.10.0/24", refreshedState.GetAttr("db_instance_ip_arrays_managed").Index(cty.StringVal(dbInstanceIpArraysManagedStateKey("office"))).AsString(), "refresh must preserve ownership while encoding its state key")
 
 	stableAttributes := refreshedState.AsValueMap()
+	for name, empty := range map[string]cty.Value{
+		"security_group_ids": cty.SetValEmpty(attributeTypes["security_group_ids"].ElementType()),
+		"parameters":         cty.SetValEmpty(attributeTypes["parameters"].ElementType()),
+		"pg_hba_conf":        cty.SetValEmpty(attributeTypes["pg_hba_conf"].ElementType()),
+		"babelfish_config":   cty.SetValEmpty(attributeTypes["babelfish_config"].ElementType()),
+		"serverless_config":  cty.ListValEmpty(attributeTypes["serverless_config"].ElementType()),
+		"force_restart":      cty.False,
+	} {
+		if stableAttributes[name].IsNull() {
+			stableAttributes[name] = empty
+		}
+	}
 	stableAttributes["db_instance_ip_arrays_managed"] = cty.MapVal(map[string]cty.Value{
 		"office": cty.StringVal("10.10.10.0/24"),
 	})
