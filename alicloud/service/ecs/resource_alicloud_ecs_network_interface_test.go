@@ -594,8 +594,9 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
 			if len(actualFlatAddresses) != len(testCase.wantStateAddresses) {
 				t.Errorf("flat IPv6 address attributes after independent refresh = %#v, want %d entries", actualFlatAddresses, len(testCase.wantStateAddresses))
 			}
+			ipv6AddressHash := networkInterfaceResource.Schema["ipv6_addresses"].ZeroValue().(*schema.Set).F
 			for _, address := range testCase.wantStateAddresses {
-				key := fmt.Sprintf("ipv6_addresses.%d", schema.HashString(address))
+				key := fmt.Sprintf("ipv6_addresses.%d", ipv6AddressHash(address))
 				if value := refreshState.Attributes[key]; value != address {
 					t.Errorf("refresh state %s = %q, want %q", key, value, address)
 				}
