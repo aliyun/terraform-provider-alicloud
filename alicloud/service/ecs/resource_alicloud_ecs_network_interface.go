@@ -1004,11 +1004,27 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			return WrapError(err)
 		}
 	}
+	preserveConvergedIpv6Object := false
+	convergedIpv6Count := 0
+	if convergedIpv6Object != nil {
+		convergedIpv6Count = d.Get("ipv6_address_count").(int)
+		rawConfig := d.GetRawConfig()
+		if rawConfig.IsKnown() && !rawConfig.IsNull() {
+			ipv6Addresses := rawConfig.GetAttr("ipv6_addresses")
+			preserveConvergedIpv6Object = !ipv6Addresses.IsKnown() || ipv6Addresses.IsNull()
+		}
+	}
 	if err := resourceAliCloudEcsNetworkInterfaceRead(d, meta); err != nil {
 		return err
 	}
-	if convergedIpv6Object != nil && !d.HasChange("ipv6_addresses") {
-		// A later Describe can briefly return the pre-update list; preserve the converged response.
+	if preserveConvergedIpv6Object && d.Get("ipv6_address_count").(int) != convergedIpv6Count {
+		// Restoring a stale final Read without waiting would be overwritten by the next refresh.
+		convergedIpv6Object, err = ecsService.WaitForModifyIpv6AddressCount(d.Id(), convergedIpv6Count, DefaultTimeoutMedium)
+		if err != nil {
+			return WrapError(err)
+		}
+	}
+	if preserveConvergedIpv6Object {
 		setEcsNetworkInterfaceIpv6Attributes(d, convergedIpv6Object)
 	}
 	return nil
