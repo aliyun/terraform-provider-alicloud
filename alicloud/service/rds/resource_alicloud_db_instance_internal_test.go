@@ -359,7 +359,7 @@ func TestUnitAliCloudDBInstanceUnresolvedWriteIsNotClaimed(t *testing.T) {
 	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "connection reset by peer")
-	assert.Contains(t, err.Error(), "check the group outside Terraform")
+	assert.Contains(t, err.Error(), "must be checked outside Terraform")
 
 	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
 	assert.Empty(t, managed, "an unresolved write must not be claimed")
