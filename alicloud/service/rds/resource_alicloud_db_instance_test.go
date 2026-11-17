@@ -5313,6 +5313,55 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 				PlanOnly: true,
 			},
 			{
+				PreConfig: func() {
+					service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+					if err := service.ModifyDBSecurityIpsGroup(driftInstanceId, "externaldrift", "10.98.0.0/24", 5*time.Minute); err != nil {
+						t.Fatalf("out-of-band unmanaged group creation failed: %s", err)
+					}
+				},
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"officev2": {"10.10.10.0/24", "10.10.12.0/24"},
+					}),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "externaldrift", "10.98.0.0/24"),
+				),
+			},
+			{
+				PreConfig: func() {
+					service := rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+					confirmed, err := service.DeleteDBSecurityIpsGroup(driftInstanceId, "officev2", "10.10.10.0/24,10.10.12.0/24", 5*time.Minute)
+					if err != nil {
+						t.Fatalf("out-of-band managed group deletion failed: %s", err)
+					}
+					if !confirmed {
+						t.Fatal("out-of-band managed group deletion was not confirmed")
+					}
+				},
+				Config:             testAccConfig(map[string]interface{}{}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"officev2": {"10.10.10.0/24", "10.10.12.0/24"},
+					}),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "externaldrift", "10.98.0.0/24"),
+				),
+			},
+			importAfterConfigStep(resourceId),
+			{
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
+			{
 				// AC3: a rejected cloud write keeps the original error. The API
 				// refuses the malformed address, so the update returns that error
 				// and the managed group keeps its previous addresses.
@@ -5728,7 +5777,31 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 					"template_id_list":      templateIDs,
 					"db_instance_ip_arrays": acctest.REMOVEKEY,
 				}),
-				Check: testAccCheck(map[string]string{"db_instance_ip_arrays.#": "0", "template_id_list.#": "1"}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{"db_instance_ip_arrays.#": "0", "template_id_list.#": "1"}),
+					resource.TestCheckResourceAttr("alicloud_rds_whitelist_template.default", "template_name", templateName),
+					resource.TestCheckResourceAttr("alicloud_rds_whitelist_template.default", "ip_white_list", "10.20.0.0/24"),
+				),
+			},
+			importAfterConfigStep(resourceId),
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"template_id_list":      acctest.REMOVEKEY,
+					"db_instance_ip_arrays": []map[string]interface{}{{"name": "office", "security_ips": []string{"10.30.0.0/24"}}},
+				}),
+				ExpectError: regexp.MustCompile(`external whitelist template is linked`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"template_id_list":      templateIDs,
+					"db_instance_ip_arrays": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{"db_instance_ip_arrays.#": "0", "template_id_list.#": "1"}),
+					testAccCheckDBInstanceIpArrayDeleted(resourceId, "office"),
+					resource.TestCheckResourceAttr("alicloud_rds_whitelist_template.default", "template_name", templateName),
+					resource.TestCheckResourceAttr("alicloud_rds_whitelist_template.default", "ip_white_list", "10.20.0.0/24"),
+				),
 			},
 			importAfterConfigStep(resourceId),
 			{
@@ -5999,10 +6072,16 @@ func importAfterConfigStep(resourceId string) resource.TestStep {
 		ResourceName:            resourceId,
 		ImportState:             true,
 		ImportStateVerify:       true,
-		ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_arrays_managed", "db_instance_ip_array_name", "db_instance_ip_array_attribute"},
+		ImportStateVerifyIgnore: []string{"db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_arrays_managed", "db_instance_ip_array_name", "db_instance_ip_array_attribute"},
 		ImportStateCheck: func(states []*terraform.InstanceState) error {
 			if len(states) != 1 {
 				return fmt.Errorf("expected one imported state, got %d", len(states))
+			}
+			if got := states[0].Attributes["force_restart"]; got != "false" {
+				return fmt.Errorf("import must preserve the local force_restart default, got %q", got)
+			}
+			if got := states[0].Attributes["security_group_ids.#"]; got != "0" {
+				return fmt.Errorf("import must record an empty security group set, got security_group_ids.#=%q", got)
 			}
 			if got := states[0].Attributes["db_instance_ip_arrays.#"]; got != "" && got != "0" {
 				return fmt.Errorf("import must not adopt whitelist groups, got db_instance_ip_arrays.#=%q", got)
@@ -6026,10 +6105,16 @@ func importAfterCustomSelectorStep(resourceId string) resource.TestStep {
 		ResourceName:            resourceId,
 		ImportState:             true,
 		ImportStateVerify:       true,
-		ImportStateVerifyIgnore: []string{"force_restart", "db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_arrays_managed", "db_instance_ip_array_name", "db_instance_ip_array_attribute", "security_ips"},
+		ImportStateVerifyIgnore: []string{"db_is_ignore_case", "parameters", "encryption_key", "security_group_id", "storage_auto_scale", "storage_threshold", "storage_upper_bound", "db_instance_ip_arrays", "db_instance_ip_arrays_managed", "db_instance_ip_array_name", "db_instance_ip_array_attribute", "security_ips"},
 		ImportStateCheck: func(states []*terraform.InstanceState) error {
 			if len(states) != 1 {
 				return fmt.Errorf("expected one imported state, got %d", len(states))
+			}
+			if got := states[0].Attributes["force_restart"]; got != "false" {
+				return fmt.Errorf("import must preserve the local force_restart default, got %q", got)
+			}
+			if got := states[0].Attributes["security_group_ids.#"]; got != "0" {
+				return fmt.Errorf("import must record an empty security group set, got security_group_ids.#=%q", got)
 			}
 			if got := states[0].Attributes["db_instance_ip_arrays.#"]; got != "" && got != "0" {
 				return fmt.Errorf("import must not adopt whitelist groups, got db_instance_ip_arrays.#=%q", got)

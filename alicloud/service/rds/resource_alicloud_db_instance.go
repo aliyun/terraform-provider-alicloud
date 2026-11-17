@@ -2363,6 +2363,7 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("storage_auto_scale", d.Get("storage_auto_scale"))
 	d.Set("storage_threshold", d.Get("storage_threshold"))
 	d.Set("storage_upper_bound", d.Get("storage_upper_bound"))
+	d.Set("force_restart", d.Get("force_restart"))
 
 	d.Set("resource_group_id", instance["ResourceGroupId"])
 	d.Set("monitoring_period", monitoringPeriod)
@@ -2531,9 +2532,9 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	if err != nil {
 		return WrapError(err)
 	}
+	d.Set("security_group_ids", groups)
 	if len(groups) > 0 {
 		d.Set("security_group_id", strings.Join(groups, COMMA_SEPARATED))
-		d.Set("security_group_ids", groups)
 	}
 
 	sslAction, err := rdsService.DescribeDBInstanceSSL(d.Id())
