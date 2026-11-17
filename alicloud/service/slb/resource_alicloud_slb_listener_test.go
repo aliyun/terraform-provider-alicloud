@@ -1,15 +1,35 @@
 package slb_test
 
 import (
+	"context"
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/tls"
+	"crypto/x509"
+	"crypto/x509/pkix"
+	"encoding/json"
+	"encoding/pem"
 	"fmt"
+	"math/big"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/slb"
+	sdkschema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -1855,6 +1875,19 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 				),
 			},
 			{
+				// syn_proxy is Optional+Computed, so removing it from the configuration
+				// keeps the last value applied to the listener.
+				Config: testAccConfig(map[string]interface{}{
+					"syn_proxy": REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"syn_proxy":        "disable",
+						"connection_drain": "off",
+					}),
+				),
+			},
+			{
 				// DescribeLoadBalancerTCPListenerAttribute only returns ConnectionDrainTimeout
 				// when ConnectionDrain is on, so the imported state cannot carry the value
 				// configured before drain was turned off.
@@ -2133,4 +2166,290 @@ func testAccCheckSlbListenerDestroy(s *terraform.State) error {
 	}
 
 	return nil
+}
+
+// unitTestSlbListenerMock answers the three SLB APIs the listener resource uses
+// during Update/Read. Only the HTTP boundary is simulated; the real resource
+// schema, argument builders, retry and state handling run unchanged.
+type unitTestSlbListenerMock struct {
+	mu            sync.Mutex
+	aclStatus     string
+	setErrorCode  string
+	setCalls      []map[string][]string
+	describeCalls int
+}
+
+func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
+	t.Helper()
+	return func(w http.ResponseWriter, req *http.Request) {
+		if err := req.ParseForm(); err != nil {
+			t.Errorf("parse mock request: %v", err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch req.Form.Get("Action") {
+		case "DescribeLoadBalancerAttribute":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId":          "unit-test-describe-load-balancer",
+				"LoadBalancerId":     "lb-unit",
+				"LoadBalancerStatus": "active",
+				"ListenerPortsAndProtocol": map[string]interface{}{
+					"ListenerPortAndProtocol": []interface{}{
+						map[string]interface{}{
+							"ListenerPort":     80,
+							"ListenerProtocol": "http",
+							"ListenerForward":  "off",
+							"ForwardPort":      0,
+						},
+					},
+				},
+			})
+		case "DescribeLoadBalancerHTTPListenerAttribute":
+			m.describeCalls++
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId":    "unit-test-describe-listener",
+				"ListenerPort": 80,
+				"Status":       "running",
+				"AclStatus":    m.aclStatus,
+				"AclType":      "white",
+				"AclId":        "acl-unit",
+			})
+		case "SetLoadBalancerHTTPListenerAttribute":
+			m.setCalls = append(m.setCalls, map[string][]string(req.Form))
+			if m.setErrorCode != "" {
+				w.WriteHeader(http.StatusBadRequest)
+				_ = json.NewEncoder(w).Encode(map[string]interface{}{
+					"RequestId": "unit-test-set-rejected",
+					"HostId":    "slb.aliyuncs.com",
+					"Code":      m.setErrorCode,
+					"Message":   "mock rejection",
+				})
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{"RequestId": "unit-test-set-ok"})
+		default:
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId": "unit-test-unknown-action",
+				"Code":      "InvalidAction",
+				"Message":   req.Form.Get("Action"),
+			})
+		}
+	}
+}
+
+var (
+	unitTestSlbListenerCertOnce sync.Once
+	unitTestSlbListenerCert     tls.Certificate
+	unitTestSlbListenerCertPEM  []byte
+	unitTestSlbListenerCertErr  error
+)
+
+// unitTestSlbListenerCertificate returns one process-wide self-signed
+// certificate for 127.0.0.1. The listener CommonRequest path pins the scheme to
+// HTTPS (BuildSlbCommonRequest), so the mock API must serve TLS; Go's root pool
+// is loaded once per process, so every mock server must reuse this certificate.
+func unitTestSlbListenerCertificate(t *testing.T) (tls.Certificate, []byte) {
+	t.Helper()
+	unitTestSlbListenerCertOnce.Do(func() {
+		key, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+		if err != nil {
+			unitTestSlbListenerCertErr = err
+			return
+		}
+		template := &x509.Certificate{
+			SerialNumber:          big.NewInt(1),
+			Subject:               pkix.Name{CommonName: "unit-test-slb-listener"},
+			NotBefore:             time.Now().Add(-time.Hour),
+			NotAfter:              time.Now().Add(24 * time.Hour),
+			KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageCertSign,
+			ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+			BasicConstraintsValid: true,
+			IsCA:                  true,
+			DNSNames:              []string{"localhost"},
+			IPAddresses:           []net.IP{net.ParseIP("127.0.0.1"), net.ParseIP("::1")},
+		}
+		der, err := x509.CreateCertificate(rand.Reader, template, template, &key.PublicKey, key)
+		if err != nil {
+			unitTestSlbListenerCertErr = err
+			return
+		}
+		unitTestSlbListenerCert = tls.Certificate{Certificate: [][]byte{der}, PrivateKey: key}
+		unitTestSlbListenerCertPEM = pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	})
+	if unitTestSlbListenerCertErr != nil {
+		t.Fatalf("build mock TLS certificate: %v", unitTestSlbListenerCertErr)
+	}
+	return unitTestSlbListenerCert, unitTestSlbListenerCertPEM
+}
+
+func newUnitTestSlbListenerClient(t *testing.T, mock *unitTestSlbListenerMock) *connectivity.AliyunClient {
+	t.Helper()
+	cert, certPEM := unitTestSlbListenerCertificate(t)
+	caFile := filepath.Join(t.TempDir(), "unit-test-slb-listener-ca.pem")
+	if err := os.WriteFile(caFile, certPEM, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SSL_CERT_FILE", caFile)
+	server := httptest.NewUnstartedServer(mock.handler(t))
+	server.TLS = &tls.Config{Certificates: []tls.Certificate{cert}}
+	server.StartTLS()
+	t.Cleanup(server.Close)
+	endpoint := server.Listener.Addr().String()
+	t.Setenv("NO_PROXY", endpoint)
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").
+		SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := new(sync.Map)
+	endpoints.Store("slb", endpoint)
+	config := &connectivity.Config{
+		AccessKey:            "test-key",
+		SecretKey:            "test-secret",
+		Credential:           credential,
+		RegionId:             "cn-hangzhou",
+		AccountType:          "test",
+		Protocol:             "HTTPS",
+		Endpoints:            endpoints,
+		SignVersion:          new(sync.Map),
+		SkipRegionValidation: true,
+	}
+	client, err := config.Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client
+}
+
+func unitTestSlbListenerAclChangeData(t *testing.T, config map[string]interface{}, diff map[string]interface{}) *sdkschema.ResourceData {
+	t.Helper()
+	r := slb.ResourceListener()
+	d := sdkschema.TestResourceDataRaw(t, r.Schema, config)
+	d.SetId("lb-unit:http:80")
+	instanceDiff, err := acctest.NewInstanceDiff("alicloud_slb_listener", config, diff, d.State())
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, err = sdkschema.InternalMap(r.Schema).Data(d.State(), instanceDiff)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+func unitTestSlbListenerAclConfig(aclStatus string) map[string]interface{} {
+	return map[string]interface{}{
+		"load_balancer_id": "lb-unit",
+		"frontend_port":    80,
+		"protocol":         "http",
+		"acl_status":       aclStatus,
+		"acl_type":         "white",
+		"acl_id":           "acl-unit",
+	}
+}
+
+// TestUnitAliCloudSLBListenerAclStatusSetRequest pins the request Update builds
+// when acl_status flips from on to off: the Set call must carry the new status
+// together with the ACL identity, and the successful response must be recorded
+// in state. This exercises the real resource code against a mocked SLB API; it
+// is request-level evidence only, not proof that a cloud-side close succeeded.
+func TestUnitAliCloudSLBListenerAclStatusSetRequest(t *testing.T) {
+	mock := &unitTestSlbListenerMock{aclStatus: "off"}
+	client := newUnitTestSlbListenerClient(t, mock)
+	d := unitTestSlbListenerAclChangeData(t, unitTestSlbListenerAclConfig("on"), map[string]interface{}{"acl_status": "off"})
+
+	if err := slb.ResourceListener().Update(d, client); err != nil {
+		t.Fatalf("Update returned an error: %v", err)
+	}
+	if len(mock.setCalls) != 1 {
+		t.Fatalf("expected exactly one Set call, got %d", len(mock.setCalls))
+	}
+	setCall := mock.setCalls[0]
+	for key, want := range map[string]string{
+		"AclStatus":      "off",
+		"AclType":        "white",
+		"AclId":          "acl-unit",
+		"LoadBalancerId": "lb-unit",
+		"ListenerPort":   "80",
+	} {
+		if got := setCall[key]; len(got) != 1 || got[0] != want {
+			t.Errorf("Set request param %s = %v, want %q", key, got, want)
+		}
+	}
+	if got := d.Get("acl_status").(string); got != "off" {
+		t.Fatalf("state acl_status = %q, want off after a successful Set and Read", got)
+	}
+}
+
+// TestUnitAliCloudSLBListenerAclStatusSetFailure verifies a non-retryable API
+// rejection of the ACL status change is returned to Terraform instead of being
+// swallowed, and that the provider does not loop on that error.
+func TestUnitAliCloudSLBListenerAclStatusSetFailure(t *testing.T) {
+	mock := &unitTestSlbListenerMock{aclStatus: "on", setErrorCode: "InvalidParameter"}
+	client := newUnitTestSlbListenerClient(t, mock)
+	d := unitTestSlbListenerAclChangeData(t, unitTestSlbListenerAclConfig("on"), map[string]interface{}{"acl_status": "off"})
+
+	err := slb.ResourceListener().Update(d, client)
+	if err == nil {
+		t.Fatal("expected the rejected Set call to surface as an error")
+	}
+	if !strings.Contains(err.Error(), "InvalidParameter") {
+		t.Fatalf("expected the API error code in the returned error, got: %v", err)
+	}
+	if len(mock.setCalls) != 1 {
+		t.Fatalf("expected the non-retryable rejection to stop after one Set call, got %d", len(mock.setCalls))
+	}
+	if mock.describeCalls != 0 {
+		t.Fatalf("expected no post-Set Read after a failed Set, got %d Describe calls", mock.describeCalls)
+	}
+}
+
+// TestUnitAliCloudSLBListenerAclStatusRead pins that Read records whatever the
+// API returns and that an out-of-band re-enable is detected as a plan diff.
+func TestUnitAliCloudSLBListenerAclStatusRead(t *testing.T) {
+	for _, remoteAclStatus := range []string{"off", "on"} {
+		t.Run(remoteAclStatus, func(t *testing.T) {
+			mock := &unitTestSlbListenerMock{aclStatus: remoteAclStatus}
+			client := newUnitTestSlbListenerClient(t, mock)
+			r := slb.ResourceListener()
+			d := sdkschema.TestResourceDataRaw(t, r.Schema, unitTestSlbListenerAclConfig("off"))
+			d.SetId("lb-unit:http:80")
+
+			if err := r.Read(d, client); err != nil {
+				t.Fatalf("Read returned an error: %v", err)
+			}
+			if got := d.Get("acl_status").(string); got != remoteAclStatus {
+				t.Fatalf("state acl_status = %q, want the API value %q", got, remoteAclStatus)
+			}
+			if got := d.Get("acl_type").(string); got != "white" {
+				t.Fatalf("state acl_type = %q, want white", got)
+			}
+			if got := d.Get("acl_id").(string); got != "acl-unit" {
+				t.Fatalf("state acl_id = %q, want acl-unit", got)
+			}
+
+			diff, err := r.Diff(context.Background(), d.State(), sdktf.NewResourceConfigRaw(map[string]interface{}{
+				"load_balancer_id": "lb-unit",
+				"frontend_port":    80,
+				"protocol":         "http",
+			}), nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			aclDiff := diff.Attributes["acl_status"]
+			if remoteAclStatus == "off" {
+				if aclDiff != nil {
+					t.Fatalf("expected no acl_status change when the API still returns off, got %#v", aclDiff)
+				}
+				return
+			}
+			if aclDiff == nil || aclDiff.Old != "on" || aclDiff.New != "off" {
+				t.Fatalf("expected the drift from on back to the configured off to be planned, got %#v", aclDiff)
+			}
+		})
+	}
 }
