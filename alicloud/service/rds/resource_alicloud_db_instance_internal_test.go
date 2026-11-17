@@ -2502,7 +2502,9 @@ func TestUnitAliCloudDBInstanceLegacySecurityIpsApplyRequests(t *testing.T) {
 			assert.NoError(t, err)
 			if tc.wantError != "" {
 				assert.True(t, diagnosticsHaveError(apply.Diagnostics), "the terminal parameter error must reach the caller")
-				assert.Contains(t, fmt.Sprint(apply.Diagnostics), tc.wantError)
+				if assert.NotEmpty(t, apply.Diagnostics) {
+					assert.Contains(t, apply.Diagnostics[0].Summary+apply.Diagnostics[0].Detail, tc.wantError)
+				}
 				mu.Lock()
 				assert.Len(t, requests, tc.wantRequests, "a terminal parameter error must not be retried")
 				mu.Unlock()
