@@ -72,6 +72,12 @@ func networkInterfaceTestProtocolAttributeType(t *testing.T, attributeType cty.T
 		return tftypes.List{ElementType: networkInterfaceTestProtocolAttributeType(t, attributeType.ElementType())}
 	case attributeType.IsMapType():
 		return tftypes.Map{ElementType: networkInterfaceTestProtocolAttributeType(t, attributeType.ElementType())}
+	case attributeType.IsObjectType():
+		attributeTypes := make(map[string]tftypes.Type)
+		for name, nestedType := range attributeType.AttributeTypes() {
+			attributeTypes[name] = networkInterfaceTestProtocolAttributeType(t, nestedType)
+		}
+		return tftypes.Object{AttributeTypes: attributeTypes}
 	default:
 		t.Fatalf("unsupported network interface test attribute type %s", attributeType.FriendlyName())
 		return nil
@@ -741,8 +747,12 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountProtocolApplyState(t *testing.T
 
 	networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
 	attributeTypes := make(map[string]tftypes.Type)
-	for name, attribute := range networkInterfaceResource.CoreConfigSchema().Attributes {
+	coreSchema := networkInterfaceResource.CoreConfigSchema()
+	for name, attribute := range coreSchema.Attributes {
 		attributeTypes[name] = networkInterfaceTestProtocolAttributeType(t, attribute.Type)
+	}
+	for name, block := range coreSchema.BlockTypes {
+		attributeTypes[name] = networkInterfaceTestProtocolAttributeType(t, block.ImpliedType())
 	}
 	objectType := tftypes.Object{AttributeTypes: attributeTypes}
 	addressSet := func(addresses []string) tftypes.Value {
