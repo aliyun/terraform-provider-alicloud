@@ -9,16 +9,22 @@ package ecs
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"sync"
 	"testing"
 
+	"github.com/agiledragon/gomonkey/v2"
+	aliyunecs "github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/features"
+	"github.com/hashicorp/go-cty/cty"
+	ctyjson "github.com/hashicorp/go-cty/cty/json"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
@@ -398,4 +404,373 @@ func TestUnitAliCloudInstanceManagedHostId(t *testing.T) {
 			t.Errorf("state managed_host_id = %q, want empty", v)
 		}
 	})
+}
+
+func instanceTestRawValue(t *testing.T, instanceResource *schema.Resource, config map[string]interface{}, unknownAttributes ...string) cty.Value {
+	t.Helper()
+	attributeTypes := instanceResource.CoreConfigSchema().ImpliedType().AttributeTypes()
+	attributes := make(map[string]cty.Value, len(attributeTypes))
+	for name, attributeType := range attributeTypes {
+		attributes[name] = cty.NullVal(attributeType)
+	}
+	for name, value := range config {
+		attributeType, ok := attributeTypes[name]
+		if !ok {
+			t.Fatalf("test config attribute %q is not in the instance schema", name)
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			t.Fatalf("marshal test config attribute %q: %v", name, err)
+		}
+		attributes[name], err = ctyjson.Unmarshal(encoded, attributeType)
+		if err != nil {
+			t.Fatalf("decode test config attribute %q: %v", name, err)
+		}
+	}
+	for _, name := range unknownAttributes {
+		attributeType, ok := attributeTypes[name]
+		if !ok {
+			t.Fatalf("unknown test attribute %q is not in the instance schema", name)
+		}
+		attributes[name] = cty.UnknownVal(attributeType)
+	}
+	return cty.ObjectVal(attributes)
+}
+
+func TestUnitAliCloudInstanceGeneratedImportConfig(t *testing.T) {
+	testCases := []struct {
+		name               string
+		config             map[string]interface{}
+		unknownAttributes  []string
+		wantValidationErr  string
+		wantCustomizeError string
+	}{
+		{
+			name: "postpaid zero values and empty addresses",
+			config: map[string]interface{}{
+				"instance_charge_type":               "PostPaid",
+				"auto_renew_period":                  0,
+				"http_put_response_hop_limit":        0,
+				"secondary_private_ips":              []interface{}{},
+				"secondary_private_ip_address_count": 0,
+				"ipv6_addresses":                     []interface{}{},
+				"ipv6_address_count":                 0,
+			},
+		},
+		{
+			name: "read back addresses and counts",
+			config: map[string]interface{}{
+				"instance_charge_type":               "PrePaid",
+				"renewal_status":                     "AutoRenewal",
+				"auto_renew_period":                  1,
+				"http_put_response_hop_limit":        1,
+				"secondary_private_ips":              []interface{}{"192.0.2.10"},
+				"secondary_private_ip_address_count": 1,
+				"ipv6_addresses":                     []interface{}{"2001:db8::10"},
+				"ipv6_address_count":                 1,
+			},
+		},
+		{
+			name:   "unconfigured computed values remain accepted",
+			config: map[string]interface{}{},
+		},
+		{
+			name: "unknown address pair and renewal status remain accepted",
+			config: map[string]interface{}{
+				"instance_charge_type": "PrePaid",
+				"auto_renew_period":    0,
+			},
+			unknownAttributes: []string{"renewal_status", "ipv6_addresses", "ipv6_address_count"},
+		},
+		{
+			name: "address lists without counts remain accepted",
+			config: map[string]interface{}{
+				"secondary_private_ips": []interface{}{"192.0.2.10"},
+				"ipv6_addresses":        []interface{}{"2001:db8::10"},
+			},
+		},
+		{
+			name: "counts without address lists remain accepted",
+			config: map[string]interface{}{
+				"secondary_private_ip_address_count": 1,
+				"ipv6_address_count":                 1,
+			},
+		},
+		{
+			name: "postpaid auto renewal zero remains accepted",
+			config: map[string]interface{}{
+				"instance_charge_type": "PostPaid",
+				"renewal_status":       "AutoRenewal",
+				"auto_renew_period":    0,
+			},
+		},
+		{
+			name: "prepaid normal renewal zero remains accepted",
+			config: map[string]interface{}{
+				"instance_charge_type": "PrePaid",
+				"renewal_status":       "Normal",
+				"auto_renew_period":    0,
+			},
+		},
+		{
+			name: "prepaid auto renewal zero is rejected before update",
+			config: map[string]interface{}{
+				"instance_charge_type": "PrePaid",
+				"renewal_status":       "AutoRenewal",
+				"auto_renew_period":    0,
+			},
+			wantCustomizeError: "auto_renew_period must be greater than 0",
+		},
+		{
+			name: "private ip count smaller than explicit list is rejected",
+			config: map[string]interface{}{
+				"secondary_private_ips":              []interface{}{"192.0.2.10"},
+				"secondary_private_ip_address_count": 0,
+			},
+			wantCustomizeError: "secondary_private_ip_address_count must equal",
+		},
+		{
+			name: "private ip count larger than explicit list is rejected",
+			config: map[string]interface{}{
+				"secondary_private_ips":              []interface{}{"192.0.2.10"},
+				"secondary_private_ip_address_count": 2,
+			},
+			wantCustomizeError: "secondary_private_ip_address_count must equal",
+		},
+		{
+			name: "ipv6 count mismatch is rejected",
+			config: map[string]interface{}{
+				"ipv6_addresses":     []interface{}{"2001:db8::10"},
+				"ipv6_address_count": 2,
+			},
+			wantCustomizeError: "ipv6_address_count must equal",
+		},
+		{
+			name: "invalid renewal period remains rejected",
+			config: map[string]interface{}{
+				"auto_renew_period": 4,
+			},
+			wantValidationErr: "auto_renew_period",
+		},
+		{
+			name: "hop limit negative is rejected",
+			config: map[string]interface{}{
+				"http_put_response_hop_limit": -1,
+			},
+			wantValidationErr: "http_put_response_hop_limit",
+		},
+		{
+			name: "hop limit one remains accepted",
+			config: map[string]interface{}{
+				"http_put_response_hop_limit": 1,
+			},
+		},
+		{
+			name: "hop limit maximum remains accepted",
+			config: map[string]interface{}{
+				"http_put_response_hop_limit": 64,
+			},
+		},
+		{
+			name: "hop limit above maximum is rejected",
+			config: map[string]interface{}{
+				"http_put_response_hop_limit": 65,
+			},
+			wantValidationErr: "http_put_response_hop_limit",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			config := map[string]interface{}{
+				"image_id":      "image-unit-test",
+				"instance_type": "ecs.n4.small",
+			}
+			for key, value := range testCase.config {
+				config[key] = value
+			}
+
+			instanceResource := resourceAliCloudInstance()
+			resourceConfig := sdktf.NewResourceConfigRaw(config)
+			diags := instanceResource.Validate(resourceConfig)
+			if testCase.wantValidationErr != "" {
+				if !diags.HasError() || !strings.Contains(fmt.Sprint(diags), testCase.wantValidationErr) {
+					t.Fatalf("validation error = %v, want error containing %q", diags, testCase.wantValidationErr)
+				}
+				return
+			}
+			if diags.HasError() {
+				t.Fatalf("unexpected validation error: %v", diags)
+			}
+
+			rawConfig := instanceTestRawValue(t, instanceResource, config, testCase.unknownAttributes...)
+			diffConfig := sdktf.NewResourceConfigShimmed(rawConfig, instanceResource.CoreConfigSchema())
+			_, err := instanceResource.Diff(context.Background(), &sdktf.InstanceState{RawConfig: rawConfig}, diffConfig, nil)
+			if testCase.wantCustomizeError != "" {
+				if err == nil || !strings.Contains(err.Error(), testCase.wantCustomizeError) {
+					t.Fatalf("customize diff error = %v, want error containing %q", err, testCase.wantCustomizeError)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected customize diff error: %v", err)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudInstancePrePaidStateRejectsZeroAutoRenewal(t *testing.T) {
+	instanceResource := resourceAliCloudInstance()
+	config := map[string]interface{}{
+		"image_id":          "image-unit-test",
+		"instance_type":     "ecs.n4.small",
+		"auto_renew_period": 0,
+	}
+	rawConfig := instanceTestRawValue(t, instanceResource, config)
+	state := &sdktf.InstanceState{
+		ID: "i-unit-test",
+		Attributes: map[string]string{
+			"instance_charge_type": "PrePaid",
+			"renewal_status":       "AutoRenewal",
+		},
+		RawConfig: rawConfig,
+		RawState: instanceTestRawValue(t, instanceResource, map[string]interface{}{
+			"instance_charge_type": "PrePaid",
+			"renewal_status":       "AutoRenewal",
+		}),
+	}
+	diffConfig := sdktf.NewResourceConfigShimmed(rawConfig, instanceResource.CoreConfigSchema())
+	_, err := instanceResource.Diff(context.Background(), state, diffConfig, nil)
+	if err == nil || !strings.Contains(err.Error(), "auto_renew_period must be greater than 0") {
+		t.Fatalf("customize diff error = %v, want active PrePaid AutoRenewal rejection", err)
+	}
+}
+
+func TestUnitAliCloudInstanceMissingRawStateIgnoresLegacyAutoRenewal(t *testing.T) {
+	instanceResource := resourceAliCloudInstance()
+	rawConfig := instanceTestRawValue(t, instanceResource, map[string]interface{}{
+		"image_id":          "image-unit-test",
+		"instance_type":     "ecs.n4.small",
+		"auto_renew_period": 0,
+	})
+	state := &sdktf.InstanceState{
+		ID: "i-unit-test",
+		Attributes: map[string]string{
+			"instance_charge_type": "PrePaid",
+			"renewal_status":       "AutoRenewal",
+		},
+		RawConfig: rawConfig,
+	}
+	legacyConfig := sdktf.NewResourceConfigRaw(map[string]interface{}{
+		"image_id":             "image-unit-test",
+		"instance_type":        "ecs.n4.small",
+		"instance_charge_type": "PrePaid",
+		"renewal_status":       "AutoRenewal",
+		"auto_renew_period":    0,
+	})
+	_, err := instanceResource.Diff(context.Background(), state, legacyConfig, nil)
+	if err != nil {
+		t.Fatalf("legacy merged values must not replace absent raw state: %v", err)
+	}
+}
+
+func TestUnitAliCloudInstanceGeneratedImportCreateRequest(t *testing.T) {
+	var captured map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		if action == "RunInstances" {
+			captured = body
+		}
+		return nil, fmt.Errorf("unit test stop after request")
+	})
+	defer patches.Reset()
+
+	d := schema.TestResourceDataRaw(t, resourceAliCloudInstance().Schema, map[string]interface{}{
+		"image_id":           "image-unit-test",
+		"instance_type":      "ecs.n4.small",
+		"vswitch_id":         "vsw-unit-test",
+		"ipv6_addresses":     []interface{}{"2001:db8::10"},
+		"ipv6_address_count": 1,
+	})
+	d.MarkNewResource()
+	if err := resourceAliCloudInstanceCreate(d, &connectivity.AliyunClient{RegionId: "cn-hangzhou"}); err == nil {
+		t.Fatal("expected mock request stop")
+	}
+	if captured == nil {
+		t.Fatal("RunInstances request was not captured")
+	}
+	if _, ok := captured["Ipv6Address"]; !ok {
+		t.Error("RunInstances omitted the explicit IPv6 address list")
+	}
+	if value, ok := captured["Ipv6AddressCount"]; ok {
+		t.Errorf("RunInstances duplicated a matching list with Ipv6AddressCount = %v", value)
+	}
+}
+
+func TestUnitAliCloudInstanceMatchingPairUpdateRequests(t *testing.T) {
+	instanceResource := resourceAliCloudInstance()
+	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	state := &sdktf.InstanceState{
+		ID: "i-unit-test",
+		Attributes: map[string]string{
+			"image_id":                           "image-unit-test",
+			"instance_type":                      "ecs.n4.small",
+			"instance_charge_type":               "PostPaid",
+			"renewal_status":                     "Normal",
+			"auto_renew_period":                  "1",
+			"secondary_private_ips.#":            "0",
+			"secondary_private_ip_address_count": "0",
+		},
+	}
+	config := map[string]interface{}{
+		"image_id":                           "image-unit-test",
+		"instance_type":                      "ecs.n4.small",
+		"instance_charge_type":               "PostPaid",
+		"renewal_status":                     "Normal",
+		"auto_renew_period":                  1,
+		"secondary_private_ips":              []interface{}{"192.0.2.10"},
+		"secondary_private_ip_address_count": 1,
+	}
+	rawConfig := instanceTestRawValue(t, instanceResource, config)
+	state.RawConfig = rawConfig
+	diffConfig := sdktf.NewResourceConfigShimmed(rawConfig, instanceResource.CoreConfigSchema())
+	diff, err := instanceResource.Diff(context.Background(), state, diffConfig, client)
+	if err != nil {
+		t.Fatalf("build matching pair diff: %v", err)
+	}
+	data, err := schema.InternalMap(instanceResource.Schema).Data(state, diff)
+	if err != nil {
+		t.Fatalf("build update data: %v", err)
+	}
+
+	var mutations []map[string]interface{}
+	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		if action == "AssignPrivateIpAddresses" || action == "UnassignPrivateIpAddresses" {
+			mutations = append(mutations, body)
+		}
+		return map[string]interface{}{}, nil
+	})
+	defer rpcPatches.Reset()
+	describePatches := gomonkey.ApplyMethod(reflect.TypeOf(&Service{}), "DescribeInstance", func(_ *Service, _ string, _ ...string) (aliyunecs.Instance, error) {
+		return aliyunecs.Instance{
+			NetworkInterfaces: aliyunecs.NetworkInterfacesInDescribeInstances{
+				NetworkInterface: []aliyunecs.NetworkInterface{{Type: "Primary", NetworkInterfaceId: "eni-unit-test"}},
+			},
+		}, nil
+	})
+	defer describePatches.Reset()
+	readPatches := gomonkey.ApplyFunc(resourceAliCloudInstanceRead, func(_ *schema.ResourceData, _ interface{}) error { return nil })
+	defer readPatches.Reset()
+
+	if err := instanceResource.Update(data, client); err != nil {
+		t.Fatalf("update matching private IP pair: %v", err)
+	}
+	if len(mutations) != 1 {
+		t.Fatalf("private IP mutation request count = %d, want 1: %#v", len(mutations), mutations)
+	}
+	if _, ok := mutations[0]["PrivateIpAddress.1"]; !ok {
+		t.Error("private IP update omitted the explicit address")
+	}
+	if value, ok := mutations[0]["SecondaryPrivateIpAddressCount"]; ok {
+		t.Errorf("private IP update duplicated a matching list with SecondaryPrivateIpAddressCount = %v", value)
+	}
 }

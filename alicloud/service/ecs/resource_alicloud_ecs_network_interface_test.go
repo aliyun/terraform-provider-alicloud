@@ -1,16 +1,360 @@
 package ecs_test
 
 import (
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
-
+	"context"
+	"encoding/json"
 	"fmt"
+	"reflect"
+	"strings"
 	"testing"
 
+	"github.com/agiledragon/gomonkey/v2"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
+	"github.com/hashicorp/go-cty/cty"
+	ctyjson "github.com/hashicorp/go-cty/cty/json"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
+
+func networkInterfaceTestRawValue(t *testing.T, networkInterfaceResource *schema.Resource, config map[string]interface{}, unknownAttributes ...string) cty.Value {
+	t.Helper()
+	attributeTypes := networkInterfaceResource.CoreConfigSchema().ImpliedType().AttributeTypes()
+	attributes := make(map[string]cty.Value, len(attributeTypes))
+	for name, attributeType := range attributeTypes {
+		attributes[name] = cty.NullVal(attributeType)
+	}
+	for name, value := range config {
+		attributeType, ok := attributeTypes[name]
+		if !ok {
+			t.Fatalf("test config attribute %q is not in the network interface schema", name)
+		}
+		encoded, err := json.Marshal(value)
+		if err != nil {
+			t.Fatalf("marshal test config attribute %q: %v", name, err)
+		}
+		attributes[name], err = ctyjson.Unmarshal(encoded, attributeType)
+		if err != nil {
+			t.Fatalf("decode test config attribute %q: %v", name, err)
+		}
+	}
+	for _, name := range unknownAttributes {
+		attributeType, ok := attributeTypes[name]
+		if !ok {
+			t.Fatalf("unknown test attribute %q is not in the network interface schema", name)
+		}
+		attributes[name] = cty.UnknownVal(attributeType)
+	}
+	return cty.ObjectVal(attributes)
+}
+
+func TestUnitAliCloudECSNetworkInterfaceGeneratedImportConfig(t *testing.T) {
+	testCases := []struct {
+		name               string
+		config             map[string]interface{}
+		unknownAttributes  []string
+		wantValidationErr  string
+		wantCustomizeError string
+	}{
+		{
+			name: "empty read back values",
+			config: map[string]interface{}{
+				"private_ip_addresses":               []interface{}{},
+				"secondary_private_ip_address_count": 0,
+				"ipv6_addresses":                     []interface{}{},
+				"ipv6_address_count":                 0,
+				"ipv4_prefixes":                      []interface{}{},
+				"ipv4_prefix_count":                  0,
+			},
+		},
+		{
+			name: "read back addresses prefixes and counts",
+			config: map[string]interface{}{
+				"private_ip_addresses":               []interface{}{"192.0.2.10"},
+				"secondary_private_ip_address_count": 1,
+				"ipv6_addresses":                     []interface{}{"2001:db8::10"},
+				"ipv6_address_count":                 1,
+				"ipv4_prefixes":                      []interface{}{"192.0.2.0/28"},
+				"ipv4_prefix_count":                  1,
+			},
+		},
+		{
+			name:   "unconfigured computed values remain accepted",
+			config: map[string]interface{}{},
+		},
+		{
+			name:              "unknown address pair remains accepted",
+			unknownAttributes: []string{"private_ip_addresses", "secondary_private_ip_address_count"},
+		},
+		{
+			name: "address lists without counts remain accepted",
+			config: map[string]interface{}{
+				"private_ip_addresses": []interface{}{"192.0.2.10"},
+				"ipv6_addresses":       []interface{}{"2001:db8::10"},
+				"ipv4_prefixes":        []interface{}{"192.0.2.0/28"},
+			},
+		},
+		{
+			name: "counts without address lists remain accepted",
+			config: map[string]interface{}{
+				"secondary_private_ip_address_count": 1,
+				"ipv6_address_count":                 1,
+				"ipv4_prefix_count":                  1,
+			},
+		},
+		{
+			name: "private ip zero count mismatches explicit list",
+			config: map[string]interface{}{
+				"private_ip_addresses":               []interface{}{"192.0.2.10"},
+				"secondary_private_ip_address_count": 0,
+			},
+			wantCustomizeError: "secondary_private_ip_address_count must equal",
+		},
+		{
+			name: "private ip count exceeds explicit list",
+			config: map[string]interface{}{
+				"private_ip_addresses":               []interface{}{"192.0.2.10"},
+				"secondary_private_ip_address_count": 2,
+			},
+			wantCustomizeError: "secondary_private_ip_address_count must equal",
+		},
+		{
+			name: "ipv6 count mismatch is rejected",
+			config: map[string]interface{}{
+				"ipv6_addresses":     []interface{}{"2001:db8::10"},
+				"ipv6_address_count": 2,
+			},
+			wantCustomizeError: "ipv6_address_count must equal",
+		},
+		{
+			name: "ipv4 prefix count mismatch is rejected",
+			config: map[string]interface{}{
+				"ipv4_prefixes":     []interface{}{"192.0.2.0/28"},
+				"ipv4_prefix_count": 2,
+			},
+			wantCustomizeError: "ipv4_prefix_count must equal",
+		},
+		{
+			name: "deprecated alias conflict remains rejected",
+			config: map[string]interface{}{
+				"private_ip_addresses": []interface{}{"192.0.2.10"},
+				"private_ips":          []interface{}{"192.0.2.10"},
+			},
+			wantValidationErr: "private_ip_addresses",
+		},
+		{
+			name: "ipv6 count upper bound remains enforced",
+			config: map[string]interface{}{
+				"ipv6_address_count": 11,
+			},
+			wantValidationErr: "ipv6_address_count",
+		},
+		{
+			name: "prefix count upper bound remains enforced",
+			config: map[string]interface{}{
+				"ipv4_prefix_count": 11,
+			},
+			wantValidationErr: "ipv4_prefix_count",
+		},
+	}
+
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			config := map[string]interface{}{"vswitch_id": "vsw-unit-test"}
+			for key, value := range testCase.config {
+				config[key] = value
+			}
+
+			networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
+			if networkInterfaceResource == nil {
+				t.Fatal("alicloud_ecs_network_interface is not registered")
+			}
+			resourceConfig := sdktf.NewResourceConfigRaw(config)
+			diags := networkInterfaceResource.Validate(resourceConfig)
+			if testCase.wantValidationErr != "" {
+				if !diags.HasError() || !strings.Contains(fmt.Sprint(diags), testCase.wantValidationErr) {
+					t.Fatalf("validation error = %v, want error containing %q", diags, testCase.wantValidationErr)
+				}
+				return
+			}
+			if diags.HasError() {
+				t.Fatalf("unexpected validation error: %v", diags)
+			}
+
+			rawConfig := networkInterfaceTestRawValue(t, networkInterfaceResource, config, testCase.unknownAttributes...)
+			diffConfig := sdktf.NewResourceConfigShimmed(rawConfig, networkInterfaceResource.CoreConfigSchema())
+			_, err := networkInterfaceResource.Diff(context.Background(), &sdktf.InstanceState{RawConfig: rawConfig}, diffConfig, nil)
+			if testCase.wantCustomizeError != "" {
+				if err == nil || !strings.Contains(err.Error(), testCase.wantCustomizeError) {
+					t.Fatalf("customize diff error = %v, want error containing %q", err, testCase.wantCustomizeError)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected customize diff error: %v", err)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudECSNetworkInterfaceGeneratedImportCreateRequest(t *testing.T) {
+	var captured map[string]interface{}
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		if action == "CreateNetworkInterface" {
+			captured = body
+		}
+		return nil, fmt.Errorf("unit test stop after request")
+	})
+	defer patches.Reset()
+
+	networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
+	d := schema.TestResourceDataRaw(t, networkInterfaceResource.Schema, map[string]interface{}{
+		"vswitch_id":                         "vsw-unit-test",
+		"private_ip_addresses":               []interface{}{"192.0.2.10"},
+		"secondary_private_ip_address_count": 1,
+		"ipv6_addresses":                     []interface{}{"2001:db8::10"},
+		"ipv6_address_count":                 1,
+		"ipv4_prefixes":                      []interface{}{"192.0.2.0/28"},
+		"ipv4_prefix_count":                  1,
+	})
+	d.MarkNewResource()
+	if err := networkInterfaceResource.Create(d, &connectivity.AliyunClient{RegionId: "cn-hangzhou"}); err == nil {
+		t.Fatal("expected mock request stop")
+	}
+	if captured == nil {
+		t.Fatal("CreateNetworkInterface request was not captured")
+	}
+	for _, key := range []string{"PrivateIpAddress", "Ipv6Address", "Ipv4Prefix"} {
+		if _, ok := captured[key]; !ok {
+			t.Errorf("CreateNetworkInterface omitted explicit %s", key)
+		}
+	}
+	for _, key := range []string{"SecondaryPrivateIpAddressCount", "Ipv6AddressCount", "Ipv4PrefixCount"} {
+		if value, ok := captured[key]; ok {
+			t.Errorf("CreateNetworkInterface duplicated a matching list with %s = %v", key, value)
+		}
+	}
+}
+
+func TestUnitAliCloudECSNetworkInterfaceMatchingPairUpdateRequests(t *testing.T) {
+	networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
+	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
+	state := &sdktf.InstanceState{
+		ID: "eni-unit-test",
+		Attributes: map[string]string{
+			"vswitch_id":                         "vsw-unit-test",
+			"private_ip_addresses.#":             "0",
+			"secondary_private_ip_address_count": "0",
+			"ipv6_addresses.#":                   "0",
+			"ipv6_address_count":                 "0",
+			"ipv4_prefixes.#":                    "0",
+			"ipv4_prefix_count":                  "0",
+		},
+	}
+	config := map[string]interface{}{
+		"vswitch_id":                         "vsw-unit-test",
+		"private_ip_addresses":               []interface{}{"192.0.2.10"},
+		"secondary_private_ip_address_count": 1,
+		"ipv6_addresses":                     []interface{}{"2001:db8::10"},
+		"ipv6_address_count":                 1,
+		"ipv4_prefixes":                      []interface{}{"192.0.2.0/28"},
+		"ipv4_prefix_count":                  1,
+	}
+	rawConfig := networkInterfaceTestRawValue(t, networkInterfaceResource, config)
+	state.RawConfig = rawConfig
+	diffConfig := sdktf.NewResourceConfigShimmed(rawConfig, networkInterfaceResource.CoreConfigSchema())
+	diff, err := networkInterfaceResource.Diff(context.Background(), state, diffConfig, client)
+	if err != nil {
+		t.Fatalf("build matching pair diff: %v", err)
+	}
+	data, err := schema.InternalMap(networkInterfaceResource.Schema).Data(state, diff)
+	if err != nil {
+		t.Fatalf("build update data: %v", err)
+	}
+
+	type capturedRequest struct {
+		action string
+		body   map[string]interface{}
+	}
+	var requests []capturedRequest
+	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		switch action {
+		case "AssignPrivateIpAddresses", "UnassignPrivateIpAddresses", "AssignIpv6Addresses", "UnassignIpv6Addresses":
+			requests = append(requests, capturedRequest{action: action, body: body})
+			return map[string]interface{}{}, nil
+		case "DescribeNetworkInterfaces":
+			return map[string]interface{}{
+				"NetworkInterfaceSets": map[string]interface{}{
+					"NetworkInterfaceSet": []interface{}{
+						map[string]interface{}{
+							"NetworkInterfaceId":          "eni-unit-test",
+							"Status":                      "Available",
+							"QueueNumber":                 0,
+							"PrivateIpSets":               map[string]interface{}{"PrivateIpSet": []interface{}{map[string]interface{}{"Primary": false, "PrivateIpAddress": "192.0.2.10"}}},
+							"Ipv6Sets":                    map[string]interface{}{"Ipv6Set": []interface{}{map[string]interface{}{"Ipv6Address": "2001:db8::10"}}},
+							"Ipv4PrefixSets":              map[string]interface{}{"Ipv4PrefixSet": []interface{}{map[string]interface{}{"Ipv4Prefix": "192.0.2.0/28"}}},
+							"SecurityGroupIds":            map[string]interface{}{"SecurityGroupId": []interface{}{}},
+							"SourceDestCheck":             true,
+							"DeleteOnRelease":             true,
+							"NetworkInterfaceTrafficMode": "Standard",
+							"VSwitchId":                   "vsw-unit-test",
+							"NetworkInterfaceName":        "eni-unit-test",
+							"PrivateIpAddress":            "192.0.2.1",
+						},
+					},
+				},
+			}, nil
+		case "ListTagResources":
+			return map[string]interface{}{"TagResources": map[string]interface{}{"TagResource": []interface{}{}}}, nil
+		default:
+			return map[string]interface{}{}, nil
+		}
+	})
+	defer rpcPatches.Reset()
+	privateIpWaitPatches := gomonkey.ApplyMethod(reflect.TypeOf(&ecs.Service{}), "WaitForPrivateIpsListChanged", func(_ *ecs.Service, _ string, _ []string) error { return nil })
+	defer privateIpWaitPatches.Reset()
+	ipv6WaitPatches := gomonkey.ApplyMethod(reflect.TypeOf(&ecs.Service{}), "WaitForModifyIpv6Address", func(_ *ecs.Service, _ string, _ []string, _ int) error { return nil })
+	defer ipv6WaitPatches.Reset()
+	ipv4WaitPatches := gomonkey.ApplyMethod(reflect.TypeOf(&ecs.Service{}), "WaitForModifyIpv4Prefix", func(_ *ecs.Service, _ string, _ []string, _ int) error { return nil })
+	defer ipv4WaitPatches.Reset()
+
+	if err := networkInterfaceResource.Update(data, client); err != nil {
+		t.Fatalf("update matching pairs: %v", err)
+	}
+	if len(requests) != 3 {
+		t.Fatalf("address mutation request count = %d, want 3: %#v", len(requests), requests)
+	}
+	seen := make(map[string]bool)
+	for _, request := range requests {
+		if value, ok := request.body["PrivateIpAddress"]; ok {
+			seen["PrivateIpAddress"] = true
+			if !reflect.DeepEqual(value, []interface{}{"192.0.2.10"}) {
+				t.Errorf("%s PrivateIpAddress = %#v, want the added address", request.action, value)
+			}
+		}
+		for key, want := range map[string]string{"Ipv6Address.1": "2001:db8::10", "Ipv4Prefix.1": "192.0.2.0/28"} {
+			if value, ok := request.body[key]; ok {
+				seen[key] = true
+				if value != want {
+					t.Errorf("%s %s = %v, want %q", request.action, key, value, want)
+				}
+			}
+		}
+		for _, key := range []string{"SecondaryPrivateIpAddressCount", "Ipv6AddressCount", "Ipv4PrefixCount"} {
+			if value, ok := request.body[key]; ok {
+				t.Errorf("%s duplicated a matching list with %s = %v", request.action, key, value)
+			}
+		}
+	}
+	for _, key := range []string{"PrivateIpAddress", "Ipv6Address.1", "Ipv4Prefix.1"} {
+		if !seen[key] {
+			t.Errorf("no address mutation carried %s", key)
+		}
+	}
+}
 
 func TestAccAliCloudECSNetworkInterface_basic(t *testing.T) {
 	var v map[string]interface{}

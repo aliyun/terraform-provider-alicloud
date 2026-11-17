@@ -13,6 +13,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/denverdino/aliyungo/common"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -422,7 +423,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				Type:             schema.TypeInt,
 				Optional:         true,
 				Default:          1,
-				ValidateFunc:     IntInSlice([]int{1, 2, 3, 6, 12}),
+				ValidateFunc:     IntInSlice([]int{0, 1, 2, 3, 6, 12}),
 				DiffSuppressFunc: ecsNotAutoRenewDiffSuppressFunc,
 			},
 			"include_data_disks": {
@@ -534,14 +535,12 @@ func resourceAliCloudInstance() *schema.Resource {
 				Elem: &schema.Schema{
 					Type: schema.TypeString,
 				},
-				Computed:      true,
-				ConflictsWith: []string{"secondary_private_ip_address_count"},
+				Computed: true,
 			},
 			"secondary_private_ip_address_count": {
-				Type:          schema.TypeInt,
-				Optional:      true,
-				Computed:      true,
-				ConflictsWith: []string{"secondary_private_ips"},
+				Type:     schema.TypeInt,
+				Optional: true,
+				Computed: true,
 			},
 			"deployment_set_id": {
 				Type:     schema.TypeString,
@@ -627,7 +626,7 @@ func resourceAliCloudInstance() *schema.Resource {
 				ForceNew:     true,
 				Optional:     true,
 				Computed:     true,
-				ValidateFunc: IntBetween(1, 64),
+				ValidateFunc: validation.IntBetween(0, 64),
 			},
 			"instance_metadata_tags": {
 				Type:         schema.TypeString,
@@ -636,20 +635,18 @@ func resourceAliCloudInstance() *schema.Resource {
 				ValidateFunc: StringInSlice([]string{"enabled", "disabled"}, false),
 			},
 			"ipv6_address_count": {
-				Type:          schema.TypeInt,
-				Optional:      true,
-				Computed:      true,
-				ForceNew:      true,
-				ValidateFunc:  IntBetween(1, 10),
-				ConflictsWith: []string{"ipv6_addresses"},
+				Type:         schema.TypeInt,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: IntBetween(0, 10),
 			},
 			"ipv6_addresses": {
-				Type:          schema.TypeSet,
-				Optional:      true,
-				Computed:      true,
-				MaxItems:      10,
-				Elem:          &schema.Schema{Type: schema.TypeString},
-				ConflictsWith: []string{"ipv6_address_count"},
+				Type:     schema.TypeSet,
+				Optional: true,
+				Computed: true,
+				MaxItems: 10,
+				Elem:     &schema.Schema{Type: schema.TypeString},
 			},
 			"cpu": {
 				Type:     schema.TypeInt,
@@ -1114,9 +1111,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 
 			if v, ok := d.GetOk("ipv6_addresses"); ok {
 				primaryNetworkInterfacesMap["Ipv6Address"] = v.(*schema.Set).List()
-			}
-
-			if v, ok := d.GetOkExists("ipv6_address_count"); ok {
+			} else if v, ok := d.GetOkExists("ipv6_address_count"); ok {
 				primaryNetworkInterfacesMap["Ipv6AddressCount"] = v
 			}
 
@@ -1159,9 +1154,7 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 
 		if v, ok := d.GetOk("ipv6_addresses"); ok {
 			request["Ipv6Address"] = v.(*schema.Set).List()
-		}
-
-		if v, ok := d.GetOkExists("ipv6_address_count"); ok {
+		} else if v, ok := d.GetOkExists("ipv6_address_count"); ok {
 			request["Ipv6AddressCount"] = v
 		}
 	}
@@ -2772,6 +2765,57 @@ func resourceAliCloudInstanceDelete(d *schema.ResourceData, meta interface{}) er
 // It also rejects additional_attributes configurations whose merge with the provider defaults
 // exceeds the 10 AdditionalAttributes items DescribeInstances accepts.
 func resourceAliCloudInstanceCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+	rawConfig := diff.GetRawConfig()
+	if !rawConfig.IsNull() && rawConfig.IsKnown() {
+		chargeType := rawConfig.GetAttr("instance_charge_type")
+		renewalStatus := rawConfig.GetAttr("renewal_status")
+		autoRenewPeriod := rawConfig.GetAttr("auto_renew_period")
+		if autoRenewPeriod.IsKnown() && !autoRenewPeriod.IsNull() {
+			period, _ := autoRenewPeriod.AsBigFloat().Int64()
+			valueFromConfigOrState := func(name string, configValue cty.Value) string {
+				if configValue.IsKnown() && !configValue.IsNull() {
+					return configValue.AsString()
+				}
+				if !configValue.IsNull() {
+					return ""
+				}
+				rawState := diff.GetRawState()
+				if rawState.IsKnown() && !rawState.IsNull() {
+					stateValue := rawState.GetAttr(name)
+					if stateValue.IsKnown() && !stateValue.IsNull() {
+						return stateValue.AsString()
+					}
+				}
+				return ""
+			}
+			chargeTypeValue := valueFromConfigOrState("instance_charge_type", chargeType)
+			renewalStatusValue := valueFromConfigOrState("renewal_status", renewalStatus)
+			if period == 0 && chargeTypeValue == string(PrePaid) && renewalStatusValue == string(RenewAutoRenewal) {
+				return fmt.Errorf("auto_renew_period must be greater than 0 when instance_charge_type is PrePaid and renewal_status is AutoRenewal")
+			}
+		}
+
+		// Optional+Computed read-back values are both present in generated configuration;
+		// only explicit, known pairs can be checked for consistency here.
+		for _, pair := range []struct {
+			list  string
+			count string
+		}{
+			{list: "secondary_private_ips", count: "secondary_private_ip_address_count"},
+			{list: "ipv6_addresses", count: "ipv6_address_count"},
+		} {
+			list := rawConfig.GetAttr(pair.list)
+			count := rawConfig.GetAttr(pair.count)
+			if !list.IsKnown() || list.IsNull() || !count.IsKnown() || count.IsNull() {
+				continue
+			}
+			countValue, _ := count.AsBigFloat().Int64()
+			if countValue != int64(list.LengthInt()) {
+				return fmt.Errorf("%s must equal the number of elements in %s when both are configured (got %d and %d)", pair.count, pair.list, countValue, list.LengthInt())
+			}
+		}
+	}
+
 	// The provider always merges the defaults into the query, so the user budget
 	// is what remains of the 10 items DescribeInstances accepts.
 	if v, ok := diff.GetOk("additional_attributes"); ok {

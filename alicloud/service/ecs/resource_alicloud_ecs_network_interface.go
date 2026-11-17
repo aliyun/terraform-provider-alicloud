@@ -1,6 +1,7 @@
 package ecs
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -14,10 +15,11 @@ import (
 
 func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 	return &schema.Resource{
-		Create: resourceAliCloudEcsNetworkInterfaceCreate,
-		Read:   resourceAliCloudEcsNetworkInterfaceRead,
-		Update: resourceAliCloudEcsNetworkInterfaceUpdate,
-		Delete: resourceAliCloudEcsNetworkInterfaceDelete,
+		Create:        resourceAliCloudEcsNetworkInterfaceCreate,
+		Read:          resourceAliCloudEcsNetworkInterfaceRead,
+		Update:        resourceAliCloudEcsNetworkInterfaceUpdate,
+		Delete:        resourceAliCloudEcsNetworkInterfaceDelete,
+		CustomizeDiff: resourceAliCloudEcsNetworkInterfaceCustomizeDiff,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -70,7 +72,7 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				Elem: &schema.Schema{
 					Type: schema.TypeString,
 				},
-				ConflictsWith: []string{"private_ips", "secondary_private_ip_address_count", "private_ips_count", "ipv4_prefixes", "ipv4_prefix_count"},
+				ConflictsWith: []string{"private_ips", "private_ips_count"},
 			},
 			"private_ips": {
 				Type:     schema.TypeSet,
@@ -96,7 +98,7 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				Type:          schema.TypeInt,
 				Optional:      true,
 				Computed:      true,
-				ConflictsWith: []string{"private_ips_count", "private_ip_addresses", "private_ips", "ipv4_prefixes", "ipv4_prefix_count"},
+				ConflictsWith: []string{"private_ips_count", "private_ips"},
 			},
 			"private_ips_count": {
 				Type:          schema.TypeInt,
@@ -133,26 +135,24 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				ForceNew: true,
 			},
 			"ipv6_address_count": {
-				Type:          schema.TypeInt,
-				Optional:      true,
-				Computed:      true,
-				ValidateFunc:  validation.IntBetween(1, 10),
-				ConflictsWith: []string{"ipv6_addresses"},
+				Type:         schema.TypeInt,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.IntBetween(0, 10),
 			},
 			"ipv6_addresses": {
-				Type:          schema.TypeSet,
-				Optional:      true,
-				Computed:      true,
-				MaxItems:      10,
-				Elem:          &schema.Schema{Type: schema.TypeString},
-				ConflictsWith: []string{"ipv6_address_count"},
+				Type:     schema.TypeSet,
+				Optional: true,
+				Computed: true,
+				MaxItems: 10,
+				Elem:     &schema.Schema{Type: schema.TypeString},
 			},
 			"ipv4_prefix_count": {
 				Type:          schema.TypeInt,
 				Optional:      true,
 				Computed:      true,
-				ValidateFunc:  validation.IntBetween(1, 10),
-				ConflictsWith: []string{"ipv4_prefixes", "private_ip_addresses", "secondary_private_ip_address_count", "private_ip_addresses", "private_ips_count"},
+				ValidateFunc:  validation.IntBetween(0, 10),
+				ConflictsWith: []string{"private_ips_count"},
 			},
 			"ipv4_prefixes": {
 				Type:          schema.TypeSet,
@@ -160,7 +160,7 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				Computed:      true,
 				MaxItems:      10,
 				Elem:          &schema.Schema{Type: schema.TypeString},
-				ConflictsWith: []string{"ipv4_prefix_count", "private_ip_addresses", "secondary_private_ip_address_count", "private_ip_addresses", "private_ips_count"},
+				ConflictsWith: []string{"private_ips_count"},
 			},
 			"instance_type": {
 				Type:     schema.TypeString,
@@ -185,6 +185,35 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 			},
 		},
 	}
+}
+
+func resourceAliCloudEcsNetworkInterfaceCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+	rawConfig := diff.GetRawConfig()
+	if rawConfig.IsNull() || !rawConfig.IsKnown() {
+		return nil
+	}
+
+	// Optional+Computed read-back values are both present in generated configuration;
+	// only explicit, known pairs can be checked for consistency here.
+	for _, pair := range []struct {
+		list  string
+		count string
+	}{
+		{list: "private_ip_addresses", count: "secondary_private_ip_address_count"},
+		{list: "ipv6_addresses", count: "ipv6_address_count"},
+		{list: "ipv4_prefixes", count: "ipv4_prefix_count"},
+	} {
+		list := rawConfig.GetAttr(pair.list)
+		count := rawConfig.GetAttr(pair.count)
+		if !list.IsKnown() || list.IsNull() || !count.IsKnown() || count.IsNull() {
+			continue
+		}
+		countValue, _ := count.AsBigFloat().Int64()
+		if countValue != int64(list.LengthInt()) {
+			return fmt.Errorf("%s must equal the number of elements in %s when both are configured (got %d and %d)", pair.count, pair.list, countValue, list.LengthInt())
+		}
+	}
+	return nil
 }
 
 func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta interface{}) error {
@@ -214,6 +243,10 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 		request["PrivateIpAddress"] = v.(*schema.Set).List()
 	} else if v, ok := d.GetOk("private_ips"); ok {
 		request["PrivateIpAddress"] = v.(*schema.Set).List()
+	} else if v, ok := d.GetOk("secondary_private_ip_address_count"); ok {
+		request["SecondaryPrivateIpAddressCount"] = v
+	} else if v, ok := d.GetOk("private_ips_count"); ok {
+		request["SecondaryPrivateIpAddressCount"] = v
 	}
 
 	if v, ok := d.GetOk("queue_number"); ok {
@@ -223,12 +256,6 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 	request["RegionId"] = client.RegionId
 	if v, ok := d.GetOk("resource_group_id"); ok {
 		request["ResourceGroupId"] = v
-	}
-
-	if v, ok := d.GetOk("secondary_private_ip_address_count"); ok {
-		request["SecondaryPrivateIpAddressCount"] = v
-	} else if v, ok := d.GetOk("private_ips_count"); ok {
-		request["SecondaryPrivateIpAddressCount"] = v
 	}
 
 	if v, ok := d.GetOk("security_group_ids"); ok {
@@ -248,15 +275,13 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 	request["VSwitchId"] = d.Get("vswitch_id")
 	if v, ok := d.GetOk("ipv6_addresses"); ok {
 		request["Ipv6Address"] = v.(*schema.Set).List()
-	}
-	if v, ok := d.GetOkExists("ipv6_address_count"); ok {
+	} else if v, ok := d.GetOkExists("ipv6_address_count"); ok {
 		request["Ipv6AddressCount"] = v
 	}
 
 	if v, ok := d.GetOk("ipv4_prefixes"); ok {
 		request["Ipv4Prefix"] = v.(*schema.Set).List()
-	}
-	if v, ok := d.GetOkExists("ipv4_prefix_count"); ok {
+	} else if v, ok := d.GetOkExists("ipv4_prefix_count"); ok {
 		request["Ipv4PrefixCount"] = v
 	}
 
