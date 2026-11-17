@@ -784,8 +784,10 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountProtocolApplyState(t *testing.T
 	if err != nil {
 		t.Fatalf("plan IPv6 count update: %v", err)
 	}
-	if plan.Diagnostics.HasError() {
-		t.Fatalf("plan IPv6 count update diagnostics: %v", plan.Diagnostics)
+	for _, diagnostic := range plan.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			t.Fatalf("plan IPv6 count update diagnostics: %v", plan.Diagnostics)
+		}
 	}
 	updated, err := providerServer.ApplyResourceChange(ctx, &tfprotov5.ApplyResourceChangeRequest{
 		TypeName:       "alicloud_ecs_network_interface",
@@ -797,8 +799,10 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountProtocolApplyState(t *testing.T
 	if err != nil {
 		t.Fatalf("apply IPv6 count update: %v", err)
 	}
-	if updated.Diagnostics.HasError() {
-		t.Fatalf("apply IPv6 count update diagnostics: %v", updated.Diagnostics)
+	for _, diagnostic := range updated.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			t.Fatalf("apply IPv6 count update diagnostics: %v", updated.Diagnostics)
+		}
 	}
 
 	attributes := networkInterfaceTestProtocolAttributes(t, objectType, updated.NewState)
