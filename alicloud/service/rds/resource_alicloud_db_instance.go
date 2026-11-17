@@ -37,7 +37,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 		Update: resourceAliCloudDBInstanceUpdate,
 		Delete: resourceAliCloudDBInstanceDelete,
 		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
-			if legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) {
+			if legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) && !legacySecurityIpsStateIsLocalhost(d) {
 				if err := d.SetNewComputed("security_ips"); err != nil {
 					return err
 				}
@@ -191,10 +191,11 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			},
 
 			"security_ips": {
-				Type:     schema.TypeSet,
-				Elem:     &schema.Schema{Type: schema.TypeString},
-				Computed: true,
-				Optional: true,
+				Type:             schema.TypeSet,
+				Elem:             &schema.Schema{Type: schema.TypeString},
+				Computed:         true,
+				Optional:         true,
+				DiffSuppressFunc: suppressLegacySecurityIpsEmptyLocalhostDiff,
 			},
 			// Direct group management is limited to ordinary MySQL and PostgreSQL
 			// groups. Templates and groups with a nonempty API attribute are protected.
@@ -1784,11 +1785,10 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	securityIpsConfiguredEmpty := legacySecurityIpsConfiguredEmpty(d.GetRawConfig())
-	if d.HasChange("security_ips") || securityIpsConfiguredEmpty {
+	if d.HasChange("security_ips") {
 		ipList := expandStringList(d.Get("security_ips").(*schema.Set).List())
-		// An explicitly empty list is planned as computed, so the resource data
-		// still reports the previous addresses here. The fallback, not those
-		// stale addresses, is what the plan promises to write.
+		// On the first nonempty-to-empty transition the value is planned as
+		// computed, so resource data still reports the previous addresses here.
 		if securityIpsConfiguredEmpty {
 			ipList = nil
 		}
@@ -3035,7 +3035,9 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 	if err != nil {
 		return WrapError(err)
 	}
-	apiIpArrays, err := loadDBInstanceIpArraysWithinBudget(rdsService, d.Id(), timeout)
+	apiIpArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return loadDBInstanceIpArraysWithinBudget(rdsService, d.Id(), timeout)
+	}, expectedDBInstanceIpArrays(newSet, managedBefore), timeout)
 	if err != nil {
 		return WrapError(err)
 	}
@@ -3116,17 +3118,16 @@ func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipAr
 				if readErr != nil {
 					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; reading group %q after the removal error also failed: %v; check the group outside Terraform", cause, name, readErr)))
 				}
-				if existing, found := findDBInstanceIpArray(currentArrays, name); found {
-					if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
-						delete(confirmed, name)
-						return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; group %q acquired nonempty attribute %q during removal; refusing to restore or delete a protected group", cause, name, attribute)))
-					}
+				existing, found := findDBInstanceIpArray(currentArrays, name)
+				if !found {
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; the group list response after the removal error does not contain previously managed group %q, so the removal outcome is unknown; check the group outside Terraform", cause, name)))
 				}
-				// The strict read either found the group or confirmed its absence. In
-				// both cases restore the observed pre-removal content; only an
-				// unavailable read leaves the outcome unresolved.
-				deleted[name] = currentIps
-				delete(confirmed, name)
+				if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
+					delete(confirmed, name)
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; group %q acquired nonempty attribute %q during removal; refusing to restore or delete a protected group", cause, name, attribute)))
+				}
+				observedIps, _ := existing["SecurityIPList"].(string)
+				confirmed[name] = observedIps
 			}
 			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, cause)
 		}
@@ -3190,12 +3191,9 @@ func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWri
 
 	residual := make([]string, 0, len(created))
 	for _, name := range created {
-		current, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, d.Id(), name, deadline)
+		current, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, d.Id(), name, deadline, false)
 		if checkErr != nil {
 			residual = append(residual, fmt.Sprintf("%s (pre-removal check: %v)", name, checkErr))
-			continue
-		}
-		if current == nil {
 			continue
 		}
 		left := time.Until(deadline)
@@ -3237,7 +3235,8 @@ func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWri
 			residual = append(residual, name)
 			continue
 		}
-		if _, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, d.Id(), name, deadline); checkErr != nil {
+		_, confirmedDeleted := deleted[name]
+		if _, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, d.Id(), name, deadline, confirmedDeleted); checkErr != nil {
 			residual = append(residual, fmt.Sprintf("%s (pre-restoration check: %v)", name, checkErr))
 			continue
 		}
@@ -3283,12 +3282,11 @@ func resolveDBInstanceIpArrayWrite(rdsService ipArrayWriteService, instanceId, n
 	if left <= 0 {
 		return "", false, WrapError(fmt.Errorf("%v; the update budget is exhausted, so the result of writing group %q is unknown and the group must be checked outside Terraform", cause, name))
 	}
-	ipArrays, err := rdsService.DescribeDBSecurityIpsWithTimeout(instanceId, left)
+	ipArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return rdsService.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
+	}, map[string]string{name: ""}, left)
 	if err != nil {
 		return "", false, WrapError(fmt.Errorf("%v; reading group %q back to decide whether the write was applied also failed: %v; check the group outside Terraform before the next apply", cause, name, err))
-	}
-	if dbInstanceIpArraysResponseIncomplete(ipArrays, nil) {
-		return "", false, WrapError(fmt.Errorf("%v; the group list response is empty, so the result of writing group %q is unknown and the group must be checked outside Terraform", cause, name))
 	}
 	existing, found := findDBInstanceIpArray(ipArrays, name)
 	if !found && existedBefore {
@@ -3321,7 +3319,7 @@ type ipArrayWriteCompensator interface {
 	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error)
 }
 
-func readUnprotectedDBInstanceIpArrayForCompensation(reader securityIpsGroupReader, instanceId, name string, deadline time.Time) (map[string]interface{}, error) {
+func readUnprotectedDBInstanceIpArrayForCompensation(reader securityIpsGroupReader, instanceId, name string, deadline time.Time, allowConfirmedAbsence bool) (map[string]interface{}, error) {
 	left := time.Until(deadline)
 	if left <= 0 {
 		return nil, fmt.Errorf("the update budget is exhausted before checking group %q", name)
@@ -3335,7 +3333,10 @@ func readUnprotectedDBInstanceIpArrayForCompensation(reader securityIpsGroupRead
 	}
 	existing, found := findDBInstanceIpArray(ipArrays, name)
 	if !found {
-		return nil, nil
+		if allowConfirmedAbsence {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("the nonempty group list response does not contain group %q, so its protection state is unknown; refusing to modify or delete it", name)
 	}
 	if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
 		return nil, fmt.Errorf("group %q now has nonempty attribute %q; refusing to modify or delete a protected group", name, attribute)
@@ -3355,7 +3356,7 @@ func compensateDBInstanceIpArrayWrite(instanceId string, rdsService ipArrayWrite
 	if existedBefore && beforeIps == "" {
 		return cause
 	}
-	current, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, instanceId, name, deadline)
+	current, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, instanceId, name, deadline, false)
 	if checkErr != nil {
 		return WrapError(fmt.Errorf("%v; %v; check the group outside Terraform", cause, checkErr))
 	}
@@ -3369,9 +3370,6 @@ func compensateDBInstanceIpArrayWrite(instanceId string, rdsService ipArrayWrite
 		if confirmErr != nil {
 			return WrapError(fmt.Errorf("%v; restoring the previous content of group %q returned write error %v and read-back error %v; check the group outside Terraform", cause, name, modifyErr, confirmErr))
 		}
-		return cause
-	}
-	if current == nil {
 		return cause
 	}
 	left = time.Until(deadline)
@@ -3574,7 +3572,9 @@ func precheckDBInstanceIpArraysOwnershipWithReader(reader dbInstanceIpArraysAppl
 	if !ok {
 		return WrapError(fmt.Errorf("update timeout budget is exhausted before the db_instance_ip_arrays ownership precheck, so no read or write was issued"))
 	}
-	apiIpArrays, err := reader.DescribeDBSecurityIpsWithTimeout(d.Id(), left)
+	apiIpArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return reader.DescribeDBSecurityIpsWithTimeout(d.Id(), timeout)
+	}, expectedDBInstanceIpArrays(groups, managed), left)
 	if err != nil {
 		return WrapError(err)
 	}
@@ -3647,7 +3647,9 @@ func validateDBInstanceIpArraysOwnership(ctx context.Context, d *schema.Resource
 		legacyGroupName = DefaultDBInstanceIpArrayName
 	}
 	rdsService := RdsService{client}
-	apiIpArrays, err := describeDBSecurityIpsWithinContext(ctx, &rdsService, d.Id(), 5*time.Minute)
+	apiIpArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return describeDBSecurityIpsWithinContext(ctx, &rdsService, d.Id(), timeout)
+	}, expectedDBInstanceIpArrays(groups, managed), 5*time.Minute)
 	if err != nil {
 		return WrapError(err)
 	}
@@ -3757,13 +3759,28 @@ func loadDBInstanceIpArraysWithinBudget(reader securityIpsGroupReader, instanceI
 	return reader.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
 }
 
+// The first explicit empty list must be planned as computed so Terraform keeps
+// the LOCAL_HOST_IP read-back. Once state contains that fallback, the same empty
+// configuration is equivalent to it and must not produce another diff or write.
+func legacySecurityIpsStateIsLocalhost(d interface {
+	GetChange(string) (interface{}, interface{})
+}) bool {
+	old, _ := d.GetChange("security_ips")
+	ips, ok := old.(*schema.Set)
+	if !ok || ips.Len() != 1 {
+		return false
+	}
+	ip, ok := ips.List()[0].(string)
+	return ok && ip == LOCAL_HOST_IP
+}
+
+func suppressLegacySecurityIpsEmptyLocalhostDiff(_, _, _ string, d *schema.ResourceData) bool {
+	return legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) && legacySecurityIpsStateIsLocalhost(d)
+}
+
 // legacySecurityIpsConfiguredEmpty reports whether the configuration sets the
 // legacy security_ips attribute to an explicit empty list. A null value means
-// the attribute is unset: it stays computed and keeps the cloud value. Only the
-// explicitly empty list gets the LOCAL_HOST_IP fallback, so only that case must
-// be planned as computed; otherwise Terraform keeps the configured empty set as
-// the known planned value and discards the fallback read back by the provider,
-// leaving security_ips at zero in state.
+// the attribute is unset: it stays computed and keeps the cloud value.
 func legacySecurityIpsConfiguredEmpty(raw cty.Value) bool {
 	if raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() {
 		return false
@@ -3932,9 +3949,22 @@ func dbInstanceIpArraysResponseIncomplete(ipArrays []interface{}, managed map[st
 	return false
 }
 
-func readDBInstanceIpArraysForState(reader securityIpsGroupReader, instanceId string, managed map[string]string, timeout time.Duration) ([]interface{}, error) {
+func expectedDBInstanceIpArrays(groups *schema.Set, managed map[string]string) map[string]string {
+	expected := make(map[string]string, len(managed)+groups.Len())
+	for name, ips := range managed {
+		expected[name] = ips
+	}
+	for _, name := range configuredDBInstanceIpArrayNames(groups) {
+		expected[name] = ""
+	}
+	return expected
+}
+
+type dbInstanceIpArraysReadFunc func(timeout time.Duration) ([]interface{}, error)
+
+func readDBInstanceIpArraysConsistently(read dbInstanceIpArraysReadFunc, managed map[string]string, timeout time.Duration) ([]interface{}, error) {
 	deadline := time.Now().Add(timeout)
-	first, err := reader.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
+	first, err := read(timeout)
 	if err != nil {
 		return nil, WrapError(err)
 	}
@@ -3943,22 +3973,32 @@ func readDBInstanceIpArraysForState(reader securityIpsGroupReader, instanceId st
 	}
 	left := time.Until(deadline)
 	if left <= 0 {
-		return nil, WrapError(fmt.Errorf("whitelist response is incomplete and no read budget remains; preserving the previous state"))
+		return nil, WrapError(fmt.Errorf("whitelist response is incomplete and no read budget remains"))
 	}
-	second, err := reader.DescribeDBSecurityIpsWithTimeout(instanceId, left)
+	second, err := read(left)
 	if err != nil {
-		return nil, WrapError(fmt.Errorf("confirming an incomplete whitelist response failed: %v; preserving the previous state", err))
+		return nil, WrapError(fmt.Errorf("confirming an incomplete whitelist response failed: %v", err))
 	}
 	if !dbInstanceIpArraysResponseIncomplete(second, managed) {
 		return second, nil
 	}
 	if dbInstanceIpArraysResponseIncomplete(second, nil) {
-		return nil, WrapError(fmt.Errorf("whitelist response is empty; preserving the previous state"))
+		return nil, WrapError(fmt.Errorf("whitelist response is empty or incomplete"))
 	}
 	if !dbInstanceIpArraysResponsesEqual(first, second) {
-		return nil, WrapError(fmt.Errorf("two whitelist responses disagree about previously managed groups; preserving the previous state"))
+		return nil, WrapError(fmt.Errorf("two whitelist responses disagree about expected groups"))
 	}
 	return second, nil
+}
+
+func readDBInstanceIpArraysForState(reader securityIpsGroupReader, instanceId string, managed map[string]string, timeout time.Duration) ([]interface{}, error) {
+	ipArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return reader.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
+	}, managed, timeout)
+	if err != nil {
+		return nil, WrapError(fmt.Errorf("%v; preserving the previous state", err))
+	}
+	return ipArrays, nil
 }
 
 func dbInstanceIpArraysResponsesEqual(first, second []interface{}) bool {

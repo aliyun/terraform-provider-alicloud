@@ -5714,7 +5714,7 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"template_id_list":      []string{},
-					"db_instance_ip_arrays": []map[string]interface{}{},
+					"db_instance_ip_arrays": acctest.REMOVEKEY,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{"db_instance_ip_arrays.#": "0", "template_id_list.#": "0"}),
@@ -5726,7 +5726,7 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"template_id_list":      templateIDs,
-					"db_instance_ip_arrays": []map[string]interface{}{},
+					"db_instance_ip_arrays": acctest.REMOVEKEY,
 				}),
 				Check: testAccCheck(map[string]string{"db_instance_ip_arrays.#": "0", "template_id_list.#": "1"}),
 			},
@@ -5741,7 +5741,7 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"template_id_list":      templateIDs,
-					"db_instance_ip_arrays": []map[string]interface{}{},
+					"db_instance_ip_arrays": acctest.REMOVEKEY,
 				}),
 				PlanOnly: true,
 			},
@@ -5946,15 +5946,12 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 			importAfterCustomSelectorStep(resourceId),
 			{
 				// AC2: an empty legacy list falls back to LOCAL_HOST_IP on the
-				// selected custom group; the default group keeps its addresses.
-				// The attribute is Optional+Computed and Read echoes the fallback
-				// address, so an explicitly empty list is not a stable plan value;
-				// this step asserts the cloud result and the state read-back.
+				// selected custom group; the default group keeps its addresses and
+				// state reads back the fallback.
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_ip_array_name": "legacygrp",
 					"security_ips":              []string{},
 				}),
-				ExpectNonEmptyPlan: true,
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"security_ips.#":          "1",
@@ -5966,6 +5963,12 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 				),
 			},
 			importAfterCustomSelectorStep(resourceId),
+			{
+				// The same explicit empty configuration is convergent after the
+				// localhost read-back and must not rewrite the whitelist.
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
 			{
 				// AC2: declaring the fallback address is stable, so the plan that
 				// follows converges without another change.

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -582,6 +583,37 @@ func TestUnitAliCloudDBInstanceContextReadRejectsTerminalInvalidParameter(t *tes
 	assert.Nil(t, object)
 	assert.True(t, rdsErrorHasCode(err, "InvalidParameter"))
 	assert.Equal(t, int32(1), atomic.LoadInt32(&calls))
+}
+
+func TestUnitAliCloudDBInstanceContextReadRejectsMalformedAttribute(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		response string
+	}{
+		{name: "null_array", response: `{"Items":{"DBInstanceAttribute":null}}`},
+		{name: "non_array", response: `{"Items":{"DBInstanceAttribute":{}}}`},
+		{name: "null_element", response: `{"Items":{"DBInstanceAttribute":[null]}}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls int32
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				atomic.AddInt32(&calls, 1)
+				w.Header().Set("Content-Type", "application/json")
+				if _, err := w.Write([]byte(tc.response)); err != nil {
+					t.Error(err)
+				}
+			})
+			service := RdsService{client}
+			var object map[string]interface{}
+			var err error
+			assert.NotPanics(t, func() {
+				object, err = service.DescribeDBInstanceWithContext(context.Background(), "rm-test", time.Second)
+			})
+			assert.Error(t, err)
+			assert.Nil(t, object)
+			assert.Equal(t, int32(1), atomic.LoadInt32(&calls), "a malformed success response must not be retried")
+		})
+	}
 }
 
 func TestRdsWaitDatabaseRetriesTransient(t *testing.T) {
@@ -1691,6 +1723,176 @@ func TestUnitAliCloudDBInstanceLifecycleBudget(t *testing.T) {
 	assert.True(t, left <= 0)
 }
 
+func TestUnitAliCloudDBInstanceGroupAbsenceRequiresConsistentReads(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		responses [][]interface{}
+		want      bool
+	}{
+		{
+			name: "single missing response is not absence",
+			responses: [][]interface{}{
+				{ipArrayCloudGroup("default", "10.0.0.1")},
+				{ipArrayCloudGroup("default", "10.0.0.1"), ipArrayCloudGroup("office", "10.0.0.2")},
+			},
+			want: false,
+		},
+		{
+			name: "consistent absence is confirmed",
+			responses: [][]interface{}{
+				{ipArrayCloudGroup("default", "10.0.0.1")},
+				{ipArrayCloudGroup("default", "10.0.0.1")},
+			},
+			want: true,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var calls int32
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if r.Form.Get("Action") != "DescribeDBInstanceIPArrayList" {
+					t.Errorf("unexpected action %s", r.Form.Get("Action"))
+					writeRdsError(t, w, http.StatusBadRequest, "UnexpectedAction")
+					return
+				}
+				index := int(atomic.AddInt32(&calls, 1) - 1)
+				items := tc.responses[index]
+				w.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": items}}); err != nil {
+					t.Error(err)
+				}
+			})
+			service := RdsService{client}
+			absent, err := service.dbSecurityIpsGroupAbsent("rm-test", "office", time.Minute)
+			assert.NoError(t, err)
+			assert.Equal(t, tc.want, absent)
+			assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
+		})
+	}
+}
+
+func TestUnitAliCloudDBInstanceModifySecurityIpsWriteDeadlineCancelsInflightRequest(t *testing.T) {
+	var writes int32
+	var refreshes int32
+	requestStarted := make(chan struct{})
+	requestCancelled := make(chan struct{})
+	var startedOnce sync.Once
+	var cancelledOnce sync.Once
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "ModifySecurityIps":
+			atomic.AddInt32(&writes, 1)
+			startedOnce.Do(func() { close(requestStarted) })
+			select {
+			case <-r.Context().Done():
+				cancelledOnce.Do(func() { close(requestCancelled) })
+			case <-time.After(5 * time.Second):
+				t.Error("the Modify request did not observe its write deadline")
+				w.Header().Set("Content-Type", "application/json")
+				if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+					t.Error(err)
+				}
+			}
+		case "DescribeDBInstanceAttribute":
+			atomic.AddInt32(&refreshes, 1)
+			writeRdsParent(w, "Running")
+		default:
+			t.Errorf("unexpected action %s", r.Form.Get("Action"))
+			writeRdsError(t, w, http.StatusBadRequest, "UnexpectedAction")
+		}
+	})
+	service := RdsService{client}
+	const timeout = 2 * time.Second
+	deadline := time.Now().Add(timeout)
+	start := time.Now()
+	result := make(chan error, 1)
+	go func() {
+		result <- service.modifyDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", "Cover", timeout)
+	}()
+	select {
+	case <-requestStarted:
+	case <-time.After(500 * time.Millisecond):
+		t.Fatal("the Modify request did not start")
+	}
+	select {
+	case <-requestCancelled:
+	case <-time.After(1700 * time.Millisecond):
+		t.Fatal("the server did not observe cancellation of the in-flight Modify request")
+	}
+	var err error
+	select {
+	case err = <-result:
+	case <-time.After(time.Second):
+		t.Fatal("the whitelist operation did not return after the server observed cancellation")
+	}
+	elapsed := time.Since(start)
+	assert.Error(t, err)
+	time.Sleep(100 * time.Millisecond)
+	assert.Equal(t, int32(1), atomic.LoadInt32(&writes), "a cancelled write must not be retried")
+	assert.Equal(t, int32(0), atomic.LoadInt32(&refreshes), "a failed write must not enter the Running wait")
+	assert.Less(t, elapsed, 1700*time.Millisecond, "the write request must stop at its own subdeadline")
+	assert.Greater(t, time.Until(deadline), 200*time.Millisecond, "the caller must retain time to reconcile the unknown write")
+}
+
+func TestUnitAliCloudDBInstanceModifySecurityIpsWaitDeadlineCancelsInflightRefresh(t *testing.T) {
+	var describes int32
+	requestStarted := make(chan struct{})
+	requestCancelled := make(chan struct{})
+	var startedOnce sync.Once
+	var cancelledOnce sync.Once
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "ModifySecurityIps":
+			w.Header().Set("Content-Type", "application/json")
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+				t.Error(err)
+			}
+		case "DescribeDBInstanceAttribute":
+			atomic.AddInt32(&describes, 1)
+			startedOnce.Do(func() { close(requestStarted) })
+			select {
+			case <-r.Context().Done():
+				cancelledOnce.Do(func() { close(requestCancelled) })
+			case <-time.After(6 * time.Second):
+				t.Error("the Running refresh did not observe its wait deadline")
+				writeRdsParent(w, "Creating")
+			}
+		default:
+			t.Errorf("unexpected action %s", r.Form.Get("Action"))
+			writeRdsError(t, w, http.StatusBadRequest, "UnexpectedAction")
+		}
+	})
+	service := RdsService{client}
+	const timeout = 6 * time.Second
+	deadline := time.Now().Add(timeout)
+	start := time.Now()
+	result := make(chan error, 1)
+	go func() {
+		result <- service.modifyDBSecurityIpsGroup("rm-test", "office", "10.0.0.1", "Cover", timeout)
+	}()
+	select {
+	case <-requestStarted:
+	case <-time.After(2500 * time.Millisecond):
+		t.Fatal("the first Running refresh did not start after the SDK Delay")
+	}
+	select {
+	case <-requestCancelled:
+	case <-time.After(3500 * time.Millisecond):
+		t.Fatal("the server did not observe cancellation of the in-flight Running refresh")
+	}
+	var err error
+	select {
+	case err = <-result:
+	case <-time.After(time.Second):
+		t.Fatal("the whitelist operation did not return after the server observed cancellation")
+	}
+	elapsed := time.Since(start)
+	assert.Error(t, err)
+	time.Sleep(100 * time.Millisecond)
+	assert.Equal(t, int32(1), atomic.LoadInt32(&describes), "a cancelled refresh must not be retried")
+	assert.Less(t, elapsed, 4500*time.Millisecond, "the wait must cancel its in-flight refresh at the subdeadline")
+	assert.Greater(t, time.Until(deadline), 500*time.Millisecond, "the caller must retain time for read-back and compensation")
+}
+
 func TestUnitAliCloudDBInstanceStateRefreshWithinDeadlineExhausted(t *testing.T) {
 	service := &RdsService{}
 	refresh := service.dbInstanceStateRefreshFuncWithinDeadline("rm-test", []string{"Deleting"}, time.Now().Add(-time.Second))
@@ -1796,6 +1998,11 @@ func TestUnitAliCloudDBInstanceSecurityIpsResponseCompatibilityAndStrictParsing(
 	}{
 		{name: "malformed_items", response: map[string]interface{}{"Items": "invalid"}},
 		{name: "malformed_array", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": "invalid"}}},
+		{name: "null_element", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{nil}}}},
+		{name: "non_object_element", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{"invalid"}}}},
+		{name: "missing_group_name", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{map[string]interface{}{"SecurityIPList": "10.0.0.1"}}}}},
+		{name: "invalid_ip_list", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{map[string]interface{}{"DBInstanceIPArrayName": "office", "SecurityIPList": nil}}}}},
+		{name: "invalid_attribute", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{map[string]interface{}{"DBInstanceIPArrayName": "office", "SecurityIPList": "10.0.0.1", "DBInstanceIPArrayAttribute": nil}}}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			_, err := parseDBSecurityIpsResponse(tc.response, false)
@@ -2303,6 +2510,88 @@ func TestUnitAliCloudDBInstanceCompensateDoesNotWriteProtectedGroups(t *testing.
 			assert.Empty(t, compensator.deleteCalls)
 		})
 	}
+}
+
+func TestUnitAliCloudDBInstanceCompensateRefusesMissingExistingGroup(t *testing.T) {
+	d := testIpArrayCompensationResource(t)
+	compensator := &fakeIpArrayWriteCompensator{
+		describes: [][]interface{}{{ipArrayCloudGroup("default", "10.0.0.1")}},
+	}
+	cause := fmt.Errorf("original write failed")
+	err := compensateDBInstanceIpArrayWrite(d.Id(), compensator, "office", "10.0.0.1", true, "10.0.0.2", time.Now().Add(time.Minute), cause)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "original write failed")
+	assert.Contains(t, err.Error(), "does not contain group")
+	assert.Empty(t, compensator.modifyCalls)
+	assert.Empty(t, compensator.deleteCalls)
+}
+
+func TestUnitAliCloudDBInstanceRollbackRefusesMissingGroupInNonemptyResponse(t *testing.T) {
+	for _, tc := range []struct {
+		name          string
+		managedBefore map[string]string
+		beforeIps     map[string]string
+		confirmed     map[string]string
+		deleted       map[string]string
+		wantCheck     string
+	}{
+		{
+			name:          "remove newly created group",
+			managedBefore: map[string]string{},
+			beforeIps:     map[string]string{},
+			confirmed:     map[string]string{"newgrp": "10.0.0.2"},
+			deleted:       map[string]string{},
+			wantCheck:     "pre-removal check",
+		},
+		{
+			name:          "restore changed existing group",
+			managedBefore: map[string]string{"office": "10.0.0.1"},
+			beforeIps:     map[string]string{"office": "10.0.0.1"},
+			confirmed:     map[string]string{"office": "10.0.0.2"},
+			deleted:       map[string]string{},
+			wantCheck:     "pre-restoration check",
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			d := testIpArrayCompensationResource(t)
+			svc := &fakeIpArrayWriteService{
+				describes: [][]interface{}{{ipArrayCloudGroup("default", "10.0.0.1")}},
+			}
+			cause := fmt.Errorf("original apply failure")
+			err := rollbackNewDBInstanceIpArrays(d, svc, tc.managedBefore, tc.beforeIps, tc.confirmed, tc.deleted, time.Now().Add(time.Minute), cause)
+			assert.Error(t, err)
+			assert.Contains(t, err.Error(), "original apply failure")
+			assert.Contains(t, err.Error(), tc.wantCheck)
+			assert.Contains(t, err.Error(), "does not contain group")
+			assert.Empty(t, svc.modifyCalls)
+			assert.Empty(t, svc.deleteCalls)
+		})
+	}
+}
+
+func TestUnitAliCloudDBInstanceRollbackRecreatesConfirmedDeletedGroup(t *testing.T) {
+	fastConfirmPolling(t)
+	d := testIpArrayCompensationResource(t)
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("office", "10.0.0.1")},
+		},
+	}
+	cause := fmt.Errorf("original apply failure")
+	err := rollbackNewDBInstanceIpArrays(
+		d,
+		svc,
+		map[string]string{"office": "10.0.0.1"},
+		map[string]string{"office": "10.0.0.1"},
+		map[string]string{},
+		map[string]string{"office": "10.0.0.1"},
+		time.Now().Add(time.Minute),
+		cause,
+	)
+	assert.Equal(t, cause, err)
+	assert.Equal(t, []ipArrayWriteCall{{name: "office", ips: "10.0.0.1"}}, svc.modifyCalls)
+	assert.Empty(t, svc.deleteCalls)
 }
 
 func TestUnitAliCloudDBInstanceCompensateKeepsOriginalErrorWhenRollbackFails(t *testing.T) {

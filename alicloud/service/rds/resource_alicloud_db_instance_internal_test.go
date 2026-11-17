@@ -163,6 +163,7 @@ func TestUnitAliCloudDBInstanceFailedApplyRollsBackNewGroup(t *testing.T) {
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
 			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 			{ipArrayCloudGroup("office", "10.10.11.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
 			{ipArrayCloudGroup("office", "10.10.11.0/24"), ipArrayCloudGroup("office2", "10.10.20.0/24")},
@@ -194,6 +195,7 @@ func TestUnitAliCloudDBInstanceFailedApplyRestoresRemovedGroupFromCloudBefore(t 
 
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 			{ipArrayCloudGroup("office2", "10.10.20.0/24")},
 			{ipArrayCloudGroup("office2", "10.10.20.0/24")},
@@ -245,6 +247,7 @@ func TestUnitAliCloudDBInstanceDeleteErrorUnconfirmedRestoresCloudBefore(t *test
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
 			{ipArrayCloudGroup("office", "10.10.11.0/24")},
+			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 			{ipArrayCloudGroup("office", "10.10.12.0/24")},
 			{ipArrayCloudGroup("office", "10.10.11.0/24")},
 		},
@@ -257,6 +260,26 @@ func TestUnitAliCloudDBInstanceDeleteErrorUnconfirmedRestoresCloudBefore(t *test
 	assert.Contains(t, err.Error(), "read-back failed")
 	assert.Equal(t, []ipArrayWriteCall{{name: "office", ips: "10.10.11.0/24"}}, svc.modifyCalls, "an authoritative read after the delete error must restore the actual pre-apply cloud addresses, not stale ownership or changed content")
 	assert.Equal(t, map[string]string{"office": "10.10.10.0/24"}, dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed")))
+}
+
+func TestUnitAliCloudDBInstanceDeleteErrorMissingGroupIsNotRecreated(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office2", "10.10.20.0/24"),
+	}, map[string]string{"office": "10.10.10.0/24"})
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+		},
+		deleteErrs:    []error{fmt.Errorf("delete response lost")},
+		deleteAbsence: []bool{false},
+	}
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "does not contain previously managed group")
+	assert.Contains(t, err.Error(), "removal outcome is unknown")
+	assert.Empty(t, svc.modifyCalls, "an incomplete response must not trigger recreation")
 }
 
 func TestUnitAliCloudDBInstanceDeleteErrorProtectedGroupIsNotRestored(t *testing.T) {
@@ -327,8 +350,9 @@ func TestUnitAliCloudDBInstanceUnresolvedWriteIsNotClaimed(t *testing.T) {
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
 			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("default", "10.0.0.1")},
 		},
-		describeErrs: []error{nil, fmt.Errorf("network unreachable")},
+		describeErrs: []error{nil, nil, fmt.Errorf("network unreachable")},
 		modifyErrs:   []error{fmt.Errorf("connection reset by peer")},
 	}
 
@@ -376,6 +400,7 @@ func TestUnitAliCloudDBInstanceUnexpectedNewGroupIsRemoved(t *testing.T) {
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
 			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("default", "10.0.0.1")},
 			{ipArrayCloudGroup("default", "10.0.0.1"), ipArrayCloudGroup("newgrp", "10.99.99.0/24")},
 		},
 		modifyErrs: []error{fmt.Errorf("timeout while waiting for state to become 'Running'")},
@@ -410,6 +435,61 @@ func TestUnitAliCloudDBInstanceUnexpectedExistingGroupRestoresCloudBefore(t *tes
 		{name: "office", ips: "10.10.20.0/24"},
 		{name: "office", ips: "10.10.11.0/24"},
 	}, svc.modifyCalls, "rollback must restore the actual pre-apply cloud content instead of the stale ownership value")
+}
+
+func TestUnitAliCloudDBInstanceDeleteErrorUnconfirmedMissingDuringRestoreIsNotRecreated(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office2", "10.10.20.0/24"),
+	}, map[string]string{"office": "10.10.10.0/24"})
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.10.0/24")},
+			{ipArrayCloudGroup("office", "10.10.12.0/24")},
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+		},
+		deleteErrs:    []error{fmt.Errorf("delete response lost")},
+		deleteAbsence: []bool{false},
+	}
+	err := modifyDBInstanceIpArraysWithService(d, svc, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "pre-restoration check")
+	assert.Contains(t, err.Error(), "does not contain group")
+	assert.Empty(t, svc.modifyCalls, "an unconfirmed deletion must not authorize recreation after a later incomplete response")
+	assert.Len(t, svc.deleteCalls, 1)
+}
+
+func TestUnitAliCloudDBInstancePrecheckSecondReadRejectsUnmanagedGroup(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.10.0/24"),
+	}, nil)
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("default", "10.0.0.1"), ipArrayCloudGroup("office", "10.0.0.2")},
+		},
+	}
+	err := precheckDBInstanceIpArraysOwnershipWithReader(svc, d, time.Now().Add(time.Minute))
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "not managed by this resource")
+	assert.Empty(t, svc.modifyCalls)
+	assert.Empty(t, svc.deleteCalls)
+}
+
+func TestUnitAliCloudDBInstanceWriteErrorSecondReadConfirmsDesiredGroup(t *testing.T) {
+	svc := &fakeIpArrayWriteService{
+		describes: [][]interface{}{
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("default", "10.0.0.1"), ipArrayCloudGroup("newgrp", "10.10.20.0/24")},
+		},
+	}
+	cause := fmt.Errorf("write response lost")
+	confirmed, written, err := resolveDBInstanceIpArrayWrite(svc, "rm-test", "newgrp", "10.10.20.0/24", "", false, time.Now().Add(time.Minute), cause)
+	assert.Equal(t, cause, err)
+	assert.True(t, written)
+	assert.Equal(t, "10.10.20.0/24", confirmed)
+	assert.Empty(t, svc.modifyCalls)
+	assert.Empty(t, svc.deleteCalls)
 }
 
 // The apply-time ownership precheck reads with the caller's remaining budget,
@@ -449,6 +529,8 @@ func TestUnitAliCloudDBInstanceWritesShareTheCallerDeadline(t *testing.T) {
 	}, nil)
 	svc := &fakeIpArrayWriteService{
 		describes: [][]interface{}{
+			{ipArrayCloudGroup("default", "10.0.0.1")},
+			{ipArrayCloudGroup("default", "10.0.0.1")},
 			{ipArrayCloudGroup("default", "10.0.0.1")},
 			{ipArrayCloudGroup("default", "10.0.0.1")},
 			{ipArrayCloudGroup("office", "10.10.10.0/24")},
@@ -592,7 +674,7 @@ func TestUnitAliCloudDBInstanceEmptyGroupListLeavesOutcomeUnknown(t *testing.T) 
 	}, nil)
 
 	svc := &fakeIpArrayWriteService{
-		describes:  [][]interface{}{{ipArrayCloudGroup("default", "10.0.0.1")}, {}},
+		describes:  [][]interface{}{{ipArrayCloudGroup("default", "10.0.0.1")}, {ipArrayCloudGroup("default", "10.0.0.1")}, {}},
 		modifyErrs: []error{fmt.Errorf("Forbidden.RAM: you are not authorized to perform this operation")},
 	}
 
@@ -1391,6 +1473,32 @@ func TestUnitAliCloudDBInstanceUnsupportedEnginePlanIsRejected(t *testing.T) {
 	assert.Empty(t, actions, "plan validation must reject unsupported engines before cloud reads")
 }
 
+func TestUnitAliCloudDBInstanceMalformedWhitelistElementPrecedesWrites(t *testing.T) {
+	var describes int32
+	var writes int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		if r.Form.Get("Action") == "DescribeDBInstanceIPArrayList" {
+			atomic.AddInt32(&describes, 1)
+			if _, err := w.Write([]byte(`{"Items":{"DBInstanceIPArray":[null]}}`)); err != nil {
+				t.Error(err)
+			}
+			return
+		}
+		atomic.AddInt32(&writes, 1)
+		if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+			t.Error(err)
+		}
+	})
+	d := testIpArrayUpdateResource(t, []interface{}{ipArrayConfigGroup("office", "10.10.10.0/24")}, nil)
+
+	err := resourceAliCloudDBInstanceUpdate(d, client)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "invalid DBInstanceIPArray element")
+	assert.Equal(t, int32(1), atomic.LoadInt32(&describes))
+	assert.Equal(t, int32(0), atomic.LoadInt32(&writes), "a malformed whitelist element must not be treated as consistent absence")
+}
+
 func TestUnitAliCloudDBInstanceExternalTemplateApplyPrecedesWrites(t *testing.T) {
 	var actions []string
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
@@ -1420,7 +1528,7 @@ func TestUnitAliCloudDBInstanceExternalTemplateApplyPrecedesWrites(t *testing.T)
 	err := resourceAliCloudDBInstanceUpdate(d, client)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "external whitelist template")
-	assert.Equal(t, []string{"DescribeDBInstanceIPArrayList", "DescribeInstanceLinkedWhitelistTemplate"}, actions)
+	assert.Equal(t, []string{"DescribeDBInstanceIPArrayList", "DescribeDBInstanceIPArrayList", "DescribeInstanceLinkedWhitelistTemplate"}, actions)
 }
 
 func TestUnitAliCloudDBInstanceFinalRemovalPlanRejectsProtectedCloudState(t *testing.T) {
@@ -2257,7 +2365,14 @@ func TestUnitAliCloudDBInstanceExplicitEmptySecurityIpsPlansComputedFallback(t *
 	planned, err := msgpack.Unmarshal(response.PlannedState.MsgPack, valueType)
 	assert.NoError(t, err)
 	assert.False(t, planned.GetAttr("security_ips").IsKnown(),
-		"the explicit empty list must be planned as computed so the LOCAL_HOST_IP read-back is kept in state")
+		"the first explicit empty list must be planned as computed so the LOCAL_HOST_IP read-back is kept in state")
+
+	localhostPrior := dbInstanceLegacySecurityIpsStateValue(t, attributeTypes, []string{LOCAL_HOST_IP}, "legacygrp")
+	response = plan(localhostPrior, explicitEmpty, explicitEmpty)
+	assert.False(t, diagnosticsHaveError(response.Diagnostics), "planning explicit empty after the localhost read-back must not fail: %v", response.Diagnostics)
+	planned, err = msgpack.Unmarshal(response.PlannedState.MsgPack, valueType)
+	assert.NoError(t, err)
+	assert.True(t, planned.RawEquals(localhostPrior), "explicit empty must converge after the localhost fallback is present in state")
 
 	absent := dbInstanceLegacySecurityIpsStateValue(t, attributeTypes, nil, "legacygrp")
 	response = plan(prior, absent, absent)
@@ -2392,6 +2507,32 @@ func TestUnitAliCloudDBInstanceLegacySecurityIpsApplyRequests(t *testing.T) {
 				actualStateIps = append(actualStateIps, value.AsString())
 			}
 			assert.ElementsMatch(t, tc.wantStateIps, actualStateIps)
+
+			if tc.configIps != nil && len(tc.configIps) == 0 {
+				secondPlan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+					TypeName:         "alicloud_db_instance",
+					PriorState:       apply.NewState,
+					ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+					Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+				})
+				assert.NoError(t, err)
+				requireDBInstanceProtocolSuccess(t, "the second explicit-empty plan must succeed", secondPlan.Diagnostics)
+				secondPlanned, err := msgpack.Unmarshal(secondPlan.PlannedState.MsgPack, valueType)
+				assert.NoError(t, err)
+				assert.True(t, secondPlanned.RawEquals(newState), "the second explicit-empty plan must be empty after the localhost read-back")
+
+				secondApply, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+					TypeName:     "alicloud_db_instance",
+					PriorState:   apply.NewState,
+					PlannedState: secondPlan.PlannedState,
+					Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+				})
+				assert.NoError(t, err)
+				requireDBInstanceProtocolSuccess(t, "the converged explicit-empty apply must succeed", secondApply.Diagnostics)
+				mu.Lock()
+				assert.Len(t, requests, 1, "the converged explicit-empty configuration must not issue another whitelist write")
+				mu.Unlock()
+			}
 		})
 	}
 }
