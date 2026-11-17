@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"reflect"
@@ -17,6 +18,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	"github.com/hashicorp/go-cty/cty"
 	ctyjson "github.com/hashicorp/go-cty/cty/json"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -52,6 +55,67 @@ func networkInterfaceTestRawValue(t *testing.T, networkInterfaceResource *schema
 		attributes[name] = cty.UnknownVal(attributeType)
 	}
 	return cty.ObjectVal(attributes)
+}
+
+func networkInterfaceTestProtocolAttributeType(t *testing.T, attributeType cty.Type) tftypes.Type {
+	t.Helper()
+	switch {
+	case attributeType.Equals(cty.String):
+		return tftypes.String
+	case attributeType.Equals(cty.Number):
+		return tftypes.Number
+	case attributeType.Equals(cty.Bool):
+		return tftypes.Bool
+	case attributeType.IsSetType():
+		return tftypes.Set{ElementType: networkInterfaceTestProtocolAttributeType(t, attributeType.ElementType())}
+	case attributeType.IsListType():
+		return tftypes.List{ElementType: networkInterfaceTestProtocolAttributeType(t, attributeType.ElementType())}
+	case attributeType.IsMapType():
+		return tftypes.Map{ElementType: networkInterfaceTestProtocolAttributeType(t, attributeType.ElementType())}
+	default:
+		t.Fatalf("unsupported network interface test attribute type %s", attributeType.FriendlyName())
+		return nil
+	}
+}
+
+func networkInterfaceTestProtocolObject(t *testing.T, objectType tftypes.Object, values map[string]tftypes.Value) tftypes.Value {
+	t.Helper()
+	attributes := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attributeType := range objectType.AttributeTypes {
+		attributes[name] = tftypes.NewValue(attributeType, nil)
+	}
+	for name, value := range values {
+		if _, ok := objectType.AttributeTypes[name]; !ok {
+			t.Fatalf("protocol test attribute %q is not in the network interface schema", name)
+		}
+		attributes[name] = value
+	}
+	return tftypes.NewValue(objectType, attributes)
+}
+
+func networkInterfaceTestProtocolDynamic(t *testing.T, valueType tftypes.Type, value tftypes.Value) *tfprotov5.DynamicValue {
+	t.Helper()
+	dynamicValue, err := tfprotov5.NewDynamicValue(valueType, value)
+	if err != nil {
+		t.Fatalf("encode protocol test value: %v", err)
+	}
+	return &dynamicValue
+}
+
+func networkInterfaceTestProtocolAttributes(t *testing.T, objectType tftypes.Object, value *tfprotov5.DynamicValue) map[string]tftypes.Value {
+	t.Helper()
+	if value == nil {
+		t.Fatal("protocol response has no state")
+	}
+	decoded, err := value.Unmarshal(objectType)
+	if err != nil {
+		t.Fatalf("decode protocol response state: %v", err)
+	}
+	attributes := make(map[string]tftypes.Value)
+	if err := decoded.As(&attributes); err != nil {
+		t.Fatalf("read protocol response attributes: %v", err)
+	}
+	return attributes
 }
 
 func TestUnitAliCloudECSNetworkInterfaceGeneratedImportConfig(t *testing.T) {
@@ -616,6 +680,158 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
 	}
 }
 
+func TestUnitAliCloudECSNetworkInterfaceIpv6CountProtocolApplyState(t *testing.T) {
+	oldAddresses := []string{"2001:db8::1", "2001:db8::2"}
+	convergedAddresses := []string{"2001:db8::2"}
+	var mu sync.Mutex
+	describeCalls := 0
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request form failed: %v", err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.FormValue("Action") {
+		case "UnassignIpv6Addresses":
+			fmt.Fprint(w, `{"RequestId":"mockrid"}`)
+		case "DescribeNetworkInterfaces":
+			mu.Lock()
+			describeCalls++
+			currentDescribeCall := describeCalls
+			mu.Unlock()
+			ipv6Addresses := convergedAddresses
+			if currentDescribeCall == 2 || currentDescribeCall == 3 {
+				ipv6Addresses = oldAddresses
+			}
+			ipv6Sets := make([]interface{}, 0, len(ipv6Addresses))
+			for _, address := range ipv6Addresses {
+				ipv6Sets = append(ipv6Sets, map[string]interface{}{"Ipv6Address": address})
+			}
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId": "mockrid",
+				"NetworkInterfaceSets": map[string]interface{}{
+					"NetworkInterfaceSet": []interface{}{map[string]interface{}{
+						"NetworkInterfaceId":          "eni-unit-test",
+						"Status":                      "Available",
+						"QueueNumber":                 0,
+						"PrivateIpAddress":            "192.0.2.1",
+						"PrivateIpSets":               map[string]interface{}{"PrivateIpSet": []interface{}{map[string]interface{}{"Primary": true, "PrivateIpAddress": "192.0.2.1"}}},
+						"Ipv6Sets":                    map[string]interface{}{"Ipv6Set": ipv6Sets},
+						"Ipv4PrefixSets":              map[string]interface{}{"Ipv4PrefixSet": []interface{}{}},
+						"SecurityGroupIds":            map[string]interface{}{"SecurityGroupId": []interface{}{}},
+						"SourceDestCheck":             true,
+						"DeleteOnRelease":             true,
+						"NetworkInterfaceTrafficMode": "Standard",
+						"VSwitchId":                   "vsw-unit-test",
+						"NetworkInterfaceName":        "eni-unit-test",
+					}},
+				},
+			})
+		case "ListTagResources":
+			fmt.Fprint(w, `{"RequestId":"mockrid","TagResources":{"TagResource":[]}}`)
+		default:
+			t.Errorf("unexpected action %q", r.FormValue("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprint(w, `{"Code":"UnexpectedAction","Message":"unexpected action","RequestId":"mockrid"}`)
+		}
+	}))
+	defer server.Close()
+	client := networkInterfaceTestClient(t, server.URL)
+
+	networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
+	attributeTypes := make(map[string]tftypes.Type)
+	for name, attribute := range networkInterfaceResource.CoreConfigSchema().Attributes {
+		attributeTypes[name] = networkInterfaceTestProtocolAttributeType(t, attribute.Type)
+	}
+	objectType := tftypes.Object{AttributeTypes: attributeTypes}
+	addressSet := func(addresses []string) tftypes.Value {
+		values := make([]tftypes.Value, 0, len(addresses))
+		for _, address := range addresses {
+			values = append(values, tftypes.NewValue(tftypes.String, address))
+		}
+		return tftypes.NewValue(objectType.AttributeTypes["ipv6_addresses"], values)
+	}
+	provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{
+		"alicloud_ecs_network_interface": networkInterfaceResource,
+	}}
+	provider.SetMeta(client)
+	providerServer := provider.GRPCProvider()
+	ctx := context.Background()
+
+	priorState := networkInterfaceTestProtocolDynamic(t, objectType, networkInterfaceTestProtocolObject(t, objectType, map[string]tftypes.Value{
+		"id":                 tftypes.NewValue(tftypes.String, "eni-unit-test"),
+		"vswitch_id":         tftypes.NewValue(tftypes.String, "vsw-unit-test"),
+		"ipv6_addresses":     addressSet(oldAddresses),
+		"ipv6_address_count": tftypes.NewValue(tftypes.Number, big.NewFloat(2)),
+	}))
+	config := networkInterfaceTestProtocolDynamic(t, objectType, networkInterfaceTestProtocolObject(t, objectType, map[string]tftypes.Value{
+		"vswitch_id":         tftypes.NewValue(tftypes.String, "vsw-unit-test"),
+		"ipv6_address_count": tftypes.NewValue(tftypes.Number, big.NewFloat(1)),
+	}))
+	proposedNewState := networkInterfaceTestProtocolDynamic(t, objectType, networkInterfaceTestProtocolObject(t, objectType, map[string]tftypes.Value{
+		"id":                 tftypes.NewValue(tftypes.String, "eni-unit-test"),
+		"vswitch_id":         tftypes.NewValue(tftypes.String, "vsw-unit-test"),
+		"ipv6_addresses":     addressSet(oldAddresses),
+		"ipv6_address_count": tftypes.NewValue(tftypes.Number, big.NewFloat(1)),
+	}))
+	plan, err := providerServer.PlanResourceChange(ctx, &tfprotov5.PlanResourceChangeRequest{
+		TypeName:         "alicloud_ecs_network_interface",
+		PriorState:       priorState,
+		ProposedNewState: proposedNewState,
+		Config:           config,
+	})
+	if err != nil {
+		t.Fatalf("plan IPv6 count update: %v", err)
+	}
+	if plan.Diagnostics.HasError() {
+		t.Fatalf("plan IPv6 count update diagnostics: %v", plan.Diagnostics)
+	}
+	updated, err := providerServer.ApplyResourceChange(ctx, &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:       "alicloud_ecs_network_interface",
+		PriorState:     priorState,
+		PlannedState:   plan.PlannedState,
+		Config:         config,
+		PlannedPrivate: plan.PlannedPrivate,
+	})
+	if err != nil {
+		t.Fatalf("apply IPv6 count update: %v", err)
+	}
+	if updated.Diagnostics.HasError() {
+		t.Fatalf("apply IPv6 count update diagnostics: %v", updated.Diagnostics)
+	}
+
+	attributes := networkInterfaceTestProtocolAttributes(t, objectType, updated.NewState)
+	var addresses []tftypes.Value
+	if err := attributes["ipv6_addresses"].As(&addresses); err != nil {
+		t.Fatalf("read applied IPv6 addresses: %v", err)
+	}
+	if len(addresses) != 1 {
+		t.Fatalf("applied IPv6 address count = %d, want 1; state count attribute is 1", len(addresses))
+	}
+	var address string
+	if err := addresses[0].As(&address); err != nil {
+		t.Fatalf("read applied IPv6 address: %v", err)
+	}
+	if address != convergedAddresses[0] {
+		t.Errorf("applied IPv6 address = %q, want %q", address, convergedAddresses[0])
+	}
+	var count big.Float
+	if err := attributes["ipv6_address_count"].As(&count); err != nil {
+		t.Fatalf("read applied IPv6 address count: %v", err)
+	}
+	countValue, _ := count.Int64()
+	if countValue != 1 {
+		t.Errorf("applied ipv6_address_count = %d, want 1", countValue)
+	}
+	mu.Lock()
+	actualDescribeCalls := describeCalls
+	mu.Unlock()
+	if actualDescribeCalls != 4 {
+		t.Errorf("DescribeNetworkInterfaces calls = %d, want 4", actualDescribeCalls)
+	}
+}
+
 func TestUnitAliCloudECSNetworkInterfaceAssignIpv6Retries(t *testing.T) {
 	testCases := []struct {
 		name              string
@@ -1082,6 +1298,7 @@ func TestAccAliCloudECSNetworkInterface_secondary_private_ip_address_count(t *te
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"ipv6_address_count": "1",
+						"ipv6_addresses.#":   "1",
 					}),
 				),
 			},
