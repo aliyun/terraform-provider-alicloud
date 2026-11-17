@@ -4,11 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
+	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
@@ -200,15 +204,57 @@ func TestUnitAliCloudECSNetworkInterfaceGeneratedImportConfig(t *testing.T) {
 	}
 }
 
+func networkInterfaceTestClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
+	t.Helper()
+	t.Setenv("NO_PROXY", "127.0.0.1")
+	t.Setenv("no_proxy", "127.0.0.1")
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").
+		SetAccessKeyId("test-access-key-id").
+		SetAccessKeySecret("test-access-key-secret"))
+	if err != nil {
+		t.Fatalf("build credential failed: %v", err)
+	}
+	endpoints := new(sync.Map)
+	config := connectivity.Config{
+		AccessKey:            "test-access-key-id",
+		SecretKey:            "test-access-key-secret",
+		Credential:           credential,
+		RegionId:             "cn-hangzhou",
+		AccountType:          "test",
+		Protocol:             "http",
+		SkipRegionValidation: true,
+		ClientConnectTimeout: 1000,
+		ClientReadTimeout:    1000,
+		Endpoints:            endpoints,
+		SignVersion:          new(sync.Map),
+	}
+	client, err := config.Client()
+	if err != nil {
+		t.Fatalf("build client failed: %v", err)
+	}
+	endpoints.Store("ecs", strings.TrimPrefix(serverURL, "http://"))
+	return client
+}
+
 func TestUnitAliCloudECSNetworkInterfaceGeneratedImportCreateRequest(t *testing.T) {
-	var captured map[string]interface{}
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
-		if action == "CreateNetworkInterface" {
-			captured = body
+	var mu sync.Mutex
+	var captured map[string][]string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request form failed: %v", err)
 		}
-		return nil, fmt.Errorf("unit test stop after request")
-	})
-	defer patches.Reset()
+		if r.FormValue("Action") == "CreateNetworkInterface" {
+			mu.Lock()
+			captured = r.Form
+			mu.Unlock()
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, `{"Code":"UnitTestStop","Message":"stop after request","RequestId":"mockrid"}`)
+	}))
+	defer server.Close()
+
+	client := networkInterfaceTestClient(t, server.URL)
 
 	networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
 	d := schema.TestResourceDataRaw(t, networkInterfaceResource.Schema, map[string]interface{}{
@@ -221,19 +267,32 @@ func TestUnitAliCloudECSNetworkInterfaceGeneratedImportCreateRequest(t *testing.
 		"ipv4_prefix_count":                  1,
 	})
 	d.MarkNewResource()
-	if err := networkInterfaceResource.Create(d, &connectivity.AliyunClient{RegionId: "cn-hangzhou"}); err == nil {
+	if err := networkInterfaceResource.Create(d, client); err == nil {
 		t.Fatal("expected mock request stop")
 	}
-	if captured == nil {
+	mu.Lock()
+	capturedRequest := captured
+	mu.Unlock()
+	if capturedRequest == nil {
 		t.Fatal("CreateNetworkInterface request was not captured")
 	}
-	for _, key := range []string{"PrivateIpAddress", "Ipv6Address", "Ipv4Prefix"} {
-		if _, ok := captured[key]; !ok {
-			t.Errorf("CreateNetworkInterface omitted explicit %s", key)
+	for field, want := range map[string][]string{
+		"PrivateIpAddress": {"192.0.2.10"},
+		"Ipv6Address":      {"2001:db8::10"},
+		"Ipv4Prefix":       {"192.0.2.0/28"},
+	} {
+		var values []string
+		for key, candidates := range capturedRequest {
+			if key == field || strings.HasPrefix(key, field+".") {
+				values = append(values, candidates...)
+			}
+		}
+		if !reflect.DeepEqual(values, want) {
+			t.Errorf("CreateNetworkInterface %s values = %v, want only %v", field, values, want)
 		}
 	}
 	for _, key := range []string{"SecondaryPrivateIpAddressCount", "Ipv6AddressCount", "Ipv4PrefixCount"} {
-		if value, ok := captured[key]; ok {
+		if value, ok := capturedRequest[key]; ok {
 			t.Errorf("CreateNetworkInterface duplicated a matching list with %s = %v", key, value)
 		}
 	}
@@ -353,6 +412,317 @@ func TestUnitAliCloudECSNetworkInterfaceMatchingPairUpdateRequests(t *testing.T)
 		if !seen[key] {
 			t.Errorf("no address mutation carried %s", key)
 		}
+	}
+}
+
+func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
+	testCases := []struct {
+		name               string
+		oldAddresses       []string
+		targetCount        int
+		converged          []string
+		finalRead          []string
+		omitFirstIpv6Set   bool
+		wantStateAddresses []interface{}
+	}{
+		{
+			name:               "stale final read",
+			oldAddresses:       []string{"2001:db8::1", "2001:db8::2"},
+			targetCount:        1,
+			converged:          []string{"2001:db8::2"},
+			finalRead:          []string{"2001:db8::1", "2001:db8::2"},
+			wantStateAddresses: []interface{}{"2001:db8::2"},
+		},
+		{
+			name:               "zero count without ipv6 set",
+			oldAddresses:       []string{"2001:db8::1"},
+			targetCount:        0,
+			converged:          []string{},
+			finalRead:          []string{},
+			omitFirstIpv6Set:   true,
+			wantStateAddresses: []interface{}{},
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var mu sync.Mutex
+			describeCalls := 0
+			unassignCalls := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request form failed: %v", err)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch r.FormValue("Action") {
+				case "UnassignIpv6Addresses":
+					mu.Lock()
+					unassignCalls++
+					mu.Unlock()
+					if value := r.FormValue("Ipv6Address.1"); value != testCase.oldAddresses[0] {
+						t.Errorf("UnassignIpv6Addresses Ipv6Address.1 = %q, want %q", value, testCase.oldAddresses[0])
+					}
+					fmt.Fprint(w, `{"RequestId":"mockrid"}`)
+				case "DescribeNetworkInterfaces":
+					mu.Lock()
+					describeCalls++
+					currentDescribeCall := describeCalls
+					mu.Unlock()
+					ipv6Addresses := testCase.converged
+					if currentDescribeCall == 2 {
+						ipv6Addresses = testCase.finalRead
+					}
+					ipv6Sets := make([]interface{}, 0, len(ipv6Addresses))
+					for _, address := range ipv6Addresses {
+						ipv6Sets = append(ipv6Sets, map[string]interface{}{"Ipv6Address": address})
+					}
+					ipv6SetsObject := map[string]interface{}{"Ipv6Set": ipv6Sets}
+					if currentDescribeCall == 1 && testCase.omitFirstIpv6Set {
+						ipv6SetsObject = map[string]interface{}{}
+					}
+					json.NewEncoder(w).Encode(map[string]interface{}{
+						"RequestId": "mockrid",
+						"NetworkInterfaceSets": map[string]interface{}{
+							"NetworkInterfaceSet": []interface{}{map[string]interface{}{
+								"NetworkInterfaceId":          "eni-unit-test",
+								"Status":                      "Available",
+								"QueueNumber":                 0,
+								"PrivateIpAddress":            "192.0.2.1",
+								"PrivateIpSets":               map[string]interface{}{"PrivateIpSet": []interface{}{map[string]interface{}{"Primary": true, "PrivateIpAddress": "192.0.2.1"}}},
+								"Ipv6Sets":                    ipv6SetsObject,
+								"Ipv4PrefixSets":              map[string]interface{}{"Ipv4PrefixSet": []interface{}{}},
+								"SecurityGroupIds":            map[string]interface{}{"SecurityGroupId": []interface{}{}},
+								"SourceDestCheck":             true,
+								"DeleteOnRelease":             true,
+								"NetworkInterfaceTrafficMode": "Standard",
+								"VSwitchId":                   "vsw-unit-test",
+								"NetworkInterfaceName":        "eni-unit-test",
+							}},
+						},
+					})
+				case "ListTagResources":
+					fmt.Fprint(w, `{"RequestId":"mockrid","TagResources":{"TagResource":[]}}`)
+				default:
+					t.Errorf("unexpected action %q", r.FormValue("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+					fmt.Fprint(w, `{"Code":"UnexpectedAction","Message":"unexpected action","RequestId":"mockrid"}`)
+				}
+			}))
+			defer server.Close()
+			client := networkInterfaceTestClient(t, server.URL)
+
+			networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
+			attributes := map[string]string{
+				"vswitch_id":         "vsw-unit-test",
+				"ipv6_addresses.#":   fmt.Sprint(len(testCase.oldAddresses)),
+				"ipv6_address_count": fmt.Sprint(len(testCase.oldAddresses)),
+			}
+			for _, address := range testCase.oldAddresses {
+				attributes[fmt.Sprintf("ipv6_addresses.%d", schema.HashString(address))] = address
+			}
+			state := &sdktf.InstanceState{ID: "eni-unit-test", Attributes: attributes}
+			rawConfig := networkInterfaceTestRawValue(t, networkInterfaceResource, map[string]interface{}{
+				"vswitch_id":         "vsw-unit-test",
+				"ipv6_address_count": testCase.targetCount,
+			})
+			state.RawConfig = rawConfig
+			diffConfig := sdktf.NewResourceConfigShimmed(rawConfig, networkInterfaceResource.CoreConfigSchema())
+			diff, err := networkInterfaceResource.Diff(context.Background(), state, diffConfig, client)
+			if err != nil {
+				t.Fatalf("build IPv6 count diff: %v", err)
+			}
+			data, err := schema.InternalMap(networkInterfaceResource.Schema).Data(state, diff)
+			if err != nil {
+				t.Fatalf("build IPv6 count update data: %v", err)
+			}
+			if err := networkInterfaceResource.Update(data, client); err != nil {
+				t.Fatalf("update IPv6 count: %v", err)
+			}
+			mu.Lock()
+			actualUnassignCalls := unassignCalls
+			actualDescribeCalls := describeCalls
+			mu.Unlock()
+			if actualUnassignCalls != 1 {
+				t.Fatalf("UnassignIpv6Addresses calls = %d, want 1", actualUnassignCalls)
+			}
+			if actualDescribeCalls != 2 {
+				t.Fatalf("DescribeNetworkInterfaces calls = %d, want the wait and final read", actualDescribeCalls)
+			}
+			if value := data.Get("ipv6_address_count").(int); value != testCase.targetCount {
+				t.Errorf("ipv6_address_count after update = %d, want %d", value, testCase.targetCount)
+			}
+			actualAddresses := data.Get("ipv6_addresses").(*schema.Set)
+			expectedAddresses := schema.NewSet(schema.HashString, testCase.wantStateAddresses)
+			if !reflect.DeepEqual(actualAddresses.List(), expectedAddresses.List()) {
+				t.Errorf("ipv6_addresses after update = %#v, want %#v", actualAddresses.List(), expectedAddresses.List())
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudECSNetworkInterfaceAssignIpv6Retries(t *testing.T) {
+	testCases := []struct {
+		name              string
+		config            map[string]interface{}
+		explicitList      bool
+		failureCode       string
+		wantAssignCalls   int
+		wantDescribeCalls int
+		wantError         bool
+	}{
+		{
+			name:              "count retries task conflict",
+			config:            map[string]interface{}{"ipv6_address_count": 1},
+			failureCode:       "TaskConflict",
+			wantAssignCalls:   2,
+			wantDescribeCalls: 2,
+		},
+		{
+			name: "explicit list retries eni operation conflict",
+			config: map[string]interface{}{
+				"ipv6_addresses":     []interface{}{"2001:db8::10"},
+				"ipv6_address_count": 1,
+			},
+			explicitList:      true,
+			failureCode:       "InvalidOperation.EniOperationConflict",
+			wantAssignCalls:   2,
+			wantDescribeCalls: 2,
+		},
+		{
+			name:              "count rejects invalid parameter",
+			config:            map[string]interface{}{"ipv6_address_count": 1},
+			failureCode:       "InvalidParameter",
+			wantAssignCalls:   1,
+			wantDescribeCalls: 0,
+			wantError:         true,
+		},
+		{
+			name: "explicit list rejects invalid parameter",
+			config: map[string]interface{}{
+				"ipv6_addresses":     []interface{}{"2001:db8::10"},
+				"ipv6_address_count": 1,
+			},
+			explicitList:      true,
+			failureCode:       "InvalidParameter",
+			wantAssignCalls:   1,
+			wantDescribeCalls: 0,
+			wantError:         true,
+		},
+	}
+	for _, testCase := range testCases {
+		t.Run(testCase.name, func(t *testing.T) {
+			var mu sync.Mutex
+			assignCalls := 0
+			describeCalls := 0
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request form failed: %v", err)
+					w.WriteHeader(http.StatusBadRequest)
+					return
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch r.FormValue("Action") {
+				case "AssignIpv6Addresses":
+					mu.Lock()
+					assignCalls++
+					currentAssignCall := assignCalls
+					mu.Unlock()
+					if testCase.explicitList {
+						if value := r.FormValue("Ipv6Address.1"); value != "2001:db8::10" {
+							t.Errorf("AssignIpv6Addresses Ipv6Address.1 = %q, want 2001:db8::10", value)
+						}
+						if value := r.FormValue("Ipv6AddressCount"); value != "" {
+							t.Errorf("AssignIpv6Addresses unexpectedly sent Ipv6AddressCount = %q", value)
+						}
+					} else if value := r.FormValue("Ipv6AddressCount"); value != "1" {
+						t.Errorf("AssignIpv6Addresses Ipv6AddressCount = %q, want 1", value)
+					}
+					if currentAssignCall == 1 {
+						w.WriteHeader(http.StatusBadRequest)
+						json.NewEncoder(w).Encode(map[string]interface{}{
+							"Code":      testCase.failureCode,
+							"Message":   "unit test response",
+							"RequestId": "mockrid",
+						})
+						return
+					}
+					fmt.Fprint(w, `{"RequestId":"mockrid"}`)
+				case "DescribeNetworkInterfaces":
+					mu.Lock()
+					describeCalls++
+					mu.Unlock()
+					json.NewEncoder(w).Encode(map[string]interface{}{
+						"RequestId": "mockrid",
+						"NetworkInterfaceSets": map[string]interface{}{
+							"NetworkInterfaceSet": []interface{}{map[string]interface{}{
+								"NetworkInterfaceId":          "eni-unit-test",
+								"Status":                      "Available",
+								"QueueNumber":                 0,
+								"PrivateIpAddress":            "192.0.2.1",
+								"PrivateIpSets":               map[string]interface{}{"PrivateIpSet": []interface{}{map[string]interface{}{"Primary": true, "PrivateIpAddress": "192.0.2.1"}}},
+								"Ipv6Sets":                    map[string]interface{}{"Ipv6Set": []interface{}{map[string]interface{}{"Ipv6Address": "2001:db8::10"}}},
+								"Ipv4PrefixSets":              map[string]interface{}{"Ipv4PrefixSet": []interface{}{}},
+								"SecurityGroupIds":            map[string]interface{}{"SecurityGroupId": []interface{}{}},
+								"SourceDestCheck":             true,
+								"DeleteOnRelease":             true,
+								"NetworkInterfaceTrafficMode": "Standard",
+								"VSwitchId":                   "vsw-unit-test",
+								"NetworkInterfaceName":        "eni-unit-test",
+							}},
+						},
+					})
+				case "ListTagResources":
+					fmt.Fprint(w, `{"RequestId":"mockrid","TagResources":{"TagResource":[]}}`)
+				default:
+					t.Errorf("unexpected action %q", r.FormValue("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+					fmt.Fprint(w, `{"Code":"UnexpectedAction","Message":"unexpected action","RequestId":"mockrid"}`)
+				}
+			}))
+			defer server.Close()
+			client := networkInterfaceTestClient(t, server.URL)
+
+			networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
+			state := &sdktf.InstanceState{ID: "eni-unit-test", Attributes: map[string]string{
+				"vswitch_id":         "vsw-unit-test",
+				"ipv6_addresses.#":   "0",
+				"ipv6_address_count": "0",
+			}}
+			config := map[string]interface{}{"vswitch_id": "vsw-unit-test"}
+			for key, value := range testCase.config {
+				config[key] = value
+			}
+			rawConfig := networkInterfaceTestRawValue(t, networkInterfaceResource, config)
+			state.RawConfig = rawConfig
+			diffConfig := sdktf.NewResourceConfigShimmed(rawConfig, networkInterfaceResource.CoreConfigSchema())
+			diff, err := networkInterfaceResource.Diff(context.Background(), state, diffConfig, client)
+			if err != nil {
+				t.Fatalf("build AssignIpv6Addresses diff: %v", err)
+			}
+			data, err := schema.InternalMap(networkInterfaceResource.Schema).Data(state, diff)
+			if err != nil {
+				t.Fatalf("build AssignIpv6Addresses update data: %v", err)
+			}
+			updateErr := networkInterfaceResource.Update(data, client)
+			if testCase.wantError {
+				if updateErr == nil || !strings.Contains(updateErr.Error(), testCase.failureCode) {
+					t.Fatalf("update error = %v, want %s", updateErr, testCase.failureCode)
+				}
+			} else if updateErr != nil {
+				t.Fatalf("update after transient response: %v", updateErr)
+			}
+			mu.Lock()
+			actualAssignCalls := assignCalls
+			actualDescribeCalls := describeCalls
+			mu.Unlock()
+			if actualAssignCalls != testCase.wantAssignCalls {
+				t.Errorf("AssignIpv6Addresses calls = %d, want %d", actualAssignCalls, testCase.wantAssignCalls)
+			}
+			if actualDescribeCalls != testCase.wantDescribeCalls {
+				t.Errorf("DescribeNetworkInterfaces calls = %d, want %d", actualDescribeCalls, testCase.wantDescribeCalls)
+			}
+		})
 	}
 }
 

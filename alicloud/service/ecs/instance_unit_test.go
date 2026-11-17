@@ -675,14 +675,50 @@ func TestUnitAliCloudInstanceMissingRawStateIgnoresLegacyAutoRenewal(t *testing.
 }
 
 func TestUnitAliCloudInstanceGeneratedImportCreateRequest(t *testing.T) {
-	var captured map[string]interface{}
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
-		if action == "RunInstances" {
-			captured = body
+	var mu sync.Mutex
+	var captured map[string][]string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request form failed: %v", err)
 		}
-		return nil, fmt.Errorf("unit test stop after request")
-	})
-	defer patches.Reset()
+		if r.FormValue("Action") == "RunInstances" {
+			mu.Lock()
+			captured = r.Form
+			mu.Unlock()
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, `{"Code":"UnitTestStop","Message":"stop after request","RequestId":"mockrid"}`)
+	}))
+	defer server.Close()
+
+	t.Setenv("NO_PROXY", "127.0.0.1")
+	t.Setenv("no_proxy", "127.0.0.1")
+	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").
+		SetAccessKeyId("test-access-key-id").
+		SetAccessKeySecret("test-access-key-secret"))
+	if err != nil {
+		t.Fatalf("build credential failed: %v", err)
+	}
+	endpoints := new(sync.Map)
+	config := connectivity.Config{
+		AccessKey:            "test-access-key-id",
+		SecretKey:            "test-access-key-secret",
+		Credential:           credential,
+		RegionId:             "cn-hangzhou",
+		AccountType:          "test",
+		Protocol:             "http",
+		SkipRegionValidation: true,
+		ClientConnectTimeout: 1000,
+		ClientReadTimeout:    1000,
+		Endpoints:            endpoints,
+		SignVersion:          new(sync.Map),
+	}
+	client, err := config.Client()
+	if err != nil {
+		t.Fatalf("build client failed: %v", err)
+	}
+	endpoints.Store("ecs", strings.TrimPrefix(server.URL, "http://"))
 
 	d := schema.TestResourceDataRaw(t, resourceAliCloudInstance().Schema, map[string]interface{}{
 		"image_id":           "image-unit-test",
@@ -692,16 +728,25 @@ func TestUnitAliCloudInstanceGeneratedImportCreateRequest(t *testing.T) {
 		"ipv6_address_count": 1,
 	})
 	d.MarkNewResource()
-	if err := resourceAliCloudInstanceCreate(d, &connectivity.AliyunClient{RegionId: "cn-hangzhou"}); err == nil {
+	if err := resourceAliCloudInstanceCreate(d, client); err == nil {
 		t.Fatal("expected mock request stop")
 	}
-	if captured == nil {
+	mu.Lock()
+	capturedRequest := captured
+	mu.Unlock()
+	if capturedRequest == nil {
 		t.Fatal("RunInstances request was not captured")
 	}
-	if _, ok := captured["Ipv6Address"]; !ok {
-		t.Error("RunInstances omitted the explicit IPv6 address list")
+	var addresses []string
+	for key, values := range capturedRequest {
+		if key == "Ipv6Address" || strings.HasPrefix(key, "Ipv6Address.") {
+			addresses = append(addresses, values...)
+		}
 	}
-	if value, ok := captured["Ipv6AddressCount"]; ok {
+	if !reflect.DeepEqual(addresses, []string{"2001:db8::10"}) {
+		t.Errorf("RunInstances IPv6 addresses = %v, want only 2001:db8::10", addresses)
+	}
+	if value, ok := capturedRequest["Ipv6AddressCount"]; ok {
 		t.Errorf("RunInstances duplicated a matching list with Ipv6AddressCount = %v", value)
 	}
 }

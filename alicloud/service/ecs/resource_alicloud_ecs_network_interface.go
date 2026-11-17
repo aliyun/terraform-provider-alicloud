@@ -328,6 +328,22 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 	return resourceAliCloudEcsNetworkInterfaceRead(d, meta)
 }
 
+func setEcsNetworkInterfaceIpv6Attributes(d *schema.ResourceData, object map[string]interface{}) {
+	ipv6Sets := make([]interface{}, 0)
+	if objectIpv6Sets, ok := object["Ipv6Sets"].(map[string]interface{}); ok {
+		if values, ok := objectIpv6Sets["Ipv6Set"].([]interface{}); ok {
+			ipv6Sets = values
+		}
+	}
+	ipv6SetList := make([]interface{}, 0, len(ipv6Sets))
+	for _, v := range ipv6Sets {
+		ipv6Set := v.(map[string]interface{})
+		ipv6SetList = append(ipv6SetList, ipv6Set["Ipv6Address"])
+	}
+	d.Set("ipv6_addresses", ipv6SetList)
+	d.Set("ipv6_address_count", len(ipv6SetList))
+}
+
 func resourceAliCloudEcsNetworkInterfaceRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	ecsService := Service{client}
@@ -356,13 +372,7 @@ func resourceAliCloudEcsNetworkInterfaceRead(d *schema.ResourceData, meta interf
 	d.Set("private_ip_addresses", privateIps)
 	d.Set("private_ips_count", len(privateIps))
 	d.Set("secondary_private_ip_address_count", len(privateIps))
-	ipv6SetList := make([]interface{}, 0, len(object["Ipv6Sets"].(map[string]interface{})["Ipv6Set"].([]interface{})))
-	for _, v := range object["Ipv6Sets"].(map[string]interface{})["Ipv6Set"].([]interface{}) {
-		ipv6Set := v.(map[string]interface{})
-		ipv6SetList = append(ipv6SetList, ipv6Set["Ipv6Address"])
-	}
-	d.Set("ipv6_addresses", ipv6SetList)
-	d.Set("ipv6_address_count", len(ipv6SetList))
+	setEcsNetworkInterfaceIpv6Attributes(d, object)
 	ipv4PrefixSetList := make([]interface{}, 0, len(object["Ipv4PrefixSets"].(map[string]interface{})["Ipv4PrefixSet"].([]interface{})))
 	for _, v := range object["Ipv4PrefixSets"].(map[string]interface{})["Ipv4PrefixSet"].([]interface{}) {
 		ipv4PrefixSet := v.(map[string]interface{})
@@ -401,6 +411,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 	var err error
 	ecsService := Service{client}
 	var response map[string]interface{}
+	var convergedIpv6Object map[string]interface{}
 	d.Partial(true)
 
 	if d.HasChange("tags") {
@@ -751,7 +762,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict", "InvalidOperation.EniOperationConflict", "TaskConflict"}) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -792,7 +803,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
 				}
 			}
-			err = ecsService.WaitForModifyIpv6AddressCount(d.Id(), newIpv6Count.(int), DefaultTimeoutMedium)
+			convergedIpv6Object, err = ecsService.WaitForModifyIpv6AddressCount(d.Id(), newIpv6Count.(int), DefaultTimeoutMedium)
 			if err != nil {
 				return WrapError(err)
 			}
@@ -844,7 +855,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
+					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict", "InvalidOperation.EniOperationConflict", "TaskConflict"}) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -993,7 +1004,14 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			return WrapError(err)
 		}
 	}
-	return resourceAliCloudEcsNetworkInterfaceRead(d, meta)
+	if err := resourceAliCloudEcsNetworkInterfaceRead(d, meta); err != nil {
+		return err
+	}
+	if convergedIpv6Object != nil && !d.HasChange("ipv6_addresses") {
+		// A later Describe can briefly return the pre-update list; preserve the converged response.
+		setEcsNetworkInterfaceIpv6Attributes(d, convergedIpv6Object)
+	}
+	return nil
 }
 
 func resourceAliCloudEcsNetworkInterfaceDelete(d *schema.ResourceData, meta interface{}) error {
