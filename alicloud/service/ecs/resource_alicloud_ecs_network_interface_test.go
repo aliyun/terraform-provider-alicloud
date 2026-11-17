@@ -786,7 +786,7 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountProtocolApplyState(t *testing.T
 	}
 	for _, diagnostic := range plan.Diagnostics {
 		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
-			t.Fatalf("plan IPv6 count update diagnostics: %v", plan.Diagnostics)
+			t.Fatalf("plan IPv6 count update diagnostic: %+v", *diagnostic)
 		}
 	}
 	updated, err := providerServer.ApplyResourceChange(ctx, &tfprotov5.ApplyResourceChangeRequest{
@@ -801,7 +801,7 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountProtocolApplyState(t *testing.T
 	}
 	for _, diagnostic := range updated.Diagnostics {
 		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
-			t.Fatalf("apply IPv6 count update diagnostics: %v", updated.Diagnostics)
+			t.Fatalf("apply IPv6 count update diagnostic: %+v", *diagnostic)
 		}
 	}
 
