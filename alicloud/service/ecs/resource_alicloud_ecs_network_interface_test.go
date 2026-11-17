@@ -11,7 +11,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/agiledragon/gomonkey/v2"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -299,8 +298,57 @@ func TestUnitAliCloudECSNetworkInterfaceGeneratedImportCreateRequest(t *testing.
 }
 
 func TestUnitAliCloudECSNetworkInterfaceMatchingPairUpdateRequests(t *testing.T) {
+	type capturedRequest struct {
+		action string
+		body   map[string][]string
+	}
+	var mu sync.Mutex
+	var requests []capturedRequest
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request form failed: %v", err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		action := r.FormValue("Action")
+		switch action {
+		case "AssignPrivateIpAddresses", "UnassignPrivateIpAddresses", "AssignIpv6Addresses", "UnassignIpv6Addresses":
+			mu.Lock()
+			requests = append(requests, capturedRequest{action: action, body: r.Form})
+			mu.Unlock()
+			fmt.Fprint(w, `{"RequestId":"mockrid"}`)
+		case "DescribeNetworkInterfaces":
+			json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId": "mockrid",
+				"NetworkInterfaceSets": map[string]interface{}{
+					"NetworkInterfaceSet": []interface{}{map[string]interface{}{
+						"NetworkInterfaceId":          "eni-unit-test",
+						"Status":                      "Available",
+						"QueueNumber":                 0,
+						"PrivateIpSets":               map[string]interface{}{"PrivateIpSet": []interface{}{map[string]interface{}{"Primary": false, "PrivateIpAddress": "192.0.2.10"}}},
+						"Ipv6Sets":                    map[string]interface{}{"Ipv6Set": []interface{}{map[string]interface{}{"Ipv6Address": "2001:db8::10"}}},
+						"Ipv4PrefixSets":              map[string]interface{}{"Ipv4PrefixSet": []interface{}{map[string]interface{}{"Ipv4Prefix": "192.0.2.0/28"}}},
+						"SecurityGroupIds":            map[string]interface{}{"SecurityGroupId": []interface{}{}},
+						"SourceDestCheck":             true,
+						"DeleteOnRelease":             true,
+						"NetworkInterfaceTrafficMode": "Standard",
+						"VSwitchId":                   "vsw-unit-test",
+						"NetworkInterfaceName":        "eni-unit-test",
+						"PrivateIpAddress":            "192.0.2.1",
+					}},
+				},
+			})
+		case "ListTagResources":
+			fmt.Fprint(w, `{"RequestId":"mockrid","TagResources":{"TagResource":[]}}`)
+		default:
+			fmt.Fprint(w, `{"RequestId":"mockrid"}`)
+		}
+	}))
+	defer server.Close()
+	client := networkInterfaceTestClient(t, server.URL)
+
 	networkInterfaceResource := acctest.Provider.ResourcesMap["alicloud_ecs_network_interface"]
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
 	state := &sdktf.InstanceState{
 		ID: "eni-unit-test",
 		Attributes: map[string]string{
@@ -333,72 +381,33 @@ func TestUnitAliCloudECSNetworkInterfaceMatchingPairUpdateRequests(t *testing.T)
 	if err != nil {
 		t.Fatalf("build update data: %v", err)
 	}
-
-	type capturedRequest struct {
-		action string
-		body   map[string]interface{}
-	}
-	var requests []capturedRequest
-	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
-		switch action {
-		case "AssignPrivateIpAddresses", "UnassignPrivateIpAddresses", "AssignIpv6Addresses", "UnassignIpv6Addresses":
-			requests = append(requests, capturedRequest{action: action, body: body})
-			return map[string]interface{}{}, nil
-		case "DescribeNetworkInterfaces":
-			return map[string]interface{}{
-				"NetworkInterfaceSets": map[string]interface{}{
-					"NetworkInterfaceSet": []interface{}{
-						map[string]interface{}{
-							"NetworkInterfaceId":          "eni-unit-test",
-							"Status":                      "Available",
-							"QueueNumber":                 0,
-							"PrivateIpSets":               map[string]interface{}{"PrivateIpSet": []interface{}{map[string]interface{}{"Primary": false, "PrivateIpAddress": "192.0.2.10"}}},
-							"Ipv6Sets":                    map[string]interface{}{"Ipv6Set": []interface{}{map[string]interface{}{"Ipv6Address": "2001:db8::10"}}},
-							"Ipv4PrefixSets":              map[string]interface{}{"Ipv4PrefixSet": []interface{}{map[string]interface{}{"Ipv4Prefix": "192.0.2.0/28"}}},
-							"SecurityGroupIds":            map[string]interface{}{"SecurityGroupId": []interface{}{}},
-							"SourceDestCheck":             true,
-							"DeleteOnRelease":             true,
-							"NetworkInterfaceTrafficMode": "Standard",
-							"VSwitchId":                   "vsw-unit-test",
-							"NetworkInterfaceName":        "eni-unit-test",
-							"PrivateIpAddress":            "192.0.2.1",
-						},
-					},
-				},
-			}, nil
-		case "ListTagResources":
-			return map[string]interface{}{"TagResources": map[string]interface{}{"TagResource": []interface{}{}}}, nil
-		default:
-			return map[string]interface{}{}, nil
-		}
-	})
-	defer rpcPatches.Reset()
-	privateIpWaitPatches := gomonkey.ApplyMethod(reflect.TypeOf(&ecs.Service{}), "WaitForPrivateIpsListChanged", func(_ *ecs.Service, _ string, _ []string) error { return nil })
-	defer privateIpWaitPatches.Reset()
-	ipv6WaitPatches := gomonkey.ApplyMethod(reflect.TypeOf(&ecs.Service{}), "WaitForModifyIpv6Address", func(_ *ecs.Service, _ string, _ []string, _ int) error { return nil })
-	defer ipv6WaitPatches.Reset()
-	ipv4WaitPatches := gomonkey.ApplyMethod(reflect.TypeOf(&ecs.Service{}), "WaitForModifyIpv4Prefix", func(_ *ecs.Service, _ string, _ []string, _ int) error { return nil })
-	defer ipv4WaitPatches.Reset()
-
 	if err := networkInterfaceResource.Update(data, client); err != nil {
 		t.Fatalf("update matching pairs: %v", err)
 	}
-	if len(requests) != 3 {
-		t.Fatalf("address mutation request count = %d, want 3: %#v", len(requests), requests)
+
+	mu.Lock()
+	capturedRequests := append([]capturedRequest(nil), requests...)
+	mu.Unlock()
+	if len(capturedRequests) != 3 {
+		t.Fatalf("address mutation request count = %d, want 3: %#v", len(capturedRequests), capturedRequests)
 	}
 	seen := make(map[string]bool)
-	for _, request := range requests {
-		if value, ok := request.body["PrivateIpAddress"]; ok {
-			seen["PrivateIpAddress"] = true
-			if !reflect.DeepEqual(value, []interface{}{"192.0.2.10"}) {
-				t.Errorf("%s PrivateIpAddress = %#v, want the added address", request.action, value)
+	for _, request := range capturedRequests {
+		for field, want := range map[string][]string{
+			"PrivateIpAddress": {"192.0.2.10"},
+			"Ipv6Address":      {"2001:db8::10"},
+			"Ipv4Prefix":       {"192.0.2.0/28"},
+		} {
+			var values []string
+			for key, candidates := range request.body {
+				if key == field || strings.HasPrefix(key, field+".") {
+					values = append(values, candidates...)
+				}
 			}
-		}
-		for key, want := range map[string]string{"Ipv6Address.1": "2001:db8::10", "Ipv4Prefix.1": "192.0.2.0/28"} {
-			if value, ok := request.body[key]; ok {
-				seen[key] = true
-				if value != want {
-					t.Errorf("%s %s = %v, want %q", request.action, key, value, want)
+			if len(values) > 0 {
+				seen[field] = true
+				if !reflect.DeepEqual(values, want) {
+					t.Errorf("%s %s values = %v, want only %v", request.action, field, values, want)
 				}
 			}
 		}
@@ -408,7 +417,7 @@ func TestUnitAliCloudECSNetworkInterfaceMatchingPairUpdateRequests(t *testing.T)
 			}
 		}
 	}
-	for _, key := range []string{"PrivateIpAddress", "Ipv6Address.1", "Ipv4Prefix.1"} {
+	for _, key := range []string{"PrivateIpAddress", "Ipv6Address", "Ipv4Prefix"} {
 		if !seen[key] {
 			t.Errorf("no address mutation carried %s", key)
 		}
@@ -423,14 +432,20 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
 		converged          []string
 		finalRead          []string
 		omitFirstIpv6Set   bool
+		staleFinalRead     bool
+		wantUnassignCalls  int
+		wantDescribeCalls  int
 		wantStateAddresses []interface{}
 	}{
 		{
-			name:               "stale final read",
+			name:               "stale final read followed by independent refresh",
 			oldAddresses:       []string{"2001:db8::1", "2001:db8::2"},
 			targetCount:        1,
 			converged:          []string{"2001:db8::2"},
 			finalRead:          []string{"2001:db8::1", "2001:db8::2"},
+			staleFinalRead:     true,
+			wantUnassignCalls:  1,
+			wantDescribeCalls:  5,
 			wantStateAddresses: []interface{}{"2001:db8::2"},
 		},
 		{
@@ -440,6 +455,8 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
 			converged:          []string{},
 			finalRead:          []string{},
 			omitFirstIpv6Set:   true,
+			wantUnassignCalls:  1,
+			wantDescribeCalls:  3,
 			wantStateAddresses: []interface{}{},
 		},
 	}
@@ -470,7 +487,7 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
 					currentDescribeCall := describeCalls
 					mu.Unlock()
 					ipv6Addresses := testCase.converged
-					if currentDescribeCall == 2 {
+					if testCase.staleFinalRead && (currentDescribeCall == 2 || currentDescribeCall == 3) {
 						ipv6Addresses = testCase.finalRead
 					}
 					ipv6Sets := make([]interface{}, 0, len(ipv6Addresses))
@@ -522,10 +539,11 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
 				attributes[fmt.Sprintf("ipv6_addresses.%d", schema.HashString(address))] = address
 			}
 			state := &sdktf.InstanceState{ID: "eni-unit-test", Attributes: attributes}
-			rawConfig := networkInterfaceTestRawValue(t, networkInterfaceResource, map[string]interface{}{
+			config := map[string]interface{}{
 				"vswitch_id":         "vsw-unit-test",
 				"ipv6_address_count": testCase.targetCount,
-			})
+			}
+			rawConfig := networkInterfaceTestRawValue(t, networkInterfaceResource, config)
 			state.RawConfig = rawConfig
 			diffConfig := sdktf.NewResourceConfigShimmed(rawConfig, networkInterfaceResource.CoreConfigSchema())
 			diff, err := networkInterfaceResource.Diff(context.Background(), state, diffConfig, client)
@@ -536,26 +554,62 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
 			if err != nil {
 				t.Fatalf("build IPv6 count update data: %v", err)
 			}
+			if data.HasChange("ipv6_addresses") {
+				t.Fatal("count-only fixture must not manufacture an IPv6 address list diff")
+			}
 			if err := networkInterfaceResource.Update(data, client); err != nil {
 				t.Fatalf("update IPv6 count: %v", err)
 			}
+			updateState := data.State()
+			if updateState == nil {
+				t.Fatal("update returned empty state")
+			}
+			if value := updateState.Attributes["ipv6_addresses.#"]; value != fmt.Sprint(testCase.targetCount) {
+				t.Errorf("ipv6_addresses.# after update = %q, want %d", value, testCase.targetCount)
+			}
+
+			refreshData := networkInterfaceResource.Data(updateState)
+			if err := networkInterfaceResource.Read(refreshData, client); err != nil {
+				t.Fatalf("read IPv6 count during independent refresh: %v", err)
+			}
+			refreshState := refreshData.State()
+			if refreshState == nil {
+				t.Fatal("independent refresh returned empty state")
+			}
+			if value := refreshState.Attributes["ipv6_addresses.#"]; value != fmt.Sprint(testCase.targetCount) {
+				t.Errorf("ipv6_addresses.# after independent refresh = %q, want %d", value, testCase.targetCount)
+			}
+			actualAddresses := refreshData.Get("ipv6_addresses").(*schema.Set)
+			expectedAddresses := schema.NewSet(schema.HashString, testCase.wantStateAddresses)
+			if !reflect.DeepEqual(actualAddresses.List(), expectedAddresses.List()) {
+				t.Errorf("ipv6_addresses after independent refresh = %#v, want %#v", actualAddresses.List(), expectedAddresses.List())
+			}
+			actualFlatAddresses := make(map[string]string)
+			for key, value := range refreshState.Attributes {
+				if key == "ipv6_addresses.#" || !strings.HasPrefix(key, "ipv6_addresses.") {
+					continue
+				}
+				actualFlatAddresses[key] = value
+			}
+			if len(actualFlatAddresses) != len(testCase.wantStateAddresses) {
+				t.Errorf("flat IPv6 address attributes after independent refresh = %#v, want %d entries", actualFlatAddresses, len(testCase.wantStateAddresses))
+			}
+			for _, address := range testCase.wantStateAddresses {
+				key := fmt.Sprintf("ipv6_addresses.%d", schema.HashString(address))
+				if value := refreshState.Attributes[key]; value != address {
+					t.Errorf("refresh state %s = %q, want %q", key, value, address)
+				}
+			}
+
 			mu.Lock()
 			actualUnassignCalls := unassignCalls
 			actualDescribeCalls := describeCalls
 			mu.Unlock()
-			if actualUnassignCalls != 1 {
-				t.Fatalf("UnassignIpv6Addresses calls = %d, want 1", actualUnassignCalls)
+			if actualUnassignCalls != testCase.wantUnassignCalls {
+				t.Fatalf("UnassignIpv6Addresses calls = %d, want %d", actualUnassignCalls, testCase.wantUnassignCalls)
 			}
-			if actualDescribeCalls != 2 {
-				t.Fatalf("DescribeNetworkInterfaces calls = %d, want the wait and final read", actualDescribeCalls)
-			}
-			if value := data.Get("ipv6_address_count").(int); value != testCase.targetCount {
-				t.Errorf("ipv6_address_count after update = %d, want %d", value, testCase.targetCount)
-			}
-			actualAddresses := data.Get("ipv6_addresses").(*schema.Set)
-			expectedAddresses := schema.NewSet(schema.HashString, testCase.wantStateAddresses)
-			if !reflect.DeepEqual(actualAddresses.List(), expectedAddresses.List()) {
-				t.Errorf("ipv6_addresses after update = %#v, want %#v", actualAddresses.List(), expectedAddresses.List())
+			if actualDescribeCalls != testCase.wantDescribeCalls {
+				t.Fatalf("DescribeNetworkInterfaces calls = %d, want %d", actualDescribeCalls, testCase.wantDescribeCalls)
 			}
 		})
 	}

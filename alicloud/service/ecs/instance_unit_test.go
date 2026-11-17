@@ -18,8 +18,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/agiledragon/gomonkey/v2"
-	aliyunecs "github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/features"
@@ -674,24 +672,8 @@ func TestUnitAliCloudInstanceMissingRawStateIgnoresLegacyAutoRenewal(t *testing.
 	}
 }
 
-func TestUnitAliCloudInstanceGeneratedImportCreateRequest(t *testing.T) {
-	var mu sync.Mutex
-	var captured map[string][]string
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Errorf("parse request form failed: %v", err)
-		}
-		if r.FormValue("Action") == "RunInstances" {
-			mu.Lock()
-			captured = r.Form
-			mu.Unlock()
-		}
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusBadRequest)
-		fmt.Fprint(w, `{"Code":"UnitTestStop","Message":"stop after request","RequestId":"mockrid"}`)
-	}))
-	defer server.Close()
-
+func instanceTestClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
+	t.Helper()
 	t.Setenv("NO_PROXY", "127.0.0.1")
 	t.Setenv("no_proxy", "127.0.0.1")
 	credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").
@@ -718,7 +700,29 @@ func TestUnitAliCloudInstanceGeneratedImportCreateRequest(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build client failed: %v", err)
 	}
-	endpoints.Store("ecs", strings.TrimPrefix(server.URL, "http://"))
+	endpoints.Store("ecs", strings.TrimPrefix(serverURL, "http://"))
+	return client
+}
+
+func TestUnitAliCloudInstanceGeneratedImportCreateRequest(t *testing.T) {
+	var mu sync.Mutex
+	var captured map[string][]string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request form failed: %v", err)
+		}
+		if r.FormValue("Action") == "RunInstances" {
+			mu.Lock()
+			captured = r.Form
+			mu.Unlock()
+		}
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusBadRequest)
+		fmt.Fprint(w, `{"Code":"UnitTestStop","Message":"stop after request","RequestId":"mockrid"}`)
+	}))
+	defer server.Close()
+
+	client := instanceTestClient(t, server.URL)
 
 	d := schema.TestResourceDataRaw(t, resourceAliCloudInstance().Schema, map[string]interface{}{
 		"image_id":           "image-unit-test",
@@ -752,8 +756,32 @@ func TestUnitAliCloudInstanceGeneratedImportCreateRequest(t *testing.T) {
 }
 
 func TestUnitAliCloudInstanceMatchingPairUpdateRequests(t *testing.T) {
+	var mu sync.Mutex
+	var captured map[string][]string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Errorf("parse request form failed: %v", err)
+			w.WriteHeader(http.StatusBadRequest)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		switch r.FormValue("Action") {
+		case "DescribeInstances":
+			fmt.Fprint(w, `{"RequestId":"mockrid","TotalCount":1,"Instances":{"Instance":[{"InstanceId":"i-unit-test","Status":"Running","NetworkInterfaces":{"NetworkInterface":[{"Type":"Primary","NetworkInterfaceId":"eni-unit-test"}]}}]}}`)
+		case "AssignPrivateIpAddresses":
+			mu.Lock()
+			captured = r.Form
+			mu.Unlock()
+			w.WriteHeader(http.StatusBadRequest)
+			fmt.Fprint(w, `{"Code":"UnitTestStop","Message":"stop after request","RequestId":"mockrid"}`)
+		default:
+			fmt.Fprint(w, `{"RequestId":"mockrid"}`)
+		}
+	}))
+	defer server.Close()
+	client := instanceTestClient(t, server.URL)
+
 	instanceResource := resourceAliCloudInstance()
-	client := &connectivity.AliyunClient{RegionId: "cn-hangzhou"}
 	state := &sdktf.InstanceState{
 		ID: "i-unit-test",
 		Attributes: map[string]string{
@@ -786,36 +814,26 @@ func TestUnitAliCloudInstanceMatchingPairUpdateRequests(t *testing.T) {
 	if err != nil {
 		t.Fatalf("build update data: %v", err)
 	}
+	if err := instanceResource.Update(data, client); err == nil || !strings.Contains(err.Error(), "UnitTestStop") {
+		t.Fatalf("update error = %v, want controlled stop after AssignPrivateIpAddresses", err)
+	}
 
-	var mutations []map[string]interface{}
-	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
-		if action == "AssignPrivateIpAddresses" || action == "UnassignPrivateIpAddresses" {
-			mutations = append(mutations, body)
+	mu.Lock()
+	capturedRequest := captured
+	mu.Unlock()
+	if capturedRequest == nil {
+		t.Fatal("AssignPrivateIpAddresses request was not captured")
+	}
+	var addresses []string
+	for key, values := range capturedRequest {
+		if key == "PrivateIpAddress" || strings.HasPrefix(key, "PrivateIpAddress.") {
+			addresses = append(addresses, values...)
 		}
-		return map[string]interface{}{}, nil
-	})
-	defer rpcPatches.Reset()
-	describePatches := gomonkey.ApplyMethod(reflect.TypeOf(&Service{}), "DescribeInstance", func(_ *Service, _ string, _ ...string) (aliyunecs.Instance, error) {
-		return aliyunecs.Instance{
-			NetworkInterfaces: aliyunecs.NetworkInterfacesInDescribeInstances{
-				NetworkInterface: []aliyunecs.NetworkInterface{{Type: "Primary", NetworkInterfaceId: "eni-unit-test"}},
-			},
-		}, nil
-	})
-	defer describePatches.Reset()
-	readPatches := gomonkey.ApplyFunc(resourceAliCloudInstanceRead, func(_ *schema.ResourceData, _ interface{}) error { return nil })
-	defer readPatches.Reset()
-
-	if err := instanceResource.Update(data, client); err != nil {
-		t.Fatalf("update matching private IP pair: %v", err)
 	}
-	if len(mutations) != 1 {
-		t.Fatalf("private IP mutation request count = %d, want 1: %#v", len(mutations), mutations)
+	if !reflect.DeepEqual(addresses, []string{"192.0.2.10"}) {
+		t.Errorf("AssignPrivateIpAddresses addresses = %v, want only 192.0.2.10", addresses)
 	}
-	if _, ok := mutations[0]["PrivateIpAddress.1"]; !ok {
-		t.Error("private IP update omitted the explicit address")
-	}
-	if value, ok := mutations[0]["SecondaryPrivateIpAddressCount"]; ok {
+	if value, ok := capturedRequest["SecondaryPrivateIpAddressCount"]; ok {
 		t.Errorf("private IP update duplicated a matching list with SecondaryPrivateIpAddressCount = %v", value)
 	}
 }
