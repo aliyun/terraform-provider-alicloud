@@ -5709,7 +5709,7 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 					"template_id_list":      templateIDs,
 					"db_instance_ip_arrays": directGroups,
 				}),
-				ExpectError: regexp.MustCompile(`mutually exclusive`),
+				ExpectError: regexp.MustCompile(`conflicts with`),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -5736,7 +5736,7 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 					"template_id_list":      templateIDs,
 					"db_instance_ip_arrays": []map[string]interface{}{{"name": "office", "security_ips": []string{"10.30.0.0/24"}}},
 				}),
-				ExpectError: regexp.MustCompile(`mutually exclusive`),
+				ExpectError: regexp.MustCompile(`conflicts with`),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{

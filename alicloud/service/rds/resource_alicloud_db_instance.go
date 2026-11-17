@@ -204,9 +204,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			// Direct group management is limited to ordinary MySQL and PostgreSQL
 			// groups. Templates and groups with a nonempty API attribute are protected.
 			"db_instance_ip_arrays": {
-				Type:     schema.TypeSet,
-				Optional: true,
-				MaxItems: DBInstanceIPArrayGroupLimit - 1,
+				Type:          schema.TypeSet,
+				Optional:      true,
+				ConflictsWith: []string{"template_id_list"},
+				MaxItems:      DBInstanceIPArrayGroupLimit - 1,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"name": {
@@ -718,9 +719,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				ValidateFunc: StringInSlice([]string{"optimized", "none"}, false),
 			},
 			"template_id_list": {
-				Type:     schema.TypeList,
-				Optional: true,
-				Elem:     &schema.Schema{Type: schema.TypeInt},
+				Type:          schema.TypeList,
+				Optional:      true,
+				Elem:          &schema.Schema{Type: schema.TypeInt},
+				ConflictsWith: []string{"db_instance_ip_arrays"},
 			},
 			// lintignore: S006
 			"templates": {
@@ -1836,7 +1838,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if isRetryableModifySecurityIpsError(err) {
 					wait()
 					return retry.RetryableError(err)
 				}

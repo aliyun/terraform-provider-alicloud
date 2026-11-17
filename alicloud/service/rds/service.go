@@ -202,7 +202,7 @@ func (s *RdsService) queryDBInstanceWithContext(ctx context.Context, id string, 
 	var response map[string]interface{}
 	if retryTimeout > 0 {
 		response, err = helper.RetryRpcPost(ctx, action, call, retryTimeout, func(err error) bool {
-			return NeedRetry(err) || (IsExpectedErrors(err, []string{"InvalidParameter"}) &&
+			return NeedRetry(err) || IsExpectedErrors(err, []string{"ConnectTimeoutRetryLater", "TimeoutRetryLater"}) || (IsExpectedErrors(err, []string{"InvalidParameter"}) &&
 				strings.Contains(err.Error(), "The request processing has failed due to some unknown error"))
 		})
 	} else {

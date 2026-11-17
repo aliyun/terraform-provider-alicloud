@@ -571,6 +571,43 @@ func TestUnitAliCloudDBInstanceContextReadRetriesTransientInvalidParameter(t *te
 	assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
 }
 
+func TestUnitAliCloudDBInstanceContextReadRetriesRetryLater(t *testing.T) {
+	for _, code := range []string{"ConnectTimeoutRetryLater", "TimeoutRetryLater"} {
+		t.Run(code, func(t *testing.T) {
+			var calls int32
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				if atomic.AddInt32(&calls, 1) == 1 {
+					writeRdsHTTP400Error(t, w, code, "retry later")
+					return
+				}
+				writeRdsParent(w, "Running")
+			})
+			service := RdsService{client}
+			object, err := service.DescribeDBInstanceWithContext(context.Background(), "rm-test", 6*time.Second)
+			assert.NoError(t, err)
+			assert.Equal(t, "Running", object["DBInstanceStatus"])
+			assert.Equal(t, int32(2), atomic.LoadInt32(&calls))
+		})
+	}
+}
+
+func TestUnitAliCloudDBInstanceContextReadRetryLaterStopsAtDeadline(t *testing.T) {
+	var calls int32
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		writeRdsHTTP400Error(t, w, "TimeoutRetryLater", "retry later")
+	})
+	service := RdsService{client}
+	ctx, cancel := context.WithTimeout(context.Background(), 50*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	object, err := service.DescribeDBInstanceWithContext(ctx, "rm-test", time.Second)
+	assert.Error(t, err)
+	assert.Nil(t, object)
+	assert.Equal(t, int32(1), atomic.LoadInt32(&calls), "a persistent RetryLater response must stop at the caller deadline")
+	assert.Less(t, time.Since(start), time.Second)
+}
+
 func TestUnitAliCloudDBInstanceContextReadRejectsTerminalInvalidParameter(t *testing.T) {
 	var calls int32
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {

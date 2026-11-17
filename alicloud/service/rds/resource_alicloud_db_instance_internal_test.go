@@ -1219,6 +1219,12 @@ func TestUnitAliCloudDBInstanceNewResourceOwnershipPrecheckPrecedesWrites(t *tes
 	assert.Equal(t, []string{"DescribeDBInstanceIPArrayList"}, actions, "a new instance must run the ownership check before any other field write")
 }
 
+func TestUnitAliCloudDBInstanceTemplateConflictsSchema(t *testing.T) {
+	res := resourceAliCloudDBInstance()
+	assert.Equal(t, []string{"template_id_list"}, res.Schema["db_instance_ip_arrays"].ConflictsWith)
+	assert.Equal(t, []string{"db_instance_ip_arrays"}, res.Schema["template_id_list"].ConflictsWith)
+}
+
 func TestUnitAliCloudDBInstanceTemplateCoexistencePrecedesWrites(t *testing.T) {
 	var actions []string
 	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
@@ -2385,16 +2391,23 @@ func TestUnitAliCloudDBInstanceExplicitEmptySecurityIpsPlansComputedFallback(t *
 
 func TestUnitAliCloudDBInstanceLegacySecurityIpsApplyRequests(t *testing.T) {
 	for _, tc := range []struct {
-		name         string
-		configIps    []string
-		instanceName string
-		wantRequest  bool
-		wantIps      string
-		wantStateIps []string
+		name           string
+		configIps      []string
+		instanceName   string
+		firstErrorCode string
+		wantRequest    bool
+		wantRequests   int
+		wantIps        string
+		wantStateIps   []string
+		wantError      string
 	}{
 		{name: "unset preserves cloud value", configIps: nil, wantStateIps: []string{"10.0.0.4", "10.0.0.5"}},
 		{name: "explicit empty writes localhost", configIps: []string{}, wantRequest: true, wantIps: LOCAL_HOST_IP, wantStateIps: []string{LOCAL_HOST_IP}},
 		{name: "nonempty writes declared addresses", configIps: []string{"10.0.0.8", "10.0.0.9"}, wantRequest: true, wantIps: "10.0.0.8,10.0.0.9", wantStateIps: []string{"10.0.0.8", "10.0.0.9"}},
+		{name: "retry master state", configIps: []string{"10.0.0.8"}, firstErrorCode: "IncorrectMasterDBInstanceState", wantRequest: true, wantRequests: 2, wantIps: "10.0.0.8", wantStateIps: []string{"10.0.0.8"}},
+		{name: "retry instance state", configIps: []string{"10.0.0.8"}, firstErrorCode: "IncorrectDBInstanceState", wantRequest: true, wantRequests: 2, wantIps: "10.0.0.8", wantStateIps: []string{"10.0.0.8"}},
+		{name: "retry status format", configIps: []string{"10.0.0.8"}, firstErrorCode: "InvalideStatus.Format", wantRequest: true, wantRequests: 2, wantIps: "10.0.0.8", wantStateIps: []string{"10.0.0.8"}},
+		{name: "terminal malformed address", configIps: []string{"not-an-address"}, firstErrorCode: "InvalidSecurityIps.MalFormed", wantRequest: true, wantRequests: 1, wantError: "InvalidSecurityIps.MalFormed"},
 		{name: "unrelated update preserves whitelist", configIps: []string{"10.0.0.4", "10.0.0.5"}, instanceName: "tf-test-renamed", wantStateIps: []string{"10.0.0.4", "10.0.0.5"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -2416,6 +2429,10 @@ func TestUnitAliCloudDBInstanceLegacySecurityIpsApplyRequests(t *testing.T) {
 					mu.Lock()
 					requests = append(requests, ipArrayWriteCall{name: r.Form.Get("DBInstanceIPArrayName"), ips: r.Form.Get("SecurityIps")})
 					mu.Unlock()
+					if tc.firstErrorCode != "" && len(requests) == 1 {
+						writeRdsHTTP400Error(t, w, tc.firstErrorCode, "retryable state or terminal parameter fixture")
+						return
+					}
 					legacyIps.Store(r.Form.Get("SecurityIps"))
 					w.Header().Set("Content-Type", "application/json")
 					if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
@@ -2483,6 +2500,14 @@ func TestUnitAliCloudDBInstanceLegacySecurityIpsApplyRequests(t *testing.T) {
 				Config:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
 			})
 			assert.NoError(t, err)
+			if tc.wantError != "" {
+				assert.True(t, diagnosticsHaveError(apply.Diagnostics), "the terminal parameter error must reach the caller")
+				assert.Contains(t, fmt.Sprint(apply.Diagnostics), tc.wantError)
+				mu.Lock()
+				assert.Len(t, requests, tc.wantRequests, "a terminal parameter error must not be retried")
+				mu.Unlock()
+				return
+			}
 			if diagnosticsHaveError(apply.Diagnostics) {
 				t.Fatalf("apply failed: %v", apply.Diagnostics)
 			}
@@ -2490,10 +2515,14 @@ func TestUnitAliCloudDBInstanceLegacySecurityIpsApplyRequests(t *testing.T) {
 			mu.Lock()
 			actualRequests := append([]ipArrayWriteCall(nil), requests...)
 			mu.Unlock()
+			wantRequests := tc.wantRequests
+			if wantRequests == 0 && tc.wantRequest {
+				wantRequests = 1
+			}
 			if !tc.wantRequest {
 				assert.Empty(t, actualRequests, "this path must not issue ModifySecurityIps")
 			} else {
-				if assert.Len(t, actualRequests, 1) {
+				if assert.Len(t, actualRequests, wantRequests) {
 					assert.Equal(t, "legacygrp", actualRequests[0].name)
 					assert.Equal(t, dbInstanceIpArrayIPSet(tc.wantIps), dbInstanceIpArrayIPSet(actualRequests[0].ips), "the serialized SecurityIps request value must contain exactly the declared fallback or addresses")
 				}
