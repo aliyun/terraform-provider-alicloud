@@ -328,7 +328,7 @@ func ResourceListener() *schema.Resource {
 				Computed:         true,
 				DiffSuppressFunc: establishedTimeoutDiffSuppressFunc,
 			},
-			//tcp: whether to enable SynProxy (attack protection). It is managed by the serverless load balancer by default.
+			//tcp: whether to enable SynProxy (attack protection). It is managed by the CLB service by default.
 			"syn_proxy": {
 				Type:             schema.TypeString,
 				ValidateFunc:     validators.StringInSlice([]string{"enable", "disable"}, false),
@@ -1185,8 +1185,7 @@ func readListener(d *schema.ResourceData, protocol string, listener map[string]i
 		d.Set("connection_drain_timeout", val.(float64))
 	}
 	if val, ok := listener["SynProxy"]; ok {
-		// SynProxy is returned in uppercase (ENABLE/DISABLE) by DescribeLoadBalancerTCPListenerAttribute,
-		// normalize to lowercase to match the configured value and schema validation.
+		// Normalize defensively so the value always matches the lowercase schema validation.
 		d.Set("syn_proxy", strings.ToLower(val.(string)))
 	}
 	if val, ok := listener["HealthCheckDomain"]; ok {
