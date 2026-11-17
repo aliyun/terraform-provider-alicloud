@@ -205,6 +205,13 @@ func resourceAliCloudEcsNetworkInterfaceCustomizeDiff(ctx context.Context, diff 
 	} {
 		list := rawConfig.GetAttr(pair.list)
 		count := rawConfig.GetAttr(pair.count)
+		if count.IsKnown() && !count.IsNull() && (!list.IsKnown() || list.IsNull()) && diff.HasChange(pair.count) {
+			// A known prior set would replace the converged apply result during SDKv2 protocol normalization.
+			if err := diff.SetNewComputed(pair.list); err != nil {
+				return fmt.Errorf("mark %s computed when %s changes: %w", pair.list, pair.count, err)
+			}
+			continue
+		}
 		if !list.IsKnown() || list.IsNull() || !count.IsKnown() || count.IsNull() {
 			continue
 		}
