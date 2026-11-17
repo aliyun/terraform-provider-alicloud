@@ -37,8 +37,13 @@ func resourceAliCloudDBInstance() *schema.Resource {
 		Update: resourceAliCloudDBInstanceUpdate,
 		Delete: resourceAliCloudDBInstanceDelete,
 		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
-			if legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) && !legacySecurityIpsStateIsLocalhost(d) {
-				if err := d.SetNewComputed("security_ips"); err != nil {
+			if legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) {
+				if legacySecurityIpsStateIsLocalhost(d) {
+					old, _ := d.GetChange("security_ips")
+					if err := d.SetNew("security_ips", old); err != nil {
+						return err
+					}
+				} else if err := d.SetNewComputed("security_ips"); err != nil {
 					return err
 				}
 			}
@@ -191,11 +196,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 			},
 
 			"security_ips": {
-				Type:             schema.TypeSet,
-				Elem:             &schema.Schema{Type: schema.TypeString},
-				Computed:         true,
-				Optional:         true,
-				DiffSuppressFunc: suppressLegacySecurityIpsEmptyLocalhostDiff,
+				Type:     schema.TypeSet,
+				Elem:     &schema.Schema{Type: schema.TypeString},
+				Computed: true,
+				Optional: true,
 			},
 			// Direct group management is limited to ordinary MySQL and PostgreSQL
 			// groups. Templates and groups with a nonempty API attribute are protected.
@@ -1785,7 +1789,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	securityIpsConfiguredEmpty := legacySecurityIpsConfiguredEmpty(d.GetRawConfig())
-	if d.HasChange("security_ips") {
+	securityIpsChanged := d.HasChange("security_ips")
+	if securityIpsConfiguredEmpty {
+		securityIpsChanged = !legacySecurityIpsStateIsLocalhost(d)
+	}
+	if securityIpsChanged {
 		ipList := expandStringList(d.Get("security_ips").(*schema.Set).List())
 		// On the first nonempty-to-empty transition the value is planned as
 		// computed, so resource data still reports the previous addresses here.
@@ -3286,7 +3294,7 @@ func resolveDBInstanceIpArrayWrite(rdsService ipArrayWriteService, instanceId, n
 		return rdsService.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
 	}, map[string]string{name: ""}, left)
 	if err != nil {
-		return "", false, WrapError(fmt.Errorf("%v; reading group %q back to decide whether the write was applied also failed: %v; check the group outside Terraform before the next apply", cause, name, err))
+		return "", false, WrapError(fmt.Errorf("%v; reading group %q back to decide whether the write was applied also failed: %v; must be checked outside Terraform before the next apply", cause, name, err))
 	}
 	existing, found := findDBInstanceIpArray(ipArrays, name)
 	if !found && existedBefore {
@@ -3772,10 +3780,6 @@ func legacySecurityIpsStateIsLocalhost(d interface {
 	}
 	ip, ok := ips.List()[0].(string)
 	return ok && ip == LOCAL_HOST_IP
-}
-
-func suppressLegacySecurityIpsEmptyLocalhostDiff(_, _, _ string, d *schema.ResourceData) bool {
-	return legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) && legacySecurityIpsStateIsLocalhost(d)
 }
 
 // legacySecurityIpsConfiguredEmpty reports whether the configuration sets the
