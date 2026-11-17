@@ -528,6 +528,14 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				),
 			},
 			{
+				// Verify the server-type update on its own before changing the cookie.
+				// CookieTimeout is not returned while StickySessionType is server.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "cookie_timeout"},
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"cookie": "testslblistenercookie2",
 				}),
@@ -1873,6 +1881,14 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 						"connection_drain": "off",
 					}),
 				),
+			},
+			{
+				// Verify the drain-off update on its own before removing syn_proxy.
+				// ConnectionDrainTimeout is not returned while ConnectionDrain is off.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "connection_drain_timeout"},
 			},
 			{
 				// syn_proxy is Optional+Computed, so removing it from the configuration
