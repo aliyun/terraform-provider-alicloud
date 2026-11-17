@@ -620,12 +620,42 @@ func TestUnitAliCloudECSNetworkInterfaceIpv6CountReadConsistency(t *testing.T) {
 			if err != nil {
 				t.Fatalf("build IPv6 count diff: %v", err)
 			}
-			data, err := schema.InternalMap(networkInterfaceResource.Schema).Data(state, diff)
+			ipv6SetDiff := diff.Attributes["ipv6_addresses.#"]
+			if ipv6SetDiff == nil || !ipv6SetDiff.NewComputed || ipv6SetDiff.New != "" {
+				t.Fatalf("count-only IPv6 set diff = %#v, want computed without a concrete value", ipv6SetDiff)
+			}
+			for key := range diff.Attributes {
+				if key != "ipv6_addresses.#" && strings.HasPrefix(key, "ipv6_addresses.") {
+					t.Fatalf("count-only fixture manufactured concrete IPv6 element diff %q", key)
+				}
+			}
+			coreSchema := networkInterfaceResource.CoreConfigSchema()
+			priorValue, err := schema.StateValueFromInstanceState(state, coreSchema.ImpliedType())
+			if err != nil {
+				t.Fatalf("build IPv6 count prior protocol value: %v", err)
+			}
+			plannedValue, err := schema.ApplyDiff(priorValue, diff, coreSchema)
+			if err != nil {
+				t.Fatalf("build IPv6 count planned protocol value: %v", err)
+			}
+			if plannedValue.GetAttr("ipv6_addresses").IsKnown() {
+				t.Fatal("count-only planned IPv6 addresses must be unknown")
+			}
+			applyDiff, err := schema.DiffFromValues(context.Background(), priorValue, plannedValue, rawConfig, networkInterfaceResource)
+			if err != nil {
+				t.Fatalf("rebuild IPv6 count apply diff: %v", err)
+			}
+			for key := range applyDiff.Attributes {
+				if strings.HasPrefix(key, "ipv6_addresses.") {
+					t.Fatalf("count-only apply fixture manufactured IPv6 address diff %q", key)
+				}
+			}
+			data, err := schema.InternalMap(networkInterfaceResource.Schema).Data(state, applyDiff)
 			if err != nil {
 				t.Fatalf("build IPv6 count update data: %v", err)
 			}
 			if data.HasChange("ipv6_addresses") {
-				t.Fatal("count-only fixture must not manufacture an IPv6 address list diff")
+				t.Fatal("count-only apply fixture must not manufacture an IPv6 address list diff")
 			}
 			if err := networkInterfaceResource.Update(data, client); err != nil {
 				t.Fatalf("update IPv6 count: %v", err)
