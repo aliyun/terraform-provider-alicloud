@@ -140,6 +140,30 @@ func TestUnitSaeLoadBalancerNlbListenersValidator(t *testing.T) {
 		tcpssl.CertIds = types.StringValue("cert-test")
 		assert.NoError(t, validateLoadBalancerNlbListeners([]loadBalancerNlbListenerModel{tcpssl}))
 	})
+
+	t.Run("unsupported protocol is rejected before any unbind", func(t *testing.T) {
+		invalid := base
+		invalid.Protocol = types.StringValue("HTTP")
+		err := validateLoadBalancerNlbListeners([]loadBalancerNlbListenerModel{invalid})
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "HTTP")
+	})
+
+	t.Run("out of range port is rejected", func(t *testing.T) {
+		invalid := base
+		invalid.Port = types.Int64Value(70000)
+		err := validateLoadBalancerNlbListeners([]loadBalancerNlbListenerModel{invalid})
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "65535")
+	})
+
+	t.Run("out of range target port is rejected", func(t *testing.T) {
+		invalid := base
+		invalid.TargetPort = types.Int64Value(-1)
+		err := validateLoadBalancerNlbListeners([]loadBalancerNlbListenerModel{invalid})
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "65535")
+	})
 }
 
 // lintignore: R001

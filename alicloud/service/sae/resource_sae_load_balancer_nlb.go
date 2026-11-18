@@ -100,7 +100,7 @@ func loadBalancerNlbListenerObjectType() attr.Type {
 type loadBalancerNlbListenersValidator struct{}
 
 func (v loadBalancerNlbListenersValidator) Description(context.Context) string {
-	return "Listener entries must use a unique protocol and port pair, and cert_ids is only valid for TCPSSL."
+	return "Listener entries must use a supported protocol, ports in 0-65535, a unique protocol and port pair, and cert_ids only for TCPSSL."
 }
 
 func (v loadBalancerNlbListenersValidator) MarkdownDescription(ctx context.Context) string {
@@ -124,6 +124,16 @@ func (v loadBalancerNlbListenersValidator) ValidateSet(ctx context.Context, req 
 func validateLoadBalancerNlbListeners(listeners []loadBalancerNlbListenerModel) error {
 	seen := make(map[string]struct{}, len(listeners))
 	for _, listener := range listeners {
+		switch listener.Protocol.ValueString() {
+		case "TCP", "UDP", "TCPSSL":
+		default:
+			return fmt.Errorf("listener protocol %q is invalid; valid values: TCP, UDP, TCPSSL", listener.Protocol.ValueString())
+		}
+		for _, port := range []types.Int64{listener.Port, listener.TargetPort} {
+			if port.ValueInt64() < 0 || port.ValueInt64() > 65535 {
+				return fmt.Errorf("listener port %d is out of range; valid values: 0 to 65535", port.ValueInt64())
+			}
+		}
 		key := loadBalancerNlbListenerKey(listener)
 		if _, ok := seen[key]; ok {
 			return fmt.Errorf("listener %s is configured more than once; each protocol and port pair must be unique because the remote binding keeps only one listener per pair", key)
@@ -180,7 +190,7 @@ func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.Schem
 				Optional:    true,
 				Computed:    true,
 				ElementType: loadBalancerNlbZoneMappingObjectType(),
-				Description: "The zone and vSwitch mappings sent to `BindNlb`. At least two zones are required when the region supports two or more zones. It is only read back from the NLB instance when it is absent from the state, for example after an import.",
+				Description: "The zone and vSwitch mappings sent to `BindNlb`. Two zone mappings are recommended when the region supports two or more zones; the resource does not enforce a minimum count. It is only read back from the NLB instance when it is absent from the state, for example after an import.",
 				PlanModifiers: []planmodifier.Set{
 					setplanmodifier.RequiresReplace(),
 				},
