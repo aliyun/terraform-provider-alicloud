@@ -138,7 +138,7 @@ The zone mappings support the following:
 * `zone_id` - (Required) The ID of the zone.
 * `vswitch_id` - (Required) The ID of the vSwitch in the zone.
 
--> **NOTE:** The maximum number of zone mappings is not validated by this resource; keep it within the zone limit supported by the NLB instance.
+  -> **NOTE:** The maximum number of zone mappings is not validated by this resource; keep it within the zone limit supported by the NLB instance.
 
 ## Attributes Reference
 
