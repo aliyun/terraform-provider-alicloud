@@ -571,6 +571,15 @@ func saeLoadBalancerNlbTestValue(objectType tftypes.Object, overrides map[string
 	return tftypes.NewValue(objectType, values)
 }
 
+func saeLoadBalancerNlbUnitSetTerraformValue(t *testing.T, value types.Set) tftypes.Value {
+	t.Helper()
+	raw, err := value.ToTerraformValue(context.Background())
+	if err != nil {
+		t.Fatalf("encoding set value: %s", err)
+	}
+	return raw
+}
+
 type saeLoadBalancerNlbUnitListener struct {
 	Port       types.Int64  `tfsdk:"port"`
 	TargetPort types.Int64  `tfsdk:"target_port"`
@@ -619,8 +628,8 @@ func saeLoadBalancerNlbUnitOverrides(t *testing.T, resourceSchema fwschema.Schem
 		"app_id":         tftypes.NewValue(tftypes.String, "app-test"),
 		"nlb_id":         tftypes.NewValue(tftypes.String, "nlb-test"),
 		"address_type":   tftypes.NewValue(tftypes.String, "Intranet"),
-		"zone_mappings":  saeLoadBalancerNlbUnitZoneSet(t, resourceSchema).ToTerraformValue(context.Background()),
-		"listeners":      saeLoadBalancerNlbUnitListenerSet(t, resourceSchema, listeners).ToTerraformValue(context.Background()),
+		"zone_mappings":  saeLoadBalancerNlbUnitSetTerraformValue(t, saeLoadBalancerNlbUnitZoneSet(t, resourceSchema)),
+		"listeners":      saeLoadBalancerNlbUnitSetTerraformValue(t, saeLoadBalancerNlbUnitListenerSet(t, resourceSchema, listeners)),
 		"dns_name":       tftypes.NewValue(tftypes.String, nil),
 		"created_by_sae": tftypes.NewValue(tftypes.Bool, nil),
 	}
@@ -1238,7 +1247,7 @@ func TestUnitSaeLoadBalancerNlbRejectsInvalidZoneMappings(t *testing.T) {
 			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
 			overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
 			attribute := resourceSchema.Attributes["zone_mappings"].(fwschema.SetAttribute)
-			overrides["zone_mappings"] = types.SetNull(attribute.ElementType).ToTerraformValue(context.Background())
+			overrides["zone_mappings"] = saeLoadBalancerNlbUnitSetTerraformValue(t, types.SetNull(attribute.ElementType))
 			plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, overrides)}
 			resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
 			r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
