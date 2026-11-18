@@ -835,13 +835,13 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 				),
 			},
 			{
-				// Describe omits attributes belonging to disabled ACL, health-check, and sticky-session features.
+				// Describe omits disabled-feature attributes; acl_id also ignores its acl_ids flatmap keys.
 				ResourceName:      resourceId,
 				ImportState:       true,
 				ImportStateVerify: true,
 				ImportStateVerifyIgnore: []string{
 					"delete_protection_validation", "cookie",
-					"acl_id", "acl_ids.#", "acl_ids.0", "acl_type",
+					"acl_id", "acl_type",
 					"health_check_connect_port", "health_check_domain", "health_check_http_code",
 					"health_check_interval", "health_check_method", "health_check_timeout",
 					"health_check_uri", "healthy_threshold", "unhealthy_threshold", "sticky_session_type",
