@@ -3740,6 +3740,73 @@ func TestUnitAliCloudDBInstanceExternalTemplateApplyPrecedesWrites(t *testing.T)
 	assert.Contains(t, err.Error(), "external whitelist template")
 	assert.Equal(t, []string{"DescribeDBInstanceIPArrayList", "DescribeDBInstanceIPArrayList", "DescribeInstanceLinkedWhitelistTemplate"}, actions)
 }
+func dbInstanceReadStubPayload(action string) (map[string]interface{}, bool) {
+	switch action {
+	case "DescribeInstanceLinkedWhitelistTemplate":
+		return map[string]interface{}{"Data": map[string]interface{}{"Templates": []interface{}{}}}, true
+	case "DescribeDBInstanceAttribute":
+		return map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []interface{}{
+			map[string]interface{}{
+				"DBInstanceId":            "rm-test",
+				"DBInstanceStatus":        "Running",
+				"Engine":                  "MySQL",
+				"EngineVersion":           "8.0",
+				"DBInstanceClass":         "rds.mysql.s2.large",
+				"DBInstanceStorage":       20,
+				"DBInstanceStorageType":   "cloud_essd",
+				"DBInstanceType":          "Primary",
+				"SecurityIPMode":          "normal",
+				"Port":                    "3306",
+				"ZoneId":                  "cn-hangzhou-h",
+				"CreationTime":            "2026-11-10T00:00:00Z",
+				"PayType":                 "Postpaid",
+				"VpcId":                   "vpc-test",
+				"VSwitchId":               "vsw-test",
+				"Category":                "HighAvailability",
+				"DBInstanceDescription":   "tf-testAcc-dbinstance-upgrade",
+				"MaintainTime":            "18:00Z-19:00Z",
+				"AutoUpgradeMinorVersion": "Auto",
+				"CurrentKernelVersion":    "20240101",
+				"DeletionProtection":      false,
+				"ResourceGroupId":         "rg-test",
+				"SlaveZones":              map[string]interface{}{"SlaveZone": []interface{}{map[string]interface{}{"ZoneId": "cn-hangzhou-h"}}},
+				"Extra":                   map[string]interface{}{"RecoveryModel": "Advanced"},
+				"ServerlessConfig":        map[string]interface{}{},
+			},
+		}}}, true
+	case "DescribeTags":
+		return map[string]interface{}{"Items": map[string]interface{}{"TagInfos": []interface{}{}}}, true
+	case "DescribeDBInstanceMonitor":
+		return map[string]interface{}{"Period": "60"}, true
+	case "DescribeSQLCollectorPolicy":
+		return map[string]interface{}{"SQLCollectorStatus": "Disabled"}, true
+	case "DescribeSQLCollectorRetention":
+		return map[string]interface{}{"ConfigValue": "0"}, true
+	case "DescribeDBInstanceNetInfo":
+		return map[string]interface{}{"DBInstanceNetInfos": map[string]interface{}{"DBInstanceNetInfo": []interface{}{
+			map[string]interface{}{"IPType": "Private", "IPAddress": "10.0.0.1"},
+		}}}, true
+	case "DescribeDBInstanceHAConfig":
+		return map[string]interface{}{"HostInstanceInfos": map[string]interface{}{"NodeInfo": []interface{}{
+			map[string]interface{}{"NodeType": "Master", "NodeId": "rm-test"},
+		}}}, true
+	case "DescribeParameters":
+		return map[string]interface{}{
+			"RunningParameters": map[string]interface{}{"DBInstanceParameter": []interface{}{}},
+			"ConfigParameters":  map[string]interface{}{"DBInstanceParameter": []interface{}{}},
+		}, true
+	case "DescribeHASwitchConfig":
+		return map[string]interface{}{"HAConfig": "Disable", "ManualHATime": ""}, true
+	case "DescribeHADiagnoseConfig":
+		return map[string]interface{}{"TcpConnectionType": "proxy"}, true
+	case "DescribeSecurityGroupConfiguration":
+		return map[string]interface{}{"Items": map[string]interface{}{"EcsSecurityGroupRelation": []interface{}{}}}, true
+	case "DescribeDBInstanceSSL":
+		return map[string]interface{}{}, true
+	}
+	return nil, false
+}
+
 func TestUnitAliCloudDBInstanceReadRejectsIncompleteWhitelist(t *testing.T) {
 	for _, tc := range []struct {
 		name    string
