@@ -23,7 +23,7 @@ For information about Serverless App Engine (SAE) NLB Attachment and how to use 
 
 ```terraform
 variable "name" {
-  default = "tf-example"
+  default = "tfsaenlbdoc"
 }
 
 data "alicloud_regions" "default" {
