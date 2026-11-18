@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/url"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -455,6 +456,12 @@ func assetWriteOutcomeUnknown(err error) bool {
 	// The service answered with a body that could not be decoded, so it cannot
 	// prove whether the switch was applied.
 	if errors.Is(cause, connectivity.ErrUnreadableResponse) {
+		return true
+	}
+	// The shared retry helper reports an exhausted write budget with its own
+	// timeout text instead of a transport type: the attempts already sent may
+	// have switched the protection.
+	if strings.Contains(strings.ToLower(cause.Error()), "timeout while waiting for state to become") {
 		return true
 	}
 	// A transport level failure (dial, TLS, reset or timeout) never proves that

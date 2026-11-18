@@ -26,6 +26,7 @@ func TestUnitAliCloudCloudFirewallAssetWriteOutcome(t *testing.T) {
 		{name: "unreadable response is unknown", err: unreadable503, want: true},
 		{name: "transport failure is unknown", err: transport, want: true},
 		{name: "wrapped transport failure is unknown", err: errs.WrapErrorf(transport, "calling PutEnableFwSwitch failed"), want: true},
+		{name: "exhausted write budget is unknown", err: errs.WrapErrorf(errors.New("timeout while waiting for state to become 'success' (last error: connection reset by peer)"), "calling PutEnableFwSwitch failed"), want: true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
