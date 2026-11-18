@@ -37,7 +37,7 @@ data "alicloud_zones" "default" {
 }
 
 data "alicloud_images" "default" {
-  name_regex  = "^ubuntu_[0-9]+_[0-9]+_x64*"
+  name_regex  = "^ubuntu_[0-9]+_[0-9]+_x64_20G_alibase_"
   most_recent = true
   owners      = "system"
 }
