@@ -2417,8 +2417,9 @@ func TestUnitAliCloudSLBListenerConnectionDrainRequiresTimeoutBeforeCreate(t *te
 	}
 }
 
-// TestUnitAliCloudSLBListenerUDPHealthCheckSetRequest pins the official camelCase
-// Set parameter names and PascalCase Describe response keys for UDP health checks.
+// TestUnitAliCloudSLBListenerUDPHealthCheckSetRequest pins the Slb 2014-05-15 contract:
+// SetLoadBalancerUDPListenerAttribute uses camelCase healthCheckReq/healthCheckExp,
+// while DescribeLoadBalancerUDPListenerAttribute returns PascalCase HealthCheckReq/HealthCheckExp.
 func TestUnitAliCloudSLBListenerUDPHealthCheckSetRequest(t *testing.T) {
 	mock := &unitTestSlbListenerMock{listenerProtocol: "udp"}
 	client := newUnitTestSlbListenerClient(t, mock)
