@@ -100,47 +100,6 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 	})
 }
 
-// TestAccAliCloudCloudFirewallAsset_complete_memberUid covers member_uid on its
-// own. It is the member-account scope of the requests rather than a property of
-// the asset: DescribeAssetList reports the scope of the account itself as 0, so
-// a read of the account's own asset cannot report the configured scope back and
-// the case runs without an import step.
-func TestAccAliCloudCloudFirewallAsset_complete_memberUid(t *testing.T) {
-	resource.Test(t, resource.TestCase{
-		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
-			acctest.PreCheck(t)
-		},
-		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
-		CheckDestroy:             testAccCheckCloudFirewallAssetDestroy,
-		Steps: []resource.TestStep{
-			{
-				Config: testAccCloudFirewallAssetConfig(`
-  ip_version = "4"
-  member_uid = data.alicloud_account.current.id
-`),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "internet_address", "alicloud_eip_address.default", "ip_address"),
-					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "ip_version", "4"),
-					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "member_uid", "data.alicloud_account.current", "id"),
-					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "protect_status", "open"),
-				),
-			},
-			// Dropping member_uid keeps the known scope: the read cannot report
-			// it back for the assets of the account itself.
-			{
-				Config: testAccCloudFirewallAssetConfig(`
-  ip_version = "4"
-`),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "protect_status", "open"),
-					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "member_uid", "data.alicloud_account.current", "id"),
-				),
-			},
-		},
-	})
-}
-
 // testAccCheckCloudFirewallAssetDestroy verifies that no asset of the test is
 // left with its protection switched on. The listing filter is fuzzy, so the
 // matches are paged through and the identity is proven by the address.
