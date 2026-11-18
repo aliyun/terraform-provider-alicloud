@@ -2184,16 +2184,17 @@ func testAccCheckSlbListenerDestroy(s *terraform.State) error {
 	return nil
 }
 
-// unitTestSlbListenerMock answers the three SLB APIs the listener resource uses
+// unitTestSlbListenerMock answers the SLB APIs the listener resource uses
 // during Update/Read. Only the HTTP boundary is simulated; the real resource
 // schema, argument builders, retry and state handling run unchanged.
 type unitTestSlbListenerMock struct {
-	mu            sync.Mutex
-	aclStatus     string
-	setErrorCode  string
-	actions       []string
-	setCalls      []map[string][]string
-	describeCalls int
+	mu               sync.Mutex
+	aclStatus        string
+	listenerProtocol string
+	setErrorCode     string
+	actions          []string
+	setCalls         []map[string][]string
+	describeCalls    int
 }
 
 func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
@@ -2210,6 +2211,10 @@ func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
 		w.Header().Set("Content-Type", "application/json")
 		switch req.Form.Get("Action") {
 		case "DescribeLoadBalancerAttribute":
+			protocol := m.listenerProtocol
+			if protocol == "" {
+				protocol = "http"
+			}
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
 				"RequestId":          "unit-test-describe-load-balancer",
 				"LoadBalancerId":     "lb-unit",
@@ -2218,7 +2223,7 @@ func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
 					"ListenerPortAndProtocol": []interface{}{
 						map[string]interface{}{
 							"ListenerPort":     80,
-							"ListenerProtocol": "http",
+							"ListenerProtocol": protocol,
 							"ListenerForward":  "off",
 							"ForwardPort":      0,
 						},
@@ -2235,7 +2240,16 @@ func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
 				"AclType":      "white",
 				"AclId":        "acl-unit",
 			})
-		case "SetLoadBalancerHTTPListenerAttribute":
+		case "DescribeLoadBalancerUDPListenerAttribute":
+			m.describeCalls++
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId":      "unit-test-describe-udp-listener",
+				"ListenerPort":   80,
+				"Status":         "running",
+				"HealthCheckReq": "remoteReq",
+				"HealthCheckExp": "remoteExp",
+			})
+		case "SetLoadBalancerHTTPListenerAttribute", "SetLoadBalancerUDPListenerAttribute":
 			m.setCalls = append(m.setCalls, map[string][]string(req.Form))
 			if m.setErrorCode != "" {
 				w.WriteHeader(http.StatusBadRequest)
@@ -2343,7 +2357,7 @@ func newUnitTestSlbListenerClient(t *testing.T, mock *unitTestSlbListenerMock) *
 	return client
 }
 
-func unitTestSlbListenerAclChangeData(t *testing.T, config map[string]interface{}, diff map[string]interface{}) *sdkschema.ResourceData {
+func unitTestSlbListenerChangeData(t *testing.T, config map[string]interface{}, diff map[string]interface{}) *sdkschema.ResourceData {
 	t.Helper()
 	r := slb.ResourceListener()
 	d := sdkschema.TestResourceDataRaw(t, r.Schema, config)
@@ -2403,6 +2417,50 @@ func TestUnitAliCloudSLBListenerConnectionDrainRequiresTimeoutBeforeCreate(t *te
 	}
 }
 
+// TestUnitAliCloudSLBListenerUDPHealthCheckSetRequest pins the official camelCase
+// Set parameter names and PascalCase Describe response keys for UDP health checks.
+func TestUnitAliCloudSLBListenerUDPHealthCheckSetRequest(t *testing.T) {
+	mock := &unitTestSlbListenerMock{listenerProtocol: "udp"}
+	client := newUnitTestSlbListenerClient(t, mock)
+	config := map[string]interface{}{
+		"load_balancer_id": "lb-unit",
+		"frontend_port":    80,
+		"backend_port":     80,
+		"protocol":         "udp",
+		"bandwidth":        10,
+		"health_check_req": "world",
+		"health_check_exp": "done",
+	}
+	d := unitTestSlbListenerChangeData(t, config, map[string]interface{}{
+		"health_check_req": "hello",
+		"health_check_exp": "ok",
+	})
+
+	if err := slb.ResourceListener().Update(d, client); err != nil {
+		t.Fatalf("update UDP health check: %v", err)
+	}
+	if len(mock.setCalls) != 1 {
+		t.Fatalf("expected one Set request, got %d", len(mock.setCalls))
+	}
+	set := mock.setCalls[0]
+	for key, want := range map[string]string{"healthCheckReq": "hello", "healthCheckExp": "ok"} {
+		if got := set[key]; len(got) != 1 || got[0] != want {
+			t.Fatalf("expected %s=%q, got %v", key, want, got)
+		}
+	}
+	for _, key := range []string{"HealthCheckReq", "HealthCheckExp"} {
+		if got, ok := set[key]; ok {
+			t.Fatalf("unexpected PascalCase Set parameter %s=%v", key, got)
+		}
+	}
+	if got := d.Get("health_check_req").(string); got != "remoteReq" {
+		t.Fatalf("expected health_check_req state remoteReq, got %q", got)
+	}
+	if got := d.Get("health_check_exp").(string); got != "remoteExp" {
+		t.Fatalf("expected health_check_exp state remoteExp, got %q", got)
+	}
+}
+
 // TestUnitAliCloudSLBListenerAclStatusSetRequest pins the request Update builds
 // when acl_status flips from on to off: the Set call must carry the new status
 // together with the ACL identity, and the successful response must be recorded
@@ -2411,7 +2469,7 @@ func TestUnitAliCloudSLBListenerConnectionDrainRequiresTimeoutBeforeCreate(t *te
 func TestUnitAliCloudSLBListenerAclStatusSetRequest(t *testing.T) {
 	mock := &unitTestSlbListenerMock{aclStatus: "off"}
 	client := newUnitTestSlbListenerClient(t, mock)
-	d := unitTestSlbListenerAclChangeData(t, unitTestSlbListenerAclConfig("on"), map[string]interface{}{"acl_status": "off"})
+	d := unitTestSlbListenerChangeData(t, unitTestSlbListenerAclConfig("on"), map[string]interface{}{"acl_status": "off"})
 
 	if err := slb.ResourceListener().Update(d, client); err != nil {
 		t.Fatalf("Update returned an error: %v", err)
@@ -2442,7 +2500,7 @@ func TestUnitAliCloudSLBListenerAclStatusSetRequest(t *testing.T) {
 func TestUnitAliCloudSLBListenerAclStatusSetFailure(t *testing.T) {
 	mock := &unitTestSlbListenerMock{aclStatus: "on", setErrorCode: "InvalidParameter"}
 	client := newUnitTestSlbListenerClient(t, mock)
-	d := unitTestSlbListenerAclChangeData(t, unitTestSlbListenerAclConfig("on"), map[string]interface{}{"acl_status": "off"})
+	d := unitTestSlbListenerChangeData(t, unitTestSlbListenerAclConfig("on"), map[string]interface{}{"acl_status": "off"})
 
 	err := slb.ResourceListener().Update(d, client)
 	if err == nil {
