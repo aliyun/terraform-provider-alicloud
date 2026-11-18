@@ -2,17 +2,21 @@ package cloudfirewall
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math"
 	"net"
+	"net/url"
 	"strconv"
 	"time"
 
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -127,6 +131,9 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 					int64planmodifier.RequiresReplace(),
 					int64planmodifier.UseStateForUnknown(),
 				},
+				Validators: []validator.Int64{
+					int64validator.AtLeast(1),
+				},
 			},
 			"ali_uid": schema.Int64Attribute{
 				Computed:    true,
@@ -238,6 +245,13 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 	}, writeTimeout, assetWriteRetryable)
 	logs.AddDebug(assetEnableAction, response, request)
 	if err != nil {
+		// A transport level failure leaves it unknown whether the switch was
+		// applied: the protection may already be on. Keep the planned identity in
+		// state together with the error so Terraform taints a resource that can be
+		// destroyed instead of leaking an enabled asset no state refers to.
+		if assetWriteOutcomeUnknown(err) {
+			resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan))...)
+		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: calling %s", assetTypeName, assetEnableAction),
 			errs.WrapErrorf(err, "Creating %s: calling %s", assetTypeName, assetEnableAction).Error(),
@@ -426,6 +440,59 @@ func assetWriteRetryable(err error) bool {
 	}) || helper.NeedRetry(err)
 }
 
+// assetWriteOutcomeUnknown reports whether a failed switch write may still have
+// been applied. Only failures that prove the request never reached a decision
+// leave the outcome unknown: an answer decoded from the service and an explicit
+// rejection both show that the protection was not switched.
+func assetWriteOutcomeUnknown(err error) bool {
+	if err == nil {
+		return false
+	}
+	cause := assetErrorCause(err)
+	if errors.Is(cause, connectivity.ErrRpcRejectedResponse) {
+		return false
+	}
+	// The service answered with a body that could not be decoded, so it cannot
+	// prove whether the switch was applied.
+	if errors.Is(cause, connectivity.ErrUnreadableResponse) {
+		return true
+	}
+	// A transport level failure (dial, TLS, reset or timeout) never proves that
+	// the request was not applied.
+	var urlErr *url.Error
+	if errors.As(cause, &urlErr) {
+		return true
+	}
+	if helper.NeedRetry(cause) {
+		return true
+	}
+	return errors.Is(cause, context.Canceled) || errors.Is(cause, context.DeadlineExceeded)
+}
+
+// assetErrorCause unwraps the diagnostic wrapper of the retry helper so the
+// classification sees the original transport or service error.
+func assetErrorCause(err error) error {
+	if complexErr, ok := err.(*errs.ComplexError); ok && complexErr.Cause != nil {
+		return complexErr.Cause
+	}
+	return err
+}
+
+// assetReadRetryable retries the transient failures of DescribeAssetList,
+// including a 5xx whose body could not be decoded; an undecodable 4xx is not
+// retried, because the service did answer the request.
+func assetReadRetryable(err error) bool {
+	if helper.NeedRetry(err) {
+		return true
+	}
+	cause := assetErrorCause(err)
+	var unreadable *connectivity.UnreadableResponseError
+	if errors.As(cause, &unreadable) {
+		return unreadable.StatusCode >= 500
+	}
+	return errors.Is(cause, connectivity.ErrUnreadableResponse)
+}
+
 // assetWriteBudget bounds a write by the remaining operation budget, so the
 // wait that follows still has time to observe the protection switch.
 func assetWriteBudget(deadline time.Time) time.Duration {
@@ -473,7 +540,7 @@ func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid 
 		}
 		response, err := helper.RetryRpcPost(ctx, assetListAction, func() (map[string]interface{}, error) {
 			return r.Meta().RpcPostWithContext(ctx, assetProduct, assetAPIVersion, assetListAction, nil, request)
-		}, timeout, helper.NeedRetry)
+		}, timeout, assetReadRetryable)
 		logs.AddDebug(assetListAction, response, request)
 		if err != nil {
 			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, assetListAction, errs.AlibabaCloudSdkGoERROR)

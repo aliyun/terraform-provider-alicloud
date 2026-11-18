@@ -29,16 +29,12 @@ provider "alicloud" {
   region = "cn-hangzhou"
 }
 
-data "alicloud_account" "current" {
-}
-
 resource "alicloud_eip_address" "default" {
 }
 
 resource "alicloud_cloud_firewall_asset" "default" {
   internet_address = alicloud_eip_address.default.ip_address
   ip_version       = "4"
-  member_uid       = data.alicloud_account.current.id
 }
 ```
 
@@ -47,7 +43,7 @@ resource "alicloud_cloud_firewall_asset" "default" {
 The following arguments are supported:
 * `internet_address` - (Required, ForceNew, String) The public IP address of the asset. It is also the resource ID, so changing it forces a new resource.
 * `ip_version` - (Optional, Computed, ForceNew, String) The IP version of the asset. Valid values: `4` (IPv4, the API default) and `6` (IPv6). Changing it forces a new resource.
-* `member_uid` - (Optional, Computed, ForceNew, Int) The UID of the Cloud Firewall member account that owns the asset. Leave it unset to operate on the assets of the account that runs Terraform. Changing it forces a new resource.
+* `member_uid` - (Optional, Computed, ForceNew, Int) The UID of the Cloud Firewall member account that owns the asset, which must be positive. Leave it unset to operate on the assets of the account that runs Terraform. Changing it forces a new resource.
 * `timeouts` - (Optional, Object) See [Timeouts](#timeouts) below.
 
 ## Attributes Reference
