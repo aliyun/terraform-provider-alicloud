@@ -679,33 +679,60 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
-		if loadBalancerNlbListenerGone(ctx, r, appId, nlbId, listener) {
-			return nil
-		}
-		return err
+		return loadBalancerNlbUnbindError(ctx, r, appId, nlbId, listener, err)
 	}
-	if err := loadBalancerNlbCheckResponse(action, response); err != nil {
-		if loadBalancerNlbListenerGone(ctx, r, appId, nlbId, listener) {
-			return nil
-		}
-		return err
+	if checkErr := loadBalancerNlbCheckResponse(action, response); checkErr != nil {
+		return loadBalancerNlbUnbindError(ctx, r, appId, nlbId, listener, checkErr)
 	}
 	return nil
 }
 
+// loadBalancerNlbUnbindError keeps the original unbind failure unless the
+// listener is provably absent. An unreadable description must not turn a
+// failed unbind into a success.
+func loadBalancerNlbUnbindError(ctx context.Context, r *loadBalancerNlbResource, appId, nlbId string, listener loadBalancerNlbListenerModel, unbindErr error) error {
+	gone, checkErr := loadBalancerNlbListenerGone(ctx, r, appId, nlbId, listener)
+	if gone {
+		return nil
+	}
+	return loadBalancerNlbUnbindVerificationError(unbindErr, checkErr, listener, appId)
+}
+
+// loadBalancerNlbUnbindVerificationError keeps the unbind failure and, when the
+// verification read also failed, records that reason next to it.
+func loadBalancerNlbUnbindVerificationError(unbindErr, checkErr error, listener loadBalancerNlbListenerModel, appId string) error {
+	if checkErr == nil {
+		return unbindErr
+	}
+	return fmt.Errorf("%w (verifying listener %s of application %s: %s)", unbindErr, loadBalancerNlbListenerKey(listener), appId, checkErr)
+}
+
 // loadBalancerNlbListenerGone reports whether the listener is already absent, so
 // an unbind that lost a race with another operator does not fail the destroy.
-func loadBalancerNlbListenerGone(ctx context.Context, r *loadBalancerNlbResource, appId, nlbId string, listener loadBalancerNlbListenerModel) bool {
+func loadBalancerNlbListenerGone(ctx context.Context, r *loadBalancerNlbResource, appId, nlbId string, listener loadBalancerNlbListenerModel) (bool, error) {
 	instance, found, err := r.describeInstance(ctx, appId, nlbId)
-	if err != nil || !found {
-		return true
+	return loadBalancerNlbListenerGoneFromDescribe(instance, found, err, listener)
+}
+
+// loadBalancerNlbListenerGoneFromDescribe decides from one description whether
+// the listener is gone. A description error that is not a not-found error keeps
+// the caller's failure instead of claiming the listener disappeared.
+func loadBalancerNlbListenerGoneFromDescribe(instance map[string]interface{}, found bool, describeErr error, listener loadBalancerNlbListenerModel) (bool, error) {
+	if describeErr != nil {
+		if errs.NotFoundError(describeErr) {
+			return true, nil
+		}
+		return false, describeErr
+	}
+	if !found {
+		return true, nil
 	}
 	current, err := loadBalancerNlbListenersFromInstance(instance)
 	if err != nil {
-		return false
+		return false, err
 	}
 	_, ok := current[loadBalancerNlbListenerKey(listener)]
-	return !ok
+	return !ok, nil
 }
 
 // waitForListeners polls DescribeApplicationNlbs until the listeners in want

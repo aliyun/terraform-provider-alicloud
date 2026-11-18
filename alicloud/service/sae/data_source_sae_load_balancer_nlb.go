@@ -173,9 +173,13 @@ func (d *loadBalancerNlbDataSource) Read(ctx context.Context, req datasource.Rea
 }
 
 func loadBalancerNlbDataSourceListeners(instance map[string]interface{}) ([]loadBalancerNlbDataSourceListenerModel, error) {
-	raw, ok := instance["Listeners"].(map[string]interface{})
-	if !ok {
+	rawValue, ok := instance["Listeners"]
+	if !ok || rawValue == nil {
 		return nil, nil
+	}
+	raw, ok := rawValue.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("$.Data.Instances.Listeners has unexpected type %T", rawValue)
 	}
 	keys := make([]string, 0, len(raw))
 	for key := range raw {
