@@ -99,7 +99,7 @@ func (d *loadBalancerNlbDataSource) Read(ctx context.Context, req datasource.Rea
 	}
 
 	appId := state.AppId.ValueString()
-	object, err := NewService(d.Meta()).DescribeApplicationNlbs(appId)
+	object, err := NewService(d.Meta()).DescribeApplicationNlbs(ctx, appId)
 	if err != nil {
 		if errs.NotFoundError(err) {
 			resp.Diagnostics.AddError(

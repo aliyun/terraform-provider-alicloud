@@ -35,11 +35,24 @@ data "alicloud_sae_load_balancer_nlb" "default" {
 				ExpectError: regexp.MustCompile(`does not exist`),
 			},
 			{
+				// The application exists but no NLB instance is bound to it yet, so the
+				// documented result is an empty instance list, not an error.
+				Config: AlicloudSAELoadBalancerNlbBasicDependence0(name) + `
+data "alicloud_sae_load_balancer_nlb" "default" {
+  app_id = alicloud_sae_application.default.id
+}
+`,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.#", "0"),
+				),
+			},
+			{
 				Config: AlicloudSAELoadBalancerNlbBasicDependence0(name) + saeLoadBalancerNlbConfig(`[
       {
         port        = 80
         target_port = 8080
         protocol    = "TCP"
+        cert_ids    = ""
       },
     ]`),
 				Check: resource.ComposeTestCheckFunc(

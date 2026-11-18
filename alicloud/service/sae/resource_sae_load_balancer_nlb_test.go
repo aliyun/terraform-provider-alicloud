@@ -1,6 +1,7 @@
 package sae_test
 
 import (
+	"context"
 	"fmt"
 	"testing"
 
@@ -40,6 +41,7 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
         port        = 80
         target_port = 8080
         protocol    = "TCP"
+        cert_ids    = ""
       },
     ]`),
 				Check: resource.ComposeTestCheckFunc(
@@ -80,11 +82,13 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
         port        = 80
         target_port = 8080
         protocol    = "TCP"
+        cert_ids    = ""
       },
       {
         port        = 90
         target_port = 9090
         protocol    = "UDP"
+        cert_ids    = ""
       },
     ]`),
 				Check: resource.ComposeTestCheckFunc(
@@ -119,11 +123,13 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
         port        = 80
         target_port = 8081
         protocol    = "TCP"
+        cert_ids    = ""
       },
       {
         port        = 90
         target_port = 9090
         protocol    = "UDP"
+        cert_ids    = ""
       },
     ]`),
 				Check: resource.ComposeTestCheckFunc(
@@ -149,6 +155,7 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
         port        = 90
         target_port = 9090
         protocol    = "UDP"
+        cert_ids    = ""
       },
     ]`),
 				Check: resource.ComposeTestCheckFunc(
@@ -218,6 +225,7 @@ resource "alicloud_sae_load_balancer_nlb" "default" {
       port        = 80
       target_port = 8080
       protocol    = "TCP"
+      cert_ids    = ""
     },
   ]
 }
@@ -351,7 +359,7 @@ func testAccCheckSaeLoadBalancerNlbDestroy(s *terraform.State) error {
 		}
 		appId := rs.Primary.Attributes["app_id"]
 		nlbId := rs.Primary.Attributes["nlb_id"]
-		object, err := sae.NewService(client).DescribeApplicationNlbs(appId)
+		object, err := sae.NewService(client).DescribeApplicationNlbs(context.Background(), appId)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				continue
@@ -376,7 +384,7 @@ func testAccCheckSaeLoadBalancerNlbListenersRemoved() resource.TestCheckFunc {
 			return err
 		}
 		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
-		object, err := sae.NewService(client).DescribeApplicationNlbs(appId)
+		object, err := sae.NewService(client).DescribeApplicationNlbs(context.Background(), appId)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				return nil
@@ -387,11 +395,23 @@ func testAccCheckSaeLoadBalancerNlbListenersRemoved() resource.TestCheckFunc {
 		if err != nil {
 			return err
 		}
-		instance, ok := instances[nlbId].(map[string]interface{})
+		rawInstance, ok := instances[nlbId]
 		if !ok {
 			return nil
 		}
-		if listeners, ok := instance["Listeners"].(map[string]interface{}); ok && len(listeners) > 0 {
+		instance, ok := rawInstance.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("the description of NLB instance %s has unexpected type %T", nlbId, rawInstance)
+		}
+		rawListeners, ok := instance["Listeners"]
+		if !ok || rawListeners == nil {
+			return nil
+		}
+		listeners, ok := rawListeners.(map[string]interface{})
+		if !ok {
+			return fmt.Errorf("the listeners of NLB instance %s have unexpected type %T", nlbId, rawListeners)
+		}
+		if len(listeners) > 0 {
 			return fmt.Errorf("application %s still reports listeners %v for NLB instance %s", appId, listeners, nlbId)
 		}
 		return nil

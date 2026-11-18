@@ -15,6 +15,7 @@ import (
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
+	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -31,16 +32,11 @@ import (
 const (
 	loadBalancerNlbTypeName = "alicloud_sae_load_balancer_nlb"
 
-	// loadBalancerNlbPath is shared by BindNlb (POST), UnbindNlb (DELETE) and
-	// DescribeApplicationNlbs (GET) of the SAE 2019-05-06 OpenAPI.
-	loadBalancerNlbPath = "/pop/v1/sam/app/nlb"
-
 	loadBalancerNlbTimeout      = 10 * time.Minute
 	loadBalancerNlbPollInterval = 5 * time.Second
 
-	loadBalancerNlbListenerStatusBounded   = "Bounded"
-	loadBalancerNlbListenerStatusUnbinding = "Unbinding"
-	loadBalancerNlbListenerStatusFailed    = "Failed"
+	loadBalancerNlbListenerStatusBounded = "Bounded"
+	loadBalancerNlbListenerStatusFailed  = "Failed"
 )
 
 var errLoadBalancerNlbBindingNotFound = errors.New("the NLB binding does not exist")
@@ -149,7 +145,10 @@ func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.Schem
 			"listeners": schema.SetAttribute{
 				Required:    true,
 				ElementType: loadBalancerNlbListenerObjectType(),
-				Description: "The NLB listeners bound to the application. Adding a listener calls `BindNlb`; removing one calls `UnbindNlb`. Each item contains `port`, `target_port`, `protocol` and the optional `cert_ids`.",
+				Description: "The NLB listeners bound to the application. Adding a listener calls `BindNlb`; removing one calls `UnbindNlb`. Each item contains `port`, `target_port`, `protocol` and `cert_ids`; `cert_ids` must be set to an empty string unless the protocol is `TCPSSL`.",
+				Validators: []validator.Set{
+					setvalidator.SizeAtLeast(1),
+				},
 			},
 			"dns_name": schema.StringAttribute{
 				Computed:    true,
@@ -288,8 +287,15 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	if len(desired) == 0 {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: invalid listeners", loadBalancerNlbTypeName),
+			"at least one listener must be configured; an empty listener set would unbind every listener of the application.",
+		)
+		return
+	}
 
-	instance, found, err := r.describeInstance(appId, nlbId)
+	instance, found, err := r.describeInstance(ctx, appId, nlbId)
 	if err != nil {
 		if errs.NotFoundError(err) {
 			resp.State.RemoveResource(ctx)
@@ -422,7 +428,7 @@ func (r *loadBalancerNlbResource) Delete(ctx context.Context, req resource.Delet
 	}
 	nlbId := state.NlbId.ValueString()
 
-	instance, found, err := r.describeInstance(appId, nlbId)
+	instance, found, err := r.describeInstance(ctx, appId, nlbId)
 	if err != nil {
 		if errs.NotFoundError(err) {
 			return
@@ -483,7 +489,7 @@ func (r *loadBalancerNlbResource) refresh(ctx context.Context, base loadBalancer
 	nlbId := base.NlbId.ValueString()
 
 	service := NewService(r.Meta())
-	object, err := service.DescribeApplicationNlbs(appId)
+	object, err := service.DescribeApplicationNlbs(ctx, appId)
 	if err != nil {
 		if errs.NotFoundError(err) {
 			return base, errLoadBalancerNlbBindingNotFound
@@ -555,8 +561,8 @@ func (r *loadBalancerNlbResource) refresh(ctx context.Context, base loadBalancer
 	return model, nil
 }
 
-func (r *loadBalancerNlbResource) describeInstance(appId, nlbId string) (map[string]interface{}, bool, error) {
-	object, err := NewService(r.Meta()).DescribeApplicationNlbs(appId)
+func (r *loadBalancerNlbResource) describeInstance(ctx context.Context, appId, nlbId string) (map[string]interface{}, bool, error) {
+	object, err := NewService(r.Meta()).DescribeApplicationNlbs(ctx, appId)
 	if err != nil {
 		return nil, false, err
 	}
@@ -631,7 +637,7 @@ func (r *loadBalancerNlbResource) bind(ctx context.Context, appId, nlbId string,
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err = retry.RetryContext(ctx, loadBalancerNlbTimeout, func() *retry.RetryError {
 		var callErr error
-		response, callErr = r.Meta().RoaPost("sae", "2019-05-06", loadBalancerNlbPath, request, nil, nil, false)
+		response, callErr = r.Meta().RoaPost("sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil, false)
 		if callErr != nil {
 			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangeOrderRunning", "Application.InvalidStatus"}) {
 				wait()
@@ -661,7 +667,7 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
 	err := retry.RetryContext(ctx, loadBalancerNlbTimeout, func() *retry.RetryError {
 		var callErr error
-		response, callErr = r.Meta().RoaDelete("sae", "2019-05-06", loadBalancerNlbPath, request, nil, nil, false)
+		response, callErr = r.Meta().RoaDelete("sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil, false)
 		if callErr != nil {
 			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangeOrderRunning", "Application.InvalidStatus"}) {
 				wait()
@@ -673,9 +679,33 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
+		if loadBalancerNlbListenerGone(ctx, r, appId, nlbId, listener) {
+			return nil
+		}
 		return err
 	}
-	return loadBalancerNlbCheckResponse(action, response)
+	if err := loadBalancerNlbCheckResponse(action, response); err != nil {
+		if loadBalancerNlbListenerGone(ctx, r, appId, nlbId, listener) {
+			return nil
+		}
+		return err
+	}
+	return nil
+}
+
+// loadBalancerNlbListenerGone reports whether the listener is already absent, so
+// an unbind that lost a race with another operator does not fail the destroy.
+func loadBalancerNlbListenerGone(ctx context.Context, r *loadBalancerNlbResource, appId, nlbId string, listener loadBalancerNlbListenerModel) bool {
+	instance, found, err := r.describeInstance(ctx, appId, nlbId)
+	if err != nil || !found {
+		return true
+	}
+	current, err := loadBalancerNlbListenersFromInstance(instance)
+	if err != nil {
+		return false
+	}
+	_, ok := current[loadBalancerNlbListenerKey(listener)]
+	return !ok
 }
 
 // waitForListeners polls DescribeApplicationNlbs until the listeners in want
@@ -684,24 +714,37 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 func (r *loadBalancerNlbResource) waitForListeners(ctx context.Context, appId, nlbId string, want []loadBalancerNlbListenerModel, removed []string) error {
 	deadline := time.Now().Add(loadBalancerNlbTimeout)
 	for {
-		instance, found, err := r.describeInstance(appId, nlbId)
-		if err != nil && !errs.NotFoundError(err) {
+		instance, found, err := r.describeInstance(ctx, appId, nlbId)
+		if err != nil {
+			if !errs.NotFoundError(err) {
+				return err
+			}
+			found = false
+		}
+		if !found {
+			if len(want) > 0 {
+				return fmt.Errorf("the NLB binding %s of application %s disappeared while waiting for the listeners to become available", nlbId, appId)
+			}
+			return nil
+		}
+
+		current, err := loadBalancerNlbListenersFromInstance(instance)
+		if err != nil {
 			return err
 		}
 		statuses := map[string]string{}
-		if found {
-			current, err := loadBalancerNlbListenersFromInstance(instance)
-			if err != nil {
-				return err
+		for key := range current {
+			statuses[key] = loadBalancerNlbListenerStatus(instance, key)
+		}
+		for _, listener := range want {
+			key := loadBalancerNlbListenerKey(listener)
+			if statuses[key] == loadBalancerNlbListenerStatusFailed {
+				return fmt.Errorf("listener %s of application %s failed to bind", key, appId)
 			}
-			for key := range current {
-				statuses[key] = loadBalancerNlbListenerStatus(instance, key)
-			}
-			for _, listener := range want {
-				key := loadBalancerNlbListenerKey(listener)
-				if statuses[key] == loadBalancerNlbListenerStatusFailed {
-					return fmt.Errorf("listener %s of application %s failed to bind", key, appId)
-				}
+		}
+		for _, key := range removed {
+			if statuses[key] == loadBalancerNlbListenerStatusFailed {
+				return fmt.Errorf("listener %s of application %s failed to unbind", key, appId)
 			}
 		}
 
@@ -785,7 +828,9 @@ func loadBalancerNlbListenersFromInstance(instance map[string]interface{}) (map[
 			Port:       types.Int64Value(port),
 			TargetPort: types.Int64Value(targetPort),
 			Protocol:   types.StringValue(protocol),
-			CertIds:    loadBalancerNlbStringValue(listener["CertIds"]),
+			// cert_ids is a required member of the listener object type under
+			// protocol 5, so an absent value must stay "" instead of null.
+			CertIds: types.StringValue(loadBalancerNlbStringOrEmpty(loadBalancerNlbStringValue(listener["CertIds"]))),
 		}
 	}
 	return result, nil
