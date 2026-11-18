@@ -1,12 +1,23 @@
 package sae_test
 
 import (
+	"context"
 	"fmt"
+	"net/http"
+	"net/url"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	dsschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -69,5 +80,149 @@ data "alicloud_sae_load_balancer_nlb" "default" {
 				),
 			},
 		},
+	})
+}
+
+type saeLoadBalancerNlbUnitDataSourceListener struct {
+	Protocol   types.String `tfsdk:"protocol"`
+	Port       types.Int64  `tfsdk:"port"`
+	Status     types.String `tfsdk:"status"`
+	TargetPort types.Int64  `tfsdk:"target_port"`
+	CertIds    types.String `tfsdk:"cert_ids"`
+}
+
+type saeLoadBalancerNlbUnitDataSourceInstance struct {
+	NlbId        types.String                               `tfsdk:"nlb_id"`
+	DnsName      types.String                               `tfsdk:"dns_name"`
+	CreatedBySae types.Bool                                 `tfsdk:"created_by_sae"`
+	Listeners    []saeLoadBalancerNlbUnitDataSourceListener `tfsdk:"listeners"`
+}
+
+func saeLoadBalancerNlbUnitReadDataSource(t *testing.T, body interface{}) (datasource.ReadResponse, *saeLoadBalancerNlbRequestRecorder) {
+	t.Helper()
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		return http.StatusOK, body
+	})
+	d := sae.NewLoadBalancerNlbDataSource()
+	configurable, ok := d.(datasource.DataSourceWithConfigure)
+	if !ok {
+		t.Fatalf("%T does not implement datasource.DataSourceWithConfigure", d)
+	}
+	var configureResp datasource.ConfigureResponse
+	configurable.Configure(context.Background(), datasource.ConfigureRequest{ProviderData: client}, &configureResp)
+	if configureResp.Diagnostics.HasError() {
+		t.Fatalf("configuring the data source: %v", configureResp.Diagnostics)
+	}
+	var schemaResp datasource.SchemaResponse
+	d.Schema(context.Background(), datasource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building data source schema: %v", schemaResp.Diagnostics)
+	}
+	var resourceSchema dsschema.Schema = schemaResp.Schema
+	objectType, ok := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("data source schema type is %T", resourceSchema.Type().TerraformType(context.Background()))
+	}
+	config := tfsdk.Config{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, map[string]tftypes.Value{
+		"app_id": tftypes.NewValue(tftypes.String, "app-test"),
+	})}
+	resp := datasource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+	d.Read(context.Background(), datasource.ReadRequest{Config: config}, &resp)
+	return resp, recorder
+}
+
+func saeLoadBalancerNlbUnitDataSourceInstances(t *testing.T, resp *datasource.ReadResponse) []saeLoadBalancerNlbUnitDataSourceInstance {
+	t.Helper()
+	var instances []saeLoadBalancerNlbUnitDataSourceInstance
+	resp.Diagnostics.Append(resp.State.GetAttribute(context.Background(), path.Root("instances"), &instances)...)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("decoding instances: %v", resp.Diagnostics)
+	}
+	return instances
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbDataSourceResponseValidation(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		listeners interface{}
+	}{
+		{name: "missing listeners", listeners: nil},
+		{name: "null listeners", listeners: nil},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			instance := map[string]interface{}{"DnsName": "nlb-test.example.com", "CreatedBySae": false}
+			if test.name == "null listeners" {
+				instance["Listeners"] = test.listeners
+			}
+			resp, _ := saeLoadBalancerNlbUnitReadDataSource(t, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance}))
+			if resp.Diagnostics.HasError() {
+				t.Fatalf("reading empty listeners: %v", resp.Diagnostics)
+			}
+			instances := saeLoadBalancerNlbUnitDataSourceInstances(t, &resp)
+			if len(instances) != 1 || len(instances[0].Listeners) != 0 {
+				t.Fatalf("unexpected instances: %v", instances)
+			}
+		})
+	}
+
+	for _, test := range []struct {
+		name     string
+		body     interface{}
+		contains string
+	}{
+		{name: "malformed data", body: map[string]interface{}{"Data": "unexpected"}, contains: "$.Data"},
+		{name: "malformed listeners", body: saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": map[string]interface{}{"Listeners": "unexpected"}}), contains: "Listeners"},
+		{name: "malformed listener entry", body: saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": map[string]interface{}{"Listeners": map[string]interface{}{"TCP:80": "unexpected"}}}), contains: "unexpected type string"},
+		{name: "missing target port", body: saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(nil)}), contains: "TargetPort"},
+		{name: "malformed target port", body: saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance("not-a-number")}), contains: "TargetPort"},
+		{name: "fractional target port", body: saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(0.5)}), contains: "TargetPort"},
+		{name: "negative target port", body: saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(-1)}), contains: "TargetPort"},
+		{name: "out of range target port", body: saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(70000)}), contains: "TargetPort"},
+		{name: "overflowing target port", body: saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(1e100)}), contains: "TargetPort"},
+		{name: "fractional port", body: func() interface{} {
+			instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+			instance["Listeners"].(map[string]interface{})["TCP:80"].(map[string]interface{})["Port"] = 80.9
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+		}(), contains: "Port"},
+		{name: "out of range port", body: func() interface{} {
+			instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+			instance["Listeners"].(map[string]interface{})["TCP:80"].(map[string]interface{})["Port"] = 70000
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+		}(), contains: "Port"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			resp, _ := saeLoadBalancerNlbUnitReadDataSource(t, test.body)
+			if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), test.contains) {
+				t.Fatalf("unexpected data source diagnostics: %v", resp.Diagnostics)
+			}
+		})
+	}
+
+	t.Run("listeners are sorted and legal zero is preserved", func(t *testing.T) {
+		instance := map[string]interface{}{
+			"DnsName":      "nlb-test.example.com",
+			"CreatedBySae": false,
+			"Listeners": map[string]interface{}{
+				"UDP:90": map[string]interface{}{"Port": float64(90), "Protocol": "UDP", "Status": "Bounded", "TargetPort": float64(9090)},
+				"TCP:80": map[string]interface{}{"Port": float64(80), "Protocol": "TCP", "Status": "Bounded", "TargetPort": float64(0), "CertIds": "cert-test"},
+			},
+		}
+		resp, _ := saeLoadBalancerNlbUnitReadDataSource(t, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance}))
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("reading valid listeners: %v", resp.Diagnostics)
+		}
+		instances := saeLoadBalancerNlbUnitDataSourceInstances(t, &resp)
+		if len(instances) != 1 || len(instances[0].Listeners) != 2 {
+			t.Fatalf("unexpected instances: %v", instances)
+		}
+		if instances[0].NlbId.ValueString() != "nlb-test" || instances[0].DnsName.ValueString() != "nlb-test.example.com" || instances[0].CreatedBySae.ValueBool() {
+			t.Fatalf("unexpected instance identity: %v", instances[0])
+		}
+		first := instances[0].Listeners[0]
+		second := instances[0].Listeners[1]
+		if first.Protocol.ValueString() != "TCP" || first.TargetPort.ValueInt64() != 0 || first.CertIds.ValueString() != "cert-test" || second.Protocol.ValueString() != "UDP" {
+			t.Fatalf("unexpected listeners: %v", instances[0].Listeners)
+		}
 	})
 }

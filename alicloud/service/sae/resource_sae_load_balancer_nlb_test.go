@@ -2,13 +2,33 @@ package sae_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
 	"testing"
 
+	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/sae"
+	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
+	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -444,4 +464,790 @@ func loadBalancerNlbInstancesForTest(object map[string]interface{}) (map[string]
 		return nil, fmt.Errorf("$.Data.Instances has unexpected type %T", raw)
 	}
 	return instances, nil
+}
+
+type saeLoadBalancerNlbCapturedRequest struct {
+	method string
+	path   string
+	form   url.Values
+}
+
+type saeLoadBalancerNlbRequestRecorder struct {
+	mu       sync.Mutex
+	requests []saeLoadBalancerNlbCapturedRequest
+}
+
+func (r *saeLoadBalancerNlbRequestRecorder) record(method, path string, form url.Values) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.requests = append(r.requests, saeLoadBalancerNlbCapturedRequest{method: method, path: path, form: form})
+}
+
+func (r *saeLoadBalancerNlbRequestRecorder) captured(method, path string) []saeLoadBalancerNlbCapturedRequest {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var result []saeLoadBalancerNlbCapturedRequest
+	for _, request := range r.requests {
+		if request.method == method && request.path == path {
+			result = append(result, request)
+		}
+	}
+	return result
+}
+
+func saeLoadBalancerNlbTestClient(t *testing.T, handler func(method, path string, form url.Values) (int, interface{})) (*connectivity.AliyunClient, *saeLoadBalancerNlbRequestRecorder) {
+	t.Helper()
+	recorder := &saeLoadBalancerNlbRequestRecorder{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+		}
+		recorder.record(r.Method, r.URL.Path, r.Form)
+		status, body := handler(r.Method, r.URL.Path, r.Form)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		if body != nil {
+			if err := json.NewEncoder(w).Encode(body); err != nil {
+				t.Error(err)
+			}
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints := new(sync.Map)
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	config := &connectivity.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	}
+	client, err := config.Client()
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints.Store("sae", endpoint)
+	endpoints.Store("nlb", endpoint)
+	return client, recorder
+}
+
+func saeLoadBalancerNlbUnitResource(t *testing.T, client *connectivity.AliyunClient) (fwresource.Resource, fwschema.Schema, tftypes.Object) {
+	t.Helper()
+	r := sae.NewLoadBalancerNlbResource()
+	configurable, ok := r.(fwresource.ResourceWithConfigure)
+	if !ok {
+		t.Fatalf("%T does not implement resource.ResourceWithConfigure", r)
+	}
+	var configureResp fwresource.ConfigureResponse
+	configurable.Configure(context.Background(), fwresource.ConfigureRequest{ProviderData: client}, &configureResp)
+	if configureResp.Diagnostics.HasError() {
+		t.Fatalf("configuring the resource: %v", configureResp.Diagnostics)
+	}
+	var schemaResp fwresource.SchemaResponse
+	r.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	objectType, ok := schemaResp.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("schema type is %T, want tftypes.Object", schemaResp.Schema.Type().TerraformType(context.Background()))
+	}
+	return r, schemaResp.Schema, objectType
+}
+
+func saeLoadBalancerNlbTestValue(objectType tftypes.Object, overrides map[string]tftypes.Value) tftypes.Value {
+	values := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attributeType := range objectType.AttributeTypes {
+		values[name] = tftypes.NewValue(attributeType, nil)
+	}
+	for name, value := range overrides {
+		values[name] = value
+	}
+	return tftypes.NewValue(objectType, values)
+}
+
+type saeLoadBalancerNlbUnitListener struct {
+	Port       types.Int64  `tfsdk:"port"`
+	TargetPort types.Int64  `tfsdk:"target_port"`
+	Protocol   types.String `tfsdk:"protocol"`
+	CertIds    types.String `tfsdk:"cert_ids"`
+}
+
+type saeLoadBalancerNlbUnitZoneMapping struct {
+	VSwitchId types.String `tfsdk:"vswitch_id"`
+	ZoneId    types.String `tfsdk:"zone_id"`
+}
+
+func saeLoadBalancerNlbUnitListenerSet(t *testing.T, resourceSchema fwschema.Schema, listeners []saeLoadBalancerNlbUnitListener) types.Set {
+	t.Helper()
+	attribute, ok := resourceSchema.Attributes["listeners"].(fwschema.SetAttribute)
+	if !ok {
+		t.Fatalf("listeners attribute is %T", resourceSchema.Attributes["listeners"])
+	}
+	value, diags := types.SetValueFrom(context.Background(), attribute.ElementType, listeners)
+	if diags.HasError() {
+		t.Fatalf("building listeners: %v", diags)
+	}
+	return value
+}
+
+func saeLoadBalancerNlbUnitZoneSet(t *testing.T, resourceSchema fwschema.Schema) types.Set {
+	t.Helper()
+	attribute, ok := resourceSchema.Attributes["zone_mappings"].(fwschema.SetAttribute)
+	if !ok {
+		t.Fatalf("zone_mappings attribute is %T", resourceSchema.Attributes["zone_mappings"])
+	}
+	value, diags := types.SetValueFrom(context.Background(), attribute.ElementType, []saeLoadBalancerNlbUnitZoneMapping{{
+		VSwitchId: types.StringValue("vsw-test"),
+		ZoneId:    types.StringValue("cn-hangzhou-a"),
+	}})
+	if diags.HasError() {
+		t.Fatalf("building zone_mappings: %v", diags)
+	}
+	return value
+}
+
+func saeLoadBalancerNlbUnitOverrides(t *testing.T, resourceSchema fwschema.Schema, listeners []saeLoadBalancerNlbUnitListener) map[string]tftypes.Value {
+	t.Helper()
+	return map[string]tftypes.Value{
+		"id":             tftypes.NewValue(tftypes.String, "app-test"),
+		"app_id":         tftypes.NewValue(tftypes.String, "app-test"),
+		"nlb_id":         tftypes.NewValue(tftypes.String, "nlb-test"),
+		"address_type":   tftypes.NewValue(tftypes.String, "Intranet"),
+		"zone_mappings":  saeLoadBalancerNlbUnitZoneSet(t, resourceSchema).ToTerraformValue(context.Background()),
+		"listeners":      saeLoadBalancerNlbUnitListenerSet(t, resourceSchema, listeners).ToTerraformValue(context.Background()),
+		"dns_name":       tftypes.NewValue(tftypes.String, nil),
+		"created_by_sae": tftypes.NewValue(tftypes.Bool, nil),
+	}
+}
+
+func saeLoadBalancerNlbUnitTCPListener() saeLoadBalancerNlbUnitListener {
+	return saeLoadBalancerNlbUnitListener{
+		Port:       types.Int64Value(80),
+		TargetPort: types.Int64Value(8080),
+		Protocol:   types.StringValue("TCP"),
+		CertIds:    types.StringValue(""),
+	}
+}
+
+func saeLoadBalancerNlbUnitDiagnosticsText(diags diag.Diagnostics) string {
+	var text strings.Builder
+	for _, diagnostic := range diags {
+		text.WriteString(diagnostic.Summary())
+		text.WriteString(diagnostic.Detail())
+	}
+	return text.String()
+}
+
+func saeLoadBalancerNlbUnitInstance(targetPort interface{}) map[string]interface{} {
+	return map[string]interface{}{
+		"DnsName":      "nlb-test.example.com",
+		"CreatedBySae": false,
+		"Listeners": map[string]interface{}{
+			"TCP:80": map[string]interface{}{
+				"Port":       float64(80),
+				"Protocol":   "TCP",
+				"TargetPort": targetPort,
+				"Status":     "Bounded",
+			},
+		},
+	}
+}
+
+func saeLoadBalancerNlbUnitData(instances map[string]interface{}) map[string]interface{} {
+	return map[string]interface{}{"Data": map[string]interface{}{"Instances": instances}}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbListenersSchemaValidation(t *testing.T) {
+	r := sae.NewLoadBalancerNlbResource()
+	var schemaResp fwresource.SchemaResponse
+	r.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	attribute, ok := schemaResp.Schema.Attributes["listeners"].(fwschema.SetAttribute)
+	if !ok {
+		t.Fatalf("listeners attribute is %T", schemaResp.Schema.Attributes["listeners"])
+	}
+	validate := func(value types.Set) diag.Diagnostics {
+		var resp validator.SetResponse
+		for _, v := range attribute.Validators {
+			v.ValidateSet(context.Background(), validator.SetRequest{Path: path.Root("listeners"), ConfigValue: value}, &resp)
+		}
+		return resp.Diagnostics
+	}
+	base := saeLoadBalancerNlbUnitTCPListener()
+	udp := base
+	udp.Protocol = types.StringValue("UDP")
+	udp.Port = types.Int64Value(90)
+	udp.TargetPort = types.Int64Value(9090)
+	tcpssl := base
+	tcpssl.Protocol = types.StringValue("TCPSSL")
+	tcpssl.Port = types.Int64Value(443)
+	tcpssl.CertIds = types.StringValue("cert-test")
+	unknownProtocol := base
+	unknownProtocol.Protocol = types.StringUnknown()
+	zeroPort := base
+	zeroPort.Port = types.Int64Value(0)
+	unknownPort := base
+	unknownPort.Port = types.Int64Unknown()
+	unknownPort.TargetPort = types.Int64Value(9090)
+	unknownTargetPort := base
+	unknownTargetPort.TargetPort = types.Int64Unknown()
+
+	for _, value := range []types.Set{
+		types.SetNull(attribute.ElementType),
+		types.SetUnknown(attribute.ElementType),
+		saeLoadBalancerNlbUnitListenerSet(t, schemaResp.Schema, []saeLoadBalancerNlbUnitListener{base, udp}),
+		saeLoadBalancerNlbUnitListenerSet(t, schemaResp.Schema, []saeLoadBalancerNlbUnitListener{tcpssl}),
+		saeLoadBalancerNlbUnitListenerSet(t, schemaResp.Schema, []saeLoadBalancerNlbUnitListener{unknownProtocol}),
+		saeLoadBalancerNlbUnitListenerSet(t, schemaResp.Schema, []saeLoadBalancerNlbUnitListener{zeroPort, unknownPort}),
+		saeLoadBalancerNlbUnitListenerSet(t, schemaResp.Schema, []saeLoadBalancerNlbUnitListener{unknownTargetPort}),
+	} {
+		if diags := validate(value); diags.HasError() {
+			t.Fatalf("valid listeners were rejected: %v", diags)
+		}
+	}
+
+	tests := []struct {
+		name      string
+		listeners []saeLoadBalancerNlbUnitListener
+		contains  string
+	}{
+		{name: "unsupported protocol", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.Protocol = types.StringValue("HTTP")
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "HTTP"},
+		{name: "out of range port", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.Port = types.Int64Value(70000)
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "65535"},
+		{name: "out of range target port", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.TargetPort = types.Int64Value(-1)
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "65535"},
+		{name: "null port", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.Port = types.Int64Null()
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "must be configured"},
+		{name: "null target port", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.TargetPort = types.Int64Null()
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "must be configured"},
+		{name: "duplicate key", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.TargetPort = types.Int64Value(9090)
+			return []saeLoadBalancerNlbUnitListener{base, value}
+		}(), contains: "TCP:80"},
+		{name: "cert ids outside TCPSSL", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.CertIds = types.StringValue("cert-test")
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "TCPSSL"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			diags := validate(saeLoadBalancerNlbUnitListenerSet(t, schemaResp.Schema, test.listeners))
+			if !diags.HasError() {
+				t.Fatal("invalid listeners passed the public Schema validators")
+			}
+			if text := saeLoadBalancerNlbUnitDiagnosticsText(diags); !strings.Contains(text, test.contains) || !strings.Contains(text, "listeners") {
+				t.Fatalf("unexpected diagnostics: %s", text)
+			}
+		})
+	}
+}
+
+type saeLoadBalancerNlbUnitProvider struct {
+	client *connectivity.AliyunClient
+}
+
+func (p *saeLoadBalancerNlbUnitProvider) Metadata(ctx context.Context, req fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
+	resp.TypeName = "alicloud"
+}
+
+func (p *saeLoadBalancerNlbUnitProvider) Schema(ctx context.Context, req fwprovider.SchemaRequest, resp *fwprovider.SchemaResponse) {
+	resp.Schema = providerschema.Schema{}
+}
+
+func (p *saeLoadBalancerNlbUnitProvider) Configure(ctx context.Context, req fwprovider.ConfigureRequest, resp *fwprovider.ConfigureResponse) {
+	resp.ResourceData = p.client
+	resp.DataSourceData = p.client
+}
+
+func (p *saeLoadBalancerNlbUnitProvider) Resources(ctx context.Context) []func() fwresource.Resource {
+	return []func() fwresource.Resource{sae.NewLoadBalancerNlbResource}
+}
+
+func (p *saeLoadBalancerNlbUnitProvider) DataSources(ctx context.Context) []func() fwdatasource.DataSource {
+	return nil
+}
+
+func saeLoadBalancerNlbUnitProtocolServer(t *testing.T, client *connectivity.AliyunClient) tfprotov5.ProviderServer {
+	t.Helper()
+	server := providerserver.NewProtocol5(&saeLoadBalancerNlbUnitProvider{client: client})()
+	providerType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}
+	config, err := tfprotov5.NewDynamicValue(providerType, tftypes.NewValue(providerType, map[string]tftypes.Value{}))
+	if err != nil {
+		t.Fatalf("encoding provider config: %s", err)
+	}
+	resp, err := server.ConfigureProvider(context.Background(), &tfprotov5.ConfigureProviderRequest{Config: &config})
+	if err != nil {
+		t.Fatalf("ConfigureProvider: %s", err)
+	}
+	for _, diagnostic := range resp.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			t.Fatalf("ConfigureProvider: %s: %s", diagnostic.Summary, diagnostic.Detail)
+		}
+	}
+	return server
+}
+
+func saeLoadBalancerNlbUnitDynamic(t *testing.T, objectType tftypes.Object, value tftypes.Value) *tfprotov5.DynamicValue {
+	t.Helper()
+	dynamic, err := tfprotov5.NewDynamicValue(objectType, value)
+	if err != nil {
+		t.Fatalf("encoding resource value: %s", err)
+	}
+	return &dynamic
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbProtocolValidationBeforeUpdate(t *testing.T) {
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	server := saeLoadBalancerNlbUnitProtocolServer(t, client)
+	base := saeLoadBalancerNlbUnitTCPListener()
+	validRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{base}))
+
+	tests := []struct {
+		name      string
+		listeners []saeLoadBalancerNlbUnitListener
+		contains  string
+	}{
+		{name: "unsupported protocol", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.Protocol = types.StringValue("HTTP")
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "HTTP"},
+		{name: "out of range port", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.Port = types.Int64Value(70000)
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "65535"},
+		{name: "out of range target port", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.TargetPort = types.Int64Value(-1)
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "65535"},
+		{name: "duplicate key", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.TargetPort = types.Int64Value(9090)
+			return []saeLoadBalancerNlbUnitListener{base, value}
+		}(), contains: "TCP:80"},
+		{name: "cert ids outside TCPSSL", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.CertIds = types.StringValue("cert-test")
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "TCPSSL"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, test.listeners)
+			overrides["id"] = tftypes.NewValue(tftypes.String, nil)
+			configRaw := saeLoadBalancerNlbTestValue(objectType, overrides)
+			config := saeLoadBalancerNlbUnitDynamic(t, objectType, configRaw)
+			validated, err := server.ValidateResourceTypeConfig(context.Background(), &tfprotov5.ValidateResourceTypeConfigRequest{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Config:   config,
+			})
+			if err != nil {
+				t.Fatalf("ValidateResourceTypeConfig: %s", err)
+			}
+			found := false
+			for _, diagnostic := range validated.Diagnostics {
+				if diagnostic.Severity == tfprotov5.DiagnosticSeverityError && diagnostic.Attribute != nil && strings.Contains(diagnostic.Attribute.String(), "listeners") && strings.Contains(diagnostic.Detail, test.contains) {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("missing listeners diagnostic containing %q: %v", test.contains, validated.Diagnostics)
+			}
+			updateResp := fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: validRaw}}
+			r.Update(context.Background(), fwresource.UpdateRequest{
+				Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: configRaw},
+				State: tfsdk.State{Schema: resourceSchema, Raw: validRaw},
+			}, &updateResp)
+			if !updateResp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(updateResp.Diagnostics), test.contains) {
+				t.Fatalf("unexpected Update diagnostics: %v", updateResp.Diagnostics)
+			}
+			if len(recorder.requests) != 0 {
+				t.Fatalf("invalid plan reached cloud requests: %v", recorder.requests)
+			}
+		})
+	}
+
+	udp := base
+	udp.Protocol = types.StringValue("UDP")
+	udp.Port = types.Int64Value(90)
+	udp.TargetPort = types.Int64Value(9090)
+	tcpssl := base
+	tcpssl.Protocol = types.StringValue("TCPSSL")
+	tcpssl.Port = types.Int64Value(443)
+	tcpssl.CertIds = types.StringValue("cert-test")
+	unknownProtocol := base
+	unknownProtocol.Protocol = types.StringUnknown()
+	zeroPort := base
+	zeroPort.Port = types.Int64Value(0)
+	unknownPort := base
+	unknownPort.Port = types.Int64Unknown()
+	unknownPort.TargetPort = types.Int64Value(9090)
+	unknownTargetPort := base
+	unknownTargetPort.TargetPort = types.Int64Unknown()
+	for _, test := range []struct {
+		name      string
+		listeners []saeLoadBalancerNlbUnitListener
+	}{
+		{name: "valid TCP UDP and TCPSSL", listeners: []saeLoadBalancerNlbUnitListener{base, udp, tcpssl}},
+		{name: "unknown protocol", listeners: []saeLoadBalancerNlbUnitListener{unknownProtocol}},
+		{name: "unknown port does not duplicate zero", listeners: []saeLoadBalancerNlbUnitListener{zeroPort, unknownPort}},
+		{name: "unknown target port", listeners: []saeLoadBalancerNlbUnitListener{unknownTargetPort}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, test.listeners)
+			overrides["id"] = tftypes.NewValue(tftypes.String, nil)
+			configRaw := saeLoadBalancerNlbTestValue(objectType, overrides)
+			config := saeLoadBalancerNlbUnitDynamic(t, objectType, configRaw)
+			validated, err := server.ValidateResourceTypeConfig(context.Background(), &tfprotov5.ValidateResourceTypeConfigRequest{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Config:   config,
+			})
+			if err != nil {
+				t.Fatalf("ValidateResourceTypeConfig: %s", err)
+			}
+			for _, diagnostic := range validated.Diagnostics {
+				if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+					t.Fatalf("valid plan was rejected: %s: %s", diagnostic.Summary, diagnostic.Detail)
+				}
+			}
+			if len(recorder.requests) != 0 {
+				t.Fatalf("plan reached cloud requests: %v", recorder.requests)
+			}
+		})
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbRejectsMalformedData(t *testing.T) {
+	handler := func(method, path string, form url.Values) (int, interface{}) {
+		if method == http.MethodPost && path == "/pop/v1/sam/app/nlb" {
+			return http.StatusOK, map[string]interface{}{"Success": true}
+		}
+		return http.StatusOK, map[string]interface{}{"Data": "unexpected"}
+	}
+	t.Run("create wait returns an error and preserves identity", func(t *testing.T) {
+		client, recorder := saeLoadBalancerNlbTestClient(t, handler)
+		r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+		overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+		plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, overrides)}
+		resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+		if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "$.Data") {
+			t.Fatalf("unexpected create diagnostics: %v", resp.Diagnostics)
+		}
+		for attribute, expected := range map[string]string{"id": "app-test", "app_id": "app-test", "nlb_id": "nlb-test"} {
+			var value types.String
+			resp.Diagnostics.Append(resp.State.GetAttribute(context.Background(), path.Root(attribute), &value)...)
+			if value.ValueString() != expected {
+				t.Fatalf("%s = %q, want %q", attribute, value.ValueString(), expected)
+			}
+		}
+		if len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")) != 1 {
+			t.Fatal("Create did not reach BindNlb exactly once")
+		}
+	})
+	t.Run("read returns an error and keeps state", func(t *testing.T) {
+		client, _ := saeLoadBalancerNlbTestClient(t, handler)
+		r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+		state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))}
+		resp := fwresource.ReadResponse{State: state}
+		r.Read(context.Background(), fwresource.ReadRequest{State: state}, &resp)
+		if !resp.Diagnostics.HasError() || resp.State.Raw.IsNull() {
+			t.Fatalf("unexpected read result: diagnostics=%v raw=%v", resp.Diagnostics, resp.State.Raw)
+		}
+	})
+	t.Run("delete returns an error without unbinding", func(t *testing.T) {
+		client, recorder := saeLoadBalancerNlbTestClient(t, handler)
+		r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+		state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))}
+		var resp fwresource.DeleteResponse
+		r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+		if !resp.Diagnostics.HasError() || len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 0 {
+			t.Fatalf("unexpected delete result: diagnostics=%v requests=%v", resp.Diagnostics, recorder.requests)
+		}
+	})
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbDeleteRecoversIdentity(t *testing.T) {
+	newPartialState := func(t *testing.T, client *connectivity.AliyunClient) (fwresource.Resource, tfsdk.State) {
+		r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+		state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, map[string]tftypes.Value{
+			"id": tftypes.NewValue(tftypes.String, "app-test"),
+		})}
+		return r, state
+	}
+	t.Run("zero instances is already absent", func(t *testing.T) {
+		client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+			return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{})
+		})
+		r, state := newPartialState(t, client)
+		var resp fwresource.DeleteResponse
+		r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+		if resp.Diagnostics.HasError() || len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 0 {
+			t.Fatalf("unexpected delete result: diagnostics=%v requests=%v", resp.Diagnostics, recorder.requests)
+		}
+	})
+	t.Run("application not found is already absent", func(t *testing.T) {
+		client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+			return http.StatusBadRequest, map[string]interface{}{"Code": "InvalidAppId.NotFound", "Message": "application not found"}
+		})
+		r, state := newPartialState(t, client)
+		var resp fwresource.DeleteResponse
+		r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+		if resp.Diagnostics.HasError() || len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 0 {
+			t.Fatalf("unexpected delete result: diagnostics=%v requests=%v", resp.Diagnostics, recorder.requests)
+		}
+	})
+	t.Run("one instance recovers nlb id and unbinds", func(t *testing.T) {
+		deleted := false
+		client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+			if method == http.MethodDelete {
+				deleted = true
+				return http.StatusOK, map[string]interface{}{"Success": true}
+			}
+			instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+			if deleted {
+				instance["Listeners"] = map[string]interface{}{}
+			}
+			return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-recovered": instance})
+		})
+		r, state := newPartialState(t, client)
+		var resp fwresource.DeleteResponse
+		r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("deleting with a recoverable identity: %v", resp.Diagnostics)
+		}
+		requests := recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")
+		if len(requests) != 1 {
+			t.Fatalf("UnbindNlb calls = %d, want 1", len(requests))
+		}
+		for key, expected := range map[string]string{"AppId": "app-test", "NlbId": "nlb-recovered", "Protocol": "TCP", "Port": "80"} {
+			if actual := requests[0].form.Get(key); actual != expected {
+				t.Fatalf("%s = %q, want %q", key, actual, expected)
+			}
+		}
+	})
+	t.Run("multiple instances require an explicit identity", func(t *testing.T) {
+		client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+			return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{
+				"nlb-one": saeLoadBalancerNlbUnitInstance(float64(8080)),
+				"nlb-two": saeLoadBalancerNlbUnitInstance(float64(8080)),
+			})
+		})
+		r, state := newPartialState(t, client)
+		var resp fwresource.DeleteResponse
+		r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+		if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "2 NLB instances") {
+			t.Fatalf("unexpected delete diagnostics: %v", resp.Diagnostics)
+		}
+		if len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 0 {
+			t.Fatal("Delete issued UnbindNlb without a unique identity")
+		}
+	})
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbDeleteVerifiesFailedUnbind(t *testing.T) {
+	tests := []struct {
+		name          string
+		secondStatus  int
+		secondBody    func() interface{}
+		wantError     bool
+		errorContains []string
+	}{
+		{name: "listener still present", secondStatus: http.StatusOK, secondBody: func() interface{} {
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
+		}, wantError: true, errorContains: []string{"InternalError"}},
+		{name: "listener absent", secondStatus: http.StatusOK, secondBody: func() interface{} {
+			instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+			instance["Listeners"] = map[string]interface{}{}
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+		}},
+		{name: "application not found", secondStatus: http.StatusBadRequest, secondBody: func() interface{} {
+			return map[string]interface{}{"Code": "InvalidAppId.NotFound", "Message": "application not found"}
+		}},
+		{name: "describe error is retained", secondStatus: http.StatusBadRequest, secondBody: func() interface{} {
+			return map[string]interface{}{"Code": "Forbidden.RAM", "Message": "describe denied"}
+		}, wantError: true, errorContains: []string{"InternalError", "describe denied", "TCP:80", "app-test"}},
+		{name: "malformed listeners are retained", secondStatus: http.StatusOK, secondBody: func() interface{} {
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": map[string]interface{}{"Listeners": "unexpected"}})
+		}, wantError: true, errorContains: []string{"InternalError", "Listeners"}},
+		{name: "malformed listener entry is retained", secondStatus: http.StatusOK, secondBody: func() interface{} {
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": map[string]interface{}{"Listeners": map[string]interface{}{"TCP:80": "unexpected"}}})
+		}, wantError: true, errorContains: []string{"InternalError", "unexpected type string"}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			describeCalls := 0
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				if method == http.MethodDelete {
+					return http.StatusOK, map[string]interface{}{"Success": false, "Code": "InternalError", "Message": "unbind failed"}
+				}
+				describeCalls++
+				if describeCalls == 1 {
+					return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
+				}
+				return test.secondStatus, test.secondBody()
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, map[string]tftypes.Value{
+				"id":     tftypes.NewValue(tftypes.String, "app-test"),
+				"app_id": tftypes.NewValue(tftypes.String, "app-test"),
+				"nlb_id": tftypes.NewValue(tftypes.String, "nlb-test"),
+			})}
+			var resp fwresource.DeleteResponse
+			r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+			if resp.Diagnostics.HasError() != test.wantError {
+				t.Fatalf("delete error = %v, want %v: %v", resp.Diagnostics.HasError(), test.wantError, resp.Diagnostics)
+			}
+			text := saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics)
+			for _, expected := range test.errorContains {
+				if !strings.Contains(text, expected) {
+					t.Fatalf("diagnostics %q do not contain %q", text, expected)
+				}
+			}
+			if len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 1 {
+				t.Fatal("Delete did not attempt UnbindNlb exactly once")
+			}
+		})
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbPortResponseValidation(t *testing.T) {
+	for _, test := range []struct {
+		name       string
+		port       interface{}
+		targetPort interface{}
+		contains   string
+	}{
+		{name: "missing target port", targetPort: nil, contains: "TargetPort"},
+		{name: "malformed target port", targetPort: "not-a-number", contains: "TargetPort"},
+		{name: "fractional target port", targetPort: 0.5, contains: "TargetPort"},
+		{name: "negative target port", targetPort: -1, contains: "TargetPort"},
+		{name: "out of range target port", targetPort: 70000, contains: "TargetPort"},
+		{name: "overflowing target port", targetPort: 1e100, contains: "TargetPort"},
+		{name: "fractional port", port: 80.9, targetPort: 8080, contains: "Port"},
+		{name: "out of range port", port: 70000, targetPort: 8080, contains: "Port"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			instance := saeLoadBalancerNlbUnitInstance(test.targetPort)
+			if test.port != nil {
+				listeners := instance["Listeners"].(map[string]interface{})
+				listeners["TCP:80"].(map[string]interface{})["Port"] = test.port
+			}
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))}
+			resp := fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: plan.Raw}}
+			r.Update(context.Background(), fwresource.UpdateRequest{Plan: plan, State: tfsdk.State{Schema: resourceSchema, Raw: plan.Raw}}, &resp)
+			if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), test.contains) {
+				t.Fatalf("unexpected update diagnostics: %v", resp.Diagnostics)
+			}
+			if len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 0 || len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")) != 0 {
+				t.Fatal("malformed listener ports triggered a binding write")
+			}
+		})
+	}
+	t.Run("legal zero is preserved", func(t *testing.T) {
+		instance := saeLoadBalancerNlbUnitInstance(float64(0))
+		listeners := instance["Listeners"].(map[string]interface{})
+		listener := listeners["TCP:80"].(map[string]interface{})
+		listener["Port"] = float64(0)
+		delete(listeners, "TCP:80")
+		listeners["TCP:0"] = listener
+		client, _ := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+			return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+		})
+		r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+		configured := saeLoadBalancerNlbUnitTCPListener()
+		configured.Port = types.Int64Value(0)
+		configured.TargetPort = types.Int64Value(0)
+		state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{configured}))}
+		resp := fwresource.ReadResponse{State: state}
+		r.Read(context.Background(), fwresource.ReadRequest{State: state}, &resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("reading a legal zero TargetPort: %v", resp.Diagnostics)
+		}
+		var value types.Set
+		resp.Diagnostics.Append(resp.State.GetAttribute(context.Background(), path.Root("listeners"), &value)...)
+		var actual []saeLoadBalancerNlbUnitListener
+		resp.Diagnostics.Append(value.ElementsAs(context.Background(), &actual, false)...)
+		if resp.Diagnostics.HasError() || len(actual) != 1 || actual[0].TargetPort.ValueInt64() != 0 {
+			t.Fatalf("unexpected listener state: listeners=%v diagnostics=%v", actual, resp.Diagnostics)
+		}
+	})
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbRejectsInvalidZoneMappings(t *testing.T) {
+	tests := []struct {
+		name     string
+		zones    interface{}
+		contains string
+	}{
+		{name: "wrong collection type", zones: "unexpected", contains: "ZoneMappings"},
+		{name: "invalid element", zones: []interface{}{"unexpected", map[string]interface{}{"VSwitchId": "vsw-test", "ZoneId": "cn-hangzhou-a"}}, contains: "unexpected type string"},
+		{name: "missing vswitch", zones: []interface{}{map[string]interface{}{"ZoneId": "cn-hangzhou-a"}}, contains: "VSwitchId"},
+		{name: "missing zone", zones: []interface{}{map[string]interface{}{"VSwitchId": "vsw-test"}}, contains: "ZoneId"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				if path == "/" {
+					return http.StatusOK, map[string]interface{}{"AddressType": "Intranet", "ZoneMappings": test.zones}
+				}
+				return http.StatusOK, map[string]interface{}{"Success": true}
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+			attribute := resourceSchema.Attributes["zone_mappings"].(fwschema.SetAttribute)
+			overrides["zone_mappings"] = types.SetNull(attribute.ElementType).ToTerraformValue(context.Background())
+			plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, overrides)}
+			resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+			r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+			if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), test.contains) {
+				t.Fatalf("unexpected create diagnostics: %v", resp.Diagnostics)
+			}
+			if len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")) != 0 {
+				t.Fatal("invalid zone mappings reached BindNlb")
+			}
+		})
+	}
 }

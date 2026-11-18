@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"strconv"
 	"strings"
 	"time"
@@ -124,23 +125,34 @@ func (v loadBalancerNlbListenersValidator) ValidateSet(ctx context.Context, req 
 func validateLoadBalancerNlbListeners(listeners []loadBalancerNlbListenerModel) error {
 	seen := make(map[string]struct{}, len(listeners))
 	for _, listener := range listeners {
-		switch listener.Protocol.ValueString() {
-		case "TCP", "UDP", "TCPSSL":
-		default:
-			return fmt.Errorf("listener protocol %q is invalid; valid values: TCP, UDP, TCPSSL", listener.Protocol.ValueString())
+		protocolKnown := !listener.Protocol.IsUnknown()
+		if protocolKnown {
+			switch listener.Protocol.ValueString() {
+			case "TCP", "UDP", "TCPSSL":
+			default:
+				return fmt.Errorf("listener protocol %q is invalid; valid values: TCP, UDP, TCPSSL", listener.Protocol.ValueString())
+			}
 		}
 		for _, port := range []types.Int64{listener.Port, listener.TargetPort} {
+			if port.IsUnknown() {
+				continue
+			}
+			if port.IsNull() {
+				return fmt.Errorf("listener port must be configured; valid values: 0 to 65535")
+			}
 			if port.ValueInt64() < 0 || port.ValueInt64() > 65535 {
 				return fmt.Errorf("listener port %d is out of range; valid values: 0 to 65535", port.ValueInt64())
 			}
 		}
-		key := loadBalancerNlbListenerKey(listener)
-		if _, ok := seen[key]; ok {
-			return fmt.Errorf("listener %s is configured more than once; each protocol and port pair must be unique because the remote binding keeps only one listener per pair", key)
+		if protocolKnown && !listener.Port.IsUnknown() {
+			key := loadBalancerNlbListenerKey(listener)
+			if _, ok := seen[key]; ok {
+				return fmt.Errorf("listener %s is configured more than once; each protocol and port pair must be unique because the remote binding keeps only one listener per pair", key)
+			}
+			seen[key] = struct{}{}
 		}
-		seen[key] = struct{}{}
-		if listener.Protocol.ValueString() != "TCPSSL" && loadBalancerNlbStringOrEmpty(listener.CertIds) != "" {
-			return fmt.Errorf("listener %s sets cert_ids with protocol %s; cert_ids is only supported for TCPSSL listeners", key, listener.Protocol.ValueString())
+		if protocolKnown && listener.Protocol.ValueString() != "TCPSSL" && loadBalancerNlbStringOrEmpty(listener.CertIds) != "" {
+			return fmt.Errorf("listener with protocol %s sets cert_ids; cert_ids is only supported for TCPSSL listeners", listener.Protocol.ValueString())
 		}
 	}
 	return nil
@@ -227,6 +239,11 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 	nlbId := plan.NlbId.ValueString()
 	plan.Id = types.StringValue(appId)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), plan.Id)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("app_id"), plan.AppId)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("nlb_id"), plan.NlbId)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
 
 	var listeners []loadBalancerNlbListenerModel
 	resp.Diagnostics.Append(plan.Listeners.ElementsAs(ctx, &listeners, false)...)
@@ -348,8 +365,12 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 		)
 		return
 	}
+	if err := validateLoadBalancerNlbListeners(desired); err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("listeners"), fmt.Sprintf("Updating %s: invalid listeners", loadBalancerNlbTypeName), err.Error())
+		return
+	}
 
-	instance, found, err := r.describeInstance(ctx, appId, nlbId)
+	instance, _, found, err := r.describeInstance(ctx, appId, nlbId)
 	if err != nil {
 		if errs.NotFoundError(err) {
 			resp.State.RemoveResource(ctx)
@@ -482,7 +503,7 @@ func (r *loadBalancerNlbResource) Delete(ctx context.Context, req resource.Delet
 	}
 	nlbId := state.NlbId.ValueString()
 
-	instance, found, err := r.describeInstance(ctx, appId, nlbId)
+	instance, resolvedNlbId, found, err := r.describeInstance(ctx, appId, nlbId)
 	if err != nil {
 		if errs.NotFoundError(err) {
 			return
@@ -496,6 +517,7 @@ func (r *loadBalancerNlbResource) Delete(ctx context.Context, req resource.Delet
 	if !found {
 		return
 	}
+	nlbId = resolvedNlbId
 
 	current, err := loadBalancerNlbListenersFromInstance(instance)
 	if err != nil {
@@ -615,24 +637,35 @@ func (r *loadBalancerNlbResource) refresh(ctx context.Context, base loadBalancer
 	return model, nil
 }
 
-func (r *loadBalancerNlbResource) describeInstance(ctx context.Context, appId, nlbId string) (map[string]interface{}, bool, error) {
+func (r *loadBalancerNlbResource) describeInstance(ctx context.Context, appId, nlbId string) (map[string]interface{}, string, bool, error) {
 	object, err := NewService(r.Meta()).DescribeApplicationNlbs(ctx, appId)
 	if err != nil {
-		return nil, false, err
+		return nil, "", false, err
 	}
 	instances, err := loadBalancerNlbInstances(object)
 	if err != nil {
-		return nil, false, err
+		return nil, "", false, err
+	}
+	if nlbId == "" {
+		if len(instances) == 0 {
+			return nil, "", false, nil
+		}
+		if len(instances) > 1 {
+			return nil, "", false, fmt.Errorf("application %s has %d NLB instances bound, so the NLB binding cannot be identified by the application ID alone", appId, len(instances))
+		}
+		for id := range instances {
+			nlbId = id
+		}
 	}
 	rawInstance, ok := instances[nlbId]
 	if !ok {
-		return nil, false, nil
+		return nil, nlbId, false, nil
 	}
 	instance, ok := rawInstance.(map[string]interface{})
 	if !ok {
-		return nil, false, fmt.Errorf("the description of NLB instance %s has unexpected type %T", nlbId, rawInstance)
+		return nil, nlbId, false, fmt.Errorf("the description of NLB instance %s has unexpected type %T", nlbId, rawInstance)
 	}
-	return instance, true, nil
+	return instance, nlbId, true, nil
 }
 
 func (r *loadBalancerNlbResource) bind(ctx context.Context, appId, nlbId string, listeners []loadBalancerNlbListenerModel, zoneMappings []loadBalancerNlbZoneMappingModel, addressType string) error {
@@ -764,7 +797,7 @@ func loadBalancerNlbUnbindVerificationError(unbindErr, checkErr error, listener 
 // loadBalancerNlbListenerGone reports whether the listener is already absent, so
 // an unbind that lost a race with another operator does not fail the destroy.
 func loadBalancerNlbListenerGone(ctx context.Context, r *loadBalancerNlbResource, appId, nlbId string, listener loadBalancerNlbListenerModel) (bool, error) {
-	instance, found, err := r.describeInstance(ctx, appId, nlbId)
+	instance, _, found, err := r.describeInstance(ctx, appId, nlbId)
 	return loadBalancerNlbListenerGoneFromDescribe(instance, found, err, listener)
 }
 
@@ -795,7 +828,7 @@ func loadBalancerNlbListenerGoneFromDescribe(instance map[string]interface{}, fo
 func (r *loadBalancerNlbResource) waitForListeners(ctx context.Context, appId, nlbId string, want []loadBalancerNlbListenerModel, removed []string) error {
 	deadline := time.Now().Add(loadBalancerNlbTimeout)
 	for {
-		instance, found, err := r.describeInstance(ctx, appId, nlbId)
+		instance, _, found, err := r.describeInstance(ctx, appId, nlbId)
 		if err != nil {
 			if !errs.NotFoundError(err) {
 				return err
@@ -899,12 +932,15 @@ func loadBalancerNlbListenersFromInstance(instance map[string]interface{}) (map[
 		if !ok {
 			return nil, fmt.Errorf("listener %s has unexpected type %T", key, rawListener)
 		}
-		port, ok := loadBalancerNlbInt64(listener["Port"])
+		port, ok := loadBalancerNlbListenerPort(listener["Port"])
 		if !ok {
 			return nil, fmt.Errorf("listener %s has no valid Port: %v", key, listener["Port"])
 		}
 		protocol := loadBalancerNlbStringValue(listener["Protocol"]).ValueString()
-		targetPort, _ := loadBalancerNlbInt64(listener["TargetPort"])
+		targetPort, ok := loadBalancerNlbListenerPort(listener["TargetPort"])
+		if !ok {
+			return nil, fmt.Errorf("listener %s has no valid TargetPort: %v", key, listener["TargetPort"])
+		}
 		result[loadBalancerNlbListenerKeyValues(protocol, port)] = loadBalancerNlbListenerModel{
 			Port:       types.Int64Value(port),
 			TargetPort: types.Int64Value(targetPort),
@@ -927,7 +963,7 @@ func loadBalancerNlbListenerStatus(instance map[string]interface{}, key string) 
 		if !ok {
 			continue
 		}
-		port, okPort := loadBalancerNlbInt64(listener["Port"])
+		port, okPort := loadBalancerNlbListenerPort(listener["Port"])
 		protocol := loadBalancerNlbStringValue(listener["Protocol"]).ValueString()
 		if !okPort || loadBalancerNlbListenerKeyValues(protocol, port) != key {
 			continue
@@ -986,9 +1022,20 @@ func loadBalancerNlbBoolValue(raw interface{}) types.Bool {
 	return types.BoolNull()
 }
 
+func loadBalancerNlbListenerPort(raw interface{}) (int64, bool) {
+	port, ok := loadBalancerNlbInt64(raw)
+	if !ok || port < 0 || port > 65535 {
+		return 0, false
+	}
+	return port, true
+}
+
 func loadBalancerNlbInt64(raw interface{}) (int64, bool) {
 	switch value := raw.(type) {
 	case float64:
+		if math.IsNaN(value) || math.IsInf(value, 0) || math.Trunc(value) != value || value < math.MinInt64 || value >= math.MaxInt64 {
+			return 0, false
+		}
 		return int64(value), true
 	case int:
 		return int64(value), true
@@ -1020,15 +1067,28 @@ func loadBalancerNlbNetworkFromInstance(client *connectivity.AliyunClient, nlbId
 	}
 	addressType := loadBalancerNlbStringValue(object["AddressType"]).ValueString()
 	zoneMappings := make([]loadBalancerNlbZoneMappingModel, 0)
-	if raw, ok := object["ZoneMappings"].([]interface{}); ok {
-		for _, rawZoneMapping := range raw {
+	rawZoneMappings, ok := object["ZoneMappings"]
+	if ok && rawZoneMappings != nil {
+		zones, ok := rawZoneMappings.([]interface{})
+		if !ok {
+			return "", nil, fmt.Errorf("NLB instance %s ZoneMappings has unexpected type %T", nlbId, rawZoneMappings)
+		}
+		for index, rawZoneMapping := range zones {
 			zoneMapping, ok := rawZoneMapping.(map[string]interface{})
 			if !ok {
-				continue
+				return "", nil, fmt.Errorf("NLB instance %s zone mapping %d has unexpected type %T", nlbId, index, rawZoneMapping)
+			}
+			vSwitchId, ok := zoneMapping["VSwitchId"].(string)
+			if !ok || vSwitchId == "" {
+				return "", nil, fmt.Errorf("NLB instance %s zone mapping %d has no valid VSwitchId: %v", nlbId, index, zoneMapping["VSwitchId"])
+			}
+			zoneId, ok := zoneMapping["ZoneId"].(string)
+			if !ok || zoneId == "" {
+				return "", nil, fmt.Errorf("NLB instance %s zone mapping %d has no valid ZoneId: %v", nlbId, index, zoneMapping["ZoneId"])
 			}
 			zoneMappings = append(zoneMappings, loadBalancerNlbZoneMappingModel{
-				VSwitchId: loadBalancerNlbStringValue(zoneMapping["VSwitchId"]),
-				ZoneId:    loadBalancerNlbStringValue(zoneMapping["ZoneId"]),
+				VSwitchId: types.StringValue(vSwitchId),
+				ZoneId:    types.StringValue(zoneId),
 			})
 		}
 	}

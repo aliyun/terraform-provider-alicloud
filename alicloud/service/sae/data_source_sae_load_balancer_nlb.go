@@ -193,11 +193,14 @@ func loadBalancerNlbDataSourceListeners(instance map[string]interface{}) ([]load
 		if !ok {
 			return nil, fmt.Errorf("listener %s has unexpected type %T", key, raw[key])
 		}
-		port, ok := loadBalancerNlbInt64(listener["Port"])
+		port, ok := loadBalancerNlbListenerPort(listener["Port"])
 		if !ok {
 			return nil, fmt.Errorf("listener %s has no valid Port: %v", key, listener["Port"])
 		}
-		targetPort, _ := loadBalancerNlbInt64(listener["TargetPort"])
+		targetPort, ok := loadBalancerNlbListenerPort(listener["TargetPort"])
+		if !ok {
+			return nil, fmt.Errorf("listener %s has no valid TargetPort: %v", key, listener["TargetPort"])
+		}
 		listeners = append(listeners, loadBalancerNlbDataSourceListenerModel{
 			Protocol:   loadBalancerNlbStringValue(listener["Protocol"]),
 			Port:       types.Int64Value(port),

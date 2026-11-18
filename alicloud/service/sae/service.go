@@ -386,7 +386,10 @@ func (s *Service) DescribeApplicationNlbs(ctx context.Context, id string) (objec
 	if v == nil {
 		return object, nil
 	}
-	object = v.(map[string]interface{})
+	object, ok := v.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("application %s $.Data has unexpected type %T", id, v)
+	}
 	return object, nil
 }
 
