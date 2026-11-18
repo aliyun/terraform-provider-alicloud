@@ -668,53 +668,55 @@ func (s *Service) DescribeExpressConnectRouterExpressConnectRouterTrAssociation(
 	request["ClientToken"] = helper.BuildClientToken(action)
 
 	request["AssociationNodeType"] = "TR"
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, query, request, true)
-		request["ClientToken"] = helper.BuildClientToken(action)
+	for {
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+		err = retry.Retry(1*time.Minute, func() *retry.RetryError {
+			response, err = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, query, request, true)
+			request["ClientToken"] = helper.BuildClientToken(action)
 
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+			if err != nil {
+				if helper.NeedRetry(err) {
+					wait()
+					return retry.RetryableError(err)
+				}
+				return retry.NonRetryableError(err)
 			}
-			return retry.NonRetryableError(err)
+			logs.AddDebug(action, response, request)
+			return nil
+		})
+		code, _ := jsonpath.Get("$.Code", response)
+		if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.EcrId"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
-		logs.AddDebug(action, response, request)
-		return nil
-	})
-	code, _ := jsonpath.Get("$.Code", response)
-	if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.EcrId"}) {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
-	}
 
-	v, err := jsonpath.Get("$.AssociationList[*]", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.AssociationList[*]", response)
-	}
+		v, err := jsonpath.Get("$.AssociationList[*]", response)
+		if err != nil {
+			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.AssociationList[*]", response)
+		}
 
-	if len(v.([]interface{})) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
+		result, _ := v.([]interface{})
+		for _, v := range result {
+			item := v.(map[string]interface{})
+			if item["AssociationId"] != parts[1] {
+				continue
+			}
+			if item["AssociationNodeType"] != "TR" {
+				continue
+			}
+			if item["EcrId"] != parts[0] {
+				continue
+			}
+			if item["TransitRouterId"] != parts[2] {
+				continue
+			}
+			return item, nil
+		}
+		nextToken, _ := response["NextToken"].(string)
+		if nextToken == "" {
+			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
+		}
+		request["NextToken"] = nextToken
 	}
-
-	result, _ := v.([]interface{})
-	for _, v := range result {
-		item := v.(map[string]interface{})
-		if item["AssociationId"] != parts[1] {
-			continue
-		}
-		if item["AssociationNodeType"] != "TR" {
-			continue
-		}
-		if item["EcrId"] != parts[0] {
-			continue
-		}
-		if item["TransitRouterId"] != parts[2] {
-			continue
-		}
-		return item, nil
-	}
-	return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 }
 
 func (s *Service) ExpressConnectRouterExpressConnectRouterTrAssociationStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {

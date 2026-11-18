@@ -118,8 +118,8 @@ def run_checks(checks, summary_path=None):
                     stream.seek(offset)
                     output = stream.read()
                 statuses = re.findall(r'^\s*\[[^\]]+\].*?Status:\s*(\d+)', output, re.MULTILINE)
-                transient = (statuses and all(status == '0' for status in statuses)
-                             and re.search(r'\b(ETIMEDOUT|ECONNRESET|EAI_AGAIN)\b', output))
+                network_failure = re.search(r'\b(ETIMEDOUT|ECONNRESET|EAI_AGAIN)\b', output) is not None
+                transient = network_failure and (not statuses or all(status == '0' for status in statuses))
                 if process.returncode == 0 or name != 'markdown-link' or not transient or attempt == 2:
                     break
                 delay = (2, 5)[attempt]

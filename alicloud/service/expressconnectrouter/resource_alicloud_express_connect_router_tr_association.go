@@ -2,16 +2,19 @@
 package expressconnectrouter
 
 import (
+	"context"
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"time"
 
-	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -36,6 +39,12 @@ func ResourceTRAssociation() *schema.Resource {
 				Optional: true,
 				Elem:     &schema.Schema{Type: schema.TypeString},
 			},
+			"allowed_prefixes_mode": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validators.StringMatch(regexp.MustCompile("^(MatchMode|IncrementalMode)$"), "The prefix routing mode. Valid values: MatchMode, IncrementalMode."),
+			},
 			"association_id": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -53,6 +62,17 @@ func ResourceTRAssociation() *schema.Resource {
 			"create_time": {
 				Type:     schema.TypeString,
 				Computed: true,
+			},
+			"create_attachment": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
+			"description": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validators.StringMatch(regexp.MustCompile("^.{0,128}$"), "The description of the association resource. The length is 0-128 characters."),
 			},
 			"ecr_id": {
 				Type:     schema.TypeString,
@@ -86,7 +106,10 @@ func resourceTRAssociationCreate(d *schema.ResourceData, meta interface{}) error
 	var request map[string]interface{}
 	var response map[string]interface{}
 	query := make(map[string]interface{})
-	var err error
+	// One deadline bounds the create call, its retries and the state wait.
+	createDeadline := trAssociationNow().Add(d.Timeout(schema.TimeoutCreate))
+	ctx, cancel := context.WithDeadline(context.Background(), createDeadline)
+	defer cancel()
 	request = make(map[string]interface{})
 	request["EcrId"] = d.Get("ecr_id")
 	request["TransitRouterId"] = d.Get("transit_router_id")
@@ -105,20 +128,36 @@ func resourceTRAssociationCreate(d *schema.ResourceData, meta interface{}) error
 	if v, ok := d.GetOk("cen_id"); ok {
 		request["CenId"] = v
 	}
-	runtime := util.RuntimeOptions{}
-	runtime.SetAutoretry(true)
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		response, err = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, query, request, true)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"Conflict.Lock"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+	// create_attachment is Optional+Computed, so GetOk cannot tell an omitted
+	// argument (leave the service default) from an explicit false (must be sent).
+	if v, err := helper.GetWriteOnlyValue(d, cty.GetAttrPath("create_attachment"), cty.Bool); err != nil {
+		return err
+	} else if !v.IsNull() && v.IsKnown() {
+		request["CreateAttachment"] = v.True()
+	}
+	if v, ok := d.GetOk("allowed_prefixes_mode"); ok {
+		request["AllowedPrefixesMode"] = v
+	}
+	if rawConfig := d.GetRawConfig(); rawConfig != cty.NilVal && !rawConfig.IsNull() {
+		if v := rawConfig.GetAttr("description"); v.IsKnown() && !v.IsNull() {
+			request["Description"] = v.AsString()
 		}
-		logs.AddDebug(action, response, request)
-		return nil
+	}
+	stageTimeout, err := operationTimeoutRemaining(createDeadline, "create")
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_express_connect_router_tr_association", action, errs.AlibabaCloudSdkGoERROR)
+	}
+	response, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		resp, callErr := trAssociationRpcPost(ctx, client, "ExpressConnectRouter", "2023-09-01", action, query, request)
+		if callErr == nil {
+			logs.AddDebug(action, resp, request)
+		}
+		return resp, callErr
+	}, stageTimeout, func(err error) bool {
+		// InternalErrorTemp and OperationFailed.CallingVpcYaochi are documented
+		// as retryable; keep the other retryable codes and terminal/parameter
+		// errors unchanged.
+		return errs.IsExpectedErrors(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "OperationDenied.ForceDeleting", "InternalErrorTemp", "OperationFailed.CallingVpcYaochi"}) || helper.NeedRetry(err)
 	})
 
 	if err != nil {
@@ -127,20 +166,31 @@ func resourceTRAssociationCreate(d *schema.ResourceData, meta interface{}) error
 
 	d.SetId(fmt.Sprintf("%v:%v:%v", request["EcrId"], response["AssociationId"], request["TransitRouterId"]))
 
-	expressConnectRouterServiceV2 := NewService(client)
-	stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE", "INACTIVE"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, expressConnectRouterServiceV2.ExpressConnectRouterExpressConnectRouterTrAssociationStateRefreshFunc(d.Id(), "Status", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stageTimeout, err = operationTimeoutRemaining(createDeadline, "create")
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE", "INACTIVE"}, stageTimeout, trAssociationStateDelay, trAssociationStateRefresh(ctx, client, d.Id()))
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 
-	return resourceTRAssociationRead(d, meta)
+	return resourceTRAssociationReadWithContext(ctx, d, meta)
 }
 
 func resourceTRAssociationRead(d *schema.ResourceData, meta interface{}) error {
-	client := meta.(*connectivity.AliyunClient)
-	expressConnectRouterServiceV2 := NewService(client)
+	return resourceTRAssociationReadWithContext(context.Background(), d, meta)
+}
 
-	objectRaw, err := expressConnectRouterServiceV2.DescribeExpressConnectRouterExpressConnectRouterTrAssociation(d.Id())
+// resourceTRAssociationReadWithContext fills state through the cancellable
+// describe path. Create and Update pass their operation context so the final
+// refresh shares the same remaining budget and cancellation chain as the writes
+// and state waits; the standalone Read and Import paths keep their original
+// behaviour with a background context.
+func resourceTRAssociationReadWithContext(ctx context.Context, d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*connectivity.AliyunClient)
+
+	objectRaw, err := describeTRAssociation(ctx, client, d.Id())
 	if err != nil {
 		if !d.IsNewResource() && errs.NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_express_connect_router_tr_association DescribeExpressConnectRouterExpressConnectRouterTrAssociation Failed!!! %s", err)
@@ -165,6 +215,10 @@ func resourceTRAssociationRead(d *schema.ResourceData, meta interface{}) error {
 	}
 
 	d.Set("allowed_prefixes", allowedPrefixes1Raw)
+	d.Set("allowed_prefixes_mode", objectRaw["AllowedPrefixesMode"])
+	d.Set("description", objectRaw["Description"])
+	// create_attachment is a create-only request parameter that DescribeExpressConnectRouterAssociation
+	// does not return; keep the configured value in state instead of overwriting it with nil.
 
 	parts := strings.Split(d.Id(), ":")
 	d.Set("ecr_id", parts[0])
@@ -174,55 +228,205 @@ func resourceTRAssociationRead(d *schema.ResourceData, meta interface{}) error {
 	return nil
 }
 
+// trAssociationNow is replaceable in tests so operation budget behaviour can be
+// verified without real waits.
+var trAssociationNow = time.Now
+
+// trAssociationStateDelay is the initial wait before the first status check.
+// Tests shorten it through SetTRAssociationStateDelayForTest.
+var trAssociationStateDelay = 5 * time.Second
+
+// operationTimeoutRemaining returns the budget still available before deadline.
+// Every stage of one Create, Update or Delete call must share the same deadline:
+// restarting d.Timeout(...) per stage would let the whole chain run several
+// times longer than the timeout the user configured.
+func operationTimeoutRemaining(deadline time.Time, operation string) (time.Duration, error) {
+	remaining := deadline.Sub(trAssociationNow())
+	if remaining <= 0 {
+		return 0, fmt.Errorf("the configured %s timeout was exhausted by earlier steps of the same operation", operation)
+	}
+	return remaining, nil
+}
+
+func trAssociationRpcPost(ctx context.Context, client *connectivity.AliyunClient, product, version, action string, query, body map[string]interface{}) (map[string]interface{}, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	return client.RpcPostWithContext(ctx, product, version, action, query, body)
+}
+
+// describeTRAssociation reads one association through the cancellable RPC path
+// instead of the shared Service describe, whose retry.Retry loop and context-free
+// client.RpcPost cannot be bounded by the caller's deadline. NotFound
+// classification matches the shared path: a missing parent ECR or an empty
+// association list both mean the target no longer exists.
+func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClient, id string) (map[string]interface{}, error) {
+	parts := strings.Split(id, ":")
+	if len(parts) != 3 {
+		return nil, errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 3, len(parts)))
+	}
+	action := "DescribeExpressConnectRouterAssociation"
+	request := map[string]interface{}{
+		"AssociationId":       parts[1],
+		"EcrId":               parts[0],
+		"TransitRouterId":     parts[2],
+		"AssociationNodeType": "TR",
+		"ClientToken":         helper.BuildClientToken(action),
+	}
+	var response map[string]interface{}
+	for {
+		var err error
+		response, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+			resp, callErr := trAssociationRpcPost(ctx, client, "ExpressConnectRouter", "2023-09-01", action, map[string]interface{}{}, request)
+			if callErr == nil {
+				logs.AddDebug(action, resp, request)
+			}
+			return resp, callErr
+		}, time.Minute, helper.NeedRetry)
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"ResourceNotFound.EcrId", "ResourceNotFound.AssociationId"}) {
+				return nil, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
+			}
+			return nil, errs.WrapError(err)
+		}
+		items, _ := response["AssociationList"].([]interface{})
+		for _, item := range items {
+			association, ok := item.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			if fmt.Sprint(association["AssociationId"]) != parts[1] ||
+				fmt.Sprint(association["EcrId"]) != parts[0] ||
+				fmt.Sprint(association["TransitRouterId"]) != parts[2] ||
+				fmt.Sprint(association["AssociationNodeType"]) != "TR" {
+				continue
+			}
+			return association, nil
+		}
+		nextToken, _ := response["NextToken"].(string)
+		if nextToken == "" {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
+		}
+		request["NextToken"] = nextToken
+	}
+}
+
+// trAssociationStateRefresh builds the state refresh for one association using
+// the same operation context. It does not use the shared Service describe path,
+// whose internal retry loop cannot be cancelled by the operation deadline.
+func trAssociationStateRefresh(ctx context.Context, client *connectivity.AliyunClient, id string) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		association, err := describeTRAssociation(ctx, client, id)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return nil, "", nil
+			}
+			return nil, "", err
+		}
+		return association, fmt.Sprint(association["Status"]), nil
+	}
+}
+
 func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	var request map[string]interface{}
-	var response map[string]interface{}
 	var query map[string]interface{}
 	update := false
 	parts := strings.Split(d.Id(), ":")
 	action := "ModifyExpressConnectRouterAssociationAllowedPrefix"
-	var err error
+	// One deadline bounds the prefix update, its wait and the later
+	// description update of the same Terraform update operation.
+	updateDeadline := trAssociationNow().Add(d.Timeout(schema.TimeoutUpdate))
+	ctx, cancel := context.WithDeadline(context.Background(), updateDeadline)
+	defer cancel()
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
 	request["EcrId"] = parts[0]
 	request["AssociationId"] = parts[1]
 	request["ClientToken"] = helper.BuildClientToken(action)
-	if d.HasChange("allowed_prefixes") {
+	if d.HasChange("allowed_prefixes") || d.HasChange("allowed_prefixes_mode") {
 		update = true
 		if v, ok := d.GetOk("allowed_prefixes"); ok {
 			allowedPrefixesMaps := v.([]interface{})
 			request["AllowedPrefixes"] = allowedPrefixesMaps
 		}
+		if d.HasChange("allowed_prefixes_mode") {
+			request["AllowedPrefixesMode"] = d.Get("allowed_prefixes_mode")
+		}
 	}
 
 	if update {
-		runtime := util.RuntimeOptions{}
-		runtime.SetAutoretry(true)
-		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, query, request, true)
-			if err != nil {
-				if errs.IsExpectedErrors(err, []string{"Conflict.Lock"}) || helper.NeedRetry(err) {
-					wait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
+		stageTimeout, err := operationTimeoutRemaining(updateDeadline, "update")
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		_, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+			resp, callErr := trAssociationRpcPost(ctx, client, "ExpressConnectRouter", "2023-09-01", action, query, request)
+			if callErr == nil {
+				logs.AddDebug(action, resp, request)
 			}
-			logs.AddDebug(action, response, request)
-			return nil
+			return resp, callErr
+		}, stageTimeout, func(err error) bool {
+			return errs.IsExpectedErrors(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "OperationDenied.ForceDeleting"}) || helper.NeedRetry(err)
 		})
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
-		expressConnectRouterServiceV2 := NewService(client)
-		stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE", "INACTIVE"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, expressConnectRouterServiceV2.ExpressConnectRouterExpressConnectRouterTrAssociationStateRefreshFunc(d.Id(), "Status", []string{}))
-		if _, err := stateConf.WaitForState(); err != nil {
+		stageTimeout, err = operationTimeoutRemaining(updateDeadline, "update")
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE", "INACTIVE"}, stageTimeout, trAssociationStateDelay, trAssociationStateRefresh(ctx, client, d.Id()))
+		if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 
-	return resourceTRAssociationRead(d, meta)
+	// ModifyExpressConnectRouterAssociation: description
+	update = false
+	action = "ModifyExpressConnectRouterAssociation"
+	request = make(map[string]interface{})
+	query = make(map[string]interface{})
+	request["EcrId"] = parts[0]
+	request["AssociationId"] = parts[1]
+	request["ClientToken"] = helper.BuildClientToken(action)
+	if !d.IsNewResource() && d.HasChange("description") {
+		update = true
+		request["Description"] = d.Get("description")
+	}
+
+	if update {
+		stageTimeout, err := operationTimeoutRemaining(updateDeadline, "update")
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		_, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+			resp, callErr := trAssociationRpcPost(ctx, client, "ExpressConnectRouter", "2023-09-01", action, query, request)
+			if callErr == nil {
+				logs.AddDebug(action, resp, request)
+			}
+			return resp, callErr
+		}, stageTimeout, func(err error) bool {
+			// ModifyExpressConnectRouterAssociation documents only these transient
+			// 400 codes (IncorrectStatus.Ecr, OperationDenied.ForceDeleting,
+			// Conflict.Lock); IncorrectStatus.EcrAssociation belongs to the
+			// AllowedPrefix action and is not in this action's error table.
+			return errs.IsExpectedErrors(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "OperationDenied.ForceDeleting"}) || helper.NeedRetry(err)
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		stageTimeout, err = operationTimeoutRemaining(updateDeadline, "update")
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+		stateConf := helper.BuildStateConf([]string{}, []string{"ACTIVE", "INACTIVE"}, stageTimeout, trAssociationStateDelay, trAssociationStateRefresh(ctx, client, d.Id()))
+		if _, err := stateConf.WaitForStateContext(ctx); err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+		}
+	}
+
+	return resourceTRAssociationReadWithContext(ctx, d, meta)
 }
 
 func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error {
@@ -231,44 +435,151 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 	parts := strings.Split(d.Id(), ":")
 	action := "DeleteExpressConnectRouterAssociation"
 	var request map[string]interface{}
-	var response map[string]interface{}
 	query := make(map[string]interface{})
 	var err error
 	request = make(map[string]interface{})
 	request["EcrId"] = parts[0]
 	request["AssociationId"] = parts[1]
 
+	// One deadline bounds the attachment precheck, every delete attempt and the
+	// final wait of the same Terraform destroy operation.
+	deleteDeadline := trAssociationNow().Add(d.Timeout(schema.TimeoutDelete))
+	ctx, cancel := context.WithDeadline(context.Background(), deleteDeadline)
+	defer cancel()
+
+	// When the association was created with create_attachment=true, a TR-side
+	// attachment is also created. DeleteAttachment=true tells the API to remove
+	// that attachment together with the association; otherwise the attachment
+	// blocks deletion with a status conflict.
+	deleteAttachmentRequested := false
+	if d.Get("create_attachment").(bool) {
+		request["DeleteAttachment"] = true
+		deleteAttachmentRequested = true
+	} else {
+		// create_attachment is not returned by DescribeExpressConnectRouterAssociation,
+		// so an imported association cannot rely on state. The TR-side ECR attachment
+		// is the authoritative view and is checked before widening the delete.
+		exists, err := trSideAttachmentExists(ctx, client, deleteDeadline, d.Get("association_region_id").(string), d.Get("cen_id").(string), parts[2], parts[0])
+		if err != nil {
+			// An unfinished or failed lookup must never be treated as "no attachment":
+			// deleting without DeleteAttachment could then time out on a live link.
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "ListTransitRouterEcrAttachments", errs.AlibabaCloudSdkGoERROR)
+		}
+		if exists {
+			request["DeleteAttachment"] = true
+			deleteAttachmentRequested = true
+		}
+	}
+
 	request["ClientToken"] = helper.BuildClientToken(action)
 
-	runtime := util.RuntimeOptions{}
-	runtime.SetAutoretry(true)
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
-		response, err = client.RpcPost("ExpressConnectRouter", "2023-09-01", action, query, request, true)
-		request["ClientToken"] = helper.BuildClientToken(action)
-
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"Conflict.Lock"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+	stageTimeout, err := operationTimeoutRemaining(deleteDeadline, "delete")
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	_, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		resp, callErr := trAssociationRpcPost(ctx, client, "ExpressConnectRouter", "2023-09-01", action, query, request)
+		if callErr != nil {
+			// create_attachment is not returned by DescribeExpressConnectRouterAssociation,
+			// so an imported state cannot tell whether a TR-side attachment exists.
+			// OperationDenied.EcrAttachmentExisted is the only contract signal that the
+			// ECR-TR link is still present; a generic status conflict is transient and
+			// must never widen the delete scope.
+			if !deleteAttachmentRequested && errs.IsExpectedErrors(callErr, []string{"OperationDenied.EcrAttachmentExisted"}) {
+				request["DeleteAttachment"] = true
+				deleteAttachmentRequested = true
+				request["ClientToken"] = helper.BuildClientToken(action)
 			}
-			return retry.NonRetryableError(err)
+		} else {
+			logs.AddDebug(action, resp, request)
 		}
-		logs.AddDebug(action, response, request)
-		return nil
+		return resp, callErr
+	}, stageTimeout, func(err error) bool {
+		return errs.IsExpectedErrors(err, []string{"OperationDenied.EcrAttachmentExisted", "Conflict.Lock", "IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "OperationDenied.ForceDeleting", "OperationFailed.CallingVpcYaochi"}) || helper.NeedRetry(err)
 	})
 
 	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId"}) {
+		// A missing parent ECR implies the association no longer exists.
+		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId", "ResourceNotFound.EcrId"}) {
 			return nil
 		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	expressConnectRouterServiceV2 := NewService(client)
-	stateConf := helper.BuildStateConf([]string{}, []string{}, d.Timeout(schema.TimeoutDelete), 5*time.Second, expressConnectRouterServiceV2.ExpressConnectRouterExpressConnectRouterTrAssociationStateRefreshFunc(d.Id(), "Status", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	stageTimeout, err = operationTimeoutRemaining(deleteDeadline, "delete")
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	stateConf := helper.BuildStateConf([]string{}, []string{}, stageTimeout, trAssociationStateDelay, trAssociationStateRefresh(ctx, client, d.Id()))
+	if _, err := stateConf.WaitForStateContext(ctx); err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
+}
+
+// trSideAttachmentExists reports whether the transit router still holds an ECR
+// attachment for this ECR. DescribeExpressConnectRouterAssociation does not
+// return create_attachment, so this TR-side view is the reliable signal used to
+// decide whether deleting the association must also delete the attachment.
+//
+// Every page is fetched until NextToken is empty. The lookup is bounded by the
+// caller's delete deadline: when the budget runs out or the API call fails, an
+// error is returned so the caller never mistakes an unfinished enumeration for
+// "no attachment".
+func trSideAttachmentExists(ctx context.Context, client *connectivity.AliyunClient, deadline time.Time, regionId, cenId, transitRouterId, ecrId string) (bool, error) {
+	if cenId == "" || transitRouterId == "" || ecrId == "" {
+		return false, nil
+	}
+	request := map[string]interface{}{
+		"CenId":           cenId,
+		"TransitRouterId": transitRouterId,
+		"MaxResults":      100,
+	}
+	if regionId != "" {
+		request["RegionId"] = regionId
+	}
+	for {
+		if _, err := operationTimeoutRemaining(deadline, "delete"); err != nil {
+			return false, fmt.Errorf("cannot finish listing the TR-side ECR attachments for %s: %w", ecrId, err)
+		}
+		response, err := trAssociationRpcPost(ctx, client, "Cbn", "2017-09-12", "ListTransitRouterEcrAttachments", map[string]interface{}{}, request)
+		if err != nil {
+			return false, fmt.Errorf("cannot list the TR-side ECR attachments for %s: %w", ecrId, err)
+		}
+		attachments, ok := response["TransitRouterAttachments"].([]interface{})
+		if ok {
+			for _, item := range attachments {
+				attachment, ok := item.(map[string]interface{})
+				if !ok {
+					continue
+				}
+				// The list is filtered by CenId/TransitRouterId server side; verify the
+				// parent scope again when the response carries it so a stale or foreign
+				// object can never be mistaken for this association's attachment.
+				if v, ok := attachment["TransitRouterId"].(string); ok && v != "" && v != transitRouterId {
+					continue
+				}
+				if v, ok := attachment["CenId"].(string); ok && v != "" && v != cenId {
+					continue
+				}
+				// The list response also carries the transit router's region; require it
+				// to match the queried region so a stale or foreign object cannot be
+				// mistaken for this association's attachment.
+				if regionId != "" {
+					if v, ok := attachment["TransitRouterRegionId"].(string); ok && v != "" && v != regionId {
+						continue
+					}
+				}
+				status := fmt.Sprint(attachment["Status"])
+				if fmt.Sprint(attachment["EcrId"]) == ecrId && (status == "Attached" || status == "Attaching") {
+					return true, nil
+				}
+			}
+		}
+		nextToken, _ := response["NextToken"].(string)
+		if nextToken == "" {
+			return false, nil
+		}
+		request["NextToken"] = nextToken
+	}
 }
