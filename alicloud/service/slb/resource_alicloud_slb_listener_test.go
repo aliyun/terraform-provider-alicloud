@@ -2392,7 +2392,7 @@ func newUnitTestSlbListenerClient(t *testing.T, mock *unitTestSlbListenerMock) *
 		SignVersion:          new(sync.Map),
 		SkipRegionValidation: true,
 	}
-	client, err := config.Client()
+	client, err := connectivity.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
