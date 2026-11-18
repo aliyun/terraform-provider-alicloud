@@ -1,0 +1,715 @@
+package cloudfirewall
+
+import (
+	"context"
+	"fmt"
+	"math"
+	"net"
+	"strconv"
+	"time"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+)
+
+const (
+	assetTypeName = "alicloud_cloud_firewall_asset"
+
+	assetProduct    = "Cloudfw"
+	assetAPIVersion = "2017-12-07"
+
+	assetEnableAction  = "PutEnableFwSwitch"
+	assetDisableAction = "PutDisableFwSwitch"
+	assetListAction    = "DescribeAssetList"
+
+	// DescribeAssetList only offers the fuzzy SearchItem filter, so a read pages
+	// the matches and picks the entry whose InternetAddress equals the resource
+	// id instead of trusting the first row.
+	assetPageSize = 50
+
+	assetDefaultTimeout = 5 * time.Minute
+	assetReadTimeout    = 1 * time.Minute
+	assetPollInterval   = 5 * time.Second
+)
+
+var (
+	_ resource.Resource                = &assetResource{}
+	_ resource.ResourceWithImportState = &assetResource{}
+)
+
+func NewAssetResource() resource.Resource {
+	return &assetResource{}
+}
+
+type assetResource struct {
+	fwadapt.ResourceBase
+}
+
+type assetResourceModel struct {
+	Id                 types.String   `tfsdk:"id"`
+	Timeouts           timeouts.Value `tfsdk:"timeouts"`
+	InternetAddress    types.String   `tfsdk:"internet_address"`
+	IpVersion          types.String   `tfsdk:"ip_version"`
+	MemberUid          types.Int64    `tfsdk:"member_uid"`
+	AliUid             types.Int64    `tfsdk:"ali_uid"`
+	BindInstanceId     types.String   `tfsdk:"bind_instance_id"`
+	BindInstanceName   types.String   `tfsdk:"bind_instance_name"`
+	IntranetAddress    types.String   `tfsdk:"intranet_address"`
+	Name               types.String   `tfsdk:"name"`
+	Note               types.String   `tfsdk:"note"`
+	ProtectStatus      types.String   `tfsdk:"protect_status"`
+	RegionId           types.String   `tfsdk:"region_id"`
+	RegionStatus       types.String   `tfsdk:"region_status"`
+	ResourceInstanceId types.String   `tfsdk:"resource_instance_id"`
+	ResourceType       types.String   `tfsdk:"resource_type"`
+	SgStatus           types.String   `tfsdk:"sg_status"`
+	SgStatusTime       types.Int64    `tfsdk:"sg_status_time"`
+	SyncStatus         types.String   `tfsdk:"sync_status"`
+	Type               types.String   `tfsdk:"type"`
+}
+
+func (r *assetResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = assetTypeName
+}
+
+func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Blocks: map[string]schema.Block{
+			"timeouts": timeouts.Block(ctx, timeouts.Opts{
+				Create: true,
+				Delete: true,
+			}),
+		},
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The resource ID, which is the public IP address of the asset.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"internet_address": schema.StringAttribute{
+				Required:    true,
+				Description: "The public IP address of the asset. Changing it replaces the resource.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			"ip_version": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "The IP version of the asset: 4 for IPv4 (the API default) and 6 for IPv6. Changing it replaces the resource.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.UseStateForUnknown(),
+				},
+				Validators: []validator.String{
+					stringvalidator.OneOf("4", "6"),
+				},
+			},
+			"member_uid": schema.Int64Attribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform. Changing it replaces the resource.",
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.RequiresReplace(),
+					int64planmodifier.UseStateForUnknown(),
+				},
+			},
+			"ali_uid": schema.Int64Attribute{
+				Computed:    true,
+				Description: "The UID of the Alibaba Cloud account that owns the asset.",
+			},
+			"bind_instance_id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The ID of the cloud instance bound to the asset.",
+			},
+			"bind_instance_name": schema.StringAttribute{
+				Computed:    true,
+				Description: "The name of the cloud instance bound to the asset.",
+			},
+			"intranet_address": schema.StringAttribute{
+				Computed:    true,
+				Description: "The private IP address of the asset.",
+			},
+			"name": schema.StringAttribute{
+				Computed:    true,
+				Description: "The name of the asset.",
+			},
+			"note": schema.StringAttribute{
+				Computed:    true,
+				Description: "The remarks of the asset.",
+			},
+			"protect_status": schema.StringAttribute{
+				Computed:    true,
+				Description: "The Cloud Firewall protection status of the asset: open, opening, closed or closing.",
+			},
+			"region_id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The region ID of the asset.",
+			},
+			"region_status": schema.StringAttribute{
+				Computed:    true,
+				Description: "The region status of the asset.",
+			},
+			"resource_instance_id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The ID of the cloud resource that the asset represents.",
+			},
+			"resource_type": schema.StringAttribute{
+				Computed:    true,
+				Description: "The type of the asset, for example EIP, EcsPublicIP or NatPublicIP.",
+			},
+			"sg_status": schema.StringAttribute{
+				Computed:    true,
+				Description: "The security group status of the asset.",
+			},
+			"sg_status_time": schema.Int64Attribute{
+				Computed:    true,
+				Description: "The timestamp of the security group status.",
+			},
+			"sync_status": schema.StringAttribute{
+				Computed:    true,
+				Description: "Whether the protection of the asset can be switched: enable or disable.",
+			},
+			"type": schema.StringAttribute{
+				Computed:    true,
+				Description: "The asset type: 1 for ECS, 2 for EIP and 3 for NAT.",
+			},
+		},
+	}
+}
+
+func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan assetResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	address := plan.InternetAddress.ValueString()
+	if address == "" {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: missing identity", assetTypeName),
+			"internet_address must be a non-empty public IP address",
+		)
+		return
+	}
+
+	operationTimeout, timeoutDiagnostics := plan.Timeouts.Create(ctx, assetDefaultTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	// One deadline covers the write and the wait for the open protection status.
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+
+	memberUid := assetInt64FromState(plan.MemberUid)
+	ipVersion := ""
+	if !plan.IpVersion.IsNull() && !plan.IpVersion.IsUnknown() {
+		ipVersion = plan.IpVersion.ValueString()
+	}
+
+	request := assetWriteRequest(assetEnableAction, address, ipVersion, memberUid)
+	writeTimeout := assetWriteBudget(deadline)
+	if writeTimeout <= 0 {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: operation timeout", assetTypeName),
+			fmt.Sprintf("The create budget of %s was exhausted before %s could be issued", operationTimeout, assetEnableAction),
+		)
+		return
+	}
+	response, err := helper.RetryRpcPost(opCtx, assetEnableAction, func() (map[string]interface{}, error) {
+		return r.Meta().RpcPostWithContext(opCtx, assetProduct, assetAPIVersion, assetEnableAction, nil, request)
+	}, writeTimeout, assetWriteRetryable)
+	logs.AddDebug(assetEnableAction, response, request)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: calling %s", assetTypeName, assetEnableAction),
+			errs.WrapErrorf(err, "Creating %s: calling %s", assetTypeName, assetEnableAction).Error(),
+		)
+		return
+	}
+	if abnormal := assetAbnormalResources(response); len(abnormal) > 0 {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: calling %s", assetTypeName, assetEnableAction),
+			fmt.Sprintf("%s rejected the asset %s: AbnormalResourceStatusList is %v", assetEnableAction, address, abnormal),
+		)
+		return
+	}
+
+	// Persist the allocated identity before the asynchronous protection switch:
+	// the asset exists remotely from here on, so a failing wait must leave
+	// Terraform a resource to taint and destroy. Only known values are written,
+	// because a state carrying unknowns would be rejected before it could be
+	// tainted.
+	resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan))...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	object, err := r.waitForProtectStatus(opCtx, address, memberUid, "open", time.Until(deadline))
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: waiting for protect_status open", assetTypeName),
+			err.Error(),
+		)
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(object, plan))...)
+}
+
+func (r *assetResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state assetResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	id := state.Id.ValueString()
+	if id == "" {
+		id = state.InternetAddress.ValueString()
+	}
+	object, err := r.describeAsset(ctx, id, assetInt64FromState(state.MemberUid), assetReadTimeout)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: calling %s", assetTypeName, assetListAction),
+			errs.WrapErrorf(err, "Reading %s: calling %s", assetTypeName, assetListAction).Error(),
+		)
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(object, state))...)
+}
+
+// Update only ever follows a timeouts change: every other argument replaces the
+// resource. The live asset is read back instead of persisting the Computed
+// attributes of the plan, and the new timeouts are carried over from the plan.
+func (r *assetResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan, state assetResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	object, err := r.describeAsset(ctx, state.Id.ValueString(), assetInt64FromState(state.MemberUid), assetReadTimeout)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: calling %s", assetTypeName, assetListAction),
+			errs.WrapErrorf(err, "Updating %s: calling %s", assetTypeName, assetListAction).Error(),
+		)
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(object, plan))...)
+}
+
+func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state assetResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	address := state.InternetAddress.ValueString()
+	if address == "" {
+		address = state.Id.ValueString()
+	}
+	if address == "" {
+		return
+	}
+
+	operationTimeout, timeoutDiagnostics := state.Timeouts.Delete(ctx, assetDefaultTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
+	deadline, _ := opCtx.Deadline()
+
+	memberUid := assetInt64FromState(state.MemberUid)
+	request := assetWriteRequest(assetDisableAction, address, state.IpVersion.ValueString(), memberUid)
+	writeTimeout := assetWriteBudget(deadline)
+	if writeTimeout <= 0 {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: operation timeout", assetTypeName),
+			fmt.Sprintf("The delete budget of %s was exhausted before %s could be issued", operationTimeout, assetDisableAction),
+		)
+		return
+	}
+	response, err := helper.RetryRpcPost(opCtx, assetDisableAction, func() (map[string]interface{}, error) {
+		return r.Meta().RpcPostWithContext(opCtx, assetProduct, assetAPIVersion, assetDisableAction, nil, request)
+	}, writeTimeout, assetWriteRetryable)
+	logs.AddDebug(assetDisableAction, response, request)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: calling %s", assetTypeName, assetDisableAction),
+			errs.WrapErrorf(err, "Deleting %s: calling %s", assetTypeName, assetDisableAction).Error(),
+		)
+		return
+	}
+	if abnormal := assetAbnormalResources(response); len(abnormal) > 0 {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: calling %s", assetTypeName, assetDisableAction),
+			fmt.Sprintf("%s rejected the asset %s: AbnormalResourceStatusList is %v", assetDisableAction, address, abnormal),
+		)
+		return
+	}
+
+	if _, err := r.waitForProtectStatus(opCtx, address, memberUid, "closed", time.Until(deadline)); err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: waiting for protect_status closed", assetTypeName),
+			err.Error(),
+		)
+	}
+}
+
+func (r *assetResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// assetWriteRequest builds the request of PutEnableFwSwitch and
+// PutDisableFwSwitch. IpaddrList is the only batch scope that is sent: the two
+// APIs also accept RegionList and ResourceTypeList as alternative scopes, and
+// sending more than one of them would switch the protection of assets beyond
+// this resource. The ClientToken is built once so a retried attempt repeats the
+// same logical request.
+func assetWriteRequest(action, address, ipVersion string, memberUid int64) map[string]interface{} {
+	request := map[string]interface{}{
+		"IpaddrList":  []string{address},
+		"ClientToken": helper.BuildClientToken(action),
+	}
+	if ipVersion != "" {
+		request["IpVersion"] = ipVersion
+	}
+	if memberUid > 0 {
+		request["MemberUid"] = fmt.Sprint(memberUid)
+	}
+	return request
+}
+
+// assetWriteRetryable covers the transient codes of the two write APIs (error
+// tables read from the published definition on 2026-11-18) plus the provider
+// wide 5xx, throttling and network classification.
+func assetWriteRetryable(err error) bool {
+	return errs.IsExpectedErrors(err, []string{
+		"IdempotentToken.Processing",
+		"ErrorDBTxError",
+		"ErrorDBSelect",
+		"ErrorRecordLog",
+		"ErrorBandwidthPenalty",
+	}) || helper.NeedRetry(err)
+}
+
+// assetWriteBudget bounds a write by the remaining operation budget, so the
+// wait that follows still has time to observe the protection switch.
+func assetWriteBudget(deadline time.Time) time.Duration {
+	remaining := time.Until(deadline)
+	if remaining > 2*time.Minute {
+		return 2 * time.Minute
+	}
+	return remaining
+}
+
+// assetAbnormalResources returns the AbnormalResourceStatusList of a write
+// response when the API reports that some of the requested assets could not be
+// switched; a missing or empty list means the write succeeded.
+func assetAbnormalResources(response map[string]interface{}) []interface{} {
+	list, _ := response["AbnormalResourceStatusList"].([]interface{})
+	return list
+}
+
+// describeAsset finds the asset whose InternetAddress equals id. The list API
+// only supports the fuzzy SearchItem filter, so the matches are read page by
+// page and the identity is proven by the address instead of taking the first
+// row.
+func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid int64, timeout time.Duration) (map[string]interface{}, error) {
+	if id == "" {
+		return nil, fmt.Errorf("the asset id is empty")
+	}
+	if timeout <= 0 {
+		return nil, fmt.Errorf("no time left to describe the asset %s", id)
+	}
+	search := id
+	if ip := net.ParseIP(id); ip != nil {
+		// SearchItem is matched against the stored form of the address, which is
+		// the canonical one for a literal written differently in the configuration.
+		search = ip.String()
+	}
+	var lastResponse map[string]interface{}
+	for page := 1; ; page++ {
+		request := map[string]interface{}{
+			"CurrentPage": page,
+			"PageSize":    assetPageSize,
+			"SearchItem":  search,
+		}
+		if memberUid > 0 {
+			request["MemberUid"] = memberUid
+		}
+		response, err := helper.RetryRpcPost(ctx, assetListAction, func() (map[string]interface{}, error) {
+			return r.Meta().RpcPostWithContext(ctx, assetProduct, assetAPIVersion, assetListAction, nil, request)
+		}, timeout, helper.NeedRetry)
+		logs.AddDebug(assetListAction, response, request)
+		if err != nil {
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, assetListAction, errs.AlibabaCloudSdkGoERROR)
+		}
+		lastResponse = response
+
+		assets := assetList(response)
+		for _, asset := range assets {
+			if address, _ := asset["InternetAddress"].(string); assetSameAddress(address, id) {
+				return asset, nil
+			}
+		}
+		if len(assets) < assetPageSize {
+			break
+		}
+		if total, ok := assetTotalCount(response); ok && page*assetPageSize >= total {
+			break
+		}
+	}
+	return nil, errs.WrapErrorf(errs.NotFoundErr("CloudFirewallAsset", id), errs.NotFoundMsg, lastResponse)
+}
+
+// assetSameAddress compares two address literals by their parsed value, so a
+// response address written in another valid form of the same IPv6 address still
+// identifies the asset.
+func assetSameAddress(a, b string) bool {
+	if a == b {
+		return true
+	}
+	ipA, ipB := net.ParseIP(a), net.ParseIP(b)
+	return ipA != nil && ipB != nil && ipA.Equal(ipB)
+}
+
+// waitForProtectStatus polls the asset until its protection reaches target. A
+// return of (nil, nil) means the asset is gone from the listing, which only
+// satisfies the closed target of a delete.
+func (r *assetResource) waitForProtectStatus(ctx context.Context, address string, memberUid int64, target string, budget time.Duration) (map[string]interface{}, error) {
+	if budget <= 0 {
+		return nil, fmt.Errorf("no time left to wait for the protection of the asset %s to become %q", address, target)
+	}
+	deadline := time.Now().Add(budget)
+	lastStatus := ""
+	var lastErr error
+	for {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			break
+		}
+		if remaining > assetReadTimeout {
+			remaining = assetReadTimeout
+		}
+		object, err := r.describeAsset(ctx, address, memberUid, remaining)
+		switch {
+		case err == nil:
+			status, _ := object["ProtectStatus"].(string)
+			lastStatus = status
+			if status == target {
+				return object, nil
+			}
+		case errs.NotFoundError(err):
+			lastStatus = "not-found"
+			if target == "closed" {
+				return nil, nil
+			}
+		default:
+			lastErr = err
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(assetPollInterval):
+		}
+	}
+	detail := ""
+	if lastErr != nil {
+		detail = fmt.Sprintf(", last error: %v", lastErr)
+	}
+	return nil, fmt.Errorf("the asset %s did not reach the protection status %q within %s (last status: %q%s)", address, target, budget, lastStatus, detail)
+}
+
+// assetList extracts the Assets array of a DescribeAssetList response.
+func assetList(response map[string]interface{}) []map[string]interface{} {
+	items, _ := response["Assets"].([]interface{})
+	assets := make([]map[string]interface{}, 0, len(items))
+	for _, item := range items {
+		if asset, ok := item.(map[string]interface{}); ok {
+			assets = append(assets, asset)
+		}
+	}
+	return assets
+}
+
+func assetTotalCount(response map[string]interface{}) (int, bool) {
+	switch v := response["TotalCount"].(type) {
+	case float64:
+		return int(v), true
+	case int64:
+		return int(v), true
+	case int:
+		return v, true
+	case string:
+		if n, err := strconv.Atoi(v); err == nil {
+			return n, true
+		}
+	}
+	return 0, false
+}
+
+// assetStateFromObject maps a DescribeAssetList entry onto the resource model.
+// The identity is written from internet_address, and a value the response omits
+// keeps the prior value instead of clearing an attribute that was already known.
+func assetStateFromObject(object map[string]interface{}, prior assetResourceModel) assetResourceModel {
+	address, _ := object["InternetAddress"].(string)
+	if address == "" {
+		address = prior.InternetAddress.ValueString()
+	}
+	identity := address
+	// The listing reports the address in its canonical form: keeping the literal
+	// of the configuration identifies the same asset and keeps the plan clean.
+	if priorAddress := prior.InternetAddress.ValueString(); priorAddress != "" && assetSameAddress(priorAddress, address) {
+		identity = priorAddress
+	}
+	return assetResourceModel{
+		Id:                 types.StringValue(identity),
+		Timeouts:           prior.Timeouts,
+		InternetAddress:    types.StringValue(identity),
+		IpVersion:          assetIpVersion(object["IpVersion"], prior.IpVersion),
+		MemberUid:          assetMemberUid(object["MemberUid"], prior.MemberUid),
+		AliUid:             assetInt64Value(object["AliUid"], types.Int64Null()),
+		BindInstanceId:     assetStringValue(object["BindInstanceId"]),
+		BindInstanceName:   assetStringValue(object["BindInstanceName"]),
+		IntranetAddress:    assetStringValue(object["IntranetAddress"]),
+		Name:               assetStringValue(object["Name"]),
+		Note:               assetStringValue(object["Note"]),
+		ProtectStatus:      assetStringValue(object["ProtectStatus"]),
+		RegionId:           assetStringValue(object["RegionID"]),
+		RegionStatus:       assetStringValue(object["RegionStatus"]),
+		ResourceInstanceId: assetStringValue(object["ResourceInstanceId"]),
+		ResourceType:       assetStringValue(object["ResourceType"]),
+		SgStatus:           assetStringValue(object["SgStatus"]),
+		SgStatusTime:       assetInt64Value(object["SgStatusTime"], types.Int64Null()),
+		SyncStatus:         assetStringValue(object["SyncStatus"]),
+		Type:               assetStringValue(object["Type"]),
+	}
+}
+
+// assetIpVersion normalizes the int32 IpVersion of the response into the string
+// form of the request parameter.
+func assetIpVersion(raw interface{}, prior types.String) types.String {
+	if raw == nil {
+		return assetKnownString(prior)
+	}
+	if v, ok := raw.(string); ok {
+		return types.StringValue(v)
+	}
+	if f, ok := raw.(float64); ok {
+		return types.StringValue(strconv.FormatInt(int64(f), 10))
+	}
+	return types.StringValue(fmt.Sprint(raw))
+}
+
+// assetKnownString turns a planned but not yet known value into null: a final
+// state must not carry an unknown.
+func assetKnownString(v types.String) types.String {
+	if v.IsUnknown() {
+		return types.StringNull()
+	}
+	return v
+}
+
+// assetMemberUid maps MemberUid of a DescribeAssetList entry. The field is the
+// member-account scope of the request rather than a property of the asset:
+// DescribeAssetList reports 0 for the assets of the account itself, so a
+// non-positive value keeps the configured or previously known scope instead of
+// reporting a change back to 0.
+func assetMemberUid(raw interface{}, prior types.Int64) types.Int64 {
+	if value := assetInt64Value(raw, prior); !value.IsNull() && !value.IsUnknown() && value.ValueInt64() > 0 {
+		return value
+	}
+	return assetKnownInt64(prior)
+}
+
+func assetKnownInt64(v types.Int64) types.Int64 {
+	if v.IsUnknown() {
+		return types.Int64Null()
+	}
+	return v
+}
+
+// assetInt64FromState returns the value of a configured or already known
+// attribute, and 0 for a null or not yet known one, which keeps it out of the
+// API request.
+func assetInt64FromState(v types.Int64) int64 {
+	if v.IsNull() || v.IsUnknown() {
+		return 0
+	}
+	return v.ValueInt64()
+}
+
+func assetStringValue(raw interface{}) types.String {
+	if raw == nil {
+		return types.StringNull()
+	}
+	if v, ok := raw.(string); ok {
+		return types.StringValue(v)
+	}
+	return types.StringValue(fmt.Sprint(raw))
+}
+
+// assetInt64Value converts a response number into an int64. The response is
+// decoded with encoding/json, so integers arrive as float64, and keeping the
+// prior value when both represent the same number absorbs the rounding of a UID
+// that would otherwise be reported as a change.
+func assetInt64Value(raw interface{}, prior types.Int64) types.Int64 {
+	switch v := raw.(type) {
+	case nil:
+		if prior.IsUnknown() {
+			return types.Int64Null()
+		}
+		return prior
+	case float64:
+		if !prior.IsNull() && !prior.IsUnknown() && math.Abs(float64(prior.ValueInt64())-v) < 1 {
+			return prior
+		}
+		return types.Int64Value(int64(v))
+	case int64:
+		return types.Int64Value(v)
+	case int:
+		return types.Int64Value(int64(v))
+	case string:
+		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
+			return types.Int64Value(n)
+		}
+	}
+	if prior.IsUnknown() {
+		return types.Int64Null()
+	}
+	return prior
+}

@@ -1,0 +1,85 @@
+---
+subcategory: "Cloud Firewall"
+layout: "alicloud"
+page_title: "Alicloud: alicloud_cloud_firewall_asset"
+description: |-
+  Provides a Alicloud Cloud Firewall Asset resource.
+---
+
+# alicloud_cloud_firewall_asset
+
+Provides a Cloud Firewall Asset resource.
+
+Manages the Cloud Firewall protection switch of a public IP asset. Creating the resource calls `PutEnableFwSwitch` and waits until the protection status of the asset becomes `open`; deleting it calls `PutDisableFwSwitch` and waits until the protection status becomes `closed`.
+
+For information about Cloud Firewall Asset and how to use it, see [What is Asset](https://next.api.aliyun.com/document/Cloudfw/2017-12-07/DescribeAssetList).
+
+-> **NOTE:** Available since v2.3.0.
+
+-> **NOTE:** The protection of an asset is an account-wide switch: destroying this resource switches the protection of `internet_address` off. Do not manage the same public IP address with `alicloud_cloud_firewall_asset` and `alicloud_cloud_firewall_fw_switch` at the same time.
+
+## Example Usage
+
+Basic Usage
+
+```terraform
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+data "alicloud_account" "current" {
+}
+
+resource "alicloud_eip_address" "default" {
+}
+
+resource "alicloud_cloud_firewall_asset" "default" {
+  internet_address = alicloud_eip_address.default.ip_address
+  ip_version       = "4"
+  member_uid       = data.alicloud_account.current.id
+}
+```
+
+## Argument Reference
+
+The following arguments are supported:
+* `internet_address` - (Required, ForceNew, String) The public IP address of the asset. It is also the resource ID, so changing it forces a new resource.
+* `ip_version` - (Optional, Computed, ForceNew, String) The IP version of the asset. Valid values: `4` (IPv4, the API default) and `6` (IPv6). Changing it forces a new resource.
+* `member_uid` - (Optional, Computed, ForceNew, Int) The UID of the Cloud Firewall member account that owns the asset. Leave it unset to operate on the assets of the account that runs Terraform. Changing it forces a new resource.
+* `timeouts` - (Optional, Object) See [Timeouts](#timeouts) below.
+
+## Attributes Reference
+
+The following attributes are exported:
+* `id` - (String) The ID of the resource supplied above. It equals `internet_address`.
+* `ali_uid` - (Int) The UID of the Alibaba Cloud account that owns the asset.
+* `bind_instance_id` - (String) The ID of the cloud instance bound to the asset.
+* `bind_instance_name` - (String) The name of the cloud instance bound to the asset.
+* `intranet_address` - (String) The private IP address of the asset.
+* `name` - (String) The name of the asset.
+* `note` - (String) The remarks of the asset.
+* `protect_status` - (String) The Cloud Firewall protection status of the asset. Valid values: `open`, `opening`, `closed`, `closing`.
+* `region_id` - (String) The region ID of the asset.
+* `region_status` - (String) The region status of the asset.
+* `resource_instance_id` - (String) The ID of the cloud resource that the asset represents.
+* `resource_type` - (String) The type of the asset, for example `EIP`, `EcsPublicIP` or `NatPublicIP`.
+* `sg_status` - (String) The security group status of the asset.
+* `sg_status_time` - (Int) The timestamp of the security group status.
+* `sync_status` - (String) Whether the protection of the asset can be switched: `enable` or `disable`.
+* `type` - (String) The type of the asset.
+
+## Timeouts
+
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions. Each timeout is a [Go duration](https://pkg.go.dev/time#ParseDuration) string, such as `10m` or `1h`:
+* `create` - (Defaults to 5 mins) Used when create the Asset.
+* `delete` - (Defaults to 5 mins) Used when delete the Asset.
+
+## Import
+
+Cloud Firewall Asset can be imported using the ID, e.g.
+
+```shell
+$ terraform import alicloud_cloud_firewall_asset.example 192.0.2.1
+```
+
+The import ID is the public IP address of an asset of the account that runs Terraform. Assets of a Cloud Firewall member account cannot be imported: the member scope is not part of the import ID, and the read is sent with the scope of the account itself.
