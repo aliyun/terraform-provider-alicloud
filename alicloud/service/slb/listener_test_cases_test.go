@@ -32,7 +32,7 @@ resource "alicloud_slb_acl" "default" {
 `
 const SlbListenerVserverCommonTestCase = `
 data "alicloud_zones" "default" {
-  available_disk_category     = "cloud_efficiency"
+  available_disk_category     = "cloud_essd"
   available_resource_creation = "VSwitch"
 }
 
@@ -74,7 +74,7 @@ resource "alicloud_instance" "default" {
   internet_max_bandwidth_out = "10"
   availability_zone          = data.alicloud_instance_types.default.instance_types.0.availability_zones.0
   instance_charge_type       = "PostPaid"
-  system_disk_category       = "cloud_efficiency"
+  system_disk_category       = "cloud_essd"
   vswitch_id                 = alicloud_vswitch.default.id
   instance_name              = var.name
 }
