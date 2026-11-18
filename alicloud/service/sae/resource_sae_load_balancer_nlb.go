@@ -842,13 +842,9 @@ func (r *loadBalancerNlbResource) waitForListeners(ctx context.Context, appId, n
 			return nil
 		}
 
-		current, err := loadBalancerNlbListenersFromInstance(instance)
+		statuses, err := loadBalancerNlbListenerStatuses(instance)
 		if err != nil {
 			return err
-		}
-		statuses := map[string]string{}
-		for key := range current {
-			statuses[key] = loadBalancerNlbListenerStatus(instance, key)
 		}
 		for _, listener := range want {
 			key := loadBalancerNlbListenerKey(listener)
@@ -953,24 +949,29 @@ func loadBalancerNlbListenersFromInstance(instance map[string]interface{}) (map[
 	return result, nil
 }
 
-func loadBalancerNlbListenerStatus(instance map[string]interface{}, key string) string {
-	raw, ok := instance["Listeners"].(map[string]interface{})
-	if !ok {
-		return ""
+func loadBalancerNlbListenerStatuses(instance map[string]interface{}) (map[string]string, error) {
+	result := map[string]string{}
+	raw, ok := instance["Listeners"]
+	if !ok || raw == nil {
+		return result, nil
 	}
-	for _, rawListener := range raw {
+	listeners, ok := raw.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("$.Data.Instances.Listeners has unexpected type %T", raw)
+	}
+	for key, rawListener := range listeners {
 		listener, ok := rawListener.(map[string]interface{})
 		if !ok {
-			continue
+			return nil, fmt.Errorf("listener %s has unexpected type %T", key, rawListener)
 		}
-		port, okPort := loadBalancerNlbListenerPort(listener["Port"])
+		port, ok := loadBalancerNlbListenerPort(listener["Port"])
+		if !ok {
+			return nil, fmt.Errorf("listener %s has no valid Port: %v", key, listener["Port"])
+		}
 		protocol := loadBalancerNlbStringValue(listener["Protocol"]).ValueString()
-		if !okPort || loadBalancerNlbListenerKeyValues(protocol, port) != key {
-			continue
-		}
-		return loadBalancerNlbStringValue(listener["Status"]).ValueString()
+		result[loadBalancerNlbListenerKeyValues(protocol, port)] = loadBalancerNlbStringValue(listener["Status"]).ValueString()
 	}
-	return ""
+	return result, nil
 }
 
 func loadBalancerNlbListenerKey(listener loadBalancerNlbListenerModel) string {

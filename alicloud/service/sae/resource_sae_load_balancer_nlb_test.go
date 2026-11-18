@@ -1090,6 +1090,41 @@ func TestUnitSaeLoadBalancerNlbDeleteRecoversIdentity(t *testing.T) {
 }
 
 // lintignore: R001
+func TestUnitSaeLoadBalancerNlbDeleteWaitsForTransitionalListener(t *testing.T) {
+	describeCalls := 0
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		if method == http.MethodDelete {
+			return http.StatusOK, map[string]interface{}{"Success": true}
+		}
+		describeCalls++
+		if describeCalls == 1 {
+			return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
+		}
+		instance := saeLoadBalancerNlbUnitInstance(nil)
+		listeners := instance["Listeners"].(map[string]interface{})
+		listeners["TCP:80"].(map[string]interface{})["Status"] = "Unbinding"
+		if describeCalls > 2 {
+			instance["Listeners"] = map[string]interface{}{}
+		}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, map[string]tftypes.Value{
+		"id":     tftypes.NewValue(tftypes.String, "app-test"),
+		"app_id": tftypes.NewValue(tftypes.String, "app-test"),
+		"nlb_id": tftypes.NewValue(tftypes.String, "nlb-test"),
+	})}
+	var resp fwresource.DeleteResponse
+	r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("deleting a transitional listener without TargetPort: %v", resp.Diagnostics)
+	}
+	if describeCalls != 3 || len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 1 {
+		t.Fatalf("unexpected request sequence: describes=%d requests=%v", describeCalls, recorder.requests)
+	}
+}
+
+// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDeleteVerifiesFailedUnbind(t *testing.T) {
 	tests := []struct {
 		name          string
