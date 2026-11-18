@@ -2066,7 +2066,49 @@ func resourceSlbListenerServerGroupConfigDependence(name string) string {
 	`, SlbListenerVserverCommonTestCase, name)
 }
 
+// Use an internal load balancer to isolate ACL convergence from public-network automation.
+const slbListenerInternalCommonTestCase = `
+variable "ip_version" {
+  default = "ipv4"
+}
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+resource "alicloud_vpc" "default" {
+  vpc_name   = "${var.name}"
+  cidr_block = "192.168.0.0/16"
+}
+resource "alicloud_vswitch" "default" {
+  vswitch_name = "${var.name}"
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "192.168.192.0/24"
+  zone_id      = data.alicloud_zones.default.zones.0.id
+}
+resource "alicloud_slb_load_balancer" "default" {
+  load_balancer_name = "${var.name}"
+  address_type       = "intranet"
+  vswitch_id         = alicloud_vswitch.default.id
+  load_balancer_spec = "slb.s1.small"
+}
+resource "alicloud_slb_acl" "default" {
+  name       = "${var.name}"
+  ip_version = "${var.ip_version}"
+  entry_list {
+    entry   = "10.10.10.0/24"
+    comment = "first"
+  }
+  entry_list {
+    entry   = "168.10.10.0/24"
+    comment = "second"
+  }
+}
+`
+
 func resourceSlbHTTPSListenerConfigDependence(name string) string {
+	return resourceSlbHTTPSListenerConfigDependenceWithBase(name, SlbListenerCommonTestCase)
+}
+
+func resourceSlbHTTPSListenerConfigDependenceWithBase(name, base string) string {
 	return fmt.Sprintf(`
 	%s
     variable "name" {
@@ -2088,7 +2130,7 @@ resource "alicloud_slb_acl" "acl" {
   name       = "${var.name}-${count.index}"
   ip_version = "ipv4"
 }
-	`, SlbListenerCommonTestCase, name)
+	`, base, name)
 }
 
 // resourceSlbHTTPSListenerCertificateUpdateDependence extends the HTTPS listener
@@ -2106,7 +2148,7 @@ func resourceSlbHTTPSListenerCertificateUpdateDependence(name string) string {
 	  server_certificate = alicloud_slb_server_certificate.default.server_certificate
 	  private_key        = alicloud_slb_server_certificate.default.private_key
 	}
-	`, resourceSlbHTTPSListenerConfigDependence(name))
+	`, resourceSlbHTTPSListenerConfigDependenceWithBase(name, slbListenerInternalCommonTestCase))
 }
 
 // testAccCheckSlbListenerCertificateSwitched asserts that the listener attribute
