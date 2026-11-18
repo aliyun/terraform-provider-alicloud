@@ -2191,6 +2191,7 @@ type unitTestSlbListenerMock struct {
 	mu            sync.Mutex
 	aclStatus     string
 	setErrorCode  string
+	actions       []string
 	setCalls      []map[string][]string
 	describeCalls int
 }
@@ -2205,6 +2206,7 @@ func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
 		}
 		m.mu.Lock()
 		defer m.mu.Unlock()
+		m.actions = append(m.actions, req.Form.Get("Action"))
 		w.Header().Set("Content-Type", "application/json")
 		switch req.Form.Get("Action") {
 		case "DescribeLoadBalancerAttribute":
@@ -2365,6 +2367,39 @@ func unitTestSlbListenerAclConfig(aclStatus string) map[string]interface{} {
 		"acl_status":       aclStatus,
 		"acl_type":         "white",
 		"acl_id":           "acl-unit",
+	}
+}
+
+// TestUnitAliCloudSLBListenerConnectionDrainRequiresTimeoutBeforeCreate pins
+// the public Create entry's validation order: the invalid combination returns
+// the exact local error before any SLB request or listener ID is produced.
+func TestUnitAliCloudSLBListenerConnectionDrainRequiresTimeoutBeforeCreate(t *testing.T) {
+	mock := &unitTestSlbListenerMock{}
+	client := newUnitTestSlbListenerClient(t, mock)
+	r := slb.ResourceListener()
+	d := sdkschema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{
+		"load_balancer_id": "lb-unit",
+		"frontend_port":    80,
+		"backend_port":     80,
+		"protocol":         "tcp",
+		"bandwidth":        10,
+		"connection_drain": "on",
+	})
+
+	err := r.Create(d, client)
+	if err == nil {
+		t.Fatal("expected connection_drain without connection_drain_timeout to be rejected")
+	}
+	want := "'connection_drain_timeout': required field is not set when the ConnectionDrain is on."
+	complexErr, ok := err.(*errs.ComplexError)
+	if !ok || complexErr.Cause == nil || complexErr.Cause.Error() != want {
+		t.Fatalf("expected exact validation cause %q, got: %v", want, err)
+	}
+	if d.Id() != "" {
+		t.Fatalf("expected no listener ID after local validation failed, got %q", d.Id())
+	}
+	if len(mock.actions) != 0 {
+		t.Fatalf("expected no SLB requests before validation, got actions %v", mock.actions)
 	}
 }
 

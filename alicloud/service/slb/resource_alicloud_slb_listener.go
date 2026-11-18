@@ -421,7 +421,19 @@ func ResourceListener() *schema.Resource {
 	}
 }
 
+func validateListenerConnectionDrain(d *schema.ResourceData) error {
+	if helper.Protocol(d.Get("protocol").(string)) == helper.Tcp && d.Get("connection_drain").(string) == string(OnFlag) {
+		if v, ok := d.GetOk("connection_drain_timeout"); !ok || v.(int) == 0 {
+			return errs.Error("'connection_drain_timeout': required field is not set when the ConnectionDrain is %s.", OnFlag)
+		}
+	}
+	return nil
+}
+
 func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
+	if err := validateListenerConnectionDrain(d); err != nil {
+		return errs.WrapError(err)
+	}
 
 	client := meta.(*connectivity.AliyunClient)
 	slbService := NewService(client)
@@ -767,17 +779,11 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 		update = true
 	}
 
-	// tcp: connection drain and its timeout. The timeout is required when connection_drain is on.
-	// SetLoadBalancerTCPListenerAttribute only applies ConnectionDrainTimeout when ConnectionDrain
-	// is present in the same request (the API marks the timeout as required while ConnectionDrain
-	// is on), so the two are coupled on update: when either changes, both are sent together using
-	// their current configured values, even if only the timeout changed.
-	if protocol == helper.Tcp {
-		if d.Get("connection_drain").(string) == string(OnFlag) {
-			if v, ok := d.GetOk("connection_drain_timeout"); !ok || v.(int) == 0 {
-				return errs.WrapError(errs.Error("'connection_drain_timeout': required field is not set when the ConnectionDrain is %s.", OnFlag))
-			}
-		}
+	// tcp: connection drain and its timeout. SetLoadBalancerTCPListenerAttribute only applies
+	// ConnectionDrainTimeout when ConnectionDrain is present in the same request, so the two
+	// are coupled on update and both are sent using their current configured values.
+	if err := validateListenerConnectionDrain(d); err != nil {
+		return errs.WrapError(err)
 	}
 	if d.HasChange("connection_drain") || d.HasChange("connection_drain_timeout") {
 		tcpArgs.QueryParams["ConnectionDrain"] = d.Get("connection_drain").(string)
