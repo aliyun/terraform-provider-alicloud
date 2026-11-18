@@ -348,6 +348,43 @@ func (s *Service) DescribeApplicationSlb(id string) (object map[string]interface
 	return object, nil
 }
 
+func (s *Service) DescribeApplicationNlbs(id string) (object map[string]interface{}, err error) {
+	var response map[string]interface{}
+	client := s.client
+	action := "/pop/v1/sam/app/nlb"
+	request := map[string]*string{
+		"AppId": helper.StringPointer(id),
+	}
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+	err = retry.Retry(3*time.Minute, func() *retry.RetryError {
+		response, err = client.RoaGet("sae", "2019-05-06", action, request, nil, nil)
+		if err != nil {
+			if helper.NeedRetry(err) {
+				wait()
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		return nil
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidAppId.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("SAE:Application", id), errs.NotFoundMsg, errs.ProviderERROR)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	v, err := jsonpath.Get("$.Data", response)
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Data", response)
+	}
+	if v == nil {
+		return object, nil
+	}
+	object = v.(map[string]interface{})
+	return object, nil
+}
+
 func (s *Service) UpdateSlb(d *schema.ResourceData) error {
 	if d.HasChange("intranet") || d.HasChange("internet") || d.HasChange("internet_slb_id") || d.HasChange("intranet_slb_id") {
 		update := false

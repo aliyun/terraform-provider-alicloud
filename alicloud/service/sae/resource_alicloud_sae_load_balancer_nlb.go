@@ -1,0 +1,913 @@
+package sae
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strconv"
+	"strings"
+	"time"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+)
+
+const (
+	loadBalancerNlbTypeName = "alicloud_sae_load_balancer_nlb"
+
+	// loadBalancerNlbPath is shared by BindNlb (POST), UnbindNlb (DELETE) and
+	// DescribeApplicationNlbs (GET) of the SAE 2019-05-06 OpenAPI.
+	loadBalancerNlbPath = "/pop/v1/sam/app/nlb"
+
+	loadBalancerNlbTimeout      = 10 * time.Minute
+	loadBalancerNlbPollInterval = 5 * time.Second
+
+	loadBalancerNlbListenerStatusBounded   = "Bounded"
+	loadBalancerNlbListenerStatusUnbinding = "Unbinding"
+	loadBalancerNlbListenerStatusFailed    = "Failed"
+)
+
+var errLoadBalancerNlbBindingNotFound = errors.New("the NLB binding does not exist")
+
+var (
+	_ resource.Resource                = &loadBalancerNlbResource{}
+	_ resource.ResourceWithImportState = &loadBalancerNlbResource{}
+)
+
+func NewLoadBalancerNlbResource() resource.Resource {
+	return &loadBalancerNlbResource{}
+}
+
+type loadBalancerNlbResource struct {
+	fwadapt.ResourceBase
+}
+
+type loadBalancerNlbResourceModel struct {
+	Id           types.String `tfsdk:"id"`
+	AppId        types.String `tfsdk:"app_id"`
+	NlbId        types.String `tfsdk:"nlb_id"`
+	AddressType  types.String `tfsdk:"address_type"`
+	ZoneMappings types.Set    `tfsdk:"zone_mappings"`
+	Listeners    types.Set    `tfsdk:"listeners"`
+	DnsName      types.String `tfsdk:"dns_name"`
+	CreatedBySae types.Bool   `tfsdk:"created_by_sae"`
+}
+
+type loadBalancerNlbZoneMappingModel struct {
+	VSwitchId types.String `tfsdk:"vswitch_id"`
+	ZoneId    types.String `tfsdk:"zone_id"`
+}
+
+type loadBalancerNlbListenerModel struct {
+	Port       types.Int64  `tfsdk:"port"`
+	TargetPort types.Int64  `tfsdk:"target_port"`
+	Protocol   types.String `tfsdk:"protocol"`
+	CertIds    types.String `tfsdk:"cert_ids"`
+}
+
+func loadBalancerNlbZoneMappingObjectType() attr.Type {
+	return types.ObjectType{AttrTypes: map[string]attr.Type{
+		"vswitch_id": types.StringType,
+		"zone_id":    types.StringType,
+	}}
+}
+
+func loadBalancerNlbListenerObjectType() attr.Type {
+	return types.ObjectType{AttrTypes: map[string]attr.Type{
+		"port":        types.Int64Type,
+		"target_port": types.Int64Type,
+		"protocol":    types.StringType,
+		"cert_ids":    types.StringType,
+	}}
+}
+
+func (r *loadBalancerNlbResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = loadBalancerNlbTypeName
+}
+
+func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Description: "Provides a Serverless App Engine (SAE) application NLB (Network Load Balancer) binding resource.",
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Computed:    true,
+				Description: "The ID of the application, same as `app_id`.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"app_id": schema.StringAttribute{
+				Required:    true,
+				Description: "The ID of the SAE application to bind the NLB instance to. The value is also used as the resource ID.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			"nlb_id": schema.StringAttribute{
+				Required:    true,
+				Description: "The ID of the NLB instance to bind to the application.",
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			"address_type": schema.StringAttribute{
+				Optional:    true,
+				Computed:    true,
+				Description: "The network address type of the NLB instance. Valid values: `Internet`, `Intranet`. It is sent to `BindNlb` and is only read back from the NLB instance when it is absent from the state, for example after an import.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("Internet", "Intranet"),
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+			},
+			"zone_mappings": schema.SetAttribute{
+				Optional:    true,
+				Computed:    true,
+				ElementType: loadBalancerNlbZoneMappingObjectType(),
+				Description: "The zone and vSwitch mappings sent to `BindNlb`. At least two zones are required when the region supports two or more zones. It is only read back from the NLB instance when it is absent from the state, for example after an import.",
+				PlanModifiers: []planmodifier.Set{
+					setplanmodifier.RequiresReplace(),
+				},
+			},
+			"listeners": schema.SetAttribute{
+				Required:    true,
+				ElementType: loadBalancerNlbListenerObjectType(),
+				Description: "The NLB listeners bound to the application. Adding a listener calls `BindNlb`; removing one calls `UnbindNlb`. Each item contains `port`, `target_port`, `protocol` and the optional `cert_ids`.",
+			},
+			"dns_name": schema.StringAttribute{
+				Computed:    true,
+				Description: "The DNS name of the NLB instance.",
+			},
+			"created_by_sae": schema.BoolAttribute{
+				Computed:    true,
+				Description: "Whether the NLB instance is created by SAE instead of being reused.",
+			},
+		},
+	}
+}
+
+func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan loadBalancerNlbResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	appId := plan.AppId.ValueString()
+	nlbId := plan.NlbId.ValueString()
+	plan.Id = types.StringValue(appId)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), plan.Id)...)
+
+	var listeners []loadBalancerNlbListenerModel
+	resp.Diagnostics.Append(plan.Listeners.ElementsAs(ctx, &listeners, false)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if len(listeners) == 0 {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: invalid listeners", loadBalancerNlbTypeName),
+			"at least one listener must be configured; BindNlb requires the listeners to bind to the application.",
+		)
+		return
+	}
+
+	var addressType string
+	var zoneMappings []loadBalancerNlbZoneMappingModel
+	if !plan.AddressType.IsNull() && !plan.AddressType.IsUnknown() {
+		addressType = plan.AddressType.ValueString()
+	}
+	if !plan.ZoneMappings.IsNull() && !plan.ZoneMappings.IsUnknown() {
+		resp.Diagnostics.Append(plan.ZoneMappings.ElementsAs(ctx, &zoneMappings, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+	if addressType == "" || len(zoneMappings) == 0 {
+		nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(r.Meta(), nlbId)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Creating %s: reading NLB instance %s", loadBalancerNlbTypeName, nlbId),
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, nlbId, "GetLoadBalancerAttribute", errs.AlibabaCloudSdkGoERROR).Error(),
+			)
+			return
+		}
+		if addressType == "" {
+			addressType = nlbAddressType
+		}
+		if len(zoneMappings) == 0 {
+			zoneMappings = nlbZoneMappings
+		}
+	}
+
+	if err := r.bind(ctx, appId, nlbId, listeners, zoneMappings, addressType); err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: calling BindNlb", loadBalancerNlbTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "BindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	if err := r.waitForListeners(ctx, appId, nlbId, listeners, nil); err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: waiting for the listeners to become available", loadBalancerNlbTypeName),
+			err.Error(),
+		)
+		return
+	}
+
+	model, err := r.refresh(ctx, plan)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s after create: calling DescribeApplicationNlbs", loadBalancerNlbTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "DescribeApplicationNlbs", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *loadBalancerNlbResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state loadBalancerNlbResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	appId := state.AppId.ValueString()
+	if appId == "" {
+		// Import passes the application ID through as the resource ID.
+		appId = state.Id.ValueString()
+	}
+	if appId == "" {
+		return
+	}
+
+	model, err := r.refresh(ctx, state)
+	if err != nil {
+		if errors.Is(err, errLoadBalancerNlbBindingNotFound) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: calling DescribeApplicationNlbs", loadBalancerNlbTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "DescribeApplicationNlbs", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan loadBalancerNlbResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	appId := plan.AppId.ValueString()
+	nlbId := plan.NlbId.ValueString()
+
+	var desired []loadBalancerNlbListenerModel
+	resp.Diagnostics.Append(plan.Listeners.ElementsAs(ctx, &desired, false)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	instance, found, err := r.describeInstance(appId, nlbId)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: calling DescribeApplicationNlbs", loadBalancerNlbTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "DescribeApplicationNlbs", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	if !found {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	current, err := loadBalancerNlbListenersFromInstance(instance)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: parsing the listeners of %s", loadBalancerNlbTypeName, appId),
+			err.Error(),
+		)
+		return
+	}
+
+	desiredByKey := make(map[string]loadBalancerNlbListenerModel, len(desired))
+	for _, listener := range desired {
+		desiredByKey[loadBalancerNlbListenerKey(listener)] = listener
+	}
+
+	var removedKeys []string
+	var toBind []loadBalancerNlbListenerModel
+	for key, listener := range current {
+		wanted, ok := desiredByKey[key]
+		if !ok || !loadBalancerNlbListenerEqual(listener, wanted) {
+			removedKeys = append(removedKeys, key)
+		}
+	}
+	for key, listener := range desiredByKey {
+		existing, ok := current[key]
+		if !ok || !loadBalancerNlbListenerEqual(existing, listener) {
+			toBind = append(toBind, listener)
+		}
+	}
+
+	if len(removedKeys) > 0 {
+		for _, key := range removedKeys {
+			listener := current[key]
+			if err := r.unbind(ctx, appId, nlbId, listener); err != nil {
+				resp.Diagnostics.AddError(
+					fmt.Sprintf("Updating %s: calling UnbindNlb", loadBalancerNlbTypeName),
+					errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "UnbindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
+				)
+				return
+			}
+		}
+		if err := r.waitForListeners(ctx, appId, nlbId, nil, removedKeys); err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: waiting for the removed listeners to disappear", loadBalancerNlbTypeName),
+				err.Error(),
+			)
+			return
+		}
+	}
+
+	if len(toBind) > 0 {
+		var addressType string
+		var zoneMappings []loadBalancerNlbZoneMappingModel
+		if !plan.AddressType.IsNull() && !plan.AddressType.IsUnknown() {
+			addressType = plan.AddressType.ValueString()
+		}
+		if !plan.ZoneMappings.IsNull() && !plan.ZoneMappings.IsUnknown() {
+			resp.Diagnostics.Append(plan.ZoneMappings.ElementsAs(ctx, &zoneMappings, false)...)
+			if resp.Diagnostics.HasError() {
+				return
+			}
+		}
+		if addressType == "" || len(zoneMappings) == 0 {
+			nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(r.Meta(), nlbId)
+			if err != nil {
+				resp.Diagnostics.AddError(
+					fmt.Sprintf("Updating %s: reading NLB instance %s", loadBalancerNlbTypeName, nlbId),
+					errs.WrapErrorf(err, errs.DefaultErrorMsg, nlbId, "GetLoadBalancerAttribute", errs.AlibabaCloudSdkGoERROR).Error(),
+				)
+				return
+			}
+			if addressType == "" {
+				addressType = nlbAddressType
+			}
+			if len(zoneMappings) == 0 {
+				zoneMappings = nlbZoneMappings
+			}
+		}
+		if err := r.bind(ctx, appId, nlbId, toBind, zoneMappings, addressType); err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: calling BindNlb", loadBalancerNlbTypeName),
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "BindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
+			)
+			return
+		}
+		if err := r.waitForListeners(ctx, appId, nlbId, toBind, nil); err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: waiting for the added listeners to become available", loadBalancerNlbTypeName),
+				err.Error(),
+			)
+			return
+		}
+	}
+
+	model, err := r.refresh(ctx, plan)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s after update: calling DescribeApplicationNlbs", loadBalancerNlbTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "DescribeApplicationNlbs", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *loadBalancerNlbResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state loadBalancerNlbResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	appId := state.AppId.ValueString()
+	if appId == "" {
+		appId = state.Id.ValueString()
+	}
+	nlbId := state.NlbId.ValueString()
+
+	instance, found, err := r.describeInstance(appId, nlbId)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: calling DescribeApplicationNlbs", loadBalancerNlbTypeName),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "DescribeApplicationNlbs", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	if !found {
+		return
+	}
+
+	current, err := loadBalancerNlbListenersFromInstance(instance)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: parsing the listeners of %s", loadBalancerNlbTypeName, appId),
+			err.Error(),
+		)
+		return
+	}
+
+	var removedKeys []string
+	for key, listener := range current {
+		if err := r.unbind(ctx, appId, nlbId, listener); err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Deleting %s: calling UnbindNlb", loadBalancerNlbTypeName),
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "UnbindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
+			)
+			return
+		}
+		removedKeys = append(removedKeys, key)
+	}
+	if err := r.waitForListeners(ctx, appId, nlbId, nil, removedKeys); err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: waiting for the listeners to disappear", loadBalancerNlbTypeName),
+			err.Error(),
+		)
+		return
+	}
+}
+
+func (r *loadBalancerNlbResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// refresh reads the binding from DescribeApplicationNlbs and builds the state
+// on top of base, which keeps the create-only arguments that SAE does not
+// return. address_type and zone_mappings are read from the NLB instance only
+// when the state does not carry them yet, which is the case right after an
+// import.
+func (r *loadBalancerNlbResource) refresh(ctx context.Context, base loadBalancerNlbResourceModel) (loadBalancerNlbResourceModel, error) {
+	appId := base.AppId.ValueString()
+	if appId == "" {
+		appId = base.Id.ValueString()
+	}
+	nlbId := base.NlbId.ValueString()
+
+	service := NewService(r.Meta())
+	object, err := service.DescribeApplicationNlbs(appId)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return base, errLoadBalancerNlbBindingNotFound
+		}
+		return base, err
+	}
+
+	instances, err := loadBalancerNlbInstances(object)
+	if err != nil {
+		return base, err
+	}
+	if nlbId == "" {
+		if len(instances) == 0 {
+			return base, errLoadBalancerNlbBindingNotFound
+		}
+		if len(instances) > 1 {
+			return base, fmt.Errorf("application %s has %d NLB instances bound, so the NLB binding cannot be identified by the application ID alone; import with the binding in place of a single instance or report this to the provider maintainers", appId, len(instances))
+		}
+		for id := range instances {
+			nlbId = id
+		}
+	}
+	rawInstance, ok := instances[nlbId]
+	if !ok {
+		return base, errLoadBalancerNlbBindingNotFound
+	}
+	instance, ok := rawInstance.(map[string]interface{})
+	if !ok {
+		return base, fmt.Errorf("the description of NLB instance %s has unexpected type %T", nlbId, rawInstance)
+	}
+
+	listeners, err := loadBalancerNlbListenersFromInstance(instance)
+	if err != nil {
+		return base, err
+	}
+	listenerValues := make([]loadBalancerNlbListenerModel, 0, len(listeners))
+	for _, listener := range listeners {
+		listenerValues = append(listenerValues, listener)
+	}
+	listenerSet, diags := types.SetValueFrom(ctx, loadBalancerNlbListenerObjectType(), listenerValues)
+	if diags.HasError() {
+		return base, fmt.Errorf("building the listeners state: %v", diags.Errors())
+	}
+
+	model := base
+	model.Id = types.StringValue(appId)
+	model.AppId = types.StringValue(appId)
+	model.NlbId = types.StringValue(nlbId)
+	model.Listeners = listenerSet
+	model.DnsName = loadBalancerNlbStringValue(instance["DnsName"])
+	model.CreatedBySae = loadBalancerNlbBoolValue(instance["CreatedBySae"])
+
+	if model.AddressType.IsNull() || model.AddressType.IsUnknown() || model.ZoneMappings.IsNull() || model.ZoneMappings.IsUnknown() {
+		addressType, zoneMappings, err := loadBalancerNlbNetworkFromInstance(r.Meta(), nlbId)
+		if err != nil {
+			return base, err
+		}
+		if model.AddressType.IsNull() || model.AddressType.IsUnknown() {
+			model.AddressType = loadBalancerNlbStringValue(addressType)
+		}
+		if model.ZoneMappings.IsNull() || model.ZoneMappings.IsUnknown() {
+			zoneValues, diags := types.SetValueFrom(ctx, loadBalancerNlbZoneMappingObjectType(), zoneMappings)
+			if diags.HasError() {
+				return base, fmt.Errorf("building the zone_mappings state: %v", diags.Errors())
+			}
+			model.ZoneMappings = zoneValues
+		}
+	}
+	return model, nil
+}
+
+func (r *loadBalancerNlbResource) describeInstance(appId, nlbId string) (map[string]interface{}, bool, error) {
+	object, err := NewService(r.Meta()).DescribeApplicationNlbs(appId)
+	if err != nil {
+		return nil, false, err
+	}
+	instances, err := loadBalancerNlbInstances(object)
+	if err != nil {
+		return nil, false, err
+	}
+	rawInstance, ok := instances[nlbId]
+	if !ok {
+		return nil, false, nil
+	}
+	instance, ok := rawInstance.(map[string]interface{})
+	if !ok {
+		return nil, false, fmt.Errorf("the description of NLB instance %s has unexpected type %T", nlbId, rawInstance)
+	}
+	return instance, true, nil
+}
+
+func (r *loadBalancerNlbResource) bind(ctx context.Context, appId, nlbId string, listeners []loadBalancerNlbListenerModel, zoneMappings []loadBalancerNlbZoneMappingModel, addressType string) error {
+	listenersRequest := make([]map[string]interface{}, 0, len(listeners))
+	for _, listener := range listeners {
+		switch listener.Protocol.ValueString() {
+		case "TCP", "UDP", "TCPSSL":
+		default:
+			return fmt.Errorf("listener protocol %q is invalid; valid values: TCP, UDP, TCPSSL", listener.Protocol.ValueString())
+		}
+		for _, port := range []types.Int64{listener.Port, listener.TargetPort} {
+			if port.ValueInt64() < 0 || port.ValueInt64() > 65535 {
+				return fmt.Errorf("listener port %d is out of range; valid values: 0 to 65535", port.ValueInt64())
+			}
+		}
+		item := map[string]interface{}{
+			"Port":       listener.Port.ValueInt64(),
+			"TargetPort": listener.TargetPort.ValueInt64(),
+			"Protocol":   listener.Protocol.ValueString(),
+		}
+		if !listener.CertIds.IsNull() && !listener.CertIds.IsUnknown() && listener.CertIds.ValueString() != "" {
+			item["CertIds"] = listener.CertIds.ValueString()
+		}
+		listenersRequest = append(listenersRequest, item)
+	}
+	listenersRaw, err := json.Marshal(listenersRequest)
+	if err != nil {
+		return fmt.Errorf("serializing listeners: %w", err)
+	}
+
+	request := map[string]*string{
+		"AppId":     helper.StringPointer(appId),
+		"NlbId":     helper.StringPointer(nlbId),
+		"Listeners": helper.StringPointer(string(listenersRaw)),
+	}
+	if len(zoneMappings) > 0 {
+		zoneMappingsRequest := make([]map[string]interface{}, 0, len(zoneMappings))
+		for _, zoneMapping := range zoneMappings {
+			zoneMappingsRequest = append(zoneMappingsRequest, map[string]interface{}{
+				"VSwitchId": zoneMapping.VSwitchId.ValueString(),
+				"ZoneId":    zoneMapping.ZoneId.ValueString(),
+			})
+		}
+		zoneMappingsRaw, err := json.Marshal(zoneMappingsRequest)
+		if err != nil {
+			return fmt.Errorf("serializing zone_mappings: %w", err)
+		}
+		request["ZoneMappings"] = helper.StringPointer(string(zoneMappingsRaw))
+	}
+	if addressType != "" {
+		request["AddressType"] = helper.StringPointer(addressType)
+	}
+
+	action := "BindNlb"
+	var response map[string]interface{}
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+	err = retry.RetryContext(ctx, loadBalancerNlbTimeout, func() *retry.RetryError {
+		var callErr error
+		response, callErr = r.Meta().RoaPost("sae", "2019-05-06", loadBalancerNlbPath, request, nil, nil, false)
+		if callErr != nil {
+			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangeOrderRunning", "Application.InvalidStatus"}) {
+				wait()
+				return retry.RetryableError(callErr)
+			}
+			return retry.NonRetryableError(callErr)
+		}
+		return nil
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return err
+	}
+	return loadBalancerNlbCheckResponse(action, response)
+}
+
+func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId string, listener loadBalancerNlbListenerModel) error {
+	request := map[string]*string{
+		"AppId":    helper.StringPointer(appId),
+		"NlbId":    helper.StringPointer(nlbId),
+		"Protocol": helper.StringPointer(listener.Protocol.ValueString()),
+		"Port":     helper.StringPointer(strconv.FormatInt(listener.Port.ValueInt64(), 10)),
+	}
+
+	action := "UnbindNlb"
+	var response map[string]interface{}
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+	err := retry.RetryContext(ctx, loadBalancerNlbTimeout, func() *retry.RetryError {
+		var callErr error
+		response, callErr = r.Meta().RoaDelete("sae", "2019-05-06", loadBalancerNlbPath, request, nil, nil, false)
+		if callErr != nil {
+			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangeOrderRunning", "Application.InvalidStatus"}) {
+				wait()
+				return retry.RetryableError(callErr)
+			}
+			return retry.NonRetryableError(callErr)
+		}
+		return nil
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return err
+	}
+	return loadBalancerNlbCheckResponse(action, response)
+}
+
+// waitForListeners polls DescribeApplicationNlbs until the listeners in want
+// are Bounded and the listeners in removed are gone. A listener that stays in
+// Failed is reported as an error instead of waiting for the whole timeout.
+func (r *loadBalancerNlbResource) waitForListeners(ctx context.Context, appId, nlbId string, want []loadBalancerNlbListenerModel, removed []string) error {
+	deadline := time.Now().Add(loadBalancerNlbTimeout)
+	for {
+		instance, found, err := r.describeInstance(appId, nlbId)
+		if err != nil && !errs.NotFoundError(err) {
+			return err
+		}
+		statuses := map[string]string{}
+		if found {
+			current, err := loadBalancerNlbListenersFromInstance(instance)
+			if err != nil {
+				return err
+			}
+			for key := range current {
+				statuses[key] = loadBalancerNlbListenerStatus(instance, key)
+			}
+			for _, listener := range want {
+				key := loadBalancerNlbListenerKey(listener)
+				if statuses[key] == loadBalancerNlbListenerStatusFailed {
+					return fmt.Errorf("listener %s of application %s failed to bind", key, appId)
+				}
+			}
+		}
+
+		pending := false
+		for _, listener := range want {
+			key := loadBalancerNlbListenerKey(listener)
+			if statuses[key] != loadBalancerNlbListenerStatusBounded {
+				pending = true
+				break
+			}
+		}
+		if !pending {
+			for _, key := range removed {
+				if _, ok := statuses[key]; ok {
+					pending = true
+					break
+				}
+			}
+		}
+		if !pending {
+			return nil
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("timed out after %s waiting for the listeners of application %s (expected: %d, removed: %v, current: %v)", loadBalancerNlbTimeout, appId, len(want), removed, statuses)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(loadBalancerNlbPollInterval):
+		}
+	}
+}
+
+func loadBalancerNlbCheckResponse(action string, response map[string]interface{}) error {
+	if response == nil {
+		return nil
+	}
+	if success, ok := response["Success"].(bool); ok && !success {
+		return fmt.Errorf("%s returned Success=false: code %v, message %v, request id %v", action, response["Code"], response["Message"], response["RequestId"])
+	}
+	return nil
+}
+
+func loadBalancerNlbInstances(object map[string]interface{}) (map[string]interface{}, error) {
+	if object == nil {
+		return map[string]interface{}{}, nil
+	}
+	raw, ok := object["Instances"]
+	if !ok || raw == nil {
+		return map[string]interface{}{}, nil
+	}
+	instances, ok := raw.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("$.Data.Instances has unexpected type %T", raw)
+	}
+	return instances, nil
+}
+
+func loadBalancerNlbListenersFromInstance(instance map[string]interface{}) (map[string]loadBalancerNlbListenerModel, error) {
+	result := map[string]loadBalancerNlbListenerModel{}
+	raw, ok := instance["Listeners"]
+	if !ok || raw == nil {
+		return result, nil
+	}
+	listeners, ok := raw.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("$.Data.Instances.Listeners has unexpected type %T", raw)
+	}
+	for key, rawListener := range listeners {
+		listener, ok := rawListener.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("listener %s has unexpected type %T", key, rawListener)
+		}
+		port, ok := loadBalancerNlbInt64(listener["Port"])
+		if !ok {
+			return nil, fmt.Errorf("listener %s has no valid Port: %v", key, listener["Port"])
+		}
+		protocol := loadBalancerNlbStringValue(listener["Protocol"]).ValueString()
+		targetPort, _ := loadBalancerNlbInt64(listener["TargetPort"])
+		result[loadBalancerNlbListenerKeyValues(protocol, port)] = loadBalancerNlbListenerModel{
+			Port:       types.Int64Value(port),
+			TargetPort: types.Int64Value(targetPort),
+			Protocol:   types.StringValue(protocol),
+			CertIds:    loadBalancerNlbStringValue(listener["CertIds"]),
+		}
+	}
+	return result, nil
+}
+
+func loadBalancerNlbListenerStatus(instance map[string]interface{}, key string) string {
+	raw, ok := instance["Listeners"].(map[string]interface{})
+	if !ok {
+		return ""
+	}
+	for _, rawListener := range raw {
+		listener, ok := rawListener.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		port, okPort := loadBalancerNlbInt64(listener["Port"])
+		protocol := loadBalancerNlbStringValue(listener["Protocol"]).ValueString()
+		if !okPort || loadBalancerNlbListenerKeyValues(protocol, port) != key {
+			continue
+		}
+		return loadBalancerNlbStringValue(listener["Status"]).ValueString()
+	}
+	return ""
+}
+
+func loadBalancerNlbListenerKey(listener loadBalancerNlbListenerModel) string {
+	return loadBalancerNlbListenerKeyValues(listener.Protocol.ValueString(), listener.Port.ValueInt64())
+}
+
+func loadBalancerNlbListenerKeyValues(protocol string, port int64) string {
+	return strings.ToUpper(protocol) + ":" + strconv.FormatInt(port, 10)
+}
+
+func loadBalancerNlbListenerEqual(a, b loadBalancerNlbListenerModel) bool {
+	return a.TargetPort.ValueInt64() == b.TargetPort.ValueInt64() &&
+		loadBalancerNlbStringOrEmpty(a.CertIds) == loadBalancerNlbStringOrEmpty(b.CertIds)
+}
+
+func loadBalancerNlbStringOrEmpty(value types.String) string {
+	if value.IsNull() || value.IsUnknown() {
+		return ""
+	}
+	return value.ValueString()
+}
+
+func loadBalancerNlbStringValue(raw interface{}) types.String {
+	if raw == nil {
+		return types.StringNull()
+	}
+	if value, ok := raw.(string); ok {
+		if value == "" {
+			return types.StringNull()
+		}
+		return types.StringValue(value)
+	}
+	return types.StringValue(fmt.Sprint(raw))
+}
+
+func loadBalancerNlbBoolValue(raw interface{}) types.Bool {
+	switch value := raw.(type) {
+	case nil:
+		return types.BoolNull()
+	case bool:
+		return types.BoolValue(value)
+	case string:
+		parsed, err := strconv.ParseBool(value)
+		if err != nil {
+			return types.BoolNull()
+		}
+		return types.BoolValue(parsed)
+	}
+	return types.BoolNull()
+}
+
+func loadBalancerNlbInt64(raw interface{}) (int64, bool) {
+	switch value := raw.(type) {
+	case float64:
+		return int64(value), true
+	case int:
+		return int64(value), true
+	case int64:
+		return value, true
+	case json.Number:
+		parsed, err := value.Int64()
+		if err != nil {
+			return 0, false
+		}
+		return parsed, true
+	case string:
+		parsed, err := strconv.ParseInt(value, 10, 64)
+		if err != nil {
+			return 0, false
+		}
+		return parsed, true
+	}
+	return 0, false
+}
+
+// loadBalancerNlbNetworkFromInstance reads the address type and zone mappings
+// of the NLB instance. BindNlb needs both, and SAE's own description endpoint
+// does not return them.
+func loadBalancerNlbNetworkFromInstance(client *connectivity.AliyunClient, nlbId string) (string, []loadBalancerNlbZoneMappingModel, error) {
+	object, err := nlb.NewService(client).DescribeNlbLoadBalancer(nlbId)
+	if err != nil {
+		return "", nil, err
+	}
+	addressType := loadBalancerNlbStringValue(object["AddressType"]).ValueString()
+	zoneMappings := make([]loadBalancerNlbZoneMappingModel, 0)
+	if raw, ok := object["ZoneMappings"].([]interface{}); ok {
+		for _, rawZoneMapping := range raw {
+			zoneMapping, ok := rawZoneMapping.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			zoneMappings = append(zoneMappings, loadBalancerNlbZoneMappingModel{
+				VSwitchId: loadBalancerNlbStringValue(zoneMapping["VSwitchId"]),
+				ZoneId:    loadBalancerNlbStringValue(zoneMapping["ZoneId"]),
+			})
+		}
+	}
+	if len(zoneMappings) == 0 {
+		return "", nil, fmt.Errorf("NLB instance %s returned no zone mappings, so the application cannot be bound to it", nlbId)
+	}
+	return addressType, zoneMappings, nil
+}
