@@ -20,6 +20,8 @@ For information about Cloud Firewall Asset and how to use it, see [What is Asset
 
 -> **NOTE:** Set `member_uid` only to the UID of a Cloud Firewall member account. The UID of the account that runs Terraform is not a member scope: the switch APIs accept the request but the protection status never reaches `open`, and the subsequent disable fails with `ErrorInstanceStatusNotNormal`.
 
+-> **NOTE:** A refresh reports the protection status that Cloud Firewall currently has for the asset. If the protection is switched off outside Terraform, the change is not undone by a later apply of the unchanged configuration; use `terraform apply -replace` (or `terraform taint`) to recreate the resource and switch the protection on again.
+
 ## Example Usage
 
 Basic Usage
