@@ -106,6 +106,43 @@ func TestUnitSaeLoadBalancerNlbUnbindVerificationError(t *testing.T) {
 }
 
 // lintignore: R001
+func TestUnitSaeLoadBalancerNlbListenersValidator(t *testing.T) {
+	base := loadBalancerNlbUnitListener()
+
+	udp := base
+	udp.Protocol = types.StringValue("UDP")
+	udp.Port = types.Int64Value(90)
+
+	t.Run("unique listeners pass", func(t *testing.T) {
+		assert.NoError(t, validateLoadBalancerNlbListeners([]loadBalancerNlbListenerModel{base, udp}))
+	})
+
+	t.Run("duplicate protocol and port are rejected", func(t *testing.T) {
+		duplicate := base
+		duplicate.TargetPort = types.Int64Value(9090)
+		err := validateLoadBalancerNlbListeners([]loadBalancerNlbListenerModel{base, duplicate})
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "TCP:80")
+	})
+
+	t.Run("cert ids outside TCPSSL are rejected", func(t *testing.T) {
+		withCert := base
+		withCert.CertIds = types.StringValue("cert-test")
+		err := validateLoadBalancerNlbListeners([]loadBalancerNlbListenerModel{withCert})
+		assert.Error(t, err)
+		assert.Contains(t, err.Error(), "TCPSSL")
+	})
+
+	t.Run("cert ids on TCPSSL pass", func(t *testing.T) {
+		tcpssl := base
+		tcpssl.Protocol = types.StringValue("TCPSSL")
+		tcpssl.Port = types.Int64Value(443)
+		tcpssl.CertIds = types.StringValue("cert-test")
+		assert.NoError(t, validateLoadBalancerNlbListeners([]loadBalancerNlbListenerModel{tcpssl}))
+	})
+}
+
+// lintignore: R001
 func TestUnitSaeLoadBalancerNlbDataSourceListeners(t *testing.T) {
 	t.Run("missing listeners is an empty list", func(t *testing.T) {
 		listeners, err := loadBalancerNlbDataSourceListeners(map[string]interface{}{})

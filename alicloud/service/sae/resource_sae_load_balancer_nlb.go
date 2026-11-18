@@ -93,6 +93,49 @@ func loadBalancerNlbListenerObjectType() attr.Type {
 	}}
 }
 
+// loadBalancerNlbListenersValidator rejects configurations the remote binding
+// cannot represent: one (protocol, port) pair is a single listener, so
+// duplicates would silently overwrite each other, and cert_ids only applies to
+// TCPSSL listeners.
+type loadBalancerNlbListenersValidator struct{}
+
+func (v loadBalancerNlbListenersValidator) Description(context.Context) string {
+	return "Listener entries must use a unique protocol and port pair, and cert_ids is only valid for TCPSSL."
+}
+
+func (v loadBalancerNlbListenersValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v loadBalancerNlbListenersValidator) ValidateSet(ctx context.Context, req validator.SetRequest, resp *validator.SetResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	var listeners []loadBalancerNlbListenerModel
+	resp.Diagnostics.Append(req.ConfigValue.ElementsAs(ctx, &listeners, false)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	if err := validateLoadBalancerNlbListeners(listeners); err != nil {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid listeners", err.Error())
+	}
+}
+
+func validateLoadBalancerNlbListeners(listeners []loadBalancerNlbListenerModel) error {
+	seen := make(map[string]struct{}, len(listeners))
+	for _, listener := range listeners {
+		key := loadBalancerNlbListenerKey(listener)
+		if _, ok := seen[key]; ok {
+			return fmt.Errorf("listener %s is configured more than once; each protocol and port pair must be unique because the remote binding keeps only one listener per pair", key)
+		}
+		seen[key] = struct{}{}
+		if listener.Protocol.ValueString() != "TCPSSL" && loadBalancerNlbStringOrEmpty(listener.CertIds) != "" {
+			return fmt.Errorf("listener %s sets cert_ids with protocol %s; cert_ids is only supported for TCPSSL listeners", key, listener.Protocol.ValueString())
+		}
+	}
+	return nil
+}
+
 func (r *loadBalancerNlbResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = loadBalancerNlbTypeName
 }
@@ -148,6 +191,7 @@ func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.Schem
 				Description: "The NLB listeners bound to the application. Adding a listener calls `BindNlb`; removing one calls `UnbindNlb`. Each item contains `port`, `target_port`, `protocol` and `cert_ids`; `cert_ids` must be set to an empty string unless the protocol is `TCPSSL`.",
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
+					loadBalancerNlbListenersValidator{},
 				},
 			},
 			"dns_name": schema.StringAttribute{
@@ -639,7 +683,7 @@ func (r *loadBalancerNlbResource) bind(ctx context.Context, appId, nlbId string,
 		var callErr error
 		response, callErr = r.Meta().RoaPost("sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil, false)
 		if callErr != nil {
-			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangeOrderRunning", "Application.InvalidStatus"}) {
+			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"}) {
 				wait()
 				return retry.RetryableError(callErr)
 			}
@@ -669,7 +713,7 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 		var callErr error
 		response, callErr = r.Meta().RoaDelete("sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil, false)
 		if callErr != nil {
-			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangeOrderRunning", "Application.InvalidStatus"}) {
+			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"}) {
 				wait()
 				return retry.RetryableError(callErr)
 			}
