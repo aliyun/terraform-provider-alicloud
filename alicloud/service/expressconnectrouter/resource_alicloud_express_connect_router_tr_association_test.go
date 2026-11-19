@@ -2,9 +2,11 @@ package expressconnectrouter_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -1983,7 +1985,72 @@ func applyTRAssociationCreateWithTimeout(t *testing.T, serverURL string, timeout
 	return diags
 }
 
+func TestUnitTRAssociationUpdatePairsPrefixesAndMode(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		prefixes []string
+		mode     string
+	}{
+		{name: "mode_only_echoes_stored_prefixes", prefixes: []string{"10.0.0.0/24"}, mode: "IncrementalMode"},
+		{name: "prefix_only_echoes_stored_mode", prefixes: []string{"10.9.0.0/24"}, mode: "MatchMode"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fastTRAssociationWaits(t)
+			var forms []url.Values
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %s", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch action := r.Form.Get("Action"); action {
+				case "ModifyExpressConnectRouterAssociationAllowedPrefix":
+					forms = append(forms, r.Form)
+					_, _ = w.Write([]byte(`{"Success":true}`))
+				case "DescribeExpressConnectRouterAssociation":
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"Success": true,
+						"AssociationList": []map[string]interface{}{{
+							"AssociationId":       "assoc-unit",
+							"AssociationNodeType": "TR",
+							"EcrId":               "ecr-unit",
+							"TransitRouterId":     "tr-unit",
+							"RegionId":            "cn-beijing",
+							"Status":              "ACTIVE",
+							"AllowedPrefixes":     tc.prefixes,
+							"AllowedPrefixesMode": tc.mode,
+							"Description":         "old-description",
+						}},
+					})
+				default:
+					t.Errorf("unexpected action: %q", action)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
+				}
+			}))
+			t.Cleanup(server.Close)
+
+			resourceSchema, before, diff := buildTRAssociationUpdateCaseWithValues(t, 5*time.Minute, tc.prefixes, tc.mode, "old-description")
+			_, diags := resourceSchema.Apply(context.Background(), before, diff, unitTestClient(t, server.URL))
+			if diags.HasError() {
+				t.Fatalf("paired prefix update failed: %v", diags)
+			}
+			if len(forms) != 1 {
+				t.Fatalf("ModifyExpressConnectRouterAssociationAllowedPrefix calls = %d, want 1", len(forms))
+			}
+			if got := forms[0].Get("AllowedPrefixesMode"); got != tc.mode {
+				t.Errorf("AllowedPrefixesMode = %q, want %q", got, tc.mode)
+			}
+			assertFormArray(t, forms[0], "AllowedPrefixes", tc.prefixes...)
+		})
+	}
+}
+
 func buildTRAssociationUpdateCase(t *testing.T, updateTimeout time.Duration) (*schema.Resource, *sdktf.InstanceState, *sdktf.InstanceDiff) {
+	t.Helper()
+	return buildTRAssociationUpdateCaseWithValues(t, updateTimeout, []string{"10.9.0.0/24"}, "MatchMode", "new-description")
+}
+
+func buildTRAssociationUpdateCaseWithValues(t *testing.T, updateTimeout time.Duration, prefixes []string, mode, description string) (*schema.Resource, *sdktf.InstanceState, *sdktf.InstanceDiff) {
 	t.Helper()
 	resourceSchema := expressconnectrouter.ResourceTRAssociation()
 	before := &sdktf.InstanceState{
@@ -2014,9 +2081,13 @@ func buildTRAssociationUpdateCase(t *testing.T, updateTimeout time.Duration) (*s
 	attrs["cen_id"] = cty.StringVal("cen-unit")
 	attrs["transit_router_owner_id"] = cty.NumberIntVal(123456)
 	attrs["create_attachment"] = cty.True
-	attrs["allowed_prefixes"] = cty.ListVal([]cty.Value{cty.StringVal("10.9.0.0/24")})
-	attrs["allowed_prefixes_mode"] = cty.StringVal("MatchMode")
-	attrs["description"] = cty.StringVal("new-description")
+	prefixValues := make([]cty.Value, len(prefixes))
+	for i, prefix := range prefixes {
+		prefixValues[i] = cty.StringVal(prefix)
+	}
+	attrs["allowed_prefixes"] = cty.ListVal(prefixValues)
+	attrs["allowed_prefixes_mode"] = cty.StringVal(mode)
+	attrs["description"] = cty.StringVal(description)
 	rawConfig := cty.ObjectVal(attrs)
 
 	diff, err := resourceSchema.Diff(context.Background(), before, sdktf.NewResourceConfigShimmed(rawConfig, resourceSchema.CoreConfigSchema()), nil)

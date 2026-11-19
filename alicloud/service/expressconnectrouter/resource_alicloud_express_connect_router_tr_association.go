@@ -380,8 +380,8 @@ func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error
 			allowedPrefixesMaps := v.([]interface{})
 			request["AllowedPrefixes"] = allowedPrefixesMaps
 		}
-		if d.HasChange("allowed_prefixes_mode") {
-			request["AllowedPrefixesMode"] = d.Get("allowed_prefixes_mode")
+		if v, ok := d.GetOk("allowed_prefixes_mode"); ok {
+			request["AllowedPrefixesMode"] = v
 		}
 	}
 
