@@ -440,7 +440,7 @@ func cloudFirewallAssetPage(total int, assets ...map[string]interface{}) map[str
 	return map[string]interface{}{"TotalCount": total, "Assets": items}
 }
 
-// ---- PR-01: the collection read retries the transient ErrorDBSelect ----
+// The collection read retries the transient ErrorDBSelect.
 
 func TestUnitAliCloudCloudFirewallAssetReadRetriesDatabaseError(t *testing.T) {
 	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
@@ -753,7 +753,7 @@ func TestUnitAliCloudCloudFirewallAssetCreateRetriesTransientFailure(t *testing.
 	}
 }
 
-// ---- PR-05: the collection read has discrimination ----
+// The collection read has discrimination.
 
 func TestUnitAliCloudCloudFirewallAssetReadSelectsExactAssetAcrossPages(t *testing.T) {
 	const target = "203.0.113.77"
@@ -836,7 +836,7 @@ func TestUnitAliCloudCloudFirewallAssetReadNotFoundWithOtherAssets(t *testing.T)
 	}
 }
 
-// ---- PR-04: the computed attributes are mapped, including the empty ones ----
+// The computed attributes are mapped, including the empty ones.
 
 func TestUnitAliCloudCloudFirewallAssetReadMapsOptionalAttributes(t *testing.T) {
 	const address = "203.0.113.10"
@@ -986,7 +986,7 @@ func TestUnitAliCloudCloudFirewallAssetReadPreservesLargeUids(t *testing.T) {
 	}
 }
 
-// ---- PR-02: an equivalent IPv6 literal keeps its identity ----
+// An equivalent IPv6 literal keeps its identity.
 
 func TestUnitAliCloudCloudFirewallAssetImportEquivalentIpv6(t *testing.T) {
 	const configured = "2001:0db8::1"
@@ -1204,7 +1204,7 @@ func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) 
 	})
 }
 
-// ---- PR-03: an IPv6 asset is requested and read back as version 6 ----
+// An IPv6 asset is requested and read back as version 6.
 
 func TestUnitAliCloudCloudFirewallAssetIpv6RequestShape(t *testing.T) {
 	const address = "2001:db8::10"
