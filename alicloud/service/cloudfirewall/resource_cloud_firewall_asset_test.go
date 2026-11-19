@@ -1023,6 +1023,112 @@ func TestUnitAliCloudCloudFirewallAssetImportEquivalentIpv6(t *testing.T) {
 	}
 }
 
+func TestUnitAliCloudCloudFirewallAssetRequestNotFoundIsAnError(t *testing.T) {
+	const address = "203.0.113.10"
+	t.Run("read keeps state", func(t *testing.T) {
+		apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			return http.StatusNotFound, map[string]interface{}{"Code": "InvalidAction.NotFound", "Message": "the action does not exist"}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id": tftypes.NewValue(tftypes.String, address),
+		})
+		req := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		resp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		r.Read(context.Background(), req, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("a request-level 404 must be returned as an error")
+		}
+		if resp.State.Raw.IsNull() {
+			t.Fatal("a request-level 404 must not remove the asset state")
+		}
+	})
+
+	t.Run("delete does not succeed", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			return http.StatusNotFound, map[string]interface{}{"Code": "InvalidAction.NotFound", "Message": "the action does not exist"}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, address),
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+		})
+		req := fwresource.DeleteRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		r.Delete(context.Background(), req, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("a request-level 404 must not confirm deletion")
+		}
+		if got := len(recorder.formsByAction("PutDisableFwSwitch")); got != 1 {
+			t.Fatalf("PutDisableFwSwitch calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("DescribeAssetList")); got != 0 {
+			t.Fatalf("a rejected disable must not start the closed wait, calls = %d", got)
+		}
+	})
+}
+
+func TestUnitAliCloudCloudFirewallAssetOwnAccountUidIsNotMemberScope(t *testing.T) {
+	const (
+		address = "203.0.113.10"
+		ownUid  = int64(1000000000000001)
+	)
+	t.Run("read", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "open"))
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, address),
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"member_uid":       tftypes.NewValue(tftypes.Number, ownUid),
+		})
+		req := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		resp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		r.Read(context.Background(), req, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Read returned diagnostics: %v", resp.Diagnostics)
+		}
+		forms := recorder.formsByAction("DescribeAssetList")
+		if len(forms) != 1 || forms[0].Get("MemberUid") != "" {
+			t.Fatalf("the running account UID must not be sent as MemberUid: %v", forms)
+		}
+	})
+
+	t.Run("delete", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			switch action {
+			case "PutDisableFwSwitch":
+				return http.StatusOK, map[string]interface{}{"RequestId": "req-disable"}
+			case "DescribeAssetList":
+				return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "closed"))
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, address),
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, ownUid),
+		})
+		req := fwresource.DeleteRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		r.Delete(context.Background(), req, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Delete returned diagnostics: %v", resp.Diagnostics)
+		}
+		if got := recorder.formsByAction("PutDisableFwSwitch")[0].Get("MemberUid"); got != "" {
+			t.Fatalf("the running account UID must not be sent as MemberUid: %q", got)
+		}
+	})
+}
+
 // ---- Delete: the disable request carries the same scope ----
 
 func TestUnitAliCloudCloudFirewallAssetDeleteRequestShape(t *testing.T) {
@@ -1317,6 +1423,202 @@ func TestUnitAliCloudCloudFirewallAssetIpv6RequestShape(t *testing.T) {
 		}
 		if got, _ := cloudFirewallAssetStateString(t, resp.State, "ip_version"); got != "6" {
 			t.Fatalf("state ip_version = %q, want 6", got)
+		}
+	})
+
+	t.Run("create infers the address family", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			switch action {
+			case "PutEnableFwSwitch":
+				return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+			case "DescribeAssetList":
+				asset := cloudFirewallAssetAsset(address, "open")
+				asset["IpVersion"] = 6
+				return http.StatusOK, cloudFirewallAssetPage(1, asset)
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		configValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"ip_version":       tftypes.NewValue(tftypes.String, nil),
+		})
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+		})
+		priorValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+		})
+		planner := r.(fwresource.ResourceWithModifyPlan)
+		planReq := fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: priorValue},
+		}
+		planResp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		planner.ModifyPlan(context.Background(), planReq, planResp)
+		if planResp.Diagnostics.HasError() {
+			t.Fatalf("planning the address family replacement: %v", planResp.Diagnostics)
+		}
+		var plannedVersion types.String
+		if diags := planResp.Plan.GetAttribute(context.Background(), path.Root("ip_version"), &plannedVersion); diags.HasError() {
+			t.Fatalf("reading the planned ip_version: %v", diags)
+		}
+		if !plannedVersion.IsUnknown() {
+			t.Fatalf("an inherited address family must be unknown after apply, got %v", plannedVersion)
+		}
+		replacement := false
+		for _, p := range planResp.RequiresReplace {
+			if p.String() == "ip_version" {
+				replacement = true
+			}
+		}
+		if !replacement {
+			t.Fatalf("the inherited address family must require replacement: %v", planResp.RequiresReplace)
+		}
+		req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue}, Plan: planResp.Plan}
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planResp.Plan.Raw}}
+		r.Create(context.Background(), req, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create returned diagnostics: %v", resp.Diagnostics)
+		}
+		forms := recorder.formsByAction("PutEnableFwSwitch")
+		if len(forms) != 1 || forms[0].Get("IpVersion") != "6" {
+			t.Fatalf("an omitted ip_version must replace the inherited IPv4 value with 6 for IPv6, got %v", forms)
+		}
+		if got, _ := cloudFirewallAssetStateString(t, resp.State, "ip_version"); got != "6" {
+			t.Fatalf("state ip_version = %q, want 6", got)
+		}
+	})
+
+	t.Run("null prior family becomes unknown before replacement", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			switch action {
+			case "PutEnableFwSwitch":
+				return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+			case "DescribeAssetList":
+				return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "open"))
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		configValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"ip_version":       tftypes.NewValue(tftypes.String, nil),
+		})
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"ip_version":       tftypes.NewValue(tftypes.String, nil),
+		})
+		priorValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"ip_version":       tftypes.NewValue(tftypes.String, nil),
+		})
+		planner := r.(fwresource.ResourceWithModifyPlan)
+		planResp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		planner.ModifyPlan(context.Background(), fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: priorValue},
+		}, planResp)
+		if planResp.Diagnostics.HasError() {
+			t.Fatalf("planning a null prior family: %v", planResp.Diagnostics)
+		}
+		var plannedVersion types.String
+		if diags := planResp.Plan.GetAttribute(context.Background(), path.Root("ip_version"), &plannedVersion); diags.HasError() {
+			t.Fatalf("reading the planned ip_version: %v", diags)
+		}
+		if !plannedVersion.IsUnknown() {
+			t.Fatalf("a null prior family must become unknown before replacement, got %v", plannedVersion)
+		}
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planResp.Plan.Raw}}
+		r.Create(context.Background(), fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue}, Plan: planResp.Plan}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create returned diagnostics: %v", resp.Diagnostics)
+		}
+		forms := recorder.formsByAction("PutEnableFwSwitch")
+		if len(forms) != 1 || forms[0].Get("IpVersion") != "6" {
+			t.Fatalf("the null prior replacement must send IpVersion=6, got %v", forms)
+		}
+		if got, _ := cloudFirewallAssetStateString(t, resp.State, "ip_version"); got != "6" {
+			t.Fatalf("state ip_version = %q, want the inferred value 6", got)
+		}
+	})
+
+	t.Run("unknown replacement address does not preserve the prior family", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			switch action {
+			case "PutEnableFwSwitch":
+				return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+			case "DescribeAssetList":
+				asset := cloudFirewallAssetAsset(address, "open")
+				asset["IpVersion"] = 6
+				return http.StatusOK, cloudFirewallAssetPage(1, asset)
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		configValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"internet_address": tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"ip_version":       tftypes.NewValue(tftypes.String, nil),
+		})
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+		})
+		priorValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+		})
+		planner := r.(fwresource.ResourceWithModifyPlan)
+		planResp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		planner.ModifyPlan(context.Background(), fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: priorValue},
+		}, planResp)
+		if planResp.Diagnostics.HasError() {
+			t.Fatalf("planning an unknown replacement address: %v", planResp.Diagnostics)
+		}
+		var plannedVersion types.String
+		if diags := planResp.Plan.GetAttribute(context.Background(), path.Root("ip_version"), &plannedVersion); diags.HasError() {
+			t.Fatalf("reading the planned ip_version: %v", diags)
+		}
+		if !plannedVersion.IsUnknown() {
+			t.Fatalf("an unknown replacement address must not preserve the prior family, got %v", plannedVersion)
+		}
+		applyConfig := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"ip_version":       tftypes.NewValue(tftypes.String, nil),
+		})
+		if diags := planResp.Plan.SetAttribute(context.Background(), path.Root("internet_address"), types.StringValue(address)); diags.HasError() {
+			t.Fatalf("resolving the apply address: %v", diags)
+		}
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planResp.Plan.Raw}}
+		r.Create(context.Background(), fwresource.CreateRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: applyConfig},
+			Plan:   planResp.Plan,
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create returned diagnostics: %v", resp.Diagnostics)
+		}
+		if got, _ := cloudFirewallAssetStateString(t, resp.State, "ip_version"); got != "6" {
+			t.Fatalf("state ip_version = %q, want 6", got)
+		}
+		forms := recorder.formsByAction("PutEnableFwSwitch")
+		if len(forms) != 1 || forms[0].Get("IpVersion") != "6" {
+			t.Fatalf("the resolved IPv6 replacement must send IpVersion=6, got %v", forms)
 		}
 	})
 

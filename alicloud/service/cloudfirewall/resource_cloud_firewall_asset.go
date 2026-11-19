@@ -54,6 +54,8 @@ var (
 	_ resource.Resource                = &assetResource{}
 	_ resource.ResourceWithImportState = &assetResource{}
 	_ resource.ResourceWithModifyPlan  = &assetResource{}
+
+	errAssetNotFound = errors.New("cloud firewall asset not found")
 )
 
 func NewAssetResource() resource.Resource {
@@ -117,7 +119,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			"ip_version": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The IP version of the asset: 4 for IPv4 (the API default) and 6 for IPv6. Changing it replaces the resource.",
+				Description: "The IP version of the asset: 4 for IPv4 and 6 for IPv6. When omitted, the address family determines the version. Changing it replaces the resource.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 					stringplanmodifier.UseStateForUnknown(),
@@ -225,7 +227,19 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
 		return
 	}
-	if req.State.Raw.IsNull() || !config.MemberUid.IsNull() {
+	if req.State.Raw.IsNull() {
+		return
+	}
+	if config.IpVersion.IsNull() {
+		newVersion := assetIPVersionForAddress(config.InternetAddress.ValueString())
+		priorVersion := assetKnownString(state.IpVersion)
+		familyChanged := newVersion != "" && priorVersion.ValueString() != newVersion
+		if familyChanged || config.InternetAddress.IsUnknown() {
+			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("ip_version"), types.StringUnknown())...)
+			resp.RequiresReplace = append(resp.RequiresReplace, path.Root("ip_version"))
+		}
+	}
+	if !config.MemberUid.IsNull() {
 		return
 	}
 	priorMemberUid := assetInt64FromState(state.MemberUid)
@@ -290,9 +304,23 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid member_uid", assetTypeName), err.Error())
 		return
 	}
+	ipVersionValue := config.IpVersion
+	if ipVersionValue.IsUnknown() {
+		ipVersionValue = plan.IpVersion
+	}
 	ipVersion := ""
-	if !plan.IpVersion.IsNull() && !plan.IpVersion.IsUnknown() {
-		ipVersion = plan.IpVersion.ValueString()
+	if !ipVersionValue.IsNull() && !ipVersionValue.IsUnknown() {
+		ipVersion = ipVersionValue.ValueString()
+	}
+	if ipVersion == "" {
+		ipVersion = assetIPVersionForAddress(address)
+	}
+	if ipVersion != "" {
+		// A replacement can inherit the previous address family's version. The
+		// configured value or the new address determines the version actually used.
+		plan.IpVersion = types.StringValue(ipVersion)
+	} else {
+		plan.IpVersion = ipVersionValue
 	}
 
 	request := assetWriteRequest(assetEnableAction, address, ipVersion, memberUid)
@@ -362,9 +390,14 @@ func (r *assetResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	if id == "" {
 		id = state.InternetAddress.ValueString()
 	}
-	object, err := r.describeAsset(ctx, id, assetInt64FromState(state.MemberUid), assetReadTimeout)
+	memberUid, err := r.assetMemberScope(assetInt64FromState(state.MemberUid))
 	if err != nil {
-		if errs.NotFoundError(err) {
+		resp.Diagnostics.AddError(fmt.Sprintf("Reading %s: invalid member scope", assetTypeName), err.Error())
+		return
+	}
+	object, err := r.describeAsset(ctx, id, memberUid, assetReadTimeout)
+	if err != nil {
+		if errors.Is(err, errAssetNotFound) {
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -388,9 +421,14 @@ func (r *assetResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 
-	object, err := r.describeAsset(ctx, state.Id.ValueString(), assetInt64FromState(state.MemberUid), assetReadTimeout)
+	memberUid, err := r.assetMemberScope(assetInt64FromState(state.MemberUid))
 	if err != nil {
-		if errs.NotFoundError(err) {
+		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s: invalid member scope", assetTypeName), err.Error())
+		return
+	}
+	object, err := r.describeAsset(ctx, state.Id.ValueString(), memberUid, assetReadTimeout)
+	if err != nil {
+		if errors.Is(err, errAssetNotFound) {
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -427,7 +465,11 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	defer cancel()
 	deadline, _ := opCtx.Deadline()
 
-	memberUid := assetInt64FromState(state.MemberUid)
+	memberUid, err := r.assetMemberScope(assetInt64FromState(state.MemberUid))
+	if err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Deleting %s: invalid member scope", assetTypeName), err.Error())
+		return
+	}
 	ipVersion := state.IpVersion.ValueString()
 	if ipVersion == "" {
 		// The write API documents no default for IpVersion, and a resource that
@@ -440,7 +482,7 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 		}
 		object, err := r.describeAsset(opCtx, address, memberUid, budget)
 		if err != nil {
-			if errs.NotFoundError(err) {
+			if errors.Is(err, errAssetNotFound) {
 				return
 			}
 			resp.Diagnostics.AddError(
@@ -467,9 +509,6 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	}, writeTimeout, assetWriteRetryable)
 	logs.AddDebug(assetDisableAction, response, request)
 	if err != nil {
-		if errs.NotFoundError(err) {
-			return
-		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: calling %s", assetTypeName, assetDisableAction),
 			errs.WrapErrorf(err, "Deleting %s: calling %s", assetTypeName, assetDisableAction).Error(),
@@ -650,7 +689,7 @@ func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid 
 			return asset, nil
 		}
 	}
-	return nil, errs.WrapErrorf(errs.NotFoundErr("CloudFirewallAsset", id), errs.NotFoundMsg, lastResponse)
+	return nil, fmt.Errorf("%w: %s (last response: %v)", errAssetNotFound, id, lastResponse)
 }
 
 // describeAssetPages reads the listing one page at a time until the target is
@@ -732,7 +771,7 @@ func (r *assetResource) waitForProtectStatus(ctx context.Context, address string
 			if status == target {
 				return object, nil
 			}
-		case errs.NotFoundError(err):
+		case errors.Is(err, errAssetNotFound):
 			lastStatus = "not-found"
 			if target == "closed" {
 				return nil, nil
@@ -830,6 +869,17 @@ func assetStateFromObject(object map[string]interface{}, prior assetResourceMode
 	}
 }
 
+func assetIPVersionForAddress(address string) string {
+	ip := net.ParseIP(address)
+	if ip == nil {
+		return ""
+	}
+	if ip.To4() != nil {
+		return "4"
+	}
+	return "6"
+}
+
 // assetIpVersion normalizes the int32 IpVersion of the response into the string
 // form of the request parameter.
 func assetIpVersion(raw interface{}, prior types.String) types.String {
@@ -859,11 +909,10 @@ func assetKnownString(v types.String) types.String {
 	return v
 }
 
-// assetMemberUid maps MemberUid of a DescribeAssetList entry. The field is the
-// member-account scope of the request rather than a property of the asset:
-// DescribeAssetList reports 0 for the assets of the account itself, so a
-// non-positive value keeps the configured or previously known scope instead of
-// reporting a change back to 0.
+// assetMemberUid maps MemberUid of a DescribeAssetList entry. The response can
+// report 0 or the running account UID for its own assets. A non-positive value
+// keeps the configured or previously known scope; the running account UID is
+// informational and assetMemberScope removes it from later member queries.
 func assetMemberUid(raw interface{}, prior types.Int64) types.Int64 {
 	if value := assetInt64Value(raw, prior); !value.IsNull() && !value.IsUnknown() && value.ValueInt64() > 0 {
 		return value
@@ -886,6 +935,27 @@ func assetInt64FromState(v types.Int64) int64 {
 		return 0
 	}
 	return v.ValueInt64()
+}
+
+// assetMemberScope removes the running account's own UID from the member scope
+// used by reads and deletes. DescribeAssetList can return that UID as asset data,
+// but it is not a Cloud Firewall member account scope.
+func (r *assetResource) assetMemberScope(memberUid int64) (int64, error) {
+	if memberUid <= 0 {
+		return 0, nil
+	}
+	client := r.Meta()
+	if client == nil {
+		return memberUid, nil
+	}
+	accountId, err := client.AccountId()
+	if err != nil {
+		return 0, fmt.Errorf("member_uid %d cannot be verified against the account running Terraform: %w", memberUid, err)
+	}
+	if accountId != "" && accountId == strconv.FormatInt(memberUid, 10) {
+		return 0, nil
+	}
+	return memberUid, nil
 }
 
 // assetRejectOwnAccountScope reports an error when memberUid is the UID of the
