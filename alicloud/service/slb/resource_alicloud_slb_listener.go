@@ -1,6 +1,7 @@
 package slb
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -18,6 +19,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+	"github.com/zclconf/go-cty/cty"
 )
 
 func ResourceListener() *schema.Resource {
@@ -262,9 +264,10 @@ func ResourceListener() *schema.Resource {
 				DiffSuppressFunc: httpHttpsDiffSuppressFunc,
 			},
 			"x_forwarded_for": {
-				Type:     schema.TypeList,
-				Optional: true,
-				Computed: true,
+				Type:             schema.TypeList,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: httpHttpsDiffSuppressFunc,
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						// At present, retrieve client ip can not be modified, and it default to true.
@@ -291,13 +294,13 @@ func ResourceListener() *schema.Resource {
 						"retrive_slb_port": {
 							Type:     schema.TypeBool,
 							Optional: true,
-							Default:  false,
+							Computed: true,
 						},
 						// http & https: whether to retrieve the client source port via the XForwardedFor_ClientSrcPort header.
 						"retrive_client_src_port": {
 							Type:     schema.TypeBool,
 							Optional: true,
-							Default:  false,
+							Computed: true,
 						},
 					},
 				},
@@ -317,7 +320,7 @@ func ResourceListener() *schema.Resource {
 				Type:             schema.TypeString,
 				ValidateFunc:     validators.StringInSlice([]string{"on", "off"}, false),
 				Optional:         true,
-				Default:          OffFlag,
+				Computed:         true,
 				DiffSuppressFunc: establishedTimeoutDiffSuppressFunc,
 			},
 			//tcp: the timeout of connection drain, required when connection_drain is on.
@@ -421,6 +424,26 @@ func ResourceListener() *schema.Resource {
 	}
 }
 
+func listenerXForwardedForPortFromConfig(d *schema.ResourceData, attribute string) (bool, bool) {
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || !rawConfig.IsKnown() || rawConfig.IsNull() {
+		return false, false
+	}
+	xff := rawConfig.GetAttr("x_forwarded_for")
+	if !xff.IsKnown() || xff.IsNull() || xff.LengthInt() == 0 {
+		return false, false
+	}
+	element := xff.Index(cty.NumberIntVal(0))
+	if !element.IsKnown() || element.IsNull() {
+		return false, false
+	}
+	value := element.GetAttr(attribute)
+	if !value.IsKnown() || value.IsNull() {
+		return false, false
+	}
+	return value.True(), true
+}
+
 func validateListenerConnectionDrain(d *schema.ResourceData) error {
 	if helper.Protocol(d.Get("protocol").(string)) == helper.Tcp && d.Get("connection_drain").(string) == string(OnFlag) {
 		if v, ok := d.GetOk("connection_drain_timeout"); !ok || v.(int) == 0 {
@@ -480,8 +503,34 @@ func resourceListenerCreate(d *schema.ResourceData, meta interface{}) error {
 			}
 		}
 	}
-	raw, err := client.WithSlbClient(func(slbClient *slb.Client) (interface{}, error) {
-		return slbClient.ProcessCommonRequest(request)
+	if helper.Protocol(protocol) == helper.Tcp {
+		if value, ok := d.GetOk("connection_drain"); ok && value.(string) != "" {
+			request.QueryParams["ConnectionDrain"] = value.(string)
+			if timeout, ok := d.GetOk("connection_drain_timeout"); ok && timeout.(int) > 0 {
+				request.QueryParams["ConnectionDrainTimeout"] = string(requests.NewInteger(timeout.(int)))
+			}
+		}
+	}
+	if helper.Protocol(protocol) == helper.Udp {
+		if value, ok := d.GetOk("health_check_req"); ok && value.(string) != "" {
+			request.QueryParams["healthCheckReq"] = value.(string)
+		}
+		if value, ok := d.GetOk("health_check_exp"); ok && value.(string) != "" {
+			request.QueryParams["healthCheckExp"] = value.(string)
+		}
+	}
+	var raw interface{}
+	err = retry.RetryContext(context.Background(), 5*time.Minute, func() *retry.RetryError {
+		raw, err = client.WithSlbClient(func(slbClient *slb.Client) (interface{}, error) {
+			return slbClient.ProcessCommonRequest(request)
+		})
+		if err != nil {
+			if errs.IsExpectedErrors(err, []string{"ListenerProcessing"}) {
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		return nil
 	})
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_slb_listener", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
@@ -683,16 +732,6 @@ func resourceListenerUpdate(d *schema.ResourceData, meta interface{}) error {
 			httpArgs.QueryParams["XForwardedFor_proto"] = string(OnFlag)
 		} else {
 			httpArgs.QueryParams["XForwardedFor_proto"] = string(OffFlag)
-		}
-		if xff["retrive_slb_port"].(bool) {
-			httpArgs.QueryParams["XForwardedFor_SLBPORT"] = string(OnFlag)
-		} else {
-			httpArgs.QueryParams["XForwardedFor_SLBPORT"] = string(OffFlag)
-		}
-		if xff["retrive_client_src_port"].(bool) {
-			httpArgs.QueryParams["XForwardedFor_ClientSrcPort"] = string(OnFlag)
-		} else {
-			httpArgs.QueryParams["XForwardedFor_ClientSrcPort"] = string(OffFlag)
 		}
 	}
 
@@ -1042,6 +1081,18 @@ func buildHttpListenerArgs(d *schema.ResourceData, req *requests.CommonRequest) 
 		if d.Get("protocol").(string) == "http" || d.Get("protocol").(string) == "https" {
 			if healthCheckMethod, ok := d.GetOk("health_check_method"); ok && healthCheckMethod.(string) != "" {
 				req.QueryParams["HealthCheckMethod"] = healthCheckMethod.(string)
+			}
+		}
+	}
+	for attribute, parameter := range map[string]string{
+		"retrive_slb_port":        "XForwardedFor_SLBPORT",
+		"retrive_client_src_port": "XForwardedFor_ClientSrcPort",
+	} {
+		if value, configured := listenerXForwardedForPortFromConfig(d, attribute); configured {
+			if value {
+				req.QueryParams[parameter] = string(OnFlag)
+			} else {
+				req.QueryParams[parameter] = string(OffFlag)
 			}
 		}
 	}

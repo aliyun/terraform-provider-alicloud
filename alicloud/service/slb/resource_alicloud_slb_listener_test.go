@@ -33,7 +33,19 @@ import (
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/zclconf/go-cty/cty"
 )
+
+var slbListenerXForwardedPortRegions = []connectivity.Region{
+	connectivity.Hangzhou,
+	connectivity.Shanghai,
+	connectivity.Qingdao,
+	connectivity.Beijing,
+	connectivity.Zhangjiakou,
+	connectivity.Shenzhen,
+	connectivity.Hongkong,
+	connectivity.APSouthEast1,
+}
 
 func TestAccAliCloudSLBListener_http_basic(t *testing.T) {
 	var v map[string]interface{}
@@ -435,7 +447,7 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, slbListenerXForwardedPortRegions)
 		},
 		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -1720,7 +1732,7 @@ func TestAccAliCloudSLBListener_http_xforwardedfor(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbListenerConfigDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, slbListenerXForwardedPortRegions)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      testAccCheckSlbListenerDestroy,
@@ -2019,21 +2031,21 @@ func testAccSlbListenerHttpForward(name string) string {
 	return fmt.Sprintf(`
 	%s
 	resource "alicloud_slb_listener" "default-1" {
-  		load_balancer_id = "${alicloud_slb_load_balancer.default.id}"
-  		backend_port = 80
-  		frontend_port = 443
-  		protocol = "https"
-  		sticky_session = "off"
-  		health_check = "on"
-  		health_check_uri = "/cons"
-  		health_check_connect_port = 20
-  		healthy_threshold = 8
-  		unhealthy_threshold = 8
-  		health_check_timeout = 8
-  		health_check_interval = 5
-  		health_check_http_code = "http_2xx,http_3xx"
-  		bandwidth = 10
-  		server_certificate_id= "${alicloud_slb_server_certificate.default.id}"
+		load_balancer_id = "${alicloud_slb_load_balancer.default.id}"
+		backend_port = 80
+		frontend_port = 443
+		protocol = "https"
+		sticky_session = "off"
+		health_check = "on"
+		health_check_uri = "/cons"
+		health_check_connect_port = 20
+		healthy_threshold = 8
+		unhealthy_threshold = 8
+		health_check_timeout = 8
+		health_check_interval = 5
+		health_check_http_code = "http_2xx,http_3xx"
+		bandwidth = 10
+		server_certificate_id= "${alicloud_slb_server_certificate.default.id}"
 	}
 	`, resourceSlbHTTPSListenerConfigDependence(name))
 }
@@ -2042,12 +2054,12 @@ func testAccSlbListenerSamePort(name string) string {
 	return fmt.Sprintf(`
 	%s
 	variable "name" {
-  		default = "%s"
+		default = "%s"
 	}
 	resource "alicloud_slb_listener" "default-1" {
-  		load_balancer_id = "${alicloud_slb_load_balancer.default.id}"
-  		frontend_port = 80
-  		protocol = "udp"
+		load_balancer_id = "${alicloud_slb_load_balancer.default.id}"
+		frontend_port = 80
+		protocol = "udp"
 		bandwidth = "10"
 		backend_port = 80
 	}`, SlbListenerCommonTestCase, name)
@@ -2125,9 +2137,9 @@ func resourceSlbHTTPSListenerConfigDependenceWithBase(name, base string) string 
 	  ca_certificate = "-----BEGIN CERTIFICATE-----\nMIIDRjCCAq+gAwIBAgIJAJn3ox4K13PoMA0GCSqGSIb3DQEBBQUAMHYxCzAJBgNV\nBAYTAkNOMQswCQYDVQQIEwJCSjELMAkGA1UEBxMCQkoxDDAKBgNVBAoTA0FMSTEP\nMA0GA1UECxMGQUxJWVVOMQ0wCwYDVQQDEwR0ZXN0MR8wHQYJKoZIhvcNAQkBFhB0\nZXN0QGhvdG1haWwuY29tMB4XDTE0MTEyNDA2MDQyNVoXDTI0MTEyMTA2MDQyNVow\ndjELMAkGA1UEBhMCQ04xCzAJBgNVBAgTAkJKMQswCQYDVQQHEwJCSjEMMAoGA1UE\nChMDQUxJMQ8wDQYDVQQLEwZBTElZVU4xDTALBgNVBAMTBHRlc3QxHzAdBgkqhkiG\n9w0BCQEWEHRlc3RAaG90bWFpbC5jb20wgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJ\nAoGBAM7SS3e9+Nj0HKAsRuIDNSsS3UK6b+62YQb2uuhKrp1HMrOx61WSDR2qkAnB\ncoG00Uz38EE+9DLYNUVQBK7aSgLP5M1Ak4wr4GqGyCgjejzzh3DshUzLCCy2rook\nKOyRTlPX+Q5l7rE1fcSNzgepcae5i2sE1XXXzLRIDIvQxcspAgMBAAGjgdswgdgw\nHQYDVR0OBBYEFBdy+OuMsvbkV7R14f0OyoLoh2z4MIGoBgNVHSMEgaAwgZ2AFBdy\n+OuMsvbkV7R14f0OyoLoh2z4oXqkeDB2MQswCQYDVQQGEwJDTjELMAkGA1UECBMC\nQkoxCzAJBgNVBAcTAkJKMQwwCgYDVQQKEwNBTEkxDzANBgNVBAsTBkFMSVlVTjEN\nMAsGA1UEAxMEdGVzdDEfMB0GCSqGSIb3DQEJARYQdGVzdEBob3RtYWlsLmNvbYIJ\nAJn3ox4K13PoMAwGA1UdEwQFMAMBAf8wDQYJKoZIhvcNAQEFBQADgYEAY7KOsnyT\ncQzfhiiG7ASjiPakw5wXoycHt5GCvLG5htp2TKVzgv9QTliA3gtfv6oV4zRZx7X1\nOfi6hVgErtHaXJheuPVeW6eAW8mHBoEfvDAfU3y9waYrtUevSl07643bzKL6v+Qd\nDUBTxOAvSYfXTtI90EAxEG/bJJyOm5LqoiA=\n-----END CERTIFICATE-----"
     }
     resource "alicloud_slb_server_certificate" "default" {
-  		name = "${var.name}"
-  		server_certificate = "-----BEGIN CERTIFICATE-----\nMIIDRjCCAq+gAwIBAgIJAJn3ox4K13PoMA0GCSqGSIb3DQEBBQUAMHYxCzAJBgNV\nBAYTAkNOMQswCQYDVQQIEwJCSjELMAkGA1UEBxMCQkoxDDAKBgNVBAoTA0FMSTEP\nMA0GA1UECxMGQUxJWVVOMQ0wCwYDVQQDEwR0ZXN0MR8wHQYJKoZIhvcNAQkBFhB0\nZXN0QGhvdG1haWwuY29tMB4XDTE0MTEyNDA2MDQyNVoXDTI0MTEyMTA2MDQyNVow\ndjELMAkGA1UEBhMCQ04xCzAJBgNVBAgTAkJKMQswCQYDVQQHEwJCSjEMMAoGA1UE\nChMDQUxJMQ8wDQYDVQQLEwZBTElZVU4xDTALBgNVBAMTBHRlc3QxHzAdBgkqhkiG\n9w0BCQEWEHRlc3RAaG90bWFpbC5jb20wgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJ\nAoGBAM7SS3e9+Nj0HKAsRuIDNSsS3UK6b+62YQb2uuhKrp1HMrOx61WSDR2qkAnB\ncoG00Uz38EE+9DLYNUVQBK7aSgLP5M1Ak4wr4GqGyCgjejzzh3DshUzLCCy2rook\nKOyRTlPX+Q5l7rE1fcSNzgepcae5i2sE1XXXzLRIDIvQxcspAgMBAAGjgdswgdgw\nHQYDVR0OBBYEFBdy+OuMsvbkV7R14f0OyoLoh2z4MIGoBgNVHSMEgaAwgZ2AFBdy\n+OuMsvbkV7R14f0OyoLoh2z4oXqkeDB2MQswCQYDVQQGEwJDTjELMAkGA1UECBMC\nQkoxCzAJBgNVBAcTAkJKMQwwCgYDVQQKEwNBTEkxDzANBgNVBAsTBkFMSVlVTjEN\nMAsGA1UEAxMEdGVzdDEfMB0GCSqGSIb3DQEJARYQdGVzdEBob3RtYWlsLmNvbYIJ\nAJn3ox4K13PoMAwGA1UdEwQFMAMBAf8wDQYJKoZIhvcNAQEFBQADgYEAY7KOsnyT\ncQzfhiiG7ASjiPakw5wXoycHt5GCvLG5htp2TKVzgv9QTliA3gtfv6oV4zRZx7X1\nOfi6hVgErtHaXJheuPVeW6eAW8mHBoEfvDAfU3y9waYrtUevSl07643bzKL6v+Qd\nDUBTxOAvSYfXTtI90EAxEG/bJJyOm5LqoiA=\n-----END CERTIFICATE-----"
-  		private_key = "-----BEGIN RSA PRIVATE KEY-----\nMIICXAIBAAKBgQDO0kt3vfjY9BygLEbiAzUrEt1Cum/utmEG9rroSq6dRzKzsetV\nkg0dqpAJwXKBtNFM9/BBPvQy2DVFUASu2koCz+TNQJOMK+BqhsgoI3o884dw7IVM\nywgstq6KJCjskU5T1/kOZe6xNX3Ejc4HqXGnuYtrBNV118y0SAyL0MXLKQIDAQAB\nAoGAfe3NxbsGKhN42o4bGsKZPQDfeCHMxayGp5bTd10BtQIE/ST4BcJH+ihAS7Bd\n6FwQlKzivNd4GP1MckemklCXfsVckdL94e8ZbJl23GdWul3v8V+KndJHqv5zVJmP\nhwWoKimwIBTb2s0ctVryr2f18N4hhyFw1yGp0VxclGHkjgECQQD9CvllsnOwHpP4\nMdrDHbdb29QrobKyKW8pPcDd+sth+kP6Y8MnCVuAKXCKj5FeIsgVtfluPOsZjPzz\n71QQWS1dAkEA0T0KXO8gaBQwJhIoo/w6hy5JGZnrNSpOPp5xvJuMAafs2eyvmhJm\nEv9SN/Pf2VYa1z6FEnBaLOVD6hf6YQIsPQJAX/CZPoW6dzwgvimo1/GcY6eleiWE\nqygqjWhsh71e/3bz7yuEAnj5yE3t7Zshcp+dXR3xxGo0eSuLfLFxHgGxwQJAAxf8\n9DzQ5NkPkTCJi0sqbl8/03IUKTgT6hcbpWdDXa7m8J3wRr3o5nUB+TPQ5nzAbthM\nzWX931YQeACcwhxvHQJBAN5mTzzJD4w4Ma6YTaNHyXakdYfyAWrOkPIWZxfhMfXe\nDrlNdiysTI4Dd1dLeErVpjsckAaOW/JDG5PCSwkaMxk=\n-----END RSA PRIVATE KEY-----"
+		name = "${var.name}"
+		server_certificate = "-----BEGIN CERTIFICATE-----\nMIIDRjCCAq+gAwIBAgIJAJn3ox4K13PoMA0GCSqGSIb3DQEBBQUAMHYxCzAJBgNV\nBAYTAkNOMQswCQYDVQQIEwJCSjELMAkGA1UEBxMCQkoxDDAKBgNVBAoTA0FMSTEP\nMA0GA1UECxMGQUxJWVVOMQ0wCwYDVQQDEwR0ZXN0MR8wHQYJKoZIhvcNAQkBFhB0\nZXN0QGhvdG1haWwuY29tMB4XDTE0MTEyNDA2MDQyNVoXDTI0MTEyMTA2MDQyNVow\ndjELMAkGA1UEBhMCQ04xCzAJBgNVBAgTAkJKMQswCQYDVQQHEwJCSjEMMAoGA1UE\nChMDQUxJMQ8wDQYDVQQLEwZBTElZVU4xDTALBgNVBAMTBHRlc3QxHzAdBgkqhkiG\n9w0BCQEWEHRlc3RAaG90bWFpbC5jb20wgZ8wDQYJKoZIhvcNAQEBBQADgY0AMIGJ\nAoGBAM7SS3e9+Nj0HKAsRuIDNSsS3UK6b+62YQb2uuhKrp1HMrOx61WSDR2qkAnB\ncoG00Uz38EE+9DLYNUVQBK7aSgLP5M1Ak4wr4GqGyCgjejzzh3DshUzLCCy2rook\nKOyRTlPX+Q5l7rE1fcSNzgepcae5i2sE1XXXzLRIDIvQxcspAgMBAAGjgdswgdgw\nHQYDVR0OBBYEFBdy+OuMsvbkV7R14f0OyoLoh2z4MIGoBgNVHSMEgaAwgZ2AFBdy\n+OuMsvbkV7R14f0OyoLoh2z4oXqkeDB2MQswCQYDVQQGEwJDTjELMAkGA1UECBMC\nQkoxCzAJBgNVBAcTAkJKMQwwCgYDVQQKEwNBTEkxDzANBgNVBAsTBkFMSVlVTjEN\nMAsGA1UEAxMEdGVzdDEfMB0GCSqGSIb3DQEJARYQdGVzdEBob3RtYWlsLmNvbYIJ\nAJn3ox4K13PoMAwGA1UdEwQFMAMBAf8wDQYJKoZIhvcNAQEFBQADgYEAY7KOsnyT\ncQzfhiiG7ASjiPakw5wXoycHt5GCvLG5htp2TKVzgv9QTliA3gtfv6oV4zRZx7X1\nOfi6hVgErtHaXJheuPVeW6eAW8mHBoEfvDAfU3y9waYrtUevSl07643bzKL6v+Qd\nDUBTxOAvSYfXTtI90EAxEG/bJJyOm5LqoiA=\n-----END CERTIFICATE-----"
+		private_key = "-----BEGIN RSA PRIVATE KEY-----\nMIICXAIBAAKBgQDO0kt3vfjY9BygLEbiAzUrEt1Cum/utmEG9rroSq6dRzKzsetV\nkg0dqpAJwXKBtNFM9/BBPvQy2DVFUASu2koCz+TNQJOMK+BqhsgoI3o884dw7IVM\nywgstq6KJCjskU5T1/kOZe6xNX3Ejc4HqXGnuYtrBNV118y0SAyL0MXLKQIDAQAB\nAoGAfe3NxbsGKhN42o4bGsKZPQDfeCHMxayGp5bTd10BtQIE/ST4BcJH+ihAS7Bd\n6FwQlKzivNd4GP1MckemklCXfsVckdL94e8ZbJl23GdWul3v8V+KndJHqv5zVJmP\nhwWoKimwIBTb2s0ctVryr2f18N4hhyFw1yGp0VxclGHkjgECQQD9CvllsnOwHpP4\nMdrDHbdb29QrobKyKW8pPcDd+sth+kP6Y8MnCVuAKXCKj5FeIsgVtfluPOsZjPzz\n71QQWS1dAkEA0T0KXO8gaBQwJhIoo/w6hy5JGZnrNSpOPp5xvJuMAafs2eyvmhJm\nEv9SN/Pf2VYa1z6FEnBaLOVD6hf6YQIsPQJAX/CZPoW6dzwgvimo1/GcY6eleiWE\nqygqjWhsh71e/3bz7yuEAnj5yE3t7Zshcp+dXR3xxGo0eSuLfLFxHgGxwQJAAxf8\n9DzQ5NkPkTCJi0sqbl8/03IUKTgT6hcbpWdDXa7m8J3wRr3o5nUB+TPQ5nzAbthM\nzWX931YQeACcwhxvHQJBAN5mTzzJD4w4Ma6YTaNHyXakdYfyAWrOkPIWZxfhMfXe\nDrlNdiysTI4Dd1dLeErVpjsckAaOW/JDG5PCSwkaMxk=\n-----END RSA PRIVATE KEY-----"
 	}
 
 resource "alicloud_slb_acl" "acl" {
@@ -2232,16 +2244,19 @@ func testAccCheckSlbListenerDestroy(s *terraform.State) error {
 }
 
 // unitTestSlbListenerMock answers the SLB APIs the listener resource uses
-// during Update/Read. Only the HTTP boundary is simulated; the real resource
+// during Create/Update/Read. Only the HTTP boundary is simulated; the real resource
 // schema, argument builders, retry and state handling run unchanged.
 type unitTestSlbListenerMock struct {
-	mu               sync.Mutex
-	aclStatus        string
-	listenerProtocol string
-	setErrorCode     string
-	actions          []string
-	setCalls         []map[string][]string
-	describeCalls    int
+	mu                 sync.Mutex
+	aclStatus          string
+	listenerProtocol   string
+	setErrorCode       string
+	actions            []string
+	createCalls        []map[string][]string
+	createErrorCodes   []string
+	setCalls           []map[string][]string
+	describeCalls      int
+	listenerAttributes map[string]interface{}
 }
 
 func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
@@ -2257,6 +2272,21 @@ func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
 		m.actions = append(m.actions, req.Form.Get("Action"))
 		w.Header().Set("Content-Type", "application/json")
 		switch req.Form.Get("Action") {
+		case "CreateLoadBalancerHTTPListener", "CreateLoadBalancerHTTPSListener", "CreateLoadBalancerTCPListener", "CreateLoadBalancerUDPListener":
+			m.createCalls = append(m.createCalls, map[string][]string(req.Form))
+			code := "InvalidParameter"
+			if len(m.createErrorCodes) > 0 {
+				code = m.createErrorCodes[0]
+				m.createErrorCodes = m.createErrorCodes[1:]
+			}
+			w.WriteHeader(http.StatusBadRequest)
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId": "unit-test-create-rejected",
+				"HostId":    "slb.aliyuncs.com",
+				"Code":      code,
+				"Message":   "synthetic create rejection after request capture",
+			})
+			return
 		case "DescribeLoadBalancerAttribute":
 			protocol := m.listenerProtocol
 			if protocol == "" {
@@ -2277,9 +2307,9 @@ func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
 					},
 				},
 			})
-		case "DescribeLoadBalancerHTTPListenerAttribute":
+		case "DescribeLoadBalancerHTTPListenerAttribute", "DescribeLoadBalancerHTTPSListenerAttribute":
 			m.describeCalls++
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			m.writeListenerAttributes(w, map[string]interface{}{
 				"RequestId":    "unit-test-describe-listener",
 				"ListenerPort": 80,
 				"Status":       "running",
@@ -2287,16 +2317,23 @@ func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
 				"AclType":      "white",
 				"AclId":        "acl-unit",
 			})
+		case "DescribeLoadBalancerTCPListenerAttribute":
+			m.describeCalls++
+			m.writeListenerAttributes(w, map[string]interface{}{
+				"RequestId":    "unit-test-describe-tcp-listener",
+				"ListenerPort": 80,
+				"Status":       "running",
+			})
 		case "DescribeLoadBalancerUDPListenerAttribute":
 			m.describeCalls++
-			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+			m.writeListenerAttributes(w, map[string]interface{}{
 				"RequestId":      "unit-test-describe-udp-listener",
 				"ListenerPort":   80,
 				"Status":         "running",
 				"HealthCheckReq": "remoteReq",
 				"HealthCheckExp": "remoteExp",
 			})
-		case "SetLoadBalancerHTTPListenerAttribute", "SetLoadBalancerUDPListenerAttribute":
+		case "SetLoadBalancerHTTPListenerAttribute", "SetLoadBalancerHTTPSListenerAttribute", "SetLoadBalancerTCPListenerAttribute", "SetLoadBalancerUDPListenerAttribute":
 			m.setCalls = append(m.setCalls, map[string][]string(req.Form))
 			if m.setErrorCode != "" {
 				w.WriteHeader(http.StatusBadRequest)
@@ -2318,6 +2355,13 @@ func (m *unitTestSlbListenerMock) handler(t *testing.T) http.HandlerFunc {
 			})
 		}
 	}
+}
+
+func (m *unitTestSlbListenerMock) writeListenerAttributes(w http.ResponseWriter, attributes map[string]interface{}) {
+	for key, value := range m.listenerAttributes {
+		attributes[key] = value
+	}
+	_ = json.NewEncoder(w).Encode(attributes)
 }
 
 var (
@@ -2609,4 +2653,478 @@ func TestUnitAliCloudSLBListenerAclStatusRead(t *testing.T) {
 			}
 		})
 	}
+}
+
+func unitTestSlbListenerConfig(protocol string) map[string]interface{} {
+	return map[string]interface{}{
+		"load_balancer_id": "lb-unit",
+		"frontend_port":    80,
+		"backend_port":     80,
+		"protocol":         protocol,
+		"bandwidth":        10,
+	}
+}
+
+func unitTestSlbListenerRawConfig(t *testing.T, r *sdkschema.Resource, values map[string]cty.Value) (cty.Value, *sdktf.ResourceConfig) {
+	t.Helper()
+	block := r.CoreConfigSchema()
+	attrs := map[string]cty.Value{}
+	for name, attrType := range block.ImpliedType().AttributeTypes() {
+		attrs[name] = cty.NullVal(attrType)
+	}
+	attrs["load_balancer_id"] = cty.StringVal("lb-unit")
+	attrs["frontend_port"] = cty.NumberIntVal(80)
+	attrs["backend_port"] = cty.NumberIntVal(80)
+	attrs["bandwidth"] = cty.NumberIntVal(10)
+	for key, value := range values {
+		attrs[key] = value
+	}
+	raw := cty.ObjectVal(attrs)
+	return raw, sdktf.NewResourceConfigShimmed(raw, block)
+}
+
+func unitTestSlbListenerXFF(values map[string]cty.Value) cty.Value {
+	attrs := map[string]cty.Value{
+		"retrive_client_ip":       cty.NullVal(cty.Bool),
+		"retrive_slb_ip":          cty.False,
+		"retrive_slb_id":          cty.False,
+		"retrive_slb_proto":       cty.False,
+		"retrive_slb_port":        cty.NullVal(cty.Bool),
+		"retrive_client_src_port": cty.NullVal(cty.Bool),
+	}
+	for key, value := range values {
+		attrs[key] = value
+	}
+	return cty.ListVal([]cty.Value{cty.ObjectVal(attrs)})
+}
+
+func unitTestSlbListenerApplyCreate(t *testing.T, r *sdkschema.Resource, client *connectivity.AliyunClient, raw cty.Value, config *sdktf.ResourceConfig) {
+	t.Helper()
+	diff, err := r.Diff(context.Background(), nil, config, nil)
+	if err != nil {
+		t.Fatalf("create diff failed: %v", err)
+	}
+	if diff == nil {
+		t.Fatal("expected a create diff")
+	}
+	diff.RawConfig = raw
+	if _, diags := r.Apply(context.Background(), nil, diff, client); !diags.HasError() {
+		t.Fatal("expected the synthetic Create rejection after request capture")
+	}
+}
+
+func unitTestSlbListenerApplyUpdate(t *testing.T, r *sdkschema.Resource, client *connectivity.AliyunClient, state *sdktf.InstanceState, raw cty.Value, config *sdktf.ResourceConfig) *sdktf.InstanceState {
+	t.Helper()
+	diff, err := r.Diff(context.Background(), state, config, nil)
+	if err != nil {
+		t.Fatalf("update diff failed: %v", err)
+	}
+	if diff == nil {
+		t.Fatal("expected an update diff")
+	}
+	diff.RawConfig = raw
+	newState, diags := r.Apply(context.Background(), state, diff, client)
+	if diags.HasError() {
+		t.Fatalf("update apply failed: %v", diags)
+	}
+	if newState == nil {
+		t.Fatal("expected state after update")
+	}
+	return newState
+}
+
+func unitTestSlbListenerAssertCreate(t *testing.T, mock *unitTestSlbListenerMock, action string, want map[string]string, absent []string) {
+	t.Helper()
+	if len(mock.createCalls) != 1 {
+		t.Fatalf("expected one Create request, got %d", len(mock.createCalls))
+	}
+	if len(mock.actions) != 1 || mock.actions[0] != action {
+		t.Fatalf("expected only %s before the synthetic rejection, got %v", action, mock.actions)
+	}
+	form := mock.createCalls[0]
+	for key, expected := range want {
+		if got := form[key]; len(got) != 1 || got[0] != expected {
+			t.Errorf("Create parameter %s = %v, want %q", key, got, expected)
+		}
+	}
+	for _, key := range absent {
+		if got, ok := form[key]; ok {
+			t.Errorf("Create parameter %s must be omitted, got %v", key, got)
+		}
+	}
+}
+
+func unitTestSlbListenerAssertNoPlan(t *testing.T, diff *sdktf.InstanceDiff) {
+	t.Helper()
+	if diff == nil {
+		return
+	}
+	for key, attribute := range diff.Attributes {
+		if attribute.Old != attribute.New || attribute.NewComputed || attribute.NewRemoved {
+			t.Fatalf("expected an empty refresh/plan, got %s: %#v", key, attribute)
+		}
+	}
+}
+
+func TestUnitAliCloudSLBListenerCreateRequestBeforeStart(t *testing.T) {
+	t.Run("listener_processing_retried_then_terminal_error", func(t *testing.T) {
+		mock := &unitTestSlbListenerMock{listenerProtocol: "udp", createErrorCodes: []string{"ListenerProcessing", "InvalidParameter"}}
+		client := newUnitTestSlbListenerClient(t, mock)
+		r := slb.ResourceListener()
+		d := sdkschema.TestResourceDataRaw(t, r.Schema, unitTestSlbListenerConfig("udp"))
+		if err := r.Create(d, client); err == nil || !strings.Contains(err.Error(), "InvalidParameter") {
+			t.Fatalf("expected the terminal Create error after one retry, got %v", err)
+		}
+		if len(mock.createCalls) != 2 {
+			t.Fatalf("expected one ListenerProcessing retry followed by the terminal response, got %d Create calls", len(mock.createCalls))
+		}
+		if len(mock.actions) != 2 || mock.actions[0] != "CreateLoadBalancerUDPListener" || mock.actions[1] != "CreateLoadBalancerUDPListener" {
+			t.Fatalf("expected two Create actions and no Start, got %v", mock.actions)
+		}
+		for key, want := range map[string]string{"LoadBalancerId": "lb-unit", "ListenerPort": "80", "BackendServerPort": "80"} {
+			first, second := mock.createCalls[0][key], mock.createCalls[1][key]
+			if len(first) != 1 || len(second) != 1 || first[0] != want || second[0] != want {
+				t.Fatalf("replayed Create parameter %s changed: first=%v second=%v", key, first, second)
+			}
+		}
+	})
+
+	t.Run("udp_health_check", func(t *testing.T) {
+		mock := &unitTestSlbListenerMock{listenerProtocol: "udp"}
+		client := newUnitTestSlbListenerClient(t, mock)
+		r := slb.ResourceListener()
+		config := unitTestSlbListenerConfig("udp")
+		config["health_check_req"] = "hello"
+		config["health_check_exp"] = "ok"
+		d := sdkschema.TestResourceDataRaw(t, r.Schema, config)
+		if err := r.Create(d, client); err == nil {
+			t.Fatal("expected the synthetic Create rejection")
+		}
+		unitTestSlbListenerAssertCreate(t, mock, "CreateLoadBalancerUDPListener", map[string]string{
+			"healthCheckReq": "hello",
+			"healthCheckExp": "ok",
+		}, nil)
+	})
+
+	t.Run("tcp_connection_drain_without_syn_proxy", func(t *testing.T) {
+		mock := &unitTestSlbListenerMock{listenerProtocol: "tcp"}
+		client := newUnitTestSlbListenerClient(t, mock)
+		r := slb.ResourceListener()
+		config := unitTestSlbListenerConfig("tcp")
+		config["connection_drain"] = "on"
+		config["connection_drain_timeout"] = 300
+		config["syn_proxy"] = "enable"
+		d := sdkschema.TestResourceDataRaw(t, r.Schema, config)
+		if err := r.Create(d, client); err == nil {
+			t.Fatal("expected the synthetic Create rejection")
+		}
+		unitTestSlbListenerAssertCreate(t, mock, "CreateLoadBalancerTCPListener", map[string]string{
+			"ConnectionDrain":        "on",
+			"ConnectionDrainTimeout": "300",
+		}, []string{"SynProxy"})
+	})
+
+	for _, protocol := range []string{"http", "https"} {
+		t.Run(protocol+"_xff_ports_enabled", func(t *testing.T) {
+			mock := &unitTestSlbListenerMock{listenerProtocol: protocol}
+			client := newUnitTestSlbListenerClient(t, mock)
+			r := slb.ResourceListener()
+			values := map[string]cty.Value{
+				"protocol": cty.StringVal(protocol),
+				"x_forwarded_for": unitTestSlbListenerXFF(map[string]cty.Value{
+					"retrive_slb_port":        cty.True,
+					"retrive_client_src_port": cty.True,
+				}),
+			}
+			if protocol == "https" {
+				values["server_certificate_id"] = cty.StringVal("cert-unit")
+			}
+			raw, config := unitTestSlbListenerRawConfig(t, r, values)
+			unitTestSlbListenerApplyCreate(t, r, client, raw, config)
+			unitTestSlbListenerAssertCreate(t, mock, fmt.Sprintf("CreateLoadBalancer%sListener", strings.ToUpper(protocol)), map[string]string{
+				"XForwardedFor_SLBPORT":       "on",
+				"XForwardedFor_ClientSrcPort": "on",
+			}, nil)
+		})
+	}
+
+	for _, testCase := range []struct {
+		name string
+		xff  cty.Value
+		want map[string]string
+	}{
+		{
+			name: "http_xff_ports_explicitly_disabled",
+			xff: unitTestSlbListenerXFF(map[string]cty.Value{
+				"retrive_slb_port":        cty.False,
+				"retrive_client_src_port": cty.False,
+			}),
+			want: map[string]string{
+				"XForwardedFor_SLBPORT":       "off",
+				"XForwardedFor_ClientSrcPort": "off",
+			},
+		},
+		{
+			name: "http_legacy_xff_block_omits_new_ports",
+			xff:  unitTestSlbListenerXFF(nil),
+			want: nil,
+		},
+		{
+			name: "http_omitted_xff_block_omits_new_ports",
+			xff:  cty.NilVal,
+			want: nil,
+		},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			mock := &unitTestSlbListenerMock{listenerProtocol: "http"}
+			client := newUnitTestSlbListenerClient(t, mock)
+			r := slb.ResourceListener()
+			values := map[string]cty.Value{"protocol": cty.StringVal("http")}
+			if testCase.xff != cty.NilVal {
+				values["x_forwarded_for"] = testCase.xff
+			}
+			raw, config := unitTestSlbListenerRawConfig(t, r, values)
+			unitTestSlbListenerApplyCreate(t, r, client, raw, config)
+			var absent []string
+			if len(testCase.want) == 0 {
+				absent = []string{"XForwardedFor_SLBPORT", "XForwardedFor_ClientSrcPort"}
+			}
+			unitTestSlbListenerAssertCreate(t, mock, "CreateLoadBalancerHTTPListener", testCase.want, absent)
+		})
+	}
+}
+
+func TestUnitAliCloudSLBListenerOptionalComputedStateUpgrade(t *testing.T) {
+	legacyXFF := func() []map[string]interface{} {
+		return []map[string]interface{}{{
+			"retrive_slb_ip":    true,
+			"retrive_slb_id":    true,
+			"retrive_slb_proto": true,
+		}}
+	}
+	assertXFFReadback := func(t *testing.T, d *sdkschema.ResourceData, slbPort, clientSrcPort bool) {
+		t.Helper()
+		xff := d.Get("x_forwarded_for").([]interface{})[0].(map[string]interface{})
+		if got := xff["retrive_slb_port"].(bool); got != slbPort {
+			t.Fatalf("Read did not introduce retrive_slb_port=%t into the old state, got %t", slbPort, got)
+		}
+		if got := xff["retrive_client_src_port"].(bool); got != clientSrcPort {
+			t.Fatalf("Read did not introduce retrive_client_src_port=%t into the old state, got %t", clientSrcPort, got)
+		}
+	}
+	remoteXFF := func(slbPort, clientSrcPort string) map[string]interface{} {
+		return map[string]interface{}{
+			"XForwardedFor":               "on",
+			"XForwardedFor_SLBIP":         "on",
+			"XForwardedFor_SLBID":         "on",
+			"XForwardedFor_proto":         "on",
+			"XForwardedFor_SLBPORT":       slbPort,
+			"XForwardedFor_ClientSrcPort": clientSrcPort,
+		}
+	}
+
+	for _, testCase := range []struct {
+		name      string
+		omitBlock bool
+		remoteXFF map[string]interface{}
+	}{
+		{name: "legacy_xff_block_unchanged", remoteXFF: remoteXFF("on", "on")},
+		{name: "omitted_xff_block_unchanged", omitBlock: true, remoteXFF: remoteXFF("on", "on")},
+	} {
+		t.Run(testCase.name, func(t *testing.T) {
+			mock := &unitTestSlbListenerMock{listenerProtocol: "http", aclStatus: "off", listenerAttributes: testCase.remoteXFF}
+			client := newUnitTestSlbListenerClient(t, mock)
+			r := slb.ResourceListener()
+			oldConfig := unitTestSlbListenerConfig("http")
+			oldConfig["x_forwarded_for"] = legacyXFF()
+			d := sdkschema.TestResourceDataRaw(t, r.Schema, oldConfig)
+			d.SetId("lb-unit:http:80")
+			if err := r.Read(d, client); err != nil {
+				t.Fatalf("read old state: %v", err)
+			}
+			assertXFFReadback(t, d, true, true)
+			values := map[string]cty.Value{"protocol": cty.StringVal("http")}
+			if !testCase.omitBlock {
+				values["x_forwarded_for"] = unitTestSlbListenerXFF(map[string]cty.Value{
+					"retrive_slb_ip":    cty.True,
+					"retrive_slb_id":    cty.True,
+					"retrive_slb_proto": cty.True,
+				})
+			}
+			_, config := unitTestSlbListenerRawConfig(t, r, values)
+			diff, err := r.Diff(context.Background(), d.State(), config, nil)
+			if err != nil {
+				t.Fatalf("plan unchanged legacy configuration: %v", err)
+			}
+			unitTestSlbListenerAssertNoPlan(t, diff)
+
+			values["description"] = cty.StringVal("unrelated-update")
+			raw, config := unitTestSlbListenerRawConfig(t, r, values)
+			newState := unitTestSlbListenerApplyUpdate(t, r, client, d.State(), raw, config)
+			if len(mock.setCalls) != 1 {
+				t.Fatalf("expected one unrelated Set request, got %d", len(mock.setCalls))
+			}
+			for _, key := range []string{"XForwardedFor_SLBPORT", "XForwardedFor_ClientSrcPort"} {
+				if got, ok := mock.setCalls[0][key]; ok {
+					t.Fatalf("unrelated update must omit %s, got %v", key, got)
+				}
+			}
+			diff, err = r.Diff(context.Background(), newState, config, nil)
+			if err != nil {
+				t.Fatalf("plan after unrelated update: %v", err)
+			}
+			unitTestSlbListenerAssertNoPlan(t, diff)
+		})
+	}
+
+	t.Run("xff_explicit_disable_readback_and_convergence", func(t *testing.T) {
+		mock := &unitTestSlbListenerMock{listenerProtocol: "http", aclStatus: "off", listenerAttributes: remoteXFF("on", "on")}
+		client := newUnitTestSlbListenerClient(t, mock)
+		r := slb.ResourceListener()
+		oldConfig := unitTestSlbListenerConfig("http")
+		oldConfig["x_forwarded_for"] = legacyXFF()
+		d := sdkschema.TestResourceDataRaw(t, r.Schema, oldConfig)
+		d.SetId("lb-unit:http:80")
+		if err := r.Read(d, client); err != nil {
+			t.Fatalf("read old state: %v", err)
+		}
+		assertXFFReadback(t, d, true, true)
+		mock.listenerAttributes = remoteXFF("off", "off")
+		raw, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+			"protocol": cty.StringVal("http"),
+			"x_forwarded_for": unitTestSlbListenerXFF(map[string]cty.Value{
+				"retrive_slb_ip":          cty.True,
+				"retrive_slb_id":          cty.True,
+				"retrive_slb_proto":       cty.True,
+				"retrive_slb_port":        cty.False,
+				"retrive_client_src_port": cty.False,
+			}),
+		})
+		newState := unitTestSlbListenerApplyUpdate(t, r, client, d.State(), raw, config)
+		if len(mock.setCalls) != 1 {
+			t.Fatalf("expected one Set request, got %d", len(mock.setCalls))
+		}
+		for _, key := range []string{"XForwardedFor_SLBPORT", "XForwardedFor_ClientSrcPort"} {
+			if got := mock.setCalls[0][key]; len(got) != 1 || got[0] != "off" {
+				t.Errorf("Set parameter %s = %v, want off", key, got)
+			}
+		}
+		for _, key := range []string{"x_forwarded_for.0.retrive_slb_port", "x_forwarded_for.0.retrive_client_src_port"} {
+			if got := newState.Attributes[key]; got != "false" {
+				t.Errorf("readback state %s = %q, want false", key, got)
+			}
+		}
+		diff, err := r.Diff(context.Background(), newState, config, nil)
+		if err != nil {
+			t.Fatalf("plan after explicit disable: %v", err)
+		}
+		unitTestSlbListenerAssertNoPlan(t, diff)
+	})
+
+	t.Run("udp_old_state_omitted_unchanged", func(t *testing.T) {
+		mock := &unitTestSlbListenerMock{listenerProtocol: "udp"}
+		client := newUnitTestSlbListenerClient(t, mock)
+		r := slb.ResourceListener()
+		d := sdkschema.TestResourceDataRaw(t, r.Schema, unitTestSlbListenerConfig("udp"))
+		d.SetId("lb-unit:udp:80")
+		if err := r.Read(d, client); err != nil {
+			t.Fatalf("read old state: %v", err)
+		}
+		if got := d.Get("health_check_req").(string); got != "remoteReq" {
+			t.Fatalf("Read did not introduce health_check_req into the old state, got %q", got)
+		}
+		if got := d.Get("health_check_exp").(string); got != "remoteExp" {
+			t.Fatalf("Read did not introduce health_check_exp into the old state, got %q", got)
+		}
+		_, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{"protocol": cty.StringVal("udp")})
+		diff, err := r.Diff(context.Background(), d.State(), config, nil)
+		if err != nil {
+			t.Fatalf("plan with UDP health checks omitted: %v", err)
+		}
+		unitTestSlbListenerAssertNoPlan(t, diff)
+	})
+
+	t.Run("connection_drain_omitted_unchanged", func(t *testing.T) {
+		mock := &unitTestSlbListenerMock{listenerProtocol: "tcp", listenerAttributes: map[string]interface{}{
+			"ConnectionDrain":        "on",
+			"ConnectionDrainTimeout": 300,
+		}}
+		client := newUnitTestSlbListenerClient(t, mock)
+		r := slb.ResourceListener()
+		oldConfig := unitTestSlbListenerConfig("tcp")
+		d := sdkschema.TestResourceDataRaw(t, r.Schema, oldConfig)
+		d.SetId("lb-unit:tcp:80")
+		if err := r.Read(d, client); err != nil {
+			t.Fatalf("read old state: %v", err)
+		}
+		if got := d.Get("connection_drain").(string); got != "on" {
+			t.Fatalf("Read did not introduce connection_drain=on into the old state, got %q", got)
+		}
+		if got := d.Get("connection_drain_timeout").(int); got != 300 {
+			t.Fatalf("Read did not introduce connection_drain_timeout=300 into the old state, got %d", got)
+		}
+		_, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{"protocol": cty.StringVal("tcp")})
+		diff, err := r.Diff(context.Background(), d.State(), config, nil)
+		if err != nil {
+			t.Fatalf("plan with connection_drain omitted: %v", err)
+		}
+		unitTestSlbListenerAssertNoPlan(t, diff)
+
+		raw, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+			"protocol":    cty.StringVal("tcp"),
+			"description": cty.StringVal("unrelated-update"),
+		})
+		newState := unitTestSlbListenerApplyUpdate(t, r, client, d.State(), raw, config)
+		if len(mock.setCalls) != 1 {
+			t.Fatalf("expected one unrelated Set request, got %d", len(mock.setCalls))
+		}
+		for _, key := range []string{"ConnectionDrain", "ConnectionDrainTimeout"} {
+			if got, ok := mock.setCalls[0][key]; ok {
+				t.Fatalf("unrelated update must omit %s, got %v", key, got)
+			}
+		}
+		diff, err = r.Diff(context.Background(), newState, config, nil)
+		if err != nil {
+			t.Fatalf("plan after unrelated TCP update: %v", err)
+		}
+		unitTestSlbListenerAssertNoPlan(t, diff)
+	})
+
+	t.Run("connection_drain_explicit_disable_readback_and_convergence", func(t *testing.T) {
+		mock := &unitTestSlbListenerMock{listenerProtocol: "tcp", listenerAttributes: map[string]interface{}{
+			"ConnectionDrain":        "on",
+			"ConnectionDrainTimeout": 300,
+		}}
+		client := newUnitTestSlbListenerClient(t, mock)
+		r := slb.ResourceListener()
+		oldConfig := unitTestSlbListenerConfig("tcp")
+		d := sdkschema.TestResourceDataRaw(t, r.Schema, oldConfig)
+		d.SetId("lb-unit:tcp:80")
+		if err := r.Read(d, client); err != nil {
+			t.Fatalf("read old state: %v", err)
+		}
+		if got := d.Get("connection_drain").(string); got != "on" {
+			t.Fatalf("Read did not introduce connection_drain=on into the old state, got %q", got)
+		}
+		mock.listenerAttributes = map[string]interface{}{"ConnectionDrain": "off"}
+		raw, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+			"protocol":         cty.StringVal("tcp"),
+			"connection_drain": cty.StringVal("off"),
+		})
+		newState := unitTestSlbListenerApplyUpdate(t, r, client, d.State(), raw, config)
+		if len(mock.setCalls) != 1 {
+			t.Fatalf("expected one Set request, got %d", len(mock.setCalls))
+		}
+		if got := mock.setCalls[0]["ConnectionDrain"]; len(got) != 1 || got[0] != "off" {
+			t.Fatalf("Set ConnectionDrain = %v, want off", got)
+		}
+		if got := newState.Attributes["connection_drain"]; got != "off" {
+			t.Fatalf("readback connection_drain = %q, want off", got)
+		}
+		diff, err := r.Diff(context.Background(), newState, config, nil)
+		if err != nil {
+			t.Fatalf("plan after explicit drain disable: %v", err)
+		}
+		unitTestSlbListenerAssertNoPlan(t, diff)
+	})
 }
