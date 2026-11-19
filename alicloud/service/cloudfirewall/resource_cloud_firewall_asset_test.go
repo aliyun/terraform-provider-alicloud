@@ -113,6 +113,21 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
+			// The running account UID is normalized to no member scope instead of
+			// being rejected. Changing the address guarantees a real replacement.
+			{
+				Config: testAccCloudFirewallAssetOwnAccountReplacementConfig(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "internet_address", "alicloud_eip_address.replacement", "ip_address"),
+					testAccCheckCloudFirewallAssetOwnScope(cloudFirewallAssetTestResourceId),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "protect_status", "open"),
+				),
+			},
+			{
+				ResourceName:      cloudFirewallAssetTestResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
 			// Dropping the Optional+Computed argument does not clear the known
 			// value: it stays in place.
 			{
@@ -261,6 +276,27 @@ func cloudFirewallAssetSameAddress(a, b string) bool {
 	return ipA != nil && ipB != nil && ipA.Equal(ipB)
 }
 
+func testAccCheckCloudFirewallAssetOwnScope(resourceName string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceName]
+		if !ok {
+			return fmt.Errorf("resource %s is missing from state", resourceName)
+		}
+		account, ok := s.RootModule().Resources["data.alicloud_account.current"]
+		if !ok {
+			return fmt.Errorf("the current account data source is missing from state")
+		}
+		memberUid := rs.Primary.Attributes["member_uid"]
+		if memberUid == "" {
+			return nil
+		}
+		if accountId := account.Primary.Attributes["id"]; memberUid != accountId {
+			return fmt.Errorf("member_uid = %q, want empty or the running account UID %q", memberUid, accountId)
+		}
+		return nil
+	}
+}
+
 func testAccCloudFirewallAssetConfig(extra string) string {
 	return fmt.Sprintf(`
 data "alicloud_account" "current" {
@@ -290,6 +326,25 @@ resource "alicloud_cloud_firewall_asset" "default" {
   internet_address = alicloud_eip_address.%s.ip_address
 }
 `, addressResource)
+}
+
+func testAccCloudFirewallAssetOwnAccountReplacementConfig() string {
+	return `
+data "alicloud_account" "current" {
+}
+
+resource "alicloud_eip_address" "default" {
+}
+
+resource "alicloud_eip_address" "replacement" {
+}
+
+resource "alicloud_cloud_firewall_asset" "default" {
+  internet_address = alicloud_eip_address.replacement.ip_address
+  ip_version = "4"
+  member_uid = data.alicloud_account.current.id
+}
+`
 }
 
 // ---- unit test scaffolding ----
@@ -1106,6 +1161,7 @@ func TestUnitAliCloudCloudFirewallAssetRejectsInvalidAddressConfiguration(t *tes
 		version tftypes.Value
 	}{
 		"not an IP":             {address: "not-an-ip", version: tftypes.NewValue(tftypes.String, nil)},
+		"private address":       {address: "10.0.0.1", version: tftypes.NewValue(tftypes.String, nil)},
 		"family does not match": {address: "203.0.113.10", version: tftypes.NewValue(tftypes.String, "6")},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -1287,6 +1343,54 @@ func TestUnitAliCloudCloudFirewallAssetOwnAccountUidIsNotMemberScope(t *testing.
 			t.Fatalf("the running account UID must not be sent as MemberUid: %q", got)
 		}
 	})
+
+	t.Run("account identity error is returned", func(t *testing.T) {
+		apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			if action == "GetCallerIdentity" {
+				return http.StatusInternalServerError, map[string]interface{}{"Code": "InternalError", "Message": "identity unavailable"}
+			}
+			return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "open"))
+		}, func(config *connectivity.Config, endpoint string) {
+			config.AccountId = ""
+			config.StsEndpoint = strings.TrimPrefix(endpoint, "http://")
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id": tftypes.NewValue(tftypes.String, address),
+		})
+		resp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		r.Read(context.Background(), fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("an account identity failure must be returned instead of writing an incomplete state")
+		}
+	})
+
+	t.Run("identity failure happens before enable", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			if action == "GetCallerIdentity" {
+				return http.StatusInternalServerError, map[string]interface{}{"Code": "InternalError", "Message": "identity unavailable"}
+			}
+			return http.StatusOK, map[string]interface{}{}
+		}, func(config *connectivity.Config, endpoint string) {
+			config.AccountId = ""
+			config.StsEndpoint = strings.TrimPrefix(endpoint, "http://")
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+		})
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+		r.Create(context.Background(), fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("an account identity failure must stop Create before enabling protection")
+		}
+		if got := len(recorder.formsByAction("PutEnableFwSwitch")); got != 0 {
+			t.Fatalf("PutEnableFwSwitch calls = %d, want 0 before identity resolution", got)
+		}
+	})
 }
 
 // ---- Delete: the disable request carries the same scope ----
@@ -1338,12 +1442,12 @@ func TestUnitAliCloudCloudFirewallAssetDeleteRequestShape(t *testing.T) {
 
 // ---- the account that runs Terraform is not a member scope ----
 
-func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) {
+func TestUnitAliCloudCloudFirewallAssetOwnAccountMemberUid(t *testing.T) {
 	const (
 		ownUid    = int64(1000000000000001)
 		memberUid = int64(1511928242963727)
 	)
-	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+	apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
 		return http.StatusOK, map[string]interface{}{}
 	})
 	r := newCloudFirewallAssetUnitResource(t, apiClient)
@@ -1371,12 +1475,12 @@ func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) 
 		return resp
 	}
 
-	t.Run("plan rejects the own account", func(t *testing.T) {
+	t.Run("plan normalizes the own account", func(t *testing.T) {
 		own := tftypes.NewValue(tftypes.Number, ownUid)
 		resp := modifyPlan(t, planFor(own), planFor(own))
 
-		if !resp.Diagnostics.HasError() {
-			t.Fatal("the account's own UID must be rejected during planning")
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("the account's own UID must be normalized rather than rejected: %v", resp.Diagnostics)
 		}
 	})
 
@@ -1523,7 +1627,21 @@ func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) 
 		}
 	})
 
-	t.Run("create refuses before the switch", func(t *testing.T) {
+	t.Run("create normalizes the own account without a member scope", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			switch action {
+			case "PutEnableFwSwitch":
+				return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+			case "DescribeAssetList":
+				asset := cloudFirewallAssetAsset("203.0.113.10", "open")
+				asset["MemberUid"] = ownUid
+				asset["IpVersion"] = 4
+				return http.StatusOK, cloudFirewallAssetPage(1, asset)
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
 		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
 			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
 			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
@@ -1534,14 +1652,44 @@ func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) 
 
 		r.Create(context.Background(), req, resp)
 
-		if !resp.Diagnostics.HasError() {
-			t.Fatal("Create must refuse the account's own UID")
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create must normalize the account's own UID: %v", resp.Diagnostics)
 		}
-		if calls := recorder.formsByAction("PutEnableFwSwitch"); len(calls) != 0 {
-			t.Fatalf("no switch may be sent for an invalid member scope, got %v", recorder.actionList())
+		enableForms := recorder.formsByAction("PutEnableFwSwitch")
+		if len(enableForms) != 1 || enableForms[0].Get("MemberUid") != "" {
+			t.Fatalf("the own UID must not be sent as a member scope, got %v", enableForms)
 		}
-		if got, isNull := cloudFirewallAssetStateString(t, resp.State, "id"); !isNull {
-			t.Fatalf("a refused create must not persist an identity, id = %q", got)
+		if got, _ := cloudFirewallAssetStateInt64(t, resp.State, "member_uid"); got != ownUid {
+			t.Fatalf("state member_uid = %d, want the running account UID %d", got, ownUid)
+		}
+	})
+
+	t.Run("omitted own uid uses the running account uid", func(t *testing.T) {
+		apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			switch action {
+			case "PutEnableFwSwitch":
+				return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+			case "DescribeAssetList":
+				asset := cloudFirewallAssetAsset("203.0.113.10", "open")
+				asset["IpVersion"] = 4
+				return http.StatusOK, cloudFirewallAssetPage(1, asset)
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, ownUid),
+		})
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+		r.Create(context.Background(), fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Create returned diagnostics: %v", resp.Diagnostics)
+		}
+		if got, isNull := cloudFirewallAssetStateInt64(t, resp.State, "member_uid"); isNull || got != ownUid {
+			t.Fatalf("an omitted own UID must use the running account UID %d, got %d (null=%v)", ownUid, got, isNull)
 		}
 	})
 }

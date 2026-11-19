@@ -131,7 +131,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			"member_uid": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform; the UID of that account is rejected. Changing it replaces the resource.",
+				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform; the UID of that account is normalized to no member scope. Changing it replaces the resource.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 					int64planmodifier.UseStateForUnknown(),
@@ -204,10 +204,8 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 	}
 }
 
-// ModifyPlan rejects the member scope that can never reach the target status
-// before anything is applied: setting member_uid to the UID of the account that
-// runs Terraform is accepted by the switch APIs but the protection never becomes
-// open, so the resource would be created and never become ready.
+// ModifyPlan normalizes the running account UID to no member scope: the assets
+// of that account are managed directly rather than through a member account.
 func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() {
 		return
@@ -228,8 +226,7 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 			return
 		}
 	}
-	memberUid := assetInt64FromState(config.MemberUid)
-	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
+	if _, err := r.assetMemberScope(assetInt64FromState(config.MemberUid)); err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
 		return
 	}
@@ -324,10 +321,14 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 	if memberUidValue.IsUnknown() {
 		memberUidValue = plan.MemberUid
 	}
-	plan.MemberUid = memberUidValue
-	memberUid := assetInt64FromState(memberUidValue)
-	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
+	memberUid, err := r.assetMemberScope(assetInt64FromState(memberUidValue))
+	if err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid member_uid", assetTypeName), err.Error())
+		return
+	}
+	plan.MemberUid = memberUidValue
+	if _, err := r.assetMemberUid(nil, plan.MemberUid); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: resolving the running account UID", assetTypeName), err.Error())
 		return
 	}
 
@@ -350,7 +351,12 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 		// state together with the error so Terraform taints a resource that can be
 		// destroyed instead of leaking an enabled asset no state refers to.
 		if assetWriteOutcomeUnknown(err) {
-			resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan))...)
+			stateValue, stateErr := r.assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan)
+			if stateErr != nil {
+				resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: mapping asset state", assetTypeName), stateErr.Error())
+				return
+			}
+			resp.Diagnostics.Append(resp.State.Set(ctx, stateValue)...)
 		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: calling %s", assetTypeName, assetEnableAction),
@@ -371,7 +377,12 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 	// Terraform a resource to taint and destroy. Only known values are written,
 	// because a state carrying unknowns would be rejected before it could be
 	// tainted.
-	resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan))...)
+	stateValue, err := r.assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan)
+	if err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: mapping asset state", assetTypeName), err.Error())
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, stateValue)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -384,7 +395,12 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(object, plan))...)
+	stateValue, err := r.assetStateFromObject(object, plan)
+	if err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: mapping asset state", assetTypeName), err.Error())
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, stateValue)...)
 }
 
 func (r *assetResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -415,7 +431,12 @@ func (r *assetResource) Read(ctx context.Context, req resource.ReadRequest, resp
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(object, state))...)
+	newState, err := r.assetStateFromObject(object, state)
+	if err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Reading %s: mapping asset state", assetTypeName), err.Error())
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, newState)...)
 }
 
 // Update only ever follows a timeouts change: every other argument replaces the
@@ -446,7 +467,12 @@ func (r *assetResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, assetStateFromObject(object, plan))...)
+	newState, err := r.assetStateFromObject(object, plan)
+	if err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s: mapping asset state", assetTypeName), err.Error())
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, newState)...)
 }
 
 func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -845,7 +871,7 @@ func assetTotalCount(response map[string]interface{}) (int, bool) {
 // Identity, member scope, and IpVersion can inherit prior values when the
 // response omits them; conditional string attributes mapped by assetStringValue
 // become null when omitted.
-func assetStateFromObject(object map[string]interface{}, prior assetResourceModel) assetResourceModel {
+func (r *assetResource) assetStateFromObject(object map[string]interface{}, prior assetResourceModel) (assetResourceModel, error) {
 	address, _ := object["InternetAddress"].(string)
 	// The identity is preserved from whatever is already known: the configured
 	// address, or the import ID before the first read has filled the attribute.
@@ -862,12 +888,16 @@ func assetStateFromObject(object map[string]interface{}, prior assetResourceMode
 	if identity != "" && priorAddress != "" && assetSameAddress(priorAddress, identity) {
 		identity = priorAddress
 	}
+	memberUid, err := r.assetMemberUid(object["MemberUid"], prior.MemberUid)
+	if err != nil {
+		return assetResourceModel{}, err
+	}
 	return assetResourceModel{
 		Id:                 types.StringValue(identity),
 		Timeouts:           prior.Timeouts,
 		InternetAddress:    types.StringValue(identity),
 		IpVersion:          assetIpVersion(object["IpVersion"], prior.IpVersion),
-		MemberUid:          assetMemberUid(object["MemberUid"], prior.MemberUid),
+		MemberUid:          memberUid,
 		AliUid:             assetInt64Value(object["AliUid"], types.Int64Null()),
 		BindInstanceId:     assetStringValue(object["BindInstanceId"]),
 		BindInstanceName:   assetStringValue(object["BindInstanceName"]),
@@ -883,7 +913,7 @@ func assetStateFromObject(object map[string]interface{}, prior assetResourceMode
 		SgStatusTime:       assetInt64Value(object["SgStatusTime"], types.Int64Null()),
 		SyncStatus:         assetStringValue(object["SyncStatus"]),
 		Type:               assetStringValue(object["Type"]),
-	}
+	}, nil
 }
 
 func assetValidateAddressAndVersion(address, ipVersion string) error {
@@ -893,6 +923,10 @@ func assetValidateAddressAndVersion(address, ipVersion string) error {
 	version := assetIPVersionForAddress(address)
 	if version == "" {
 		return fmt.Errorf("internet_address %q must be a valid IPv4 or IPv6 address", address)
+	}
+	ip := net.ParseIP(address)
+	if !ip.IsGlobalUnicast() || ip.IsPrivate() {
+		return fmt.Errorf("internet_address %q must be a public IP address", address)
 	}
 	if ipVersion != "" && ipVersion != version {
 		return fmt.Errorf("ip_version %q does not match internet_address %s, which is IPv%s", ipVersion, address, version)
@@ -942,13 +976,28 @@ func assetKnownString(v types.String) types.String {
 
 // assetMemberUid maps MemberUid of a DescribeAssetList entry. The response can
 // report 0 or the running account UID for its own assets. A non-positive value
-// keeps the configured or previously known scope; the running account UID is
-// informational and assetMemberScope removes it from later member queries.
-func assetMemberUid(raw interface{}, prior types.Int64) types.Int64 {
+// keeps a known prior scope and otherwise falls back to the running account UID;
+// assetMemberScope removes that UID from later member queries.
+func (r *assetResource) assetMemberUid(raw interface{}, prior types.Int64) (types.Int64, error) {
 	if value := assetInt64Value(raw, prior); !value.IsNull() && !value.IsUnknown() && value.ValueInt64() > 0 {
-		return value
+		return value, nil
 	}
-	return assetKnownInt64(prior)
+	if prior := assetKnownInt64(prior); !prior.IsNull() {
+		return prior, nil
+	}
+	client := r.Meta()
+	if client == nil {
+		return types.Int64Null(), fmt.Errorf("the Cloud Firewall client is not configured")
+	}
+	accountId, err := client.AccountId()
+	if err != nil {
+		return types.Int64Null(), fmt.Errorf("the running account UID cannot be determined: %w", err)
+	}
+	uid, err := strconv.ParseInt(accountId, 10, 64)
+	if err != nil || uid <= 0 {
+		return types.Int64Null(), fmt.Errorf("the running account UID %q is not a positive int64", accountId)
+	}
+	return types.Int64Value(uid), nil
 }
 
 func assetKnownInt64(v types.Int64) types.Int64 {
@@ -969,8 +1018,8 @@ func assetInt64FromState(v types.Int64) int64 {
 }
 
 // assetMemberScope removes the running account's own UID from the member scope
-// used by reads and deletes. DescribeAssetList can return that UID as asset data,
-// but it is not a Cloud Firewall member account scope.
+// used by lifecycle operations. DescribeAssetList can return that UID as asset
+// data, but it is not a Cloud Firewall member account scope.
 func (r *assetResource) assetMemberScope(memberUid int64) (int64, error) {
 	if memberUid <= 0 {
 		return 0, nil
@@ -987,28 +1036,6 @@ func (r *assetResource) assetMemberScope(memberUid int64) (int64, error) {
 		return 0, nil
 	}
 	return memberUid, nil
-}
-
-// assetRejectOwnAccountScope reports an error when memberUid is the UID of the
-// account that runs Terraform. The switch APIs accept that scope, but the assets
-// of the account itself are not a member scope: the protection never reaches
-// open, so a resource created with it could never become ready.
-func (r *assetResource) assetRejectOwnAccountScope(memberUid int64) error {
-	if memberUid <= 0 {
-		return nil
-	}
-	client := r.Meta()
-	if client == nil {
-		return nil
-	}
-	accountId, err := client.AccountId()
-	if err != nil {
-		return fmt.Errorf("member_uid %d cannot be verified against the account running Terraform: %w", memberUid, err)
-	}
-	if accountId != "" && accountId == strconv.FormatInt(memberUid, 10) {
-		return fmt.Errorf("member_uid %d is the UID of the account running Terraform: its protection is switched without a member scope, the status never becomes open and the resource would never be ready; leave member_uid unset to manage the assets of that account", memberUid)
-	}
-	return nil
 }
 
 func assetStringValue(raw interface{}) types.String {
