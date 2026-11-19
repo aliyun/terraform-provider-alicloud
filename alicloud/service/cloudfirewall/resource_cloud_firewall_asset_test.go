@@ -850,6 +850,52 @@ func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *test
 		}
 	})
 
+	for name, terminal := range map[string]struct {
+		status int
+		body   interface{}
+	}{
+		"decoded rejection after earlier unknown": {
+			status: http.StatusBadRequest,
+			body:   map[string]interface{}{"Code": "ErrorInstanceStatusNotNormal", "Message": "instance status is not normal"},
+		},
+		"abnormal response after earlier unknown": {
+			status: http.StatusOK,
+			body:   map[string]interface{}{"AbnormalResourceStatusList": []string{"ErrorInstanceStatusNotNormal"}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+				if action == "PutEnableFwSwitch" {
+					if attempt == 1 {
+						return http.StatusInternalServerError, map[string]interface{}{"Code": "InternalError", "Message": "try again"}
+					}
+					return terminal.status, terminal.body
+				}
+				return http.StatusOK, map[string]interface{}{}
+			})
+			r := newCloudFirewallAssetUnitResource(t, apiClient)
+			resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+			planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+				"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+				"internet_address": tftypes.NewValue(tftypes.String, address),
+			})
+			req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+			resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+			r.Create(context.Background(), req, resp)
+
+			if !resp.Diagnostics.HasError() {
+				t.Fatal("Create must report the terminal rejection")
+			}
+			if got := len(recorder.formsByAction("PutEnableFwSwitch")); got != 2 {
+				t.Fatalf("PutEnableFwSwitch calls = %d, want 2", got)
+			}
+			if got, _ := cloudFirewallAssetStateString(t, resp.State, "id"); got != address {
+				t.Fatalf("an earlier unknown outcome must survive the terminal rejection, id = %q", got)
+			}
+		})
+	}
+
 	// The two short-budget cases below keep the identity whatever the terminal
 	// error is: with the write budget tied to the operation deadline the last
 	// error is either the transient business code or the context deadline, and

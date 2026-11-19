@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/url"
 	"strconv"
+	"sync/atomic"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -346,22 +347,27 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 		)
 		return
 	}
+	var writeOutcomeUnknown atomic.Bool
 	response, err := helper.RetryRpcPost(opCtx, assetEnableAction, func() (map[string]interface{}, error) {
-		return r.Meta().RpcPostWithContext(opCtx, assetProduct, assetAPIVersion, assetEnableAction, nil, request)
+		response, err := r.Meta().RpcPostWithContext(opCtx, assetProduct, assetAPIVersion, assetEnableAction, nil, request)
+		if assetWriteOutcomeUnknown(err) {
+			writeOutcomeUnknown.Store(true)
+		}
+		return response, err
 	}, writeTimeout, assetWriteRetryable)
 	logs.AddDebug(assetEnableAction, response, request)
+	persistUnknownIdentity := func() {
+		stateValue, stateErr := r.assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan)
+		if stateErr != nil {
+			resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: mapping asset state", assetTypeName), stateErr.Error())
+			return
+		}
+		resp.Diagnostics.Append(resp.State.Set(ctx, stateValue)...)
+	}
 	if err != nil {
-		// A transport level failure leaves it unknown whether the switch was
-		// applied: the protection may already be on. Keep the planned identity in
-		// state together with the error so Terraform taints a resource that can be
-		// destroyed instead of leaking an enabled asset no state refers to.
-		if assetWriteOutcomeUnknown(err) {
-			stateValue, stateErr := r.assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan)
-			if stateErr != nil {
-				resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: mapping asset state", assetTypeName), stateErr.Error())
-				return
-			}
-			resp.Diagnostics.Append(resp.State.Set(ctx, stateValue)...)
+		// A later rejection cannot erase an earlier attempt whose outcome is unknown.
+		if writeOutcomeUnknown.Load() || assetWriteOutcomeUnknown(err) {
+			persistUnknownIdentity()
 		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: calling %s", assetTypeName, assetEnableAction),
@@ -370,6 +376,9 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 	if abnormal := assetAbnormalResources(response); len(abnormal) > 0 {
+		if writeOutcomeUnknown.Load() {
+			persistUnknownIdentity()
+		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: calling %s", assetTypeName, assetEnableAction),
 			fmt.Sprintf("%s rejected the asset %s: AbnormalResourceStatusList is %v", assetEnableAction, address, abnormal),
@@ -632,9 +641,7 @@ func assetWriteRetryable(err error) bool {
 	}) || helper.NeedRetry(err)
 }
 
-// assetWriteOutcomeUnknown reports whether a failed switch write may still have
-// been applied. Only an unknown outcome keeps state: a decoded terminal business
-// error is an explicit rejection, so no identity is persisted.
+// assetWriteOutcomeUnknown classifies one attempt; Create retains identity if any attempt is unknown.
 func assetWriteOutcomeUnknown(err error) bool {
 	if err == nil {
 		return false
