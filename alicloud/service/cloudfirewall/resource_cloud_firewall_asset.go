@@ -2,6 +2,7 @@ package cloudfirewall
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -223,8 +224,9 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 }
 
 func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
-	var plan assetResourceModel
+	var plan, config assetResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -248,7 +250,14 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 	defer cancel()
 	deadline, _ := opCtx.Deadline()
 
-	memberUid := assetInt64FromState(plan.MemberUid)
+	// A replacement plan can inherit the previous Computed member_uid. Only the
+	// configuration decides the member scope of the new create.
+	memberUidValue := config.MemberUid
+	if memberUidValue.IsUnknown() {
+		memberUidValue = plan.MemberUid
+	}
+	plan.MemberUid = memberUidValue
+	memberUid := assetInt64FromState(memberUidValue)
 	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid member_uid", assetTypeName), err.Error())
 		return
@@ -635,7 +644,7 @@ func (r *assetResource) describeAssetPages(ctx context.Context, id string, membe
 			request["MemberUid"] = memberUid
 		}
 		response, err := helper.RetryRpcPost(ctx, assetListAction, func() (map[string]interface{}, error) {
-			return r.Meta().RpcPostWithContext(ctx, assetProduct, assetAPIVersion, assetListAction, nil, request)
+			return r.Meta().RpcPostWithContextUseNumber(ctx, assetProduct, assetAPIVersion, assetListAction, nil, request)
 		}, remaining, assetReadRetryable)
 		logs.AddDebug(assetListAction, response, request)
 		if err != nil {
@@ -730,6 +739,10 @@ func assetList(response map[string]interface{}) []map[string]interface{} {
 
 func assetTotalCount(response map[string]interface{}) (int, bool) {
 	switch v := response["TotalCount"].(type) {
+	case json.Number:
+		if n, err := v.Int64(); err == nil {
+			return int(n), true
+		}
 	case float64:
 		return int(v), true
 	case int64:
@@ -745,8 +758,9 @@ func assetTotalCount(response map[string]interface{}) (int, bool) {
 }
 
 // assetStateFromObject maps a DescribeAssetList entry onto the resource model.
-// The identity is written from internet_address, and a value the response omits
-// keeps the prior value instead of clearing an attribute that was already known.
+// Identity, member scope, and IpVersion can inherit prior values when the
+// response omits them; conditional string attributes mapped by assetStringValue
+// become null when omitted.
 func assetStateFromObject(object map[string]interface{}, prior assetResourceModel) assetResourceModel {
 	address, _ := object["InternetAddress"].(string)
 	// The identity is preserved from whatever is already known: the configured
@@ -796,6 +810,11 @@ func assetIpVersion(raw interface{}, prior types.String) types.String {
 	}
 	if v, ok := raw.(string); ok {
 		return types.StringValue(v)
+	}
+	if v, ok := raw.(json.Number); ok {
+		if n, err := v.Int64(); err == nil {
+			return types.StringValue(strconv.FormatInt(n, 10))
+		}
 	}
 	if f, ok := raw.(float64); ok {
 		return types.StringValue(strconv.FormatInt(int64(f), 10))
@@ -873,10 +892,9 @@ func assetStringValue(raw interface{}) types.String {
 	return types.StringValue(fmt.Sprint(raw))
 }
 
-// assetInt64Value converts a response number into an int64. The response is
-// decoded with encoding/json, so integers arrive as float64, and keeping the
-// prior value when both represent the same number absorbs the rounding of a UID
-// that would otherwise be reported as a change.
+// assetInt64Value converts a response number into an int64. DescribeAssetList
+// uses json.Number to preserve the full int64 range; the float64 branch remains
+// for other decoded fixtures and keeps an equivalent prior value.
 func assetInt64Value(raw interface{}, prior types.Int64) types.Int64 {
 	switch v := raw.(type) {
 	case nil:
@@ -884,6 +902,10 @@ func assetInt64Value(raw interface{}, prior types.Int64) types.Int64 {
 			return types.Int64Null()
 		}
 		return prior
+	case json.Number:
+		if n, err := v.Int64(); err == nil {
+			return types.Int64Value(n)
+		}
 	case float64:
 		if !prior.IsNull() && !prior.IsUnknown() && math.Abs(float64(prior.ValueInt64())-v) < 1 {
 			return prior

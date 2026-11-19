@@ -43,7 +43,7 @@ func TestAccAliCloudCloudFirewallAsset_basic(t *testing.T) {
 		CheckDestroy:             testAccCheckCloudFirewallAssetDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudFirewallAssetConfig(""),
+				Config: testAccCloudFirewallAssetReplacementConfig("default"),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "id", "alicloud_eip_address.default", "ip_address"),
 					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "internet_address", "alicloud_eip_address.default", "ip_address"),
@@ -59,6 +59,21 @@ func TestAccAliCloudCloudFirewallAsset_basic(t *testing.T) {
 					resource.TestMatchResourceAttr(cloudFirewallAssetTestResourceId, "sg_status", regexp.MustCompile(`^(pass|block|unsupport)$`)),
 					resource.TestCheckResourceAttrSet(cloudFirewallAssetTestResourceId, "sg_status_time"),
 					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "type", "eip"),
+				),
+			},
+			{
+				ResourceName:      cloudFirewallAssetTestResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			// Changing the address forces a real replacement while member_uid is
+			// absent from config and its Computed value comes from the prior state.
+			{
+				Config: testAccCloudFirewallAssetReplacementConfig("replacement"),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "id", "alicloud_eip_address.replacement", "ip_address"),
+					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "internet_address", "alicloud_eip_address.replacement", "ip_address"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "protect_status", "open"),
 				),
 			},
 			{
@@ -193,6 +208,23 @@ resource "alicloud_cloud_firewall_asset" "default" {
   internet_address = alicloud_eip_address.default.ip_address
 %s}
 `, extra)
+}
+
+func testAccCloudFirewallAssetReplacementConfig(addressResource string) string {
+	return fmt.Sprintf(`
+data "alicloud_account" "current" {
+}
+
+resource "alicloud_eip_address" "default" {
+}
+
+resource "alicloud_eip_address" "replacement" {
+}
+
+resource "alicloud_cloud_firewall_asset" "default" {
+  internet_address = alicloud_eip_address.%s.ip_address
+}
+`, addressResource)
 }
 
 // ---- unit test scaffolding ----
@@ -498,7 +530,7 @@ func TestUnitAliCloudCloudFirewallAssetCreateRequestShape(t *testing.T) {
 		"ip_version":       tftypes.NewValue(tftypes.String, "4"),
 		"member_uid":       tftypes.NewValue(tftypes.Number, memberUid),
 	})
-	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
 	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
 
 	r.Create(context.Background(), req, resp)
@@ -562,7 +594,7 @@ func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *test
 			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
 			"internet_address": tftypes.NewValue(tftypes.String, address),
 		})
-		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
 		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
 
 		r.Create(context.Background(), req, resp)
@@ -594,7 +626,7 @@ func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *test
 			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
 			"internet_address": tftypes.NewValue(tftypes.String, address),
 		})
-		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
 		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
 
 		r.Create(context.Background(), req, resp)
@@ -625,7 +657,7 @@ func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *test
 			"internet_address": tftypes.NewValue(tftypes.String, address),
 			"timeouts":         cloudFirewallAssetTimeoutsValue(t, objType, "1s"),
 		})
-		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
 		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
 
 		r.Create(context.Background(), req, resp)
@@ -659,7 +691,7 @@ func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *test
 			"internet_address": tftypes.NewValue(tftypes.String, address),
 			"timeouts":         cloudFirewallAssetTimeoutsValue(t, objType, "1s"),
 		})
-		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
 		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
 
 		r.Create(context.Background(), req, resp)
@@ -701,7 +733,7 @@ func TestUnitAliCloudCloudFirewallAssetCreateRetriesTransientFailure(t *testing.
 		"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
 		"internet_address": tftypes.NewValue(tftypes.String, address),
 	})
-	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
 	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
 
 	r.Create(context.Background(), req, resp)
@@ -906,6 +938,54 @@ func TestUnitAliCloudCloudFirewallAssetReadMapsOptionalAttributes(t *testing.T) 
 	})
 }
 
+// ---- int64 UIDs retain digits beyond the float64 exact range ----
+
+func TestUnitAliCloudCloudFirewallAssetReadPreservesLargeUids(t *testing.T) {
+	const (
+		address  = "203.0.113.10"
+		largeUid = int64(9007199254740993)
+	)
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		if action != "DescribeAssetList" {
+			return http.StatusOK, map[string]interface{}{}
+		}
+		return http.StatusOK, fmt.Sprintf(`{"TotalCount":1,"Assets":[{"InternetAddress":%q,"ProtectStatus":"open","AliUid":%d,"MemberUid":%d,"IpVersion":4}]}`, address, largeUid, largeUid)
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, address),
+	})
+	readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Read(context.Background(), readReq, readResp)
+
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("Read returned diagnostics: %v", readResp.Diagnostics)
+	}
+	if got, isNull := cloudFirewallAssetStateInt64(t, readResp.State, "ali_uid"); isNull || got != largeUid {
+		t.Fatalf("ali_uid = %d (null=%v), want %d", got, isNull, largeUid)
+	}
+	if got, isNull := cloudFirewallAssetStateInt64(t, readResp.State, "member_uid"); isNull || got != largeUid {
+		t.Fatalf("member_uid = %d (null=%v), want %d", got, isNull, largeUid)
+	}
+
+	secondReq := fwresource.ReadRequest{State: readResp.State}
+	secondResp := &fwresource.ReadResponse{State: readResp.State}
+	r.Read(context.Background(), secondReq, secondResp)
+	if secondResp.Diagnostics.HasError() {
+		t.Fatalf("the read in the returned member scope failed: %v", secondResp.Diagnostics)
+	}
+	forms := recorder.formsByAction("DescribeAssetList")
+	if len(forms) != 2 {
+		t.Fatalf("DescribeAssetList calls = %d, want 2", len(forms))
+	}
+	if got := forms[1].Get("MemberUid"); got != fmt.Sprint(largeUid) {
+		t.Fatalf("the next read sent MemberUid %q, want %d", got, largeUid)
+	}
+}
+
 // ---- PR-02: an equivalent IPv6 literal keeps its identity ----
 
 func TestUnitAliCloudCloudFirewallAssetImportEquivalentIpv6(t *testing.T) {
@@ -1053,13 +1133,61 @@ func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) 
 		}
 	})
 
+	t.Run("replacement create ignores an inherited computed scope", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			switch action {
+			case "PutEnableFwSwitch":
+				return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+			case "DescribeAssetList":
+				asset := cloudFirewallAssetAsset("203.0.113.11", "open")
+				asset["MemberUid"] = ownUid
+				asset["IpVersion"] = 4
+				return http.StatusOK, cloudFirewallAssetPage(1, asset)
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		configValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.11"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, nil),
+		})
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.11"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, ownUid),
+		})
+		req := fwresource.CreateRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+		}
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+		r.Create(context.Background(), req, resp)
+
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("an inherited Computed member_uid must not reject replacement: %v", resp.Diagnostics)
+		}
+		enableForms := recorder.formsByAction("PutEnableFwSwitch")
+		if len(enableForms) != 1 {
+			t.Fatalf("PutEnableFwSwitch calls = %v", recorder.actionList())
+		}
+		if got := enableForms[0].Get("MemberUid"); got != "" {
+			t.Fatalf("replacement must not send the inherited MemberUid, got %q", got)
+		}
+		describeForms := recorder.formsByAction("DescribeAssetList")
+		if len(describeForms) == 0 || describeForms[0].Get("MemberUid") != "" {
+			t.Fatalf("replacement must read in the running account scope, got %v", describeForms)
+		}
+	})
+
 	t.Run("create refuses before the switch", func(t *testing.T) {
 		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
 			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
 			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
 			"member_uid":       tftypes.NewValue(tftypes.Number, ownUid),
 		})
-		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
 		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
 
 		r.Create(context.Background(), req, resp)
@@ -1099,7 +1227,7 @@ func TestUnitAliCloudCloudFirewallAssetIpv6RequestShape(t *testing.T) {
 			"internet_address": tftypes.NewValue(tftypes.String, address),
 			"ip_version":       tftypes.NewValue(tftypes.String, "6"),
 		})
-		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
 		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
 
 		r.Create(context.Background(), req, resp)
