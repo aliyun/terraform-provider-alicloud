@@ -754,7 +754,7 @@ The following arguments are supported:
 * `db_instance_ip_array_attribute` - (Optional, Available since v1.125.0) The attribute of the IP address whitelist. By default, this parameter is empty.
 
   -> **NOTE:** The IP address whitelists that have the hidden attribute are not displayed in the ApsaraDB RDS console. These IP address whitelists are used to access Alibaba Cloud services, such as Data Transmission Service (DTS).
-* `db_instance_ip_arrays` - (Optional, Set, Available since v2.3.0) A set of IP address whitelist group blocks for MySQL, PostgreSQL and SQL Server instances. Each block manages one whitelist group, and all configured groups are created, updated or deleted within a single apply. At most 199 groups can be declared here: an instance supports 200 whitelist groups in total and the group managed through `security_ips` always counts against that limit. See [`db_instance_ip_arrays`](#db_instance_ip_arrays) below.
+* `db_instance_ip_arrays` - (Optional, Set, Available since v2.4.0) A set of IP address whitelist group blocks for MySQL, PostgreSQL and SQL Server instances. Each block manages one whitelist group, and all configured groups are created, updated or deleted within a single apply. At most 199 groups can be declared here: an instance supports 200 whitelist groups in total and the group managed through `security_ips` always counts against that limit. See [`db_instance_ip_arrays`](#db_instance_ip_arrays) below.
 
   -> **NOTE:** The ModifySecurityIps API contract also covers MariaDB, but MariaDB groups are rejected until the behavior is verified by this resource's tests. The 200-group limit above follows the ModifySecurityIps API contract. The SQL Server and PostgreSQL console documentation separately reports a smaller limit of 50 whitelist groups per instance for those two engines, while the MySQL console documentation states no separate group limit; the API document and the console documents therefore disagree for SQL Server and PostgreSQL, and which limit actually applies has not been verified by a real test. The provider enforces only the 199-block schema limit and does not check the console limit, so a plan that stays within the schema limit can still fail on an engine whose effective limit is lower.
 
@@ -1004,8 +1004,8 @@ The following arguments are supported:
 
 The db_instance_ip_arrays mapping supports the following:
 
-* `name` - (Required, String, Available since v2.3.0) The name of the IP address whitelist group. It must be 1 to 64 characters long, must be unique within this block set, and must differ from `db_instance_ip_array_name`. Renaming the group deletes the old group and creates the new one.
-* `security_ips` - (Optional, Set, Available since v2.3.0) A set of IP addresses in the group. At least one IP address or CIDR block is required; a group without any entry is rejected during plan.
+* `name` - (Required, String, Available since v2.4.0) The name of the IP address whitelist group. It must be 1 to 64 characters long, must be unique within this block set, and must differ from `db_instance_ip_array_name`. Renaming the group deletes the old group and creates the new one.
+* `security_ips` - (Optional, Set, Available since v2.4.0) A set of IP addresses in the group. At least one IP address or CIDR block is required; a group without any entry is rejected during plan.
 
 ### `parameters`
 
@@ -1077,7 +1077,7 @@ The following attributes are exported:
 * `status` - (Available since v1.204.1) The status of db instance.
 * `create_time` - (Available since v1.204.1) The creation time of db instance.
 * `templates` - (Computed, Available since v1.254.0) Whitelist Template Details.
-* `db_instance_ip_arrays_managed` - (Map, Computed, Available since v2.3.0) The provider-maintained ownership record for directly managed whitelist groups and their last confirmed addresses. It is used to decide whether a declared group may be updated or removed. Its keys and values are internal state data and must not be configured or relied upon as a stable user-facing representation.
+* `db_instance_ip_arrays_managed` - (Map, Computed, Available since v2.4.0) The provider-maintained ownership record for directly managed whitelist groups and their last confirmed addresses. It is used to decide whether a declared group may be updated or removed. Its keys and values are internal state data and must not be configured or relied upon as a stable user-facing representation.
 
 ## Timeouts
 

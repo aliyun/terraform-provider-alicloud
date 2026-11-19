@@ -5728,8 +5728,14 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					"db_instance_ip_array_name": "legacygrp",
 					"security_ips":              []string{"10.0.0.9"},
 					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": "dup", "security_ips": []string{"10.10.20.0/24"}},
-						{"name": "dup", "security_ips": []string{"10.10.21.0/24"}},
+						{
+							"name":         "dup",
+							"security_ips": []string{"10.10.20.0/24"},
+						},
+						{
+							"name":         "dup",
+							"security_ips": []string{"10.10.21.0/24"},
+						},
 					},
 				}),
 				ExpectError: regexp.MustCompile(`contains duplicate group "dup"`),
@@ -5740,7 +5746,10 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					"db_instance_ip_array_name": "legacygrp",
 					"security_ips":              []string{"10.0.0.9"},
 					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": "emptygrp", "security_ips": []string{}},
+						{
+							"name":         "emptygrp",
+							"security_ips": []string{},
+						},
 					},
 				}),
 				ExpectError: regexp.MustCompile(`requires 1 item minimum|at least 1 item|requires at least one security_ips entry`),
@@ -5751,7 +5760,10 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					"db_instance_ip_array_name": "legacygrp",
 					"security_ips":              []string{"10.0.0.9"},
 					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": strings.Repeat("a", 65), "security_ips": []string{"10.10.22.0/24"}},
+						{
+							"name":         strings.Repeat("a", 65),
+							"security_ips": []string{"10.10.22.0/24"},
+						},
 					},
 				}),
 				ExpectError: regexp.MustCompile(`expected length of .*name to be in the range`),
@@ -5764,7 +5776,10 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					"db_instance_ip_array_name": "legacygrp",
 					"security_ips":              []string{"10.0.0.9"},
 					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": "office group", "security_ips": []string{"10.10.23.0/24"}},
+						{
+							"name":         "office group",
+							"security_ips": []string{"10.10.23.0/24"},
+						},
 					},
 				}),
 				ExpectError: regexp.MustCompile(`(?i)invalid|malformed|illegal|not valid`),
@@ -5775,7 +5790,10 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					"db_instance_ip_array_name": "legacygrp",
 					"security_ips":              []string{"10.0.0.9"},
 					"db_instance_ip_arrays": []map[string]interface{}{
-						{"name": "finalgrp", "security_ips": []string{"10.10.30.0/24"}},
+						{
+							"name":         "finalgrp",
+							"security_ips": []string{"10.10.30.0/24"},
+						},
 					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -5889,8 +5907,13 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 			importAfterConfigStep(resourceId),
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"template_id_list":      acctest.REMOVEKEY,
-					"db_instance_ip_arrays": []map[string]interface{}{{"name": "office", "security_ips": []string{"10.30.0.0/24"}}},
+					"template_id_list": acctest.REMOVEKEY,
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "office",
+							"security_ips": []string{"10.30.0.0/24"},
+						},
+					},
 				}),
 				ExpectError: regexp.MustCompile(`external whitelist template is linked`),
 			},
@@ -5909,8 +5932,13 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 			importAfterConfigStep(resourceId),
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"template_id_list":      templateIDs,
-					"db_instance_ip_arrays": []map[string]interface{}{{"name": "office", "security_ips": []string{"10.30.0.0/24"}}},
+					"template_id_list": templateIDs,
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "office",
+							"security_ips": []string{"10.30.0.0/24"},
+						},
+					},
 				}),
 				ExpectError: regexp.MustCompile(`conflicts with`),
 			},
