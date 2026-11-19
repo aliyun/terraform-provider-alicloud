@@ -16,7 +16,7 @@ For information about Cloud Enterprise Network (CEN) Transit Router Ecr Attachme
 
 -> **NOTE:** Available since v1.235.0.
 
--> **NOTE:** Keep one Terraform owner for an ECR/transit router attachment. Do not add `alicloud_express_connect_router_tr_association` for the same pair: destroying that association also deletes an existing TR-side attachment, including one managed by this resource.
+-> **NOTE:** `CreateExpressConnectRouterAssociation` is required before creating this attachment. Keep the association-to-attachment reference shown below so Terraform creates them in that order and destroys the attachment before the association. Destroying the association can also delete the TR-side attachment; do not manage the same ECR/transit router pair outside this ordered configuration.
 
 ## Example Usage
 
@@ -58,9 +58,17 @@ resource "alicloud_cen_transit_router" "defaultQa94Y1" {
 data "alicloud_account" "current" {
 }
 
+resource "alicloud_express_connect_router_tr_association" "defaultedPu6c" {
+  association_region_id   = "cn-hangzhou"
+  ecr_id                  = alicloud_express_connect_router_express_connect_router.defaultO8Hcfx.id
+  cen_id                  = alicloud_cen_instance.defaultQKBiay.id
+  transit_router_id       = alicloud_cen_transit_router.defaultQa94Y1.transit_router_id
+  transit_router_owner_id = data.alicloud_account.current.id
+}
+
 resource "alicloud_cen_transit_router_ecr_attachment" "default" {
   ecr_id                                = alicloud_express_connect_router_express_connect_router.defaultO8Hcfx.id
-  cen_id                                = alicloud_cen_instance.defaultQKBiay.id
+  cen_id                                = alicloud_express_connect_router_tr_association.defaultedPu6c.cen_id
   transit_router_ecr_attachment_name    = var.name
   transit_router_attachment_description = var.name
   transit_router_id                     = alicloud_cen_transit_router.defaultQa94Y1.transit_router_id
