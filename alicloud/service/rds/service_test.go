@@ -2019,16 +2019,23 @@ func TestUnitAliCloudDBInstanceSecurityIpsResponseCompatibilityAndStrictParsing(
 	}{
 		{name: "missing_items", response: map[string]interface{}{}},
 		{name: "missing_array", response: map[string]interface{}{"Items": map[string]interface{}{}}},
-		{name: "empty_array", response: map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{}}}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			actual, err := parseDBSecurityIpsResponse(tc.response, false)
-			assert.NoError(t, err)
-			assert.Empty(t, actual)
+			assert.Error(t, err)
+			assert.Nil(t, actual)
 			_, err = parseDBSecurityIpsResponse(tc.response, true)
 			assert.Error(t, err)
 		})
 	}
+	t.Run("empty_array", func(t *testing.T) {
+		response := map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{}}}
+		actual, err := parseDBSecurityIpsResponse(response, false)
+		assert.NoError(t, err)
+		assert.Empty(t, actual)
+		_, err = parseDBSecurityIpsResponse(response, true)
+		assert.Error(t, err)
+	})
 	for _, tc := range []struct {
 		name     string
 		response map[string]interface{}
@@ -2048,6 +2055,21 @@ func TestUnitAliCloudDBInstanceSecurityIpsResponseCompatibilityAndStrictParsing(
 			assert.Error(t, err)
 		})
 	}
+}
+
+func TestUnitAliCloudDBInstanceGetSecurityIpsRejectsMissingCollection(t *testing.T) {
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.Form.Get("Action") != "DescribeDBInstanceIPArrayList" {
+			t.Errorf("unexpected action: %s", r.Form.Get("Action"))
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_ = json.NewEncoder(w).Encode(map[string]interface{}{})
+	})
+	service := RdsService{client}
+	ips, err := service.GetSecurityIps("rm-test", "default")
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no Items object")
+	assert.Nil(t, ips)
 }
 
 type fakeDBInstanceReadResult struct {

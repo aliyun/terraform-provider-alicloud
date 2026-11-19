@@ -1580,10 +1580,7 @@ func (s *RdsService) DescribeDBSecurityIps(instanceId string) ([]interface{}, er
 func parseDBSecurityIpsResponse(response map[string]interface{}, requireNonempty bool) ([]interface{}, error) {
 	itemsValue, exists := response["Items"]
 	if !exists || itemsValue == nil {
-		if requireNonempty {
-			return nil, fmt.Errorf("describe response has no Items object")
-		}
-		return []interface{}{}, nil
+		return nil, fmt.Errorf("describe response has no Items object")
 	}
 	items, ok := itemsValue.(map[string]interface{})
 	if !ok {
@@ -1591,10 +1588,7 @@ func parseDBSecurityIpsResponse(response map[string]interface{}, requireNonempty
 	}
 	arrayValue, exists := items["DBInstanceIPArray"]
 	if !exists || arrayValue == nil {
-		if requireNonempty {
-			return nil, fmt.Errorf("describe response contains no whitelist groups")
-		}
-		return []interface{}{}, nil
+		return nil, fmt.Errorf("describe response contains no whitelist groups")
 	}
 	ipArrays, ok := arrayValue.([]interface{})
 	if !ok {
