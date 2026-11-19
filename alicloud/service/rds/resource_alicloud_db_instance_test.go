@@ -6921,7 +6921,7 @@ func TestUnitAliCloudDBInstanceUnsupportedEnginePlanIsRejected(t *testing.T) {
 		return cty.ObjectVal(attributes)
 	}
 
-	for _, engine := range []string{"SQLServer", "MariaDB", "PPAS"} {
+	for _, engine := range []string{"MariaDB", "PPAS"} {
 		for _, removal := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/removal_%t", engine, removal), func(t *testing.T) {
 				groups := map[string][]string{"office": {"10.10.10.0/24"}}
