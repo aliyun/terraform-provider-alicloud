@@ -145,22 +145,28 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 	})
 }
 
-// testAccCheckCloudFirewallAssetDestroy verifies that no asset of the test is
-// left with its protection switched on. The listing filter is fuzzy, so the
-// matches are paged through and the identity is proven by the address.
+// testAccCheckCloudFirewallAssetDestroy requires every target asset to be absent
+// or closed. The running account UID is not a member scope.
 func testAccCheckCloudFirewallAssetDestroy(s *terraform.State) error {
+	return testAccCheckCloudFirewallAssetDestroyWithClient(s, acctest.Provider.Meta().(*connectivity.AliyunClient))
+}
+
+func testAccCheckCloudFirewallAssetDestroyWithClient(s *terraform.State, client *connectivity.AliyunClient) error {
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_cloud_firewall_asset" {
 			continue
 		}
-		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		accountId, err := client.AccountId()
+		if err != nil {
+			return fmt.Errorf("checking destroy of %s %s: retrieving the account ID: %w", rs.Type, rs.Primary.ID, err)
+		}
 		for page := 1; ; page++ {
 			request := map[string]interface{}{
 				"CurrentPage": page,
 				"PageSize":    50,
 				"SearchItem":  rs.Primary.ID,
 			}
-			if memberUid := rs.Primary.Attributes["member_uid"]; memberUid != "" && memberUid != "0" {
+			if memberUid := rs.Primary.Attributes["member_uid"]; memberUid != "" && memberUid != "0" && memberUid != accountId {
 				request["MemberUid"] = memberUid
 			}
 			response, err := client.RpcPost("Cloudfw", "2017-12-07", "DescribeAssetList", nil, request, true)
@@ -173,8 +179,8 @@ func testAccCheckCloudFirewallAssetDestroy(s *terraform.State) error {
 				if address, _ := asset["InternetAddress"].(string); !cloudFirewallAssetSameAddress(address, rs.Primary.ID) {
 					continue
 				}
-				if status, _ := asset["ProtectStatus"].(string); status == "open" || status == "opening" {
-					return fmt.Errorf("the asset %s is still protected: ProtectStatus is %q", rs.Primary.ID, status)
+				if status, _ := asset["ProtectStatus"].(string); status != "closed" {
+					return fmt.Errorf("the asset %s is not closed: ProtectStatus is %q", rs.Primary.ID, status)
 				}
 			}
 			if len(items) < 50 {
@@ -186,6 +192,65 @@ func testAccCheckCloudFirewallAssetDestroy(s *terraform.State) error {
 		}
 	}
 	return nil
+}
+
+func TestUnitAliCloudCloudFirewallAssetCheckDestroy(t *testing.T) {
+	const (
+		address   = "203.0.113.10"
+		ownUid    = int64(1000000000000001)
+		memberUid = int64(1511928242963727)
+	)
+	for _, test := range []struct {
+		name      string
+		status    string
+		memberUid string
+		wantScope string
+		wantErr   bool
+	}{
+		{name: "closed", status: "closed"},
+		{name: "closing is not cleaned", status: "closing", wantErr: true},
+		{name: "open is not cleaned", status: "open", wantErr: true},
+		{name: "unknown is not cleaned", status: "unknown", wantErr: true},
+		{name: "running account uid is not a member scope", status: "closed", memberUid: fmt.Sprint(ownUid)},
+		{name: "member scope is preserved", status: "closed", memberUid: fmt.Sprint(memberUid), wantScope: fmt.Sprint(memberUid)},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+				asset := cloudFirewallAssetAsset(address, test.status)
+				return http.StatusOK, cloudFirewallAssetPage(1, asset)
+			})
+			state := &terraform.State{Modules: []*terraform.ModuleState{{
+				Path: []string{"root"},
+				Resources: map[string]*terraform.ResourceState{
+					"alicloud_cloud_firewall_asset.default": {
+						Type: "alicloud_cloud_firewall_asset",
+						Primary: &terraform.InstanceState{
+							ID: address,
+							Attributes: map[string]string{
+								"member_uid": test.memberUid,
+							},
+						},
+					},
+				},
+			}}}
+
+			err := testAccCheckCloudFirewallAssetDestroyWithClient(state, apiClient)
+
+			if test.wantErr && err == nil {
+				t.Fatalf("ProtectStatus %q must fail cleanup", test.status)
+			}
+			if !test.wantErr && err != nil {
+				t.Fatalf("ProtectStatus %q must pass cleanup: %v", test.status, err)
+			}
+			forms := recorder.formsByAction("DescribeAssetList")
+			if len(forms) != 1 {
+				t.Fatalf("DescribeAssetList calls = %d, want 1", len(forms))
+			}
+			if got := forms[0].Get("MemberUid"); got != test.wantScope {
+				t.Fatalf("MemberUid = %q, want %q", got, test.wantScope)
+			}
+		})
+	}
 }
 
 func cloudFirewallAssetSameAddress(a, b string) bool {
