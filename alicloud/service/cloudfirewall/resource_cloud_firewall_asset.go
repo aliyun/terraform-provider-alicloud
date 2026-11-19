@@ -8,7 +8,6 @@ import (
 	"net"
 	"net/url"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -158,7 +157,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"note": schema.StringAttribute{
 				Computed:    true,
-				Description: "The remarks of the asset.",
+				Description: "The reason reported when the asset cannot be protected. Valid values: REGION_NOT_SUPPORT and NETWORK_NOT_SUPPORT.",
 			},
 			"protect_status": schema.StringAttribute{
 				Computed:    true,
@@ -170,7 +169,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"region_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "The region status of the asset.",
+				Description: "Whether Cloud Firewall is enabled in the region of the asset. Valid values: enable and disable.",
 			},
 			"resource_instance_id": schema.StringAttribute{
 				Computed:    true,
@@ -182,7 +181,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"sg_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "The security group status of the asset.",
+				Description: "The security group status of the asset. Valid values: pass, block and unsupport.",
 			},
 			"sg_status_time": schema.Int64Attribute{
 				Computed:    true,
@@ -190,7 +189,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"sync_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "Whether the protection of the asset can be switched: enable or disable.",
+				Description: "Whether the protection of the asset can be switched. Valid values: enable and disable.",
 			},
 			"type": schema.StringAttribute{
 				Computed:    true,
@@ -365,7 +364,32 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	deadline, _ := opCtx.Deadline()
 
 	memberUid := assetInt64FromState(state.MemberUid)
-	request := assetWriteRequest(assetDisableAction, address, state.IpVersion.ValueString(), memberUid)
+	ipVersion := state.IpVersion.ValueString()
+	if ipVersion == "" {
+		// The write API documents no default for IpVersion, and a resource that
+		// was imported, or whose create was interrupted before the read, can reach
+		// Delete without one. Read the asset first so the disable request
+		// addresses the same address space instead of the server default.
+		budget := time.Until(deadline)
+		if budget > assetReadTimeout {
+			budget = assetReadTimeout
+		}
+		object, err := r.describeAsset(ctx, address, memberUid, budget)
+		if err != nil {
+			if errs.NotFoundError(err) {
+				return
+			}
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Deleting %s: calling %s", assetTypeName, assetListAction),
+				errs.WrapErrorf(err, "Deleting %s: calling %s", assetTypeName, assetListAction).Error(),
+			)
+			return
+		}
+		if raw, ok := object["IpVersion"]; ok {
+			ipVersion = assetIpVersion(raw, types.StringNull()).ValueString()
+		}
+	}
+	request := assetWriteRequest(assetDisableAction, address, ipVersion, memberUid)
 	writeTimeout := assetWriteBudget(deadline)
 	if writeTimeout <= 0 {
 		resp.Diagnostics.AddError(
@@ -443,8 +467,8 @@ func assetWriteRetryable(err error) bool {
 
 // assetWriteOutcomeUnknown reports whether a failed switch write may still have
 // been applied. Only failures that prove the request never reached a decision
-// leave the outcome unknown: an answer decoded from the service and an explicit
-// rejection both show that the protection was not switched.
+// keep the state: a decoded terminal business error is an explicit rejection, so
+// the protection was not switched.
 func assetWriteOutcomeUnknown(err error) bool {
 	if err == nil {
 		return false
@@ -458,19 +482,18 @@ func assetWriteOutcomeUnknown(err error) bool {
 	if errors.Is(cause, connectivity.ErrUnreadableResponse) {
 		return true
 	}
-	// The shared retry helper reports an exhausted write budget with its own
-	// timeout text instead of a transport type: the attempts already sent may
-	// have switched the protection.
-	if strings.Contains(strings.ToLower(cause.Error()), "timeout while waiting for state to become") {
+	// Any failure the write path retried may come from a request that already
+	// reached the service. The shared retry helper stops after the budget is
+	// exhausted and reports the last attempt error, not a timeout marker, so a
+	// transient business code (a 409 IdempotentToken.Processing whose earlier
+	// attempt is still being processed, for example) must keep the identity too.
+	if assetWriteRetryable(cause) {
 		return true
 	}
 	// A transport level failure (dial, TLS, reset or timeout) never proves that
 	// the request was not applied.
 	var urlErr *url.Error
 	if errors.As(cause, &urlErr) {
-		return true
-	}
-	if helper.NeedRetry(cause) {
 		return true
 	}
 	return errors.Is(cause, context.Canceled) || errors.Is(cause, context.DeadlineExceeded)
@@ -527,7 +550,9 @@ func assetAbnormalResources(response map[string]interface{}) []interface{} {
 // describeAsset finds the asset whose InternetAddress equals id. The list API
 // only supports the fuzzy SearchItem filter, so the matches are read page by
 // page and the identity is proven by the address instead of taking the first
-// row.
+// row. The stored form of an address is not part of the contract, so a walk
+// that finds nothing with the canonical spelling repeats it with the configured
+// or imported literal before the asset is reported as missing.
 func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid int64, timeout time.Duration) (map[string]interface{}, error) {
 	if id == "" {
 		return nil, fmt.Errorf("the asset id is empty")
@@ -535,14 +560,40 @@ func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid 
 	if timeout <= 0 {
 		return nil, fmt.Errorf("no time left to describe the asset %s", id)
 	}
-	search := id
+	deadline := time.Now().Add(timeout)
+	searches := []string{id}
 	if ip := net.ParseIP(id); ip != nil {
-		// SearchItem is matched against the stored form of the address, which is
-		// the canonical one for a literal written differently in the configuration.
-		search = ip.String()
+		searches[0] = ip.String()
+		if searches[0] != id {
+			searches = append(searches, id)
+		}
 	}
 	var lastResponse map[string]interface{}
+	for _, search := range searches {
+		asset, response, err := r.describeAssetPages(ctx, id, memberUid, search, deadline)
+		if response != nil {
+			lastResponse = response
+		}
+		if err != nil {
+			return nil, err
+		}
+		if asset != nil {
+			return asset, nil
+		}
+	}
+	return nil, errs.WrapErrorf(errs.NotFoundErr("CloudFirewallAsset", id), errs.NotFoundMsg, lastResponse)
+}
+
+// describeAssetPages reads the listing one page at a time until the target is
+// found or the listing is exhausted. One deadline bounds the whole walk, so a
+// slow or unexpectedly long listing cannot multiply the caller's budget.
+func (r *assetResource) describeAssetPages(ctx context.Context, id string, memberUid int64, search string, deadline time.Time) (map[string]interface{}, map[string]interface{}, error) {
+	var lastResponse map[string]interface{}
 	for page := 1; ; page++ {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return nil, lastResponse, fmt.Errorf("no time left to describe the asset %s", id)
+		}
 		request := map[string]interface{}{
 			"CurrentPage": page,
 			"PageSize":    assetPageSize,
@@ -553,27 +604,26 @@ func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid 
 		}
 		response, err := helper.RetryRpcPost(ctx, assetListAction, func() (map[string]interface{}, error) {
 			return r.Meta().RpcPostWithContext(ctx, assetProduct, assetAPIVersion, assetListAction, nil, request)
-		}, timeout, assetReadRetryable)
+		}, remaining, assetReadRetryable)
 		logs.AddDebug(assetListAction, response, request)
 		if err != nil {
-			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, assetListAction, errs.AlibabaCloudSdkGoERROR)
+			return nil, lastResponse, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, assetListAction, errs.AlibabaCloudSdkGoERROR)
 		}
 		lastResponse = response
 
 		assets := assetList(response)
 		for _, asset := range assets {
 			if address, _ := asset["InternetAddress"].(string); assetSameAddress(address, id) {
-				return asset, nil
+				return asset, response, nil
 			}
 		}
 		if len(assets) < assetPageSize {
-			break
+			return nil, response, nil
 		}
 		if total, ok := assetTotalCount(response); ok && page*assetPageSize >= total {
-			break
+			return nil, response, nil
 		}
 	}
-	return nil, errs.WrapErrorf(errs.NotFoundErr("CloudFirewallAsset", id), errs.NotFoundMsg, lastResponse)
 }
 
 // assetSameAddress compares two address literals by their parsed value, so a
