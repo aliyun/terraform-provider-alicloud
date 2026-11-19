@@ -1,12 +1,27 @@
 package cloudfirewall_test
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"net"
+	"net/http"
+	"net/http/httptest"
+	"net/url"
+	"strings"
+	"sync"
 	"testing"
 
+	credentials "github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -33,6 +48,12 @@ func TestAccAliCloudCloudFirewallAsset_basic(t *testing.T) {
 					resource.TestCheckResourceAttrSet(cloudFirewallAssetTestResourceId, "resource_instance_id"),
 					resource.TestCheckResourceAttrSet(cloudFirewallAssetTestResourceId, "sync_status"),
 					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "ali_uid", "data.alicloud_account.current", "id"),
+					// DescribeAssetList reports these four for an EIP asset; they are
+					// the contract values of the resource_type/sg/type group.
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "region_status", "enable"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "sg_status", "unsupport"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "sg_status_time", "0"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "type", "eip"),
 				),
 			},
 			{
@@ -61,6 +82,10 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "internet_address", "alicloud_eip_address.default", "ip_address"),
 					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "ip_version", "4"),
 					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "protect_status", "open"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "region_status", "enable"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "sg_status", "unsupport"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "sg_status_time", "0"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "type", "eip"),
 				),
 			},
 			{
@@ -163,4 +188,686 @@ resource "alicloud_cloud_firewall_asset" "default" {
   internet_address = alicloud_eip_address.default.ip_address
 %s}
 `, extra)
+}
+
+// ---- unit test scaffolding ----
+//
+// The resource is exercised through the public factory and the Framework
+// Configure hook against a local HTTP endpoint, so the assertions cover the
+// parameters that are signed and sent and the response shape that is mapped
+// back into the state.
+
+type cloudFirewallAssetRecorder struct {
+	mu      sync.Mutex
+	actions []string
+	forms   []url.Values
+}
+
+func (r *cloudFirewallAssetRecorder) record(action string, form url.Values) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.actions = append(r.actions, action)
+	r.forms = append(r.forms, form)
+}
+
+func (r *cloudFirewallAssetRecorder) actionList() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]string(nil), r.actions...)
+}
+
+func (r *cloudFirewallAssetRecorder) formsByAction(action string) []url.Values {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var result []url.Values
+	for i, recorded := range r.actions {
+		if recorded == action {
+			result = append(result, r.forms[i])
+		}
+	}
+	return result
+}
+
+// cloudFirewallAssetTestClient builds a real connectivity client against a
+// local HTTP server. The handler receives the 1-based attempt number of the
+// action so a test can fail a call and then let the retry succeed.
+func cloudFirewallAssetTestClient(t *testing.T, handler func(action string, form url.Values, attempt int) (int, interface{})) (*connectivity.AliyunClient, *cloudFirewallAssetRecorder) {
+	t.Helper()
+	recorder := &cloudFirewallAssetRecorder{}
+	attempts := map[string]int{}
+	var attemptsMu sync.Mutex
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+		}
+		action := r.Form.Get("Action")
+		recorder.record(action, r.Form)
+		attemptsMu.Lock()
+		attempts[action]++
+		attempt := attempts[action]
+		attemptsMu.Unlock()
+		status, body := handler(action, r.Form, attempt)
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(status)
+		switch body := body.(type) {
+		case nil:
+		case string:
+			// A raw string is written verbatim so a test can return a body that
+			// cannot be decoded.
+			if _, err := w.Write([]byte(body)); err != nil {
+				t.Error(err)
+			}
+		default:
+			if err := json.NewEncoder(w).Encode(body); err != nil {
+				t.Error(err)
+			}
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("access_key").SetAccessKeyId("test-key").SetAccessKeySecret("test-secret"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoint := strings.TrimPrefix(server.URL, "http://")
+	t.Setenv("NO_PROXY", endpoint)
+	endpoints := new(sync.Map)
+	config := &connectivity.Config{
+		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
+		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
+	}
+	client, err := connectivity.NewClient(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	endpoints.Store("cloudfw", endpoint)
+	return client, recorder
+}
+
+func newCloudFirewallAssetUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
+	t.Helper()
+	r := cloudfirewall.NewAssetResource()
+	configurable, ok := r.(fwresource.ResourceWithConfigure)
+	if !ok {
+		t.Fatalf("%T does not implement resource.ResourceWithConfigure", r)
+	}
+	var resp fwresource.ConfigureResponse
+	configurable.Configure(context.Background(), fwresource.ConfigureRequest{ProviderData: apiClient}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("configuring the resource: %v", resp.Diagnostics)
+	}
+	return r
+}
+
+func cloudFirewallAssetSchemaAndType(t *testing.T, r fwresource.Resource) (fwschema.Schema, tftypes.Object) {
+	t.Helper()
+	ctx := context.Background()
+	var schemaResp fwresource.SchemaResponse
+	r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	objType, ok := schemaResp.Schema.Type().TerraformType(ctx).(tftypes.Object)
+	if !ok {
+		t.Fatalf("schema type is %T, want tftypes.Object", schemaResp.Schema.Type().TerraformType(ctx))
+	}
+	return schemaResp.Schema, objType
+}
+
+// cloudFirewallAssetValue builds a plan/state value: every attribute is null
+// unless overridden.
+func cloudFirewallAssetValue(objType tftypes.Object, overrides map[string]tftypes.Value) tftypes.Value {
+	values := make(map[string]tftypes.Value, len(objType.AttributeTypes))
+	for name, attrType := range objType.AttributeTypes {
+		values[name] = tftypes.NewValue(attrType, nil)
+	}
+	for name, value := range overrides {
+		values[name] = value
+	}
+	return tftypes.NewValue(objType, values)
+}
+
+func cloudFirewallAssetTimeoutsValue(t *testing.T, objType tftypes.Object, create string) tftypes.Value {
+	t.Helper()
+	attrType, ok := objType.AttributeTypes["timeouts"]
+	if !ok {
+		t.Fatal("the schema has no timeouts block")
+	}
+	timeoutsType, ok := attrType.(tftypes.Object)
+	if !ok {
+		t.Fatalf("timeouts is %T, want tftypes.Object", attrType)
+	}
+	values := make(map[string]tftypes.Value, len(timeoutsType.AttributeTypes))
+	for name, inner := range timeoutsType.AttributeTypes {
+		values[name] = tftypes.NewValue(inner, nil)
+	}
+	if _, ok := timeoutsType.AttributeTypes["create"]; !ok {
+		t.Fatal("the timeouts block has no create attribute")
+	}
+	values["create"] = tftypes.NewValue(tftypes.String, create)
+	return tftypes.NewValue(timeoutsType, values)
+}
+
+func cloudFirewallAssetStateString(t *testing.T, state tfsdk.State, name string) (value string, isNull bool) {
+	t.Helper()
+	var v types.String
+	if diags := state.GetAttribute(context.Background(), path.Root(name), &v); diags.HasError() {
+		t.Fatalf("reading state attribute %q: %v", name, diags)
+	}
+	if v.IsNull() || v.IsUnknown() {
+		return "", true
+	}
+	return v.ValueString(), false
+}
+
+func cloudFirewallAssetStateInt64(t *testing.T, state tfsdk.State, name string) (value int64, isNull bool) {
+	t.Helper()
+	var v types.Int64
+	if diags := state.GetAttribute(context.Background(), path.Root(name), &v); diags.HasError() {
+		t.Fatalf("reading state attribute %q: %v", name, diags)
+	}
+	if v.IsNull() || v.IsUnknown() {
+		return 0, true
+	}
+	return v.ValueInt64(), false
+}
+
+// cloudFirewallAssetFormList returns the values of a repeated RPC parameter,
+// whatever suffix the flattener gave its elements.
+func cloudFirewallAssetFormList(form url.Values, name string) []string {
+	var values []string
+	for key, list := range form {
+		if key == name || strings.HasPrefix(key, name+".") {
+			values = append(values, list...)
+		}
+	}
+	return values
+}
+
+func cloudFirewallAssetAsset(address, status string) map[string]interface{} {
+	return map[string]interface{}{
+		"InternetAddress": address,
+		"ProtectStatus":   status,
+		"RegionID":        "cn-hangzhou",
+	}
+}
+
+func cloudFirewallAssetPage(total int, assets ...map[string]interface{}) map[string]interface{} {
+	items := make([]interface{}, 0, len(assets))
+	for _, asset := range assets {
+		items = append(items, asset)
+	}
+	return map[string]interface{}{"TotalCount": total, "Assets": items}
+}
+
+// ---- PR-01: the collection read retries the transient ErrorDBSelect ----
+
+func TestUnitAliCloudCloudFirewallAssetReadRetriesDatabaseError(t *testing.T) {
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		if action != "DescribeAssetList" {
+			return http.StatusOK, map[string]interface{}{}
+		}
+		if attempt == 1 {
+			return http.StatusBadRequest, map[string]interface{}{
+				"Code": "ErrorDBSelect", "Message": "internal database error", "RequestId": "req-db-1",
+			}
+		}
+		return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset("203.0.113.10", "open"))
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+	})
+	readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Read(context.Background(), readReq, readResp)
+
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("Read must recover from ErrorDBSelect: %v", readResp.Diagnostics)
+	}
+	if got := len(recorder.formsByAction("DescribeAssetList")); got != 2 {
+		t.Fatalf("DescribeAssetList calls = %d, want 2", got)
+	}
+	if status, _ := cloudFirewallAssetStateString(t, readResp.State, "protect_status"); status != "open" {
+		t.Fatalf("protect_status = %q, want open", status)
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetReadDoesNotRetryOtherClientErrors(t *testing.T) {
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		if action != "DescribeAssetList" {
+			return http.StatusOK, map[string]interface{}{}
+		}
+		return http.StatusBadRequest, map[string]interface{}{
+			"Code": "InvalidParameter", "Message": "the request is not valid", "RequestId": "req-bad-1",
+		}
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+	})
+	readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Read(context.Background(), readReq, readResp)
+
+	if !readResp.Diagnostics.HasError() {
+		t.Fatal("a decoded 400 that is not ErrorDBSelect must fail the read")
+	}
+	if got := len(recorder.formsByAction("DescribeAssetList")); got != 1 {
+		t.Fatalf("DescribeAssetList calls = %d, want 1 (other 4xx are not retried)", got)
+	}
+}
+
+// ---- Create: request shape (wire) and unknown write outcome ----
+
+func TestUnitAliCloudCloudFirewallAssetCreateRequestShape(t *testing.T) {
+	const (
+		address   = "203.0.113.10"
+		memberUid = int64(1511928242963727)
+	)
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		switch action {
+		case "PutEnableFwSwitch":
+			return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+		case "DescribeAssetList":
+			asset := cloudFirewallAssetAsset(address, "open")
+			asset["IpVersion"] = 4
+			asset["MemberUid"] = memberUid
+			asset["ResourceInstanceId"] = "eip-test"
+			return http.StatusOK, cloudFirewallAssetPage(1, asset)
+		}
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		"internet_address": tftypes.NewValue(tftypes.String, address),
+		"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+		"member_uid":       tftypes.NewValue(tftypes.Number, memberUid),
+	})
+	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+	r.Create(context.Background(), req, resp)
+
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Create returned diagnostics: %v", resp.Diagnostics)
+	}
+	enableForms := recorder.formsByAction("PutEnableFwSwitch")
+	if len(enableForms) != 1 {
+		t.Fatalf("PutEnableFwSwitch calls = %v", recorder.actionList())
+	}
+	enable := enableForms[0]
+	if got := cloudFirewallAssetFormList(enable, "IpaddrList"); len(got) != 1 || got[0] != address {
+		t.Fatalf("IpaddrList = %v, want [%s]", got, address)
+	}
+	if got := enable.Get("IpVersion"); got != "4" {
+		t.Fatalf("IpVersion = %q, want 4", got)
+	}
+	if got := enable.Get("MemberUid"); got != fmt.Sprint(memberUid) {
+		t.Fatalf("MemberUid = %q, want %d", got, memberUid)
+	}
+	if enable.Get("ClientToken") == "" {
+		t.Fatal("ClientToken is missing")
+	}
+	describeForms := recorder.formsByAction("DescribeAssetList")
+	if len(describeForms) == 0 {
+		t.Fatalf("DescribeAssetList was not called: %v", recorder.actionList())
+	}
+	if got := describeForms[0].Get("SearchItem"); got != address {
+		t.Fatalf("SearchItem = %q, want %s", got, address)
+	}
+	if got := describeForms[0].Get("MemberUid"); got != fmt.Sprint(memberUid) {
+		t.Fatalf("DescribeAssetList MemberUid = %q, want %d", got, memberUid)
+	}
+	if got, _ := cloudFirewallAssetStateString(t, resp.State, "ip_version"); got != "4" {
+		t.Fatalf("state ip_version = %q, want 4", got)
+	}
+	if got, _ := cloudFirewallAssetStateInt64(t, resp.State, "member_uid"); got != memberUid {
+		t.Fatalf("state member_uid = %d, want %d", got, memberUid)
+	}
+	if got, _ := cloudFirewallAssetStateString(t, resp.State, "resource_instance_id"); got != "eip-test" {
+		t.Fatalf("state resource_instance_id = %q", got)
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *testing.T) {
+	const address = "203.0.113.10"
+
+	t.Run("undecodable response", func(t *testing.T) {
+		apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			if action == "PutEnableFwSwitch" {
+				// A 5xx body that cannot be decoded: the switch may or may not
+				// have been applied.
+				return http.StatusServiceUnavailable, "proxy error"
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+		})
+		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+		r.Create(context.Background(), req, resp)
+
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("Create must report the failed switch")
+		}
+		if got, _ := cloudFirewallAssetStateString(t, resp.State, "id"); got != address {
+			t.Fatalf("a failed write with an unknown outcome must keep the planned identity, id = %q", got)
+		}
+		if got, _ := cloudFirewallAssetStateString(t, resp.State, "internet_address"); got != address {
+			t.Fatalf("internet_address = %q, want %s", got, address)
+		}
+	})
+
+	t.Run("exhausted write budget", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			if action == "PutEnableFwSwitch" {
+				return http.StatusInternalServerError, map[string]interface{}{"Code": "InternalError", "Message": "try again"}
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, address),
+			"timeouts":         cloudFirewallAssetTimeoutsValue(t, objType, "1s"),
+		})
+		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+		r.Create(context.Background(), req, resp)
+
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("Create must report the exhausted budget")
+		}
+		if len(recorder.formsByAction("PutEnableFwSwitch")) == 0 {
+			t.Fatal("the switch request was never sent")
+		}
+		if got, _ := cloudFirewallAssetStateString(t, resp.State, "id"); got != address {
+			t.Fatalf("an exhausted write budget must keep the planned identity, id = %q", got)
+		}
+	})
+}
+
+// ---- PR-05: the collection read has discrimination ----
+
+func TestUnitAliCloudCloudFirewallAssetReadSelectsExactAssetAcrossPages(t *testing.T) {
+	const target = "203.0.113.77"
+	other := func(i int) map[string]interface{} {
+		return map[string]interface{}{
+			"InternetAddress":    fmt.Sprintf("198.51.100.%d", i),
+			"ProtectStatus":      "open",
+			"ResourceInstanceId": fmt.Sprintf("eip-other-%d", i),
+		}
+	}
+	targetAsset := map[string]interface{}{
+		"InternetAddress":    target,
+		"ProtectStatus":      "open",
+		"ResourceInstanceId": "eip-target",
+	}
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		if action != "DescribeAssetList" {
+			return http.StatusOK, map[string]interface{}{}
+		}
+		if attempt == 1 {
+			// A full page of other assets: the target is not on it.
+			assets := make([]map[string]interface{}, 0, 50)
+			for i := 1; i <= 50; i++ {
+				assets = append(assets, other(i))
+			}
+			return http.StatusOK, cloudFirewallAssetPage(60, assets...)
+		}
+		return http.StatusOK, cloudFirewallAssetPage(60, other(51), targetAsset)
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, target),
+	})
+	readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Read(context.Background(), readReq, readResp)
+
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("Read returned diagnostics: %v", readResp.Diagnostics)
+	}
+	if got, _ := cloudFirewallAssetStateString(t, readResp.State, "resource_instance_id"); got != "eip-target" {
+		t.Fatalf("the read must return the asset whose address equals the id, got resource_instance_id %q", got)
+	}
+	forms := recorder.formsByAction("DescribeAssetList")
+	if len(forms) != 2 {
+		t.Fatalf("DescribeAssetList calls = %d, want 2 (a full page must not stop the read)", len(forms))
+	}
+	if forms[0].Get("CurrentPage") != "1" || forms[1].Get("CurrentPage") != "2" {
+		t.Fatalf("pages = %q, %q", forms[0].Get("CurrentPage"), forms[1].Get("CurrentPage"))
+	}
+	if forms[0].Get("SearchItem") != target {
+		t.Fatalf("SearchItem = %q, want %s", forms[0].Get("SearchItem"), target)
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetReadNotFoundWithOtherAssets(t *testing.T) {
+	apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		if action != "DescribeAssetList" {
+			return http.StatusOK, map[string]interface{}{}
+		}
+		return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset("198.51.100.9", "open"))
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, "203.0.113.99"),
+	})
+	readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Read(context.Background(), readReq, readResp)
+
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("a missing target is not an error: %v", readResp.Diagnostics)
+	}
+	if !readResp.State.Raw.IsNull() {
+		t.Fatal("a missing target must be removed from the state even when other assets are listed")
+	}
+}
+
+// ---- PR-04: the computed attributes are mapped, including the empty ones ----
+
+func TestUnitAliCloudCloudFirewallAssetReadMapsOptionalAttributes(t *testing.T) {
+	const address = "203.0.113.10"
+	full := map[string]interface{}{
+		"InternetAddress":    address,
+		"ProtectStatus":      "open",
+		"AliUid":             int64(1511928242963727),
+		"BindInstanceId":     "i-bp1example",
+		"BindInstanceName":   "web-server",
+		"IntranetAddress":    "10.0.0.5",
+		"Name":               "asset-name",
+		"Note":               "asset-note",
+		"RegionID":           "cn-hangzhou",
+		"RegionStatus":       "enable",
+		"ResourceInstanceId": "eip-bp1example",
+		"ResourceType":       "EIP",
+		"SgStatus":           "unsupport",
+		"SgStatusTime":       int64(1712345678),
+		"SyncStatus":         "enable",
+		"Type":               "eip",
+		"IpVersion":          4,
+	}
+
+	read := func(t *testing.T, asset map[string]interface{}) tfsdk.State {
+		t.Helper()
+		apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			if action != "DescribeAssetList" {
+				return http.StatusOK, map[string]interface{}{}
+			}
+			return http.StatusOK, cloudFirewallAssetPage(1, asset)
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id": tftypes.NewValue(tftypes.String, address),
+		})
+		req := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		resp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+		r.Read(context.Background(), req, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Read returned diagnostics: %v", resp.Diagnostics)
+		}
+		return resp.State
+	}
+
+	t.Run("populated", func(t *testing.T) {
+		state := read(t, full)
+		want := map[string]string{
+			"bind_instance_id":     "i-bp1example",
+			"bind_instance_name":   "web-server",
+			"intranet_address":     "10.0.0.5",
+			"name":                 "asset-name",
+			"note":                 "asset-note",
+			"region_status":        "enable",
+			"sg_status":            "unsupport",
+			"sync_status":          "enable",
+			"type":                 "eip",
+			"resource_type":        "EIP",
+			"region_id":            "cn-hangzhou",
+			"resource_instance_id": "eip-bp1example",
+			"protect_status":       "open",
+		}
+		for name, expected := range want {
+			if got, isNull := cloudFirewallAssetStateString(t, state, name); isNull || got != expected {
+				t.Fatalf("%s = %q (null=%v), want %q", name, got, isNull, expected)
+			}
+		}
+		if got, isNull := cloudFirewallAssetStateInt64(t, state, "sg_status_time"); isNull || got != 1712345678 {
+			t.Fatalf("sg_status_time = %d (null=%v)", got, isNull)
+		}
+		if got, isNull := cloudFirewallAssetStateInt64(t, state, "ali_uid"); isNull || got != 1511928242963727 {
+			t.Fatalf("ali_uid = %d (null=%v)", got, isNull)
+		}
+	})
+
+	t.Run("returned empty stays empty", func(t *testing.T) {
+		empty := map[string]interface{}{
+			"InternetAddress": address, "ProtectStatus": "open",
+			"BindInstanceId": "", "BindInstanceName": "", "IntranetAddress": "", "Name": "", "Note": "",
+		}
+		state := read(t, empty)
+		for _, name := range []string{"bind_instance_id", "bind_instance_name", "intranet_address", "name", "note"} {
+			if got, isNull := cloudFirewallAssetStateString(t, state, name); isNull {
+				t.Fatalf("%s is null, but the response returned it as an empty string", name)
+			} else if got != "" {
+				t.Fatalf("%s = %q, want an empty string", name, got)
+			}
+		}
+	})
+
+	t.Run("omitted stays null", func(t *testing.T) {
+		omitted := map[string]interface{}{"InternetAddress": address, "ProtectStatus": "open"}
+		state := read(t, omitted)
+		for _, name := range []string{"bind_instance_id", "bind_instance_name", "intranet_address", "name", "note"} {
+			if got, isNull := cloudFirewallAssetStateString(t, state, name); !isNull {
+				t.Fatalf("%s = %q, want null because the response omitted it", name, got)
+			}
+		}
+	})
+}
+
+// ---- PR-02: an equivalent IPv6 literal keeps its identity ----
+
+func TestUnitAliCloudCloudFirewallAssetImportEquivalentIpv6(t *testing.T) {
+	const configured = "2001:0db8::1"
+	const canonical = "2001:db8::1"
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		if action != "DescribeAssetList" {
+			return http.StatusOK, map[string]interface{}{}
+		}
+		return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(canonical, "open"))
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	// The state right after ImportStatePassthroughID: only id is known.
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, configured),
+	})
+	readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Read(context.Background(), readReq, readResp)
+
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("Read returned diagnostics: %v", readResp.Diagnostics)
+	}
+	if got, _ := cloudFirewallAssetStateString(t, readResp.State, "id"); got != configured {
+		t.Fatalf("id = %q, want the import literal %q", got, configured)
+	}
+	if got, _ := cloudFirewallAssetStateString(t, readResp.State, "internet_address"); got != configured {
+		t.Fatalf("internet_address = %q, want the import literal %q: a canonical rewrite would plan a replacement", got, configured)
+	}
+	forms := recorder.formsByAction("DescribeAssetList")
+	if len(forms) == 0 || forms[0].Get("SearchItem") != canonical {
+		t.Fatalf("SearchItem must use the canonical form, got %v", forms)
+	}
+}
+
+// ---- Delete: the disable request carries the same scope ----
+
+func TestUnitAliCloudCloudFirewallAssetDeleteRequestShape(t *testing.T) {
+	const (
+		address   = "203.0.113.10"
+		memberUid = int64(1511928242963727)
+	)
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		switch action {
+		case "PutDisableFwSwitch":
+			return http.StatusOK, map[string]interface{}{"RequestId": "req-disable"}
+		case "DescribeAssetList":
+			return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "closed"))
+		}
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id":               tftypes.NewValue(tftypes.String, address),
+		"internet_address": tftypes.NewValue(tftypes.String, address),
+		"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+		"member_uid":       tftypes.NewValue(tftypes.Number, memberUid),
+	})
+	req := fwresource.DeleteRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Delete(context.Background(), req, resp)
+
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Delete returned diagnostics: %v", resp.Diagnostics)
+	}
+	forms := recorder.formsByAction("PutDisableFwSwitch")
+	if len(forms) != 1 {
+		t.Fatalf("PutDisableFwSwitch calls = %v", recorder.actionList())
+	}
+	if got := cloudFirewallAssetFormList(forms[0], "IpaddrList"); len(got) != 1 || got[0] != address {
+		t.Fatalf("IpaddrList = %v, want [%s]", got, address)
+	}
+	if got := forms[0].Get("IpVersion"); got != "4" {
+		t.Fatalf("IpVersion = %q, want 4", got)
+	}
+	if got := forms[0].Get("MemberUid"); got != fmt.Sprint(memberUid) {
+		t.Fatalf("MemberUid = %q, want %d", got, memberUid)
+	}
 }
