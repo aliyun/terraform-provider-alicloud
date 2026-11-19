@@ -26,6 +26,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
 const (
@@ -509,11 +510,16 @@ func assetWriteOutcomeUnknown(err error) bool {
 		return true
 	}
 	// Any failure the write path retried may come from a request that already
-	// reached the service. The shared retry helper stops after the budget is
-	// exhausted and reports the last attempt error, not a timeout marker, so a
-	// transient business code (a 409 IdempotentToken.Processing whose earlier
-	// attempt is still being processed, for example) must keep the identity too.
+	// reached the service, so a transient business code (a 409
+	// IdempotentToken.Processing whose earlier attempt is still being processed,
+	// for example) must keep the identity too.
 	if assetWriteRetryable(cause) {
+		return true
+	}
+	// An exhausted wait is reported with the retry helper's own timeout type; the
+	// attempts already sent may have switched the protection.
+	var timeoutErr *retry.TimeoutError
+	if errors.As(cause, &timeoutErr) {
 		return true
 	}
 	// A transport level failure (dial, TLS, reset or timeout) never proves that
