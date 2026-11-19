@@ -169,7 +169,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"region_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "Whether Cloud Firewall is enabled in the region of the asset. Valid values: enable and disable.",
+				Description: "Whether the region of the asset supports enabling Cloud Firewall protection. Valid values: enable and disable.",
 			},
 			"resource_instance_id": schema.StringAttribute{
 				Computed:    true,
@@ -189,7 +189,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"sync_status": schema.StringAttribute{
 				Computed:    true,
-				Description: "Whether the protection of the asset can be switched. Valid values: enable and disable.",
+				Description: "Whether the asset supports traffic redirection by Cloud Firewall. Valid values: enable and disable.",
 			},
 			"type": schema.StringAttribute{
 				Computed:    true,
@@ -374,7 +374,7 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 		if budget > assetReadTimeout {
 			budget = assetReadTimeout
 		}
-		object, err := r.describeAsset(ctx, address, memberUid, budget)
+		object, err := r.describeAsset(opCtx, address, memberUid, budget)
 		if err != nil {
 			if errs.NotFoundError(err) {
 				return

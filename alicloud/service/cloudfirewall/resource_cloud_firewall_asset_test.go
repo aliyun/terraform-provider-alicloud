@@ -602,6 +602,10 @@ func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *test
 		}
 	})
 
+	// The two short-budget cases below keep the identity whatever the terminal
+	// error is: with the write budget tied to the operation deadline the last
+	// error is either the transient business code or the context deadline, and
+	// both mean the switch may have been applied.
 	t.Run("exhausted write budget", func(t *testing.T) {
 		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
 			if action == "PutEnableFwSwitch" {
@@ -665,6 +669,51 @@ func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *test
 			t.Fatalf("a still-processing token must keep the planned identity, id = %q", got)
 		}
 	})
+}
+
+// A transient switch failure is retried with the same logical request, so the
+// classification that keeps the identity on a final transient failure shares
+// its predicate with this path.
+func TestUnitAliCloudCloudFirewallAssetCreateRetriesTransientFailure(t *testing.T) {
+	const address = "203.0.113.10"
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		switch action {
+		case "PutEnableFwSwitch":
+			if attempt == 1 {
+				return http.StatusConflict, map[string]interface{}{
+					"Code": "IdempotentToken.Processing", "Message": "the request is still being processed",
+				}
+			}
+			return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+		case "DescribeAssetList":
+			return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "open"))
+		}
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		"internet_address": tftypes.NewValue(tftypes.String, address),
+	})
+	req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+	r.Create(context.Background(), req, resp)
+
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Create must retry a still-processing token: %v", resp.Diagnostics)
+	}
+	forms := recorder.formsByAction("PutEnableFwSwitch")
+	if len(forms) != 2 {
+		t.Fatalf("PutEnableFwSwitch calls = %d, want 2", len(forms))
+	}
+	if forms[0].Get("ClientToken") != forms[1].Get("ClientToken") {
+		t.Fatal("a retried attempt must repeat the same ClientToken")
+	}
+	if got, _ := cloudFirewallAssetStateString(t, resp.State, "id"); got != address {
+		t.Fatalf("state id = %q, want %s", got, address)
+	}
 }
 
 // ---- PR-05: the collection read has discrimination ----

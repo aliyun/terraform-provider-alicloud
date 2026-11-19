@@ -62,12 +62,12 @@ The following attributes are exported:
 * `note` - (String) The reason reported when the asset cannot be protected. Valid values: `REGION_NOT_SUPPORT` and `NETWORK_NOT_SUPPORT`.
 * `protect_status` - (String) The Cloud Firewall protection status of the asset. Valid values: `open`, `opening`, `closed`, `closing`.
 * `region_id` - (String) The region ID of the asset.
-* `region_status` - (String) Whether Cloud Firewall is enabled in the region of the asset. Valid values: `enable` and `disable`.
+* `region_status` - (String) Whether the region of the asset supports enabling Cloud Firewall protection. Valid values: `enable` and `disable`.
 * `resource_instance_id` - (String) The ID of the cloud resource that the asset represents.
 * `resource_type` - (String) The type of the asset, for example `EIP`, `EcsPublicIP` or `NatPublicIP`.
 * `sg_status` - (String) The security group status of the asset. Valid values: `pass`, `block` and `unsupport`.
 * `sg_status_time` - (Int) The Unix timestamp in seconds of the security group status.
-* `sync_status` - (String) Whether the protection of the asset can be switched. Valid values: `enable` and `disable`.
+* `sync_status` - (String) Whether the asset supports traffic redirection by Cloud Firewall. Valid values: `enable` and `disable`.
 * `type` - (String) The type of the asset reported by Cloud Firewall, for example `eip`. The API marks this field as deprecated; `resource_type` carries the current classification.
 
 ## Timeouts
