@@ -698,23 +698,19 @@ func (s *Service) DescribeExpressConnectRouterExpressConnectRouterTrAssociation(
 			if !ok {
 				return object, errs.WrapErrorf(fmt.Errorf("expected AssociationList item to be an object, got %T", v), errs.FailedGetAttributeMsg, id, "$.AssociationList[*]", response)
 			}
-			if item["AssociationId"] != parts[1] {
-				continue
+			matches, matchErr := trAssociationMatches(item, parts)
+			if matchErr != nil {
+				return object, errs.WrapErrorf(matchErr, errs.FailedGetAttributeMsg, id, "$.AssociationList[*]", response)
 			}
-			if item["AssociationNodeType"] != "TR" {
-				continue
-			}
-			if item["EcrId"] != parts[0] {
-				continue
-			}
-			if item["TransitRouterId"] != parts[2] {
+			if !matches {
 				continue
 			}
 			return item, nil
 		}
-		nextToken, ok := response["NextToken"].(string)
-		if response["NextToken"] != nil && !ok {
-			return object, errs.WrapErrorf(fmt.Errorf("expected NextToken to be a string, got %T", response["NextToken"]), errs.FailedGetAttributeMsg, id, "$.NextToken", response)
+		rawNextToken, present := response["NextToken"]
+		nextToken, ok := rawNextToken.(string)
+		if present && !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("expected NextToken to be a string, got %T", rawNextToken), errs.FailedGetAttributeMsg, id, "$.NextToken", response)
 		}
 		if nextToken == "" {
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)

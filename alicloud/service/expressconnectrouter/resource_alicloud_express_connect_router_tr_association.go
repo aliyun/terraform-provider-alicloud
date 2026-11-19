@@ -255,6 +255,28 @@ func trAssociationRpcPost(ctx context.Context, client *connectivity.AliyunClient
 	return client.RpcPostWithContext(ctx, product, version, action, query, body)
 }
 
+func trAssociationMatches(association map[string]interface{}, parts []string) (bool, error) {
+	identityFields := []struct {
+		name     string
+		expected string
+	}{
+		{"AssociationId", parts[1]},
+		{"EcrId", parts[0]},
+		{"TransitRouterId", parts[2]},
+		{"AssociationNodeType", "TR"},
+	}
+	for _, field := range identityFields {
+		value, ok := association[field.name].(string)
+		if !ok || value == "" {
+			return false, fmt.Errorf("expected AssociationList item %s to be a nonempty string, got %T", field.name, association[field.name])
+		}
+		if value != field.expected {
+			return false, nil
+		}
+	}
+	return true, nil
+}
+
 // describeTRAssociation reads one association through the cancellable RPC path
 // instead of the shared Service describe, whose retry.Retry loop and context-free
 // client.RpcPost cannot be bounded by the caller's deadline. NotFound
@@ -298,17 +320,19 @@ func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClien
 			if !ok {
 				return nil, errs.WrapErrorf(fmt.Errorf("expected AssociationList item to be an object, got %T", item), errs.FailedGetAttributeMsg, action, "$.AssociationList", response)
 			}
-			if fmt.Sprint(association["AssociationId"]) != parts[1] ||
-				fmt.Sprint(association["EcrId"]) != parts[0] ||
-				fmt.Sprint(association["TransitRouterId"]) != parts[2] ||
-				fmt.Sprint(association["AssociationNodeType"]) != "TR" {
+			matches, err := trAssociationMatches(association, parts)
+			if err != nil {
+				return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, action, "$.AssociationList[*]", response)
+			}
+			if !matches {
 				continue
 			}
 			return association, nil
 		}
-		nextToken, ok := response["NextToken"].(string)
-		if response["NextToken"] != nil && !ok {
-			return nil, errs.WrapErrorf(fmt.Errorf("expected NextToken to be a string, got %T", response["NextToken"]), errs.FailedGetAttributeMsg, action, "$.NextToken", response)
+		rawNextToken, present := response["NextToken"]
+		nextToken, ok := rawNextToken.(string)
+		if present && !ok {
+			return nil, errs.WrapErrorf(fmt.Errorf("expected NextToken to be a string, got %T", rawNextToken), errs.FailedGetAttributeMsg, action, "$.NextToken", response)
 		}
 		if nextToken == "" {
 			return nil, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
@@ -558,41 +582,76 @@ func trSideAttachmentExists(ctx context.Context, client *connectivity.AliyunClie
 		if _, err := operationTimeoutRemaining(deadline, "delete"); err != nil {
 			return false, fmt.Errorf("cannot finish listing the TR-side ECR attachments for %s: %w", ecrId, err)
 		}
-		response, err := trAssociationRpcPost(ctx, client, "Cbn", "2017-09-12", "ListTransitRouterEcrAttachments", map[string]interface{}{}, request)
+		action := "ListTransitRouterEcrAttachments"
+		response, err := trAssociationRpcPost(ctx, client, "Cbn", "2017-09-12", action, map[string]interface{}{}, request)
 		if err != nil {
 			return false, fmt.Errorf("cannot list the TR-side ECR attachments for %s: %w", ecrId, err)
 		}
 		attachments, ok := response["TransitRouterAttachments"].([]interface{})
-		if ok {
-			for _, item := range attachments {
-				attachment, ok := item.(map[string]interface{})
-				if !ok {
+		if !ok {
+			return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments to be an array, got %T", response["TransitRouterAttachments"]), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments", response)
+		}
+		for _, item := range attachments {
+			attachment, ok := item.(map[string]interface{})
+			if !ok {
+				return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item to be an object, got %T", item), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments", response)
+			}
+			attachmentEcrId, ok := attachment["EcrId"].(string)
+			if !ok || attachmentEcrId == "" {
+				return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item EcrId to be a nonempty string, got %T", attachment["EcrId"]), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments[*].EcrId", response)
+			}
+			if attachmentEcrId != ecrId {
+				continue
+			}
+			scopeFields := []struct {
+				name     string
+				expected string
+			}{
+				{"TransitRouterId", transitRouterId},
+				{"CenId", cenId},
+			}
+			if regionId != "" {
+				scopeFields = append(scopeFields, struct {
+					name     string
+					expected string
+				}{"TransitRouterRegionId", regionId})
+			}
+			foreign := false
+			for _, field := range scopeFields {
+				rawValue, present := attachment[field.name]
+				if !present {
 					continue
 				}
-				// The list is filtered by CenId/TransitRouterId server side; verify the
-				// parent scope again when the response carries it so a stale or foreign
-				// object can never be mistaken for this association's attachment.
-				if v, ok := attachment["TransitRouterId"].(string); ok && v != "" && v != transitRouterId {
-					continue
+				value, ok := rawValue.(string)
+				if !ok || value == "" {
+					return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item %s to be a nonempty string, got %T", field.name, rawValue), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments[*]."+field.name, response)
 				}
-				if v, ok := attachment["CenId"].(string); ok && v != "" && v != cenId {
-					continue
-				}
-				// The list response also carries the transit router's region; require it
-				// to match the queried region so a stale or foreign object cannot be
-				// mistaken for this association's attachment.
-				if regionId != "" {
-					if v, ok := attachment["TransitRouterRegionId"].(string); ok && v != "" && v != regionId {
-						continue
-					}
-				}
-				status := fmt.Sprint(attachment["Status"])
-				if fmt.Sprint(attachment["EcrId"]) == ecrId && (status == "Attached" || status == "Attaching") {
-					return true, nil
+				if value != field.expected {
+					foreign = true
+					break
 				}
 			}
+			if foreign {
+				continue
+			}
+			status, ok := attachment["Status"].(string)
+			if !ok || status == "" {
+				return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item Status to be a nonempty string, got %T", attachment["Status"]), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments[*].Status", response)
+			}
+			switch status {
+			case "Attached", "Attaching":
+				return true, nil
+			case "Detaching":
+				continue
+			default:
+				return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item Status to be Attached, Attaching, or Detaching, got %q", status), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments[*].Status", response)
+			}
 		}
-		nextToken, _ := response["NextToken"].(string)
+		rawNextToken, present := response["NextToken"]
+		nextToken, ok := rawNextToken.(string)
+		if present && !ok {
+			return false, errs.WrapErrorf(fmt.Errorf("expected NextToken to be a string, got %T", rawNextToken), errs.FailedGetAttributeMsg, action, "$.NextToken", response)
+		}
 		if nextToken == "" {
 			return false, nil
 		}

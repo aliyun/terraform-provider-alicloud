@@ -494,12 +494,17 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 		{name: "absent_after_all_pages", secondPage: `{"AssociationList":[],"Success":true}`},
 		{name: "wrong_ecr", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-other","TransitRouterId":"tr-unit"}],"Success":true}`},
 		{name: "wrong_association", secondPage: `{"AssociationList":[{"AssociationId":"assoc-other","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-unit"}],"Success":true}`},
+		{name: "foreign_association_needs_no_other_identity", secondPage: `{"AssociationList":[{"AssociationId":"assoc-other"}],"Success":true}`},
 		{name: "wrong_transit_router", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-other"}],"Success":true}`},
 		{name: "wrong_node_type", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"VPC","EcrId":"ecr-unit","TransitRouterId":"tr-unit"}],"Success":true}`},
 		{name: "missing_list", secondPage: `{"Success":true}`, malformed: true},
 		{name: "malformed_list", secondPage: `{"AssociationList":{},"Success":true}`, malformed: true},
 		{name: "malformed_element", secondPage: `{"AssociationList":["unexpected"],"Success":true}`, malformed: true},
+		{name: "empty_object", secondPage: `{"AssociationList":[{}],"Success":true}`, malformed: true},
+		{name: "partial_match_missing_transit_router", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","EcrId":"ecr-unit"}],"Success":true}`, malformed: true},
+		{name: "partial_match_wrong_typed_ecr", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","EcrId":42}],"Success":true}`, malformed: true},
 		{name: "malformed_next_token", secondPage: `{"AssociationList":[],"NextToken":42,"Success":true}`, malformed: true},
+		{name: "null_next_token", secondPage: `{"AssociationList":[],"NextToken":null,"Success":true}`, malformed: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var mu sync.Mutex
@@ -549,12 +554,16 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 
 			existsErr := rc.CheckResourceExists()(state)
 			destroyErr := rc.CheckResourceDestroy()(state)
+			refreshObject, refreshStatus, refreshErr := service.ExpressConnectRouterExpressConnectRouterTrAssociationStateRefreshFunc(id, "$.Status", nil)()
 			if tc.malformed {
 				if existsErr == nil {
 					t.Fatal("a malformed Describe page must fail CheckResourceExists")
 				}
 				if destroyErr == nil {
 					t.Fatal("a malformed Describe page must not pass CheckResourceDestroy")
+				}
+				if refreshErr == nil {
+					t.Fatal("a malformed Describe page must fail the shared state refresh")
 				}
 			} else if tc.exists {
 				if existsErr != nil {
@@ -563,6 +572,9 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 				if destroyErr == nil {
 					t.Fatal("a later-page target that still exists must fail CheckResourceDestroy")
 				}
+				if refreshErr != nil || refreshObject == nil || refreshStatus != "ACTIVE" {
+					t.Fatalf("the later-page target must refresh as ACTIVE, object=%#v status=%q err=%v", refreshObject, refreshStatus, refreshErr)
+				}
 			} else {
 				if existsErr == nil {
 					t.Fatal("a target absent from every page must fail CheckResourceExists")
@@ -570,14 +582,17 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 				if destroyErr != nil {
 					t.Fatalf("a target absent from every page must pass CheckResourceDestroy: %s", destroyErr)
 				}
+				if refreshErr != nil || refreshObject != nil || refreshStatus != "" {
+					t.Fatalf("confirmed absence must refresh as empty, object=%#v status=%q err=%v", refreshObject, refreshStatus, refreshErr)
+				}
 			}
 
 			mu.Lock()
 			gotTokens := append([]string(nil), tokens...)
 			mu.Unlock()
-			expectedTokens := []string{"", "page-2", "", "page-2"}
+			expectedTokens := []string{"", "page-2", "", "page-2", "", "page-2"}
 			if len(gotTokens) != len(expectedTokens) {
-				t.Fatalf("each checker must exhaust two pages, got tokens %#v", gotTokens)
+				t.Fatalf("both checkers and the shared refresh must exhaust two pages, got tokens %#v", gotTokens)
 			}
 			for i := range expectedTokens {
 				if gotTokens[i] != expectedTokens[i] {
@@ -1087,6 +1102,8 @@ func TestUnitTRAssociationDeleteReleasedTRRequiresConfirmedAbsence(t *testing.T)
 		{name: "target_still_present", describeBody: `{"AssociationList":[` + target + `],"Success":true}`, wantError: "IllegalParam.TransitRouterId", wantDescribe: 1},
 		{name: "describe_failed", describeStatus: http.StatusBadRequest, describeBody: `{"Code":"InvalidParameter","Message":"uncertain describe"}`, wantError: "InvalidParameter", wantDescribe: 1},
 		{name: "malformed_describe", describeBody: `{"AssociationList":{},"Success":true}`, wantError: "AssociationList", wantDescribe: 1},
+		{name: "malformed_identity", describeBody: `{"AssociationList":[{"AssociationId":"assoc-unit","EcrId":"ecr-unit"}],"Success":true}`, wantError: "TransitRouterId", wantDescribe: 1},
+		{name: "null_next_token", describeBody: `{"AssociationList":[],"NextToken":null,"Success":true}`, wantError: "NextToken", wantDescribe: 1},
 		{name: "unrelated_precheck_error", precheckCode: "InvalidParameter", wantError: "InvalidParameter"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -1155,11 +1172,15 @@ func TestUnitTRAssociationReadValidatesDescribePages(t *testing.T) {
 		wantError string
 	}{
 		{name: "normal_empty_page", body: `{"AssociationList":[],"Success":true}`},
-		{name: "null_next_token_ends_pagination", body: `{"AssociationList":[],"NextToken":null,"Success":true}`},
+		{name: "foreign_association_needs_no_other_identity", body: `{"AssociationList":[{"AssociationId":"assoc-other"}],"Success":true}`},
 		{name: "missing_list", body: `{"Success":true}`, wantID: originalID, wantError: "AssociationList"},
 		{name: "malformed_list", body: `{"AssociationList":{},"Success":true}`, wantID: originalID, wantError: "AssociationList"},
 		{name: "malformed_element", body: `{"AssociationList":["unexpected"],"Success":true}`, wantID: originalID, wantError: "AssociationList"},
+		{name: "empty_object", body: `{"AssociationList":[{}],"Success":true}`, wantID: originalID, wantError: "AssociationId"},
+		{name: "partial_match_missing_transit_router", body: `{"AssociationList":[{"AssociationId":"assoc-unit","EcrId":"ecr-unit"}],"Success":true}`, wantID: originalID, wantError: "TransitRouterId"},
+		{name: "partial_match_wrong_typed_ecr", body: `{"AssociationList":[{"AssociationId":"assoc-unit","EcrId":42}],"Success":true}`, wantID: originalID, wantError: "EcrId"},
 		{name: "malformed_next_token", body: `{"AssociationList":[],"NextToken":42,"Success":true}`, wantID: originalID, wantError: "NextToken"},
+		{name: "null_next_token", body: `{"AssociationList":[],"NextToken":null,"Success":true}`, wantID: originalID, wantError: "NextToken"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -1207,7 +1228,9 @@ func TestUnitTRAssociationDeleteRejectsMalformedRefresh(t *testing.T) {
 		wantError string
 	}{
 		{name: "malformed_list", body: `{"AssociationList":{},"Success":true}`, wantError: "AssociationList"},
+		{name: "malformed_identity", body: `{"AssociationList":[{"AssociationId":"assoc-unit","EcrId":"ecr-unit"}],"Success":true}`, wantError: "TransitRouterId"},
 		{name: "malformed_next_token", body: `{"AssociationList":[],"NextToken":42,"Success":true}`, wantError: "NextToken"},
+		{name: "null_next_token", body: `{"AssociationList":[],"NextToken":null,"Success":true}`, wantError: "NextToken"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var deleteCalls int32
@@ -1287,6 +1310,62 @@ func TestUnitTRAssociationDeleteFailsWhenAttachmentLookupFails(t *testing.T) {
 	defer mu.Unlock()
 	if deleteCalls != 0 {
 		t.Fatalf("delete must not run after a failed attachment lookup, called %d times", deleteCalls)
+	}
+}
+
+func TestUnitTRAssociationDeleteRejectsMalformedAttachmentPages(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		body      string
+		wantError string
+	}{
+		{name: "missing_list", body: `{"Success":true}`, wantError: "TransitRouterAttachments"},
+		{name: "malformed_list", body: `{"TransitRouterAttachments":{},"Success":true}`, wantError: "TransitRouterAttachments"},
+		{name: "malformed_element", body: `{"TransitRouterAttachments":["unexpected"],"Success":true}`, wantError: "TransitRouterAttachments"},
+		{name: "empty_object", body: `{"TransitRouterAttachments":[{}],"Success":true}`, wantError: "EcrId"},
+		{name: "matching_ecr_missing_status", body: `{"TransitRouterAttachments":[{"EcrId":"ecr-unit"}],"Success":true}`, wantError: "Status"},
+		{name: "wrong_typed_ecr", body: `{"TransitRouterAttachments":[{"EcrId":42,"Status":"Attached"}],"Success":true}`, wantError: "EcrId"},
+		{name: "null_parent", body: `{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":"Attached","TransitRouterId":null}],"Success":true}`, wantError: "TransitRouterId"},
+		{name: "wrong_typed_status", body: `{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":42}],"Success":true}`, wantError: "Status"},
+		{name: "unrecognized_status", body: `{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":"Unexpected"}],"Success":true}`, wantError: "Status"},
+		{name: "malformed_next_token", body: `{"TransitRouterAttachments":[],"NextToken":42,"Success":true}`, wantError: "NextToken"},
+		{name: "null_next_token", body: `{"TransitRouterAttachments":[],"NextToken":null,"Success":true}`, wantError: "NextToken"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var deleteCalls int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %s", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch action := r.Form.Get("Action"); action {
+				case "ListTransitRouterEcrAttachments":
+					_, _ = w.Write([]byte(tc.body))
+				case "DeleteExpressConnectRouterAssociation":
+					atomic.AddInt32(&deleteCalls, 1)
+					_, _ = w.Write([]byte(`{"Success":true}`))
+				case "DescribeExpressConnectRouterAssociation":
+					_, _ = w.Write([]byte(`{"AssociationList":[],"Success":true}`))
+				default:
+					t.Errorf("unexpected action: %q", action)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
+				}
+			}))
+			t.Cleanup(server.Close)
+
+			resourceSchema := expressconnectrouter.ResourceTRAssociation()
+			err := resourceSchema.Delete(resourceSchema.Data(importedTRAssociationState()), unitTestClient(t, server.URL))
+			if err == nil {
+				t.Fatal("a malformed attachment page must fail delete instead of confirming no attachment")
+			}
+			if !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("delete error %q must contain %q", err, tc.wantError)
+			}
+			if got := atomic.LoadInt32(&deleteCalls); got != 0 {
+				t.Fatalf("DeleteExpressConnectRouterAssociation called %d times, want 0", got)
+			}
+		})
 	}
 }
 
@@ -1411,6 +1490,11 @@ func TestUnitTRAssociationAttachmentLookupDiscriminatesObjects(t *testing.T) {
 		{
 			name:           "only_other_objects",
 			pages:          []string{`[{"EcrId":"ecr-other","Status":"Attached"}]`, `[{"EcrId":"ecr-third","Status":"Attached"}]`},
+			wantEscalation: false,
+		},
+		{
+			name:           "foreign_ecr_needs_no_status",
+			pages:          []string{`[{"EcrId":"ecr-other"}]`},
 			wantEscalation: false,
 		},
 		{
@@ -1988,7 +2072,7 @@ func unitTestClient(t *testing.T, serverURL string) *connectivity.AliyunClient {
 	return client
 }
 
-// TestUnitTRAssociationCreateFinalReadStopsAtDeadline covers PRR-04: the create
+// TestUnitTRAssociationCreateFinalReadStopsAtDeadline covers the case where the create
 // write and its state wait succeed inside the budget, but the final Describe that
 // fills state blocks. The whole operation must still fail at the configured
 // deadline instead of running past it on the shared context-free describe path.
@@ -2045,8 +2129,8 @@ func TestUnitTRAssociationCreateFinalReadStopsAtDeadline(t *testing.T) {
 	assertNoRequestAfter(t, describeTimes, start.Add(300*time.Millisecond))
 }
 
-// TestUnitTRAssociationUpdateFinalReadStopsAtDeadline covers PRR-04 on the update
-// path: the description write and its wait succeed, then the final Describe
+// TestUnitTRAssociationUpdateFinalReadStopsAtDeadline covers the update path:
+// the description write and its wait succeed, then the final Describe
 // blocks. No further write may happen and the operation must stop at the deadline.
 func TestUnitTRAssociationUpdateFinalReadStopsAtDeadline(t *testing.T) {
 	t.Cleanup(expressconnectrouter.SetTRAssociationStateDelayForTest(10 * time.Millisecond))
@@ -2103,8 +2187,8 @@ func TestUnitTRAssociationUpdateFinalReadStopsAtDeadline(t *testing.T) {
 	assertNoRequestAfter(t, describeTimes, start.Add(300*time.Millisecond))
 }
 
-// TestUnitTRAssociationRPCPostPreCancelledContextStartsNoRequest covers CAND-N01:
-// the RPC wrapper itself must reject an already-cancelled context before starting
+// TestUnitTRAssociationRPCPostPreCancelledContextStartsNoRequest verifies that
+// the RPC wrapper itself rejects an already-cancelled context before starting
 // a goroutine that can send a new request.
 func TestUnitTRAssociationRPCPostPreCancelledContextStartsNoRequest(t *testing.T) {
 	requestStarted := make(chan struct{}, 1)
@@ -2222,8 +2306,8 @@ func TestUnitTRAssociationCreateExhaustedBudgetStartsNoRequest(t *testing.T) {
 	}
 }
 
-// TestUnitTRAssociationStateRefreshDiscriminatesObjects covers CAND-N02: the
-// association refresh must skip a wrong first entry and only accept the object
+// TestUnitTRAssociationStateRefreshDiscriminatesObjects verifies that the
+// association refresh skips a wrong first entry and only accepts the object
 // whose AssociationId/EcrId/TransitRouterId/AssociationNodeType all match.
 func TestUnitTRAssociationStateRefreshDiscriminatesObjects(t *testing.T) {
 	t.Cleanup(expressconnectrouter.SetTRAssociationStateDelayForTest(10 * time.Millisecond))
@@ -2274,9 +2358,9 @@ func TestUnitTRAssociationStateRefreshDiscriminatesObjects(t *testing.T) {
 	}
 }
 
-// TestUnitTRAssociationStateRefreshFindsTargetAfterWrongFirstEntry covers the
-// other half of CAND-N02: when the wrong object comes first and the target
-// follows, the refresh must return the target's own status, not the first entry's.
+// TestUnitTRAssociationStateRefreshFindsTargetAfterWrongFirstEntry verifies that
+// a wrong first object followed by the target returns the target's own status,
+// not the first entry's.
 func TestUnitTRAssociationStateRefreshFindsTargetAfterWrongFirstEntry(t *testing.T) {
 	t.Cleanup(expressconnectrouter.SetTRAssociationStateDelayForTest(10 * time.Millisecond))
 	var mu sync.Mutex
