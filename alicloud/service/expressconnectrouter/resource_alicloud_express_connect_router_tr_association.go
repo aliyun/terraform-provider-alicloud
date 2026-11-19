@@ -72,7 +72,7 @@ func ResourceTRAssociation() *schema.Resource {
 			"description": {
 				Type:         schema.TypeString,
 				Optional:     true,
-				ValidateFunc: validators.StringMatch(regexp.MustCompile("^.{0,128}$"), "The description of the association resource. The length is 0-128 characters."),
+				ValidateFunc: validators.StringMatch(regexp.MustCompile(`^[\s\S]{0,128}$`), "The description of the association resource. The length is 0-128 characters."),
 			},
 			"ecr_id": {
 				Type:     schema.TypeString,

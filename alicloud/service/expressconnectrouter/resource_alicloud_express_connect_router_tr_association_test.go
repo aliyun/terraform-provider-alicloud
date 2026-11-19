@@ -1985,6 +1985,26 @@ func applyTRAssociationCreateWithTimeout(t *testing.T, serverURL string, timeout
 	return diags
 }
 
+func TestUnitTRAssociationDescriptionValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		value      string
+		wantErrors int
+	}{
+		{name: "empty", value: ""},
+		{name: "multiline", value: "line-1\nline-2"},
+		{name: "max_length", value: strings.Repeat("a", 128)},
+		{name: "too_long", value: strings.Repeat("a", 129), wantErrors: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errors := expressconnectrouter.ResourceTRAssociation().Schema["description"].ValidateFunc(tc.value, "description")
+			if len(errors) != tc.wantErrors {
+				t.Fatalf("description errors = %v, want %d", errors, tc.wantErrors)
+			}
+		})
+	}
+}
+
 func TestUnitTRAssociationDeleteRejectsMalformedID(t *testing.T) {
 	var calls int32
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

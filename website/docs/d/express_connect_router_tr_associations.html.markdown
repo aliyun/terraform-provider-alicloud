@@ -93,7 +93,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `transit_router_owner_id` - The ID of the Alibaba Cloud account that owns the TR.
   * `cen_id` - The ID of the CEN instance.
   * `allowed_prefixes_mode` - The prefix-based routing mode.
-  * `description` - (String, Available since v2.3.0) The description of the association resource.
+  * `description` - (String, Available since v2.4.0) The description of the association resource.
   * `status` - The status of the association.
   * `create_time` - The time when the association was created.
   * `modify_time` - The time when the association was modified.
