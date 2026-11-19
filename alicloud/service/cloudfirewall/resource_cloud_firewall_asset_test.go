@@ -1007,16 +1007,27 @@ func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) 
 		t.Fatalf("%T does not implement resource.ResourceWithModifyPlan", r)
 	}
 
-	t.Run("plan rejects the own account", func(t *testing.T) {
-		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+	planFor := func(uid tftypes.Value) tftypes.Value {
+		return cloudFirewallAssetValue(objType, map[string]tftypes.Value{
 			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
 			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
-			"member_uid":       tftypes.NewValue(tftypes.Number, ownUid),
+			"member_uid":       uid,
 		})
-		req := fwresource.ModifyPlanRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+	}
+	modifyPlan := func(t *testing.T, configValue, planValue tftypes.Value) *fwresource.ModifyPlanResponse {
+		t.Helper()
+		req := fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: planValue},
+		}
 		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
-
 		planner.ModifyPlan(context.Background(), req, resp)
+		return resp
+	}
+
+	t.Run("plan rejects the own account", func(t *testing.T) {
+		own := tftypes.NewValue(tftypes.Number, ownUid)
+		resp := modifyPlan(t, planFor(own), planFor(own))
 
 		if !resp.Diagnostics.HasError() {
 			t.Fatal("the account's own UID must be rejected during planning")
@@ -1024,18 +1035,21 @@ func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) 
 	})
 
 	t.Run("plan accepts a member account", func(t *testing.T) {
-		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
-			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
-			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
-			"member_uid":       tftypes.NewValue(tftypes.Number, memberUid),
-		})
-		req := fwresource.ModifyPlanRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
-		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
-
-		planner.ModifyPlan(context.Background(), req, resp)
+		member := tftypes.NewValue(tftypes.Number, memberUid)
+		resp := modifyPlan(t, planFor(member), planFor(member))
 
 		if resp.Diagnostics.HasError() {
 			t.Fatalf("a member account UID must pass planning: %v", resp.Diagnostics)
+		}
+	})
+
+	t.Run("a computed state value is not a configured scope", func(t *testing.T) {
+		unset := planFor(tftypes.NewValue(tftypes.Number, nil))
+		computed := planFor(tftypes.NewValue(tftypes.Number, ownUid))
+		resp := modifyPlan(t, unset, computed)
+
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("a member_uid read back into the state must not be treated as configured: %v", resp.Diagnostics)
 		}
 	})
 

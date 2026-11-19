@@ -208,12 +208,14 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 	if req.Plan.Raw.IsNull() {
 		return
 	}
-	var plan assetResourceModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	// Only a configured member_uid is a scope decision: the planned value can also
+	// be the account UID that a previous read stored in the state.
+	var config assetResourceModel
+	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	memberUid := assetInt64FromState(plan.MemberUid)
+	memberUid := assetInt64FromState(config.MemberUid)
 	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
 	}
