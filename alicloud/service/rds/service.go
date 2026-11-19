@@ -1297,8 +1297,10 @@ func (s *RdsService) ModifyDBSecurityIpsGroup(instanceId, groupName, ips string,
 // removes the specified IP addresses from a group and requires at least one
 // address to remain. Removal therefore relies on observed server behaviour:
 // a custom group disappears once its IP list is emptied. This behaviour was
-// verified on the PostgreSQL, MySQL and SQL Server instances used by this
-// resource's acceptance tests; it is not a documented API contract for every
+// observed on the PostgreSQL and MySQL instances used by this resource's
+// acceptance tests; the same removal sequence is applied to SQL Server, but
+// it has not yet been exercised by a successful real-cloud acceptance run on
+// that engine, and the behaviour is not a documented API contract for any
 // engine. Cover mode with an empty SecurityIps is tried first, and Delete mode
 // with the group's current IP list is used as a fallback when the group
 // survives. A removal is only reported as done when the group list is read

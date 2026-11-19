@@ -3836,11 +3836,14 @@ func legacySecurityIpsConfiguredEmpty(raw cty.Value) bool {
 }
 
 // validateDBInstanceIpArraysEngine restricts db_instance_ip_arrays to the
-// engines whose ModifySecurityIps behaviour is verified by this resource's
-// acceptance tests: MySQL, PostgreSQL and SQL Server. The ModifySecurityIps
-// contract also lists MariaDB, but no requirement or acceptance coverage
-// exists for MariaDB groups yet, so they stay rejected until verified; see
-// the CR decision record for the engine scope.
+// engines the ModifySecurityIps contract covers for group management and
+// this feature targets: MySQL, PostgreSQL and SQL Server. Group behaviour
+// is verified by this resource's acceptance tests on MySQL and PostgreSQL;
+// SQL Server is accepted on the contract and the source requirement and is
+// pending a successful real-cloud acceptance run on that engine. The
+// ModifySecurityIps contract also lists MariaDB, but no requirement or
+// acceptance coverage exists for MariaDB groups yet, so they stay rejected
+// until verified; see the CR decision record for the engine scope.
 func validateDBInstanceIpArraysEngine(engine string, groups *schema.Set, managed map[string]string) error {
 	if groups.Len() == 0 && len(managed) == 0 {
 		return nil
