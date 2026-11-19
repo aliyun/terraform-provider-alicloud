@@ -463,6 +463,9 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 
 	client := meta.(*connectivity.AliyunClient)
 	parts := strings.Split(d.Id(), ":")
+	if len(parts) != 3 {
+		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", d.Id(), 3, len(parts)))
+	}
 	action := "DeleteExpressConnectRouterAssociation"
 	var request map[string]interface{}
 	query := make(map[string]interface{})

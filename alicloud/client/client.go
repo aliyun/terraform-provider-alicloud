@@ -2929,7 +2929,14 @@ func decodeRpcResponse(response *tea.Response) (map[string]interface{}, error) {
 			"_headers":   response.Headers,
 		})
 	}
-	return result, nil
+	payload := redactLogValue(result, false).(map[string]interface{})
+	for _, key := range []string{"Code", "code"} {
+		if value, ok := payload[key].(float64); ok {
+			payload[key] = json.Number(fmt.Sprint(value))
+		}
+	}
+	payload["StatusCode"] = tea.Int(status)
+	return result, formatError(payload, nil)
 }
 
 // rpcBusinessString returns a decoded JSON string field, or an empty string when

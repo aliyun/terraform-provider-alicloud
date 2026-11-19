@@ -1985,6 +1985,30 @@ func applyTRAssociationCreateWithTimeout(t *testing.T, serverURL string, timeout
 	return diags
 }
 
+func TestUnitTRAssociationDeleteRejectsMalformedID(t *testing.T) {
+	var calls int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		atomic.AddInt32(&calls, 1)
+		w.WriteHeader(http.StatusBadRequest)
+	}))
+	t.Cleanup(server.Close)
+
+	resourceSchema := expressconnectrouter.ResourceTRAssociation()
+	state := importedTRAssociationState()
+	state.ID = "ecr-unit:assoc-unit"
+	state.Attributes["id"] = state.ID
+	err := resourceSchema.Delete(resourceSchema.Data(state), unitTestClient(t, server.URL))
+	if err == nil {
+		t.Fatal("a malformed resource ID must return an error instead of panicking")
+	}
+	if !strings.Contains(err.Error(), "Expected parts' length 3, got 2") {
+		t.Fatalf("unexpected malformed-ID error: %s", err)
+	}
+	if got := atomic.LoadInt32(&calls); got != 0 {
+		t.Fatalf("malformed ID issued %d cloud requests, want 0", got)
+	}
+}
+
 func TestUnitTRAssociationUpdatePairsPrefixesAndMode(t *testing.T) {
 	for _, tc := range []struct {
 		name     string

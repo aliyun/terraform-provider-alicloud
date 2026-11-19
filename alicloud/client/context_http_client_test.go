@@ -169,6 +169,78 @@ func TestUnitContextRpcFastDialDelayedHeader(t *testing.T) {
 	}
 }
 
+func TestUnitContextRpcNormalizesBusinessError(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		body     string
+		wantCode string
+	}{
+		{name: "string_code", body: `{"Code":"OperationDenied.EcrAttachmentExisted","Message":"attachment exists","Success":false,"AccessKeyId":"unit-test-access-key"}`, wantCode: "OperationDenied.EcrAttachmentExisted"},
+		{name: "numeric_code", body: `{"Code":400,"Message":"numeric business code","Success":false}`, wantCode: "400"},
+		{name: "numeric_status_code", body: `{"Code":"OperationDenied.EcrAttachmentExisted","Message":"attachment exists","StatusCode":201}`, wantCode: "OperationDenied.EcrAttachmentExisted"},
+		{name: "object_status_code", body: `{"Code":"OperationDenied.EcrAttachmentExisted","Message":"attachment exists","StatusCode":{}}`, wantCode: "OperationDenied.EcrAttachmentExisted"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			clearProxyEnv(t)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			defer server.Close()
+
+			client := newLocalRpcClient(t, strings.TrimPrefix(server.URL, "http://"))
+			_, err := client.RpcPostWithContext(context.Background(), "Slb", "2014-05-15", "DescribeLoadBalancerHTTPListenerAttribute", nil, map[string]interface{}{"LoadBalancerId": "lb-unit-test"})
+			if err == nil {
+				t.Fatal("a 2xx business error must be returned as an SDK error")
+			}
+			var sdkErr *tea.SDKError
+			if !errors.As(err, &sdkErr) {
+				t.Fatalf("business error type = %T, want *tea.SDKError: %s", err, err)
+			}
+			if got := tea.StringValue(sdkErr.Code); got != tc.wantCode {
+				t.Fatalf("business error code = %q, want %q", got, tc.wantCode)
+			}
+			if strings.Contains(err.Error(), "unit-test-access-key") {
+				t.Fatal("business error exposes a credential field")
+			}
+		})
+	}
+}
+
+func TestUnitContextRpcPreservesNumericResult(t *testing.T) {
+	clearProxyEnv(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"InstanceCount":1,"Success":true}`))
+	}))
+	defer server.Close()
+
+	client := newLocalRpcClient(t, strings.TrimPrefix(server.URL, "http://"))
+	result, err := client.RpcPostWithContext(context.Background(), "Slb", "2014-05-15", "DescribeLoadBalancerHTTPListenerAttribute", nil, nil)
+	if err != nil {
+		t.Fatalf("numeric success response failed: %s", err)
+	}
+	value, ok := result["InstanceCount"].(float64)
+	if !ok || value != 1 {
+		t.Fatalf("InstanceCount = %T(%v), want float64(1)", result["InstanceCount"], result["InstanceCount"])
+	}
+}
+
+func TestUnitContextRpcRejectsTrailingJSON(t *testing.T) {
+	clearProxyEnv(t)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"Code":"OperationDenied","Message":"malformed"}]`))
+	}))
+	defer server.Close()
+
+	client := newLocalRpcClient(t, strings.TrimPrefix(server.URL, "http://"))
+	_, err := client.RpcPostWithContext(context.Background(), "Slb", "2014-05-15", "DescribeLoadBalancerHTTPListenerAttribute", nil, nil)
+	if !errors.Is(err, ErrUnreadableResponse) {
+		t.Fatalf("trailing JSON error = %v, want ErrUnreadableResponse", err)
+	}
+}
+
 // Cancelling the lifecycle context must abort an in-flight Set or Describe
 // request and prevent another attempt.
 func TestUnitContextRpcCancellationStopsInFlightWrite(t *testing.T) {
