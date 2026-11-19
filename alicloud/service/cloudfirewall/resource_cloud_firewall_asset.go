@@ -395,7 +395,7 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 		)
 		return
 	}
-	stateValue, err := r.assetStateFromObject(object, plan)
+	stateValue, err = r.assetStateFromObject(object, plan)
 	if err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: mapping asset state", assetTypeName), err.Error())
 		return
