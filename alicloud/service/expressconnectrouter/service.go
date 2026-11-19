@@ -723,7 +723,7 @@ func (s *Service) ExpressConnectRouterExpressConnectRouterTrAssociationStateRefr
 	return func() (interface{}, string, error) {
 		object, err := s.DescribeExpressConnectRouterExpressConnectRouterTrAssociation(id)
 		if err != nil {
-			if errs.NotFoundError(err) {
+			if trAssociationNotFound(err) {
 				return nil, "", nil
 			}
 			return nil, "", errs.WrapError(err)

@@ -500,6 +500,7 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 		{name: "wrong_transit_router", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-other"}],"Success":true}`},
 		{name: "wrong_node_type", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"VPC","EcrId":"ecr-unit","TransitRouterId":"tr-unit"}],"Success":true}`},
 		{name: "missing_list", secondPage: `{"Success":true}`, malformed: true},
+		{name: "empty_code_not_found_message", secondPage: `{"Code":"","Message":"NotFound","Success":false}`, malformed: true},
 		{name: "malformed_list", secondPage: `{"AssociationList":{},"Success":true}`, malformed: true},
 		{name: "malformed_element", secondPage: `{"AssociationList":["unexpected"],"Success":true}`, malformed: true},
 		{name: "empty_object", secondPage: `{"AssociationList":[{}],"Success":true}`, malformed: true},
@@ -1174,8 +1175,11 @@ func TestUnitTRAssociationReadValidatesDescribePages(t *testing.T) {
 		wantError string
 	}{
 		{name: "normal_empty_page", body: `{"AssociationList":[],"Success":true}`},
+		{name: "coded_not_found", body: `{"Code":"ResourceNotFound.EcrId","Message":"EcrId not found","Success":false}`},
+		{name: "empty_code_not_found_message", body: `{"Code":"","Message":"NotFound","Success":false}`, wantID: originalID, wantError: "NotFound"},
 		{name: "foreign_association_needs_no_other_identity", body: `{"AssociationList":[{"AssociationId":"assoc-other"}],"Success":true}`},
 		{name: "missing_list", body: `{"Success":true}`, wantID: originalID, wantError: "AssociationList"},
+		{name: "empty_business_code", body: `{"Code":"","Message":"empty business code","Success":false}`, wantID: originalID, wantError: "empty business code"},
 		{name: "malformed_list", body: `{"AssociationList":{},"Success":true}`, wantID: originalID, wantError: "AssociationList"},
 		{name: "malformed_element", body: `{"AssociationList":["unexpected"],"Success":true}`, wantID: originalID, wantError: "AssociationList"},
 		{name: "empty_object", body: `{"AssociationList":[{}],"Success":true}`, wantID: originalID, wantError: "AssociationId"},
@@ -1230,6 +1234,8 @@ func TestUnitTRAssociationDeleteRejectsMalformedRefresh(t *testing.T) {
 		wantError string
 	}{
 		{name: "malformed_list", body: `{"AssociationList":{},"Success":true}`, wantError: "AssociationList"},
+		{name: "empty_business_code", body: `{"Code":"","Message":"empty business code","Success":false}`, wantError: "empty business code"},
+		{name: "empty_code_not_found_message", body: `{"Code":"","Message":"NotFound","Success":false}`, wantError: "NotFound"},
 		{name: "malformed_identity", body: `{"AssociationList":[{"AssociationId":"assoc-unit","EcrId":"ecr-unit"}],"Success":true}`, wantError: "TransitRouterId"},
 		{name: "malformed_next_token", body: `{"AssociationList":[],"NextToken":42,"Success":true}`, wantError: "NextToken"},
 		{name: "null_next_token", body: `{"AssociationList":[],"NextToken":null,"Success":true}`, wantError: "NextToken"},
