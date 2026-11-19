@@ -1296,6 +1296,10 @@ func TestUnitAliCloudCloudFirewallAssetImportRejectsInvalidAddress(t *testing.T)
 		return http.StatusOK, map[string]interface{}{}
 	})
 	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	importResource, ok := r.(fwresource.ResourceWithImportState)
+	if !ok {
+		t.Fatalf("%T does not implement resource.ResourceWithImportState", r)
+	}
 	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
 	for name, test := range map[string]struct {
 		address string
@@ -1306,7 +1310,7 @@ func TestUnitAliCloudCloudFirewallAssetImportRejectsInvalidAddress(t *testing.T)
 	} {
 		t.Run(name, func(t *testing.T) {
 			resp := &fwresource.ImportStateResponse{State: tfsdk.State{Schema: resourceSchema}}
-			r.ImportState(context.Background(), fwresource.ImportStateRequest{ID: test.address}, resp)
+			importResource.ImportState(context.Background(), fwresource.ImportStateRequest{ID: test.address}, resp)
 			if !resp.Diagnostics.HasError() {
 				t.Fatal("an invalid import ID must be rejected before any RPC")
 			}
