@@ -487,6 +487,25 @@ func consistencyCheck(resourceName string, resourceAttributeFromDocs map[string]
 			isConsistent = false
 			log.Errorf("'%v' should be marked as ForceNew in the document description", attributeKey)
 		}
+		// Reverse consistency: the forward branches above only verify that a
+		// schema-declared Optional/Required attribute is documented as such.
+		// They stay silent in the opposite direction — a Computed-only
+		// attribute (neither Optional nor Required in the schema) advertised
+		// as configurable in the docs slipped through, e.g. ssl_vpn_client_
+		// cert's status/ca_cert/client_cert/client_key/client_config, whose
+		// Argument Reference lines wrongly carried "(Optional)". Reject that
+		// direction too, so the docs cannot grant configuration capabilities
+		// the schema does not have.
+		if attributeValue.Optional != "true" && attributeValue.Required != "true" {
+			if attributeDocsValue.Optional == "true" {
+				isConsistent = false
+				log.Errorf("'%v' is not configurable in the schema and should not be marked as Optional in the document", attributeKey)
+			}
+			if attributeDocsValue.Required == "true" {
+				isConsistent = false
+				log.Errorf("'%v' is not configurable in the schema and should not be marked as Required in the document", attributeKey)
+			}
+		}
 	}
 	for attributeKey, _ := range resourceAttributeFromDocs {
 		if _, ok := resourceAttributes[attributeKey]; !ok && attributeKey != "id" {
