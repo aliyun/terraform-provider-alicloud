@@ -129,14 +129,19 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
-			// Dropping the Optional+Computed argument does not clear the known
-			// value: it stays in place.
+			// Removing the explicit own UID preserves the normalized member scope.
+			// The default address forces replacement back from the replacement EIP.
 			{
 				Config: testAccCloudFirewallAssetConfig(""),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "protect_status", "open"),
 					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "ip_version", "4"),
 				),
+			},
+			{
+				ResourceName:      cloudFirewallAssetTestResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			// timeouts is the only mutable argument: changing it reaches Update,
 			// which must read the live asset instead of persisting the Computed
