@@ -965,6 +965,53 @@ func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomeKeepsIdentity(t *test
 	})
 }
 
+func TestUnitAliCloudCloudFirewallAssetCreateUnknownOutcomePreservesDiagnostics(t *testing.T) {
+	const address = "203.0.113.10"
+	for name, terminal := range map[string]struct {
+		status int
+		body   interface{}
+	}{
+		"decoded rejection": {
+			status: http.StatusBadRequest,
+			body:   map[string]interface{}{"Code": "ErrorInstanceStatusNotNormal", "Message": "instance status is not normal"},
+		},
+		"abnormal response": {
+			status: http.StatusOK,
+			body:   map[string]interface{}{"AbnormalResourceStatusList": []string{"ErrorInstanceStatusNotNormal"}},
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+				if action == "PutEnableFwSwitch" {
+					if attempt == 1 {
+						return http.StatusInternalServerError, map[string]interface{}{"Code": "InternalError", "Message": "try again"}
+					}
+					return terminal.status, terminal.body
+				}
+				return http.StatusOK, map[string]interface{}{}
+			})
+			r := newCloudFirewallAssetUnitResource(t, apiClient)
+			resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+			planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+				"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+				"internet_address": tftypes.NewValue(tftypes.String, address),
+			})
+			req := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: planValue}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+			resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+			resp.State.Schema = fwschema.Schema{}
+
+			r.Create(context.Background(), req, resp)
+
+			if got := resp.Diagnostics.ErrorsCount(); got < 2 {
+				t.Fatalf("state and terminal RPC failures must both be reported, got %d diagnostics: %v", got, resp.Diagnostics)
+			}
+			if diagnostics := fmt.Sprint(resp.Diagnostics); !strings.Contains(diagnostics, "PutEnableFwSwitch") {
+				t.Fatalf("the terminal RPC diagnostic was suppressed: %v", resp.Diagnostics)
+			}
+		})
+	}
+}
+
 // A transient switch failure is retried with the same logical request, so the
 // classification that keeps the identity on a final transient failure shares
 // its predicate with this path.
