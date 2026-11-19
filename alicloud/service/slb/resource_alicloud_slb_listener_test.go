@@ -2895,8 +2895,8 @@ func TestUnitAliCloudSLBListenerCreateRequestBeforeStart(t *testing.T) {
 }
 
 func TestUnitAliCloudSLBListenerOptionalComputedStateUpgrade(t *testing.T) {
-	legacyXFF := func() []map[string]interface{} {
-		return []map[string]interface{}{{
+	legacyXFF := func() []interface{} {
+		return []interface{}{map[string]interface{}{
 			"retrive_slb_ip":    true,
 			"retrive_slb_id":    true,
 			"retrive_slb_proto": true,
