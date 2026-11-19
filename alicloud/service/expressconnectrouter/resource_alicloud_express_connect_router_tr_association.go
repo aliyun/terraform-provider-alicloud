@@ -158,7 +158,7 @@ func resourceTRAssociationCreate(d *schema.ResourceData, meta interface{}) error
 		// InternalErrorTemp and OperationFailed.CallingVpcYaochi are documented
 		// as retryable; keep the other retryable codes and terminal/parameter
 		// errors unchanged.
-		return trAssociationHasExpectedBusinessCode(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "OperationDenied.ForceDeleting", "InternalErrorTemp", "OperationFailed.CallingVpcYaochi"}) || helper.NeedRetry(err)
+		return trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "OperationDenied.ForceDeleting", "InternalErrorTemp", "OperationFailed.CallingVpcYaochi"}) || helper.NeedRetry(err)
 	})
 
 	if err != nil {
@@ -288,13 +288,6 @@ func trAssociationNotFound(err error) bool {
 	return trAssociationBusinessCode(err) != "" && errs.NotFoundError(err)
 }
 
-func trAssociationHasExpectedBusinessCode(err error, codes []string) bool {
-	if trAssociationBusinessCode(err) == "" {
-		return false
-	}
-	return errs.IsExpectedErrors(err, codes)
-}
-
 func trAssociationMatches(association map[string]interface{}, parts []string) (bool, error) {
 	identityFields := []struct {
 		name     string
@@ -346,7 +339,7 @@ func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClien
 			return resp, callErr
 		}, time.Minute, helper.NeedRetry)
 		if err != nil {
-			if trAssociationHasExpectedBusinessCode(err, []string{"ResourceNotFound.EcrId", "ResourceNotFound.AssociationId"}) {
+			if trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"ResourceNotFound.EcrId", "ResourceNotFound.AssociationId"}) {
 				return nil, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 			}
 			return nil, errs.WrapError(err)
@@ -437,7 +430,7 @@ func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error
 			}
 			return resp, callErr
 		}, stageTimeout, func(err error) bool {
-			return trAssociationHasExpectedBusinessCode(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "OperationDenied.ForceDeleting"}) || helper.NeedRetry(err)
+			return trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "OperationDenied.ForceDeleting"}) || helper.NeedRetry(err)
 		})
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
@@ -481,7 +474,7 @@ func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error
 			// 400 codes (IncorrectStatus.Ecr, OperationDenied.ForceDeleting,
 			// Conflict.Lock); IncorrectStatus.EcrAssociation belongs to the
 			// AllowedPrefix action and is not in this action's error table.
-			return trAssociationHasExpectedBusinessCode(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "OperationDenied.ForceDeleting"}) || helper.NeedRetry(err)
+			return trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "OperationDenied.ForceDeleting"}) || helper.NeedRetry(err)
 		})
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
@@ -535,7 +528,7 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 		exists, err := trSideAttachmentExists(ctx, client, deleteDeadline, d.Get("association_region_id").(string), d.Get("cen_id").(string), parts[2], parts[0])
 		if err != nil {
 			// A released TR can reject this precheck; only confirmed association absence is idempotent.
-			if trAssociationHasExpectedBusinessCode(err, []string{"IllegalParam.TransitRouterId"}) {
+			if trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"IllegalParam.TransitRouterId"}) {
 				_, describeErr := describeTRAssociation(ctx, client, d.Id())
 				if errs.IsProviderNotFound(describeErr) {
 					return nil
@@ -568,7 +561,7 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 			// OperationDenied.EcrAttachmentExisted is the only contract signal that the
 			// ECR-TR link is still present; a generic status conflict is transient and
 			// must never widen the delete scope.
-			if !deleteAttachmentRequested && trAssociationHasExpectedBusinessCode(callErr, []string{"OperationDenied.EcrAttachmentExisted"}) {
+			if !deleteAttachmentRequested && trAssociationBusinessCode(callErr) != "" && errs.IsExpectedErrors(callErr, []string{"OperationDenied.EcrAttachmentExisted"}) {
 				request["DeleteAttachment"] = true
 				deleteAttachmentRequested = true
 				request["ClientToken"] = helper.BuildClientToken(action)
@@ -578,12 +571,12 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 		}
 		return resp, callErr
 	}, stageTimeout, func(err error) bool {
-		return trAssociationHasExpectedBusinessCode(err, []string{"OperationDenied.EcrAttachmentExisted", "Conflict.Lock", "IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "OperationDenied.ForceDeleting", "OperationFailed.CallingVpcYaochi"}) || helper.NeedRetry(err)
+		return trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"OperationDenied.EcrAttachmentExisted", "Conflict.Lock", "IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "OperationDenied.ForceDeleting", "OperationFailed.CallingVpcYaochi"}) || helper.NeedRetry(err)
 	})
 
 	if err != nil {
 		// A missing parent ECR implies the association no longer exists.
-		if trAssociationHasExpectedBusinessCode(err, []string{"ResourceNotFound.AssociationId", "ResourceNotFound.EcrId"}) {
+		if trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"ResourceNotFound.AssociationId", "ResourceNotFound.EcrId"}) {
 			return nil
 		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
