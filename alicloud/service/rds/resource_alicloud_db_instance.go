@@ -21,8 +21,7 @@ import (
 )
 
 const (
-	DefaultDBInstanceIpArrayName     = "default"
-	DBInstanceIpArrayAttributeHidden = "hidden"
+	DefaultDBInstanceIpArrayName = "default"
 	// DBInstanceIPArrayGroupLimit is the documented maximum number of IP
 	// whitelist groups per instance. The legacy group configured through
 	// security_ips is always present and counts against it, so the block set
@@ -201,8 +200,9 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Computed: true,
 				Optional: true,
 			},
-			// Direct group management is limited to ordinary MySQL and PostgreSQL
-			// groups. Templates and groups with a nonempty API attribute are protected.
+			// Direct group management is limited to ordinary MySQL, PostgreSQL
+			// and SQL Server groups. Templates and groups with a nonempty API
+			// attribute are protected.
 			"db_instance_ip_arrays": {
 				Type:          schema.TypeSet,
 				Optional:      true,
@@ -3835,12 +3835,18 @@ func legacySecurityIpsConfiguredEmpty(raw cty.Value) bool {
 	return configured.LengthInt() == 0
 }
 
+// validateDBInstanceIpArraysEngine restricts db_instance_ip_arrays to the
+// engines whose ModifySecurityIps behaviour is verified by this resource's
+// acceptance tests: MySQL, PostgreSQL and SQL Server. The ModifySecurityIps
+// contract also lists MariaDB, but no requirement or acceptance coverage
+// exists for MariaDB groups yet, so they stay rejected until verified; see
+// the CR decision record for the engine scope.
 func validateDBInstanceIpArraysEngine(engine string, groups *schema.Set, managed map[string]string) error {
 	if groups.Len() == 0 && len(managed) == 0 {
 		return nil
 	}
-	if engine != string(MySQL) && engine != string(PostgreSQL) {
-		return fmt.Errorf("db_instance_ip_arrays supports only MySQL and PostgreSQL; engine %q cannot safely create, modify or remove directly managed whitelist groups", engine)
+	if engine != string(MySQL) && engine != string(PostgreSQL) && engine != string(SQLServer) {
+		return fmt.Errorf("db_instance_ip_arrays supports only MySQL, PostgreSQL and SQL Server; engine %q cannot safely create, modify or remove directly managed whitelist groups", engine)
 	}
 	return nil
 }

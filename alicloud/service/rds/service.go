@@ -1291,14 +1291,18 @@ func (s *RdsService) ModifyDBSecurityIpsGroup(instanceId, groupName, ips string,
 	return s.modifyDBSecurityIpsGroup(instanceId, groupName, ips, "Cover", timeout)
 }
 
-// DeleteDBSecurityIpsGroup removes a custom whitelist group. ModifySecurityIps
-// has no documented delete-group operation, but a custom group disappears once
-// its IP list is emptied. This behaviour was verified on the PostgreSQL and
-// MySQL instances used by this resource's acceptance tests; it is not a
-// documented API contract for every engine. Cover mode with an empty SecurityIps
-// is tried first, and Delete mode with the group's current IP list is used as a
-// fallback when the group survives. A removal is only reported as done when the
-// group list is read back and the group is really absent.
+// DeleteDBSecurityIpsGroup removes a custom whitelist group. The
+// ModifySecurityIps contract (RDS 2014-08-15, MySQL/PostgreSQL/SQL Server/
+// MariaDB editions) documents no delete-group operation: its Delete mode only
+// removes the specified IP addresses from a group and requires at least one
+// address to remain. Removal therefore relies on observed server behaviour:
+// a custom group disappears once its IP list is emptied. This behaviour was
+// verified on the PostgreSQL, MySQL and SQL Server instances used by this
+// resource's acceptance tests; it is not a documented API contract for every
+// engine. Cover mode with an empty SecurityIps is tried first, and Delete mode
+// with the group's current IP list is used as a fallback when the group
+// survives. A removal is only reported as done when the group list is read
+// back and the group is really absent.
 func (s *RdsService) DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error) {
 	return deleteDBSecurityIpsGroup(instanceId, groupName, currentIps, timeout, serviceSecurityIpsGroupAccess{service: s})
 }

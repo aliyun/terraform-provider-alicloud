@@ -3656,7 +3656,7 @@ func TestUnitAliCloudDBInstanceTemplateCoexistencePrecedesWrites(t *testing.T) {
 	assert.Empty(t, actions, "the invalid combination must be rejected before reads, writes and template attachment")
 }
 func TestUnitAliCloudDBInstanceUnsupportedEngineApplyIssuesNoWhitelistWrites(t *testing.T) {
-	for _, engine := range []string{"SQLServer", "MariaDB", "PPAS"} {
+	for _, engine := range []string{"MariaDB", "PPAS"} {
 		for _, removal := range []bool{false, true} {
 			t.Run(fmt.Sprintf("%s/removal_%t", engine, removal), func(t *testing.T) {
 				var actions []string
@@ -3677,11 +3677,30 @@ func TestUnitAliCloudDBInstanceUnsupportedEngineApplyIssuesNoWhitelistWrites(t *
 
 				err := resourceAliCloudDBInstanceUpdate(d, client)
 				assert.Error(t, err)
-				assert.Contains(t, err.Error(), "supports only MySQL and PostgreSQL")
+				assert.Contains(t, err.Error(), "supports only MySQL, PostgreSQL and SQL Server")
 				assert.Empty(t, actions, "an unsupported engine must be rejected before every API call, including final removal")
 			})
 		}
 	}
+}
+func TestUnitAliCloudDBInstanceSQLServerPassesEngineGate(t *testing.T) {
+	d := testIpArrayUpdateResource(t, []interface{}{
+		ipArrayConfigGroup("office", "10.10.10.0/24"),
+	}, nil)
+	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
+
+	// SQL Server is the engine the multi-group requirement targets, so the
+	// gate must accept it alongside the previously verified engines.
+	for _, engine := range []string{"MySQL", "PostgreSQL", "SQLServer"} {
+		assert.Nil(t, validateDBInstanceIpArraysEngine(engine, groups, nil), "engine %s must pass the db_instance_ip_arrays engine gate", engine)
+	}
+	for _, engine := range []string{"MariaDB", "PPAS", ""} {
+		err := validateDBInstanceIpArraysEngine(engine, groups, nil)
+		assert.Error(t, err, "engine %q must stay rejected", engine)
+		assert.Contains(t, err.Error(), "supports only MySQL, PostgreSQL and SQL Server")
+	}
+	// An empty configuration never needs the engine gate, whatever the engine.
+	assert.Nil(t, validateDBInstanceIpArraysEngine("MariaDB", schema.NewSet(schema.HashString, nil), nil))
 }
 func TestUnitAliCloudDBInstanceMalformedWhitelistElementPrecedesWrites(t *testing.T) {
 	var describes int32

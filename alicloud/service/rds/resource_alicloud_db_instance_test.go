@@ -617,6 +617,56 @@ locals {
 	}
 }
 
+func resourceDBInstanceIpArraysSQLServerConfigDependence() func(name string) string {
+	// SQL Server instances cannot be ordered in every zone of the default VPC,
+	// so the zone comes from the engine-aware zone data source and a vSwitch is
+	// reused or created in that zone, instead of taking the first vSwitch of the
+	// default VPC like the MySQL and PostgreSQL helpers do. The class list is
+	// filtered to mssql SKUs because the class data source also returns
+	// non-relational SKUs that cannot be ordered.
+	return func(name string) string {
+		return fmt.Sprintf(`
+variable "name" {
+	default = "%s"
+}
+data "alicloud_db_zones" "default" {
+  engine = "SQLServer"
+  engine_version = "2012_std_ha"
+  instance_charge_type = "PostPaid"
+  category = "HighAvailability"
+  db_instance_storage_type = "cloud_essd"
+}
+data "alicloud_vpcs" "default" {
+  name_regex = "^default-NODELETING$"
+}
+data "alicloud_vswitches" "default" {
+  vpc_id = data.alicloud_vpcs.default.ids.0
+  zone_id = data.alicloud_db_zones.default.zones.0.id
+}
+data "alicloud_db_instance_classes" "default" {
+  zone_id = data.alicloud_db_zones.default.zones.0.id
+  engine = "SQLServer"
+  engine_version = "2012_std_ha"
+  db_instance_storage_type = "cloud_essd"
+  instance_charge_type = "PostPaid"
+  category = "HighAvailability"
+}
+resource "alicloud_vswitch" "this" {
+ count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+ vswitch_name = var.name
+ vpc_id = data.alicloud_vpcs.default.ids.0
+ zone_id = data.alicloud_db_zones.default.zones.0.id
+ cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+}
+locals {
+  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
+  zone_id = data.alicloud_db_zones.default.zones.0.id
+  ip_array_classes = [for c in data.alicloud_db_instance_classes.default.instance_classes : c if length(regexall("^mssql\\.", c.instance_class)) > 0]
+}
+`, name)
+	}
+}
+
 func resourceDBInstanceConfigDependenceNetwork(engineVersion, category, storageType string) func(name string) string {
 	return resourceDBInstanceConfigDependenceNetworkEngine("MySQL", engineVersion, category, storageType)
 }
@@ -5999,6 +6049,137 @@ func TestAccAliCloudDBInstance_ipArraysPostgreSQL(t *testing.T) {
 					}),
 					testAccCheckDBInstanceIpArrayDeleted(resourceId, "office"),
 					testAccCheckDBInstanceIpArrayExists(resourceId, "officepg", "10.10.10.0/24,10.10.12.0/24"),
+				),
+			},
+			importAfterConfigStep(resourceId),
+		},
+	})
+}
+
+func TestAccAliCloudDBInstance_ipArraysSQLServer(t *testing.T) {
+	acctest.PreCheck(t)
+
+	var instance map[string]interface{}
+	resourceId := "alicloud_db_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, nil)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &instance, func() interface{} {
+		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeDBInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testAcc-mssql-iparrays-%d", rand.Intn(100000))
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceDBInstanceIpArraysSQLServerConfigDependence())
+
+	baseConfig := map[string]interface{}{
+		"engine":                   "SQLServer",
+		"engine_version":           "2012_std_ha",
+		"instance_type":            "${local.ip_array_classes[0].instance_class}",
+		"instance_storage":         "${local.ip_array_classes[0].storage_range[0].min}",
+		"zone_id":                  "${local.zone_id}",
+		"instance_charge_type":     "Postpaid",
+		"instance_name":            "${var.name}",
+		"vswitch_id":               "${local.vswitch_id}",
+		"db_instance_storage_type": "cloud_essd",
+		"category":                 "HighAvailability",
+		"security_ips":             []string{"10.0.0.1"},
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(mergeStringInterfaceMap(baseConfig, map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "office",
+							"security_ips": []string{"10.10.10.0/24"},
+						},
+						{
+							"name":         "partner",
+							"security_ips": []string{"172.16.0.0/24"},
+						},
+					},
+				})),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"engine":                  "SQLServer",
+						"db_instance_ip_arrays.#": "2",
+					}),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"office":  {"10.10.10.0/24"},
+						"partner": {"172.16.0.0/24"},
+					}),
+				),
+			},
+			importAfterConfigStep(resourceId),
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "office",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+						{
+							"name":         "partner",
+							"security_ips": []string{"172.16.0.0/24"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_ip_arrays.#": "2",
+					}),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"office":  {"10.10.10.0/24", "10.10.12.0/24"},
+						"partner": {"172.16.0.0/24"},
+					}),
+				),
+			},
+			importAfterConfigStep(resourceId),
+			{
+				// Removing a block deletes the group on SQL Server as well.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "office",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_ip_arrays.#": "1",
+					}),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"office": {"10.10.10.0/24", "10.10.12.0/24"},
+					}),
+					testAccCheckDBInstanceIpArrayDeleted(resourceId, "partner"),
+				),
+			},
+			importAfterConfigStep(resourceId),
+			{
+				// Renaming a block deletes the old group and creates the new one.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officesql",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_ip_arrays.#": "1",
+					}),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"officesql": {"10.10.10.0/24", "10.10.12.0/24"},
+					}),
+					testAccCheckDBInstanceIpArrayDeleted(resourceId, "office"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "officesql", "10.10.10.0/24,10.10.12.0/24"),
 				),
 			},
 			importAfterConfigStep(resourceId),
