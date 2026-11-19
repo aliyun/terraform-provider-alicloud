@@ -230,39 +230,37 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 	if req.State.Raw.IsNull() {
 		return
 	}
+	priorMemberUid := assetInt64FromState(state.MemberUid)
+	memberScopeRemoved := false
+	if config.MemberUid.IsNull() && priorMemberUid > 0 {
+		client := r.Meta()
+		if client != nil {
+			accountId, err := client.AccountId()
+			if err != nil {
+				resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), fmt.Sprintf("the previous member scope cannot be compared with the account running Terraform: %s", err))
+				return
+			}
+			memberScopeRemoved = accountId != "" && accountId != strconv.FormatInt(priorMemberUid, 10)
+		}
+	}
 	if config.IpVersion.IsNull() {
 		newVersion := assetIPVersionForAddress(config.InternetAddress.ValueString())
 		priorVersion := assetKnownString(state.IpVersion)
-		familyChanged := newVersion != "" && priorVersion.ValueString() != newVersion
-		if familyChanged || config.InternetAddress.IsUnknown() {
+		familyChanged := newVersion != "" && !priorVersion.IsNull() && priorVersion.ValueString() != newVersion
+		addressChanged := config.InternetAddress.IsUnknown() || !assetSameAddress(config.InternetAddress.ValueString(), state.InternetAddress.ValueString())
+		missingPriorReplaced := priorVersion.IsNull() && (addressChanged || memberScopeRemoved)
+		if familyChanged || config.InternetAddress.IsUnknown() || missingPriorReplaced {
 			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("ip_version"), types.StringUnknown())...)
 			resp.RequiresReplace = append(resp.RequiresReplace, path.Root("ip_version"))
 		}
 	}
-	if !config.MemberUid.IsNull() {
-		return
+	if memberScopeRemoved {
+		// Removing a configured member scope must replace the resource with the
+		// running account scope. Keep the new value unknown so apply can return the
+		// actual UID without disagreeing with the plan.
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("member_uid"), types.Int64Unknown())...)
+		resp.RequiresReplace = append(resp.RequiresReplace, path.Root("member_uid"))
 	}
-	priorMemberUid := assetInt64FromState(state.MemberUid)
-	if priorMemberUid <= 0 {
-		return
-	}
-	client := r.Meta()
-	if client == nil {
-		return
-	}
-	accountId, err := client.AccountId()
-	if err != nil {
-		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), fmt.Sprintf("the previous member scope cannot be compared with the account running Terraform: %s", err))
-		return
-	}
-	if accountId == "" || accountId == strconv.FormatInt(priorMemberUid, 10) {
-		return
-	}
-	// Removing a configured member scope must replace the resource with the
-	// running account scope. Keep the new value unknown so apply can return the
-	// actual UID without disagreeing with the plan.
-	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("member_uid"), types.Int64Unknown())...)
-	resp.RequiresReplace = append(resp.RequiresReplace, path.Root("member_uid"))
 }
 
 func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
