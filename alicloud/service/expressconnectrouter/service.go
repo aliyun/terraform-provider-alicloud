@@ -689,14 +689,15 @@ func (s *Service) DescribeExpressConnectRouterExpressConnectRouterTrAssociation(
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
 
-		v, err := jsonpath.Get("$.AssociationList[*]", response)
-		if err != nil {
-			return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.AssociationList[*]", response)
+		result, ok := response["AssociationList"].([]interface{})
+		if !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("expected AssociationList to be an array, got %T", response["AssociationList"]), errs.FailedGetAttributeMsg, id, "$.AssociationList[*]", response)
 		}
-
-		result, _ := v.([]interface{})
 		for _, v := range result {
-			item := v.(map[string]interface{})
+			item, ok := v.(map[string]interface{})
+			if !ok {
+				return object, errs.WrapErrorf(fmt.Errorf("expected AssociationList item to be an object, got %T", v), errs.FailedGetAttributeMsg, id, "$.AssociationList[*]", response)
+			}
 			if item["AssociationId"] != parts[1] {
 				continue
 			}
@@ -711,7 +712,10 @@ func (s *Service) DescribeExpressConnectRouterExpressConnectRouterTrAssociation(
 			}
 			return item, nil
 		}
-		nextToken, _ := response["NextToken"].(string)
+		nextToken, ok := response["NextToken"].(string)
+		if response["NextToken"] != nil && !ok {
+			return object, errs.WrapErrorf(fmt.Errorf("expected NextToken to be a string, got %T", response["NextToken"]), errs.FailedGetAttributeMsg, id, "$.NextToken", response)
+		}
 		if nextToken == "" {
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}

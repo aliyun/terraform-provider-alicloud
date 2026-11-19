@@ -289,11 +289,14 @@ func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClien
 			}
 			return nil, errs.WrapError(err)
 		}
-		items, _ := response["AssociationList"].([]interface{})
+		items, ok := response["AssociationList"].([]interface{})
+		if !ok {
+			return nil, errs.WrapErrorf(fmt.Errorf("expected AssociationList to be an array, got %T", response["AssociationList"]), errs.FailedGetAttributeMsg, action, "$.AssociationList", response)
+		}
 		for _, item := range items {
 			association, ok := item.(map[string]interface{})
 			if !ok {
-				continue
+				return nil, errs.WrapErrorf(fmt.Errorf("expected AssociationList item to be an object, got %T", item), errs.FailedGetAttributeMsg, action, "$.AssociationList", response)
 			}
 			if fmt.Sprint(association["AssociationId"]) != parts[1] ||
 				fmt.Sprint(association["EcrId"]) != parts[0] ||
@@ -303,7 +306,10 @@ func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClien
 			}
 			return association, nil
 		}
-		nextToken, _ := response["NextToken"].(string)
+		nextToken, ok := response["NextToken"].(string)
+		if response["NextToken"] != nil && !ok {
+			return nil, errs.WrapErrorf(fmt.Errorf("expected NextToken to be a string, got %T", response["NextToken"]), errs.FailedGetAttributeMsg, action, "$.NextToken", response)
+		}
 		if nextToken == "" {
 			return nil, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
@@ -461,6 +467,16 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 		// is the authoritative view and is checked before widening the delete.
 		exists, err := trSideAttachmentExists(ctx, client, deleteDeadline, d.Get("association_region_id").(string), d.Get("cen_id").(string), parts[2], parts[0])
 		if err != nil {
+			// A released TR can reject this precheck; only confirmed association absence is idempotent.
+			if errs.IsExpectedErrors(err, []string{"IllegalParam.TransitRouterId"}) {
+				_, describeErr := describeTRAssociation(ctx, client, d.Id())
+				if errs.IsProviderNotFound(describeErr) {
+					return nil
+				}
+				if describeErr != nil {
+					return errs.WrapErrorf(describeErr, errs.DefaultErrorMsg, d.Id(), "DescribeExpressConnectRouterAssociation", errs.AlibabaCloudSdkGoERROR)
+				}
+			}
 			// An unfinished or failed lookup must never be treated as "no attachment":
 			// deleting without DeleteAttachment could then time out on a live link.
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "ListTransitRouterEcrAttachments", errs.AlibabaCloudSdkGoERROR)

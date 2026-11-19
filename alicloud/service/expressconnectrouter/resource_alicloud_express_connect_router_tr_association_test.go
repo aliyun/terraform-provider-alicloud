@@ -488,6 +488,7 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 		name       string
 		secondPage string
 		exists     bool
+		malformed  bool
 	}{
 		{name: "target_on_later_page", secondPage: `{"AssociationList":[` + target + `],"Success":true}`, exists: true},
 		{name: "absent_after_all_pages", secondPage: `{"AssociationList":[],"Success":true}`},
@@ -495,6 +496,10 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 		{name: "wrong_association", secondPage: `{"AssociationList":[{"AssociationId":"assoc-other","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-unit"}],"Success":true}`},
 		{name: "wrong_transit_router", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-other"}],"Success":true}`},
 		{name: "wrong_node_type", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"VPC","EcrId":"ecr-unit","TransitRouterId":"tr-unit"}],"Success":true}`},
+		{name: "missing_list", secondPage: `{"Success":true}`, malformed: true},
+		{name: "malformed_list", secondPage: `{"AssociationList":{},"Success":true}`, malformed: true},
+		{name: "malformed_element", secondPage: `{"AssociationList":["unexpected"],"Success":true}`, malformed: true},
+		{name: "malformed_next_token", secondPage: `{"AssociationList":[],"NextToken":42,"Success":true}`, malformed: true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var mu sync.Mutex
@@ -544,7 +549,14 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 
 			existsErr := rc.CheckResourceExists()(state)
 			destroyErr := rc.CheckResourceDestroy()(state)
-			if tc.exists {
+			if tc.malformed {
+				if existsErr == nil {
+					t.Fatal("a malformed Describe page must fail CheckResourceExists")
+				}
+				if destroyErr == nil {
+					t.Fatal("a malformed Describe page must not pass CheckResourceDestroy")
+				}
+			} else if tc.exists {
 				if existsErr != nil {
 					t.Fatalf("the later-page target must pass CheckResourceExists: %s", existsErr)
 				}
@@ -1058,6 +1070,180 @@ func TestUnitTRAssociationUpdateSharesOneDeadline(t *testing.T) {
 	}
 	if descriptionUpdates != 0 {
 		t.Fatalf("description update must not restart the update timeout, called %d times", descriptionUpdates)
+	}
+}
+
+func TestUnitTRAssociationDeleteReleasedTRRequiresConfirmedAbsence(t *testing.T) {
+	const target = `{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-unit","Status":"ACTIVE"}`
+	for _, tc := range []struct {
+		name           string
+		precheckCode   string
+		describeStatus int
+		describeBody   string
+		wantError      string
+		wantDescribe   int32
+	}{
+		{name: "confirmed_absent", describeBody: `{"AssociationList":[],"Success":true}`, wantDescribe: 1},
+		{name: "target_still_present", describeBody: `{"AssociationList":[` + target + `],"Success":true}`, wantError: "IllegalParam.TransitRouterId", wantDescribe: 1},
+		{name: "describe_failed", describeStatus: http.StatusBadRequest, describeBody: `{"Code":"InvalidParameter","Message":"uncertain describe"}`, wantError: "InvalidParameter", wantDescribe: 1},
+		{name: "malformed_describe", describeBody: `{"AssociationList":{},"Success":true}`, wantError: "AssociationList", wantDescribe: 1},
+		{name: "unrelated_precheck_error", precheckCode: "InvalidParameter", wantError: "InvalidParameter"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			precheckCode := tc.precheckCode
+			if precheckCode == "" {
+				precheckCode = "IllegalParam.TransitRouterId"
+			}
+			var deleteCalls int32
+			var describeCalls int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %s", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch action := r.Form.Get("Action"); action {
+				case "ListTransitRouterEcrAttachments":
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"` + precheckCode + `","Message":"attachment lookup failed"}`))
+				case "DescribeExpressConnectRouterAssociation":
+					atomic.AddInt32(&describeCalls, 1)
+					if tc.describeStatus != 0 {
+						w.WriteHeader(tc.describeStatus)
+					}
+					_, _ = w.Write([]byte(tc.describeBody))
+				case "DeleteExpressConnectRouterAssociation":
+					atomic.AddInt32(&deleteCalls, 1)
+					_, _ = w.Write([]byte(`{"Success":true}`))
+				default:
+					t.Errorf("unexpected action: %q", action)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
+				}
+			}))
+			t.Cleanup(server.Close)
+
+			resourceSchema := expressconnectrouter.ResourceTRAssociation()
+			err := resourceSchema.Delete(resourceSchema.Data(importedTRAssociationState()), unitTestClient(t, server.URL))
+			if tc.wantError == "" {
+				if err != nil {
+					t.Fatalf("confirmed association absence must make delete idempotent: %s", err)
+				}
+			} else {
+				if err == nil {
+					t.Fatalf("delete must preserve the %s failure", tc.wantError)
+				}
+				if !strings.Contains(err.Error(), tc.wantError) {
+					t.Fatalf("delete error %q must contain %q", err, tc.wantError)
+				}
+			}
+			if got := atomic.LoadInt32(&describeCalls); got != tc.wantDescribe {
+				t.Fatalf("Describe called %d times, want %d", got, tc.wantDescribe)
+			}
+			if got := atomic.LoadInt32(&deleteCalls); got != 0 {
+				t.Fatalf("DeleteExpressConnectRouterAssociation called %d times, want 0", got)
+			}
+		})
+	}
+}
+
+func TestUnitTRAssociationReadValidatesDescribePages(t *testing.T) {
+	const originalID = "ecr-unit:assoc-unit:tr-unit"
+	for _, tc := range []struct {
+		name      string
+		body      string
+		wantID    string
+		wantError string
+	}{
+		{name: "normal_empty_page", body: `{"AssociationList":[],"Success":true}`},
+		{name: "null_next_token_ends_pagination", body: `{"AssociationList":[],"NextToken":null,"Success":true}`},
+		{name: "missing_list", body: `{"Success":true}`, wantID: originalID, wantError: "AssociationList"},
+		{name: "malformed_list", body: `{"AssociationList":{},"Success":true}`, wantID: originalID, wantError: "AssociationList"},
+		{name: "malformed_element", body: `{"AssociationList":["unexpected"],"Success":true}`, wantID: originalID, wantError: "AssociationList"},
+		{name: "malformed_next_token", body: `{"AssociationList":[],"NextToken":42,"Success":true}`, wantID: originalID, wantError: "NextToken"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %s", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				if action := r.Form.Get("Action"); action != "DescribeExpressConnectRouterAssociation" {
+					t.Errorf("unexpected action: %q", action)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
+					return
+				}
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			t.Cleanup(server.Close)
+
+			resourceSchema := expressconnectrouter.ResourceTRAssociation()
+			data := resourceSchema.Data(importedTRAssociationState())
+			err := resourceSchema.Read(data, unitTestClient(t, server.URL))
+			if tc.wantError == "" {
+				if err != nil {
+					t.Fatalf("valid terminal page must be treated as confirmed absence: %s", err)
+				}
+			} else {
+				if err == nil {
+					t.Fatal("a malformed Describe page must fail Read")
+				}
+				if !strings.Contains(err.Error(), tc.wantError) {
+					t.Fatalf("Read error %q must contain %q", err, tc.wantError)
+				}
+			}
+			if data.Id() != tc.wantID {
+				t.Fatalf("Read left resource ID %q, want %q", data.Id(), tc.wantID)
+			}
+		})
+	}
+}
+
+func TestUnitTRAssociationDeleteRejectsMalformedRefresh(t *testing.T) {
+	fastTRAssociationWaits(t)
+	for _, tc := range []struct {
+		name      string
+		body      string
+		wantError string
+	}{
+		{name: "malformed_list", body: `{"AssociationList":{},"Success":true}`, wantError: "AssociationList"},
+		{name: "malformed_next_token", body: `{"AssociationList":[],"NextToken":42,"Success":true}`, wantError: "NextToken"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var deleteCalls int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %s", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch action := r.Form.Get("Action"); action {
+				case "ListTransitRouterEcrAttachments":
+					_, _ = w.Write([]byte(`{"TransitRouterAttachments":[],"Success":true}`))
+				case "DeleteExpressConnectRouterAssociation":
+					atomic.AddInt32(&deleteCalls, 1)
+					_, _ = w.Write([]byte(`{"Success":true}`))
+				case "DescribeExpressConnectRouterAssociation":
+					_, _ = w.Write([]byte(tc.body))
+				default:
+					t.Errorf("unexpected action: %q", action)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
+				}
+			}))
+			t.Cleanup(server.Close)
+
+			resourceSchema := expressconnectrouter.ResourceTRAssociation()
+			err := resourceSchema.Delete(resourceSchema.Data(importedTRAssociationState()), unitTestClient(t, server.URL))
+			if err == nil {
+				t.Fatal("a malformed refresh response must not complete delete")
+			}
+			if !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("delete error %q must contain %q", err, tc.wantError)
+			}
+			if got := atomic.LoadInt32(&deleteCalls); got != 1 {
+				t.Fatalf("DeleteExpressConnectRouterAssociation called %d times, want 1", got)
+			}
+		})
 	}
 }
 
