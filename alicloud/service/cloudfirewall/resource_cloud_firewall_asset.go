@@ -222,6 +222,12 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	if !config.InternetAddress.IsUnknown() {
+		if err := assetValidateAddressAndVersion(config.InternetAddress.ValueString(), config.IpVersion.ValueString()); err != nil {
+			resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid address configuration", assetTypeName), err.Error())
+			return
+		}
+	}
 	memberUid := assetInt64FromState(config.MemberUid)
 	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
@@ -290,18 +296,6 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 	defer cancel()
 	deadline, _ := opCtx.Deadline()
 
-	// A replacement plan can inherit the previous Computed member_uid. Only the
-	// configuration decides the member scope of the new create.
-	memberUidValue := config.MemberUid
-	if memberUidValue.IsUnknown() {
-		memberUidValue = plan.MemberUid
-	}
-	plan.MemberUid = memberUidValue
-	memberUid := assetInt64FromState(memberUidValue)
-	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
-		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid member_uid", assetTypeName), err.Error())
-		return
-	}
 	ipVersionValue := config.IpVersion
 	if ipVersionValue.IsUnknown() {
 		ipVersionValue = plan.IpVersion
@@ -319,6 +313,22 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 		plan.IpVersion = types.StringValue(ipVersion)
 	} else {
 		plan.IpVersion = ipVersionValue
+	}
+	if err := assetValidateAddressAndVersion(address, ipVersion); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid address configuration", assetTypeName), err.Error())
+		return
+	}
+	// A replacement plan can inherit the previous Computed member_uid. Only the
+	// configuration decides the member scope of the new create.
+	memberUidValue := config.MemberUid
+	if memberUidValue.IsUnknown() {
+		memberUidValue = plan.MemberUid
+	}
+	plan.MemberUid = memberUidValue
+	memberUid := assetInt64FromState(memberUidValue)
+	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid member_uid", assetTypeName), err.Error())
+		return
 	}
 
 	request := assetWriteRequest(assetEnableAction, address, ipVersion, memberUid)
@@ -507,6 +517,15 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	}, writeTimeout, assetWriteRetryable)
 	logs.AddDebug(assetDisableAction, response, request)
 	if err != nil {
+		budget := time.Until(deadline)
+		if budget > assetReadTimeout {
+			budget = assetReadTimeout
+		}
+		if budget > 0 {
+			if _, describeErr := r.describeAsset(opCtx, address, memberUid, budget); errors.Is(describeErr, errAssetNotFound) {
+				return
+			}
+		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: calling %s", assetTypeName, assetDisableAction),
 			errs.WrapErrorf(err, "Deleting %s: calling %s", assetTypeName, assetDisableAction).Error(),
@@ -865,6 +884,20 @@ func assetStateFromObject(object map[string]interface{}, prior assetResourceMode
 		SyncStatus:         assetStringValue(object["SyncStatus"]),
 		Type:               assetStringValue(object["Type"]),
 	}
+}
+
+func assetValidateAddressAndVersion(address, ipVersion string) error {
+	if address == "" {
+		return fmt.Errorf("internet_address must be a non-empty public IP address")
+	}
+	version := assetIPVersionForAddress(address)
+	if version == "" {
+		return fmt.Errorf("internet_address %q must be a valid IPv4 or IPv6 address", address)
+	}
+	if ipVersion != "" && ipVersion != version {
+		return fmt.Errorf("ip_version %q does not match internet_address %s, which is IPv%s", ipVersion, address, version)
+	}
+	return nil
 }
 
 func assetIPVersionForAddress(address string) string {
