@@ -186,7 +186,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"sg_status_time": schema.Int64Attribute{
 				Computed:    true,
-				Description: "The timestamp of the security group status.",
+				Description: "The Unix timestamp in seconds of the security group status.",
 			},
 			"sync_status": schema.StringAttribute{
 				Computed:    true,
@@ -194,7 +194,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"type": schema.StringAttribute{
 				Computed:    true,
-				Description: "The asset type: 1 for ECS, 2 for EIP and 3 for NAT.",
+				Description: "The type of the asset reported by Cloud Firewall, for example eip. The API marks this field as deprecated; resource_type carries the current classification.",
 			},
 		},
 	}
@@ -487,9 +487,15 @@ func assetErrorCause(err error) error {
 
 // assetReadRetryable retries the transient failures of DescribeAssetList,
 // including a 5xx whose body could not be decoded; an undecodable 4xx is not
-// retried, because the service did answer the request.
+// retried, because the service did answer the request. ErrorDBSelect is the
+// only 400 the listing API documents: it reports an internal database query
+// error that clears by itself, so a single failure must not abort a read or a
+// wait that still has budget left.
 func assetReadRetryable(err error) bool {
 	if helper.NeedRetry(err) {
+		return true
+	}
+	if errs.IsExpectedErrors(err, []string{"ErrorDBSelect"}) {
 		return true
 	}
 	cause := assetErrorCause(err)
@@ -661,13 +667,19 @@ func assetTotalCount(response map[string]interface{}) (int, bool) {
 // keeps the prior value instead of clearing an attribute that was already known.
 func assetStateFromObject(object map[string]interface{}, prior assetResourceModel) assetResourceModel {
 	address, _ := object["InternetAddress"].(string)
-	if address == "" {
-		address = prior.InternetAddress.ValueString()
+	// The identity is preserved from whatever is already known: the configured
+	// address, or the import ID before the first read has filled the attribute.
+	priorAddress := prior.InternetAddress.ValueString()
+	if priorAddress == "" {
+		priorAddress = prior.Id.ValueString()
 	}
 	identity := address
-	// The listing reports the address in its canonical form: keeping the literal
-	// of the configuration identifies the same asset and keeps the plan clean.
-	if priorAddress := prior.InternetAddress.ValueString(); priorAddress != "" && assetSameAddress(priorAddress, address) {
+	if identity == "" {
+		identity = priorAddress
+	}
+	// The listing reports the address in its canonical form: keeping the known
+	// literal identifies the same asset and keeps the plan clean.
+	if identity != "" && priorAddress != "" && assetSameAddress(priorAddress, identity) {
 		identity = priorAddress
 	}
 	return assetResourceModel{

@@ -22,6 +22,8 @@ For information about Cloud Firewall Asset and how to use it, see [What is Asset
 
 -> **NOTE:** A refresh reports the protection status that Cloud Firewall currently has for the asset. If the protection is switched off outside Terraform, the change is not undone by a later apply of the unchanged configuration; use `terraform apply -replace` (or `terraform taint`) to recreate the resource and switch the protection on again.
 
+-> **NOTE:** Equivalent spellings of the same address identify the same asset. The read keeps the address literal of the configuration or of the import ID instead of rewriting it to the canonical form, so an IPv6 address such as `2001:0db8::1` is not replaced when Cloud Firewall reports `2001:db8::1`. Import with the same literal the configuration uses.
+
 ## Example Usage
 
 Basic Usage
@@ -64,9 +66,9 @@ The following attributes are exported:
 * `resource_instance_id` - (String) The ID of the cloud resource that the asset represents.
 * `resource_type` - (String) The type of the asset, for example `EIP`, `EcsPublicIP` or `NatPublicIP`.
 * `sg_status` - (String) The security group status of the asset.
-* `sg_status_time` - (Int) The timestamp of the security group status.
+* `sg_status_time` - (Int) The Unix timestamp in seconds of the security group status.
 * `sync_status` - (String) Whether the protection of the asset can be switched: `enable` or `disable`.
-* `type` - (String) The type of the asset.
+* `type` - (String) The type of the asset reported by Cloud Firewall, for example `eip`. The API marks this field as deprecated; `resource_type` carries the current classification.
 
 ## Timeouts
 
