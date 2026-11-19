@@ -51,6 +51,7 @@ const (
 var (
 	_ resource.Resource                = &assetResource{}
 	_ resource.ResourceWithImportState = &assetResource{}
+	_ resource.ResourceWithModifyPlan  = &assetResource{}
 )
 
 func NewAssetResource() resource.Resource {
@@ -126,7 +127,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			"member_uid": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform. Changing it replaces the resource.",
+				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform; the UID of that account is rejected. Changing it replaces the resource.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 					int64planmodifier.UseStateForUnknown(),
@@ -199,6 +200,25 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 	}
 }
 
+// ModifyPlan rejects the member scope that can never reach the target status
+// before anything is applied: setting member_uid to the UID of the account that
+// runs Terraform is accepted by the switch APIs but the protection never becomes
+// open, so the resource would be created and never become ready.
+func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+	var plan assetResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	memberUid := assetInt64FromState(plan.MemberUid)
+	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
+	}
+}
+
 func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan assetResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
@@ -226,6 +246,10 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 	deadline, _ := opCtx.Deadline()
 
 	memberUid := assetInt64FromState(plan.MemberUid)
+	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid member_uid", assetTypeName), err.Error())
+		return
+	}
 	ipVersion := ""
 	if !plan.IpVersion.IsNull() && !plan.IpVersion.IsUnknown() {
 		ipVersion = plan.IpVersion.ValueString()
@@ -807,6 +831,28 @@ func assetInt64FromState(v types.Int64) int64 {
 		return 0
 	}
 	return v.ValueInt64()
+}
+
+// assetRejectOwnAccountScope reports an error when memberUid is the UID of the
+// account that runs Terraform. The switch APIs accept that scope, but the assets
+// of the account itself are not a member scope: the protection never reaches
+// open, so a resource created with it could never become ready.
+func (r *assetResource) assetRejectOwnAccountScope(memberUid int64) error {
+	if memberUid <= 0 {
+		return nil
+	}
+	client := r.Meta()
+	if client == nil {
+		return nil
+	}
+	accountId, err := client.AccountId()
+	if err != nil {
+		return fmt.Errorf("member_uid %d cannot be verified against the account running Terraform: %w", memberUid, err)
+	}
+	if accountId != "" && accountId == strconv.FormatInt(memberUid, 10) {
+		return fmt.Errorf("member_uid %d is the UID of the account running Terraform: its protection is switched without a member scope, the status never becomes open and the resource would never be ready; leave member_uid unset to manage the assets of that account", memberUid)
+	}
+	return nil
 }
 
 func assetStringValue(raw interface{}) types.String {

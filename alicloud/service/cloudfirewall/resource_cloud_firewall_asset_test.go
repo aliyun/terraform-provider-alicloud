@@ -29,6 +29,10 @@ import (
 
 const cloudFirewallAssetTestResourceId = "alicloud_cloud_firewall_asset.default"
 
+// cloudFirewallAssetTestAccountId is the UID the mock client reports for the
+// account that runs Terraform, so a member scope can be told apart from it.
+const cloudFirewallAssetTestAccountId = "1000000000000001"
+
 func TestAccAliCloudCloudFirewallAsset_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -277,6 +281,7 @@ func cloudFirewallAssetTestClient(t *testing.T, handler func(action string, form
 	config := &connectivity.Config{
 		AccessKey: "test-key", SecretKey: "test-secret", Credential: credential,
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
+		AccountId: cloudFirewallAssetTestAccountId,
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
 	client, err := connectivity.NewClient(config)
@@ -983,6 +988,78 @@ func TestUnitAliCloudCloudFirewallAssetDeleteRequestShape(t *testing.T) {
 	if got := forms[0].Get("MemberUid"); got != fmt.Sprint(memberUid) {
 		t.Fatalf("MemberUid = %q, want %d", got, memberUid)
 	}
+}
+
+// ---- the account that runs Terraform is not a member scope ----
+
+func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) {
+	const (
+		ownUid    = int64(1000000000000001)
+		memberUid = int64(1511928242963727)
+	)
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	planner, ok := r.(fwresource.ResourceWithModifyPlan)
+	if !ok {
+		t.Fatalf("%T does not implement resource.ResourceWithModifyPlan", r)
+	}
+
+	t.Run("plan rejects the own account", func(t *testing.T) {
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, ownUid),
+		})
+		req := fwresource.ModifyPlanRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+
+		planner.ModifyPlan(context.Background(), req, resp)
+
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("the account's own UID must be rejected during planning")
+		}
+	})
+
+	t.Run("plan accepts a member account", func(t *testing.T) {
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, memberUid),
+		})
+		req := fwresource.ModifyPlanRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+
+		planner.ModifyPlan(context.Background(), req, resp)
+
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("a member account UID must pass planning: %v", resp.Diagnostics)
+		}
+	})
+
+	t.Run("create refuses before the switch", func(t *testing.T) {
+		planValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, ownUid),
+		})
+		req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+		resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+		r.Create(context.Background(), req, resp)
+
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("Create must refuse the account's own UID")
+		}
+		if calls := recorder.formsByAction("PutEnableFwSwitch"); len(calls) != 0 {
+			t.Fatalf("no switch may be sent for an invalid member scope, got %v", recorder.actionList())
+		}
+		if got, isNull := cloudFirewallAssetStateString(t, resp.State, "id"); !isNull {
+			t.Fatalf("a refused create must not persist an identity, id = %q", got)
+		}
+	})
 }
 
 // ---- PR-03: an IPv6 asset is requested and read back as version 6 ----
