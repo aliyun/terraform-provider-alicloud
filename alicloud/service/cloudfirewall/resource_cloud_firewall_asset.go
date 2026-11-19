@@ -212,15 +212,43 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 	}
 	// Only a configured member_uid is a scope decision: the planned value can also
 	// be the account UID that a previous read stored in the state.
-	var config assetResourceModel
+	var config, state assetResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	if !req.State.Raw.IsNull() {
+		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	}
 	if resp.Diagnostics.HasError() {
 		return
 	}
 	memberUid := assetInt64FromState(config.MemberUid)
 	if err := r.assetRejectOwnAccountScope(memberUid); err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
+		return
 	}
+	if req.State.Raw.IsNull() || !config.MemberUid.IsNull() {
+		return
+	}
+	priorMemberUid := assetInt64FromState(state.MemberUid)
+	if priorMemberUid <= 0 {
+		return
+	}
+	client := r.Meta()
+	if client == nil {
+		return
+	}
+	accountId, err := client.AccountId()
+	if err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), fmt.Sprintf("the previous member scope cannot be compared with the account running Terraform: %s", err))
+		return
+	}
+	if accountId == "" || accountId == strconv.FormatInt(priorMemberUid, 10) {
+		return
+	}
+	// Removing a configured member scope must replace the resource with the
+	// running account scope. Keep the new value unknown so apply can return the
+	// actual UID without disagreeing with the plan.
+	resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("member_uid"), types.Int64Unknown())...)
+	resp.RequiresReplace = append(resp.RequiresReplace, path.Root("member_uid"))
 }
 
 func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {

@@ -1126,10 +1126,86 @@ func TestUnitAliCloudCloudFirewallAssetRejectsOwnAccountMemberUid(t *testing.T) 
 	t.Run("a computed state value is not a configured scope", func(t *testing.T) {
 		unset := planFor(tftypes.NewValue(tftypes.Number, nil))
 		computed := planFor(tftypes.NewValue(tftypes.Number, ownUid))
-		resp := modifyPlan(t, unset, computed)
+		req := fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: unset},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: computed},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: computed},
+		}
+		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: computed}}
+		planner.ModifyPlan(context.Background(), req, resp)
 
 		if resp.Diagnostics.HasError() {
 			t.Fatalf("a member_uid read back into the state must not be treated as configured: %v", resp.Diagnostics)
+		}
+		if len(resp.RequiresReplace) != 0 {
+			t.Fatalf("the running account's Computed UID must not force replacement: %v", resp.RequiresReplace)
+		}
+	})
+
+	t.Run("removing a member scope plans and applies the running account scope", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			switch action {
+			case "PutEnableFwSwitch":
+				return http.StatusOK, map[string]interface{}{"RequestId": "req-enable"}
+			case "DescribeAssetList":
+				asset := cloudFirewallAssetAsset("203.0.113.12", "open")
+				asset["MemberUid"] = ownUid
+				asset["IpVersion"] = 4
+				return http.StatusOK, cloudFirewallAssetPage(1, asset)
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r := newCloudFirewallAssetUnitResource(t, apiClient)
+		resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+		planner := r.(fwresource.ResourceWithModifyPlan)
+		configValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.12"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, nil),
+		})
+		priorValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.12"),
+			"member_uid":       tftypes.NewValue(tftypes.Number, memberUid),
+		})
+		planReq := fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: priorValue},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: priorValue},
+		}
+		planResp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: priorValue}}
+		planner.ModifyPlan(context.Background(), planReq, planResp)
+		if planResp.Diagnostics.HasError() {
+			t.Fatalf("removing a member scope must be planned: %v", planResp.Diagnostics)
+		}
+		var plannedMemberUid types.Int64
+		if diags := planResp.Plan.GetAttribute(context.Background(), path.Root("member_uid"), &plannedMemberUid); diags.HasError() {
+			t.Fatalf("reading the planned member scope: %v", diags)
+		}
+		if !plannedMemberUid.IsUnknown() {
+			t.Fatalf("the removed member scope must be unknown after apply, got %v", plannedMemberUid)
+		}
+		replacement := false
+		for _, p := range planResp.RequiresReplace {
+			if p.String() == "member_uid" {
+				replacement = true
+			}
+		}
+		if !replacement {
+			t.Fatalf("removing a member scope must force replacement: %v", planResp.RequiresReplace)
+		}
+
+		createReq := fwresource.CreateRequest{Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue}, Plan: planResp.Plan}
+		createResp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planResp.Plan.Raw}}
+		r.Create(context.Background(), createReq, createResp)
+		if createResp.Diagnostics.HasError() {
+			t.Fatalf("the replacement must apply the running account scope: %v", createResp.Diagnostics)
+		}
+		enableForms := recorder.formsByAction("PutEnableFwSwitch")
+		if len(enableForms) != 1 || enableForms[0].Get("MemberUid") != "" {
+			t.Fatalf("the replacement must not send the removed member scope: %v", enableForms)
+		}
+		if got, _ := cloudFirewallAssetStateInt64(t, createResp.State, "member_uid"); got != ownUid {
+			t.Fatalf("state member_uid = %d, want the running account UID %d", got, ownUid)
 		}
 	})
 
