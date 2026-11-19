@@ -73,8 +73,8 @@ The following attributes are exported:
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions. Each timeout is a [Go duration](https://pkg.go.dev/time#ParseDuration) string, such as `10m` or `1h`:
-* `create` - (Defaults to 5 mins) Used when create the Asset.
-* `delete` - (Defaults to 5 mins) Used when delete the Asset.
+* `create` - (Defaults to `5m`.) Used when create the Asset.
+* `delete` - (Defaults to `5m`.) Used when delete the Asset.
 
 ## Import
 

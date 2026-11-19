@@ -59,11 +59,16 @@ var (
 )
 
 func NewAssetResource() resource.Resource {
-	return &assetResource{}
+	return &assetResource{readTimeout: assetReadTimeout}
+}
+
+func NewAssetResourceWithReadTimeout(readTimeout time.Duration) resource.Resource {
+	return &assetResource{readTimeout: readTimeout}
 }
 
 type assetResource struct {
 	fwadapt.ResourceBase
+	readTimeout time.Duration
 }
 
 type assetResourceModel struct {
@@ -414,12 +419,16 @@ func (r *assetResource) Read(ctx context.Context, req resource.ReadRequest, resp
 	if id == "" {
 		id = state.InternetAddress.ValueString()
 	}
+	if err := assetValidateAddressAndVersion(id, state.IpVersion.ValueString()); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Reading %s: invalid address configuration", assetTypeName), err.Error())
+		return
+	}
 	memberUid, err := r.assetMemberScope(assetInt64FromState(state.MemberUid))
 	if err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Reading %s: invalid member scope", assetTypeName), err.Error())
 		return
 	}
-	object, err := r.describeAsset(ctx, id, memberUid, assetReadTimeout)
+	object, err := r.describeAsset(ctx, id, memberUid, r.readTimeout)
 	if err != nil {
 		if errors.Is(err, errAssetNotFound) {
 			resp.State.RemoveResource(ctx)
@@ -450,12 +459,16 @@ func (r *assetResource) Update(ctx context.Context, req resource.UpdateRequest, 
 		return
 	}
 
+	if err := assetValidateAddressAndVersion(state.Id.ValueString(), state.IpVersion.ValueString()); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s: invalid address configuration", assetTypeName), err.Error())
+		return
+	}
 	memberUid, err := r.assetMemberScope(assetInt64FromState(state.MemberUid))
 	if err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s: invalid member scope", assetTypeName), err.Error())
 		return
 	}
-	object, err := r.describeAsset(ctx, state.Id.ValueString(), memberUid, assetReadTimeout)
+	object, err := r.describeAsset(ctx, state.Id.ValueString(), memberUid, r.readTimeout)
 	if err != nil {
 		if errors.Is(err, errAssetNotFound) {
 			resp.State.RemoveResource(ctx)
@@ -499,6 +512,10 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	defer cancel()
 	deadline, _ := opCtx.Deadline()
 
+	if err := assetValidateAddressAndVersion(address, state.IpVersion.ValueString()); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Deleting %s: invalid address configuration", assetTypeName), err.Error())
+		return
+	}
 	memberUid, err := r.assetMemberScope(assetInt64FromState(state.MemberUid))
 	if err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Deleting %s: invalid member scope", assetTypeName), err.Error())
@@ -511,8 +528,8 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 		// Delete without one. Read the asset first so the disable request
 		// addresses the same address space instead of the server default.
 		budget := time.Until(deadline)
-		if budget > assetReadTimeout {
-			budget = assetReadTimeout
+		if budget > r.readTimeout {
+			budget = r.readTimeout
 		}
 		object, err := r.describeAsset(opCtx, address, memberUid, budget)
 		if err != nil {
@@ -544,8 +561,8 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 	logs.AddDebug(assetDisableAction, response, request)
 	if err != nil {
 		budget := time.Until(deadline)
-		if budget > assetReadTimeout {
-			budget = assetReadTimeout
+		if budget > r.readTimeout {
+			budget = r.readTimeout
 		}
 		if budget > 0 {
 			if _, describeErr := r.describeAsset(opCtx, address, memberUid, budget); errors.Is(describeErr, errAssetNotFound) {
@@ -575,6 +592,10 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 }
 
 func (r *assetResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	if err := assetValidateAddressAndVersion(req.ID, ""); err != nil {
+		resp.Diagnostics.AddError(fmt.Sprintf("Importing %s: invalid address configuration", assetTypeName), err.Error())
+		return
+	}
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
@@ -612,9 +633,8 @@ func assetWriteRetryable(err error) bool {
 }
 
 // assetWriteOutcomeUnknown reports whether a failed switch write may still have
-// been applied. Only failures that prove the request never reached a decision
-// keep the state: a decoded terminal business error is an explicit rejection, so
-// the protection was not switched.
+// been applied. Only an unknown outcome keeps state: a decoded terminal business
+// error is an explicit rejection, so no identity is persisted.
 func assetWriteOutcomeUnknown(err error) bool {
 	if err == nil {
 		return false
@@ -711,6 +731,8 @@ func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid 
 	if timeout <= 0 {
 		return nil, fmt.Errorf("no time left to describe the asset %s", id)
 	}
+	opCtx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
 	deadline := time.Now().Add(timeout)
 	searches := []string{id}
 	if ip := net.ParseIP(id); ip != nil {
@@ -721,7 +743,7 @@ func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid 
 	}
 	var lastResponse map[string]interface{}
 	for _, search := range searches {
-		asset, response, err := r.describeAssetPages(ctx, id, memberUid, search, deadline)
+		asset, response, err := r.describeAssetPages(opCtx, id, memberUid, search, deadline)
 		if response != nil {
 			lastResponse = response
 		}
@@ -803,8 +825,8 @@ func (r *assetResource) waitForProtectStatus(ctx context.Context, address string
 		if remaining <= 0 {
 			break
 		}
-		if remaining > assetReadTimeout {
-			remaining = assetReadTimeout
+		if remaining > r.readTimeout {
+			remaining = r.readTimeout
 		}
 		object, err := r.describeAsset(ctx, address, memberUid, remaining)
 		switch {

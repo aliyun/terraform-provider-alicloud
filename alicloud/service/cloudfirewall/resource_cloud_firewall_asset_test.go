@@ -12,6 +12,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -144,6 +145,7 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 				Config: testAccCloudFirewallAssetConfig(`
   timeouts {
     create = "10m"
+    delete = "10m"
   }
 `),
 				Check: resource.ComposeTestCheckFunc(
@@ -390,6 +392,13 @@ func (r *cloudFirewallAssetRecorder) formsByAction(action string) []url.Values {
 // action so a test can fail a call and then let the retry succeed.
 func cloudFirewallAssetTestClient(t *testing.T, handler func(action string, form url.Values, attempt int) (int, interface{}), configure ...func(*connectivity.Config, string)) (*connectivity.AliyunClient, *cloudFirewallAssetRecorder) {
 	t.Helper()
+	return cloudFirewallAssetTestClientWithRequest(t, func(action string, form url.Values, attempt int, request *http.Request) (int, interface{}) {
+		return handler(action, form, attempt)
+	}, configure...)
+}
+
+func cloudFirewallAssetTestClientWithRequest(t *testing.T, handler func(action string, form url.Values, attempt int, request *http.Request) (int, interface{}), configure ...func(*connectivity.Config, string)) (*connectivity.AliyunClient, *cloudFirewallAssetRecorder) {
+	t.Helper()
 	recorder := &cloudFirewallAssetRecorder{}
 	attempts := map[string]int{}
 	var attemptsMu sync.Mutex
@@ -403,7 +412,7 @@ func cloudFirewallAssetTestClient(t *testing.T, handler func(action string, form
 		attempts[action]++
 		attempt := attempts[action]
 		attemptsMu.Unlock()
-		status, body := handler(action, r.Form, attempt)
+		status, body := handler(action, r.Form, attempt, r)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
 		switch body := body.(type) {
@@ -447,9 +456,12 @@ func cloudFirewallAssetTestClient(t *testing.T, handler func(action string, form
 	return client, recorder
 }
 
-func newCloudFirewallAssetUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
+func newCloudFirewallAssetUnitResource(t *testing.T, apiClient *connectivity.AliyunClient, readTimeout ...time.Duration) fwresource.Resource {
 	t.Helper()
 	r := cloudfirewall.NewAssetResource()
+	if len(readTimeout) > 0 {
+		r = cloudfirewall.NewAssetResourceWithReadTimeout(readTimeout[0])
+	}
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
 	if !ok {
 		t.Fatalf("%T does not implement resource.ResourceWithConfigure", r)
@@ -508,6 +520,27 @@ func cloudFirewallAssetTimeoutsValue(t *testing.T, objType tftypes.Object, creat
 		t.Fatal("the timeouts block has no create attribute")
 	}
 	values["create"] = tftypes.NewValue(tftypes.String, create)
+	return tftypes.NewValue(timeoutsType, values)
+}
+
+func cloudFirewallAssetDeleteTimeoutsValue(t *testing.T, objType tftypes.Object, delete string) tftypes.Value {
+	t.Helper()
+	attrType, ok := objType.AttributeTypes["timeouts"]
+	if !ok {
+		t.Fatal("the schema has no timeouts block")
+	}
+	timeoutsType, ok := attrType.(tftypes.Object)
+	if !ok {
+		t.Fatalf("timeouts is %T, want tftypes.Object", attrType)
+	}
+	values := make(map[string]tftypes.Value, len(timeoutsType.AttributeTypes))
+	for name, inner := range timeoutsType.AttributeTypes {
+		values[name] = tftypes.NewValue(inner, nil)
+	}
+	if _, ok := timeoutsType.AttributeTypes["delete"]; !ok {
+		t.Fatal("the timeouts block has no delete attribute")
+	}
+	values["delete"] = tftypes.NewValue(tftypes.String, delete)
 	return tftypes.NewValue(timeoutsType, values)
 }
 
@@ -622,6 +655,56 @@ func TestUnitAliCloudCloudFirewallAssetReadDoesNotRetryOtherClientErrors(t *test
 	}
 	if got := len(recorder.formsByAction("DescribeAssetList")); got != 1 {
 		t.Fatalf("DescribeAssetList calls = %d, want 1 (other 4xx are not retried)", got)
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetReadCancelsRequestAtDeadline(t *testing.T) {
+	const address = "203.0.113.10"
+	for _, operation := range []string{"read", "update"} {
+		t.Run(operation, func(t *testing.T) {
+			requestCancelled := make(chan struct{}, 1)
+			apiClient, _ := cloudFirewallAssetTestClientWithRequest(t, func(action string, form url.Values, attempt int, request *http.Request) (int, interface{}) {
+				if action != "DescribeAssetList" {
+					return http.StatusOK, map[string]interface{}{}
+				}
+				select {
+				case <-request.Context().Done():
+					requestCancelled <- struct{}{}
+					return http.StatusRequestTimeout, map[string]interface{}{"Code": "RequestTimeout", "Message": "cancelled"}
+				case <-time.After(5 * time.Second):
+					return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "open"))
+				}
+			})
+			r := newCloudFirewallAssetUnitResource(t, apiClient, 20*time.Millisecond)
+			resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+			stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+				"id":               tftypes.NewValue(tftypes.String, address),
+				"internet_address": tftypes.NewValue(tftypes.String, address),
+				"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+			})
+			started := time.Now()
+			if operation == "read" {
+				resp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+				r.Read(context.Background(), fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}, resp)
+				if !resp.Diagnostics.HasError() {
+					t.Fatal("the read must fail at the actual HTTP deadline")
+				}
+			} else {
+				resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+				r.Update(context.Background(), fwresource.UpdateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: stateValue}, State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}, resp)
+				if !resp.Diagnostics.HasError() {
+					t.Fatal("the update must fail at the actual HTTP deadline")
+				}
+			}
+			if elapsed := time.Since(started); elapsed > time.Second {
+				t.Fatalf("the request outlasted the 20ms deadline: %s", elapsed)
+			}
+			select {
+			case <-requestCancelled:
+			case <-time.After(time.Second):
+				t.Fatal("the HTTP request was not cancelled at the deadline")
+			}
+		})
 	}
 }
 
@@ -1208,6 +1291,43 @@ func TestUnitAliCloudCloudFirewallAssetRejectsInvalidAddressConfiguration(t *tes
 	}
 }
 
+func TestUnitAliCloudCloudFirewallAssetImportRejectsInvalidAddress(t *testing.T) {
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	for name, test := range map[string]struct {
+		address string
+		version tftypes.Value
+	}{
+		"private address": {address: "10.0.0.1", version: tftypes.NewValue(tftypes.String, nil)},
+		"not an IP":       {address: "not-an-ip", version: tftypes.NewValue(tftypes.String, nil)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			resp := &fwresource.ImportStateResponse{State: tfsdk.State{Schema: resourceSchema}}
+			r.ImportState(context.Background(), fwresource.ImportStateRequest{ID: test.address}, resp)
+			if !resp.Diagnostics.HasError() {
+				t.Fatal("an invalid import ID must be rejected before any RPC")
+			}
+			readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+				"id":         tftypes.NewValue(tftypes.String, test.address),
+				"ip_version": test.version,
+			})}}
+			r.Read(context.Background(), fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+				"id":         tftypes.NewValue(tftypes.String, test.address),
+				"ip_version": test.version,
+			})}}, readResp)
+			if !readResp.Diagnostics.HasError() {
+				t.Fatal("an invalid imported ID must not reach DescribeAssetList")
+			}
+			if got := len(recorder.actionList()); got != 0 {
+				t.Fatalf("no RPC may be sent for an invalid import, got %v", got)
+			}
+		})
+	}
+}
+
 func TestUnitAliCloudCloudFirewallAssetRequestNotFoundIsAnError(t *testing.T) {
 	const address = "203.0.113.10"
 	t.Run("read keeps state", func(t *testing.T) {
@@ -1437,6 +1557,31 @@ func TestUnitAliCloudCloudFirewallAssetDeleteRequestShape(t *testing.T) {
 	}
 	if got := forms[0].Get("MemberUid"); got != fmt.Sprint(memberUid) {
 		t.Fatalf("MemberUid = %q, want %d", got, memberUid)
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetDeleteHonorsConfiguredTimeout(t *testing.T) {
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id":               tftypes.NewValue(tftypes.String, "203.0.113.10"),
+		"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+		"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+		"timeouts":         cloudFirewallAssetDeleteTimeoutsValue(t, objType, "1ns"),
+	})
+	req := fwresource.DeleteRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Delete(context.Background(), req, resp)
+
+	if !resp.Diagnostics.HasError() {
+		t.Fatal("a 1ns delete timeout must fail before the disable request")
+	}
+	if got := len(recorder.formsByAction("PutDisableFwSwitch")); got != 0 {
+		t.Fatalf("the 1ns timeout must prevent PutDisableFwSwitch, got %d calls", got)
 	}
 }
 
