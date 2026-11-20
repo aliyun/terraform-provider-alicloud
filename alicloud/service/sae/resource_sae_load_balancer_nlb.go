@@ -420,30 +420,36 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 			toBind = append(toBind, listener)
 		}
 	}
+	removedListeners := make([]loadBalancerNlbListenerModel, 0, len(removedKeys))
+	for _, key := range removedKeys {
+		removedListeners = append(removedListeners, current[key])
+	}
+	var addressType string
+	var zoneMappings []loadBalancerNlbZoneMappingModel
 
 	if len(removedKeys) > 0 {
 		for _, key := range removedKeys {
 			listener := current[key]
 			if err := r.unbind(ctx, appId, nlbId, listener); err != nil {
+				rollbackErr := r.rollbackUpdate(ctx, appId, nlbId, toBind, removedListeners, zoneMappings, addressType)
 				resp.Diagnostics.AddError(
 					fmt.Sprintf("Updating %s: calling UnbindNlb", loadBalancerNlbTypeName),
-					errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "UnbindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
+					loadBalancerNlbUpdateError(errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "UnbindNlb", errs.AlibabaCloudSdkGoERROR), rollbackErr).Error(),
 				)
 				return
 			}
 		}
 		if err := r.waitForListeners(ctx, appId, nlbId, nil, removedKeys); err != nil {
+			rollbackErr := r.rollbackUpdate(ctx, appId, nlbId, toBind, removedListeners, zoneMappings, addressType)
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Updating %s: waiting for the removed listeners to disappear", loadBalancerNlbTypeName),
-				err.Error(),
+				loadBalancerNlbUpdateError(err, rollbackErr).Error(),
 			)
 			return
 		}
 	}
 
 	if len(toBind) > 0 {
-		var addressType string
-		var zoneMappings []loadBalancerNlbZoneMappingModel
 		if !plan.AddressType.IsNull() && !plan.AddressType.IsUnknown() {
 			addressType = plan.AddressType.ValueString()
 		}
@@ -470,16 +476,18 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 			}
 		}
 		if err := r.bind(ctx, appId, nlbId, toBind, zoneMappings, addressType); err != nil {
+			rollbackErr := r.rollbackUpdate(ctx, appId, nlbId, toBind, removedListeners, zoneMappings, addressType)
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Updating %s: calling BindNlb", loadBalancerNlbTypeName),
-				errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "BindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
+				loadBalancerNlbUpdateError(errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "BindNlb", errs.AlibabaCloudSdkGoERROR), rollbackErr).Error(),
 			)
 			return
 		}
 		if err := r.waitForListeners(ctx, appId, nlbId, toBind, nil); err != nil {
+			rollbackErr := r.rollbackUpdate(ctx, appId, nlbId, toBind, removedListeners, zoneMappings, addressType)
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Updating %s: waiting for the added listeners to become available", loadBalancerNlbTypeName),
-				err.Error(),
+				loadBalancerNlbUpdateError(err, rollbackErr).Error(),
 			)
 			return
 		}
@@ -494,6 +502,70 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *loadBalancerNlbResource) rollbackUpdate(ctx context.Context, appId, nlbId string, toBind, removed []loadBalancerNlbListenerModel, zoneMappings []loadBalancerNlbZoneMappingModel, addressType string) error {
+	var rollbackErr error
+	instance, _, found, err := r.describeInstance(ctx, appId, nlbId)
+	if err != nil {
+		rollbackErr = errors.Join(rollbackErr, err)
+	} else if found {
+		current, err := loadBalancerNlbListenersFromInstance(instance)
+		if err != nil {
+			rollbackErr = errors.Join(rollbackErr, err)
+		} else {
+			removedByKey := make(map[string]loadBalancerNlbListenerModel, len(removed))
+			for _, listener := range removed {
+				removedByKey[loadBalancerNlbListenerKey(listener)] = listener
+			}
+			var newKeys []string
+			for _, listener := range toBind {
+				key := loadBalancerNlbListenerKey(listener)
+				existing, exists := current[key]
+				old, wasRemoved := removedByKey[key]
+				if exists && (!wasRemoved || !loadBalancerNlbListenerEqual(existing, old)) {
+					if err := r.unbind(ctx, appId, nlbId, listener); err != nil {
+						rollbackErr = errors.Join(rollbackErr, err)
+					}
+					newKeys = append(newKeys, key)
+				}
+			}
+			if len(newKeys) > 0 {
+				if err := r.waitForListeners(ctx, appId, nlbId, nil, newKeys); err != nil {
+					return errors.Join(rollbackErr, err)
+				}
+			}
+		}
+	}
+	if len(removed) == 0 {
+		return rollbackErr
+	}
+	if addressType == "" || len(zoneMappings) == 0 {
+		nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(ctx, r.Meta(), nlbId)
+		if err != nil {
+			return errors.Join(rollbackErr, err)
+		}
+		if addressType == "" {
+			addressType = nlbAddressType
+		}
+		if len(zoneMappings) == 0 {
+			zoneMappings = nlbZoneMappings
+		}
+	}
+	if err := r.bind(ctx, appId, nlbId, removed, zoneMappings, addressType); err != nil {
+		return errors.Join(rollbackErr, err)
+	}
+	if err := r.waitForListeners(ctx, appId, nlbId, removed, nil); err != nil {
+		return errors.Join(rollbackErr, err)
+	}
+	return rollbackErr
+}
+
+func loadBalancerNlbUpdateError(err, rollbackErr error) error {
+	if rollbackErr != nil {
+		return fmt.Errorf("%w (rollback failed: %v)", err, rollbackErr)
+	}
+	return err
 }
 
 func (r *loadBalancerNlbResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

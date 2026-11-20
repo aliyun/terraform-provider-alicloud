@@ -1312,6 +1312,72 @@ func TestUnitSaeLoadBalancerNlbRejectsEmptyZoneMappings(t *testing.T) {
 }
 
 // lintignore: R001
+func TestUnitSaeLoadBalancerNlbUpdateRestoresAfterBindFailure(t *testing.T) {
+	for _, test := range []struct {
+		name              string
+		rollbackBindFails bool
+		wantTargetPort    interface{}
+		wantContains      []string
+	}{
+		{name: "rollback restores previous listener", wantTargetPort: float64(8080), wantContains: []string{"InvalidParameter"}},
+		{name: "rollback failure is retained", rollbackBindFails: true, wantTargetPort: float64(-1), wantContains: []string{"InvalidParameter", "RollbackFailed"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			boundTargetPort := float64(8080)
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				if method == http.MethodDelete {
+					boundTargetPort = -1
+					return http.StatusOK, map[string]interface{}{"Success": true}
+				}
+				if method == http.MethodPost && path == "/pop/v1/sam/app/nlb" {
+					if strings.Contains(form.Get("Listeners"), "8081") {
+						boundTargetPort = 8081
+						return http.StatusBadRequest, map[string]interface{}{"Code": "InvalidParameter", "Message": "new listener rejected"}
+					}
+					if test.rollbackBindFails {
+						return http.StatusBadRequest, map[string]interface{}{"Code": "RollbackFailed", "Message": "rollback rejected"}
+					}
+					boundTargetPort = 8080
+					return http.StatusOK, map[string]interface{}{"Success": true}
+				}
+				if boundTargetPort < 0 {
+					return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{})
+				}
+				return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(boundTargetPort)})
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			listener := saeLoadBalancerNlbUnitTCPListener()
+			listener.TargetPort = types.Int64Value(8081)
+			stateRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))
+			planRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{listener}))
+			resp := fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}}
+			r.Update(context.Background(), fwresource.UpdateRequest{
+				Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: planRaw},
+				State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw},
+			}, &resp)
+			if !resp.Diagnostics.HasError() {
+				t.Fatal("BindNlb failure was not returned")
+			}
+			text := saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics)
+			for _, expected := range test.wantContains {
+				if !strings.Contains(text, expected) {
+					t.Fatalf("diagnostics %q do not contain %q", text, expected)
+				}
+			}
+			if boundTargetPort != test.wantTargetPort {
+				t.Fatalf("final listener target port = %v, want %v", boundTargetPort, test.wantTargetPort)
+			}
+			if calls := len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")); calls != 2 {
+				t.Fatalf("UnbindNlb calls = %d, want 2", calls)
+			}
+			if calls := len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")); calls != 2 {
+				t.Fatalf("BindNlb calls = %d, want 2", calls)
+			}
+		})
+	}
+}
+
+// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateRejectsUnresolvedCertIds(t *testing.T) {
 	for _, test := range []struct {
 		name    string
