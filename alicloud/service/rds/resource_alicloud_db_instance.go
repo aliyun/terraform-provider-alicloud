@@ -379,9 +379,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 							ForceNew: true,
 						},
 						"master_user_password": {
-							Type:     schema.TypeString,
-							Required: true,
-							ForceNew: true,
+							Type:      schema.TypeString,
+							Required:  true,
+							ForceNew:  true,
+							Sensitive: true,
 						},
 					},
 				},
@@ -513,9 +514,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Sensitive: true,
 			},
 			"server_key": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
+				Type:      schema.TypeString,
+				Optional:  true,
+				Computed:  true,
+				Sensitive: true,
 			},
 			"client_ca_enabled": {
 				Type:     schema.TypeInt,
