@@ -43,7 +43,7 @@ func isSensitiveKey(key string) bool {
 		"passwordpolicy":
 		return false
 	}
-	for _, suffix := range []string{"password", "passphrase", "serverkey", "privatekey", "privatekeydata", "privatekeybody"} {
+	for _, suffix := range []string{"password", "passphrase", "serverkey", "privatekey", "privatekeydata", "privatekeybody", "accesskeysecret", "clientsecret", "apikeyvalue"} {
 		if strings.HasSuffix(normalized, suffix) {
 			return true
 		}

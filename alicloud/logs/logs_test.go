@@ -232,6 +232,107 @@ func TestUnitLogsAddDebugMasksSecrets(t *testing.T) {
 	}
 }
 
+func TestUnitLogsAddDebugMasksCredentialSecrets(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(originalOutput)
+
+	request := map[string]interface{}{
+		"AccessKeyId":     "PUBLIC-REQUEST-AK-ID",
+		"AccessKeySecret": "REQUEST-AK-SECRET",
+		"ClientId":        "PUBLIC-REQUEST-CLIENT-ID",
+		"ClientSecret":    "REQUEST-CLIENT-SECRET",
+		"ApiKeyName":      "PUBLIC-REQUEST-API-KEY-NAME",
+		"ApiKeyValue":     "REQUEST-API-KEY-SECRET",
+		"Nested": []interface{}{
+			map[string]interface{}{
+				"AccessKeySecret": "NESTED-AK-SECRET",
+				"ClientSecret":    "NESTED-CLIENT-SECRET",
+				"ApiKeyValue":     "NESTED-API-KEY-SECRET",
+				"ClientId":        "PUBLIC-NESTED-CLIENT-ID",
+			},
+		},
+	}
+	response := map[string]interface{}{
+		"RequestId":       "PUBLIC-REQUEST-ID",
+		"AccessKeyId":     "PUBLIC-RESPONSE-AK-ID",
+		"AccessKeySecret": "RESPONSE-AK-SECRET",
+		"ClientId":        "PUBLIC-RESPONSE-CLIENT-ID",
+		"ClientSecret":    "RESPONSE-CLIENT-SECRET",
+		"ApiKeyName":      "PUBLIC-RESPONSE-API-KEY-NAME",
+		"ApiKeyValue":     "RESPONSE-API-KEY-SECRET",
+		"Credentials":     `{"accessKeyId":"PUBLIC-JSON-AK-ID","accessKeySecret":"JSON-AK-SECRET","clientId":"PUBLIC-JSON-CLIENT-ID","clientSecret":"JSON-CLIENT-SECRET","apiKeyValue":"JSON-API-KEY-SECRET","region":"cn-hangzhou"}`,
+	}
+	requestBefore, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request before AddDebug: %v", err)
+	}
+	responseBefore, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("marshal response before AddDebug: %v", err)
+	}
+
+	AddDebug("CreateCredential", response, request)
+
+	out := buf.String()
+	for _, secret := range []string{
+		"REQUEST-AK-SECRET",
+		"REQUEST-CLIENT-SECRET",
+		"REQUEST-API-KEY-SECRET",
+		"NESTED-AK-SECRET",
+		"NESTED-CLIENT-SECRET",
+		"NESTED-API-KEY-SECRET",
+		"RESPONSE-AK-SECRET",
+		"RESPONSE-CLIENT-SECRET",
+		"RESPONSE-API-KEY-SECRET",
+		"JSON-AK-SECRET",
+		"JSON-CLIENT-SECRET",
+		"JSON-API-KEY-SECRET",
+	} {
+		if strings.Contains(out, secret) {
+			t.Errorf("AddDebug leaked credential secret %q into debug log:\n%s", secret, out)
+		}
+	}
+	for _, expected := range []string{
+		"PUBLIC-REQUEST-AK-ID",
+		"PUBLIC-REQUEST-CLIENT-ID",
+		"PUBLIC-REQUEST-API-KEY-NAME",
+		"PUBLIC-NESTED-CLIENT-ID",
+		"PUBLIC-REQUEST-ID",
+		"PUBLIC-RESPONSE-AK-ID",
+		"PUBLIC-RESPONSE-CLIENT-ID",
+		"PUBLIC-RESPONSE-API-KEY-NAME",
+		"PUBLIC-JSON-AK-ID",
+		"PUBLIC-JSON-CLIENT-ID",
+		"cn-hangzhou",
+		sensitiveValueMask,
+	} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("AddDebug lost public or non-secret value %q in debug log:\n%s", expected, out)
+		}
+	}
+
+	requestAfter, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request after AddDebug: %v", err)
+	}
+	responseAfter, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("marshal response after AddDebug: %v", err)
+	}
+	if string(requestBefore) != string(requestAfter) {
+		t.Errorf("AddDebug mutated request input: before=%s after=%s", requestBefore, requestAfter)
+	}
+	if string(responseBefore) != string(responseAfter) {
+		t.Errorf("AddDebug mutated response input: before=%s after=%s", responseBefore, responseAfter)
+	}
+}
+
 func TestUnitLogsAddDebugPreservesPasswordPolicy(t *testing.T) {
 	originalDebug := os.Getenv("DEBUG")
 	defer os.Setenv("DEBUG", originalDebug)
