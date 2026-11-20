@@ -453,6 +453,48 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroy(t *testing.T) {
 			t.Fatalf("CheckDestroy must inspect the later target page: %v", forms)
 		}
 	})
+	for _, test := range []struct {
+		name  string
+		total interface{}
+	}{
+		{name: "null", total: nil},
+		{name: "empty string", total: ""},
+	} {
+		t.Run("invalid total "+test.name, func(t *testing.T) {
+			apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+				if attempt == 1 {
+					assets := make([]map[string]interface{}, 0, 50)
+					for i := 1; i <= 50; i++ {
+						assets = append(assets, cloudFirewallAssetAsset(fmt.Sprintf("198.51.100.%d", i), "closed"))
+					}
+					return http.StatusOK, cloudFirewallAssetPage(test.total, assets...)
+				}
+				return http.StatusOK, cloudFirewallAssetPage(test.total, cloudFirewallAssetAsset(address, "open"))
+			})
+			state := &terraform.State{Modules: []*terraform.ModuleState{{
+				Path: []string{"root"},
+				Resources: map[string]*terraform.ResourceState{
+					"alicloud_cloud_firewall_asset.default": {
+						Type: "alicloud_cloud_firewall_asset",
+						Primary: &terraform.InstanceState{
+							ID:         address,
+							Attributes: map[string]string{},
+						},
+					},
+				},
+			}}}
+
+			err := testAccCheckCloudFirewallAssetDestroyWithClient(state, apiClient)
+
+			if err == nil {
+				t.Fatal("an open target after an invalid TotalCount must fail cleanup")
+			}
+			forms := recorder.formsByAction("DescribeAssetList")
+			if len(forms) != 2 || forms[0].Get("CurrentPage") != "1" || forms[1].Get("CurrentPage") != "2" {
+				t.Fatalf("CheckDestroy must use the short-page fallback for an invalid TotalCount: %v", forms)
+			}
+		})
+	}
 }
 
 func TestUnitAliCloudCloudFirewallAssetCheckDestroyVSwitch(t *testing.T) {
@@ -499,7 +541,10 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroyVSwitch(t *testing.T) {
 
 func cloudFirewallAssetTotalCount(response map[string]interface{}) (int, bool) {
 	raw, ok := response["TotalCount"]
-	if !ok {
+	if !ok || raw == nil {
+		return 0, false
+	}
+	if text, isString := raw.(string); isString && text == "" {
 		return 0, false
 	}
 	total, err := convert.FormatInt(raw)
@@ -904,7 +949,7 @@ func cloudFirewallAssetAsset(address, status string) map[string]interface{} {
 	}
 }
 
-func cloudFirewallAssetPage(total int, assets ...map[string]interface{}) map[string]interface{} {
+func cloudFirewallAssetPage(total interface{}, assets ...map[string]interface{}) map[string]interface{} {
 	items := make([]interface{}, 0, len(assets))
 	for _, asset := range assets {
 		items = append(items, asset)
@@ -1426,6 +1471,53 @@ func TestUnitAliCloudCloudFirewallAssetReadSelectsExactAssetAcrossPages(t *testi
 	}
 	if forms[0].Get("SearchItem") != target {
 		t.Fatalf("SearchItem = %q, want %s", forms[0].Get("SearchItem"), target)
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetReadIgnoresInvalidTotalCount(t *testing.T) {
+	const target = "203.0.113.77"
+	for _, test := range []struct {
+		name  string
+		total interface{}
+	}{
+		{name: "null", total: nil},
+		{name: "empty string", total: ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+				if action != "DescribeAssetList" {
+					return http.StatusOK, map[string]interface{}{}
+				}
+				if attempt == 1 {
+					assets := make([]map[string]interface{}, 0, 50)
+					for i := 1; i <= 50; i++ {
+						assets = append(assets, cloudFirewallAssetAsset(fmt.Sprintf("198.51.100.%d", i), "open"))
+					}
+					return http.StatusOK, cloudFirewallAssetPage(test.total, assets...)
+				}
+				return http.StatusOK, cloudFirewallAssetPage(test.total, cloudFirewallAssetAsset(target, "open"))
+			})
+			r := newCloudFirewallAssetUnitResource(t, apiClient)
+			resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+			stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+				"id": tftypes.NewValue(tftypes.String, target),
+			})
+			readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+			readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+			r.Read(context.Background(), readReq, readResp)
+
+			if readResp.Diagnostics.HasError() {
+				t.Fatalf("an invalid TotalCount must not hide a target on a later page: %v", readResp.Diagnostics)
+			}
+			if got, _ := cloudFirewallAssetStateString(t, readResp.State, "internet_address"); got != target {
+				t.Fatalf("internet_address = %q, want %s", got, target)
+			}
+			forms := recorder.formsByAction("DescribeAssetList")
+			if len(forms) != 2 || forms[0].Get("CurrentPage") != "1" || forms[1].Get("CurrentPage") != "2" {
+				t.Fatalf("the read must use the short-page fallback for an invalid TotalCount: %v", forms)
+			}
+		})
 	}
 }
 

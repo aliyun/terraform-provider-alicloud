@@ -903,7 +903,10 @@ func assetList(response map[string]interface{}) []map[string]interface{} {
 
 func assetTotalCount(response map[string]interface{}) (int, bool) {
 	raw, ok := response["TotalCount"]
-	if !ok {
+	if !ok || raw == nil {
+		return 0, false
+	}
+	if text, isString := raw.(string); isString && text == "" {
 		return 0, false
 	}
 	total, err := convert.FormatInt(raw)
