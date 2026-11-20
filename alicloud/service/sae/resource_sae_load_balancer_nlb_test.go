@@ -1274,7 +1274,7 @@ func TestUnitSaeLoadBalancerNlbRejectsEmptyZoneMappings(t *testing.T) {
 	})
 	_, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
 	zoneSet := saeLoadBalancerNlbUnitZoneSet(t, resourceSchema)
-	emptyZoneSet, diags := types.SetValueFrom(context.Background(), zoneSet.ElementType, []saeLoadBalancerNlbUnitZoneMapping{})
+	emptyZoneSet, diags := types.SetValueFrom(context.Background(), zoneSet.ElementType(context.Background()), []saeLoadBalancerNlbUnitZoneMapping{})
 	if diags.HasError() {
 		t.Fatalf("building empty zone_mappings: %v", diags)
 	}
