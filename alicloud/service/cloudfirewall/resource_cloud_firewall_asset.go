@@ -779,6 +779,10 @@ func (r *assetResource) describeAssetPages(ctx context.Context, id string, membe
 			"PageSize":    assetPageSize,
 			"SearchItem":  search,
 		}
+		// DescribeAssetList defaults IpVersion to 4, so every read pins the address family.
+		if ipVersion := assetIPVersionForAddress(id); ipVersion != "" {
+			request["IpVersion"] = ipVersion
+		}
 		if memberUid > 0 {
 			request["MemberUid"] = memberUid
 		}

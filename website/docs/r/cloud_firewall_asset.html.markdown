@@ -24,6 +24,8 @@ For information about Cloud Firewall Asset and how to use it, see [What is Asset
 
 -> **NOTE:** Equivalent spellings of the same address identify the same asset. The read keeps the address literal of the configuration or of the import ID instead of rewriting it to the canonical form, so an IPv6 address such as `2001:0db8::1` is not replaced when Cloud Firewall reports `2001:db8::1`. Import with the same literal the configuration uses.
 
+-> **NOTE:** The IPv6 example creates a pay-as-you-go IPv6 VPC, VSwitch, minimal ECS instance, IPv6 gateway and 1 Mbit/s of public IPv6 bandwidth in `cn-hangzhou`. Run `terraform destroy` after the test to release the asset protection switch and all of these dependencies.
+
 ## Example Usage
 
 Basic Usage
@@ -39,6 +41,84 @@ resource "alicloud_eip_address" "default" {
 resource "alicloud_cloud_firewall_asset" "default" {
   internet_address = alicloud_eip_address.default.ip_address
   ip_version       = "4"
+}
+```
+
+IPv6 Usage
+
+```terraform
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+
+data "alicloud_instance_types" "default" {
+  availability_zone                 = data.alicloud_zones.default.zones.0.id
+  system_disk_category              = "cloud_efficiency"
+  cpu_core_count                    = 1
+  memory_size                       = 1
+  minimum_eni_ipv6_address_quantity = 1
+}
+
+data "alicloud_images" "default" {
+  name_regex    = "^ubuntu_22_04_x64"
+  most_recent   = true
+  owners        = "system"
+  instance_type = data.alicloud_instance_types.default.instance_types.0.id
+}
+
+resource "alicloud_vpc" "default" {
+  cidr_block  = "172.16.0.0/12"
+  enable_ipv6 = true
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id               = alicloud_vpc.default.id
+  cidr_block           = "172.16.0.0/21"
+  zone_id              = data.alicloud_zones.default.zones.0.id
+  ipv6_cidr_block_mask = "64"
+}
+
+resource "alicloud_security_group" "default" {
+  vpc_id = alicloud_vpc.default.id
+}
+
+resource "alicloud_instance" "default" {
+  availability_zone          = data.alicloud_zones.default.zones.0.id
+  instance_type              = data.alicloud_instance_types.default.instance_types.0.id
+  system_disk_category       = "cloud_efficiency"
+  image_id                   = data.alicloud_images.default.images.0.id
+  instance_charge_type       = "PostPaid"
+  vswitch_id                 = alicloud_vswitch.default.id
+  security_groups            = [alicloud_security_group.default.id]
+  ipv6_address_count         = 1
+  internet_charge_type       = "PayByTraffic"
+  internet_max_bandwidth_out = 1
+}
+
+resource "alicloud_vpc_ipv6_gateway" "default" {
+  vpc_id = alicloud_vpc.default.id
+}
+
+data "alicloud_vpc_ipv6_addresses" "default" {
+  associated_instance_id = alicloud_instance.default.id
+  status                 = "Available"
+}
+
+resource "alicloud_vpc_ipv6_internet_bandwidth" "default" {
+  ipv6_address_id      = data.alicloud_vpc_ipv6_addresses.default.addresses.0.id
+  ipv6_gateway_id      = alicloud_vpc_ipv6_gateway.default.ipv6_gateway_id
+  internet_charge_type = "PayByTraffic"
+  bandwidth            = 1
+}
+
+resource "alicloud_cloud_firewall_asset" "default" {
+  internet_address = data.alicloud_vpc_ipv6_addresses.default.addresses.0.ipv6_address
+  ip_version       = "6"
+  depends_on       = [alicloud_vpc_ipv6_internet_bandwidth.default]
 }
 ```
 

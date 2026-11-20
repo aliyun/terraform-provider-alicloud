@@ -17,7 +17,11 @@ import (
 	credentials "github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
+	ecssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
+	eipsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/eip"
+	vpcsvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	fwschema "github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -29,6 +33,7 @@ import (
 )
 
 const cloudFirewallAssetTestResourceId = "alicloud_cloud_firewall_asset.default"
+const cloudFirewallAssetIPv6TestResourceId = "alicloud_cloud_firewall_asset.ipv6"
 
 // cloudFirewallAssetTestAccountId is the UID the mock client reports for the
 // account that runs Terraform, so a member scope can be told apart from it.
@@ -87,6 +92,8 @@ func TestAccAliCloudCloudFirewallAsset_basic(t *testing.T) {
 }
 
 func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
+	var expectedIPv6Attributes map[string]string
+	var alternateIPv6Literal string
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
@@ -163,6 +170,77 @@ func TestAccAliCloudCloudFirewallAsset_complete(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
+			{
+				Config: testAccCloudFirewallAssetWithIPv6Config(),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(cloudFirewallAssetTestResourceId, "protect_status", "open"),
+					resource.TestCheckResourceAttrPair(cloudFirewallAssetIPv6TestResourceId, "id", "data.alicloud_vpc_ipv6_addresses.default", "addresses.0.ipv6_address"),
+					resource.TestCheckResourceAttrPair(cloudFirewallAssetIPv6TestResourceId, "internet_address", "data.alicloud_vpc_ipv6_addresses.default", "addresses.0.ipv6_address"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetIPv6TestResourceId, "ip_version", "6"),
+					resource.TestCheckResourceAttr(cloudFirewallAssetIPv6TestResourceId, "protect_status", "open"),
+					resource.TestCheckResourceAttrSet(cloudFirewallAssetIPv6TestResourceId, "resource_type"),
+					resource.TestCheckResourceAttrSet(cloudFirewallAssetIPv6TestResourceId, "region_id"),
+					resource.TestCheckResourceAttrSet(cloudFirewallAssetIPv6TestResourceId, "resource_instance_id"),
+					resource.TestCheckResourceAttrPair(cloudFirewallAssetIPv6TestResourceId, "ali_uid", "data.alicloud_account.current", "id"),
+				),
+			},
+			{
+				ResourceName:      cloudFirewallAssetTestResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName:      cloudFirewallAssetIPv6TestResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				ResourceName: cloudFirewallAssetIPv6TestResourceId,
+				ImportState:  true,
+				ImportStateIdFunc: func(s *terraform.State) (string, error) {
+					rs, ok := s.RootModule().Resources[cloudFirewallAssetIPv6TestResourceId]
+					if !ok || rs.Primary == nil {
+						return "", fmt.Errorf("resource %s is missing from state", cloudFirewallAssetIPv6TestResourceId)
+					}
+					expectedIPv6Attributes = make(map[string]string, len(rs.Primary.Attributes))
+					for key, value := range rs.Primary.Attributes {
+						expectedIPv6Attributes[key] = value
+					}
+					alternate, err := testAccCloudFirewallAssetAlternateIPv6Literal(rs.Primary.ID)
+					if err != nil {
+						return "", err
+					}
+					alternateIPv6Literal = alternate
+					return alternate, nil
+				},
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					if len(states) != 1 || states[0] == nil {
+						return fmt.Errorf("expected one imported IPv6 state, got %d", len(states))
+					}
+					imported := states[0]
+					if imported.ID != alternateIPv6Literal || imported.Attributes["internet_address"] != alternateIPv6Literal {
+						return fmt.Errorf("import did not preserve the equivalent IPv6 literal %q", alternateIPv6Literal)
+					}
+					if !cloudFirewallAssetSameAddress(imported.ID, expectedIPv6Attributes["id"]) {
+						return fmt.Errorf("imported IPv6 %q does not equal %q", imported.ID, expectedIPv6Attributes["id"])
+					}
+					if len(imported.Attributes) != len(expectedIPv6Attributes) {
+						return fmt.Errorf("imported attribute count = %d, want %d", len(imported.Attributes), len(expectedIPv6Attributes))
+					}
+					for key, expected := range expectedIPv6Attributes {
+						if key == "id" || key == "internet_address" {
+							if !cloudFirewallAssetSameAddress(imported.Attributes[key], expected) {
+								return fmt.Errorf("imported %s = %q, want an address equal to %q", key, imported.Attributes[key], expected)
+							}
+							continue
+						}
+						if actual := imported.Attributes[key]; actual != expected {
+							return fmt.Errorf("imported %s = %q, want %q", key, actual, expected)
+						}
+					}
+					return nil
+				},
+			},
 		},
 	})
 }
@@ -174,42 +252,110 @@ func testAccCheckCloudFirewallAssetDestroy(s *terraform.State) error {
 }
 
 func testAccCheckCloudFirewallAssetDestroyWithClient(s *terraform.State, client *connectivity.AliyunClient) error {
-	for _, rs := range s.RootModule().Resources {
-		if rs.Type != "alicloud_cloud_firewall_asset" {
-			continue
+	ecsService := ecssvc.NewService(client)
+	eipService := eipsvc.NewService(client)
+	vpcService := vpcsvc.NewVpcService(client)
+	vpcServiceV2 := vpcsvc.NewVpcServiceV2(client)
+	verifyAbsent := func(resourceType, id string, err error) error {
+		if errs.NotFoundError(err) || (resourceType == "alicloud_vswitch" && errs.IsExpectedErrors(err, []string{"InvalidVSwitchId.NotFound", "InvalidVswitchID.NotFound"})) {
+			return nil
 		}
-		accountId, err := client.AccountId()
 		if err != nil {
-			return fmt.Errorf("checking destroy of %s %s: retrieving the account ID: %w", rs.Type, rs.Primary.ID, err)
+			return fmt.Errorf("checking destroy of %s %s: %w", resourceType, id, err)
 		}
-		for page := 1; ; page++ {
-			request := map[string]interface{}{
-				"CurrentPage": page,
-				"PageSize":    50,
-				"SearchItem":  rs.Primary.ID,
-			}
-			if memberUid := rs.Primary.Attributes["member_uid"]; memberUid != "" && memberUid != "0" && memberUid != accountId {
-				request["MemberUid"] = memberUid
-			}
-			response, err := client.RpcPost("Cloudfw", "2017-12-07", "DescribeAssetList", nil, request, true)
+		return fmt.Errorf("%s %s still exists after destroy", resourceType, id)
+	}
+	for _, rs := range s.RootModule().Resources {
+		switch rs.Type {
+		case "alicloud_cloud_firewall_asset":
+			accountId, err := client.AccountId()
 			if err != nil {
-				return fmt.Errorf("checking destroy of %s %s: %w", rs.Type, rs.Primary.ID, err)
+				return fmt.Errorf("checking destroy of %s %s: retrieving the account ID: %w", rs.Type, rs.Primary.ID, err)
 			}
-			items, _ := response["Assets"].([]interface{})
-			for _, item := range items {
-				asset, _ := item.(map[string]interface{})
-				if address, _ := asset["InternetAddress"].(string); !cloudFirewallAssetSameAddress(address, rs.Primary.ID) {
-					continue
-				}
-				if status, _ := asset["ProtectStatus"].(string); status != "closed" {
-					return fmt.Errorf("the asset %s is not closed: ProtectStatus is %q", rs.Primary.ID, status)
+			ipVersion := rs.Primary.Attributes["ip_version"]
+			if ipVersion == "" {
+				if ip := net.ParseIP(rs.Primary.ID); ip != nil && ip.To4() == nil {
+					ipVersion = "6"
+				} else {
+					ipVersion = "4"
 				}
 			}
-			if len(items) < 50 {
-				break
+			for page := 1; ; page++ {
+				request := map[string]interface{}{
+					"CurrentPage": page,
+					"PageSize":    50,
+					"SearchItem":  rs.Primary.ID,
+					"IpVersion":   ipVersion,
+				}
+				if memberUid := rs.Primary.Attributes["member_uid"]; memberUid != "" && memberUid != "0" && memberUid != accountId {
+					request["MemberUid"] = memberUid
+				}
+				response, err := client.RpcPost("Cloudfw", "2017-12-07", "DescribeAssetList", nil, request, true)
+				if err != nil {
+					return fmt.Errorf("checking destroy of %s %s: %w", rs.Type, rs.Primary.ID, err)
+				}
+				items, _ := response["Assets"].([]interface{})
+				for _, item := range items {
+					asset, _ := item.(map[string]interface{})
+					if address, _ := asset["InternetAddress"].(string); !cloudFirewallAssetSameAddress(address, rs.Primary.ID) {
+						continue
+					}
+					if status, _ := asset["ProtectStatus"].(string); status != "closed" {
+						return fmt.Errorf("the asset %s is not closed: ProtectStatus is %q", rs.Primary.ID, status)
+					}
+				}
+				if len(items) < 50 {
+					break
+				}
+				if total, ok := response["TotalCount"].(float64); ok && page*50 >= int(total) {
+					break
+				}
 			}
-			if total, ok := response["TotalCount"].(float64); ok && page*50 >= int(total) {
-				break
+		case "alicloud_eip_address":
+			_, err := eipService.DescribeEipAddress(rs.Primary.ID)
+			if err := verifyAbsent(rs.Type, rs.Primary.ID, err); err != nil {
+				return err
+			}
+		case "alicloud_instance":
+			_, err := ecsService.DescribeInstance(rs.Primary.ID)
+			if err := verifyAbsent(rs.Type, rs.Primary.ID, err); err != nil {
+				return err
+			}
+		case "alicloud_security_group":
+			_, err := ecsService.DescribeSecurityGroup(rs.Primary.ID)
+			if err := verifyAbsent(rs.Type, rs.Primary.ID, err); err != nil {
+				return err
+			}
+		case "alicloud_vpc":
+			_, err := vpcService.DescribeVpc(rs.Primary.ID)
+			if err := verifyAbsent(rs.Type, rs.Primary.ID, err); err != nil {
+				return err
+			}
+		case "alicloud_vswitch":
+			_, err := vpcService.DescribeVSwitch(rs.Primary.ID)
+			if err := verifyAbsent(rs.Type, rs.Primary.ID, err); err != nil {
+				return err
+			}
+		case "alicloud_vpc_ipv6_gateway":
+			_, err := vpcServiceV2.DescribeVpcIpv6Gateway(rs.Primary.ID)
+			if err := verifyAbsent(rs.Type, rs.Primary.ID, err); err != nil {
+				return err
+			}
+		case "alicloud_vpc_ipv6_internet_bandwidth":
+			_, err := vpcServiceV2.DescribeVpcIpv6InternetBandwidth(rs.Primary.ID)
+			if err := verifyAbsent(rs.Type, rs.Primary.ID, err); err != nil {
+				return err
+			}
+		case "alicloud_vpc_ipv6_addresses":
+			for i := 0; ; i++ {
+				id := rs.Primary.Attributes[fmt.Sprintf("addresses.%d.id", i)]
+				if id == "" {
+					break
+				}
+				_, err := vpcServiceV2.DescribeVpcIpv6Address(id)
+				if err := verifyAbsent(rs.Type, id, err); err != nil {
+					return err
+				}
 			}
 		}
 	}
@@ -223,22 +369,29 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroy(t *testing.T) {
 		memberUid = int64(1511928242963727)
 	)
 	for _, test := range []struct {
-		name      string
-		status    string
-		memberUid string
-		wantScope string
-		wantErr   bool
+		name          string
+		address       string
+		status        string
+		memberUid     string
+		wantScope     string
+		wantIpVersion string
+		wantErr       bool
 	}{
-		{name: "closed", status: "closed"},
-		{name: "closing is not cleaned", status: "closing", wantErr: true},
-		{name: "open is not cleaned", status: "open", wantErr: true},
-		{name: "unknown is not cleaned", status: "unknown", wantErr: true},
-		{name: "running account uid is not a member scope", status: "closed", memberUid: fmt.Sprint(ownUid)},
-		{name: "member scope is preserved", status: "closed", memberUid: fmt.Sprint(memberUid), wantScope: fmt.Sprint(memberUid)},
+		{name: "closed", status: "closed", wantIpVersion: "4"},
+		{name: "closing is not cleaned", status: "closing", wantIpVersion: "4", wantErr: true},
+		{name: "open is not cleaned", status: "open", wantIpVersion: "4", wantErr: true},
+		{name: "unknown is not cleaned", status: "unknown", wantIpVersion: "4", wantErr: true},
+		{name: "running account uid is not a member scope", status: "closed", memberUid: fmt.Sprint(ownUid), wantIpVersion: "4"},
+		{name: "member scope is preserved", status: "closed", memberUid: fmt.Sprint(memberUid), wantScope: fmt.Sprint(memberUid), wantIpVersion: "4"},
+		{name: "ipv6 closed", address: "2001:db8::10", status: "closed", wantIpVersion: "6"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
+			resourceAddress := test.address
+			if resourceAddress == "" {
+				resourceAddress = address
+			}
 			apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
-				asset := cloudFirewallAssetAsset(address, test.status)
+				asset := cloudFirewallAssetAsset(resourceAddress, test.status)
 				return http.StatusOK, cloudFirewallAssetPage(1, asset)
 			})
 			state := &terraform.State{Modules: []*terraform.ModuleState{{
@@ -247,7 +400,7 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroy(t *testing.T) {
 					"alicloud_cloud_firewall_asset.default": {
 						Type: "alicloud_cloud_firewall_asset",
 						Primary: &terraform.InstanceState{
-							ID: address,
+							ID: resourceAddress,
 							Attributes: map[string]string{
 								"member_uid": test.memberUid,
 							},
@@ -270,6 +423,51 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroy(t *testing.T) {
 			}
 			if got := forms[0].Get("MemberUid"); got != test.wantScope {
 				t.Fatalf("MemberUid = %q, want %q", got, test.wantScope)
+			}
+			if got := forms[0].Get("IpVersion"); got != test.wantIpVersion {
+				t.Fatalf("IpVersion = %q, want %q", got, test.wantIpVersion)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetCheckDestroyVSwitch(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		status  int
+		body    map[string]interface{}
+		wantErr bool
+	}{
+		{name: "not found", status: http.StatusBadRequest, body: map[string]interface{}{"Code": "InvalidVSwitchId.NotFound", "Message": "the VSwitch does not exist"}},
+		{name: "still exists", status: http.StatusOK, body: map[string]interface{}{"VSwitchId": "vsw-test"}, wantErr: true},
+		{name: "other error", status: http.StatusBadRequest, body: map[string]interface{}{"Code": "InvalidParameter", "Message": "invalid request"}, wantErr: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+				return test.status, test.body
+			}, func(config *connectivity.Config, serverURL string) {
+				config.Endpoints.Store("vpc", strings.TrimPrefix(serverURL, "http://"))
+			})
+			state := &terraform.State{Modules: []*terraform.ModuleState{{
+				Path: []string{"root"},
+				Resources: map[string]*terraform.ResourceState{
+					"alicloud_vswitch.default": {
+						Type:    "alicloud_vswitch",
+						Primary: &terraform.InstanceState{ID: "vsw-test", Attributes: map[string]string{}},
+					},
+				},
+			}}}
+
+			err := testAccCheckCloudFirewallAssetDestroyWithClient(state, apiClient)
+			if test.wantErr && err == nil {
+				t.Fatal("the VSwitch cleanup check must fail")
+			}
+			if !test.wantErr && err != nil {
+				t.Fatalf("the VSwitch NotFound response must pass cleanup: %v", err)
+			}
+			forms := recorder.formsByAction("DescribeVSwitchAttributes")
+			if len(forms) != 1 || forms[0].Get("VSwitchId") != "vsw-test" {
+				t.Fatalf("DescribeVSwitchAttributes forms = %v, want one request for vsw-test", forms)
 			}
 		})
 	}
@@ -352,6 +550,107 @@ resource "alicloud_cloud_firewall_asset" "default" {
   member_uid = data.alicloud_account.current.id
 }
 `
+}
+
+func testAccCloudFirewallAssetWithIPv6Config() string {
+	return testAccCloudFirewallAssetConfig("") + `
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+
+data "alicloud_instance_types" "default" {
+  availability_zone                 = data.alicloud_zones.default.zones.0.id
+  system_disk_category              = "cloud_efficiency"
+  cpu_core_count                    = 1
+  memory_size                       = 1
+  minimum_eni_ipv6_address_quantity = 1
+}
+
+data "alicloud_images" "default" {
+  name_regex    = "^ubuntu_22_04_x64"
+  most_recent   = true
+  owners        = "system"
+  instance_type = data.alicloud_instance_types.default.instance_types.0.id
+}
+
+resource "alicloud_vpc" "default" {
+  cidr_block  = "172.16.0.0/12"
+  enable_ipv6 = true
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id               = alicloud_vpc.default.id
+  cidr_block           = "172.16.0.0/21"
+  zone_id              = data.alicloud_zones.default.zones.0.id
+  ipv6_cidr_block_mask = "64"
+}
+
+resource "alicloud_security_group" "default" {
+  vpc_id = alicloud_vpc.default.id
+}
+
+resource "alicloud_instance" "default" {
+  availability_zone          = data.alicloud_zones.default.zones.0.id
+  instance_type              = data.alicloud_instance_types.default.instance_types.0.id
+  system_disk_category       = "cloud_efficiency"
+  image_id                   = data.alicloud_images.default.images.0.id
+  instance_charge_type       = "PostPaid"
+  vswitch_id                 = alicloud_vswitch.default.id
+  security_groups            = [alicloud_security_group.default.id]
+  ipv6_address_count         = 1
+  internet_charge_type       = "PayByTraffic"
+  internet_max_bandwidth_out = 1
+}
+
+resource "alicloud_vpc_ipv6_gateway" "default" {
+  vpc_id = alicloud_vpc.default.id
+}
+
+data "alicloud_vpc_ipv6_addresses" "default" {
+  associated_instance_id = alicloud_instance.default.id
+  status                 = "Available"
+}
+
+resource "alicloud_vpc_ipv6_internet_bandwidth" "default" {
+  ipv6_address_id      = data.alicloud_vpc_ipv6_addresses.default.addresses.0.id
+  ipv6_gateway_id      = alicloud_vpc_ipv6_gateway.default.ipv6_gateway_id
+  internet_charge_type = "PayByTraffic"
+  bandwidth            = 1
+}
+
+resource "alicloud_cloud_firewall_asset" "ipv6" {
+  internet_address = data.alicloud_vpc_ipv6_addresses.default.addresses.0.ipv6_address
+  ip_version       = "6"
+  depends_on       = [alicloud_vpc_ipv6_internet_bandwidth.default]
+}
+`
+}
+
+func testAccCloudFirewallAssetAlternateIPv6Literal(address string) (string, error) {
+	parsed := net.ParseIP(address)
+	if parsed == nil || parsed.To4() != nil {
+		return "", fmt.Errorf("%q is not an IPv6 address", address)
+	}
+	ip := parsed.To16()
+	if ip == nil {
+		return "", fmt.Errorf("%q is not an IPv6 address", address)
+	}
+	groups := make([]string, 8)
+	for i := range groups {
+		groups[i] = fmt.Sprintf("%04x", uint16(ip[2*i])<<8|uint16(ip[2*i+1]))
+	}
+	expanded := strings.Join(groups, ":")
+	alternate := expanded
+	if alternate == address {
+		alternate = parsed.String()
+	}
+	if alternate == address {
+		alternate = strings.ToUpper(expanded)
+	}
+	if alternate == address {
+		return "", fmt.Errorf("cannot produce an equivalent but distinct literal for %q", address)
+	}
+	return alternate, nil
 }
 
 // ---- unit test scaffolding ----
@@ -775,6 +1074,9 @@ func TestUnitAliCloudCloudFirewallAssetCreateRequestShape(t *testing.T) {
 	}
 	if got := describeForms[0].Get("MemberUid"); got != fmt.Sprint(memberUid) {
 		t.Fatalf("DescribeAssetList MemberUid = %q, want %d", got, memberUid)
+	}
+	if got := describeForms[0].Get("IpVersion"); got != "4" {
+		t.Fatalf("DescribeAssetList IpVersion = %q, want 4", got)
 	}
 	if got, _ := cloudFirewallAssetStateString(t, resp.State, "ip_version"); got != "4" {
 		t.Fatalf("state ip_version = %q, want 4", got)
@@ -1975,6 +2277,10 @@ func TestUnitAliCloudCloudFirewallAssetIpv6RequestShape(t *testing.T) {
 		forms := recorder.formsByAction("PutEnableFwSwitch")
 		if len(forms) != 1 || forms[0].Get("IpVersion") != "6" {
 			t.Fatalf("PutEnableFwSwitch must send IpVersion=6, got %v", forms)
+		}
+		describeForms := recorder.formsByAction("DescribeAssetList")
+		if len(describeForms) == 0 || describeForms[0].Get("IpVersion") != "6" {
+			t.Fatalf("DescribeAssetList must send IpVersion=6, got %v", describeForms)
 		}
 		if got, _ := cloudFirewallAssetStateString(t, resp.State, "ip_version"); got != "6" {
 			t.Fatalf("state ip_version = %q, want 6", got)
