@@ -252,6 +252,8 @@ func TestUnitLogsAddDebugPreservesPasswordPolicy(t *testing.T) {
 	response := map[string]interface{}{
 		"PasswordPolicy": policy,
 		"PrivateKey":     "RESPONSE-PRIVATE-KEY-SECRET",
+		"PrivateKeyData": "KMS-PRIVATE-KEY-SECRET",
+		"PrivateKeyBody": "ECS-PRIVATE-KEY-SECRET",
 	}
 
 	AddDebug("SetPasswordPolicy", response, request)
@@ -268,7 +270,7 @@ func TestUnitLogsAddDebugPreservesPasswordPolicy(t *testing.T) {
 			t.Errorf("AddDebug redacted non-secret password policy field %q:\n%s", expected, out)
 		}
 	}
-	for _, secret := range []string{"REQUEST-PASSWORD-SECRET", "RESPONSE-PRIVATE-KEY-SECRET"} {
+	for _, secret := range []string{"REQUEST-PASSWORD-SECRET", "RESPONSE-PRIVATE-KEY-SECRET", "KMS-PRIVATE-KEY-SECRET", "ECS-PRIVATE-KEY-SECRET"} {
 		if strings.Contains(out, secret) {
 			t.Errorf("AddDebug leaked secret %q into debug log:\n%s", secret, out)
 		}

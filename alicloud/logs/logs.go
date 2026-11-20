@@ -36,7 +36,14 @@ const sensitiveValueMask = "***"
 // server_key, PassWord and masterUserPassword all hit.
 func isSensitiveKey(key string) bool {
 	normalized := strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(key))
-	return strings.HasSuffix(normalized, "password") || strings.HasSuffix(normalized, "serverkey") || strings.HasSuffix(normalized, "privatekey")
+	switch normalized {
+	case "minpasswordlength", "minimumpasswordlength",
+		"minpassworddifferentchars", "minimumpassworddifferentcharacter",
+		"maxpasswordage", "passwordreuseprevention", "passwordnotcontainusername",
+		"passwordpolicy":
+		return false
+	}
+	return strings.Contains(normalized, "password") || strings.Contains(normalized, "serverkey") || strings.Contains(normalized, "privatekey")
 }
 
 // maskSensitiveValue returns v with secrets removed: entries with a
