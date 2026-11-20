@@ -13,6 +13,7 @@ import (
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/location"
 	"github.com/aliyun/credentials-go/credentials"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 // newContextRPCTestClient builds a client whose foasconsole endpoint is the given local stub, so the
@@ -35,7 +36,7 @@ func newContextRPCTestClientWithTimeouts(t *testing.T, endpoint string, connectT
 		t.Fatalf("build credential failed: %v", err)
 	}
 	endpoints := new(sync.Map)
-	config := Config{
+	cfg := config.Config{
 		AccessKey:            "test-access-key-id",
 		SecretKey:            "test-access-key-secret",
 		Credential:           credential,
@@ -48,7 +49,7 @@ func newContextRPCTestClientWithTimeouts(t *testing.T, endpoint string, connectT
 		ClientConnectTimeout: connectTimeoutMs,
 		ClientReadTimeout:    readTimeoutMs,
 	}
-	client, err := NewClient(&config)
+	client, err := NewClient(&cfg)
 	if err != nil {
 		t.Fatalf("build client failed: %v", err)
 	}

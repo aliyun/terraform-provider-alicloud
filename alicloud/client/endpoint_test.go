@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/location"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -25,13 +26,13 @@ func TestUnitCommonLoadEndpointFromEnv(t *testing.T) {
 	defer os.Unsetenv("ALIBABA_CLOUD_ENDPOINT_ECS")
 
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "cn-beijing",
 		},
 	}
 
-	err := client.loadEndpoint(context.Background(), "ecs")
+	err := client.config.LoadEndpoint("ecs", client.RegionId)
 	assert.NoError(t, err)
 
 	val, ok := client.config.Endpoints.Load("ecs")
@@ -42,7 +43,7 @@ func TestUnitCommonLoadEndpointFromEnv(t *testing.T) {
 func TestUnitCommonIrregularProductEndpoint(t *testing.T) {
 	client := &AliyunClient{
 		RegionId: "cn-hangzhou",
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "cn-hangzhou",
 		},
@@ -59,7 +60,7 @@ func TestUnitCommonIrregularProductEndpoint(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.productCode, func(t *testing.T) {
-			err := client.loadEndpoint(context.Background(), tc.productCode)
+			err := client.config.LoadEndpoint(tc.productCode, client.RegionId)
 			assert.NoError(t, err)
 
 			val, ok := client.config.Endpoints.Load(tc.productCode)
@@ -71,7 +72,7 @@ func TestUnitCommonIrregularProductEndpoint(t *testing.T) {
 
 func TestUnitCommonInternationalRegionEndpoint(t *testing.T) {
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "ap-southeast-1",
 		},
@@ -87,7 +88,7 @@ func TestUnitCommonInternationalRegionEndpoint(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.productCode, func(t *testing.T) {
-			err := client.loadEndpoint(context.Background(), tc.productCode)
+			err := client.config.LoadEndpoint(tc.productCode, client.RegionId)
 			assert.NoError(t, err)
 
 			val, ok := client.config.Endpoints.Load(tc.productCode)
@@ -100,7 +101,7 @@ func TestUnitCommonInternationalRegionEndpoint(t *testing.T) {
 func TestUnitCommonEndpointErrorHandling(t *testing.T) {
 	client := NewTestClient(t)
 
-	err := client.loadEndpoint(context.Background(), "invalid_product")
+	err := client.config.LoadEndpoint("invalid_product", client.RegionId)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "Illegal")
 }
@@ -110,7 +111,7 @@ func TestUnitSlsEndpoint(t *testing.T) {
 	endpoints.Store("log", "cn-shanghai.log.aliyuncs.com")
 
 	client := NewTestClient(t)
-	client.config.Region = Hangzhou
+	client.config.Region = config.Hangzhou
 	client.config.RegionId = "cn-hangzhou"
 	client.config.Endpoints = &endpoints
 
@@ -143,13 +144,13 @@ func TestUnitEfloControllerEndpointFromEnv(t *testing.T) {
 	defer os.Unsetenv("ALIBABA_CLOUD_ENDPOINT_EFLO_CONTROLLER")
 
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "us-southeast-1",
 		},
 	}
 
-	err := client.loadEndpoint(context.Background(), "eflo_controller")
+	err := client.config.LoadEndpoint("eflo_controller", client.RegionId)
 	assert.NoError(t, err)
 
 	val, ok := client.config.Endpoints.Load("eflo_controller")
@@ -177,7 +178,7 @@ func TestUnitSlsWithoutEndpoint(t *testing.T) {
 			// A fresh endpoint cache keeps the endpoint discovered for another
 			// region out of this case.
 			client.config.Endpoints = new(sync.Map)
-			client.config.Region = Region(tc.RegionId)
+			client.config.Region = config.Region(tc.RegionId)
 			client.config.RegionId = tc.RegionId
 
 			endpoint, err := client.loadApiEndpoint(tc.productCode)
@@ -213,7 +214,7 @@ func TestUnitSlsEndpointCacheReuse(t *testing.T) {
 
 	client := &AliyunClient{
 		RegionId: "cn-hangzhou",
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "cn-hangzhou",
 			// HTTP keeps the simulated unreachable-location failure out of the
@@ -269,7 +270,7 @@ func TestUnitSlsConfiguredEndpointPriority(t *testing.T) {
 	endpoints.Store("log", "cn-shanghai.log.aliyuncs.com")
 
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: &endpoints,
 			RegionId:  "cn-hangzhou",
 		},
@@ -300,7 +301,7 @@ func TestUnitProductEndpointCacheReuse(t *testing.T) {
 			t.Setenv(tc.envName, firstName)
 
 			client := &AliyunClient{
-				config: &Config{
+				config: &config.Config{
 					Endpoints: new(sync.Map),
 					RegionId:  "cn-hangzhou",
 				},
@@ -336,7 +337,7 @@ func TestUnitSlsEndpointUserConfigTakesPrecedenceOverCache(t *testing.T) {
 	endpoints.Store("sls", "cached.sls.example.com")
 
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: &endpoints,
 			RegionId:  "cn-hangzhou",
 		},
@@ -355,9 +356,9 @@ func TestUnitSlsEndpointUserConfigTakesPrecedenceOverCache(t *testing.T) {
 	assert.Equal(t, "cached.sls.example.com", cached, "the cached sls entry must be left untouched")
 }
 
-// TestUnitEndpointDiscoveryUsesProviderProxyRules drives the real Location discovery path through
-// local HTTP stubs. The proxied case must not fall back to a direct request, while NO_PROXY must
-// bypass the configured proxy and reach the Location stub directly.
+// TestUnitEndpointDiscoveryUsesProviderProxyRules drives uncached NewCommonRequest construction
+// through local HTTP stubs. The proxied case must not fall back to a direct request, while NO_PROXY
+// must bypass the configured proxy and reach the Location stub directly.
 func TestUnitEndpointDiscoveryUsesProviderProxyRules(t *testing.T) {
 	const locationResponse = `{"RequestId":"test-request","Success":true,"Endpoints":{"Endpoint":[{"Endpoint":"cn-hangzhou.log.aliyuncs.com","Id":"cn-hangzhou","ServiceCode":"sls","Type":"openAPI"}]}}`
 
@@ -404,7 +405,7 @@ func TestUnitEndpointDiscoveryUsesProviderProxyRules(t *testing.T) {
 
 			client := &AliyunClient{
 				RegionId: "cn-hangzhou",
-				config: &Config{
+				config: &config.Config{
 					Endpoints:            new(sync.Map),
 					RegionId:             "cn-hangzhou",
 					Protocol:             "HTTP",
@@ -416,12 +417,10 @@ func TestUnitEndpointDiscoveryUsesProviderProxyRules(t *testing.T) {
 					Credential:           &mockCredential{err: fmt.Errorf("unit test uses the static access key")},
 				},
 			}
-			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-
-			endpoint, err := client.describeEndpointForService(ctx, "sls")
-			assert.NoError(t, err)
-			assert.Equal(t, "cn-hangzhou.log.aliyuncs.com", endpoint)
+			request, err := client.NewCommonRequest("sls", "log", "HTTP", config.ApiVersion("2015-06-01"))
+			if assert.NoError(t, err) && assert.NotNil(t, request) {
+				assert.Equal(t, "cn-hangzhou.log.aliyuncs.com", request.Domain)
+			}
 			assert.Equal(t, tc.wantProxy, atomic.LoadInt32(&proxyRequests))
 			assert.Equal(t, tc.wantDirect, atomic.LoadInt32(&directRequests))
 			if tc.wantProxyHost {
@@ -499,7 +498,7 @@ func TestUnitEndpointDiscoveryCancelsDuringBackoff(t *testing.T) {
 
 	client := &AliyunClient{
 		RegionId: "cn-hangzhou",
-		config: &Config{
+		config: &config.Config{
 			Endpoints:            new(sync.Map),
 			RegionId:             "cn-hangzhou",
 			Protocol:             "HTTP",
@@ -549,7 +548,7 @@ func TestUnitEndpointDiscoveryCancellationStopsSDKRetries(t *testing.T) {
 
 	client := &AliyunClient{
 		RegionId: "cn-hangzhou",
-		config: &Config{
+		config: &config.Config{
 			Endpoints:            new(sync.Map),
 			RegionId:             "cn-hangzhou",
 			Protocol:             "HTTP",
@@ -587,7 +586,7 @@ func TestUnitEndpointDiscoveryRecalculatesAttemptTimeout(t *testing.T) {
 
 	client := &AliyunClient{
 		RegionId: "cn-hangzhou",
-		config: &Config{
+		config: &config.Config{
 			Endpoints:            new(sync.Map),
 			RegionId:             "cn-hangzhou",
 			Protocol:             "HTTP",
@@ -632,7 +631,7 @@ func TestUnitEndpointDiscoveryStopsAtDeadline(t *testing.T) {
 
 	client := &AliyunClient{
 		RegionId: "cn-hangzhou",
-		config: &Config{
+		config: &config.Config{
 			Endpoints:            new(sync.Map),
 			RegionId:             "cn-hangzhou",
 			Protocol:             "HTTP",
