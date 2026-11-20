@@ -134,6 +134,33 @@ func TestUnitLogsMaskSensitiveValue(t *testing.T) {
 			},
 		},
 		{
+			name: "credential secret key family",
+			input: map[string]interface{}{
+				"SecretKey":      "esa-secret-key",
+				"secret_key":     "lower-variant-key",
+				"OssAkSecret":    "sae-oss-ak-secret",
+				"SecurityToken":  "sts-security-token",
+				"security_token": "sts-token-variant",
+				"Secret":         "ram-access-key-secret",
+				"SecretData":     "kms-secret-data",
+				"SecretName":     "public-secret-name",
+				"IsValueSecret":  true,
+				"NextToken":      "pagination-token",
+			},
+			want: map[string]interface{}{
+				"SecretKey":      sensitiveValueMask,
+				"secret_key":     sensitiveValueMask,
+				"OssAkSecret":    sensitiveValueMask,
+				"SecurityToken":  sensitiveValueMask,
+				"security_token": sensitiveValueMask,
+				"Secret":         sensitiveValueMask,
+				"SecretData":     sensitiveValueMask,
+				"SecretName":     "public-secret-name",
+				"IsValueSecret":  true,
+				"NextToken":      "pagination-token",
+			},
+		},
+		{
 			name: "nested map and slice",
 			input: map[string]interface{}{
 				"Config": map[string]interface{}{
@@ -314,6 +341,90 @@ func TestUnitLogsAddDebugMasksCredentialSecrets(t *testing.T) {
 	} {
 		if !strings.Contains(out, expected) {
 			t.Errorf("AddDebug lost public or non-secret value %q in debug log:\n%s", expected, out)
+		}
+	}
+
+	requestAfter, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request after AddDebug: %v", err)
+	}
+	responseAfter, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("marshal response after AddDebug: %v", err)
+	}
+	if string(requestBefore) != string(requestAfter) {
+		t.Errorf("AddDebug mutated request input: before=%s after=%s", requestBefore, requestAfter)
+	}
+	if string(responseBefore) != string(responseAfter) {
+		t.Errorf("AddDebug mutated response input: before=%s after=%s", responseBefore, responseAfter)
+	}
+}
+
+func TestUnitLogsAddDebugMasksSecretKeyFamily(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(originalOutput)
+
+	// SecretKey must be masked at every depth ESA carries it: nested origin
+	// maps, and embedded S3Delivery JSON strings.
+	request := map[string]interface{}{
+		"Origins": []interface{}{
+			map[string]interface{}{
+				"AuthType":    "stsv1",
+				"AccessKeyId": "PUBLIC-ORIGIN-AK-ID",
+				"SecretKey":   "ORIGIN-POOL-SECRET-KEY",
+			},
+		},
+		"S3Delivery":    `{"bucket":"public-bucket","secretKey":"S3-DELIVERY-SECRET-KEY"}`,
+		"OssAkSecret":   "SAE-OSS-AK-SECRET",
+		"SecurityToken": "STS-SECURITY-TOKEN",
+		"Secret":        "RAM-ACCESS-KEY-SECRET",
+		"IsValueSecret": true,
+		"NextToken":     "PUBLIC-NEXT-TOKEN",
+	}
+	response := map[string]interface{}{
+		"RequestId":  "PUBLIC-REQUEST-ID",
+		"SecretData": "RESPONSE-KMS-SECRET-DATA",
+	}
+	requestBefore, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request before AddDebug: %v", err)
+	}
+	responseBefore, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("marshal response before AddDebug: %v", err)
+	}
+
+	AddDebug("CreateOriginPool", response, request)
+
+	out := buf.String()
+	for _, secret := range []string{
+		"ORIGIN-POOL-SECRET-KEY",
+		"S3-DELIVERY-SECRET-KEY",
+		"SAE-OSS-AK-SECRET",
+		"STS-SECURITY-TOKEN",
+		"RAM-ACCESS-KEY-SECRET",
+		"RESPONSE-KMS-SECRET-DATA",
+	} {
+		if strings.Contains(out, secret) {
+			t.Errorf("AddDebug leaked credential secret %q into debug log:\n%s", secret, out)
+		}
+	}
+	for _, expected := range []string{
+		"PUBLIC-ORIGIN-AK-ID",
+		"public-bucket",
+		"PUBLIC-REQUEST-ID",
+		"PUBLIC-NEXT-TOKEN",
+		`\"IsValueSecret\":true`,
+		sensitiveValueMask,
+	} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("AddDebug lost non-secret value %q in debug log:\n%s", expected, out)
 		}
 	}
 

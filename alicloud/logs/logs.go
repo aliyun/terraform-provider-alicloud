@@ -32,7 +32,9 @@ const DefaultDebugMsg = "\n*************** %s Response *************** \n%s\n%s*
 const sensitiveValueMask = "***"
 
 // isSensitiveKey separates secret key families from configuration and public
-// metadata whose names merely contain password or privatekey.
+// metadata whose names merely contain password, privatekey, or secret. The
+// switch whitelist keeps public flags such as EventBridge's IsValueSecret
+// boolean out of the masked set.
 func isSensitiveKey(key string) bool {
 	normalized := strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(key))
 	switch normalized {
@@ -40,10 +42,18 @@ func isSensitiveKey(key string) bool {
 		"minpasswordlength", "minimumpasswordlength",
 		"minpassworddifferentchars", "minimumpassworddifferentcharacter",
 		"maxpasswordage", "passwordreuseprevention", "passwordnotcontainusername",
-		"passwordpolicy":
+		"passwordpolicy", "isvaluesecret":
 		return false
 	}
-	for _, suffix := range []string{"password", "passphrase", "serverkey", "privatekey", "privatekeydata", "privatekeybody", "accesskeysecret", "clientsecret", "apikeyvalue"} {
+	for _, suffix := range []string{
+		"password", "passphrase", "serverkey", "privatekey",
+		"privatekeydata", "privatekeybody", "accesskeysecret",
+		"clientsecret", "apikeyvalue",
+		// Credential key families that previously stayed in the clear:
+		// SecretKey (ESA auth conf), Secret/OssAkSecret (RAM/SAE),
+		// SecretData (KMS), SecurityToken/XOssSecurityToken (STS headers).
+		"secretkey", "secret", "secretdata", "securitytoken",
+	} {
 		if strings.HasSuffix(normalized, suffix) {
 			return true
 		}
