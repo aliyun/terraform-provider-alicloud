@@ -296,8 +296,8 @@ func testAccCheckCloudFirewallAssetDestroyWithClient(s *terraform.State, client 
 					}
 				}
 				seen += len(items)
-				if total, ok := response["TotalCount"].(float64); ok {
-					if seen >= int(total) {
+				if total, ok := cloudFirewallAssetTotalCount(response); ok {
+					if seen >= total {
 						break
 					}
 				} else if len(items) < 50 {
@@ -493,6 +493,20 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroyVSwitch(t *testing.T) {
 				t.Fatalf("DescribeVSwitchAttributes forms = %v, want one request for vsw-test", forms)
 			}
 		})
+	}
+}
+
+func cloudFirewallAssetTotalCount(response map[string]interface{}) (int, bool) {
+	switch value := response["TotalCount"].(type) {
+	case json.Number:
+		total, err := value.Int64()
+		return int(total), err == nil
+	case float64:
+		return int(value), true
+	case int:
+		return value, true
+	default:
+		return 0, false
 	}
 }
 
