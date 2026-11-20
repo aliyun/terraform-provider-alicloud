@@ -5582,10 +5582,13 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 			{
 				// AC3: a rejected cloud write keeps the original error. The API
 				// refuses the malformed address, so the update returns that error
-				// and the managed group keeps its previous addresses. The
-				// ModifySecurityIps error table documents SecurityIPList.Format
-				// ("Specified SecurityIPList is not valid.") for an invalid IP
-				// list, so the assertion is pinned to that code and message.
+				// and the managed group keeps its previous addresses. RDS MySQL
+				// answers this input with the SDK error code
+				// InvalidSecurityIps.MalFormed ("The specified parameter
+				// \"SecurityIps\" is not valid.", observed in ACC task 34755,
+				// request id 01A1F7E5-F3D1-55E2-BFE6-DB0B4684E8D4); the unit
+				// suite pins the same code for the terminal malformed address,
+				// so the assertion is pinned to that observed contract.
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_ip_arrays": []map[string]interface{}{
 						{
@@ -5594,7 +5597,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 						},
 					},
 				}),
-				ExpectError: regexp.MustCompile(`Code: SecurityIPList\.Format|Specified SecurityIPList is not valid`),
+				ExpectError: regexp.MustCompile(`Code: InvalidSecurityIps\.MalFormed`),
 			},
 			{
 				// AC3: after the rejected write the managed, default and legacy
