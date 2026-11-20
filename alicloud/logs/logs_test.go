@@ -348,13 +348,13 @@ func TestUnitLogsAddDebugClassifiesSecretsAndPublicMetadata(t *testing.T) {
 	}
 	for _, expected := range []string{
 		`\"AllowUserToChangePassword\":true`,
-		`\"AllowUserToChangePassword\":false`,
+		`"AllowUserToChangePassword":false`,
 		"PUBLIC-FINGERPRINT",
 		"PUBLIC-NESTED-FINGERPRINT",
 		"PUBLIC-RESPONSE-FINGERPRINT",
 		`\"MinPasswordLength\":8`,
-		`\"MaxPasswordAge\":90`,
-		`\"PasswordPolicy\":{`,
+		`"MaxPasswordAge":90`,
+		`"PasswordPolicy":{`,
 		sensitiveValueMask,
 	} {
 		if !strings.Contains(out, expected) {
