@@ -2008,6 +2008,46 @@ func TestUnitAliCloudCloudFirewallAssetOwnAccountMemberUid(t *testing.T) {
 		}
 	})
 
+	t.Run("import-generated configuration for the same identity is accepted", func(t *testing.T) {
+		own := tftypes.NewValue(tftypes.Number, ownUid)
+		sameIdentity := planFor(own)
+		req := fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: sameIdentity},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: sameIdentity},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: sameIdentity},
+		}
+		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: sameIdentity}}
+		planner.ModifyPlan(context.Background(), req, resp)
+
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("import-generated configuration for the same identity must not be rejected: %v", resp.Diagnostics)
+		}
+	})
+
+	t.Run("replacement rejects an own account already stored in state", func(t *testing.T) {
+		own := tftypes.NewValue(tftypes.Number, ownUid)
+		stateValue := planFor(own)
+		configValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.11"),
+			"member_uid":       own,
+		})
+		req := fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: configValue},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: stateValue},
+		}
+		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: configValue}}
+		planner.ModifyPlan(context.Background(), req, resp)
+
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("replacement with an explicitly configured running account UID must be rejected")
+		}
+		if got := recorder.actionList(); len(got) != 0 {
+			t.Fatalf("replacement rejection must not issue cloud requests: %v", got)
+		}
+	})
+
 	t.Run("plan accepts a member account", func(t *testing.T) {
 		member := tftypes.NewValue(tftypes.Number, memberUid)
 		resp := modifyPlan(t, planFor(member), planFor(member))

@@ -210,8 +210,9 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 	}
 }
 
-// ModifyPlan rejects an explicitly configured running account UID. Only a
-// Computed UID inherited from state is normalized to no member scope.
+// ModifyPlan rejects an explicitly configured running account UID when a create
+// or replacement needs a new scope. Import-generated configuration for the same
+// identity keeps the response normalization used by Read and Delete.
 func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() {
 		return
@@ -232,14 +233,27 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 			return
 		}
 	}
-	if _, err := r.assetConfiguredMemberScope(assetInt64FromState(config.MemberUid)); err != nil {
+	configuredMemberUid := assetInt64FromState(config.MemberUid)
+	priorMemberUid := assetInt64FromState(state.MemberUid)
+	createOrReplace := req.State.Raw.IsNull()
+	addressChanged := true
+	if !createOrReplace {
+		addressChanged = config.InternetAddress.IsUnknown() || !assetSameAddress(config.InternetAddress.ValueString(), state.InternetAddress.ValueString())
+		ipVersionChanged := config.IpVersion.IsUnknown() || config.IpVersion.ValueString() != state.IpVersion.ValueString()
+		createOrReplace = configuredMemberUid != priorMemberUid || addressChanged || ipVersionChanged
+	}
+	if createOrReplace {
+		if _, err := r.assetConfiguredMemberScope(configuredMemberUid); err != nil {
+			resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
+			return
+		}
+	} else if _, err := r.assetMemberScope(configuredMemberUid); err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
 		return
 	}
 	if req.State.Raw.IsNull() {
 		return
 	}
-	priorMemberUid := assetInt64FromState(state.MemberUid)
 	memberScopeRemoved := false
 	if config.MemberUid.IsNull() && priorMemberUid > 0 {
 		client := r.Meta()
@@ -256,7 +270,7 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		newVersion := assetIPVersionForAddress(config.InternetAddress.ValueString())
 		priorVersion := assetKnownString(state.IpVersion)
 		familyChanged := newVersion != "" && !priorVersion.IsNull() && priorVersion.ValueString() != newVersion
-		addressChanged := config.InternetAddress.IsUnknown() || !assetSameAddress(config.InternetAddress.ValueString(), state.InternetAddress.ValueString())
+		addressChanged = config.InternetAddress.IsUnknown() || !assetSameAddress(config.InternetAddress.ValueString(), state.InternetAddress.ValueString())
 		missingPriorReplaced := priorVersion.IsNull() && (addressChanged || memberScopeRemoved)
 		if familyChanged || config.InternetAddress.IsUnknown() || missingPriorReplaced {
 			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("ip_version"), types.StringUnknown())...)
