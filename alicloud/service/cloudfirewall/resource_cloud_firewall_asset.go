@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
@@ -901,23 +902,12 @@ func assetList(response map[string]interface{}) []map[string]interface{} {
 }
 
 func assetTotalCount(response map[string]interface{}) (int, bool) {
-	switch v := response["TotalCount"].(type) {
-	case json.Number:
-		if n, err := v.Int64(); err == nil {
-			return int(n), true
-		}
-	case float64:
-		return int(v), true
-	case int64:
-		return int(v), true
-	case int:
-		return v, true
-	case string:
-		if n, err := strconv.Atoi(v); err == nil {
-			return n, true
-		}
+	raw, ok := response["TotalCount"]
+	if !ok {
+		return 0, false
 	}
-	return 0, false
+	total, err := convert.FormatInt(raw)
+	return total, err == nil
 }
 
 // assetStateFromObject maps a DescribeAssetList entry onto the resource model.

@@ -17,6 +17,7 @@ import (
 	credentials "github.com/aliyun/credentials-go/credentials"
 	acctest "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	connectivity "github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	cloudfirewall "github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudfirewall"
 	ecssvc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
@@ -497,17 +498,12 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroyVSwitch(t *testing.T) {
 }
 
 func cloudFirewallAssetTotalCount(response map[string]interface{}) (int, bool) {
-	switch value := response["TotalCount"].(type) {
-	case json.Number:
-		total, err := value.Int64()
-		return int(total), err == nil
-	case float64:
-		return int(value), true
-	case int:
-		return value, true
-	default:
+	raw, ok := response["TotalCount"]
+	if !ok {
 		return 0, false
 	}
+	total, err := convert.FormatInt(raw)
+	return total, err == nil
 }
 
 func cloudFirewallAssetSameAddress(a, b string) bool {
