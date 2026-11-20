@@ -1386,6 +1386,39 @@ func TestUnitAliCloudCloudFirewallAssetReadSelectsExactAssetAcrossPages(t *testi
 	}
 }
 
+func TestUnitAliCloudCloudFirewallAssetReadContinuesAfterShortPage(t *testing.T) {
+	const target = "203.0.113.77"
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		if action != "DescribeAssetList" {
+			return http.StatusOK, map[string]interface{}{}
+		}
+		if attempt == 1 {
+			return http.StatusOK, cloudFirewallAssetPage(60, cloudFirewallAssetAsset("198.51.100.1", "open"))
+		}
+		return http.StatusOK, cloudFirewallAssetPage(60, cloudFirewallAssetAsset(target, "open"))
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, target),
+	})
+	readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Read(context.Background(), readReq, readResp)
+
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("a non-final short page must not be treated as absence: %v", readResp.Diagnostics)
+	}
+	if got, _ := cloudFirewallAssetStateString(t, readResp.State, "internet_address"); got != target {
+		t.Fatalf("internet_address = %q, want %s", got, target)
+	}
+	forms := recorder.formsByAction("DescribeAssetList")
+	if len(forms) != 2 || forms[0].Get("CurrentPage") != "1" || forms[1].Get("CurrentPage") != "2" {
+		t.Fatalf("the read must continue to the page indicated by TotalCount: %v", forms)
+	}
+}
+
 func TestUnitAliCloudCloudFirewallAssetReadNotFoundWithOtherAssets(t *testing.T) {
 	apiClient, _ := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
 		if action != "DescribeAssetList" {
@@ -2620,6 +2653,43 @@ func TestUnitAliCloudCloudFirewallAssetDeleteReadsMissingIpVersion(t *testing.T)
 	forms := recorder.formsByAction("PutDisableFwSwitch")
 	if len(forms) != 1 || forms[0].Get("IpVersion") != "6" {
 		t.Fatalf("the disable request must use the version read from the asset, got %v", forms)
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetDeleteInfersMissingIpVersion(t *testing.T) {
+	const address = "2001:db8::10"
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		switch action {
+		case "PutDisableFwSwitch":
+			return http.StatusOK, map[string]interface{}{"RequestId": "req-disable"}
+		case "DescribeAssetList":
+			asset := cloudFirewallAssetAsset(address, "open")
+			if attempt > 1 {
+				asset["ProtectStatus"] = "closed"
+			}
+			delete(asset, "IpVersion")
+			return http.StatusOK, cloudFirewallAssetPage(1, asset)
+		}
+		return http.StatusOK, map[string]interface{}{}
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id":               tftypes.NewValue(tftypes.String, address),
+		"internet_address": tftypes.NewValue(tftypes.String, address),
+		"ip_version":       tftypes.NewValue(tftypes.String, nil),
+	})
+	req := fwresource.DeleteRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Delete(context.Background(), req, resp)
+
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("Delete returned diagnostics: %v", resp.Diagnostics)
+	}
+	forms := recorder.formsByAction("PutDisableFwSwitch")
+	if len(forms) != 1 || forms[0].Get("IpVersion") != "6" {
+		t.Fatalf("the disable request must infer IPv6 when state and response omit the version, got %v", forms)
 	}
 }
 

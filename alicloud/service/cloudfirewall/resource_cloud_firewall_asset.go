@@ -569,6 +569,9 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 			ipVersion = assetIpVersion(raw, types.StringNull()).ValueString()
 		}
 	}
+	if ipVersion == "" {
+		ipVersion = assetIPVersionForAddress(address)
+	}
 	request := assetWriteRequest(assetDisableAction, address, ipVersion, memberUid)
 	writeTimeout := assetWriteBudget(deadline)
 	if writeTimeout <= 0 {
@@ -815,10 +818,11 @@ func (r *assetResource) describeAssetPages(ctx context.Context, id string, membe
 				return asset, response, nil
 			}
 		}
-		if len(assets) < assetPageSize {
-			return nil, response, nil
-		}
-		if total, ok := assetTotalCount(response); ok && page*assetPageSize >= total {
+		if total, ok := assetTotalCount(response); ok {
+			if page*assetPageSize >= total {
+				return nil, response, nil
+			}
+		} else if len(assets) < assetPageSize {
 			return nil, response, nil
 		}
 	}
