@@ -93,15 +93,15 @@ data "alicloud_sae_load_balancer_nlb" "default" {
 resource "alicloud_nlb_load_balancer" "second" {
   load_balancer_name = "${var.name}-second"
   address_type       = "Intranet"
-  vpc_id             = alicloud_vpc.default.id
+  vpc_id             = data.alicloud_vpcs.default.ids[0]
 
   zone_mappings {
-    vswitch_id = alicloud_vswitch.default.0.id
+    vswitch_id = data.alicloud_vswitches.default_0.ids[0]
     zone_id    = data.alicloud_nlb_zones.default.zones.0.id
   }
 
   zone_mappings {
-    vswitch_id = alicloud_vswitch.default.1.id
+    vswitch_id = data.alicloud_vswitches.default_1.ids[0]
     zone_id    = data.alicloud_nlb_zones.default.zones.1.id
   }
 }
@@ -113,11 +113,11 @@ resource "alicloud_sae_load_balancer_nlb" "second" {
 
   zone_mappings = [
     {
-      vswitch_id = alicloud_vswitch.default.0.id
+      vswitch_id = data.alicloud_vswitches.default_0.ids[0]
       zone_id    = data.alicloud_nlb_zones.default.zones.0.id
     },
     {
-      vswitch_id = alicloud_vswitch.default.1.id
+      vswitch_id = data.alicloud_vswitches.default_1.ids[0]
       zone_id    = data.alicloud_nlb_zones.default.zones.1.id
     },
   ]

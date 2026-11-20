@@ -476,11 +476,11 @@ resource "alicloud_sae_load_balancer_nlb" "default" {
 
   zone_mappings = [
     {
-      vswitch_id = alicloud_vswitch.default.0.id
+      vswitch_id = data.alicloud_vswitches.default_0.ids[0]
       zone_id    = data.alicloud_nlb_zones.default.zones.0.id
     },
     {
-      vswitch_id = alicloud_vswitch.default.1.id
+      vswitch_id = data.alicloud_vswitches.default_1.ids[0]
       zone_id    = data.alicloud_nlb_zones.default.zones.1.id
     },
   ]
@@ -545,31 +545,32 @@ data "alicloud_regions" "default" {
 data "alicloud_nlb_zones" "default" {
 }
 
-resource "alicloud_vpc" "default" {
-  vpc_name   = var.name
-  cidr_block = "172.16.0.0/16"
+data "alicloud_vpcs" "default" {
+  name_regex = "^default-NODELETING$"
 }
 
-resource "alicloud_vswitch" "default" {
-  count        = 2
-  vswitch_name = "${var.name}-${count.index}"
-  vpc_id       = alicloud_vpc.default.id
-  cidr_block   = cidrsubnet(alicloud_vpc.default.cidr_block, 8, count.index)
-  zone_id      = data.alicloud_nlb_zones.default.zones[count.index].id
+data "alicloud_vswitches" "default_0" {
+  vpc_id  = data.alicloud_vpcs.default.ids[0]
+  zone_id = data.alicloud_nlb_zones.default.zones.0.id
+}
+
+data "alicloud_vswitches" "default_1" {
+  vpc_id  = data.alicloud_vpcs.default.ids[0]
+  zone_id = data.alicloud_nlb_zones.default.zones.1.id
 }
 
 resource "alicloud_nlb_load_balancer" "default" {
   load_balancer_name = var.name
   address_type       = "Intranet"
-  vpc_id             = alicloud_vpc.default.id
+  vpc_id             = data.alicloud_vpcs.default.ids[0]
 
   zone_mappings {
-    vswitch_id = alicloud_vswitch.default.0.id
+    vswitch_id = data.alicloud_vswitches.default_0.ids[0]
     zone_id    = data.alicloud_nlb_zones.default.zones.0.id
   }
 
   zone_mappings {
-    vswitch_id = alicloud_vswitch.default.1.id
+    vswitch_id = data.alicloud_vswitches.default_1.ids[0]
     zone_id    = data.alicloud_nlb_zones.default.zones.1.id
   }
 }
@@ -587,8 +588,8 @@ resource "alicloud_sae_application" "default" {
   image_url       = "registry-vpc.%s.aliyuncs.com/lxepoo/apache-php5"
   package_type    = "Image"
   jdk             = "Open JDK 8"
-  vpc_id          = alicloud_vpc.default.id
-  vswitch_id      = alicloud_vswitch.default.0.id
+  vpc_id          = data.alicloud_vpcs.default.ids[0]
+  vswitch_id      = data.alicloud_vswitches.default_0.ids[0]
   timezone        = "Asia/Shanghai"
   replicas        = 1
   cpu             = 500
@@ -606,11 +607,11 @@ resource "alicloud_sae_load_balancer_nlb" "default" {
 
   zone_mappings = [
     {
-      vswitch_id = alicloud_vswitch.default.0.id
+      vswitch_id = data.alicloud_vswitches.default_0.ids[0]
       zone_id    = data.alicloud_nlb_zones.default.zones.0.id
     },
     {
-      vswitch_id = alicloud_vswitch.default.1.id
+      vswitch_id = data.alicloud_vswitches.default_1.ids[0]
       zone_id    = data.alicloud_nlb_zones.default.zones.1.id
     },
   ]
