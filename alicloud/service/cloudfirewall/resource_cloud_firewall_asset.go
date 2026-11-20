@@ -137,7 +137,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			"member_uid": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform; the UID of that account is normalized to no member scope. Changing it replaces the resource.",
+				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform; explicitly configuring that account's UID is rejected. Changing it replaces the resource.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 					int64planmodifier.UseStateForUnknown(),
@@ -148,7 +148,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			},
 			"ali_uid": schema.Int64Attribute{
 				Computed:    true,
-				Description: "The UID of the Alibaba Cloud account that owns the asset.",
+				Description: "The UID of the main account associated with the asset. For a Cloud Firewall member-account asset, this is the main account of the member account identified by member_uid, not the member account itself.",
 			},
 			"bind_instance_id": schema.StringAttribute{
 				Computed:    true,
@@ -210,8 +210,8 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 	}
 }
 
-// ModifyPlan normalizes the running account UID to no member scope: the assets
-// of that account are managed directly rather than through a member account.
+// ModifyPlan rejects an explicitly configured running account UID. Only a
+// Computed UID inherited from state is normalized to no member scope.
 func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
 	if req.Plan.Raw.IsNull() {
 		return
@@ -232,7 +232,7 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 			return
 		}
 	}
-	if _, err := r.assetMemberScope(assetInt64FromState(config.MemberUid)); err != nil {
+	if _, err := r.assetConfiguredMemberScope(assetInt64FromState(config.MemberUid)); err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Planning %s: invalid member_uid", assetTypeName), err.Error())
 		return
 	}
@@ -327,7 +327,7 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 	if memberUidValue.IsUnknown() {
 		memberUidValue = plan.MemberUid
 	}
-	memberUid, err := r.assetMemberScope(assetInt64FromState(memberUidValue))
+	memberUid, err := r.assetConfiguredMemberScope(assetInt64FromState(memberUidValue))
 	if err != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s: invalid member_uid", assetTypeName), err.Error())
 		return
@@ -1048,6 +1048,19 @@ func assetInt64FromState(v types.Int64) int64 {
 		return 0
 	}
 	return v.ValueInt64()
+}
+
+// assetConfiguredMemberScope rejects an explicit own-account UID instead of
+// normalizing it. Response and prior-state scopes continue through assetMemberScope.
+func (r *assetResource) assetConfiguredMemberScope(memberUid int64) (int64, error) {
+	memberScope, err := r.assetMemberScope(memberUid)
+	if err != nil {
+		return 0, err
+	}
+	if memberUid > 0 && memberScope == 0 {
+		return 0, fmt.Errorf("member_uid %d belongs to the account running Terraform; leave member_uid unset to manage that account's assets", memberUid)
+	}
+	return memberScope, nil
 }
 
 // assetMemberScope removes the running account's own UID from the member scope

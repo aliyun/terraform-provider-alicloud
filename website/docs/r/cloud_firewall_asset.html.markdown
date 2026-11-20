@@ -18,7 +18,7 @@ For information about Cloud Firewall Asset and how to use it, see [What is Asset
 
 -> **NOTE:** The protection of an asset is an account-wide switch: destroying this resource switches the protection of `internet_address` off. Do not manage the same public IP address with `alicloud_cloud_firewall_asset` and `alicloud_cloud_firewall_fw_switch` at the same time.
 
--> **NOTE:** Set `member_uid` only to the UID of a Cloud Firewall member account. The UID of the account that runs Terraform is not a member scope: the provider normalizes that UID to no member scope instead of rejecting the configuration. If Cloud Firewall returns the running account's UID as asset data, the value is kept only as a computed attribute and is not sent as the member scope on refresh or delete.
+-> **NOTE:** Set `member_uid` only to the UID of a Cloud Firewall member account. Explicitly configuring the UID of the account that runs Terraform is rejected during planning and before any create request; leave `member_uid` unset to manage that account's assets. If Cloud Firewall returns the running account's UID as asset data, the value is kept only as a computed attribute and is not sent as the member scope on refresh or delete.
 
 -> **NOTE:** A refresh reports the protection status that Cloud Firewall currently has for the asset. If the protection is switched off outside Terraform, the change is not undone by a later apply of the unchanged configuration; use `terraform apply -replace` (or `terraform taint`) to recreate the resource and switch the protection on again.
 
@@ -126,14 +126,14 @@ resource "alicloud_cloud_firewall_asset" "default" {
 The following arguments are supported:
 * `internet_address` - (Required, ForceNew, String) The public IP address of the asset. It is also the resource ID, so changing it forces a new resource.
 * `ip_version` - (Optional, Computed, ForceNew, String) The IP version of the asset. Valid values: `4` (IPv4) and `6` (IPv6). When omitted, the resource uses the address family of `internet_address` to select the version. Changing it forces a new resource.
-* `member_uid` - (Optional, Computed, ForceNew, Int) The UID of the Cloud Firewall member account that owns the asset, which must be positive. Leave it unset to operate on the assets of the account that runs Terraform; the UID of that account is normalized to no member scope. Changing it forces a new resource.
+* `member_uid` - (Optional, Computed, ForceNew, Int) The UID of the Cloud Firewall member account that owns the asset, which must be positive. Leave it unset to operate on the assets of the account that runs Terraform; explicitly configuring that account's UID is rejected. Changing it forces a new resource.
 * `timeouts` - (Optional, Object) See [Timeouts](#timeouts) below.
 
 ## Attributes Reference
 
 The following attributes are exported:
 * `id` - (String) The ID of the resource supplied above. It equals `internet_address`.
-* `ali_uid` - (Int) The UID of the Alibaba Cloud account that owns the asset.
+* `ali_uid` - (Int) The UID of the main account associated with the asset. For a Cloud Firewall member-account asset, this is the main account of the member account identified by `member_uid`, not the member account itself.
 * `bind_instance_id` - (String) The ID of the cloud instance bound to the asset.
 * `bind_instance_name` - (String) The name of the cloud instance bound to the asset.
 * `intranet_address` - (String) The private IP address of the asset.
