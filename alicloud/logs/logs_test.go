@@ -578,7 +578,7 @@ func TestUnitLogsAddDebugMasksApiKeyAndTokenFamilies(t *testing.T) {
 		"PUBLIC-API-KEY-NAME",
 		"Enabled",
 		"PUBLIC-APP-KEY-IDENTIFIER",
-		`"ClearAuthKey":false`,
+		`\"ClearAuthKey\":false`,
 		sensitiveValueMask,
 	} {
 		if !strings.Contains(out, expected) {
