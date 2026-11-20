@@ -2731,7 +2731,7 @@ func TestUnitAliCloudCloudFirewallAssetDeleteInfersMissingIpVersion(t *testing.T
 	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
 		switch action {
 		case "PutDisableFwSwitch":
-			return http.StatusOK, map[string]interface{}{"RequestId": "req-disable"}
+			return http.StatusOK, map[string]interface{}{}
 		case "DescribeAssetList":
 			asset := cloudFirewallAssetAsset(address, "open")
 			if attempt > 1 {
