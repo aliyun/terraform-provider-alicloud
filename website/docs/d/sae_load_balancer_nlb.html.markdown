@@ -11,11 +11,19 @@ description: |-
 
 This data source provides the NLB (Network Load Balancer) bindings of a Serverless App Engine (SAE) application.
 
--> **NOTE:** Available since v2.3.0.
+-> **NOTE:** Available since v2.4.0.
 
 ## Example Usage
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 data "alicloud_sae_load_balancer_nlb" "default" {
   app_id = "your_application_id"
 }

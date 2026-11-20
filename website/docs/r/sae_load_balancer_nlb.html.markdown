@@ -13,15 +13,23 @@ Provides an Alicloud Serverless App Engine (SAE) Application NLB (Network Load B
 
 For information about Serverless App Engine (SAE) NLB Attachment and how to use it, see [BindNlb](https://www.alibabacloud.com/help/en/sae/latest/bindnlb).
 
--> **NOTE:** Available since v2.3.0.
+-> **NOTE:** Available since v2.4.0.
 
 -> **NOTE:** The NLB instance must be deployed in the same VPC and vSwitch zones as the application. A private network (`Intranet`) NLB instance is recommended for application access.
 
--> **NOTE:** An application can be bound to more than one NLB instance, but the resource identity is the application ID. Import succeeds only when exactly one NLB instance is bound to the application. When multiple NLB instances are bound, import it while only one instance is bound, or manage the bindings outside of this resource.
+-> **NOTE:** An application can be bound to more than one NLB instance. Use `<application_id>:<nlb_id>` to import a specific binding without ambiguity. Importing with only the application ID remains available when exactly one NLB instance is bound.
 
 ## Example Usage
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tfsaenlbdoc"
 }
@@ -114,20 +122,20 @@ resource "alicloud_sae_load_balancer_nlb" "default" {
 
 The following arguments are supported:
 
-* `app_id` - (Required, ForceNew) The ID of the SAE application.
-* `nlb_id` - (Required, ForceNew) The ID of the NLB instance bound to the application.
+* `app_id` - (Required, ForceNew, String) The ID of the SAE application.
+* `nlb_id` - (Required, ForceNew, String) The ID of the NLB instance bound to the application.
 * `listeners` - (Required, Set) The listeners of the NLB instance. It must contain at least one item. See [`listeners`](#listeners) below.
-* `address_type` - (Optional, ForceNew, Computed) The address type of the NLB instance. Valid values: `Internet`, `Intranet`. It defaults to the address type of the NLB instance when it is not specified.
+* `address_type` - (Optional, ForceNew, Computed, String) The address type of the NLB instance. Valid values: `Internet`, `Intranet`. It defaults to the address type of the NLB instance when it is not specified.
 * `zone_mappings` - (Optional, ForceNew, Computed, Set) The zone and vSwitch mappings used by the NLB instance. See [`zone_mappings`](#zone_mappings) below. It defaults to the zone mappings of the NLB instance when it is not specified. Two zone mappings are recommended when the region supports two or more zones.
 
 ### `listeners`
 
 The listeners support the following:
 
-* `protocol` - (Required) The protocol of the listener. Valid values: `TCP`, `UDP`, `TCPSSL`.
-* `port` - (Required) The frontend port of the listener. Valid values: `0` to `65535`.
-* `target_port` - (Required) The backend port of the listener. Valid values: `0` to `65535`.
-* `cert_ids` - (Required) The IDs of the server certificates. Multiple certificate IDs are separated by commas (`,`). It must be set to an empty string (`""`) when `protocol` is not `TCPSSL`.
+* `protocol` - (Required, String) The protocol of the listener. Valid values: `TCP`, `UDP`, `TCPSSL`.
+* `port` - (Required, Number) The frontend port of the listener. Valid values: `0` to `65535`.
+* `target_port` - (Required, Number) The backend port of the listener. Valid values: `0` to `65535`.
+* `cert_ids` - (Required, String) The IDs of the server certificates. Multiple certificate IDs are separated by commas (`,`). It must be set to an empty string (`""`) when `protocol` is not `TCPSSL`. For `TCPSSL`, upload a certificate with `alicloud_ssl_certificates_service_certificate` and reference its exported global identifier, for example `cert_ids = alicloud_ssl_certificates_service_certificate.default.cert_identifier`. The `cert_identifier` value has the `<certificate_id>-<region_id>` format.
 
   -> **NOTE:** Changing `protocol` or `port` unbinds the old listener and binds the new one. Changing `target_port` or `cert_ids` unbinds the listener and binds it again with the new value, so the listener is briefly unavailable.
 
@@ -135,8 +143,8 @@ The listeners support the following:
 
 The zone mappings support the following:
 
-* `zone_id` - (Required) The ID of the zone.
-* `vswitch_id` - (Required) The ID of the vSwitch in the zone.
+* `zone_id` - (Required, String) The ID of the zone.
+* `vswitch_id` - (Required, String) The ID of the vSwitch in the zone.
 
   -> **NOTE:** The maximum number of zone mappings is not validated by this resource; keep it within the zone limit supported by the NLB instance.
 
@@ -144,14 +152,16 @@ The zone mappings support the following:
 
 The following attributes are exported:
 
-* `id` - The resource ID. The value is the same as the application ID.
-* `dns_name` - The DNS name of the NLB instance.
+* `id` - (String) The resource ID. The value is the same as the application ID.
+* `dns_name` - (String) The DNS name of the NLB instance.
 * `created_by_sae` - (Boolean) Whether the NLB instance is created by SAE.
 
 ## Import
 
-The resource can be imported using the application ID, e.g.
+The resource can be imported using `<application_id>:<nlb_id>`, e.g.
 
 ```shell
-$ terraform import alicloud_sae_load_balancer_nlb.example <app_id>
+$ terraform import alicloud_sae_load_balancer_nlb.example <application_id>:<nlb_id>
 ```
+
+When exactly one NLB instance is bound to the application, the application ID alone can also be used.

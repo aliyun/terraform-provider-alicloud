@@ -20,6 +20,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 func TestAccAliCloudSAELoadBalancerNlbDataSource_basic(t *testing.T) {
@@ -34,6 +35,7 @@ func TestAccAliCloudSAELoadBalancerNlbDataSource_basic(t *testing.T) {
 			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckSaeLoadBalancerNlbDestroy,
 		Steps: []resource.TestStep{
 			{
 				// The application does not exist, so the query must report the documented NotFound
@@ -79,8 +81,110 @@ data "alicloud_sae_load_balancer_nlb" "default" {
 					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.status", "Bounded"),
 				),
 			},
+			{
+				Config: AlicloudSAELoadBalancerNlbBasicDependence0(name) + saeLoadBalancerNlbConfig(`[
+      {
+        port        = 80
+        target_port = 8080
+        protocol    = "TCP"
+        cert_ids    = ""
+      },
+    ]`) + `
+resource "alicloud_nlb_load_balancer" "second" {
+  load_balancer_name = "${var.name}-second"
+  address_type       = "Intranet"
+  vpc_id             = alicloud_vpc.default.id
+
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default.0.id
+    zone_id    = data.alicloud_nlb_zones.default.zones.0.id
+  }
+
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default.1.id
+    zone_id    = data.alicloud_nlb_zones.default.zones.1.id
+  }
+}
+
+resource "alicloud_sae_load_balancer_nlb" "second" {
+  app_id       = alicloud_sae_application.default.id
+  nlb_id       = alicloud_nlb_load_balancer.second.id
+  address_type = "Intranet"
+
+  zone_mappings = [
+    {
+      vswitch_id = alicloud_vswitch.default.0.id
+      zone_id    = data.alicloud_nlb_zones.default.zones.0.id
+    },
+    {
+      vswitch_id = alicloud_vswitch.default.1.id
+      zone_id    = data.alicloud_nlb_zones.default.zones.1.id
+    },
+  ]
+
+  listeners = [
+    {
+      port        = 81
+      target_port = 8081
+      protocol    = "TCP"
+      cert_ids    = ""
+    },
+  ]
+}
+
+data "alicloud_sae_load_balancer_nlb" "multiple" {
+  app_id = alicloud_sae_application.default.id
+  depends_on = [
+    alicloud_sae_load_balancer_nlb.default,
+    alicloud_sae_load_balancer_nlb.second,
+  ]
+}
+`,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_sae_load_balancer_nlb.multiple", "instances.#", "2"),
+					testAccCheckSaeLoadBalancerNlbInstanceIds("data.alicloud_sae_load_balancer_nlb.multiple", "alicloud_nlb_load_balancer.default", "alicloud_nlb_load_balancer.second"),
+				),
+			},
+			{
+				ResourceName:      "alicloud_sae_load_balancer_nlb.second",
+				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId("alicloud_sae_load_balancer_nlb.second"),
+				ImportStateVerify: true,
+			},
 		},
 	})
+}
+
+func testAccCheckSaeLoadBalancerNlbInstanceIds(dataSourceName string, expectedResources ...string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		root := s.RootModule()
+		dataSource, ok := root.Resources[dataSourceName]
+		if !ok || dataSource.Primary == nil {
+			return fmt.Errorf("data source %s is missing from the test state", dataSourceName)
+		}
+		if actual := dataSource.Primary.Attributes["instances.#"]; actual != fmt.Sprintf("%d", len(expectedResources)) {
+			return fmt.Errorf("%s instances.# = %q, want %d", dataSourceName, actual, len(expectedResources))
+		}
+		expected := make(map[string]bool, len(expectedResources))
+		for _, resourceName := range expectedResources {
+			binding, ok := root.Resources[resourceName]
+			if !ok || binding.Primary == nil || binding.Primary.ID == "" {
+				return fmt.Errorf("expected NLB resource %s is missing from the test state", resourceName)
+			}
+			expected[binding.Primary.ID] = true
+		}
+		for index := range expectedResources {
+			id := dataSource.Primary.Attributes[fmt.Sprintf("instances.%d.nlb_id", index)]
+			if !expected[id] {
+				return fmt.Errorf("%s instances.%d.nlb_id = %q, want one of %v", dataSourceName, index, id, expected)
+			}
+			delete(expected, id)
+		}
+		if len(expected) != 0 {
+			return fmt.Errorf("%s did not return all expected NLB IDs: %v", dataSourceName, expected)
+		}
+		return nil
+	}
 }
 
 type saeLoadBalancerNlbUnitDataSourceListener struct {
@@ -204,8 +308,8 @@ func TestUnitSaeLoadBalancerNlbDataSourceResponseValidation(t *testing.T) {
 			"DnsName":      "nlb-test.example.com",
 			"CreatedBySae": false,
 			"Listeners": map[string]interface{}{
-				"UDP:90": map[string]interface{}{"Port": float64(90), "Protocol": "UDP", "Status": "Bounded", "TargetPort": float64(9090)},
-				"TCP:80": map[string]interface{}{"Port": float64(80), "Protocol": "TCP", "Status": "Bounded", "TargetPort": float64(0), "CertIds": "cert-test"},
+				"UDP:90":     map[string]interface{}{"Port": float64(90), "Protocol": "UDP", "Status": "Bounded", "TargetPort": float64(9090)},
+				"TCPSSL:443": map[string]interface{}{"Port": float64(443), "Protocol": "TCPSSL", "Status": "Bounded", "TargetPort": float64(0), "CertIds": "cert-test"},
 			},
 		}
 		resp, _ := saeLoadBalancerNlbUnitReadDataSource(t, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance}))
@@ -221,7 +325,7 @@ func TestUnitSaeLoadBalancerNlbDataSourceResponseValidation(t *testing.T) {
 		}
 		first := instances[0].Listeners[0]
 		second := instances[0].Listeners[1]
-		if first.Protocol.ValueString() != "TCP" || first.TargetPort.ValueInt64() != 0 || first.CertIds.ValueString() != "cert-test" || second.Protocol.ValueString() != "UDP" {
+		if first.Protocol.ValueString() != "TCPSSL" || first.TargetPort.ValueInt64() != 0 || first.CertIds.ValueString() != "cert-test" || second.Protocol.ValueString() != "UDP" {
 			t.Fatalf("unexpected listeners: %v", instances[0].Listeners)
 		}
 	})

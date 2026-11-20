@@ -151,6 +151,9 @@ func validateLoadBalancerNlbListeners(listeners []loadBalancerNlbListenerModel) 
 			}
 			seen[key] = struct{}{}
 		}
+		if listener.CertIds.IsNull() {
+			return fmt.Errorf("listener cert_ids must be configured; use an empty string for non-TCPSSL listeners")
+		}
 		if protocolKnown && listener.Protocol.ValueString() != "TCPSSL" && loadBalancerNlbStringOrEmpty(listener.CertIds) != "" {
 			return fmt.Errorf("listener with protocol %s sets cert_ids; cert_ids is only supported for TCPSSL listeners", listener.Protocol.ValueString())
 		}
@@ -270,7 +273,7 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 		}
 	}
 	if addressType == "" || len(zoneMappings) == 0 {
-		nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(r.Meta(), nlbId)
+		nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(ctx, r.Meta(), nlbId)
 		if err != nil {
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Creating %s: reading NLB instance %s", loadBalancerNlbTypeName, nlbId),
@@ -448,7 +451,7 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 			}
 		}
 		if addressType == "" || len(zoneMappings) == 0 {
-			nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(r.Meta(), nlbId)
+			nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(ctx, r.Meta(), nlbId)
 			if err != nil {
 				resp.Diagnostics.AddError(
 					fmt.Sprintf("Updating %s: reading NLB instance %s", loadBalancerNlbTypeName, nlbId),
@@ -549,7 +552,16 @@ func (r *loadBalancerNlbResource) Delete(ctx context.Context, req resource.Delet
 }
 
 func (r *loadBalancerNlbResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+	parts := strings.Split(req.ID, ":")
+	if len(parts) < 1 || len(parts) > 2 || parts[0] == "" || len(parts) == 2 && parts[1] == "" {
+		resp.Diagnostics.AddError("Invalid import ID", "Use the application ID, or <application_id>:<nlb_id> to select one binding when multiple NLB instances are bound.")
+		return
+	}
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[0])...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("app_id"), parts[0])...)
+	if len(parts) == 2 {
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("nlb_id"), parts[1])...)
+	}
 }
 
 // refresh reads the binding from DescribeApplicationNlbs and builds the state
@@ -619,7 +631,7 @@ func (r *loadBalancerNlbResource) refresh(ctx context.Context, base loadBalancer
 	model.CreatedBySae = loadBalancerNlbBoolValue(instance["CreatedBySae"])
 
 	if model.AddressType.IsNull() || model.AddressType.IsUnknown() || model.ZoneMappings.IsNull() || model.ZoneMappings.IsUnknown() {
-		addressType, zoneMappings, err := loadBalancerNlbNetworkFromInstance(r.Meta(), nlbId)
+		addressType, zoneMappings, err := loadBalancerNlbNetworkFromInstance(ctx, r.Meta(), nlbId)
 		if err != nil {
 			return base, err
 		}
@@ -681,6 +693,9 @@ func (r *loadBalancerNlbResource) bind(ctx context.Context, appId, nlbId string,
 				return fmt.Errorf("listener port %d is out of range; valid values: 0 to 65535", port.ValueInt64())
 			}
 		}
+		if listener.CertIds.IsNull() || listener.CertIds.IsUnknown() {
+			return fmt.Errorf("listener cert_ids must be configured and known before BindNlb")
+		}
 		item := map[string]interface{}{
 			"Port":       listener.Port.ValueInt64(),
 			"TargetPort": listener.TargetPort.ValueInt64(),
@@ -734,7 +749,7 @@ func (r *loadBalancerNlbResource) bind(ctx context.Context, appId, nlbId string,
 		}
 		return nil
 	})
-	logs.AddDebug(action, response, request)
+	logs.AddDebug(action, response, loadBalancerNlbRequestForDebug(request))
 	if err != nil {
 		return err
 	}
@@ -764,7 +779,7 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 		}
 		return nil
 	})
-	logs.AddDebug(action, response, request)
+	logs.AddDebug(action, response, loadBalancerNlbRequestForDebug(request))
 	if err != nil {
 		return loadBalancerNlbUnbindError(ctx, r, appId, nlbId, listener, err)
 	}
@@ -772,6 +787,16 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 		return loadBalancerNlbUnbindError(ctx, r, appId, nlbId, listener, checkErr)
 	}
 	return nil
+}
+
+func loadBalancerNlbRequestForDebug(request map[string]*string) map[string]interface{} {
+	result := make(map[string]interface{}, len(request))
+	for key, value := range request {
+		if value != nil {
+			result[key] = *value
+		}
+	}
+	return result
 }
 
 // loadBalancerNlbUnbindError keeps the original unbind failure unless the
@@ -1061,8 +1086,8 @@ func loadBalancerNlbInt64(raw interface{}) (int64, bool) {
 // loadBalancerNlbNetworkFromInstance reads the address type and zone mappings
 // of the NLB instance. BindNlb needs both, and SAE's own description endpoint
 // does not return them.
-func loadBalancerNlbNetworkFromInstance(client *connectivity.AliyunClient, nlbId string) (string, []loadBalancerNlbZoneMappingModel, error) {
-	object, err := nlb.NewService(client).DescribeNlbLoadBalancer(nlbId)
+func loadBalancerNlbNetworkFromInstance(ctx context.Context, client *connectivity.AliyunClient, nlbId string) (string, []loadBalancerNlbZoneMappingModel, error) {
+	object, err := nlb.NewService(client).DescribeNlbLoadBalancerWithContext(ctx, nlbId)
 	if err != nil {
 		return "", nil, err
 	}

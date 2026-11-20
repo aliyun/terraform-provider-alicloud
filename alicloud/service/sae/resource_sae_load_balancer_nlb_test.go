@@ -2,14 +2,21 @@ package sae_test
 
 import (
 	"context"
+	cryptorand "crypto/rand"
+	"crypto/rsa"
+	"crypto/x509"
+	"crypto/x509/pkix"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
+	"math/big"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	credentials "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -31,6 +38,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -93,6 +101,7 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
 				// AC4: import by the application ID and compare the imported state.
 				ResourceName:      saeLoadBalancerNlbResourceId,
 				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
 				ImportStateVerify: true,
 			},
 			{
@@ -133,6 +142,7 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
 			{
 				ResourceName:      saeLoadBalancerNlbResourceId,
 				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
 				ImportStateVerify: true,
 			},
 			{
@@ -166,6 +176,7 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
 			{
 				ResourceName:      saeLoadBalancerNlbResourceId,
 				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
 				ImportStateVerify: true,
 			},
 			{
@@ -194,6 +205,51 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
 			{
 				ResourceName:      saeLoadBalancerNlbResourceId,
 				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
+				ImportStateVerify: true,
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(saeLoadBalancerNlbResourceId, plancheck.ResourceActionReplace),
+					},
+				},
+				Config: dependence + `
+resource "alicloud_sae_load_balancer_nlb" "default" {
+  app_id = alicloud_sae_application.default.id
+  nlb_id = alicloud_nlb_load_balancer.default.id
+
+  listeners = [
+    {
+      port        = 90
+      target_port = 9090
+      protocol    = "UDP"
+      cert_ids    = ""
+    },
+  ]
+}
+
+data "alicloud_sae_load_balancer_nlb" "default" {
+  app_id     = alicloud_sae_application.default.id
+  depends_on = [alicloud_sae_load_balancer_nlb.default]
+}
+`,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "address_type", "Intranet"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "zone_mappings.#", "2"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "listeners.#", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs(saeLoadBalancerNlbResourceId, "listeners.*", map[string]string{
+						"protocol":    "UDP",
+						"port":        "90",
+						"target_port": "9090",
+					}),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.status", "Bounded"),
+				),
+			},
+			{
+				ResourceName:      saeLoadBalancerNlbResourceId,
+				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
 				ImportStateVerify: true,
 			},
 			{
@@ -272,10 +328,176 @@ data "alicloud_sae_load_balancer_nlb" "default" {
 			{
 				ResourceName:      saeLoadBalancerNlbResourceId,
 				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
 				ImportStateVerify: true,
 			},
 		},
 	})
+}
+
+func TestAccAliCloudSAELoadBalancerNlb_complete_tcpssl(t *testing.T) {
+	acctest.CheckoutSupportedRegions(t, true, connectivity.NLBSupportRegions)
+	rand := tfacctest.RandIntRange(1000, 9999)
+	name := fmt.Sprintf("tfaccssl%d", rand)
+	dependence := AlicloudSAELoadBalancerNlbBasicDependence0(name)
+	certificate, privateKey := saeLoadBalancerNlbTestCertificate(t)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.NLBSupportRegions)
+			acctest.PreCheckWithRegions(t, true, connectivity.SaeSupportRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckSaeLoadBalancerNlbDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: dependence + saeLoadBalancerNlbTCPSSLConfig("alicloud_ssl_certificates_service_certificate.default[0].cert_identifier", certificate, privateKey),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "listeners.#", "1"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "listeners.0.protocol", "TCPSSL"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "listeners.0.port", "443"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "listeners.0.target_port", "8443"),
+					resource.TestCheckResourceAttrSet(saeLoadBalancerNlbResourceId, "listeners.0.cert_ids"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.protocol", "TCPSSL"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.status", "Bounded"),
+					resource.TestCheckResourceAttrPair(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.cert_ids", saeLoadBalancerNlbResourceId, "listeners.0.cert_ids"),
+					testAccCheckSaeLoadBalancerNlbCertificate("alicloud_ssl_certificates_service_certificate.default[0]"),
+				),
+			},
+			{
+				ResourceName:      saeLoadBalancerNlbResourceId,
+				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
+				ImportStateVerify: true,
+			},
+			{
+				Config: dependence + saeLoadBalancerNlbTCPSSLConfig("alicloud_ssl_certificates_service_certificate.default[1].cert_identifier", certificate, privateKey),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttrSet(saeLoadBalancerNlbResourceId, "listeners.0.cert_ids"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.protocol", "TCPSSL"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.status", "Bounded"),
+					resource.TestCheckResourceAttrPair(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.cert_ids", saeLoadBalancerNlbResourceId, "listeners.0.cert_ids"),
+					testAccCheckSaeLoadBalancerNlbCertificate("alicloud_ssl_certificates_service_certificate.default[1]"),
+				),
+			},
+			{
+				ResourceName:      saeLoadBalancerNlbResourceId,
+				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func saeLoadBalancerNlbImportStateId(resourceName string) func(*terraform.State) (string, error) {
+	return func(s *terraform.State) (string, error) {
+		binding, ok := s.RootModule().Resources[resourceName]
+		if !ok || binding.Primary == nil {
+			return "", fmt.Errorf("NLB binding %s is missing from the test state", resourceName)
+		}
+		appId := binding.Primary.Attributes["app_id"]
+		nlbId := binding.Primary.Attributes["nlb_id"]
+		if appId == "" || nlbId == "" {
+			return "", fmt.Errorf("NLB binding %s has incomplete import identity: app_id=%q nlb_id=%q", resourceName, appId, nlbId)
+		}
+		return appId + ":" + nlbId, nil
+	}
+}
+
+func testAccCheckSaeLoadBalancerNlbCertificate(certificateResourceName string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		certificate, ok := s.RootModule().Resources[certificateResourceName]
+		if !ok || certificate.Primary == nil || certificate.Primary.ID == "" {
+			return fmt.Errorf("certificate resource %s is missing from the test state", certificateResourceName)
+		}
+		dataSource, ok := s.RootModule().Resources[saeLoadBalancerNlbDataSourceId]
+		if !ok || dataSource.Primary == nil {
+			return fmt.Errorf("data source %s is missing from the test state", saeLoadBalancerNlbDataSourceId)
+		}
+		actual := dataSource.Primary.Attributes["instances.0.listeners.0.cert_ids"]
+		if !strings.HasPrefix(actual, certificate.Primary.ID+"-") {
+			return fmt.Errorf("cert_ids = %q, want the ID of certificate %s with a region suffix", actual, certificateResourceName)
+		}
+		return nil
+	}
+}
+
+func saeLoadBalancerNlbTCPSSLConfig(certificateReference, certificate, privateKey string) string {
+	return fmt.Sprintf(`
+resource "alicloud_ssl_certificates_service_certificate" "default" {
+  count            = 2
+  certificate_name = "${var.name}-cert-${count.index}"
+  cert             = <<EOF
+%s
+EOF
+  key              = <<EOF
+%s
+EOF
+}
+
+resource "alicloud_sae_load_balancer_nlb" "default" {
+  app_id       = alicloud_sae_application.default.id
+  nlb_id       = alicloud_nlb_load_balancer.default.id
+  address_type = "Intranet"
+
+  zone_mappings = [
+    {
+      vswitch_id = alicloud_vswitch.default.0.id
+      zone_id    = data.alicloud_nlb_zones.default.zones.0.id
+    },
+    {
+      vswitch_id = alicloud_vswitch.default.1.id
+      zone_id    = data.alicloud_nlb_zones.default.zones.1.id
+    },
+  ]
+
+  listeners = [
+    {
+      port        = 443
+      target_port = 8443
+      protocol    = "TCPSSL"
+      cert_ids    = %s
+    },
+  ]
+}
+
+data "alicloud_sae_load_balancer_nlb" "default" {
+  app_id     = alicloud_sae_application.default.id
+  depends_on = [alicloud_sae_load_balancer_nlb.default]
+}
+`, strings.TrimSpace(certificate), strings.TrimSpace(privateKey), certificateReference)
+}
+
+func saeLoadBalancerNlbTestCertificate(t *testing.T) (string, string) {
+	t.Helper()
+	privateKey, err := rsa.GenerateKey(cryptorand.Reader, 2048)
+	if err != nil {
+		t.Fatalf("generating the test private key: %s", err)
+	}
+	serial, err := cryptorand.Int(cryptorand.Reader, new(big.Int).Lsh(big.NewInt(1), 128))
+	if err != nil {
+		t.Fatalf("generating the test certificate serial: %s", err)
+	}
+	now := time.Now()
+	template := x509.Certificate{
+		SerialNumber:          serial,
+		Subject:               pkix.Name{CommonName: "tfacc.example.com"},
+		DNSNames:              []string{"tfacc.example.com"},
+		NotBefore:             now.Add(-time.Hour),
+		NotAfter:              now.Add(24 * time.Hour),
+		KeyUsage:              x509.KeyUsageDigitalSignature | x509.KeyUsageKeyEncipherment,
+		ExtKeyUsage:           []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
+		BasicConstraintsValid: true,
+	}
+	der, err := x509.CreateCertificate(cryptorand.Reader, &template, &template, &privateKey.PublicKey, privateKey)
+	if err != nil {
+		t.Fatalf("creating the test certificate: %s", err)
+	}
+	certificate := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: der})
+	privateKeyPEM := pem.EncodeToMemory(&pem.Block{Type: "RSA PRIVATE KEY", Bytes: x509.MarshalPKCS1PrivateKey(privateKey)})
+	return string(certificate), string(privateKeyPEM)
 }
 
 func AlicloudSAELoadBalancerNlbBasicDependence0(name string) string {
@@ -764,6 +986,11 @@ func TestUnitSaeLoadBalancerNlbListenersSchemaValidation(t *testing.T) {
 			value.CertIds = types.StringValue("cert-test")
 			return []saeLoadBalancerNlbUnitListener{value}
 		}(), contains: "TCPSSL"},
+		{name: "null cert ids", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.CertIds = types.StringNull()
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "must be configured"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -872,6 +1099,11 @@ func TestUnitSaeLoadBalancerNlbProtocolValidationBeforeUpdate(t *testing.T) {
 			value.CertIds = types.StringValue("cert-test")
 			return []saeLoadBalancerNlbUnitListener{value}
 		}(), contains: "TCPSSL"},
+		{name: "null cert ids", listeners: func() []saeLoadBalancerNlbUnitListener {
+			value := base
+			value.CertIds = types.StringNull()
+			return []saeLoadBalancerNlbUnitListener{value}
+		}(), contains: "must be configured"},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
@@ -956,6 +1188,109 @@ func TestUnitSaeLoadBalancerNlbProtocolValidationBeforeUpdate(t *testing.T) {
 				t.Fatalf("plan reached cloud requests: %v", recorder.requests)
 			}
 		})
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbUpdateUnbindsRemovedListener(t *testing.T) {
+	deleted := false
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		if method == http.MethodDelete {
+			deleted = true
+			return http.StatusOK, map[string]interface{}{"Success": true}
+		}
+		instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+		listeners := instance["Listeners"].(map[string]interface{})
+		listeners["UDP:90"] = map[string]interface{}{
+			"Port":       float64(90),
+			"Protocol":   "UDP",
+			"TargetPort": float64(9090),
+			"Status":     "Bounded",
+		}
+		if deleted {
+			delete(listeners, "TCP:80")
+		}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	tcp := saeLoadBalancerNlbUnitTCPListener()
+	udp := tcp
+	udp.Protocol = types.StringValue("UDP")
+	udp.Port = types.Int64Value(90)
+	udp.TargetPort = types.Int64Value(9090)
+	stateRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{tcp, udp}))
+	planRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{udp}))
+	resp := fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}}
+	r.Update(context.Background(), fwresource.UpdateRequest{
+		Plan:  tfsdk.Plan{Schema: resourceSchema, Raw: planRaw},
+		State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw},
+	}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("removing a listener: %v", resp.Diagnostics)
+	}
+	requests := recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")
+	if len(requests) != 1 {
+		t.Fatalf("UnbindNlb calls = %d, want 1", len(requests))
+	}
+	for key, expected := range map[string]string{"AppId": "app-test", "NlbId": "nlb-test", "Protocol": "TCP", "Port": "80"} {
+		if actual := requests[0].form.Get(key); actual != expected {
+			t.Fatalf("%s = %q, want %q", key, actual, expected)
+		}
+	}
+	if len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")) != 0 {
+		t.Fatal("removing a listener unexpectedly called BindNlb")
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreateRejectsUnresolvedCertIds(t *testing.T) {
+	for _, test := range []struct {
+		name    string
+		certIds types.String
+	}{
+		{name: "null", certIds: types.StringNull()},
+		{name: "unknown", certIds: types.StringUnknown()},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				return http.StatusOK, map[string]interface{}{"Success": true}
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			listener := saeLoadBalancerNlbUnitTCPListener()
+			listener.CertIds = test.certIds
+			plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{listener}))}
+			resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+			r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+			if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "cert_ids") {
+				t.Fatalf("unexpected Create diagnostics: %v", resp.Diagnostics)
+			}
+			if len(recorder.requests) != 0 {
+				t.Fatalf("unresolved cert_ids reached cloud requests: %v", recorder.requests)
+			}
+		})
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreateHonorsContextCancellation(t *testing.T) {
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{"Success": true}
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+	overrides["address_type"] = tftypes.NewValue(tftypes.String, nil)
+	zoneMappings := overrides["zone_mappings"]
+	overrides["zone_mappings"] = tftypes.NewValue(zoneMappings.Type(), nil)
+	plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, overrides)}
+	resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	r.Create(ctx, fwresource.CreateRequest{Plan: plan}, &resp)
+	if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "context canceled") {
+		t.Fatalf("unexpected cancellation diagnostics: %v", resp.Diagnostics)
+	}
+	if len(recorder.requests) != 0 {
+		t.Fatalf("cancelled Create reached cloud requests: %v", recorder.requests)
 	}
 }
 
