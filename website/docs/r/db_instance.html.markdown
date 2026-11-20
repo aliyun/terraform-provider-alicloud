@@ -30,6 +30,14 @@ For information about RDS and how to use it, see [What is ApsaraDB for RDS](http
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -68,7 +76,7 @@ resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = "terraform-example"
   vswitch_id               = alicloud_vswitch.example.id
@@ -88,6 +96,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -126,7 +142,7 @@ resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = "terraform-example"
   vswitch_id               = alicloud_vswitch.example.id
@@ -153,6 +169,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -192,7 +216,7 @@ resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = "terraform-example"
   vswitch_id               = join(",", alicloud_vswitch.example.*.id)
@@ -214,6 +238,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf_example"
 }
@@ -249,8 +281,8 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = var.name
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
@@ -258,7 +290,7 @@ resource "alicloud_db_instance" "example" {
   engine_version           = "8.0"
   category                 = "HighAvailability"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = var.name
   vswitch_id               = join(",", alicloud_vswitch.example.*.id)
@@ -278,6 +310,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-example"
 }
@@ -311,8 +351,8 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = var.name
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
@@ -340,6 +380,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-accdbinstance"
 }
@@ -381,7 +429,7 @@ resource "alicloud_vswitch" "example" {
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
   instance_charge_type     = "Serverless"
   instance_name            = var.name
@@ -408,6 +456,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-accdbinstance"
 }
@@ -445,7 +501,7 @@ data "alicloud_vswitches" "default" {
 resource "alicloud_db_instance" "example" {
   engine                   = "PostgreSQL"
   engine_version           = "14.0"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
   instance_charge_type     = "Serverless"
   instance_name            = var.name
@@ -469,6 +525,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-accdbinstance"
 }
@@ -510,7 +574,7 @@ resource "alicloud_vswitch" "example" {
 resource "alicloud_db_instance" "example" {
   engine                   = "SQLServer"
   engine_version           = "2019_std_sl"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
   instance_charge_type     = "Serverless"
   instance_name            = var.name
@@ -525,6 +589,82 @@ resource "alicloud_db_instance" "example" {
   }
 }
 
+```
+
+### Create a RDS MySQL instance with multiple whitelist groups
+
+```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+variable "name" {
+  default = "terraform-example"
+}
+
+data "alicloud_db_zones" "example" {
+  engine                   = "MySQL"
+  engine_version           = "8.0"
+  instance_charge_type     = "PostPaid"
+  category                 = "HighAvailability"
+  db_instance_storage_type = "cloud_essd"
+}
+
+data "alicloud_db_instance_classes" "example" {
+  zone_id                  = data.alicloud_db_zones.example.zones.0.id
+  engine                   = "MySQL"
+  engine_version           = "8.0"
+  category                 = "HighAvailability"
+  db_instance_storage_type = "cloud_essd"
+  instance_charge_type     = "PostPaid"
+}
+
+data "alicloud_vpcs" "default" {
+  name_regex = "^default-NODELETING$"
+}
+
+data "alicloud_vswitches" "default" {
+  vpc_id  = data.alicloud_vpcs.default.ids.0
+  zone_id = data.alicloud_db_zones.example.zones.0.id
+}
+
+resource "alicloud_vswitch" "this" {
+  count        = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+  vswitch_name = var.name
+  vpc_id       = data.alicloud_vpcs.default.ids.0
+  zone_id      = data.alicloud_db_zones.example.zones.0.id
+  cidr_block   = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+}
+
+locals {
+  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this[*].id, [""])[0]
+}
+
+resource "alicloud_db_instance" "example" {
+  engine                   = "MySQL"
+  engine_version           = "8.0"
+  db_instance_storage_type = "cloud_essd"
+  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
+  instance_charge_type     = "Postpaid"
+  instance_name            = var.name
+  vswitch_id               = local.vswitch_id
+  security_ips             = ["10.0.0.1"]
+
+  db_instance_ip_arrays {
+    name         = "office"
+    security_ips = ["10.10.10.0/24"]
+  }
+
+  db_instance_ip_arrays {
+    name         = "partner"
+    security_ips = ["172.16.0.0/24", "192.168.1.10"]
+  }
+}
 ```
 
 ### Deleting `alicloud_db_instance` or removing it from your configuration
@@ -615,13 +755,26 @@ The following arguments are supported:
   The multiple zone ID can be retrieved by setting `multi` to "true" in the data source `alicloud_zones`.
 * `vswitch_id` - (ForceNew, Optional) The virtual switch ID to launch DB instances in one VPC. If there are multiple vswitches, separate them with commas.
 * `private_ip_address` - (Optional, Available since v1.125.0) The private IP address of the instance. The private IP address must be within the Classless Inter-Domain Routing (CIDR) block of the vSwitch that is specified by the VSwitchId parameter.
-* `security_ips` - (Optional) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
-* `db_instance_ip_array_name` - (Optional, Available since v1.125.0) The name of the IP address whitelist. Default value: Default.
+* `security_ips` - (Optional, Set) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]). Each entry must be a non-empty string without leading or trailing whitespace: the whitelist is one comma-separated list, and the ModifySecurityIps contract rejects spaces around the separators. Setting `security_ips = []` writes `127.0.0.1` to the selected whitelist group. Read returns that address, and subsequent plans treat the explicit empty list as converged with the `127.0.0.1` state without rewriting the whitelist. Leaving `security_ips` unset preserves the cloud value.
+* `db_instance_ip_array_name` - (Optional, Available since v1.125.0) The name of the IP address whitelist. Default value: Default. The whitelist group is matched case-insensitively when the whitelist is read back, so a group whose name differs from this value only in letter case still reads back its addresses instead of appearing empty.
 
   -> **NOTE:** A maximum of 200 IP address whitelists can be configured for each instance.
 * `db_instance_ip_array_attribute` - (Optional, Available since v1.125.0) The attribute of the IP address whitelist. By default, this parameter is empty.
 
   -> **NOTE:** The IP address whitelists that have the hidden attribute are not displayed in the ApsaraDB RDS console. These IP address whitelists are used to access Alibaba Cloud services, such as Data Transmission Service (DTS).
+* `db_instance_ip_arrays` - (Optional, Set, Available since v2.4.0) A set of IP address whitelist group blocks for MySQL, PostgreSQL and SQL Server instances. Each block manages one whitelist group, and all configured groups are created, updated or deleted within a single apply. An instance supports 200 whitelist groups in total, and what is already occupied is subtracted from that limit: the undeletable `default` group always uses one group, and a `db_instance_ip_array_name` other than `default` uses a second one. At most 199 groups can therefore be declared here, and at most 198 when `db_instance_ip_array_name` selects a separate group; the schema allows 199 blocks as the static upper bound and the plan refuses a configuration beyond what that occupancy leaves. See [`db_instance_ip_arrays`](#db_instance_ip_arrays) below.
+
+  -> **NOTE:** The ModifySecurityIps API contract also covers MariaDB, but MariaDB groups are rejected until the behavior is verified by this resource's tests. The 200-group limit above follows the ModifySecurityIps API contract. The SQL Server and PostgreSQL console documentation separately reports a smaller limit of 50 whitelist groups per instance for those two engines, while the MySQL console documentation states no separate group limit; the API document and the console documents therefore disagree for SQL Server and PostgreSQL, and which limit actually applies has not been verified by a real test. The provider enforces the 199-block schema limit and the plan-time reserved-group check, and does not check the console limit. Hidden system groups used by Alibaba Cloud services (such as DMS, DTS and DAS) and groups created outside Terraform also occupy the instance quota but cannot be counted during plan, and the ModifySecurityIps call enforces the real limit at apply time, so a plan that stays within the provider's checks can still fail on an instance whose quota is already occupied or on an engine whose effective limit is lower.
+
+  -> **NOTE:** Group names must be unique and must differ from `db_instance_ip_array_name`. Group names are compared case-insensitively, so names that differ only in letter case (for example `office` and `Office`) name the same group: they are rejected as duplicates, and a case variant of `default` or of `db_instance_ip_array_name` is reserved. The ModifySecurityIps contract documents the default group as `Default` while its own examples and the console use `default`, and how the service treats names that differ only in case is not documented, so the provider refuses ambiguous case variants during plan instead of writing, adopting or deleting a group whose identity is uncertain. The group configured through `security_ips` is managed separately and is not managed by `db_instance_ip_arrays`. Removing a block removes that group from the instance and renaming a block removes the old group and creates the new one, except that a rename which differs only in letter case (for example `office` to `Office`) is rejected during the plan, because the service would treat it as a delete and re-create of the same group; remove the group and apply first, then re-add it with the new name. The ModifySecurityIps API has no documented delete-group operation: its `Delete` mode removes the specified IP addresses from a group and requires at least one address to remain, and no group-removal API is documented for any engine. Removal first tries `ModifyMode=Cover` with an empty IP list; if the group remains, the provider tries `ModifyMode=Delete` with the group's current IP list, then requires consistent absence read-backs. This removal path is verified by this resource's acceptance tests on MySQL and PostgreSQL instances; the same sequence runs on SQL Server, but it is not yet backed by a successful real-cloud acceptance run on that engine. This fallback is not a deletion guarantee for every engine or combination. If the write or read-back fails, or absence is not confirmed, the apply returns the original error and the group must be checked outside Terraform. The `default` group and groups that are not managed by this resource are never deleted. Groups with a nonempty `DBInstanceIPArrayAttribute`, including system- or template-provided groups, are protected: they are not adopted, modified or deleted through `db_instance_ip_arrays`. If a previously managed group acquires a nonempty attribute, direct management stops with an error instead of removing its ownership record or changing the group.
+
+  -> **NOTE:** This resource never takes over an existing whitelist group that was created outside Terraform. When a declared group already exists on the instance and is not present in `db_instance_ip_arrays_managed`, the plan fails before any change is made. Delete the group outside Terraform or choose another name. Ownership is recorded only after the API write and a read-back confirm the group, and a failed apply never grants ownership of the declared groups.
+
+  -> **NOTE:** Import does not populate `db_instance_ip_arrays` or `db_instance_ip_arrays_managed`, so whitelist groups created outside Terraform are not adopted. A plan that declares an already existing group after import is refused; remove the group outside Terraform before declaring it.
+
+  -> **NOTE:** The group name must be unique within the block and is validated by the API; it is limited to 1 to 64 characters, and names the API rejects (for example, names containing spaces) are not created. If the API rejects a group during apply, other field updates may already have taken effect. The provider attempts to remove groups created in the same apply and to restore confirmed changes and deletions of previously managed groups, so the recorded prior whitelist matches the cloud; other completed field changes are not restored, and any group whose write outcome is unknown must be checked outside Terraform. The original error is returned.
+
+  -> **NOTE:** `db_instance_ip_arrays` and `template_id_list` are mutually exclusive. Remove all directly managed groups before attaching a whitelist template, and detach the template before declaring directly managed groups. Before creating, modifying or finally removing direct groups, the provider also checks for externally linked whitelist templates and rejects the change if any are linked, so direct writes cannot interfere with template-managed groups.
 * `security_ip_type` - (Optional, Available since v1.125.0) The type of IP address in the IP address whitelist.
 * `db_is_ignore_case` - (Optional, Available since v1.168.0) Specifies whether table names on the instance are case-sensitive. Valid values: `true`, `false`.
   * `true` - Table names are not case-sensitive. This is the default value.
@@ -855,6 +1008,13 @@ The following arguments are supported:
 
 * `db_param_group_id` - (Optional, Available since v1.222.0) Parameter template ID. Only MySQL and PostgreSQL support this parameter. If this parameter is not specified, the default parameter template is used. You can also customize a parameter template and use it here.
 
+### `db_instance_ip_arrays`
+
+The db_instance_ip_arrays mapping supports the following:
+
+* `name` - (Required, String, Available since v2.4.0) The name of the IP address whitelist group. It must be 1 to 64 characters long, must be unique within this block set, and must differ from `db_instance_ip_array_name`. Group names are compared case-insensitively, so `Office` and `office` are the same group name and are rejected as a duplicate. The service also validates the group-name characters: on RDS MySQL, writing a group whose name contains uppercase letters is rejected by ModifySecurityIps with the `InvalidGroupName.Malformed` error, so use lowercase letters, digits and underscores. Renaming the group deletes the old group and creates the new one, except that a rename which differs only in letter case is rejected during the plan; remove the group and apply first, then re-add it with the new name.
+* `security_ips` - (Optional, Set, Available since v2.4.0) A set of IP addresses in the group. At least one IP address or CIDR block is required; a group without any entry is rejected during plan. Each entry must be a non-empty string without leading or trailing whitespace: the whitelist is one comma-separated list, and the ModifySecurityIps contract rejects spaces around the separators.
+
 ### `parameters`
 
 The parameters mapping supports the following:
@@ -925,6 +1085,7 @@ The following attributes are exported:
 * `status` - (Available since v1.204.1) The status of db instance.
 * `create_time` - (Available since v1.204.1) The creation time of db instance.
 * `templates` - (Computed, Available since v1.254.0) Whitelist Template Details.
+* `db_instance_ip_arrays_managed` - (Map, Computed, Available since v2.4.0) The provider-maintained ownership record for directly managed whitelist groups and their last confirmed addresses. It is used to decide whether a declared group may be updated or removed. Its keys and values are internal state data and must not be configured or relied upon as a stable user-facing representation.
 
 ## Timeouts
 

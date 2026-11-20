@@ -1,15 +1,20 @@
 package rds_test
 
 import (
+	"encoding/json"
 	"fmt"
+	"net/http"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/rds"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestAccAliCloudRdsDBReadonlyInstance_update(t *testing.T) {
@@ -1471,6 +1476,27 @@ func TestAccAliCloudDBReadonlyInstance_dbInstanceStorageTypeValidation(t *testin
 	if _, errs := validateFn("invalid_storage_type", "db_instance_storage_type"); len(errs) == 0 {
 		t.Fatal("expected an invalid db_instance_storage_type to be rejected, but no error was returned")
 	}
+}
+
+func TestUnitAliCloudDBReadonlyInstanceReadRejectsMissingCollection(t *testing.T) {
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.Form.Get("Action") {
+		case "DescribeDBInstanceAttribute":
+			writeRdsParent(w, "Running")
+		case "DescribeDBInstanceIPArrayList":
+			w.Header().Set("Content-Type", "application/json")
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{})
+		default:
+			t.Errorf("unexpected action: %s", r.Form.Get("Action"))
+		}
+	})
+	d := schema.TestResourceDataRaw(t, Provider().ResourcesMap["alicloud_db_readonly_instance"].Schema, map[string]interface{}{})
+	d.SetId("rm-test")
+	err := Provider().ResourcesMap["alicloud_db_readonly_instance"].Read(d, client)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "no Items object")
+	assert.Equal(t, "rm-test", d.Id())
+	assert.Equal(t, 0, d.Get("security_ips").(*schema.Set).Len())
 }
 
 func TestAccAliCloudRdsDBReadonlyInstance_general_essd(t *testing.T) {

@@ -27,6 +27,75 @@ import (
 
 const DefaultDebugMsg = "\n*************** %s Response *************** \n%s\n%s******************************\n\n"
 
+// sensitiveValueMask replaces debug-log fields that must never be printed in
+// clear text, such as private keys and account passwords.
+const sensitiveValueMask = "***"
+
+// isSensitiveKey reports whether a request or response field carries a
+// secret. Matching is case-insensitive and ignores separators so ServerKey,
+// server_key, PassWord and masterUserPassword all hit.
+func isSensitiveKey(key string) bool {
+	normalized := strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(key))
+	switch normalized {
+	case "minpasswordlength", "minimumpasswordlength",
+		"minpassworddifferentchars", "minimumpassworddifferentcharacter",
+		"maxpasswordage", "passwordreuseprevention", "passwordnotcontainusername",
+		"passwordpolicy":
+		return false
+	}
+	return strings.Contains(normalized, "password") || strings.Contains(normalized, "serverkey") || strings.Contains(normalized, "privatekey")
+}
+
+// maskSensitiveValue returns v with secrets removed: entries with a
+// sensitive key are masked at every depth, and string values that embed a
+// JSON document with sensitive keys are re-marshaled with those keys masked.
+func maskSensitiveValue(v interface{}) interface{} {
+	switch t := v.(type) {
+	case map[string]interface{}:
+		masked := make(map[string]interface{}, len(t))
+		for k, val := range t {
+			if isSensitiveKey(k) {
+				masked[k] = sensitiveValueMask
+				continue
+			}
+			masked[k] = maskSensitiveValue(val)
+		}
+		return masked
+	case []interface{}:
+		masked := make([]interface{}, len(t))
+		for i, val := range t {
+			masked[i] = maskSensitiveValue(val)
+		}
+		return masked
+	case string:
+		if masked, ok := maskSensitiveJSON(t); ok {
+			return masked
+		}
+		return t
+	default:
+		return v
+	}
+}
+
+// maskSensitiveJSON masks sensitive keys inside s when s is itself a JSON
+// object or array; unrelated strings are returned unchanged.
+func maskSensitiveJSON(s string) (string, bool) {
+	trimmed := strings.TrimSpace(s)
+	if !strings.HasPrefix(trimmed, "{") && !strings.HasPrefix(trimmed, "[") {
+		return s, false
+	}
+	var parsed interface{}
+	if err := json.Unmarshal([]byte(trimmed), &parsed); err != nil {
+		return s, false
+	}
+	orig, origErr := json.Marshal(parsed)
+	masked, maskedErr := json.Marshal(maskSensitiveValue(parsed))
+	if origErr != nil || maskedErr != nil || string(orig) == string(masked) {
+		return s, false
+	}
+	return string(masked), true
+}
+
 func DebugOn() bool {
 	for _, part := range strings.Split(os.Getenv("DEBUG"), ",") {
 		if strings.TrimSpace(part) == "terraform" {
@@ -114,10 +183,10 @@ func AddDebug(action, content interface{}, requestInfo ...interface{}) {
 
 			if len(requestInfo) == 1 {
 				if v, ok := requestInfo[0].(map[string]interface{}); ok {
-					if res, err := json.Marshal(&v); err == nil {
+					if res, err := json.Marshal(maskSensitiveValue(v)); err == nil {
 						requestContent = string(res)
 					}
-					if res, err := json.Marshal(&content); err == nil {
+					if res, err := json.Marshal(maskSensitiveValue(content)); err == nil {
 						content = string(res)
 					}
 				}
