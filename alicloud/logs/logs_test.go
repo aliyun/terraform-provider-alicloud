@@ -225,3 +225,52 @@ func TestUnitLogsAddDebugMasksSecrets(t *testing.T) {
 		}
 	}
 }
+
+func TestUnitLogsAddDebugPreservesPasswordPolicy(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(originalOutput)
+
+	policy := map[string]interface{}{
+		"MinPasswordLength":          8,
+		"MaxPasswordAge":             90,
+		"PasswordReusePrevention":    3,
+		"PasswordNotContainUsername": true,
+	}
+	request := map[string]interface{}{
+		"MinPasswordLength":          8,
+		"MaxPasswordAge":             90,
+		"PasswordReusePrevention":    3,
+		"PasswordNotContainUsername": true,
+		"PassWord":                   "REQUEST-PASSWORD-SECRET",
+	}
+	response := map[string]interface{}{
+		"PasswordPolicy": policy,
+		"PrivateKey":     "RESPONSE-PRIVATE-KEY-SECRET",
+	}
+
+	AddDebug("SetPasswordPolicy", response, request)
+
+	out := buf.String()
+	for _, expected := range []string{
+		`"MinPasswordLength":8`,
+		`"MaxPasswordAge":90`,
+		`"PasswordReusePrevention":3`,
+		`"PasswordNotContainUsername":true`,
+		`"PasswordPolicy":{`,
+	} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("AddDebug redacted non-secret password policy field %q:\n%s", expected, out)
+		}
+	}
+	for _, secret := range []string{"REQUEST-PASSWORD-SECRET", "RESPONSE-PRIVATE-KEY-SECRET"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("AddDebug leaked secret %q into debug log:\n%s", secret, out)
+		}
+	}
+}
