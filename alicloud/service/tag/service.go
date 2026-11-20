@@ -1,7 +1,7 @@
 // Package tag. This file is generated automatically. Please do not modify it manually, thank you!
 // Service helpers for the framework-native alicloud_tag_created_by resource.
 // Shared client-token and incremental-wait helpers are imported from alicloud/helper, and the
-// framework wire/state adapters from alicloud/provider/fwadapt; this file keeps the tag request,
+// framework wire/state adapters from alicloud/helper/wire; this file keeps the tag request,
 // retry-classification and tag-specific mapping helpers.
 package tag
 
@@ -18,7 +18,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper/wire"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/attr/xattr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
@@ -72,8 +72,8 @@ func (v fwJSONStringValue) SemanticEqual(other attr.Value) bool {
 // The shared adapters assert these exported contracts; keep the compile-time proof here so a
 // rename cannot silently drop the tag type back to plain equality or a non-typed null.
 var (
-	_ fwadapt.SemanticValue = fwJSONStringValue{}
-	_ fwadapt.NullValue     = fwJSONStringValue{}
+	_ wire.SemanticValue = fwJSONStringValue{}
+	_ wire.NullValue     = fwJSONStringValue{}
 )
 
 func (v fwJSONStringValue) StringSemanticEquals(_ context.Context, other basetypes.StringValuable) (bool, diag.Diagnostics) {
@@ -252,7 +252,7 @@ func createdByGet(ctx context.Context, client *connectivity.AliyunClient, id str
 	completeRead := len(includeSecondary) == 0 || includeSecondary[0]
 	getValues := map[string]interface{}{"RegionId": id}
 	request := map[string]interface{}{}
-	if err := fwadapt.ApplyMappings(request, getValues, []fwadapt.Mapping{
+	if err := wire.ApplyMappings(request, getValues, []wire.Mapping{
 		{Source: "$.RegionId", Target: "RegionId", Encoding: "", Constant: "", Repeat: false, Values: map[string]string{}},
 	}, false); err != nil {
 		return nil, fmt.Errorf("building CheckCreatedByEnabled request: %w", err)
@@ -289,7 +289,7 @@ func createdByGet(ctx context.Context, client *connectivity.AliyunClient, id str
 }
 
 func createdByCompleteRead(client *connectivity.AliyunClient, object map[string]interface{}, id string, includeSecondary bool) (map[string]interface{}, error) {
-	object = fwadapt.NormalizeResponse(object, []fwadapt.Mapping{
+	object = wire.NormalizeResponse(object, []wire.Mapping{
 		{Source: "$.OpenStatus", Target: "$.OpenStatus", Encoding: "", Constant: "", Repeat: false, Values: map[string]string{}},
 		{Source: "$.RegionId", Target: "$.RegionId", Encoding: "", Constant: "", Repeat: false, Values: map[string]string{}},
 	})
@@ -313,7 +313,7 @@ func createdByStateRefreshFunc(ctx context.Context, client *connectivity.AliyunC
 			return nil, "", nil
 		}
 		current := ""
-		if values := fwadapt.WalkMappedPath(object, fwadapt.MappingPath(field), nil); len(values) > 0 {
+		if values := wire.WalkMappedPath(object, wire.MappingPath(field), nil); len(values) > 0 {
 			current = fmt.Sprint(values[0].Value)
 		}
 		for _, fs := range failStates {
@@ -458,7 +458,7 @@ func fwSelectScopedReadObject(raw interface{}, request map[string]interface{}, i
 		return nil, fmt.Errorf("singleton response is not an object")
 	}
 	for _, identity := range identities {
-		values := fwadapt.WalkMappedPath(object, fwadapt.MappingPath(identity.Source), nil)
+		values := wire.WalkMappedPath(object, wire.MappingPath(identity.Source), nil)
 		if len(values) > 1 {
 			return nil, fmt.Errorf("singleton response has ambiguous identity")
 		}
@@ -467,7 +467,7 @@ func fwSelectScopedReadObject(raw interface{}, request map[string]interface{}, i
 		}
 	}
 	for _, path := range payloadPaths {
-		values := fwadapt.WalkMappedPath(object, fwadapt.MappingPath(path), nil)
+		values := wire.WalkMappedPath(object, wire.MappingPath(path), nil)
 		for _, value := range values {
 			if value.Value != nil {
 				return object, nil
@@ -498,7 +498,7 @@ func fwSelectScopedReadList(raw interface{}, request map[string]interface{}, ide
 		if !ok {
 			return nil, fmt.Errorf("scoped list item is not an object")
 		}
-		values := fwadapt.WalkMappedPath(object, fwadapt.MappingPath(selectorPath), nil)
+		values := wire.WalkMappedPath(object, wire.MappingPath(selectorPath), nil)
 		if len(values) != 1 || values[0].Value == nil {
 			return nil, fmt.Errorf("scoped list item has no declared kind")
 		}
@@ -639,7 +639,7 @@ func fwListToJSONString(l interface {
 	}
 	arr := make([]interface{}, 0, len(l.Elements()))
 	for _, e := range l.Elements() {
-		if raw := fwadapt.ValueToInterface(e, nil, false); raw != nil {
+		if raw := wire.ValueToInterface(e, nil, false); raw != nil {
 			arr = append(arr, raw)
 		}
 	}
@@ -647,7 +647,7 @@ func fwListToJSONString(l interface {
 	return string(b)
 }
 
-// fwadapt.WireField preserves API/source names independently of Terraform schema names.
+// wire.WireField preserves API/source names independently of Terraform schema names.
 
 // fwConfiguredChanged distinguishes user unknown references from computed unknown outputs.
 // Terraform can defer immutable user input, so an unknown configuration is conservative.
@@ -659,7 +659,7 @@ func fwConfiguredChanged(config, plan, state attr.Value) bool {
 		return false
 	}
 	if config == nil || config.IsNull() || state == nil || state.IsNull() || state.IsUnknown() || plan.IsNull() {
-		return fwadapt.PlannedChanged(plan, state)
+		return wire.PlannedChanged(plan, state)
 	}
 	switch desired := plan.(type) {
 	case types.Object:
@@ -697,7 +697,7 @@ func fwConfiguredChanged(config, plan, state attr.Value) bool {
 		if !configOK || !stateOK || fwContainsUnknown(configured) {
 			return true
 		}
-		return !fwadapt.SetMatches(configured.Elements(), previous.Elements(), fwadapt.ConfiguredMatch)
+		return !wire.SetMatches(configured.Elements(), previous.Elements(), wire.ConfiguredMatch)
 	case types.Map:
 		configured, configOK := config.(types.Map)
 		previous, stateOK := state.(types.Map)
@@ -715,7 +715,7 @@ func fwConfiguredChanged(config, plan, state attr.Value) bool {
 		}
 		return false
 	}
-	if semantic, ok := plan.(fwadapt.SemanticValue); ok {
+	if semantic, ok := plan.(wire.SemanticValue); ok {
 		return !semantic.SemanticEqual(state)
 	}
 	return !plan.Equal(state)
@@ -758,7 +758,7 @@ func fwContainsUnknown(value attr.Value) bool {
 }
 
 // Ambiguous set members with different request-only values must retain prior state and diagnose.
-func fwValidateSetCorrelation(observed, prior attr.Value, fields map[string]fwadapt.WireField) error {
+func fwValidateSetCorrelation(observed, prior attr.Value, fields map[string]wire.WireField) error {
 	if observed == nil || prior == nil || observed.IsNull() || observed.IsUnknown() || prior.IsNull() || prior.IsUnknown() {
 		return nil
 	}
@@ -771,10 +771,10 @@ func fwValidateSetCorrelation(observed, prior attr.Value, fields map[string]fwad
 		for _, item := range current.Elements() {
 			var retained attr.Value
 			for _, old := range previous.Elements() {
-				if !fwadapt.SetMemberMatches(item, old, fields) {
+				if !wire.SetMemberMatches(item, old, fields) {
 					continue
 				}
-				candidate := fwadapt.PreserveRequestValues(item, old, fields)
+				candidate := wire.PreserveRequestValues(item, old, fields)
 				if retained != nil && !retained.Equal(candidate) {
 					return fmt.Errorf("cannot uniquely correlate unordered members containing request-only configuration")
 				}
@@ -819,7 +819,7 @@ func fwDeleteEligible(values map[string]interface{}, conditions []fwDeleteCondit
 func fwOperationEligible(values map[string]interface{}, conditions []fwDeleteCondition) (bool, error) {
 	eligible := true
 	for _, condition := range conditions {
-		found := fwadapt.WalkMappedPath(values, fwadapt.MappingPath(condition.Property), nil)
+		found := wire.WalkMappedPath(values, wire.MappingPath(condition.Property), nil)
 		if len(found) == 0 || found[0].Value == nil {
 			return false, fmt.Errorf("cannot select an operation: %s is unknown", condition.Property)
 		}
@@ -842,8 +842,8 @@ func fwOperationEligible(values map[string]interface{}, conditions []fwDeleteCon
 	return eligible, nil
 }
 
-func fwNestedListToSlice(l attr.Value, fields map[string]fwadapt.WireField, single bool) interface{} {
-	return fwadapt.ValueToInterface(l, fields, single)
+func fwNestedListToSlice(l attr.Value, fields map[string]wire.WireField, single bool) interface{} {
+	return wire.ValueToInterface(l, fields, single)
 }
 
 // fwDeltaBatches keeps removals and additions distinct, including scalar attach/detach.
@@ -882,7 +882,7 @@ func fwDeltaBatches(oldValue, newValue interface{}, direction string, batchSize 
 		for _, item := range left {
 			found := false
 			for _, previous := range right {
-				if fwadapt.ValuesEqual(item, previous) {
+				if wire.ValuesEqual(item, previous) {
 					found = true
 					break
 				}
@@ -904,7 +904,7 @@ func fwDeltaBatches(oldValue, newValue interface{}, direction string, batchSize 
 		}
 		return out
 	}
-	if fwadapt.ValuesEqual(oldValue, newValue) {
+	if wire.ValuesEqual(oldValue, newValue) {
 		return nil
 	}
 	value := newValue

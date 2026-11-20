@@ -2554,11 +2554,6 @@ func (client *AliyunClient) RpcPostWithContext(ctx context.Context, apiProductCo
 	return client.rpcRequestWithContext(ctx, "POST", apiProductCode, apiVersion, apiName, query, body)
 }
 
-// RpcGetWithContext is the GET variant of RpcPostWithContext.
-func (client *AliyunClient) RpcGetWithContext(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
-	return client.rpcRequestWithContext(ctx, "GET", apiProductCode, apiVersion, apiName, query, body)
-}
-
 // contextHTTPClient is the tea HttpClient used by RpcPostWithContext. tea builds
 // the request without a context, so the lifecycle context is attached here and
 // the whole round trip is bounded by the remaining budget.

@@ -1,8 +1,5 @@
-// Framework wire and state adapters shared by the framework-native resources. The helpers are
-// pure functions over request maps, response maps and framework attribute values; keeping one
-// copy keeps behaviour identical across product packages instead of relying on per-package
-// generated duplicates.
-package fwadapt
+// Package wire provides Framework request, response and state adapters shared by framework-native resources.
+package wire
 
 import (
 	"context"
