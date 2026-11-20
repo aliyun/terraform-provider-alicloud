@@ -1,7 +1,11 @@
 package logs
 
 import (
+	"bytes"
+	"encoding/json"
+	"log"
 	"os"
+	"strings"
 	"testing"
 )
 
@@ -84,5 +88,137 @@ func TestUnitCommonAddDebug(t *testing.T) {
 
 			AddDebug(tt.action, tt.content, tt.requestInfo...)
 		})
+	}
+}
+
+func TestUnitLogsMaskSensitiveValue(t *testing.T) {
+	tests := []struct {
+		name  string
+		input interface{}
+		want  interface{}
+	}{
+		{
+			name: "ssl request fields",
+			input: map[string]interface{}{
+				"DBInstanceId": "rm-123",
+				"SSLEnabled":   1,
+				"ServerKey":    "-----BEGIN RSA PRIVATE KEY-----",
+				"PassWord":     "secret-p@ss",
+			},
+			want: map[string]interface{}{
+				"DBInstanceId": "rm-123",
+				"SSLEnabled":   1,
+				"ServerKey":    sensitiveValueMask,
+				"PassWord":     sensitiveValueMask,
+			},
+		},
+		{
+			name: "case and separator insensitive keys",
+			input: map[string]interface{}{
+				"server_key":                     "key",
+				"MASTERUSERPASSWORD":             "key",
+				"babelfish_master_user_password": "key",
+			},
+			want: map[string]interface{}{
+				"server_key":                     sensitiveValueMask,
+				"MASTERUSERPASSWORD":             sensitiveValueMask,
+				"babelfish_master_user_password": sensitiveValueMask,
+			},
+		},
+		{
+			name: "nested map and slice",
+			input: map[string]interface{}{
+				"Config": map[string]interface{}{
+					"MasterUserPassword": "secret",
+					"Engine":             "PostgreSQL",
+				},
+				"Items": []interface{}{
+					map[string]interface{}{"PassWord": "secret"},
+					"plain",
+				},
+			},
+			want: map[string]interface{}{
+				"Config": map[string]interface{}{
+					"MasterUserPassword": sensitiveValueMask,
+					"Engine":             "PostgreSQL",
+				},
+				"Items": []interface{}{
+					map[string]interface{}{"PassWord": sensitiveValueMask},
+					"plain",
+				},
+			},
+		},
+		{
+			name: "babelfish config json string",
+			input: map[string]interface{}{
+				"BabelfishConfig": `{"babelfishEnabled":"true","migrationMode":"full-db","masterUsername":"bob","masterUserPassword":"secret"}`,
+			},
+			want: map[string]interface{}{
+				"BabelfishConfig": `{"babelfishEnabled":"true","migrationMode":"full-db","masterUsername":"bob","masterUserPassword":"***"}`,
+			},
+		},
+		{
+			name: "unrelated json and plain strings unchanged",
+			input: map[string]interface{}{
+				"ConnectionString": "rm-123.pg.rds.aliyuncs.com",
+				"BabelfishConfig":  `{"babelfishEnabled":"true"}`,
+			},
+			want: map[string]interface{}{
+				"ConnectionString": "rm-123.pg.rds.aliyuncs.com",
+				"BabelfishConfig":  `{"babelfishEnabled":"true"}`,
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := json.Marshal(maskSensitiveValue(tt.input))
+			if err != nil {
+				t.Fatalf("marshal masked value: %v", err)
+			}
+			want, err := json.Marshal(tt.want)
+			if err != nil {
+				t.Fatalf("marshal want: %v", err)
+			}
+			if string(got) != string(want) {
+				t.Errorf("maskSensitiveValue() = %s, want %s", got, want)
+			}
+		})
+	}
+}
+
+func TestUnitLogsAddDebugMasksSecrets(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(originalOutput)
+
+	request := map[string]interface{}{
+		"DBInstanceId":    "rm-123",
+		"ServerKey":       "PRIVATE-KEY-MATERIAL",
+		"PassWord":        "PLAIN-TEXT-PASSWORD",
+		"BabelfishConfig": `{"masterUsername":"bob","masterUserPassword":"BABELFISH-PASSWORD"}`,
+	}
+	response := map[string]interface{}{
+		"RequestId":          "1",
+		"MasterUserPassword": "RESPONSE-PASSWORD",
+	}
+
+	AddDebug("ModifyDBInstanceSSL", response, request)
+
+	out := buf.String()
+	for _, secret := range []string{"PRIVATE-KEY-MATERIAL", "PLAIN-TEXT-PASSWORD", "BABELFISH-PASSWORD", "RESPONSE-PASSWORD"} {
+		if strings.Contains(out, secret) {
+			t.Errorf("AddDebug leaked secret %q into debug log:\n%s", secret, out)
+		}
+	}
+	for _, expected := range []string{"DBInstanceId", "RequestId", sensitiveValueMask} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("AddDebug lost non-sensitive field %q in debug log:\n%s", expected, out)
+		}
 	}
 }
