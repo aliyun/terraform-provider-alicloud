@@ -8,6 +8,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync"
@@ -354,6 +355,87 @@ func TestUnitSlsEndpointUserConfigTakesPrecedenceOverCache(t *testing.T) {
 	assert.Equal(t, "cached.sls.example.com", cached, "the cached sls entry must be left untouched")
 }
 
+// TestUnitEndpointDiscoveryUsesProviderProxyRules drives the real Location discovery path through
+// local HTTP stubs. The proxied case must not fall back to a direct request, while NO_PROXY must
+// bypass the configured proxy and reach the Location stub directly.
+func TestUnitEndpointDiscoveryUsesProviderProxyRules(t *testing.T) {
+	const locationResponse = `{"RequestId":"test-request","Success":true,"Endpoints":{"Endpoint":[{"Endpoint":"cn-hangzhou.log.aliyuncs.com","Id":"cn-hangzhou","ServiceCode":"sls","Type":"openAPI"}]}}`
+
+	for _, tc := range []struct {
+		name          string
+		bypassProxy   bool
+		wantProxy     int32
+		wantDirect    int32
+		wantProxyHost bool
+	}{
+		{name: "HTTP proxy", wantProxy: 1, wantProxyHost: true},
+		{name: "NO_PROXY", bypassProxy: true, wantDirect: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var proxyRequests int32
+			var directRequests int32
+			proxyHosts := make(chan string, 2)
+			writeLocationResponse := func(w http.ResponseWriter) {
+				w.Header().Set("Content-Type", "application/json")
+				_, _ = w.Write([]byte(locationResponse))
+			}
+
+			locationServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				atomic.AddInt32(&directRequests, 1)
+				writeLocationResponse(w)
+			}))
+			defer locationServer.Close()
+			proxyServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				atomic.AddInt32(&proxyRequests, 1)
+				proxyHosts <- r.URL.Host
+				writeLocationResponse(w)
+			}))
+			defer proxyServer.Close()
+
+			t.Setenv("HTTP_PROXY", proxyServer.URL)
+			t.Setenv("http_proxy", "")
+			t.Setenv("HTTPS_PROXY", "")
+			t.Setenv("https_proxy", "")
+			t.Setenv("NO_PROXY", "")
+			t.Setenv("no_proxy", "")
+			if tc.bypassProxy {
+				t.Setenv("NO_PROXY", locationServer.Listener.Addr().String())
+			}
+
+			client := &AliyunClient{
+				RegionId: "cn-hangzhou",
+				config: &Config{
+					Endpoints:            new(sync.Map),
+					RegionId:             "cn-hangzhou",
+					Protocol:             "HTTP",
+					LocationEndpoint:     locationServer.Listener.Addr().String(),
+					ClientReadTimeout:    1000,
+					ClientConnectTimeout: 1000,
+					AccessKey:            "test-ak",
+					SecretKey:            "test-sk",
+					Credential:           &mockCredential{err: fmt.Errorf("unit test uses the static access key")},
+				},
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			defer cancel()
+
+			endpoint, err := client.describeEndpointForService(ctx, "sls")
+			assert.NoError(t, err)
+			assert.Equal(t, "cn-hangzhou.log.aliyuncs.com", endpoint)
+			assert.Equal(t, tc.wantProxy, atomic.LoadInt32(&proxyRequests))
+			assert.Equal(t, tc.wantDirect, atomic.LoadInt32(&directRequests))
+			if tc.wantProxyHost {
+				select {
+				case host := <-proxyHosts:
+					assert.Equal(t, locationServer.Listener.Addr().String(), host)
+				default:
+					t.Fatal("proxy did not receive the Location request")
+				}
+			}
+		})
+	}
+}
+
 func TestUnitEndpointRetryBackoff(t *testing.T) {
 	assert.Equal(t, 3*time.Second, endpointRetryBackoff(1))
 	assert.Equal(t, 5*time.Second, endpointRetryBackoff(2))
@@ -495,7 +577,7 @@ func TestUnitEndpointDiscoveryRecalculatesAttemptTimeout(t *testing.T) {
 	originalDescribe := describeLocationEndpoints
 	t.Cleanup(func() { describeLocationEndpoints = originalDescribe })
 	var readTimeouts []time.Duration
-	describeLocationEndpoints = func(_ context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, readTimeout, _ time.Duration, _ *http.Transport) (*location.DescribeEndpointsResponse, error) {
+	describeLocationEndpoints = func(_ context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, readTimeout, _ time.Duration, _ *http.Transport, _ *url.URL) (*location.DescribeEndpointsResponse, error) {
 		readTimeouts = append(readTimeouts, readTimeout)
 		if len(readTimeouts) == 1 {
 			return nil, fmt.Errorf(`Post "https://location.aliyuncs.com": i/o timeout`)

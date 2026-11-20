@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net"
 	"net/http"
+	"net/url"
 	"regexp"
 	"time"
 
@@ -169,7 +170,7 @@ func (t *locationContextTransport) RoundTrip(request *http.Request) (*http.Respo
 	return t.transport.RoundTrip(request.WithContext(t.ctx))
 }
 
-var describeLocationEndpoints = func(ctx context.Context, locationClient *location.Client, args *location.DescribeEndpointsRequest, readTimeout, connectTimeout time.Duration, transport *http.Transport) (*location.DescribeEndpointsResponse, error) {
+var describeLocationEndpoints = func(ctx context.Context, locationClient *location.Client, args *location.DescribeEndpointsRequest, readTimeout, connectTimeout time.Duration, transport *http.Transport, proxy *url.URL) (*location.DescribeEndpointsResponse, error) {
 	attemptCtx := ctx
 	if readTimeout > 0 {
 		var cancel context.CancelFunc
@@ -181,6 +182,10 @@ var describeLocationEndpoints = func(ctx context.Context, locationClient *locati
 	}
 	attemptTransport := transport.Clone()
 	defer attemptTransport.CloseIdleConnections()
+	attemptTransport.Proxy = nil
+	if proxy != nil {
+		attemptTransport.Proxy = http.ProxyURL(proxy)
+	}
 	dialer := &net.Dialer{Timeout: connectTimeout, DualStack: true}
 	attemptTransport.DialContext = dialer.DialContext
 	locationClient.SetReadTimeout(readTimeout)
@@ -216,7 +221,18 @@ func (client *AliyunClient) describeEndpointForService(ctx context.Context, prod
 			return retry.NonRetryableError(ctxErr)
 		}
 		readTimeout, connectTimeout := client.endpointDiscoveryTimeouts(ctx)
-		endpointsResponse, err := describeLocationEndpoints(ctx, locationClient, args, readTimeout, connectTimeout, sdkConfig.HttpTransport)
+		proxy, err := client.getHttpProxy()
+		if err != nil {
+			return retry.NonRetryableError(err)
+		}
+		skip, err := client.skipProxy(args.Domain)
+		if err != nil {
+			return retry.NonRetryableError(err)
+		}
+		if proxy != nil && skip {
+			proxy = nil
+		}
+		endpointsResponse, err := describeLocationEndpoints(ctx, locationClient, args, readTimeout, connectTimeout, sdkConfig.HttpTransport, proxy)
 		if ctxErr := ctx.Err(); ctxErr != nil {
 			return retry.NonRetryableError(ctxErr)
 		}

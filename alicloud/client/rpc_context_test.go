@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -112,7 +113,7 @@ func TestUnitRpcPostWithContextUncachedEndpointPreservesContextError(t *testing.
 		client.config.LocationEndpoint = "location.test"
 		ctx, cancel := context.WithCancel(context.Background())
 		defer cancel()
-		describeLocationEndpoints = func(_ context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, _, _ time.Duration, _ *http.Transport) (*location.DescribeEndpointsResponse, error) {
+		describeLocationEndpoints = func(_ context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, _, _ time.Duration, _ *http.Transport, _ *url.URL) (*location.DescribeEndpointsResponse, error) {
 			cancel()
 			return nil, ctx.Err()
 		}
@@ -127,7 +128,7 @@ func TestUnitRpcPostWithContextUncachedEndpointPreservesContextError(t *testing.
 		client.config.LocationEndpoint = "location.test"
 		ctx, cancel := context.WithTimeout(context.Background(), 25*time.Millisecond)
 		defer cancel()
-		describeLocationEndpoints = func(_ context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, _, _ time.Duration, _ *http.Transport) (*location.DescribeEndpointsResponse, error) {
+		describeLocationEndpoints = func(_ context.Context, _ *location.Client, _ *location.DescribeEndpointsRequest, _, _ time.Duration, _ *http.Transport, _ *url.URL) (*location.DescribeEndpointsResponse, error) {
 			<-ctx.Done()
 			return nil, ctx.Err()
 		}
@@ -245,8 +246,8 @@ func TestUnitRpcPostWithContextResponseBodyShape(t *testing.T) {
 }
 
 // TestUnitRpcPostWithContextErrorBodyStatusCode pins the error path for a business error that carries
-// a JSON StatusCode. The decoded value is a json.Number, and the shared formatError used to assert
-// *int there, which panicked instead of returning the SDKError.
+// a JSON StatusCode. json.Unmarshal decodes the value as float64 because UseNumber is not enabled,
+// and the shared formatError used to assert *int there, which panicked instead of returning the SDKError.
 func TestUnitRpcPostWithContextErrorBodyStatusCode(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
