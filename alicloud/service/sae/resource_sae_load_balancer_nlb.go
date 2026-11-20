@@ -171,14 +171,14 @@ func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.Schem
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
-				Description: "The ID of the application, same as `app_id`.",
+				Description: "The binding ID in `<application_id>:<nlb_id>` format.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
 			},
 			"app_id": schema.StringAttribute{
 				Required:    true,
-				Description: "The ID of the SAE application to bind the NLB instance to. The value is also used as the resource ID.",
+				Description: "The ID of the SAE application to bind the NLB instance to. The value is used as part of the binding ID.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
@@ -243,7 +243,7 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 
 	appId := plan.AppId.ValueString()
 	nlbId := plan.NlbId.ValueString()
-	plan.Id = types.StringValue(appId)
+	plan.Id = types.StringValue(appId + ":" + nlbId)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), plan.Id)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("app_id"), plan.AppId)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("nlb_id"), plan.NlbId)...)
@@ -327,8 +327,7 @@ func (r *loadBalancerNlbResource) Read(ctx context.Context, req resource.ReadReq
 
 	appId := state.AppId.ValueString()
 	if appId == "" {
-		// Import passes the application ID through as the resource ID.
-		appId = state.Id.ValueString()
+		appId = strings.Split(state.Id.ValueString(), ":")[0]
 	}
 	if appId == "" {
 		return
@@ -577,7 +576,7 @@ func (r *loadBalancerNlbResource) Delete(ctx context.Context, req resource.Delet
 
 	appId := state.AppId.ValueString()
 	if appId == "" {
-		appId = state.Id.ValueString()
+		appId = strings.Split(state.Id.ValueString(), ":")[0]
 	}
 	nlbId := state.NlbId.ValueString()
 
@@ -632,7 +631,7 @@ func (r *loadBalancerNlbResource) ImportState(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("Invalid import ID", "Use the application ID, or <application_id>:<nlb_id> to select one binding when multiple NLB instances are bound.")
 		return
 	}
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), parts[0])...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), req.ID)...)
 	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("app_id"), parts[0])...)
 	if len(parts) == 2 {
 		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("nlb_id"), parts[1])...)
@@ -647,7 +646,7 @@ func (r *loadBalancerNlbResource) ImportState(ctx context.Context, req resource.
 func (r *loadBalancerNlbResource) refresh(ctx context.Context, base loadBalancerNlbResourceModel) (loadBalancerNlbResourceModel, error) {
 	appId := base.AppId.ValueString()
 	if appId == "" {
-		appId = base.Id.ValueString()
+		appId = strings.Split(base.Id.ValueString(), ":")[0]
 	}
 	nlbId := base.NlbId.ValueString()
 
@@ -698,7 +697,10 @@ func (r *loadBalancerNlbResource) refresh(ctx context.Context, base loadBalancer
 	}
 
 	model := base
-	model.Id = types.StringValue(appId)
+	model.Id = base.Id
+	if model.Id.IsNull() || model.Id.IsUnknown() || model.Id.ValueString() == "" {
+		model.Id = types.StringValue(appId + ":" + nlbId)
+	}
 	model.AppId = types.StringValue(appId)
 	model.NlbId = types.StringValue(nlbId)
 	model.Listeners = listenerSet

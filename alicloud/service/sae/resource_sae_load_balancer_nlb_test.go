@@ -1447,7 +1447,7 @@ func TestUnitSaeLoadBalancerNlbRejectsMalformedData(t *testing.T) {
 		if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "$.Data") {
 			t.Fatalf("unexpected create diagnostics: %v", resp.Diagnostics)
 		}
-		for attribute, expected := range map[string]string{"id": "app-test", "app_id": "app-test", "nlb_id": "nlb-test"} {
+		for attribute, expected := range map[string]string{"id": "app-test:nlb-test", "app_id": "app-test", "nlb_id": "nlb-test"} {
 			var value types.String
 			resp.Diagnostics.Append(resp.State.GetAttribute(context.Background(), path.Root(attribute), &value)...)
 			if value.ValueString() != expected {

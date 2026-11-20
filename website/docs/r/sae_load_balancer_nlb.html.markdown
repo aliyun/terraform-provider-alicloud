@@ -152,7 +152,7 @@ The zone mappings support the following:
 
 The following attributes are exported:
 
-* `id` - (String) The resource ID. The value is the same as the application ID.
+* `id` - (String) The binding ID in `<application_id>:<nlb_id>` format.
 * `dns_name` - (String) The DNS name of the NLB instance.
 * `created_by_sae` - (Boolean) Whether the NLB instance is created by SAE.
 
