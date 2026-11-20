@@ -23,7 +23,7 @@ const (
 	pageCategoryObject    pageCategory = iota // website/docs/r, /d, /actions and unknown object directories
 	pageCategoryEphemeral                     // website/docs/e, /ephemeral-resources
 	pageCategoryFunction                      // website/docs/functions
-	pageCategoryGuide                         // website/docs/guides and pages directly under website/docs
+	pageCategoryGuide                         // website/docs/guides and bare file names without a directory
 )
 
 // classifyPage derives the page category from the directory that owns the
@@ -35,8 +35,11 @@ func classifyPage(docsFileName string) (pageCategory, string) {
 	fileName := docsFileNameParts[len(docsFileNameParts)-1]
 	pageName := strings.TrimSuffix(strings.TrimSuffix(fileName, ".html.markdown"), ".html.md")
 	if len(docsFileNameParts) < 2 {
-		// The provider index page and any other page directly under
-		// website/docs document provider configuration, not an object.
+		// A bare file name carries no owning directory, so it cannot be
+		// classified as an object page. The CI file loop always passes
+		// website/docs/... paths; this branch only covers defensive
+		// invocations, while pages really under website/docs keep the
+		// object classification below.
 		return pageCategoryGuide, pageName
 	}
 	switch docsFileNameParts[len(docsFileNameParts)-2] {

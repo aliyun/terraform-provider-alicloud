@@ -150,6 +150,18 @@ func TestUnitDocumentCheckRejectsFunctionPageWithResourcePageTitle(t *testing.T)
 	}
 }
 
+func TestUnitDocumentCheckAcceptsBareFileNameAsGuide(t *testing.T) {
+	// A bare file name has no owning directory and falls back to the guide
+	// classification instead of a broken alicloud_ resource-name template.
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("getting-account.html.md", []byte(strings.Join(validGuideDocument(), "\n")+"\n"), 0o644); err != nil {
+		t.Fatalf("write document: %v", err)
+	}
+	if code := checkDocument("getting-account.html.md"); code != 0 {
+		t.Fatalf("bare guide page name rejected with exit code %d", code)
+	}
+}
+
 func TestUnitDocumentCheckAcceptsGuidePageWithBusinessTitle(t *testing.T) {
 	for _, name := range []string{"getting-account.html.md", "getting-account.html.markdown"} {
 		if code := checkDocument(writeDocument(t, "website/docs/guides/"+name, validGuideDocument())); code != 0 {
