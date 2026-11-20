@@ -15,6 +15,7 @@ import (
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/stretchr/testify/assert"
@@ -1982,6 +1983,39 @@ func TestUnitAliCloudDBInstanceModifySecurityIpsWaitDeadlineCancelsInflightRefre
 	assert.Equal(t, int32(1), atomic.LoadInt32(&describes), "a cancelled refresh must not be retried")
 	assert.Less(t, elapsed, 4500*time.Millisecond, "the wait must cancel its in-flight refresh at the subdeadline")
 	assert.Greater(t, time.Until(deadline), 500*time.Millisecond, "the caller must retain time for read-back and compensation")
+}
+
+// dbInstanceStateRefreshFuncWithinDeadline is the lifecycle-scoped variant of
+// RdsDBInstanceStateRefreshFunc. Every refresh spends only the budget that is
+// left before deadline, so a persistent retryable error cannot open a new
+// five-minute window inside a wait that already has less time than that. It
+// lives in the test file because production waits use the context-scoped
+// variant; only the deadline-bound unit tests exercise this spelling.
+func (s *RdsService) dbInstanceStateRefreshFuncWithinDeadline(id string, failStates []string, deadline time.Time) retry.StateRefreshFunc {
+	return func() (interface{}, string, error) {
+		budget, ok := remainingLifecycleBudget(deadline)
+		if !ok {
+			return nil, "", WrapError(fmt.Errorf("timeout budget is exhausted while waiting for DB instance %q", id))
+		}
+		object, err := s.DescribeDBInstanceWithTimeout(id, budget)
+		if err != nil {
+			if isDBInstanceAbsent(err) {
+				// Only an instance-specific absence is read as "not found". The
+				// generic 404 classifier also covers unrelated 404s such as
+				// InvalidClusterKms or Request.NotFound, and swallowing those as
+				// an empty state would hide the real error from the caller.
+				return nil, "", nil
+			}
+			return nil, "", WrapError(err)
+		}
+
+		for _, failState := range failStates {
+			if object["DBInstanceStatus"] == failState {
+				return object, fmt.Sprint(object["DBInstanceStatus"]), WrapError(Error(FailedToReachTargetStatus, object["DBInstanceStatus"]))
+			}
+		}
+		return object, fmt.Sprint(object["DBInstanceStatus"]), nil
+	}
 }
 
 func TestUnitAliCloudDBInstanceStateRefreshWithinDeadlineExhausted(t *testing.T) {

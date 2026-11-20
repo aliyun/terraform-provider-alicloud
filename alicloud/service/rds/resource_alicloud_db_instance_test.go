@@ -5465,9 +5465,89 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 				PlanOnly: true,
 			},
 			{
+				// F4: a group declared with a mixed-case name must be echoed by
+				// the service with the declared case. Both the state name and the
+				// cloud name are compared exactly, so a different echoed case
+				// fails here with the observed name instead of degrading into a
+				// permanent TypeSet diff.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+						{
+							"name":         "OfficeMixed",
+							"security_ips": []string{"10.10.13.0/24"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_ip_arrays.#": "2",
+					}),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"officev2":    {"10.10.10.0/24", "10.10.12.0/24"},
+						"OfficeMixed": {"10.10.13.0/24"},
+					}),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "OfficeMixed", "10.10.13.0/24"),
+				),
+			},
+			importAfterConfigStep(resourceId),
+			{
+				// F4: the plan after the mixed-case group was created and
+				// imported stays empty, which also proves the echoed name kept
+				// the declared case and the TypeSet hash is stable.
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
+			{
+				// F3: a case-only rename of a managed group is rejected at plan
+				// time instead of being applied as a delete-and-recreate of the
+				// same cloud group.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+						{
+							"name":         "OFFICEMIXED",
+							"security_ips": []string{"10.10.13.0/24"},
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`cannot be renamed to`),
+			},
+			{
+				// F3: drop the mixed-case group cleanly so the rejected rename
+				// leaves no change behind before the cloud-rejection steps below.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_ip_arrays.#": "1",
+					}),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"officev2": {"10.10.10.0/24", "10.10.12.0/24"},
+					}),
+					testAccCheckDBInstanceIpArrayDeleted(resourceId, "OfficeMixed"),
+				),
+			},
+			importAfterConfigStep(resourceId),
+			{
 				// AC3: a rejected cloud write keeps the original error. The API
 				// refuses the malformed address, so the update returns that error
-				// and the managed group keeps its previous addresses.
+				// and the managed group keeps its previous addresses. The
+				// ModifySecurityIps error table documents SecurityIPList.Format
+				// ("Specified SecurityIPList is not valid.") for an invalid IP
+				// list, so the assertion is pinned to that code and message.
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_ip_arrays": []map[string]interface{}{
 						{
@@ -5476,7 +5556,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 						},
 					},
 				}),
-				ExpectError: regexp.MustCompile(`(?i)invalid|illegal|malformed|not valid`),
+				ExpectError: regexp.MustCompile(`Code: SecurityIPList\.Format|Specified SecurityIPList is not valid`),
 			},
 			{
 				// AC3: after the rejected write the managed, default and legacy
@@ -5770,8 +5850,13 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 			},
 			{
 				// Character-set probe: the public API rejects a group name with a
-				// space. The observed error is recorded in the run log and used to
-				// decide whether a client-side charset rule is justified.
+				// space. ModifySecurityIps documents no code for the group name
+				// charset, so the assertion only accepts the SDK 400 rejection of
+				// this write with a parameter-validation error code (the
+				// Invalid*/Malformed/Format family of the official error table)
+				// instead of any error text that happens to contain "invalid".
+				// The exact code stays visible in the run log for deciding
+				// whether a client-side charset rule is justified.
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_ip_array_name": "legacygrp",
 					"security_ips":              []string{"10.0.0.9"},
@@ -5782,7 +5867,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 						},
 					},
 				}),
-				ExpectError: regexp.MustCompile(`(?i)invalid|malformed|illegal|not valid`),
+				ExpectError: regexp.MustCompile(`SDKError:[\s\S]{0,120}StatusCode:\s*400[\s\S]{0,80}Code:\s*[A-Za-z.]*(Invalid|Malformed|Format)[A-Za-z.]*`),
 			},
 			{
 				// End with a valid configuration so the post-test destroy can plan.
