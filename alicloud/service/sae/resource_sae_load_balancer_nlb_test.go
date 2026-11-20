@@ -433,8 +433,15 @@ func saeLoadBalancerNlbImportStateId(resourceName string) func(*terraform.State)
 
 func testAccCheckSaeLoadBalancerNlbCertificate(certificateResourceName string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		certificate, ok := s.RootModule().Resources[certificateResourceName]
-		if !ok || certificate.Primary == nil || certificate.Primary.ID == "" {
+		var certificate *terraform.ResourceState
+		legacyName := strings.NewReplacer("[0]", ".0", "[1]", ".1").Replace(certificateResourceName)
+		for _, name := range []string{certificateResourceName, legacyName} {
+			if candidate, ok := s.RootModule().Resources[name]; ok {
+				certificate = candidate
+				break
+			}
+		}
+		if certificate == nil || certificate.Primary == nil || certificate.Primary.ID == "" {
 			return fmt.Errorf("certificate resource %s is missing from the test state", certificateResourceName)
 		}
 		dataSource, ok := s.RootModule().Resources[saeLoadBalancerNlbDataSourceId]
