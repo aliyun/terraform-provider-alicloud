@@ -1353,6 +1353,38 @@ func TestUnitVpnPbrRouteEntryDescribeMatchesIdentity(t *testing.T) {
 		}
 	})
 
+	t.Run("identified multiple candidates without exact match returns error", func(t *testing.T) {
+		weightOnly := vpnPbrRouteEntryUnitEntry(100, 10)
+		priorityOnly := vpnPbrRouteEntryUnitEntry(0, 20)
+		requests := 0
+		client := vpnPbrRouteEntryUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+			requests++
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parse RPC request: %v", err)
+				return
+			}
+			if r.Form.Get("Action") != "DescribeVpnPbrRouteEntries" {
+				t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+				return
+			}
+			vpnPbrRouteEntryUnitWriteJSON(t, w, http.StatusOK, vpnPbrRouteEntryUnitEntriesResponse(weightOnly, priorityOnly))
+		})
+		object, err := vpngateway.NewVpcService(client).DiscoverVpnPbrRouteEntry(id, 100, 20)
+		if err == nil || errs.NotFoundError(err) {
+			t.Fatalf("Describe error = %v, want an identity mismatch error rather than NotFound", err)
+		}
+		message := strings.ToLower(fmt.Sprint(err))
+		if !strings.Contains(message, "does not match weight/priority") || !strings.Contains(message, "multiple") {
+			t.Fatalf("Describe error = %v, want multiple-candidate identity mismatch details", err)
+		}
+		if object != nil {
+			t.Fatalf("Describe returned %#v, want no object for an unmatched identity", object)
+		}
+		if requests != 1 {
+			t.Fatalf("Describe requests = %d, want 1", requests)
+		}
+	})
+
 	t.Run("import without identity recovers weight 100", func(t *testing.T) {
 		client := vpnPbrRouteEntryUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
 			vpnPbrRouteEntryUnitWriteJSON(t, w, http.StatusOK, vpnPbrRouteEntryUnitEntriesResponse(target))
@@ -1415,6 +1447,46 @@ func TestUnitVpnPbrRouteEntryDescribeMatchesIdentity(t *testing.T) {
 		}
 		if object != nil {
 			t.Fatalf("Describe returned %#v, want no object for a missing target", object)
+		}
+	})
+
+	t.Run("full and later pages without target return not found", func(t *testing.T) {
+		weightOnly := vpnPbrRouteEntryUnitEntry(100, 10)
+		priorityOnly := vpnPbrRouteEntryUnitEntry(0, 20)
+		firstPage := make([]interface{}, helper.PageSizeMedium)
+		for i := range firstPage {
+			firstPage[i] = weightOnly
+		}
+		requestedPages := []string{}
+		client := vpnPbrRouteEntryUnitClient(t, func(w http.ResponseWriter, r *http.Request) {
+			if err := r.ParseForm(); err != nil {
+				t.Errorf("parse RPC request: %v", err)
+				return
+			}
+			if r.Form.Get("Action") != "DescribeVpnPbrRouteEntries" {
+				t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+				return
+			}
+			pageNumber := r.Form.Get("PageNumber")
+			requestedPages = append(requestedPages, pageNumber)
+			switch pageNumber {
+			case "1":
+				vpnPbrRouteEntryUnitWriteJSON(t, w, http.StatusOK, vpnPbrRouteEntryUnitEntriesResponse(firstPage...))
+			case "2":
+				vpnPbrRouteEntryUnitWriteJSON(t, w, http.StatusOK, vpnPbrRouteEntryUnitEntriesResponse(priorityOnly))
+			default:
+				vpnPbrRouteEntryUnitWriteJSON(t, w, http.StatusOK, vpnPbrRouteEntryUnitEntriesResponse())
+			}
+		})
+		object, err := vpngateway.NewVpcService(client).DescribeVpnPbrRouteEntry(id, 100, 20)
+		if !errs.NotFoundError(err) {
+			t.Fatalf("Describe error = %v, want NotFound after all pages lack the target", err)
+		}
+		if object != nil {
+			t.Fatalf("Describe returned %#v, want no object after page exhaustion", object)
+		}
+		if strings.Join(requestedPages, ",") != "1,2" {
+			t.Fatalf("Describe requested pages = %v, want [1 2]", requestedPages)
 		}
 	})
 }
