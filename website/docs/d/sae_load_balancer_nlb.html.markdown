@@ -24,8 +24,96 @@ terraform {
   }
 }
 
+variable "name" {
+  default = "tfsaenlbdoc"
+}
+
+data "alicloud_regions" "default" {
+  current = true
+}
+
+data "alicloud_nlb_zones" "default" {
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_vswitch" "default" {
+  count        = 2
+  vswitch_name = "${var.name}-${count.index}"
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = cidrsubnet(alicloud_vpc.default.cidr_block, 8, count.index)
+  zone_id      = data.alicloud_nlb_zones.default.zones[count.index].id
+}
+
+resource "alicloud_nlb_load_balancer" "default" {
+  load_balancer_name = var.name
+  address_type       = "Intranet"
+  vpc_id             = alicloud_vpc.default.id
+
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default.0.id
+    zone_id    = data.alicloud_nlb_zones.default.zones.0.id
+  }
+
+  zone_mappings {
+    vswitch_id = alicloud_vswitch.default.1.id
+    zone_id    = data.alicloud_nlb_zones.default.zones.1.id
+  }
+}
+
+resource "alicloud_sae_namespace" "default" {
+  namespace_id          = "${data.alicloud_regions.default.regions.0.id}:${var.name}"
+  namespace_name        = var.name
+  namespace_description = var.name
+}
+
+resource "alicloud_sae_application" "default" {
+  app_name        = var.name
+  app_description = var.name
+  namespace_id    = alicloud_sae_namespace.default.namespace_id
+  image_url       = "registry-vpc.${data.alicloud_regions.default.regions.0.id}.aliyuncs.com/lxepoo/apache-php5"
+  package_type    = "Image"
+  jdk             = "Open JDK 8"
+  vpc_id          = alicloud_vpc.default.id
+  vswitch_id      = alicloud_vswitch.default.0.id
+  timezone        = "Asia/Shanghai"
+  replicas        = 1
+  cpu             = 500
+  memory          = 2048
+}
+
+resource "alicloud_sae_load_balancer_nlb" "default" {
+  app_id       = alicloud_sae_application.default.id
+  nlb_id       = alicloud_nlb_load_balancer.default.id
+  address_type = "Intranet"
+
+  zone_mappings = [
+    {
+      vswitch_id = alicloud_vswitch.default.0.id
+      zone_id    = data.alicloud_nlb_zones.default.zones.0.id
+    },
+    {
+      vswitch_id = alicloud_vswitch.default.1.id
+      zone_id    = data.alicloud_nlb_zones.default.zones.1.id
+    },
+  ]
+
+  listeners = [
+    {
+      protocol    = "TCP"
+      port        = 80
+      target_port = 8080
+      cert_ids    = ""
+    },
+  ]
+}
+
 data "alicloud_sae_load_balancer_nlb" "default" {
-  app_id = "your_application_id"
+  app_id     = alicloud_sae_application.default.id
+  depends_on = [alicloud_sae_load_balancer_nlb.default]
 }
 
 output "first_nlb_id" {
