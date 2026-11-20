@@ -7112,6 +7112,16 @@ func TestUnitAliCloudDBInstanceIpArrayNamesRejectCaseVariants(t *testing.T) {
 			wantError: "compared case-insensitively",
 		},
 		{
+			name:      "unicode_sigma_duplicate",
+			groups:    map[string][]string{"Σ": {"10.0.0.1"}, "ς": {"10.0.0.2"}},
+			wantError: "compared case-insensitively",
+		},
+		{
+			name:      "unicode_long_s_duplicate",
+			groups:    map[string][]string{"ſ": {"10.0.0.1"}, "S": {"10.0.0.2"}},
+			wantError: "compared case-insensitively",
+		},
+		{
 			name:      "default_case_variant_is_reserved",
 			groups:    map[string][]string{"DEFAULT": {"10.0.0.1"}},
 			wantError: `"DEFAULT" is reserved`,

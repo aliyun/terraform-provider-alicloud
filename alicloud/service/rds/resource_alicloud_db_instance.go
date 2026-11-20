@@ -3896,7 +3896,7 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 	if len(groupList)+reservedGroups > DBInstanceIPArrayGroupLimit {
 		return fmt.Errorf("db_instance_ip_arrays supports at most %d groups on this instance: an instance supports %d whitelist groups in total and %s", DBInstanceIPArrayGroupLimit-reservedGroups, DBInstanceIPArrayGroupLimit, reservedDetail)
 	}
-	seen := make(map[string]string, len(groupList))
+	var seen []string
 	for _, item := range groupList {
 		group := item.(map[string]interface{})
 		name, _ := group["name"].(string)
@@ -3906,11 +3906,12 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
 			return fmt.Errorf("db_instance_ip_arrays group %q is reserved: manage the default group with security_ips and db_instance_ip_array_name", name)
 		}
-		key := dbInstanceIpArrayNameKey(name)
-		if first, exists := seen[key]; exists {
-			return fmt.Errorf("db_instance_ip_arrays contains duplicate group %q: group names are compared case-insensitively and %q names the same group", name, first)
+		for _, first := range seen {
+			if sameDBInstanceIpArrayName(first, name) {
+				return fmt.Errorf("db_instance_ip_arrays contains duplicate group %q: group names are compared case-insensitively and %q names the same group", name, first)
+			}
 		}
-		seen[key] = name
+		seen = append(seen, name)
 		if len(expandStringList(group["security_ips"].(*schema.Set).List())) == 0 {
 			return fmt.Errorf("db_instance_ip_arrays group %q requires at least one security_ips entry", name)
 		}
@@ -3928,12 +3929,6 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 // ambiguous declaration instead.
 func sameDBInstanceIpArrayName(a, b string) bool {
 	return strings.EqualFold(a, b)
-}
-
-// dbInstanceIpArrayNameKey is the case-insensitive grouping key of a whitelist
-// group name and matches the comparison of sameDBInstanceIpArrayName.
-func dbInstanceIpArrayNameKey(name string) string {
-	return strings.ToLower(name)
 }
 
 // managedDBInstanceIpArray looks a whitelist group up in an ownership record
