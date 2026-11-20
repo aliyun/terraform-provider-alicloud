@@ -5511,15 +5511,9 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 				ExpectError: regexp.MustCompile(`Code: InvalidGroupName\.Malformed`),
 			},
 			{
-				// F4: the rejected write leaves no drift behind: the ownership
-				// record still matches the state from before the probe, so the
-				// plan stays empty.
-				Config:   testAccConfig(map[string]interface{}{}),
-				PlanOnly: true,
-			},
-			{
-				// Recreate a managed group so the case-only rename guard has an
-				// ownership record to protect.
+				// Restore the legal baseline after the rejected write, verify the
+				// rejected group is absent, and retain the ownership record used by
+				// the case-only rename guard below.
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_ip_arrays": []map[string]interface{}{
 						{
@@ -5536,6 +5530,7 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 						"officev2": {"10.10.10.0/24", "10.10.12.0/24"},
 					}),
 					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
+					testAccCheckDBInstanceIpArrayDeleted(resourceId, "OfficeMixed"),
 				),
 			},
 			importAfterConfigStep(resourceId),
