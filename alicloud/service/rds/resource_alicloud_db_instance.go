@@ -3906,10 +3906,8 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
 			return fmt.Errorf("db_instance_ip_arrays group %q is reserved: manage the default group with security_ips and db_instance_ip_array_name", name)
 		}
-		for _, first := range seen {
-			if sameDBInstanceIpArrayName(first, name) {
-				return fmt.Errorf("db_instance_ip_arrays contains duplicate group %q: group names are compared case-insensitively and %q names the same group", name, first)
-			}
+		if first, exists := declaredDBInstanceIpArrayName(seen, name); exists {
+			return fmt.Errorf("db_instance_ip_arrays contains duplicate group %q: group names are compared case-insensitively and %q names the same group", name, first)
 		}
 		seen = append(seen, name)
 		if len(expandStringList(group["security_ips"].(*schema.Set).List())) == 0 {
@@ -3930,7 +3928,7 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 		}
 		sort.Strings(managedNames)
 		for _, name := range managedNames {
-			if declared, ok := seen[dbInstanceIpArrayNameKey(name)]; ok && declared != name {
+			if declared, ok := declaredDBInstanceIpArrayName(seen, name); ok && declared != name {
 				return fmt.Errorf("db_instance_ip_arrays group %q cannot be renamed to %q: group names are compared case-insensitively, so a case-only rename would delete and re-create the same group; remove the group from the configuration and apply before adding it back with the new name", name, declared)
 			}
 		}
@@ -3948,6 +3946,15 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 // ambiguous declaration instead.
 func sameDBInstanceIpArrayName(a, b string) bool {
 	return strings.EqualFold(a, b)
+}
+
+func declaredDBInstanceIpArrayName(seen []string, name string) (string, bool) {
+	for _, declared := range seen {
+		if sameDBInstanceIpArrayName(declared, name) {
+			return declared, true
+		}
+	}
+	return "", false
 }
 
 // managedDBInstanceIpArray looks a whitelist group up in an ownership record
