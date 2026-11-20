@@ -851,10 +851,11 @@ func loadBalancerNlbListenerGoneFromDescribe(instance map[string]interface{}, fo
 }
 
 // waitForListeners polls DescribeApplicationNlbs until the listeners in want
-// are Bounded and the listeners in removed are gone. A listener that stays in
-// Failed is reported as an error instead of waiting for the whole timeout.
+// are Bounded and the listeners in removed are gone. A removed listener that
+// remains Failed after one recovery attempt is reported as an error.
 func (r *loadBalancerNlbResource) waitForListeners(ctx context.Context, appId, nlbId string, want []loadBalancerNlbListenerModel, removed []string) error {
 	deadline := time.Now().Add(loadBalancerNlbTimeout)
+	unbindRetries := make(map[string]int, len(removed))
 	for {
 		instance, _, found, err := r.describeInstance(ctx, appId, nlbId)
 		if err != nil {
@@ -880,13 +881,27 @@ func (r *loadBalancerNlbResource) waitForListeners(ctx context.Context, appId, n
 				return fmt.Errorf("listener %s of application %s failed to bind", key, appId)
 			}
 		}
+		pending := false
 		for _, key := range removed {
-			if statuses[key] == loadBalancerNlbListenerStatusFailed {
-				return fmt.Errorf("listener %s of application %s failed to unbind", key, appId)
+			if statuses[key] != loadBalancerNlbListenerStatusFailed {
+				continue
 			}
+			if unbindRetries[key] >= 1 {
+				return fmt.Errorf("listener %s of application %s failed to unbind after one recovery attempt", key, appId)
+			}
+			protocol, portText, _ := strings.Cut(key, ":")
+			port, err := strconv.ParseInt(portText, 10, 64)
+			if err != nil {
+				return fmt.Errorf("listener %s has an invalid protocol and port: %w", key, err)
+			}
+			listener := loadBalancerNlbListenerModel{Protocol: types.StringValue(protocol), Port: types.Int64Value(port)}
+			if err := r.unbind(ctx, appId, nlbId, listener); err != nil {
+				return err
+			}
+			unbindRetries[key]++
+			pending = true
 		}
 
-		pending := false
 		for _, listener := range want {
 			key := loadBalancerNlbListenerKey(listener)
 			if statuses[key] != loadBalancerNlbListenerStatusBounded {

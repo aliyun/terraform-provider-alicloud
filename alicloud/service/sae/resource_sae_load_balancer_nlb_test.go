@@ -1534,11 +1534,19 @@ func TestUnitSaeLoadBalancerNlbDeleteVerifiesFailedUnbind(t *testing.T) {
 		secondStatus  int
 		secondBody    func() interface{}
 		wantError     bool
+		wantCalls     int
 		errorContains []string
 	}{
 		{name: "listener still present", secondStatus: http.StatusOK, secondBody: func() interface{} {
 			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
 		}, wantError: true, errorContains: []string{"InternalError"}},
+		{name: "failed status after first unbind is retried", secondStatus: http.StatusOK, secondBody: func() interface{} {
+			instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+			listener := instance["Listeners"].(map[string]interface{})["TCP:80"].(map[string]interface{})
+			listener["Status"] = "Failed"
+			delete(listener, "TargetPort")
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+		}, wantError: true, wantCalls: 2, errorContains: []string{"after one recovery attempt"}},
 		{name: "listener absent", secondStatus: http.StatusOK, secondBody: func() interface{} {
 			instance := saeLoadBalancerNlbUnitInstance(float64(8080))
 			instance["Listeners"] = map[string]interface{}{}
@@ -1562,6 +1570,9 @@ func TestUnitSaeLoadBalancerNlbDeleteVerifiesFailedUnbind(t *testing.T) {
 			describeCalls := 0
 			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 				if method == http.MethodDelete {
+					if test.name == "failed status after first unbind is retried" {
+						return http.StatusOK, map[string]interface{}{"Success": true}
+					}
 					return http.StatusOK, map[string]interface{}{"Success": false, "Code": "InternalError", "Message": "unbind failed"}
 				}
 				describeCalls++
@@ -1587,10 +1598,49 @@ func TestUnitSaeLoadBalancerNlbDeleteVerifiesFailedUnbind(t *testing.T) {
 					t.Fatalf("diagnostics %q do not contain %q", text, expected)
 				}
 			}
-			if len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 1 {
-				t.Fatal("Delete did not attempt UnbindNlb exactly once")
+			wantCalls := test.wantCalls
+			if wantCalls == 0 {
+				wantCalls = 1
+			}
+			if len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != wantCalls {
+				t.Fatalf("UnbindNlb calls = %d, want %d", len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")), wantCalls)
 			}
 		})
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbDeleteRetriesTransientFailedUnbind(t *testing.T) {
+	describeCalls := 0
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		if method == http.MethodDelete {
+			return http.StatusOK, map[string]interface{}{"Success": true}
+		}
+		describeCalls++
+		instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+		if describeCalls == 2 {
+			listener := instance["Listeners"].(map[string]interface{})["TCP:80"].(map[string]interface{})
+			listener["Status"] = "Failed"
+			delete(listener, "TargetPort")
+		}
+		if describeCalls > 2 {
+			return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{})
+		}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, map[string]tftypes.Value{
+		"id":     tftypes.NewValue(tftypes.String, "app-test"),
+		"app_id": tftypes.NewValue(tftypes.String, "app-test"),
+		"nlb_id": tftypes.NewValue(tftypes.String, "nlb-test"),
+	})}
+	var resp fwresource.DeleteResponse
+	r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("deleting after one transient Failed status: %v", resp.Diagnostics)
+	}
+	if calls := len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")); calls != 2 {
+		t.Fatalf("UnbindNlb calls = %d, want 2", calls)
 	}
 }
 
