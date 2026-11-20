@@ -579,12 +579,16 @@ locals {
 }
 
 func resourceDBInstanceIpArraysConfigDependence(engine, engineVersion, category, storageType string) func(name string) string {
-	// Reuse an existing vSwitch of the default VPC and deploy the instance in its
-	// zone. The default VPC is shared by many test runs and the fixed
-	// cidrsubnet slice of the older helper can already be occupied, which fails
-	// the whole step with InvalidCidrBlock.Overlapped before the database is
-	// created. The class list is filtered to the requested engine because the
-	// class data source also returns non-relational SKUs that cannot be ordered.
+	// Deploy the instance in a zone that the engine-aware zone query reports as
+	// supporting the requested engine, edition and storage type. The default VPC
+	// is shared by many test runs and its first vSwitch can sit in a zone that
+	// does not sell that combination, which empties the class query and fails
+	// every step before the database is created. A vSwitch of the default VPC
+	// that already lies in a supported zone is still preferred; a supported zone
+	// without a reusable vSwitch creates one on a cidrsubnet slice that the
+	// older helpers with their fixed slice 4 leave free. The class list is
+	// filtered to the requested engine because the class data source also
+	// returns non-relational SKUs that cannot be ordered.
 	classExpr := "data.alicloud_db_instance_classes.default.instance_classes"
 	if engine == "MySQL" {
 		classExpr = "[for c in data.alicloud_db_instance_classes.default.instance_classes : c if length(regexall(\"^mysql\\\\.\", c.instance_class)) > 0]"
@@ -594,6 +598,13 @@ func resourceDBInstanceIpArraysConfigDependence(engine, engineVersion, category,
 variable "name" {
 	default = "%s"
 }
+data "alicloud_db_zones" "default" {
+	engine                   = "%s"
+	engine_version           = "%s"
+	category                 = "%s"
+	db_instance_storage_type = "%s"
+	instance_charge_type     = "PostPaid"
+}
 data "alicloud_vpcs" "default" {
   name_regex = "^default-NODELETING$"
 }
@@ -601,19 +612,29 @@ data "alicloud_vswitches" "default" {
   vpc_id = data.alicloud_vpcs.default.ids.0
 }
 data "alicloud_db_instance_classes" "default" {
-  zone_id                  = data.alicloud_vswitches.default.vswitches.0.zone_id
+  zone_id                  = local.zone_id
 	engine                   = "%s"
 	engine_version           = "%s"
     category                 = "%s"
 	db_instance_storage_type = "%s"
 	instance_charge_type     = "PostPaid"
 }
-locals {
-  vswitch_id       = data.alicloud_vswitches.default.ids.0
-  zone_id          = data.alicloud_vswitches.default.vswitches.0.zone_id
-  ip_array_classes = %s
+resource "alicloud_vswitch" "this" {
+  count        = length(local.reusable_vswitch_ids) > 0 ? 0 : 1
+  vswitch_name = var.name
+  vpc_id       = data.alicloud_vpcs.default.ids.0
+  zone_id      = local.zone_id
+  cidr_block   = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 12)
 }
-`, name, engine, engineVersion, category, storageType, classExpr)
+locals {
+  supported_zone_ids   = data.alicloud_db_zones.default.zones[*].id
+  reusable_zone_ids    = [for v in data.alicloud_vswitches.default.vswitches : v.zone_id if contains(local.supported_zone_ids, v.zone_id)]
+  zone_id              = length(local.reusable_zone_ids) > 0 ? local.reusable_zone_ids[0] : local.supported_zone_ids[0]
+  reusable_vswitch_ids = [for v in data.alicloud_vswitches.default.vswitches : v.id if v.zone_id == local.zone_id]
+  vswitch_id           = length(local.reusable_vswitch_ids) > 0 ? local.reusable_vswitch_ids[0] : concat(alicloud_vswitch.this.*.id, [""])[0]
+  ip_array_classes     = %s
+}
+`, name, engine, engineVersion, category, storageType, engine, engineVersion, category, storageType, classExpr)
 	}
 }
 
