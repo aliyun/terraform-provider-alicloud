@@ -3915,6 +3915,25 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 			return fmt.Errorf("db_instance_ip_arrays group %q requires at least one security_ips entry", name)
 		}
 	}
+	// A case-only rename of a managed group (office -> Office) cannot be
+	// applied safely: the service identifies groups by name while comparing
+	// the names case-insensitively, so the update would run as a delete and
+	// re-create of the same cloud group, and an echoed name with a different
+	// case than the configuration would leave the block set with a permanent
+	// diff. Reject the rename during the plan and keep the two-step rename
+	// (remove and apply, then re-add with the new name) as the supported path.
+	if d.Id() != "" {
+		managedNames := make([]string, 0, len(managed))
+		for name := range managed {
+			managedNames = append(managedNames, name)
+		}
+		sort.Strings(managedNames)
+		for _, name := range managedNames {
+			if declared, ok := seen[dbInstanceIpArrayNameKey(name)]; ok && declared != name {
+				return fmt.Errorf("db_instance_ip_arrays group %q cannot be renamed to %q: group names are compared case-insensitively, so a case-only rename would delete and re-create the same group; remove the group from the configuration and apply before adding it back with the new name", name, declared)
+			}
+		}
+	}
 	return nil
 }
 

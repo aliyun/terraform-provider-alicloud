@@ -2089,37 +2089,6 @@ func (s *RdsService) RdsDBInstanceStateRefreshFunc(id string, failStates []strin
 	}
 }
 
-// dbInstanceStateRefreshFuncWithinDeadline is the lifecycle-scoped variant of
-// RdsDBInstanceStateRefreshFunc. Every refresh spends only the budget that is
-// left before deadline, so a persistent retryable error cannot open a new
-// five-minute window inside a wait that already has less time than that.
-func (s *RdsService) dbInstanceStateRefreshFuncWithinDeadline(id string, failStates []string, deadline time.Time) retry.StateRefreshFunc {
-	return func() (interface{}, string, error) {
-		budget, ok := remainingLifecycleBudget(deadline)
-		if !ok {
-			return nil, "", WrapError(fmt.Errorf("timeout budget is exhausted while waiting for DB instance %q", id))
-		}
-		object, err := s.DescribeDBInstanceWithTimeout(id, budget)
-		if err != nil {
-			if isDBInstanceAbsent(err) {
-				// Only an instance-specific absence is read as "not found". The
-				// generic 404 classifier also covers unrelated 404s such as
-				// InvalidClusterKms or Request.NotFound, and swallowing those as
-				// an empty state would hide the real error from the caller.
-				return nil, "", nil
-			}
-			return nil, "", WrapError(err)
-		}
-
-		for _, failState := range failStates {
-			if object["DBInstanceStatus"] == failState {
-				return object, fmt.Sprint(object["DBInstanceStatus"]), WrapError(Error(FailedToReachTargetStatus, object["DBInstanceStatus"]))
-			}
-		}
-		return object, fmt.Sprint(object["DBInstanceStatus"]), nil
-	}
-}
-
 func (s *RdsService) dbInstanceStateRefreshFuncWithContext(ctx context.Context, id string, failStates []string, deadline time.Time) retry.StateRefreshFunc {
 	return func() (interface{}, string, error) {
 		if err := ctx.Err(); err != nil {
