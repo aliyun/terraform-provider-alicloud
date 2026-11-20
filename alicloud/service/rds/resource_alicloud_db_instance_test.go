@@ -2763,7 +2763,7 @@ func TestAccAliCloudRdsDBInstance_Mysql_8_0_PrePaid(t *testing.T) {
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"auto_renew":        "false",
-						"auto_renew_period": "0",
+						"auto_renew_period": "1", // not 0: Read skips Duration=0 when auto-renew disabled (IntBetween 1-12)
 					}),
 				),
 			},
