@@ -112,8 +112,7 @@ resource "alicloud_sae_load_balancer_nlb" "default" {
 }
 
 data "alicloud_sae_load_balancer_nlb" "default" {
-  app_id     = alicloud_sae_application.default.id
-  depends_on = [alicloud_sae_load_balancer_nlb.default]
+  app_id = alicloud_sae_load_balancer_nlb.default.app_id
 }
 
 output "first_nlb_id" {
