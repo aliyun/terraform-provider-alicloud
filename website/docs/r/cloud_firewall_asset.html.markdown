@@ -116,9 +116,8 @@ resource "alicloud_vpc_ipv6_internet_bandwidth" "default" {
 }
 
 resource "alicloud_cloud_firewall_asset" "default" {
-  internet_address = data.alicloud_vpc_ipv6_addresses.default.addresses.0.ipv6_address
+  internet_address = data.alicloud_vpc_ipv6_addresses.default.addresses[index(data.alicloud_vpc_ipv6_addresses.default.ids, alicloud_vpc_ipv6_internet_bandwidth.default.ipv6_address_id)].ipv6_address
   ip_version       = "6"
-  depends_on       = [alicloud_vpc_ipv6_internet_bandwidth.default]
 }
 ```
 
