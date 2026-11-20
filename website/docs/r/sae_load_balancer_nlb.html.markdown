@@ -125,8 +125,8 @@ The following arguments are supported:
 * `app_id` - (Required, ForceNew, String) The ID of the SAE application.
 * `nlb_id` - (Required, ForceNew, String) The ID of the NLB instance bound to the application.
 * `listeners` - (Required, Set) The listeners of the NLB instance. It must contain at least one item. See [`listeners`](#listeners) below.
-* `address_type` - (Optional, ForceNew, Computed, String) The address type of the NLB instance. Valid values: `Internet`, `Intranet`. It defaults to the address type of the NLB instance when it is not specified.
-* `zone_mappings` - (Optional, ForceNew, Computed, Set) The zone and vSwitch mappings used by the NLB instance. See [`zone_mappings`](#zone_mappings) below. It defaults to the zone mappings of the NLB instance when it is not specified. Two zone mappings are recommended when the region supports two or more zones.
+* `address_type` - (Optional, ForceNew, Computed, String) The address type of the NLB instance. Valid values: `Internet`, `Intranet`. It defaults to the address type of the NLB instance when it is not specified. Omitting it after a value already exists in state preserves the current value instead of re-deriving it.
+* `zone_mappings` - (Optional, ForceNew, Computed, Set) The zone and vSwitch mappings used by the NLB instance. See [`zone_mappings`](#zone_mappings) below. It defaults to the zone mappings of the NLB instance when it is not specified. Two zone mappings are recommended when the region supports two or more zones. Omitting it after a value already exists in state preserves the current value. An explicitly empty set (`zone_mappings = []`) is invalid; configure at least one mapping or omit the argument.
 
 ### `listeners`
 

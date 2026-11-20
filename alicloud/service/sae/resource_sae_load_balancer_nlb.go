@@ -205,7 +205,10 @@ func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.Schem
 				Optional:    true,
 				Computed:    true,
 				ElementType: loadBalancerNlbZoneMappingObjectType(),
-				Description: "The zone and vSwitch mappings sent to `BindNlb`. Two zone mappings are recommended when the region supports two or more zones; the resource does not enforce a minimum count. It is only read back from the NLB instance when it is absent from the state, for example after an import.",
+				Description: "The zone and vSwitch mappings sent to `BindNlb`. Two zone mappings are recommended when the region supports two or more zones. It is only read back from the NLB instance when it is absent from the state, for example after an import.",
+				Validators: []validator.Set{
+					setvalidator.SizeAtLeast(1),
+				},
 				PlanModifiers: []planmodifier.Set{
 					setplanmodifier.RequiresReplace(),
 				},

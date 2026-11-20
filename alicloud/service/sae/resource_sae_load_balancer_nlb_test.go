@@ -13,6 +13,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -211,7 +212,7 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
 			{
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(saeLoadBalancerNlbResourceId, plancheck.ResourceActionReplace),
+						plancheck.ExpectResourceAction(saeLoadBalancerNlbResourceId, plancheck.ResourceActionNoop),
 					},
 				},
 				Config: dependence + `
@@ -251,6 +252,30 @@ data "alicloud_sae_load_balancer_nlb" "default" {
 				ImportState:       true,
 				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
 				ImportStateVerify: true,
+			},
+			{
+				Config: dependence + `
+resource "alicloud_sae_load_balancer_nlb" "default" {
+  app_id        = alicloud_sae_application.default.id
+  nlb_id        = alicloud_nlb_load_balancer.default.id
+  zone_mappings = []
+
+  listeners = [
+    {
+      port        = 90
+      target_port = 9090
+      protocol    = "UDP"
+      cert_ids    = ""
+    },
+  ]
+}
+
+data "alicloud_sae_load_balancer_nlb" "default" {
+  app_id     = alicloud_sae_application.default.id
+  depends_on = [alicloud_sae_load_balancer_nlb.default]
+}
+`,
+				ExpectError: regexp.MustCompile("must contain at least 1"),
 			},
 			{
 				// AC5: remove the binding while the application and the NLB instance stay alive,
@@ -1239,6 +1264,42 @@ func TestUnitSaeLoadBalancerNlbUpdateUnbindsRemovedListener(t *testing.T) {
 	}
 	if len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")) != 0 {
 		t.Fatal("removing a listener unexpectedly called BindNlb")
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbRejectsEmptyZoneMappings(t *testing.T) {
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{"Success": true}
+	})
+	_, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	zoneSet := saeLoadBalancerNlbUnitZoneSet(t, resourceSchema)
+	emptyZoneSet, diags := types.SetValueFrom(context.Background(), zoneSet.ElementType, []saeLoadBalancerNlbUnitZoneMapping{})
+	if diags.HasError() {
+		t.Fatalf("building empty zone_mappings: %v", diags)
+	}
+	overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+	overrides["zone_mappings"] = saeLoadBalancerNlbUnitSetTerraformValue(t, emptyZoneSet)
+	configRaw := saeLoadBalancerNlbTestValue(objectType, overrides)
+	server := saeLoadBalancerNlbUnitProtocolServer(t, client)
+	validated, err := server.ValidateResourceTypeConfig(context.Background(), &tfprotov5.ValidateResourceTypeConfigRequest{
+		TypeName: "alicloud_sae_load_balancer_nlb",
+		Config:   saeLoadBalancerNlbUnitDynamic(t, objectType, configRaw),
+	})
+	if err != nil {
+		t.Fatalf("ValidateResourceTypeConfig: %s", err)
+	}
+	found := false
+	for _, diagnostic := range validated.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError && diagnostic.Attribute != nil && strings.Contains(diagnostic.Attribute.String(), "zone_mappings") && strings.Contains(diagnostic.Detail, "at least 1") {
+			found = true
+		}
+	}
+	if !found {
+		t.Fatalf("empty zone_mappings was not rejected: %v", validated.Diagnostics)
+	}
+	if len(recorder.requests) != 0 {
+		t.Fatalf("empty zone_mappings reached cloud requests: %v", recorder.requests)
 	}
 }
 
