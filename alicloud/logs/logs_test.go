@@ -161,6 +161,57 @@ func TestUnitLogsMaskSensitiveValue(t *testing.T) {
 			},
 		},
 		{
+			name: "api key, auth key, ssl pri, plaintext, and token families",
+			input: map[string]interface{}{
+				"ApiKey":                       "polardb-ai-cluster-api-key",
+				"apiKey":                       "agentloop-api-key",
+				"ModelApiKey":                  "model-api-key",
+				"api_key":                      "snake-api-key",
+				"AuthKey":                      "bgp-md5-auth-key",
+				"SSLPri":                       "cdn-ssl-private-key",
+				"Plaintext":                    "kms-plaintext",
+				"AuthorizationToken":           "cr-authorization-token",
+				"CodeRepoAccessToken":          "code-repo-access-token",
+				"AuthToken":                    "arms-auth-token",
+				"AccessToken":                  "access-token",
+				"access_token":                 "snake-access-token",
+				"RefreshToken":                 "refresh-token",
+				"StsToken":                     "sts-token",
+				"sts_token":                    "snake-sts-token",
+				"KialiArmsAuthTokens":          "kiali-arms-auth-tokens",
+				"DistributedKialiAccessTokens": "kiali-access-tokens",
+				"ClientToken":                  "idempotency-client-token",
+				"NextToken":                    "pagination-next-token",
+				"Token":                        "sls-index-tokenization",
+				"token":                        "sls-tokenization-separators",
+				"ClearAuthKey":                 true,
+			},
+			want: map[string]interface{}{
+				"ApiKey":                       sensitiveValueMask,
+				"apiKey":                       sensitiveValueMask,
+				"ModelApiKey":                  sensitiveValueMask,
+				"api_key":                      sensitiveValueMask,
+				"AuthKey":                      sensitiveValueMask,
+				"SSLPri":                       sensitiveValueMask,
+				"Plaintext":                    sensitiveValueMask,
+				"AuthorizationToken":           sensitiveValueMask,
+				"CodeRepoAccessToken":          sensitiveValueMask,
+				"AuthToken":                    sensitiveValueMask,
+				"AccessToken":                  sensitiveValueMask,
+				"access_token":                 sensitiveValueMask,
+				"RefreshToken":                 sensitiveValueMask,
+				"StsToken":                     sensitiveValueMask,
+				"sts_token":                    sensitiveValueMask,
+				"KialiArmsAuthTokens":          sensitiveValueMask,
+				"DistributedKialiAccessTokens": sensitiveValueMask,
+				"ClientToken":                  "idempotency-client-token",
+				"NextToken":                    "pagination-next-token",
+				"Token":                        "sls-index-tokenization",
+				"token":                        "sls-tokenization-separators",
+				"ClearAuthKey":                 true,
+			},
+		},
+		{
 			name: "nested map and slice",
 			input: map[string]interface{}{
 				"Config": map[string]interface{}{
@@ -421,6 +472,113 @@ func TestUnitLogsAddDebugMasksSecretKeyFamily(t *testing.T) {
 		"PUBLIC-REQUEST-ID",
 		"PUBLIC-NEXT-TOKEN",
 		`\"IsValueSecret\":true`,
+		sensitiveValueMask,
+	} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("AddDebug lost non-secret value %q in debug log:\n%s", expected, out)
+		}
+	}
+
+	requestAfter, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request after AddDebug: %v", err)
+	}
+	responseAfter, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("marshal response after AddDebug: %v", err)
+	}
+	if string(requestBefore) != string(requestAfter) {
+		t.Errorf("AddDebug mutated request input: before=%s after=%s", requestBefore, requestAfter)
+	}
+	if string(responseBefore) != string(responseAfter) {
+		t.Errorf("AddDebug mutated response input: before=%s after=%s", responseBefore, responseAfter)
+	}
+}
+
+func TestUnitLogsAddDebugMasksApiKeyAndTokenFamilies(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(originalOutput)
+
+	// DescribeAIDBClusterApiKeys returns ApiKeys items whose ApiKey is a
+	// plaintext credential; agentloop reads the same family as camelCase
+	// apiKey, paiworkspace carries CodeRepoAccessToken in requests, and
+	// servicemesh carries the plural Kiali token fields. ClientToken,
+	// NextToken, bare Token, and the ClearAuthKey flag stay in the clear.
+	request := map[string]interface{}{
+		"DBClusterId":         "pc-public-cluster-id",
+		"ApiKeySecret":        "REQUEST-API-KEY-SECRET",
+		"AuthKey":             "REQUEST-BGP-AUTH-KEY",
+		"SSLPri":              "REQUEST-CDN-SSL-PRIVATE-KEY",
+		"Plaintext":           "REQUEST-KMS-PLAINTEXT",
+		"CodeRepoAccessToken": "REQUEST-CODE-REPO-ACCESS-TOKEN",
+		"ClearAuthKey":        false,
+		"ClientToken":         "PUBLIC-IDEMPOTENCY-CLIENT-TOKEN",
+		"NextToken":           "PUBLIC-PAGINATION-NEXT-TOKEN",
+		"Token":               "PUBLIC-IDEMPOTENCY-TOKEN",
+	}
+	response := map[string]interface{}{
+		"RequestId": "PUBLIC-REQUEST-ID",
+		"ApiKeys": []interface{}{
+			map[string]interface{}{
+				"ApiKeyName": "PUBLIC-API-KEY-NAME",
+				"ApiKey":     "POLARDB-AI-CLUSTER-API-KEY",
+				"Status":     "Enabled",
+			},
+		},
+		"apiKey":                       "AGENTLOOP-API-KEY",
+		"ModelApiKey":                  "MODEL-API-KEY",
+		"AuthorizationToken":           "CR-AUTHORIZATION-TOKEN",
+		"AuthToken":                    "ARMS-AUTH-TOKEN",
+		"KialiArmsAuthTokens":          "KIALI-ARMS-AUTH-TOKENS",
+		"DistributedKialiAccessTokens": "KIALI-ACCESS-TOKENS",
+		"AppKey":                       "PUBLIC-APP-KEY-IDENTIFIER",
+	}
+	requestBefore, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request before AddDebug: %v", err)
+	}
+	responseBefore, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("marshal response before AddDebug: %v", err)
+	}
+
+	AddDebug("DescribeAIDBClusterApiKeys", response, request)
+
+	out := buf.String()
+	for _, secret := range []string{
+		"REQUEST-API-KEY-SECRET",
+		"REQUEST-BGP-AUTH-KEY",
+		"REQUEST-CDN-SSL-PRIVATE-KEY",
+		"REQUEST-KMS-PLAINTEXT",
+		"REQUEST-CODE-REPO-ACCESS-TOKEN",
+		"POLARDB-AI-CLUSTER-API-KEY",
+		"AGENTLOOP-API-KEY",
+		"MODEL-API-KEY",
+		"CR-AUTHORIZATION-TOKEN",
+		"ARMS-AUTH-TOKEN",
+		"KIALI-ARMS-AUTH-TOKENS",
+		"KIALI-ACCESS-TOKENS",
+	} {
+		if strings.Contains(out, secret) {
+			t.Errorf("AddDebug leaked credential secret %q into debug log:\n%s", secret, out)
+		}
+	}
+	for _, expected := range []string{
+		"pc-public-cluster-id",
+		"PUBLIC-IDEMPOTENCY-CLIENT-TOKEN",
+		"PUBLIC-PAGINATION-NEXT-TOKEN",
+		"PUBLIC-IDEMPOTENCY-TOKEN",
+		"PUBLIC-REQUEST-ID",
+		"PUBLIC-API-KEY-NAME",
+		"Enabled",
+		"PUBLIC-APP-KEY-IDENTIFIER",
+		`"ClearAuthKey":false`,
 		sensitiveValueMask,
 	} {
 		if !strings.Contains(out, expected) {

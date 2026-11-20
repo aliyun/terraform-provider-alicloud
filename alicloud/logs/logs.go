@@ -34,7 +34,12 @@ const sensitiveValueMask = "***"
 // isSensitiveKey separates secret key families from configuration and public
 // metadata whose names merely contain password, privatekey, or secret. The
 // switch whitelist keeps public flags such as EventBridge's IsValueSecret
-// boolean out of the masked set.
+// boolean out of the masked set, along with password-policy fields and the
+// non-credential token keys: OpenAPI idempotency ClientToken, list
+// pagination NextToken, and bare Token (SLS index tokenization, OSS CNAME
+// DNS verification, idempotency; the one credential bearer of a bare Token
+// key, the PolarDB lakebase tenant token, is masked by
+// redactPolarDBSensitiveValue before it reaches AddDebug).
 func isSensitiveKey(key string) bool {
 	normalized := strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(key))
 	switch normalized {
@@ -42,7 +47,9 @@ func isSensitiveKey(key string) bool {
 		"minpasswordlength", "minimumpasswordlength",
 		"minpassworddifferentchars", "minimumpassworddifferentcharacter",
 		"maxpasswordage", "passwordreuseprevention", "passwordnotcontainusername",
-		"passwordpolicy", "isvaluesecret":
+		"passwordpolicy", "isvaluesecret",
+		// ClearAuthKey is the boolean flag that drops a BGP key, not the key.
+		"clienttoken", "nexttoken", "token", "clearauthkey":
 		return false
 	}
 	for _, suffix := range []string{
@@ -53,6 +60,14 @@ func isSensitiveKey(key string) bool {
 		// SecretKey (ESA auth conf), Secret/OssAkSecret (RAM/SAE),
 		// SecretData (KMS), SecurityToken/XOssSecurityToken (STS headers).
 		"secretkey", "secret", "secretdata", "securitytoken",
+		// Credential key families completed by the one-shot sweep:
+		// ApiKey/apiKey/ModelApiKey (PolarDB AI cluster, agentloop, AI
+		// application), AuthKey (BGP), SSLPri (CDN domain certificates),
+		// Plaintext (KMS), AuthorizationToken (CR), CodeRepoAccessToken
+		// (paiworkspace), AuthToken (arms), the AccessToken/RefreshToken/
+		// STSToken families, and the plural Kiali token fields (servicemesh).
+		"apikey", "authkey", "sslpri", "plaintext",
+		"token", "accesstokens", "authtokens",
 	} {
 		if strings.HasSuffix(normalized, suffix) {
 			return true
