@@ -23,9 +23,10 @@ import (
 const (
 	DefaultDBInstanceIpArrayName = "default"
 	// DBInstanceIPArrayGroupLimit is the documented maximum number of IP
-	// whitelist groups per instance. The legacy group configured through
-	// security_ips is always present and counts against it, so the block set
-	// itself may hold at most one group less.
+	// whitelist groups per instance. The undeletable default group always
+	// occupies one of them, and the legacy group selected through
+	// db_instance_ip_array_name occupies a second one whenever it is distinct
+	// from the default group, so the block set holds what remains.
 	DBInstanceIPArrayGroupLimit = 200
 )
 
@@ -196,7 +197,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 
 			"security_ips": {
 				Type:     schema.TypeSet,
-				Elem:     &schema.Schema{Type: schema.TypeString},
+				Elem:     &schema.Schema{Type: schema.TypeString, ValidateFunc: validateDBSecurityIpsEntry},
 				Computed: true,
 				Optional: true,
 			},
@@ -219,7 +220,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 							Type:     schema.TypeSet,
 							Optional: true,
 							MinItems: 1,
-							Elem:     &schema.Schema{Type: schema.TypeString},
+							Elem:     &schema.Schema{Type: schema.TypeString, ValidateFunc: validateDBSecurityIpsEntry},
 						},
 					},
 				},
@@ -3573,7 +3574,7 @@ func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]str
 		if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
 			return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: its nonempty attribute %q marks a protected system or template group", name, attribute)
 		}
-		if _, owned := managed[name]; !owned {
+		if _, owned := managedDBInstanceIpArray(managed, name); !owned {
 			return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: it already exists on the instance but is not managed by this resource; remove it outside Terraform or use another name", name)
 		}
 	}
@@ -3861,8 +3862,9 @@ func validateDBInstanceIpArraysTemplateCoexistence(groups *schema.Set, managed m
 	return nil
 }
 
-// validateDBInstanceIpArrays rejects unsupported combinations, reserved names
-// and duplicate group names at plan time, before any API call is made.
+// validateDBInstanceIpArrays rejects unsupported combinations, reserved names,
+// duplicate group names and group counts beyond what the instance limit leaves
+// for the block set, all at plan time, before any API call is made.
 func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
 	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
@@ -3881,10 +3883,20 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 		legacyGroupName = DefaultDBInstanceIpArrayName
 	}
 	groupList := groups.List()
-	if len(groupList) >= DBInstanceIPArrayGroupLimit {
-		return fmt.Errorf("db_instance_ip_arrays supports at most %d groups; the whitelist group managed through security_ips counts against the instance limit of %d", DBInstanceIPArrayGroupLimit-1, DBInstanceIPArrayGroupLimit)
+	// The instance keeps its undeletable default group, and the legacy group
+	// selected by db_instance_ip_array_name occupies a second slot whenever it
+	// is distinct from the default group. Both count against the instance
+	// limit, so only what remains is available to the block set.
+	reservedGroups := 1
+	reservedDetail := "the undeletable default group always uses one of them"
+	if !sameDBInstanceIpArrayName(legacyGroupName, DefaultDBInstanceIpArrayName) {
+		reservedGroups = 2
+		reservedDetail = fmt.Sprintf("the undeletable default group and the group %q selected by db_instance_ip_array_name always use two of them", legacyGroupName)
 	}
-	seen := make(map[string]bool, len(groupList))
+	if len(groupList)+reservedGroups > DBInstanceIPArrayGroupLimit {
+		return fmt.Errorf("db_instance_ip_arrays supports at most %d groups on this instance: an instance supports %d whitelist groups in total and %s", DBInstanceIPArrayGroupLimit-reservedGroups, DBInstanceIPArrayGroupLimit, reservedDetail)
+	}
+	seen := make(map[string]string, len(groupList))
 	for _, item := range groupList {
 		group := item.(map[string]interface{})
 		name, _ := group["name"].(string)
@@ -3894,10 +3906,11 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
 			return fmt.Errorf("db_instance_ip_arrays group %q is reserved: manage the default group with security_ips and db_instance_ip_array_name", name)
 		}
-		if seen[name] {
-			return fmt.Errorf("db_instance_ip_arrays contains duplicate group %q", name)
+		key := dbInstanceIpArrayNameKey(name)
+		if first, exists := seen[key]; exists {
+			return fmt.Errorf("db_instance_ip_arrays contains duplicate group %q: group names are compared case-insensitively and %q names the same group", name, first)
 		}
-		seen[name] = true
+		seen[key] = name
 		if len(expandStringList(group["security_ips"].(*schema.Set).List())) == 0 {
 			return fmt.Errorf("db_instance_ip_arrays group %q requires at least one security_ips entry", name)
 		}
@@ -3905,15 +3918,65 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 	return nil
 }
 
+// sameDBInstanceIpArrayName reports whether two whitelist group names refer to
+// the same group. The ModifySecurityIps contract documents the default group as
+// "Default" while its own examples and the console use "default", and how the
+// service treats names that differ only in case is not documented, so the
+// provider cannot tell such names apart safely: comparing them
+// case-insensitively keeps a case variant of a reserved or already managed name
+// from silently writing, adopting or deleting the wrong group, and rejects an
+// ambiguous declaration instead.
+func sameDBInstanceIpArrayName(a, b string) bool {
+	return strings.EqualFold(a, b)
+}
+
+// dbInstanceIpArrayNameKey is the case-insensitive grouping key of a whitelist
+// group name and matches the comparison of sameDBInstanceIpArrayName.
+func dbInstanceIpArrayNameKey(name string) string {
+	return strings.ToLower(name)
+}
+
+// managedDBInstanceIpArray looks a whitelist group up in an ownership record
+// with the case-insensitive group-name comparison.
+func managedDBInstanceIpArray(managed map[string]string, name string) (string, bool) {
+	for key, ips := range managed {
+		if sameDBInstanceIpArrayName(key, name) {
+			return ips, true
+		}
+	}
+	return "", false
+}
+
+// validateDBSecurityIpsEntry rejects whitelist entries that the
+// ModifySecurityIps contract cannot represent. The SecurityIps value is a
+// single comma-separated list, so an empty entry would merge with its
+// neighbours, and the contract rejects spaces around the separators.
+func validateDBSecurityIpsEntry(i interface{}, k string) (warnings []string, errors []error) {
+	v, ok := i.(string)
+	if !ok {
+		errors = append(errors, fmt.Errorf("expected type of %s to be string", k))
+		return warnings, errors
+	}
+	if v == "" {
+		errors = append(errors, fmt.Errorf("%s must not be an empty string: the whitelist is a comma-separated list and an empty entry would corrupt it", k))
+		return warnings, errors
+	}
+	if strings.TrimSpace(v) != v {
+		errors = append(errors, fmt.Errorf("%s must not contain leading or trailing whitespace: ModifySecurityIps rejects spaces around the comma separators of the IP list", k))
+	}
+	return warnings, errors
+}
+
 // isProtectedDBInstanceIpArrayName reports whether a whitelist group must never
 // be deleted or managed through db_instance_ip_arrays. The default group and the
 // legacy single group are managed by security_ips; hidden system groups back
-// DMS, DTS and DAS and are filtered out before this check is reached.
+// DMS, DTS and DAS and are filtered out before this check is reached. Group
+// names are compared case-insensitively; see sameDBInstanceIpArrayName.
 func isProtectedDBInstanceIpArrayName(name, legacyGroupName string) bool {
-	if strings.EqualFold(name, DefaultDBInstanceIpArrayName) {
+	if sameDBInstanceIpArrayName(name, DefaultDBInstanceIpArrayName) {
 		return true
 	}
-	return name == legacyGroupName
+	return sameDBInstanceIpArrayName(name, legacyGroupName)
 }
 
 func findDBInstanceIpArray(ipArrays []interface{}, name string) (map[string]interface{}, bool) {
@@ -3922,7 +3985,7 @@ func findDBInstanceIpArray(ipArrays []interface{}, name string) (map[string]inte
 		if !ok {
 			continue
 		}
-		if arrayName, _ := ipArray["DBInstanceIPArrayName"].(string); arrayName == name {
+		if arrayName, _ := ipArray["DBInstanceIPArrayName"].(string); sameDBInstanceIpArrayName(arrayName, name) {
 			return ipArray, true
 		}
 	}
@@ -3937,7 +4000,7 @@ func flattenDBInstanceIpArrays(ipArrays []interface{}, excludeName string) []map
 			continue
 		}
 		name, _ := ipArray["DBInstanceIPArrayName"].(string)
-		if name == "" || name == excludeName {
+		if name == "" || sameDBInstanceIpArrayName(name, excludeName) {
 			continue
 		}
 		attribute, _ := ipArray["DBInstanceIPArrayAttribute"].(string)
@@ -3968,7 +4031,7 @@ func filterDBInstanceIpArraysByManaged(ipArrays []map[string]interface{}, manage
 		if !ok || name == "" {
 			continue
 		}
-		if _, owned := managed[name]; !owned {
+		if _, owned := managedDBInstanceIpArray(managed, name); !owned {
 			continue
 		}
 		tracked = append(tracked, group)

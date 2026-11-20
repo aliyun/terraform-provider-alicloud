@@ -1316,6 +1316,60 @@ func TestUnitAliCloudDBInstanceProtectedIpArrayNames(t *testing.T) {
 	assert.False(t, isProtectedDBInstanceIpArrayName("office", "mygroup"))
 }
 
+// Group names that differ only in case name the same group everywhere: the
+// ownership record, the API result lookup and the shared read path must all
+// match them, so a case difference cannot leak, drop or double-count a group.
+func TestUnitAliCloudDBInstanceIpArrayNamesMatchCaseVariants(t *testing.T) {
+	assert.True(t, isProtectedDBInstanceIpArrayName("CUSTOM", "custom"))
+	assert.False(t, isProtectedDBInstanceIpArrayName("office", "custom"))
+
+	ips, ok := managedDBInstanceIpArray(map[string]string{"Office": "10.0.0.0/24"}, "OFFICE")
+	assert.True(t, ok)
+	assert.Equal(t, "10.0.0.0/24", ips)
+	_, ok = managedDBInstanceIpArray(map[string]string{"Office": "10.0.0.0/24"}, "partner")
+	assert.False(t, ok)
+
+	group, ok := findDBInstanceIpArray([]interface{}{ipArrayCloudGroup("Default", "10.0.0.1")}, "default")
+	assert.True(t, ok)
+	assert.Equal(t, "10.0.0.1", group["SecurityIPList"])
+	_, ok = findDBInstanceIpArray([]interface{}{ipArrayCloudGroup("Default", "10.0.0.1")}, "defaults")
+	assert.False(t, ok)
+
+	// The shared read path resolves the named group regardless of the case the
+	// API returns, so a case difference must not read back as an empty list and
+	// drop the group's addresses from state.
+	object := []interface{}{ipArrayCloudGroup("Default", "10.0.0.1"), ipArrayCloudGroup("office", "10.0.0.2")}
+	assert.ElementsMatch(t, []string{"10.0.0.1"}, FlattenSecurityIps(object, "default"))
+	assert.ElementsMatch(t, []string{"10.0.0.2"}, FlattenSecurityIps(object, "OFFICE"))
+}
+
+// validateDBSecurityIpsEntry rejects whitelist entries the ModifySecurityIps
+// comma-separated list contract cannot represent: an empty entry would merge
+// with its neighbours and spaces around the separators are rejected.
+func TestUnitAliCloudDBInstanceSecurityIpsEntryValidation(t *testing.T) {
+	for _, entry := range []string{"10.0.0.1", "10.0.0.0/24", "127.0.0.1"} {
+		_, errs := validateDBSecurityIpsEntry(entry, "security_ips")
+		assert.Empty(t, errs, "a well-formed entry must pass: %q", entry)
+	}
+
+	_, errs := validateDBSecurityIpsEntry("", "security_ips")
+	if assert.Len(t, errs, 1) {
+		assert.Contains(t, errs[0].Error(), "must not be an empty string")
+	}
+
+	for _, entry := range []string{" 10.0.0.1", "10.0.0.1 ", "10.0.0.1\t"} {
+		_, errs := validateDBSecurityIpsEntry(entry, "security_ips")
+		if assert.Len(t, errs, 1, "entry %q must be rejected", entry) {
+			assert.Contains(t, errs[0].Error(), "must not contain leading or trailing whitespace")
+		}
+	}
+
+	_, errs = validateDBSecurityIpsEntry(42, "security_ips")
+	if assert.Len(t, errs, 1) {
+		assert.Contains(t, errs[0].Error(), "expected type of security_ips to be string")
+	}
+}
+
 func TestUnitAliCloudDBInstanceFindIpArray(t *testing.T) {
 	input := []interface{}{
 		map[string]interface{}{

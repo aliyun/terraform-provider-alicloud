@@ -6977,6 +6977,163 @@ func TestUnitAliCloudDBInstanceUnsupportedEnginePlanIsRejected(t *testing.T) {
 	}
 	assert.Empty(t, actions, "plan validation must reject unsupported engines before cloud reads")
 }
+
+// The group limit counts what the instance actually occupies: the undeletable
+// default group always uses one of the 200 whitelist groups, and a legacy
+// db_instance_ip_array_name distinct from it uses a second one. 199 block
+// groups therefore fit only without a distinct legacy name, 198 still fit with
+// one, and the refusal happens at plan time before any cloud read.
+func TestUnitAliCloudDBInstanceIpArrayGroupLimitCountsReservedGroups(t *testing.T) {
+	var actions []string
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		actions = append(actions, r.Form.Get("Action"))
+		w.Header().Set("Content-Type", "application/json")
+		switch r.Form.Get("Action") {
+		case "DescribeDBInstanceIPArrayList":
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceIPArray": []interface{}{ipArrayCloudGroup("default", "127.0.0.1")}}}); err != nil {
+				t.Error(err)
+			}
+		case "DescribeInstanceLinkedWhitelistTemplate":
+			if err := json.NewEncoder(w).Encode(map[string]interface{}{"Data": map[string]interface{}{"Templates": []interface{}{}}}); err != nil {
+				t.Error(err)
+			}
+		default:
+			t.Errorf("unexpected RDS action: %s", r.Form.Get("Action"))
+			w.WriteHeader(http.StatusBadRequest)
+		}
+	})
+	res := Provider().ResourcesMap["alicloud_db_instance"]
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), sdkterraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+
+	groups := func(count int) map[string][]string {
+		result := make(map[string][]string, count)
+		for i := 0; i < count; i++ {
+			result[fmt.Sprintf("group%03d", i)] = []string{"10.0.0.1"}
+		}
+		return result
+	}
+	withLegacyName := func(value cty.Value, name string) cty.Value {
+		attributes := value.AsValueMap()
+		attributes["db_instance_ip_array_name"] = cty.StringVal(name)
+		return cty.ObjectVal(attributes)
+	}
+	prior := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+	plan := func(config cty.Value) *tfprotov5.PlanResourceChangeResponse {
+		response, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+			TypeName:         "alicloud_db_instance",
+			PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+			ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+			Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		})
+		assert.NoError(t, err)
+		return response
+	}
+
+	// Only the default group is reserved, so the schema maximum of 199 blocks fits.
+	response := plan(dbInstanceIpArraysStateValue(t, attributeTypes, groups(199), nil))
+	assert.False(t, diagnosticsHaveError(response.Diagnostics), "199 groups must fit when only the default group is reserved: %v", response.Diagnostics)
+
+	// A distinct legacy group name occupies a second group, so 198 blocks still fit.
+	response = plan(withLegacyName(dbInstanceIpArraysStateValue(t, attributeTypes, groups(198), nil), "legacygrp"))
+	assert.False(t, diagnosticsHaveError(response.Diagnostics), "198 groups must fit beside a distinct legacy group name: %v", response.Diagnostics)
+	cloudReads := len(actions)
+
+	// The same 199 blocks no longer fit beside a distinct legacy group name.
+	response = plan(withLegacyName(dbInstanceIpArraysStateValue(t, attributeTypes, groups(199), nil), "legacygrp"))
+	assert.True(t, diagnosticsHaveError(response.Diagnostics), "199 groups must not fit beside a distinct legacy group name")
+	if assert.NotEmpty(t, response.Diagnostics) {
+		assert.Contains(t, response.Diagnostics[0].Summary+response.Diagnostics[0].Detail, "supports at most 198 groups")
+	}
+	assert.Len(t, actions, cloudReads, "the group limit is a plan-time refusal and must not issue cloud reads")
+}
+
+// Group names that differ only in case name the same group, so the block set
+// must refuse a case variant of a configured group, of the default group and of
+// the legacy db_instance_ip_array_name, all at plan time.
+func TestUnitAliCloudDBInstanceIpArrayNamesRejectCaseVariants(t *testing.T) {
+	var actions []string
+	client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		actions = append(actions, r.Form.Get("Action"))
+		w.WriteHeader(http.StatusBadRequest)
+	})
+	res := Provider().ResourcesMap["alicloud_db_instance"]
+	provider := &schema.Provider{
+		Schema:       map[string]*schema.Schema{},
+		ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+		ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+			return client, nil
+		},
+	}
+	if diags := provider.Configure(context.Background(), sdkterraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		t.Fatalf("configure provider: %v", diags)
+	}
+	server := schema.NewGRPCProviderServer(provider)
+	valueType := res.CoreConfigSchema().ImpliedType()
+	attributeTypes := valueType.AttributeTypes()
+	prior := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+	plan := func(groups map[string][]string, legacyName string) *tfprotov5.PlanResourceChangeResponse {
+		config := dbInstanceIpArraysStateValue(t, attributeTypes, groups, nil)
+		if legacyName != "" {
+			attributes := config.AsValueMap()
+			attributes["db_instance_ip_array_name"] = cty.StringVal(legacyName)
+			config = cty.ObjectVal(attributes)
+		}
+		response, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+			TypeName:         "alicloud_db_instance",
+			PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+			ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+			Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+		})
+		assert.NoError(t, err)
+		return response
+	}
+
+	for _, tc := range []struct {
+		name       string
+		groups     map[string][]string
+		legacyName string
+		wantError  string
+	}{
+		{
+			name:      "duplicate_case_variant",
+			groups:    map[string][]string{"Alpha": {"10.0.0.1"}, "alpha": {"10.0.0.2"}},
+			wantError: "compared case-insensitively",
+		},
+		{
+			name:      "default_case_variant_is_reserved",
+			groups:    map[string][]string{"DEFAULT": {"10.0.0.1"}},
+			wantError: `"DEFAULT" is reserved`,
+		},
+		{
+			name:       "legacy_case_variant_is_reserved",
+			groups:     map[string][]string{"LEGACYGRP": {"10.0.0.1"}},
+			legacyName: "legacygrp",
+			wantError:  `"LEGACYGRP" is reserved`,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			response := plan(tc.groups, tc.legacyName)
+			assert.True(t, diagnosticsHaveError(response.Diagnostics))
+			if assert.NotEmpty(t, response.Diagnostics) {
+				assert.Contains(t, response.Diagnostics[0].Summary+response.Diagnostics[0].Detail, tc.wantError)
+			}
+		})
+	}
+	assert.Empty(t, actions, "case-variant group names are a plan-time refusal and must not issue cloud reads")
+}
+
 func TestUnitAliCloudDBInstanceFinalRemovalPlanRejectsProtectedCloudState(t *testing.T) {
 	for _, tc := range []struct {
 		name        string

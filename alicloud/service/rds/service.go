@@ -1686,12 +1686,17 @@ func (s *RdsService) GetSecurityIps(instanceId string, dbInstanceIpArrayName str
 
 // FlattenSecurityIps collects the IP list of one named whitelist group from a
 // DescribeDBInstanceIPArrayList result so callers can reuse a single describe.
+// The group name is matched case-insensitively: the ModifySecurityIps contract
+// documents the default group as "Default" while its own examples and the
+// console use "default", so names differing only in case name the same group
+// here and must not produce an empty read-back that drops the addresses from
+// state.
 func FlattenSecurityIps(object []interface{}, dbInstanceIpArrayName string) []string {
 	var ips, separator string
 	ipsMap := make(map[string]string)
 	for _, ip := range object {
 		ip := ip.(map[string]interface{})
-		if ip["DBInstanceIPArrayName"].(string) == dbInstanceIpArrayName {
+		if sameDBInstanceIpArrayName(ip["DBInstanceIPArrayName"].(string), dbInstanceIpArrayName) {
 			ips += separator + ip["SecurityIPList"].(string)
 			separator = COMMA_SEPARATED
 		}
