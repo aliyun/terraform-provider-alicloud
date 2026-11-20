@@ -641,10 +641,9 @@ locals {
 func resourceDBInstanceIpArraysSQLServerConfigDependence() func(name string) string {
 	// SQL Server instances cannot be ordered in every zone of the default VPC,
 	// so the zone comes from the engine-aware zone data source and a vSwitch is
-	// reused or created in that zone, instead of taking the first vSwitch of the
-	// default VPC like the MySQL and PostgreSQL helpers do. The class list is
-	// filtered to mssql SKUs because the class data source also returns
-	// non-relational SKUs that cannot be ordered.
+	// reused or created in that zone instead of taking the first vSwitch without
+	// checking zone support. The class list is filtered to mssql SKUs because
+	// the class data source also returns non-relational SKUs that cannot be ordered.
 	return func(name string) string {
 		return fmt.Sprintf(`
 variable "name" {
