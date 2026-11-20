@@ -1,5 +1,6 @@
 import importlib.util
 import contextlib
+import http.client
 import io
 import json
 import os
@@ -7,14 +8,121 @@ import subprocess
 import tempfile
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import acube_diagnostics as diagnostics
 
 spec = importlib.util.spec_from_file_location('integration', Path(__file__).with_name('acube-integration.py'))
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 
+
+class FakeClock:
+    """Monotonic time that moves only while the client sleeps."""
+
+    def __init__(self):
+        self.now, self.sleeps = 0, []
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def unavailable(code):
+    return m.urllib.error.HTTPError(m.BASE_URL, code, 'unavailable', {}, io.BytesIO())
+
+
+class UnavailableTest(unittest.TestCase):
+    def call(self, acube, method='GET', path='/42', body=None):
+        """Call ACube through a fake transport on a fake clock; return the result or error, clock and attempts."""
+        client, clock = m.Client('test-token-' + 'x' * 32), FakeClock()
+        with patch.object(client.opener, 'open', side_effect=lambda *_args, **_kwargs: acube(clock)) as opened, \
+                patch.object(m.time, 'monotonic', clock.monotonic), patch.object(m.time, 'sleep', clock.sleep), \
+                contextlib.redirect_stdout(io.StringIO()):
+            try:
+                result = client.call(method, path, body)
+            except ValueError as error:
+                result = error
+        return result, clock, opened.call_count
+
+    def test_safe_calls_wait_out_five_minutes_of_unavailability(self):
+        def redeploy(clock):
+            if clock.now == 0:
+                raise http.client.BadStatusLine('invalid status line')
+            if clock.now == 1:
+                response = io.BytesIO()
+                response.headers = {}
+                response.read = Mock(side_effect=http.client.IncompleteRead(b'{', 10))
+                return response
+            # Down for four minutes, longer than the earlier three-minute window.
+            if clock.now < 240:
+                raise unavailable(502)
+            response = io.BytesIO(b'{"code":"SUCCESS","data":{"status":"running"}}')
+            response.headers = {}
+            return response
+        result, clock, _ = self.call(redeploy)
+        self.assertEqual({'status': 'running'}, result)
+        self.assertEqual(251, clock.now)
+        self.assertEqual(20, max(clock.sleeps))
+
+        def down(clock):
+            raise unavailable(503)
+
+        def unreachable(clock):
+            raise ConnectionResetError()
+        for acube, message in [(down, 'ACube HTTP 503'),
+                               (unreachable, 'ACube unavailable; rerun the same CI run to recover the original receipt')]:
+            with self.subTest(message):
+                result, clock, attempts = self.call(acube)
+                self.assertEqual(message, str(result))
+                self.assertEqual(5 * 60, m.UNAVAILABLE_WINDOW_SECONDS)
+                self.assertEqual(m.UNAVAILABLE_WINDOW_SECONDS, clock.now, 'gives up exactly when the window ends')
+                self.assertGreater(attempts, 10)
+
+    def test_client_errors_and_unfenced_submissions_fail_at_once(self):
+        def not_found(clock):
+            raise unavailable(404)
+
+        def down(clock):
+            raise unavailable(503)
+
+        def unreachable(clock):
+            raise ConnectionResetError()
+
+        def truncated(clock):
+            raise http.client.IncompleteRead(b'{', 10)
+
+        for acube, method, path, body, message in [
+                (not_found, 'GET', '/42', None, 'ACube HTTP 404'),
+                (down, 'POST', '', {'mode': 'acctest'}, 'ACube HTTP 503'),
+                (unreachable, 'POST', '', {'mode': 'acctest'},
+                 'ACube unavailable; rerun the same CI run to recover the original receipt'),
+                (truncated, 'POST', '', {'mode': 'acctest'},
+                 'ACube unavailable; rerun the same CI run to recover the original receipt')]:
+            with self.subTest(message, method=method):
+                result, clock, attempts = self.call(acube, method, path, body)
+                self.assertEqual(message, str(result))
+                self.assertEqual((1, 0), (attempts, clock.now))
+
+
 class IntegrationTest(unittest.TestCase):
+    def test_scope_errors_have_stable_self_service_guidance(self):
+        for reason, code, repair in [
+            ('No AccTest cases for affected resource: example.go', 'ACC001', 'companion'),
+            ('cannot resolve test helper consumers for mock.go:RpcPostWithContext', 'ACC002', 'receiver'),
+            ('manual ACC scope decision required for public code: register.go:ServicePackage', 'ACC003', 'Factory'),
+            ('removed/renamed AccTest example.go:TestAccDemo', 'ACC004', 'replacement'),
+            ('cannot resolve production helper consumers for helper.go:decode', 'ACC005', 'consumers'),
+        ]:
+            with self.subTest(code=code):
+                result = m.planning_diagnostic(reason)
+                self.assertEqual(result['code'], code)
+                self.assertEqual(result['reason'], reason)
+                self.assertIn(repair, result['fix'])
+                self.assertEqual(result['guide'], 'scripts/ci/provider-layout.md')
+
     def setUp(self):
         # Synthetic regression receipts must never appear in the real CI Summary.
         summary = patch.dict(os.environ, {'AONE_CI_SUMMARY_MD': ''})
@@ -54,6 +162,33 @@ class IntegrationTest(unittest.TestCase):
             self.assertEqual(sleep.call_count, 6)
             self.assertTrue(all(c.args[0].full_url.endswith('/acctest/reusable-cases') for c in opened.call_args_list))
 
+    def test_explicit_scan_limit_is_not_retried_or_returned_as_a_completed_miss(self):
+        client = m.Client('test-token-' + 'x' * 32)
+        response = io.BytesIO(b'{"code":"SUCCESS","data":{}}')
+        response.headers = {'X-AccTest-Reuse-Query': 'skipped-scan-limit-v1',
+                            'X-AccTest-Reuse-Scan-Limit': '1024'}
+        with patch.object(client.opener, 'open', return_value=response) as opened, patch.object(m.time, 'sleep') as sleep:
+            with self.assertRaises(m.ReuseScanLimitReached):
+                m.reusable_cases(client, self.request())
+            self.assertEqual(opened.call_count, 1)
+            sleep.assert_not_called()
+
+    def test_scan_limit_proof_rejects_partial_hits_unknown_limits_and_malformed_responses(self):
+        for limit, data, expected in [(None, {}, 'Invalid ACube reuse scan-limit response'),
+                                      ('2048', {}, 'Invalid ACube reuse scan-limit response'),
+                                      ('1024', {'TestAccOne': 42}, 'Invalid ACube reuse scan-limit response'),
+                                      ('1024', [], 'Invalid ACube response')]:
+            with self.subTest(limit=limit, data=data):
+                client = m.Client('test-token-' + 'x' * 32)
+                response = io.BytesIO(json.dumps({'code': 'SUCCESS', 'data': data}).encode())
+                response.headers = {'X-AccTest-Reuse-Query': 'skipped-scan-limit-v1'}
+                if limit is not None:
+                    response.headers['X-AccTest-Reuse-Scan-Limit'] = limit
+                with patch.object(client.opener, 'open', return_value=response):
+                    with self.assertRaisesRegex(ValueError, '^' + expected + '$') as error:
+                        m.reusable_cases(client, self.request())
+                    self.assertNotIsInstance(error.exception, m.ReuseScanLimitReached)
+
     def test_reuse_http_failure_cannot_become_a_miss_or_submit_acc(self):
         real = m.Client('test-token-' + 'x' * 32)
         calls = []
@@ -67,7 +202,10 @@ class IntegrationTest(unittest.TestCase):
                 if path == '/acctest/reusable-cases': return real.call(method, path, body)
                 raise AssertionError('No task submission is authorized')
         error = m.urllib.error.HTTPError(m.BASE_URL, 503, 'unavailable', {}, io.BytesIO())
-        with tempfile.TemporaryDirectory() as root, patch.object(real.opener, 'open', side_effect=error), patch.object(m.time, 'sleep'):
+        clock = FakeClock()
+        with tempfile.TemporaryDirectory() as root, patch.object(real.opener, 'open', side_effect=error), \
+                patch.object(m.time, 'monotonic', clock.monotonic), patch.object(m.time, 'sleep', clock.sleep), \
+                contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaises(ValueError):
                 m.execute(Client(), {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {'alicloud': ['TestAccOne']}},
                           'acctest', 'run-123', Path(root))
@@ -149,7 +287,7 @@ class IntegrationTest(unittest.TestCase):
 
     def test_acc_scope_source_only_regressions(self):
         root = Path(__file__).resolve().parent/'accscope'
-        subprocess.run(['go', 'test', '-v', str(root/'main.go'), str(root/'main_test.go')],
+        subprocess.run(['go', 'test', '-v', *map(str, sorted(root.glob('*.go')))],
                        check=True, env={**os.environ, 'GO111MODULE':'off', 'GOWORK':'off'})
 
     def test_same_output_recovers_receipt_without_resubmission(self):
@@ -260,7 +398,9 @@ class IntegrationTest(unittest.TestCase):
             with patch.dict(os.environ, {'ACUBE_PROVIDER_RUN_TOKEN': token, 'AONE_CI_SUMMARY_MD': str(summary)}), \
                     patch.object(diagnostics, 'read_stdout', return_value=stdout), self.assertRaisesRegex(ValueError, 'HCL destroy failed'):
                 m.execute(Client(), {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {},
-                                     'examples': [{'name': 'website/docs/r/demo.html.markdown#0', 'mainTf': 'private HCL'}]},
+                                     'examples': [{'name': 'website/docs/r/demo.html.markdown#0',
+                                                   'document': 'website/docs/r/demo.html.markdown',
+                                                   'mainTf': 'private HCL'}]},
                           'examples', 'run-123', Path(root))
             reports = [p for p in (Path(root) / 'diagnostics').glob('*.json') if p.name != 'document-review.json']
             self.assertEqual(len(reports), 1)
@@ -268,10 +408,23 @@ class IntegrationTest(unittest.TestCase):
             self.assertEqual(report['phases'][-1]['name'], 'destroy')
             self.assertEqual(report['cleanup']['status'], 'failed')
             public = console.getvalue() + summary.read_text() + reports[0].read_text()
-            for expected in ['InternalError', 'QueryAvailableInstances', '01A1BE4B-B86C-33C7-B545-56DAD40E98C6']:
+            for expected in ['InternalError', 'QueryAvailableInstances', '01A1BE4B-B86C-33C7-B545-56DAD40E98C6',
+                             'DocsExampleTest failed at destroy', 'Check the cleanup log']:
                 self.assertIn(expected, public)
             for secret in [token, url, 'private-signature', 'private-password', 'private HCL', '1234567890123456']:
                 self.assertNotIn(secret, public)
+
+    def test_datasource_import_failure_points_to_ci_update(self):
+        result = {'status': 'failed', 'result': {
+            'error': 'Missing import plan evidence',
+            'hcl': {'phases': [{'name': 'import-verify', 'status': 'failed', 'exitCode': 0}],
+                    'cleanup': {'status': 'success', 'stateEmpty': True}}}}
+        report = diagnostics.terminal_report('website/docs/d/reserved_instances.html.markdown#example-1',
+                                             33948, result, {'mode': 'hcl'}, 'ACube task did not succeed')
+        self.assertEqual(report['failedPhase'], 'import-verify')
+        self.assertIn('Missing import plan evidence', report['failureSummary'])
+        self.assertIn('33948', report['failureSummary'])
+        self.assertIn('lifecycle mode without import', report['nextStep'])
 
     def test_log_index_failure_does_not_replace_remote_failure(self):
         class Client:

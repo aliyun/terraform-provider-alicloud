@@ -34,16 +34,16 @@
 // never a new entity), and the marker's product must match. New entities,
 // flat entities and a cross-product mix keep demanding their declarations,
 // so the marker is a scoped shortcut, not a "migrate" bypass. The base
-// index also reads the root alicloud/provider.go so a public alias
-// registered there (Quotas #11288) is announced as modified when it moves
-// into a service register, not as new.
+// index also reads the SDKv2 provider (or the historical root provider) so a
+// public alias registered there (Quotas #11288) is announced as modified when
+// it moves into a service register, not as new.
 //
 // The base index is kind-aware: a Resource and a Data Source may share a
 // type name — it is legal and common in the Provider — so the index keeps
 // the two kinds apart. A migration that moves a root DataSource alias into
 // a service Resource register, or vice versa, must announce the new kind,
-// not waive it behind migrate/<product>:. The root alicloud/provider.go
-// DataSourcesMap yields data sources and ResourcesMap yields resources, so
+// not waive it behind migrate/<product>:. The SDKv2 provider DataSourcesMap
+// yields data sources and ResourcesMap yields resources, so
 // ProviderRegisteredNames returns the kind each map belongs to.
 //
 // The gate runs as the base-restored copy of itself in CI — the workflows
@@ -59,10 +59,14 @@ package main
 import (
 	"flag"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"os/exec"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/scripts/internal/splitlayout"
 )
@@ -117,6 +121,15 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("==> PR Title: %s\n", *title)
+	if strings.HasPrefix(*title, "Release sync:") {
+		err := checkReleaseSync(*title, *head, os.Getenv("TITLE_RELEASE_CANDIDATE"))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "ERROR: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("==> verified release sync")
+		return
+	}
 	files, err := changedFiles(*base, *head)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "ERROR: %s\n", err)
@@ -134,6 +147,75 @@ func main() {
 		fmt.Fprintln(os.Stderr, "ERROR: Pull request title validation failed.")
 		os.Exit(1)
 	}
+}
+
+var releaseTitle = regexp.MustCompile(`^Release sync: v(2\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))$`)
+var commitID = regexp.MustCompile(`^[0-9a-f]{40}$`)
+var releaseHeading = regexp.MustCompile(`^## ([0-9]+\.[0-9]+\.[0-9]+) \(([^)]+)\)$`)
+
+// approved is resolved by CI from refs/heads/release-sync/v<version> in the
+// target repository. A contributor's fork ref or release-like title alone
+// cannot select this path. All release evidence is read from the approved SHA.
+func checkReleaseSync(title, head, approved string) error {
+	match := releaseTitle.FindStringSubmatch(title)
+	if match == nil {
+		return fmt.Errorf("expected Release sync: v2.MINOR.PATCH")
+	}
+	if !commitID.MatchString(approved) || approved != head {
+		return fmt.Errorf("the PR head must be the official release-sync/v%s candidate", match[1])
+	}
+	version, err := exec.Command("git", "show", head+":alicloud/client/config/version.go").Output()
+	if err != nil {
+		return fmt.Errorf("read the candidate Provider version: %w", err)
+	}
+	if !declaresProviderVersion(version, match[1]) {
+		return fmt.Errorf("the candidate Provider version must be %s", match[1])
+	}
+	log, err := exec.Command("git", "show", head+":CHANGELOG-v2.md").Output()
+	if err != nil {
+		return fmt.Errorf("read the candidate changelog: %w", err)
+	}
+	for _, line := range strings.Split(string(log), "\n") {
+		if !strings.HasPrefix(line, "## ") {
+			continue
+		}
+		entry := releaseHeading.FindStringSubmatch(strings.TrimSpace(line))
+		if entry == nil {
+			break
+		}
+		if entry[2] == "Unreleased" {
+			if entry[1] == match[1] {
+				break
+			}
+			continue
+		}
+		if _, err := time.Parse("January 2, 2006", entry[2]); err == nil && entry[1] == match[1] {
+			return nil
+		}
+		break
+	}
+	return fmt.Errorf("the first dated changelog entry must be %s", match[1])
+}
+
+func declaresProviderVersion(src []byte, want string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "version.go", src, 0)
+	if err != nil || file.Name.Name != "config" {
+		return false
+	}
+	for _, decl := range file.Decls {
+		group, ok := decl.(*ast.GenDecl)
+		if !ok || group.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range group.Specs {
+			v := spec.(*ast.ValueSpec)
+			if len(v.Names) == 1 && v.Names[0].Name == "providerVersion" && len(v.Values) == 1 {
+				value, ok := v.Values[0].(*ast.BasicLit)
+				return ok && value.Kind == token.STRING && value.Value == `"`+want+`"`
+			}
+		}
+	}
+	return false
 }
 
 // changedFiles lists the added, modified and renamed files of the change
@@ -300,8 +382,8 @@ func resolveLines(path string) []string {
 
 // baseIndex is the set of provider entities that existed at the base
 // commit, in either layout: the flat source files directly, the
-// registrations of every product register.go, and the root
-// alicloud/provider.go public aliases. It decides whether a service entity
+// registrations of every product register.go, and the SDKv2 provider's
+// public aliases. It decides whether a service entity
 // is announced as new or as existing. The index is kind-aware: resources
 // and data sources are kept in separate maps, because a Resource and a
 // Data Source may share a type name, and a same-name collision must not
@@ -331,11 +413,10 @@ func (b *baseIndex) has(typeName string, dataSource bool) bool {
 
 // loadBaseIndex builds the entity index of one base commit from git: the
 // flat sources directly under alicloud/, every register.go under
-// alicloud/service/ and alicloud/provider/core, and the root
-// alicloud/provider.go whose DataSourcesMap and ResourcesMap register the
-// public aliases the flat layout keeps at the provider root. A base without
-// the split layout lists no products and simply carries the flat and root
-// names.
+// alicloud/service/ and alicloud/provider/core, and the SDKv2 provider whose
+// DataSourcesMap and ResourcesMap register public aliases. Historical bases
+// fall back to the root provider path. A base without the split layout lists
+// no products and simply carries the flat and provider-registered names.
 func loadBaseIndex(base string) (*baseIndex, error) {
 	flat, err := gitLines("ls-tree", "--name-only", base, "--", "alicloud/")
 	if err != nil {
@@ -356,11 +437,13 @@ func loadBaseIndex(base string) (*baseIndex, error) {
 			sources[path] = src
 		}
 	}
-	// The root provider.go registers aliases (Quotas #11288) that no flat
+	// The SDKv2 provider registers aliases (Quotas #11288) that no flat
 	// filename stem and no service register.go carries; without them a
 	// migration that moves such an alias into a service register is
-	// misannounced as new. A base predating provider.go simply has none.
-	providerSrc, err := exec.Command("git", "show", base+":alicloud/provider.go").Output()
+	// misannounced as new. Older base commits keep them at the root path.
+	providerSrc, err := splitlayout.ReadProviderSourceFrom(func(path string) ([]byte, error) {
+		return exec.Command("git", "show", base+":"+path).Output()
+	})
 	if err != nil {
 		providerSrc = nil
 	}
@@ -368,9 +451,9 @@ func loadBaseIndex(base string) (*baseIndex, error) {
 }
 
 // baseIndexFromSources builds the entity index from the flat source paths,
-// the register.go sources of one tree and the root provider.go source; the
+// the register.go sources of one tree and the SDKv2 provider source; the
 // git plumbing in loadBaseIndex only gathers those. Flat stems, register
-// entries and root aliases are all filed by kind, so a same-name
+// entries and provider aliases are all filed by kind, so a same-name
 // Resource/DataSource collision never lets one kind satisfy the other.
 func baseIndexFromSources(flatFiles []string, registers map[string][]byte, providerSrc []byte) *baseIndex {
 	index := &baseIndex{resources: make(map[string]bool), dataSources: make(map[string]bool), others: make(map[string]bool)}
