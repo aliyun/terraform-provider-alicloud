@@ -156,7 +156,7 @@ func TestUnitLogsMaskSensitiveValue(t *testing.T) {
 				"BabelfishConfig": `{"babelfishEnabled":"true","migrationMode":"full-db","masterUsername":"bob","masterUserPassword":"secret"}`,
 			},
 			want: map[string]interface{}{
-				"BabelfishConfig": `{"babelfishEnabled":"true","migrationMode":"full-db","masterUsername":"bob","masterUserPassword":"***"}`,
+				"BabelfishConfig": `{"babelfishEnabled":"true","masterUserPassword":"***","masterUsername":"bob","migrationMode":"full-db"}`,
 			},
 		},
 		{
