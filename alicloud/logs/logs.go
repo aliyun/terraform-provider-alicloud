@@ -31,19 +31,24 @@ const DefaultDebugMsg = "\n*************** %s Response *************** \n%s\n%s*
 // clear text, such as private keys and account passwords.
 const sensitiveValueMask = "***"
 
-// isSensitiveKey reports whether a request or response field carries a
-// secret. Matching is case-insensitive and ignores separators so ServerKey,
-// server_key, PassWord and masterUserPassword all hit.
+// isSensitiveKey separates secret key families from configuration and public
+// metadata whose names merely contain password or privatekey.
 func isSensitiveKey(key string) bool {
 	normalized := strings.ToLower(strings.NewReplacer("_", "", "-", "").Replace(key))
 	switch normalized {
-	case "minpasswordlength", "minimumpasswordlength",
+	case "allowusertochangepassword", "privatekeyfingerprint",
+		"minpasswordlength", "minimumpasswordlength",
 		"minpassworddifferentchars", "minimumpassworddifferentcharacter",
 		"maxpasswordage", "passwordreuseprevention", "passwordnotcontainusername",
 		"passwordpolicy":
 		return false
 	}
-	return strings.Contains(normalized, "password") || strings.Contains(normalized, "serverkey") || strings.Contains(normalized, "privatekey")
+	for _, suffix := range []string{"password", "passphrase", "serverkey", "privatekey", "privatekeydata", "privatekeybody"} {
+		if strings.HasSuffix(normalized, suffix) {
+			return true
+		}
+	}
+	return false
 }
 
 // maskSensitiveValue returns v with secrets removed: entries with a

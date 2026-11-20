@@ -117,12 +117,18 @@ func TestUnitLogsMaskSensitiveValue(t *testing.T) {
 			input: map[string]interface{}{
 				"server_key":                     "key",
 				"PrivateKey":                     "key",
+				"PassPhrase":                     "key",
+				"AllowUserToChangePassword":      true,
+				"PrivateKeyFingerPrint":          "public-fingerprint",
 				"MASTERUSERPASSWORD":             "key",
 				"babelfish_master_user_password": "key",
 			},
 			want: map[string]interface{}{
 				"server_key":                     sensitiveValueMask,
 				"PrivateKey":                     sensitiveValueMask,
+				"PassPhrase":                     sensitiveValueMask,
+				"AllowUserToChangePassword":      true,
+				"PrivateKeyFingerPrint":          "public-fingerprint",
 				"MASTERUSERPASSWORD":             sensitiveValueMask,
 				"babelfish_master_user_password": sensitiveValueMask,
 			},
@@ -274,5 +280,100 @@ func TestUnitLogsAddDebugPreservesPasswordPolicy(t *testing.T) {
 		if strings.Contains(out, secret) {
 			t.Errorf("AddDebug leaked secret %q into debug log:\n%s", secret, out)
 		}
+	}
+}
+
+func TestUnitLogsAddDebugClassifiesSecretsAndPublicMetadata(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(originalOutput)
+
+	request := map[string]interface{}{
+		"ServerKey":                 "SERVER-KEY-SECRET",
+		"PrivateKey":                "PRIVATE-KEY-SECRET",
+		"PrivateKeyData":            "PRIVATE-DATA-SECRET",
+		"PrivateKeyBody":            "PRIVATE-BODY-SECRET",
+		"PassPhrase":                "BASTION-PASS-SECRET",
+		"PassWord":                  "PASSWORD-SECRET",
+		"AllowUserToChangePassword": true,
+		"PrivateKeyFingerPrint":     "PUBLIC-FINGERPRINT",
+		"Nested": []interface{}{
+			map[string]interface{}{
+				"PassPhrase":        "NESTED-PASS-SECRET",
+				"MinPasswordLength": 8,
+			},
+		},
+		"BabelfishConfig": `{"masterUserPassword":"JSON-PASS-SECRET","AllowUserToChangePassword":true,"PrivateKeyFingerPrint":"PUBLIC-NESTED-FINGERPRINT"}`,
+	}
+	response := map[string]interface{}{
+		"RequestId":                 "1",
+		"PassPhrase":                "RESPONSE-PASS-SECRET",
+		"AllowUserToChangePassword": false,
+		"PrivateKeyFingerPrint":     "PUBLIC-RESPONSE-FINGERPRINT",
+		"PasswordPolicy": map[string]interface{}{
+			"MaxPasswordAge": 90,
+		},
+	}
+	requestBefore, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request before AddDebug: %v", err)
+	}
+	responseBefore, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("marshal response before AddDebug: %v", err)
+	}
+
+	AddDebug("CreateHostShareKey", response, request)
+
+	out := buf.String()
+	for _, secret := range []string{
+		"SERVER-KEY-SECRET",
+		"PRIVATE-KEY-SECRET",
+		"PRIVATE-DATA-SECRET",
+		"PRIVATE-BODY-SECRET",
+		"BASTION-PASS-SECRET",
+		"PASSWORD-SECRET",
+		"NESTED-PASS-SECRET",
+		"JSON-PASS-SECRET",
+		"RESPONSE-PASS-SECRET",
+	} {
+		if strings.Contains(out, secret) {
+			t.Errorf("AddDebug leaked secret %q into debug log:\n%s", secret, out)
+		}
+	}
+	for _, expected := range []string{
+		`"AllowUserToChangePassword":true`,
+		`"AllowUserToChangePassword":false`,
+		"PUBLIC-FINGERPRINT",
+		"PUBLIC-NESTED-FINGERPRINT",
+		"PUBLIC-RESPONSE-FINGERPRINT",
+		`"MinPasswordLength":8`,
+		`"MaxPasswordAge":90`,
+		`"PasswordPolicy":{`,
+		sensitiveValueMask,
+	} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("AddDebug lost non-secret value %q in debug log:\n%s", expected, out)
+		}
+	}
+
+	requestAfter, err := json.Marshal(request)
+	if err != nil {
+		t.Fatalf("marshal request after AddDebug: %v", err)
+	}
+	responseAfter, err := json.Marshal(response)
+	if err != nil {
+		t.Fatalf("marshal response after AddDebug: %v", err)
+	}
+	if string(requestBefore) != string(requestAfter) {
+		t.Errorf("AddDebug mutated request input: before=%s after=%s", requestBefore, requestAfter)
+	}
+	if string(responseBefore) != string(responseAfter) {
+		t.Errorf("AddDebug mutated response input: before=%s after=%s", responseBefore, responseAfter)
 	}
 }
