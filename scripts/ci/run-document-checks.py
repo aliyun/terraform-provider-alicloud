@@ -18,10 +18,13 @@ GROUPS = {
     "go": ("basic-check", "Content", "misspell", "terrafmt"),
 }
 
-# The provider index page documents provider configuration, not a resource,
-# data source or ephemeral resource. The page template in
-# scripts/document/document_check.go does not apply to it; the Markdown, link,
-# spelling and Terraform example checks still do.
+# scripts/document/document_check.go classifies every page by its directory
+# (r, d, actions, ephemeral-resources, functions, guides) and only applies the
+# generated-name title template to object pages, so both CI entries share one
+# classification. The provider index page is the single remaining exclusion:
+# it documents provider configuration and its argument notes and shell
+# examples do not fit the page sections the checker walks; the Markdown, link,
+# spelling and Terraform example checks still apply to it.
 PROVIDER_INDEX_DOC = 'website/docs/index.html.markdown'
 
 COMMANDS = {'markdown-link': "find website/docs -type f -name '*.md' -print0 |\n"

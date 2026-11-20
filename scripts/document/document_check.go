@@ -12,6 +12,45 @@ func main() {
 	os.Exit(checkDocument(strings.TrimSpace(os.Args[1])))
 }
 
+// Page categories under website/docs. Only pages documenting a Terraform
+// object (resource, data source, action, ephemeral resource or provider
+// function) follow a generated-name title template; guides and the provider
+// index carry business titles and must not be forced into the alicloud_
+// resource-name template.
+type pageCategory int
+
+const (
+	pageCategoryObject    pageCategory = iota // website/docs/r, /d, /actions and unknown object directories
+	pageCategoryEphemeral                     // website/docs/e, /ephemeral-resources
+	pageCategoryFunction                      // website/docs/functions
+	pageCategoryGuide                         // website/docs/guides and pages directly under website/docs
+)
+
+// classifyPage derives the page category from the directory that owns the
+// page. Both published suffixes (.html.markdown and .html.md) resolve to the
+// same page name so that guides written as .html.md are not turned into a
+// broken resource name such as alicloud_xxx.html.md.
+func classifyPage(docsFileName string) (pageCategory, string) {
+	docsFileNameParts := strings.Split(docsFileName, "/")
+	fileName := docsFileNameParts[len(docsFileNameParts)-1]
+	pageName := strings.TrimSuffix(strings.TrimSuffix(fileName, ".html.markdown"), ".html.md")
+	if len(docsFileNameParts) < 2 {
+		// The provider index page and any other page directly under
+		// website/docs document provider configuration, not an object.
+		return pageCategoryGuide, pageName
+	}
+	switch docsFileNameParts[len(docsFileNameParts)-2] {
+	case "e", "ephemeral-resources":
+		return pageCategoryEphemeral, pageName
+	case "functions":
+		return pageCategoryFunction, pageName
+	case "guides":
+		return pageCategoryGuide, pageName
+	default:
+		return pageCategoryObject, pageName
+	}
+}
+
 func checkDocument(docsFileName string) int {
 	docsFile, err := os.OpenFile(docsFileName, os.O_RDONLY, 0644)
 	if err != nil {
@@ -20,12 +59,22 @@ func checkDocument(docsFileName string) int {
 	}
 	defer docsFile.Close()
 	scanner := bufio.NewScanner(docsFile)
-	docsFileNameParts := strings.Split(docsFileName, "/")
-	resourceName := "alicloud_" + strings.TrimSuffix(docsFileNameParts[len(docsFileNameParts)-1], ".html.markdown")
+	category, pageName := classifyPage(docsFileName)
+	resourceName := "alicloud_" + pageName
+	// expectedTitle and pageTitleExpected stay empty for guide pages: their
+	// titles are business titles and are only checked for presence, never
+	// against the resource-name template.
 	expectedTitle := "# " + resourceName
-	if len(docsFileNameParts) > 1 &&
-		(docsFileNameParts[len(docsFileNameParts)-2] == "e" || docsFileNameParts[len(docsFileNameParts)-2] == "ephemeral-resources") {
+	pageTitleExpected := "page_title: \"Alicloud: " + resourceName + "\""
+	switch category {
+	case pageCategoryEphemeral:
 		expectedTitle = "# Ephemeral: " + resourceName
+	case pageCategoryFunction:
+		expectedTitle = "# Function: " + pageName
+		pageTitleExpected = "page_title: \"Alibaba Cloud: " + pageName + "\""
+	case pageCategoryGuide:
+		expectedTitle = ""
+		pageTitleExpected = ""
 	}
 	exitCode := 0
 	fmt.Printf("\n==> Checking docs content of %s ...", docsFileName)
@@ -58,9 +107,22 @@ func checkDocument(docsFileName string) int {
 				exitCode = 1
 				continue
 			}
-			if strings.HasPrefix(text, "page_title:") && text != "page_title: \"Alicloud: "+resourceName+"\"" {
-				fmt.Printf("\n[Error] line %d: Expected: %s. Got: %s.", line, "page_title: \"Alicloud: "+resourceName, text)
-				exitCode = 1
+			if strings.HasPrefix(text, "page_title:") {
+				if pageTitleExpected != "" {
+					if text != pageTitleExpected {
+						fmt.Printf("\n[Error] line %d: Expected: %s. Got: %s.", line, pageTitleExpected, text)
+						exitCode = 1
+					}
+				} else {
+					// Guide pages keep their business title; only a
+					// non-empty quoted page_title is required.
+					value := strings.TrimSpace(strings.TrimPrefix(text, "page_title:"))
+					if len(value) < 3 || !strings.HasPrefix(value, "\"") || !strings.HasSuffix(value, "\"") ||
+						strings.TrimSpace(value[1:len(value)-1]) == "" {
+						fmt.Printf("\n[Error] line %d: Expected: %s. Got: %s.", line, "page_title: \"<non-empty guide title>\"", text)
+						exitCode = 1
+					}
+				}
 				continue
 			}
 			if strings.HasPrefix(text, "description:") {
@@ -86,7 +148,17 @@ func checkDocument(docsFileName string) int {
 			}
 		}
 		if descriptionCheck {
-			if strings.HasPrefix(text, "# alicloud") || strings.HasSuffix(text, resourceName) {
+			// Object pages keep the historical title trigger; provider
+			// function pages match their own heading; guide pages have no
+			// title template and are never compared against expectedTitle.
+			isBodyTitle := strings.HasPrefix(text, "# alicloud") || strings.HasSuffix(text, resourceName)
+			switch category {
+			case pageCategoryFunction:
+				isBodyTitle = strings.HasPrefix(text, "# Function:")
+			case pageCategoryGuide:
+				isBodyTitle = false
+			}
+			if isBodyTitle {
 				if titleCheck {
 					fmt.Printf("\n[Error] line %d: docs title has not been closed.", line)
 					exitCode = 1
