@@ -137,7 +137,7 @@ func (r *assetResource) Schema(ctx context.Context, req resource.SchemaRequest, 
 			"member_uid": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform; explicitly configuring that account's UID is rejected. Changing it replaces the resource.",
+				Description: "The UID of the Cloud Firewall member account that owns the asset. Leave unset to operate on the assets of the account running Terraform; explicitly configuring that account's UID for a new or replacement resource is rejected. Same-identity import and no-op configuration retain response normalization. Changing it replaces the resource.",
 				PlanModifiers: []planmodifier.Int64{
 					int64planmodifier.RequiresReplace(),
 					int64planmodifier.UseStateForUnknown(),
@@ -219,8 +219,9 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 	}
 	// Only a configured member_uid is a scope decision: the planned value can also
 	// be the account UID that a previous read stored in the state.
-	var config, state assetResourceModel
+	var config, plan, state assetResourceModel
 	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	if !req.State.Raw.IsNull() {
 		resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	}
@@ -236,11 +237,10 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 	configuredMemberUid := assetInt64FromState(config.MemberUid)
 	priorMemberUid := assetInt64FromState(state.MemberUid)
 	createOrReplace := req.State.Raw.IsNull()
-	addressChanged := true
 	if !createOrReplace {
-		addressChanged = config.InternetAddress.IsUnknown() || !assetSameAddress(config.InternetAddress.ValueString(), state.InternetAddress.ValueString())
-		ipVersionChanged := config.IpVersion.IsUnknown() || config.IpVersion.ValueString() != state.IpVersion.ValueString()
-		createOrReplace = configuredMemberUid != priorMemberUid || addressChanged || ipVersionChanged
+		createOrReplace = !plan.InternetAddress.Equal(state.InternetAddress) ||
+			!plan.IpVersion.Equal(state.IpVersion) ||
+			!plan.MemberUid.Equal(state.MemberUid)
 	}
 	if createOrReplace {
 		if _, err := r.assetConfiguredMemberScope(configuredMemberUid); err != nil {
@@ -270,7 +270,7 @@ func (r *assetResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanR
 		newVersion := assetIPVersionForAddress(config.InternetAddress.ValueString())
 		priorVersion := assetKnownString(state.IpVersion)
 		familyChanged := newVersion != "" && !priorVersion.IsNull() && priorVersion.ValueString() != newVersion
-		addressChanged = config.InternetAddress.IsUnknown() || !assetSameAddress(config.InternetAddress.ValueString(), state.InternetAddress.ValueString())
+		addressChanged := config.InternetAddress.IsUnknown() || !assetSameAddress(config.InternetAddress.ValueString(), state.InternetAddress.ValueString())
 		missingPriorReplaced := priorVersion.IsNull() && (addressChanged || memberScopeRemoved)
 		if familyChanged || config.InternetAddress.IsUnknown() || missingPriorReplaced {
 			resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("ip_version"), types.StringUnknown())...)

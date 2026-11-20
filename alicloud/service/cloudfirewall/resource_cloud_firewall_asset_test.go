@@ -2010,7 +2010,12 @@ func TestUnitAliCloudCloudFirewallAssetOwnAccountMemberUid(t *testing.T) {
 
 	t.Run("import-generated configuration for the same identity is accepted", func(t *testing.T) {
 		own := tftypes.NewValue(tftypes.Number, ownUid)
-		sameIdentity := planFor(own)
+		sameIdentity := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+			"member_uid":       own,
+		})
 		req := fwresource.ModifyPlanRequest{
 			Config: tfsdk.Config{Schema: resourceSchema, Raw: sameIdentity},
 			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: sameIdentity},
@@ -2021,6 +2026,62 @@ func TestUnitAliCloudCloudFirewallAssetOwnAccountMemberUid(t *testing.T) {
 
 		if resp.Diagnostics.HasError() {
 			t.Fatalf("import-generated configuration for the same identity must not be rejected: %v", resp.Diagnostics)
+		}
+	})
+
+	t.Run("same identity no-op inherits the prior ip version", func(t *testing.T) {
+		own := tftypes.NewValue(tftypes.Number, ownUid)
+		stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"ip_version":       tftypes.NewValue(tftypes.String, "4"),
+			"member_uid":       own,
+		})
+		configValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"internet_address": tftypes.NewValue(tftypes.String, "203.0.113.10"),
+			"ip_version":       tftypes.NewValue(tftypes.String, nil),
+			"member_uid":       own,
+		})
+		req := fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: stateValue},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: stateValue},
+		}
+		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: stateValue}}
+		planner.ModifyPlan(context.Background(), req, resp)
+
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("a same-identity no-op with inherited ip_version must not be rejected: %v", resp.Diagnostics)
+		}
+	})
+
+	t.Run("equivalent IPv6 text replacement rejects an own account", func(t *testing.T) {
+		own := tftypes.NewValue(tftypes.Number, ownUid)
+		stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, "2001:db8::1"),
+			"internet_address": tftypes.NewValue(tftypes.String, "2001:db8::1"),
+			"ip_version":       tftypes.NewValue(tftypes.String, "6"),
+			"member_uid":       own,
+		})
+		configValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+			"id":               tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+			"internet_address": tftypes.NewValue(tftypes.String, "2001:0db8::1"),
+			"ip_version":       tftypes.NewValue(tftypes.String, "6"),
+			"member_uid":       own,
+		})
+		req := fwresource.ModifyPlanRequest{
+			Config: tfsdk.Config{Schema: resourceSchema, Raw: configValue},
+			Plan:   tfsdk.Plan{Schema: resourceSchema, Raw: configValue},
+			State:  tfsdk.State{Schema: resourceSchema, Raw: stateValue},
+		}
+		resp := &fwresource.ModifyPlanResponse{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: configValue}}
+		planner.ModifyPlan(context.Background(), req, resp)
+
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("an equivalent-but-textually-different IPv6 replacement must reject an own account during planning")
+		}
+		if got := recorder.actionList(); len(got) != 0 {
+			t.Fatalf("IPv6 replacement rejection must not issue cloud requests: %v", got)
 		}
 	})
 
