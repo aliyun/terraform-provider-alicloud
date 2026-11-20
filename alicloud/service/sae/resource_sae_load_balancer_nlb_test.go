@@ -1273,6 +1273,69 @@ func TestUnitSaeLoadBalancerNlbUpdateUnbindsRemovedListener(t *testing.T) {
 	if len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")) != 0 {
 		t.Fatal("removing a listener unexpectedly called BindNlb")
 	}
+	var id types.String
+	resp.Diagnostics.Append(resp.State.GetAttribute(context.Background(), path.Root("id"), &id)...)
+	if resp.Diagnostics.HasError() || id.ValueString() != "app-test" {
+		t.Fatalf("legacy identity changed after Update: id=%q diagnostics=%v", id.ValueString(), resp.Diagnostics)
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbProtocolUpdatePreservesLegacyIdentity(t *testing.T) {
+	deleted := false
+	client, _ := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		if method == http.MethodDelete {
+			deleted = true
+			return http.StatusOK, map[string]interface{}{"Success": true}
+		}
+		instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+		listeners := instance["Listeners"].(map[string]interface{})
+		listeners["UDP:90"] = map[string]interface{}{
+			"Port": float64(90), "Protocol": "UDP", "TargetPort": float64(9090), "Status": "Bounded",
+		}
+		if deleted {
+			delete(listeners, "TCP:80")
+		}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	_, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	server := saeLoadBalancerNlbUnitProtocolServer(t, client)
+	tcp := saeLoadBalancerNlbUnitTCPListener()
+	udp := tcp
+	udp.Protocol = types.StringValue("UDP")
+	udp.Port = types.Int64Value(90)
+	udp.TargetPort = types.Int64Value(9090)
+	priorRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{tcp, udp}))
+	planRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{udp}))
+	resp, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:     "alicloud_sae_load_balancer_nlb",
+		PriorState:   saeLoadBalancerNlbUnitDynamic(t, objectType, priorRaw),
+		PlannedState: saeLoadBalancerNlbUnitDynamic(t, objectType, planRaw),
+		Config:       saeLoadBalancerNlbUnitDynamic(t, objectType, planRaw),
+	})
+	if err != nil {
+		t.Fatalf("ApplyResourceChange: %s", err)
+	}
+	for _, diagnostic := range resp.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			t.Fatalf("ApplyResourceChange: %s: %s", diagnostic.Summary, diagnostic.Detail)
+		}
+	}
+	newState, err := resp.NewState.Unmarshal(objectType)
+	if err != nil {
+		t.Fatalf("decoding new state: %s", err)
+	}
+	var values map[string]tftypes.Value
+	if err := newState.As(&values); err != nil {
+		t.Fatalf("decoding new state attributes: %s", err)
+	}
+	var id string
+	if err := values["id"].As(&id); err != nil {
+		t.Fatalf("decoding new state id: %s", err)
+	}
+	if id != "app-test" {
+		t.Fatalf("new state id = %q, want legacy plan id %q", id, "app-test")
+	}
 }
 
 // lintignore: R001
@@ -1359,10 +1422,13 @@ func TestUnitSaeLoadBalancerNlbUpdateRestoresAfterBindFailure(t *testing.T) {
 				t.Fatal("BindNlb failure was not returned")
 			}
 			text := saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics)
-			for _, expected := range test.wantContains {
+			for _, expected := range append(test.wantContains, "Resource app-test BindNlb Failed", "SDK alibaba-cloud-sdk-go ERROR") {
 				if !strings.Contains(text, expected) {
 					t.Fatalf("diagnostics %q do not contain %q", text, expected)
 				}
+			}
+			if !resp.State.Raw.Equal(stateRaw) {
+				t.Fatalf("failed Update replaced prior state: got %v, want %v", resp.State.Raw, stateRaw)
 			}
 			if boundTargetPort != test.wantTargetPort {
 				t.Fatalf("final listener target port = %v, want %v", boundTargetPort, test.wantTargetPort)
