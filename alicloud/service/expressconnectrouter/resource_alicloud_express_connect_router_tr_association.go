@@ -412,9 +412,10 @@ func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error
 		if v, ok := d.GetOk("allowed_prefixes"); ok {
 			allowedPrefixesMaps := v.([]interface{})
 			request["AllowedPrefixes"] = allowedPrefixesMaps
-		}
-		if v, ok := d.GetOk("allowed_prefixes_mode"); ok {
-			request["AllowedPrefixesMode"] = v
+			// Clearing prefixes requires omitting the computed mode as well.
+			if mode, modeOk := d.GetOk("allowed_prefixes_mode"); modeOk {
+				request["AllowedPrefixesMode"] = mode
+			}
 		}
 	}
 

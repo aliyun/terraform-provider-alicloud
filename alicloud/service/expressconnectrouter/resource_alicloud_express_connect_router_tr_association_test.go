@@ -473,6 +473,109 @@ var TRAssociationAttrExtendMap6355 = map[string]string{
 	"allowed_prefixes_mode": acctest.CHECKSET,
 }
 
+func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearAllowedPrefixes6355(t *testing.T) {
+	t.Setenv("DEBUG", "terraform")
+	var v map[string]interface{}
+	resourceId := "alicloud_express_connect_router_tr_association.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudExpressConnectRouterExpressConnectRouterTrAssociationMap6355)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sexpressconnectrouterexpressconnectroutertrassociation%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudExpressConnectRouterExpressConnectRouterTrAssociationBasicDependence6355)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"association_region_id":   acctest.DefaultRegionToTest,
+					"ecr_id":                  "${alicloud_express_connect_router_express_connect_router.defaultpX0KlC.id}",
+					"cen_id":                  "${alicloud_cen_instance.default418DC9.id}",
+					"transit_router_owner_id": "${data.alicloud_account.current.id}",
+					"transit_router_id":       "${alicloud_cen_transit_router.defaultRYcjsc.transit_router_id}",
+					"allowed_prefixes": []string{
+						"${var.alowprefix1}", "${var.allowprefix2}"},
+					"allowed_prefixes_mode": "MatchMode",
+					"create_attachment":     false,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allowed_prefixes.#":    "2",
+						"allowed_prefixes_mode": "MatchMode",
+						"create_attachment":     "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_attachment"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allowed_prefixes":      []string{},
+					"allowed_prefixes_mode": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allowed_prefixes.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_attachment"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allowed_prefixes": []string{
+						"${var.alowprefix1}", "${var.allowprefix2}"},
+					"allowed_prefixes_mode": "MatchMode",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allowed_prefixes.#":    "2",
+						"allowed_prefixes_mode": "MatchMode",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_attachment"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allowed_prefixes":      acctest.REMOVEKEY,
+					"allowed_prefixes_mode": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allowed_prefixes.#": "0",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_attachment"},
+			},
+		},
+	})
+}
+
 // fastTRAssociationWaits removes the production status-poll delay so unit tests
 // stay fast while still exercising the real wait path.
 func fastTRAssociationWaits(t *testing.T) {
@@ -2035,6 +2138,57 @@ func TestUnitTRAssociationDeleteRejectsMalformedID(t *testing.T) {
 	}
 }
 
+func TestUnitTRAssociationUpdateClearingPrefixesOmitsMode(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		prefixes   cty.Value
+		configMode cty.Value
+	}{
+		{name: "explicit_empty_with_computed_mode", prefixes: cty.ListValEmpty(cty.String), configMode: cty.NullVal(cty.String)},
+		{name: "removed_with_computed_mode", prefixes: cty.NullVal(cty.List(cty.String)), configMode: cty.NullVal(cty.String)},
+		{name: "explicit_empty_with_configured_mode", prefixes: cty.ListValEmpty(cty.String), configMode: cty.StringVal("MatchMode")},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			fastTRAssociationWaits(t)
+			var forms []url.Values
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Errorf("parse request: %s", err)
+				}
+				w.Header().Set("Content-Type", "application/json")
+				switch action := r.Form.Get("Action"); action {
+				case "ModifyExpressConnectRouterAssociationAllowedPrefix":
+					forms = append(forms, r.Form)
+					_, _ = w.Write([]byte(`{"Success":true}`))
+				case "DescribeExpressConnectRouterAssociation":
+					_, _ = w.Write([]byte(`{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-unit","RegionId":"cn-beijing","Status":"ACTIVE","AllowedPrefixes":[],"AllowedPrefixesMode":"MatchMode","Description":"old-description"}],"Success":true}`))
+				default:
+					t.Errorf("unexpected action: %q", action)
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
+				}
+			}))
+			t.Cleanup(server.Close)
+
+			resourceSchema, before, diff := buildTRAssociationUpdateCaseWithConfig(t, 5*time.Minute, tc.prefixes, tc.configMode, "old-description")
+			updated, diags := resourceSchema.Apply(context.Background(), before, diff, unitTestClient(t, server.URL))
+			if diags.HasError() {
+				t.Fatalf("clearing prefixes failed: %v", diags)
+			}
+			if len(forms) != 1 {
+				t.Fatalf("ModifyExpressConnectRouterAssociationAllowedPrefix calls = %d, want 1", len(forms))
+			}
+			if values, present := forms[0]["AllowedPrefixesMode"]; present {
+				t.Fatalf("AllowedPrefixesMode must be omitted from a clear request, got %v", values)
+			}
+			assertFormArray(t, forms[0], "AllowedPrefixes")
+			if got := updated.Attributes["allowed_prefixes.#"]; got != "0" {
+				t.Fatalf("updated prefix count = %q, want 0", got)
+			}
+		})
+	}
+}
+
 func TestUnitTRAssociationUpdatePairsPrefixesAndMode(t *testing.T) {
 	for _, tc := range []struct {
 		name     string
@@ -2102,6 +2256,15 @@ func buildTRAssociationUpdateCase(t *testing.T, updateTimeout time.Duration) (*s
 
 func buildTRAssociationUpdateCaseWithValues(t *testing.T, updateTimeout time.Duration, prefixes []string, mode, description string) (*schema.Resource, *sdktf.InstanceState, *sdktf.InstanceDiff) {
 	t.Helper()
+	prefixValues := make([]cty.Value, len(prefixes))
+	for i, prefix := range prefixes {
+		prefixValues[i] = cty.StringVal(prefix)
+	}
+	return buildTRAssociationUpdateCaseWithConfig(t, updateTimeout, cty.ListVal(prefixValues), cty.StringVal(mode), description)
+}
+
+func buildTRAssociationUpdateCaseWithConfig(t *testing.T, updateTimeout time.Duration, prefixes, mode cty.Value, description string) (*schema.Resource, *sdktf.InstanceState, *sdktf.InstanceDiff) {
+	t.Helper()
 	resourceSchema := expressconnectrouter.ResourceTRAssociation()
 	before := &sdktf.InstanceState{
 		ID: "ecr-unit:assoc-unit:tr-unit",
@@ -2131,12 +2294,8 @@ func buildTRAssociationUpdateCaseWithValues(t *testing.T, updateTimeout time.Dur
 	attrs["cen_id"] = cty.StringVal("cen-unit")
 	attrs["transit_router_owner_id"] = cty.NumberIntVal(123456)
 	attrs["create_attachment"] = cty.True
-	prefixValues := make([]cty.Value, len(prefixes))
-	for i, prefix := range prefixes {
-		prefixValues[i] = cty.StringVal(prefix)
-	}
-	attrs["allowed_prefixes"] = cty.ListVal(prefixValues)
-	attrs["allowed_prefixes_mode"] = cty.StringVal(mode)
+	attrs["allowed_prefixes"] = prefixes
+	attrs["allowed_prefixes_mode"] = mode
 	attrs["description"] = cty.StringVal(description)
 	rawConfig := cty.ObjectVal(attrs)
 
