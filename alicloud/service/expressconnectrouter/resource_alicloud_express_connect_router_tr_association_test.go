@@ -16,6 +16,7 @@ import (
 	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/expressconnectrouter"
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -491,7 +492,7 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 			acctest.PreCheck(t)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
-		CheckDestroy:             rac.CheckResourceDestroy(),
+		CheckDestroy:             checkTRAssociationDestroyWithParent(rac.CheckResourceDestroy()),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -526,7 +527,8 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"allowed_prefixes.#": "0",
+						"allowed_prefixes.#":    "0",
+						"allowed_prefixes_mode": "",
 					}),
 				),
 			},
@@ -562,7 +564,8 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"allowed_prefixes.#": "0",
+						"allowed_prefixes.#":    "0",
+						"allowed_prefixes_mode": "",
 					}),
 				),
 			},
@@ -574,6 +577,30 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 			},
 		},
 	})
+}
+
+func checkTRAssociationDestroyWithParent(fallback resource.TestCheckFunc) resource.TestCheckFunc {
+	return func(state *testterraform.State) error {
+		for _, rs := range state.RootModule().Resources {
+			if rs.Type != "alicloud_express_connect_router_tr_association" {
+				continue
+			}
+			parts := strings.Split(rs.Primary.ID, ":")
+			if len(parts) != 3 {
+				return fmt.Errorf("invalid TR association ID %q", rs.Primary.ID)
+			}
+			service := expressconnectrouter.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+			_, err := service.DescribeExpressConnectRouterExpressConnectRouter(parts[0])
+			if errs.NotFoundError(err) {
+				return nil
+			}
+			if err != nil {
+				return fmt.Errorf("check ECR parent before TR association destroy: %w", err)
+			}
+			return fallback(state)
+		}
+		return nil
+	}
 }
 
 // fastTRAssociationWaits removes the production status-poll delay so unit tests
