@@ -786,6 +786,7 @@ func (r *assetResource) describeAsset(ctx context.Context, id string, memberUid 
 // slow or unexpectedly long listing cannot multiply the caller's budget.
 func (r *assetResource) describeAssetPages(ctx context.Context, id string, memberUid int64, search string, deadline time.Time) (map[string]interface{}, map[string]interface{}, error) {
 	var lastResponse map[string]interface{}
+	seen := 0
 	for page := 1; ; page++ {
 		remaining := time.Until(deadline)
 		if remaining <= 0 {
@@ -818,8 +819,9 @@ func (r *assetResource) describeAssetPages(ctx context.Context, id string, membe
 				return asset, response, nil
 			}
 		}
+		seen += len(assets)
 		if total, ok := assetTotalCount(response); ok {
-			if page*assetPageSize >= total {
+			if seen >= total {
 				return nil, response, nil
 			}
 		} else if len(assets) < assetPageSize {

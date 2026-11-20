@@ -270,6 +270,7 @@ func testAccCheckCloudFirewallAssetDestroyWithClient(s *terraform.State, client 
 					ipVersion = "4"
 				}
 			}
+			seen := 0
 			for page := 1; ; page++ {
 				request := map[string]interface{}{
 					"CurrentPage": page,
@@ -294,10 +295,12 @@ func testAccCheckCloudFirewallAssetDestroyWithClient(s *terraform.State, client 
 						return fmt.Errorf("the asset %s is not closed: ProtectStatus is %q", rs.Primary.ID, status)
 					}
 				}
-				if len(items) < 50 {
-					break
-				}
-				if total, ok := response["TotalCount"].(float64); ok && page*50 >= int(total) {
+				seen += len(items)
+				if total, ok := response["TotalCount"].(float64); ok {
+					if seen >= int(total) {
+						break
+					}
+				} else if len(items) < 50 {
 					break
 				}
 			}
@@ -419,6 +422,36 @@ func TestUnitAliCloudCloudFirewallAssetCheckDestroy(t *testing.T) {
 			}
 		})
 	}
+	t.Run("short pages are exhaustively checked", func(t *testing.T) {
+		apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+			if attempt == 1 {
+				return http.StatusOK, cloudFirewallAssetPage(60, cloudFirewallAssetAsset("198.51.100.1", "closed"))
+			}
+			return http.StatusOK, cloudFirewallAssetPage(60, cloudFirewallAssetAsset(address, "open"))
+		})
+		state := &terraform.State{Modules: []*terraform.ModuleState{{
+			Path: []string{"root"},
+			Resources: map[string]*terraform.ResourceState{
+				"alicloud_cloud_firewall_asset.default": {
+					Type: "alicloud_cloud_firewall_asset",
+					Primary: &terraform.InstanceState{
+						ID:         address,
+						Attributes: map[string]string{},
+					},
+				},
+			},
+		}}}
+
+		err := testAccCheckCloudFirewallAssetDestroyWithClient(state, apiClient)
+
+		if err == nil {
+			t.Fatal("an open target after a short non-target page must fail cleanup")
+		}
+		forms := recorder.formsByAction("DescribeAssetList")
+		if len(forms) != 2 || forms[0].Get("CurrentPage") != "1" || forms[1].Get("CurrentPage") != "2" {
+			t.Fatalf("CheckDestroy must inspect the later target page: %v", forms)
+		}
+	})
 }
 
 func TestUnitAliCloudCloudFirewallAssetCheckDestroyVSwitch(t *testing.T) {
@@ -1392,10 +1425,18 @@ func TestUnitAliCloudCloudFirewallAssetReadContinuesAfterShortPage(t *testing.T)
 		if action != "DescribeAssetList" {
 			return http.StatusOK, map[string]interface{}{}
 		}
-		if attempt == 1 {
+		switch attempt {
+		case 1:
 			return http.StatusOK, cloudFirewallAssetPage(60, cloudFirewallAssetAsset("198.51.100.1", "open"))
+		case 2:
+			assets := make([]map[string]interface{}, 0, 50)
+			for i := 2; i <= 51; i++ {
+				assets = append(assets, cloudFirewallAssetAsset(fmt.Sprintf("198.51.100.%d", i), "open"))
+			}
+			return http.StatusOK, cloudFirewallAssetPage(60, assets...)
+		default:
+			return http.StatusOK, cloudFirewallAssetPage(60, cloudFirewallAssetAsset(target, "open"))
 		}
-		return http.StatusOK, cloudFirewallAssetPage(60, cloudFirewallAssetAsset(target, "open"))
 	})
 	r := newCloudFirewallAssetUnitResource(t, apiClient)
 	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
@@ -1408,14 +1449,43 @@ func TestUnitAliCloudCloudFirewallAssetReadContinuesAfterShortPage(t *testing.T)
 	r.Read(context.Background(), readReq, readResp)
 
 	if readResp.Diagnostics.HasError() {
-		t.Fatalf("a non-final short page must not be treated as absence: %v", readResp.Diagnostics)
+		t.Fatalf("short-page history must not hide a target on a later page: %v", readResp.Diagnostics)
 	}
 	if got, _ := cloudFirewallAssetStateString(t, readResp.State, "internet_address"); got != target {
 		t.Fatalf("internet_address = %q, want %s", got, target)
 	}
 	forms := recorder.formsByAction("DescribeAssetList")
+	if len(forms) != 3 || forms[0].Get("CurrentPage") != "1" || forms[1].Get("CurrentPage") != "2" || forms[2].Get("CurrentPage") != "3" {
+		t.Fatalf("the read must exhaust the pages indicated by TotalCount: %v", forms)
+	}
+}
+
+func TestUnitAliCloudCloudFirewallAssetReadNotFoundAfterShortPageHistory(t *testing.T) {
+	apiClient, recorder := cloudFirewallAssetTestClient(t, func(action string, form url.Values, attempt int) (int, interface{}) {
+		if action != "DescribeAssetList" {
+			return http.StatusOK, map[string]interface{}{}
+		}
+		return http.StatusOK, cloudFirewallAssetPage(2, cloudFirewallAssetAsset("198.51.100.9", "open"))
+	})
+	r := newCloudFirewallAssetUnitResource(t, apiClient)
+	resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
+	stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
+		"id": tftypes.NewValue(tftypes.String, "203.0.113.99"),
+	})
+	readReq := fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+	readResp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
+
+	r.Read(context.Background(), readReq, readResp)
+
+	if readResp.Diagnostics.HasError() {
+		t.Fatalf("a missing target after complete traversal is not an error: %v", readResp.Diagnostics)
+	}
+	if !readResp.State.Raw.IsNull() {
+		t.Fatal("a missing target must be removed only after the short-page history is exhausted")
+	}
+	forms := recorder.formsByAction("DescribeAssetList")
 	if len(forms) != 2 || forms[0].Get("CurrentPage") != "1" || forms[1].Get("CurrentPage") != "2" {
-		t.Fatalf("the read must continue to the page indicated by TotalCount: %v", forms)
+		t.Fatalf("the read must stop after consuming TotalCount rows: %v", forms)
 	}
 }
 
