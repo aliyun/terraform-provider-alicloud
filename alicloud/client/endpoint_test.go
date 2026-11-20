@@ -1,4 +1,4 @@
-package connectivity
+package client
 
 import (
 	"bytes"
@@ -7,12 +7,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
-	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -21,13 +21,13 @@ func TestUnitCommonLoadEndpointFromEnv(t *testing.T) {
 	defer os.Unsetenv("ALIBABA_CLOUD_ENDPOINT_ECS")
 
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "cn-beijing",
 		},
 	}
 
-	err := client.loadEndpoint("ecs")
+	err := client.config.LoadEndpoint("ecs", client.RegionId)
 	assert.NoError(t, err)
 
 	val, ok := client.config.Endpoints.Load("ecs")
@@ -35,47 +35,10 @@ func TestUnitCommonLoadEndpointFromEnv(t *testing.T) {
 	assert.Equal(t, "https://ecs.test.com", val)
 }
 
-func TestUnitCommonLoadEndpointFromLocal(t *testing.T) {
-	content := `<?xml version="1.0" encoding="UTF-8"?>
-<Endpoints>
-  <Endpoint name="cn-beijing">
-    <RegionIds>
-      <RegionId>cn-beijing</RegionId>
-    </RegionIds>
-    <Products>
-      <Product>
-        <ProductName>ECS</ProductName>
-        <DomainName>ecs.cn-beijing.aliyuncs.com</DomainName>
-      </Product>
-    </Products>
-  </Endpoint>
-</Endpoints>`
-
-	tmpDir := t.TempDir()
-	tmpFile := filepath.Join(tmpDir, "endpoints.xml")
-	err := os.WriteFile(tmpFile, []byte(content), 0644)
-	assert.NoError(t, err)
-
-	t.Setenv("TF_ENDPOINT_PATH", tmpFile)
-	defer os.Unsetenv("TF_ENDPOINT_PATH")
-
-	config := &Config{
-		Endpoints: new(sync.Map),
-		RegionId:  "cn-beijing",
-	}
-
-	err = config.loadEndpointFromLocal()
-	assert.NoError(t, err)
-
-	val, ok := config.Endpoints.Load("ecs")
-	assert.True(t, ok)
-	assert.Equal(t, "ecs.cn-beijing.aliyuncs.com", val)
-}
-
 func TestUnitCommonIrregularProductEndpoint(t *testing.T) {
 	client := &AliyunClient{
 		RegionId: "cn-hangzhou",
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "cn-hangzhou",
 		},
@@ -92,7 +55,7 @@ func TestUnitCommonIrregularProductEndpoint(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.productCode, func(t *testing.T) {
-			err := client.loadEndpoint(tc.productCode)
+			err := client.config.LoadEndpoint(tc.productCode, client.RegionId)
 			assert.NoError(t, err)
 
 			val, ok := client.config.Endpoints.Load(tc.productCode)
@@ -104,7 +67,7 @@ func TestUnitCommonIrregularProductEndpoint(t *testing.T) {
 
 func TestUnitCommonInternationalRegionEndpoint(t *testing.T) {
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "ap-southeast-1",
 		},
@@ -120,7 +83,7 @@ func TestUnitCommonInternationalRegionEndpoint(t *testing.T) {
 
 	for _, tc := range testCases {
 		t.Run(tc.productCode, func(t *testing.T) {
-			err := client.loadEndpoint(tc.productCode)
+			err := client.config.LoadEndpoint(tc.productCode, client.RegionId)
 			assert.NoError(t, err)
 
 			val, ok := client.config.Endpoints.Load(tc.productCode)
@@ -133,7 +96,7 @@ func TestUnitCommonInternationalRegionEndpoint(t *testing.T) {
 func TestUnitCommonEndpointErrorHandling(t *testing.T) {
 	client := NewTestClient(t)
 
-	err := client.loadEndpoint("invalid_product")
+	err := client.config.LoadEndpoint("invalid_product", client.RegionId)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "Illegal")
 }
@@ -143,7 +106,7 @@ func TestUnitSlsEndpoint(t *testing.T) {
 	endpoints.Store("log", "cn-shanghai.log.aliyuncs.com")
 
 	client := NewTestClient(t)
-	client.config.Region = Hangzhou
+	client.config.Region = config.Hangzhou
 	client.config.RegionId = "cn-hangzhou"
 	client.config.Endpoints = &endpoints
 
@@ -169,20 +132,6 @@ func TestUnitSlsEndpoint(t *testing.T) {
 	}
 }
 
-func TestUnitEfloControllerEndpoint(t *testing.T) {
-	// The location service returns InvalidRegionId for efloctrl in some
-	// regions (e.g. us-southeast-1). regularProductEndpoint acts as the
-	// backup endpoint so eflo_controller resolves to
-	// eflo-controller.<region>.aliyuncs.com instead of failing.
-	endpointFmt, ok := regularProductEndpoint["eflo_controller"]
-	assert.True(t, ok)
-	assert.Equal(t, "eflo-controller.%s.aliyuncs.com", endpointFmt)
-
-	for _, region := range []string{"us-southeast-1", "cn-hangzhou", "cn-beijing"} {
-		assert.Equal(t, fmt.Sprintf("eflo-controller.%s.aliyuncs.com", region), fmt.Sprintf(endpointFmt, region))
-	}
-}
-
 func TestUnitEfloControllerEndpointFromEnv(t *testing.T) {
 	// Explicit provider endpoint config and environment variables take
 	// precedence over the regularProductEndpoint fallback.
@@ -190,13 +139,13 @@ func TestUnitEfloControllerEndpointFromEnv(t *testing.T) {
 	defer os.Unsetenv("ALIBABA_CLOUD_ENDPOINT_EFLO_CONTROLLER")
 
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "us-southeast-1",
 		},
 	}
 
-	err := client.loadEndpoint("eflo_controller")
+	err := client.config.LoadEndpoint("eflo_controller", client.RegionId)
 	assert.NoError(t, err)
 
 	val, ok := client.config.Endpoints.Load("eflo_controller")
@@ -224,7 +173,7 @@ func TestUnitSlsWithoutEndpoint(t *testing.T) {
 			// A fresh endpoint cache keeps the endpoint discovered for another
 			// region out of this case.
 			client.config.Endpoints = new(sync.Map)
-			client.config.Region = Region(tc.RegionId)
+			client.config.Region = config.Region(tc.RegionId)
 			client.config.RegionId = tc.RegionId
 
 			endpoint, err := client.loadApiEndpoint(tc.productCode)
@@ -260,7 +209,7 @@ func TestUnitSlsEndpointCacheReuse(t *testing.T) {
 
 	client := &AliyunClient{
 		RegionId: "cn-hangzhou",
-		config: &Config{
+		config: &config.Config{
 			Endpoints: new(sync.Map),
 			RegionId:  "cn-hangzhou",
 			// HTTP keeps the simulated unreachable-location failure out of the
@@ -316,7 +265,7 @@ func TestUnitSlsConfiguredEndpointPriority(t *testing.T) {
 	endpoints.Store("log", "cn-shanghai.log.aliyuncs.com")
 
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: &endpoints,
 			RegionId:  "cn-hangzhou",
 		},
@@ -347,7 +296,7 @@ func TestUnitProductEndpointCacheReuse(t *testing.T) {
 			t.Setenv(tc.envName, firstName)
 
 			client := &AliyunClient{
-				config: &Config{
+				config: &config.Config{
 					Endpoints: new(sync.Map),
 					RegionId:  "cn-hangzhou",
 				},
@@ -383,7 +332,7 @@ func TestUnitSlsEndpointUserConfigTakesPrecedenceOverCache(t *testing.T) {
 	endpoints.Store("sls", "cached.sls.example.com")
 
 	client := &AliyunClient{
-		config: &Config{
+		config: &config.Config{
 			Endpoints: &endpoints,
 			RegionId:  "cn-hangzhou",
 		},

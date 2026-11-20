@@ -4,7 +4,9 @@ import argparse
 import copy
 from decimal import Decimal, InvalidOperation
 import hashlib
+import http.client
 import importlib.util
+import itertools
 import json
 import os
 from pathlib import Path
@@ -24,6 +26,8 @@ REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
 BASE_URL = 'https://pre-acube.aliyun-inc.com'
 TERMINAL = {'success', 'failed', 'cancelled'}
 REUSE_SCAN_SKIP_REASON = f'scan-limit-{REUSE_SCAN_LIMIT}'
+# How long ACube may stay unavailable in a row, e.g. while preproduction redeploys, before a safe call fails.
+UNAVAILABLE_WINDOW_SECONDS = 5 * 60
 
 
 def digest(value):
@@ -94,7 +98,8 @@ def planning_diagnostic(reason):
                'AccTest just to satisfy discovery; real coverage is required.')
     elif 'test helper consumers' in reason:
         code = 'ACC002'
-        fix = ('Inspect the named mock/helper receiver and all callers. Keep private test helpers with the owning '
+        fix = ('Find references to the named helper in both the base and head commits. For methods, inspect the '
+               'receiver and interface dispatch. Keep private test helpers with the owning '
                'TestUnit/TestAcc functions; use explicit receiver/interface types where possible. If valid interface '
                'dispatch is still unresolved, provide the caller chain for maintainer review and a scope regression; '
                'do not rename the method or remove the test to bypass impact analysis.')
@@ -168,8 +173,9 @@ class Client:
             headers={'X-Provider-Run-Token': self.token, 'Content-Type': 'application/json'})
         # POST replay is safe only for source import or a server-fenced submission.
         safe = method == 'GET' or path in ('/sources/import', '/acctest/reusable-cases') or body and body.get('idempotencyKey')
-        deadline = time.monotonic() + 180
-        for attempt in range(10):
+        # Each call starts a new window, so a later outage gets the full window again.
+        deadline = time.monotonic() + UNAVAILABLE_WINDOW_SECONDS
+        for attempt in itertools.count():
             try:
                 with self.opener.open(request, timeout=max(1, min(90, deadline - time.monotonic()))) as response:
                     reuse_proof = response.headers.get('X-AccTest-Reuse-Query')
@@ -187,10 +193,11 @@ class Client:
                 return value['data']
             except urllib.error.HTTPError as error:
                 error.close()
-                if not safe or error.code not in (429, 502, 503, 504) or attempt == 9 or time.monotonic() >= deadline:
+                if not safe or error.code not in (429, 502, 503, 504) or time.monotonic() >= deadline:
                     raise ValueError('ACube HTTP ' + str(error.code)) from None
-            except (urllib.error.URLError, TimeoutError, socket.timeout):
-                if not safe or attempt == 9 or time.monotonic() >= deadline:
+            except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError,
+                    http.client.BadStatusLine, http.client.IncompleteRead):
+                if not safe or time.monotonic() >= deadline:
                     raise ValueError('ACube unavailable; rerun the same CI run to recover the original receipt') from None
             print(json.dumps({'acubeRetry': attempt + 1, 'method': method, 'path': path}), flush=True)
             time.sleep(max(0, min(2 ** attempt, 20, deadline - time.monotonic())))
@@ -301,7 +308,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     capabilities = client.call('GET', '/capabilities')
     if (capabilities.get('submissionIdempotency') != 'oss-admission-v1'
             or kind == 'acctest' and capabilities.get('accTestReuseQuery') != 'complete-v1'
-            or kind == 'examples' and 'example' not in capabilities.get('hclActions', [])):
+            or kind == 'examples' and not {doc_examples.example_action(value['document'])
+                                           for _, value in items} <= set(capabilities.get('hclActions', []))):
         raise ValueError('ACube CI capability is not deployed; no cloud task submission authorized')
     sources = [client.call('POST', '/sources/import', {'repository': REPOSITORY, 'commitSha': frozen[key]}) for key in ('head','base')]
     if any(not re.fullmatch('[a-f0-9]{64}', s.get('sourceId', '')) for s in sources): raise ValueError('Invalid source import')
@@ -318,7 +326,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                    'authorizationRef': 'code-ci:' + run_id + '/mr/' + str(frozen.get('mergeRequestId') or 'none')}
         if kind == 'acctest': request.update(testCases=value, variables={'TEST':name},
                                            testConcurrency=2)
-        else: request.update(mainTf=value['mainTf'], hclAction='example')
+        else: request.update(mainTf=value['mainTf'], hclAction=doc_examples.example_action(value['document']))
         # A documentation inventory/contract cannot change an identical ACC submission key.
         request['idempotencyKey'] = 'ci-v1-' + digest({'run':run_id, 'kind':kind, 'name':name, 'request':request})
         item_file = output / (digest(name) + '.json')
@@ -431,7 +439,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 publish_report(output, report)
                 if validation_error:
                     failures.append({'name': record['name'], 'taskId': task_id,
-                                     'error': report.get('error') or validation_error})
+                                     'error': report.get('failureSummary') or report.get('error') or validation_error})
             except ValueError as error:
                 failures.append({'name': record['name'], 'taskId': task_id, 'error': redact(error)})
         pending = running
