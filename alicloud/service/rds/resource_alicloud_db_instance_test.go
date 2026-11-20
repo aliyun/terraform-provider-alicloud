@@ -5485,63 +5485,41 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 				PlanOnly: true,
 			},
 			{
-				// F4: a group declared with a mixed-case name must be echoed by
-				// the service with the declared case. Both the state name and the
-				// cloud name are compared exactly, so a different echoed case
-				// fails here with the observed name instead of degrading into a
-				// permanent TypeSet diff.
+				// F4/cloud contract: ModifySecurityIps rejects a group name that
+				// contains uppercase letters with InvalidGroupName.Malformed,
+				// while the same write path created lowercase names in every
+				// earlier step (observed on MySQL, ACC task 34689, request id
+				// 01A1F78D-3AC6-5B02-ABAA-D6BC430F8C35). An exact-case echo of
+				// a mixed-case name therefore cannot be asserted through a
+				// successful create; this probe pins the documented rejection
+				// code so a silent change of the service contract shows up
+				// here. The write path processes groups in sorted order, so
+				// "OfficeMixed" is attempted before "officev2" and the failed
+				// step leaves the prior state untouched.
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_ip_arrays": []map[string]interface{}{
-						{
-							"name":         "officev2",
-							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
-						},
 						{
 							"name":         "OfficeMixed",
 							"security_ips": []string{"10.10.13.0/24"},
 						},
-					},
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"db_instance_ip_arrays.#": "2",
-					}),
-					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
-						"officev2":    {"10.10.10.0/24", "10.10.12.0/24"},
-						"OfficeMixed": {"10.10.13.0/24"},
-					}),
-					testAccCheckDBInstanceIpArrayExists(resourceId, "OfficeMixed", "10.10.13.0/24"),
-				),
-			},
-			importAfterConfigStep(resourceId),
-			{
-				// F4: the plan after the mixed-case group was created and
-				// imported stays empty, which also proves the echoed name kept
-				// the declared case and the TypeSet hash is stable.
-				Config:   testAccConfig(map[string]interface{}{}),
-				PlanOnly: true,
-			},
-			{
-				// F3: a case-only rename of a managed group is rejected at plan
-				// time instead of being applied as a delete-and-recreate of the
-				// same cloud group.
-				Config: testAccConfig(map[string]interface{}{
-					"db_instance_ip_arrays": []map[string]interface{}{
 						{
 							"name":         "officev2",
 							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
 						},
-						{
-							"name":         "OFFICEMIXED",
-							"security_ips": []string{"10.10.13.0/24"},
-						},
 					},
 				}),
-				ExpectError: regexp.MustCompile(`cannot be renamed to`),
+				ExpectError: regexp.MustCompile(`Code: InvalidGroupName\.Malformed`),
 			},
 			{
-				// F3: drop the mixed-case group cleanly so the rejected rename
-				// leaves no change behind before the cloud-rejection steps below.
+				// F4: the rejected write leaves no drift behind: the ownership
+				// record still matches the state from before the probe, so the
+				// plan stays empty.
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
+			{
+				// Recreate a managed group so the case-only rename guard has an
+				// ownership record to protect.
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_ip_arrays": []map[string]interface{}{
 						{
@@ -5557,7 +5535,52 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
 						"officev2": {"10.10.10.0/24", "10.10.12.0/24"},
 					}),
-					testAccCheckDBInstanceIpArrayDeleted(resourceId, "OfficeMixed"),
+					testAccCheckDBInstanceIpArrayExists(resourceId, "officev2", "10.10.10.0/24,10.10.12.0/24"),
+				),
+			},
+			importAfterConfigStep(resourceId),
+			{
+				// F4: the plan after the group was created and imported stays
+				// empty, which proves the stored name keeps the declared case
+				// and the TypeSet hash is stable.
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
+			{
+				// F3: a case-only rename of a managed group is rejected at plan
+				// time instead of being applied as a delete-and-recreate of the
+				// same cloud group: the service compares group names
+				// case-insensitively, and the re-create with the changed case
+				// would additionally be rejected by the group-name validation
+				// probed above.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "OFFICEV2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+					},
+				}),
+				ExpectError: regexp.MustCompile(`cannot be renamed to`),
+			},
+			{
+				// F3: restore the lowercase name so the rejected rename leaves
+				// no change behind before the cloud-rejection steps below.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "officev2",
+							"security_ips": []string{"10.10.10.0/24", "10.10.12.0/24"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_ip_arrays.#": "1",
+					}),
+					testAccCheckDBInstanceIpArrays(resourceId, map[string][]string{
+						"officev2": {"10.10.10.0/24", "10.10.12.0/24"},
+					}),
 				),
 			},
 			importAfterConfigStep(resourceId),
