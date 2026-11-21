@@ -849,9 +849,13 @@ func TestUnitLogsAddDebugMasksTypedStructForm(t *testing.T) {
 
 	// The KMS-decrypted plaintext password lands on the typed struct's
 	// Password field; the nested map mirrors slb's server-certificate
-	// payload carrying PrivateKey.
+	// payload carrying PrivateKey. A zero-value RpcRequest dereferences
+	// its nil embedded baseRequest in AddDebug's getters, so mirror how
+	// the generated smartag constructors initialize it.
+	rpcRequest := &requests.RpcRequest{}
+	rpcRequest.InitWithApiInfo("smartag", "2018-03-13", "CreateSmartAccessGatewayClientUser", "smartag", "openAPI")
 	request := &sagClientUserLikeRequest{
-		RpcRequest: &requests.RpcRequest{},
+		RpcRequest: rpcRequest,
 		SmartAGId:  "sag-xyz-public-id",
 		UserMail:   "user@example.com",
 		UserName:   "public-user-name",
