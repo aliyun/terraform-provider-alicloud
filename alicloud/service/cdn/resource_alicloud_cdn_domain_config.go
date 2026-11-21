@@ -125,7 +125,9 @@ func resourceAliCloudCdnDomainConfigCreate(d *schema.ResourceData, meta interfac
 		}
 		return nil
 	})
-	logs.AddDebug(action, response, request)
+	// The reqeust_auth functions carry their primary/backup auth keys as
+	// key1/key2 function args; mask them before the request section prints.
+	logs.AddDebug(action, response, maskCdnDomainConfigFunctionsForDebug(request))
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_cdn_domain_config", action, errs.AlibabaCloudSdkGoERROR)
@@ -217,7 +219,8 @@ func resourceAliCloudCdnDomainConfigUpdate(d *schema.ResourceData, meta interfac
 			}
 			return nil
 		})
-		logs.AddDebug(action, response, request)
+		// Same key1/key2 auth-key masking as create, for the update payload.
+		logs.AddDebug(action, response, maskCdnDomainConfigFunctionsForDebug(request))
 
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_cdn_domain_config", action, errs.AlibabaCloudSdkGoERROR)
@@ -360,4 +363,90 @@ func expirationCdnDomainConfigHash(v interface{}) int {
 		buf.WriteString(fmt.Sprintf("%s-", v.(string)))
 	}
 	return helper.Hashcode(buf.String())
+}
+
+// isCdnAuthKeyArgName reports whether a function arg name is one of the
+// reqeust_auth auth-key args (key1 = primary key, key2 = backup key).
+func isCdnAuthKeyArgName(name interface{}) bool {
+	switch name {
+	case "key1", "key2":
+		return true
+	}
+	return false
+}
+
+// maskCdnAuthKeysForDebug masks the key1/key2 auth-key arg values at every
+// depth, leaving other function args untouched. The request payload's
+// embedded Functions JSON uses argName/argValue while the
+// DomainConfigs.DomainConfig response uses ArgName/ArgValue, so both key
+// casings are recognized.
+func maskCdnAuthKeysForDebug(value interface{}) interface{} {
+	switch typed := value.(type) {
+	case map[string]interface{}:
+		for _, names := range [][2]string{{"argName", "argValue"}, {"ArgName", "ArgValue"}} {
+			argName, hasArgName := typed[names[0]]
+			argValueKey := names[1]
+			_, hasArgValue := typed[argValueKey]
+			if hasArgName && hasArgValue && isCdnAuthKeyArgName(argName) {
+				masked := make(map[string]interface{}, len(typed))
+				for k, v := range typed {
+					if k == argValueKey {
+						masked[k] = "***"
+						continue
+					}
+					masked[k] = v
+				}
+				return masked
+			}
+		}
+		masked := make(map[string]interface{}, len(typed))
+		for k, v := range typed {
+			masked[k] = maskCdnAuthKeysForDebug(v)
+		}
+		return masked
+	case []interface{}:
+		masked := make([]interface{}, len(typed))
+		for i, v := range typed {
+			masked[i] = maskCdnAuthKeysForDebug(v)
+		}
+		return masked
+	default:
+		return value
+	}
+}
+
+// maskCdnDomainConfigFunctionsForDebug returns a copy of the
+// SetDomainConfig/BatchSetCdnDomainConfig request with the key1/key2 auth
+// keys masked inside the Functions JSON payload, so logs.AddDebug never
+// logs them in clear text. The argName/argValue pair inside the embedded
+// Functions JSON cannot be classified by the shared sensitive-key matcher.
+func maskCdnDomainConfigFunctionsForDebug(request map[string]interface{}) map[string]interface{} {
+	if request == nil {
+		return request
+	}
+	raw, ok := request["Functions"].(string)
+	if !ok {
+		return request
+	}
+	var functions interface{}
+	if err := json.Unmarshal([]byte(raw), &functions); err != nil {
+		return request
+	}
+	maskedFunctions, err := json.Marshal(maskCdnAuthKeysForDebug(functions))
+	if err != nil {
+		// The payload carries auth keys that cannot be re-marshaled
+		// faithfully; mask it whole rather than print it.
+		masked := make(map[string]interface{}, len(request))
+		for k, v := range request {
+			masked[k] = v
+		}
+		masked["Functions"] = "***"
+		return masked
+	}
+	masked := make(map[string]interface{}, len(request))
+	for k, v := range request {
+		masked[k] = v
+	}
+	masked["Functions"] = string(maskedFunctions)
+	return masked
 }

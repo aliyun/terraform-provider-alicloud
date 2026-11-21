@@ -506,7 +506,7 @@ func resourceAliCloudDdosCooDomainResourceUpdate(d *schema.ResourceData, meta in
 			}
 			return nil
 		})
-		logs.AddDebug(action, response, request)
+		logs.AddDebug(action, response, maskDdosCooWebCertForDebug(request))
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
@@ -811,4 +811,25 @@ func convertDdosCooDomainResourceEnableRequest(source interface{}) interface{} {
 		return "0"
 	}
 	return source
+}
+
+// maskDdosCooWebCertForDebug returns a copy of the AssociateWebCert request
+// with the web certificate material replaced, so logs.AddDebug never logs
+// the private key in clear text (the bare Key/Cert names cannot be
+// classified by the shared sensitive-key matcher).
+func maskDdosCooWebCertForDebug(request map[string]interface{}) map[string]interface{} {
+	if request == nil || (request["Key"] == nil && request["Cert"] == nil) {
+		return request
+	}
+	masked := make(map[string]interface{}, len(request))
+	for k, v := range request {
+		masked[k] = v
+	}
+	if request["Key"] != nil {
+		masked["Key"] = "***"
+	}
+	if request["Cert"] != nil {
+		masked["Cert"] = "***"
+	}
+	return masked
 }

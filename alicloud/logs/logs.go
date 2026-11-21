@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"log"
 	"os"
+	"reflect"
 	"runtime"
 	"strings"
 
@@ -67,6 +68,10 @@ func isSensitiveKey(key string) bool {
 		// (paiworkspace), AuthToken (arms), the AccessToken/RefreshToken/
 		// STSToken families, and the plural Kiali token fields (servicemesh).
 		"apikey", "authkey", "sslpri", "plaintext",
+		// AccessKey (eflo user access param secret half). The identifier
+		// half AccessKeyId stays in the clear, as do the plural
+		// ...AccessKeys policy keys (RAM security preferences).
+		"accesskey",
 		"token", "accesstokens", "authtokens",
 	} {
 		if strings.HasSuffix(normalized, suffix) {
@@ -124,6 +129,83 @@ func maskSensitiveJSON(s string) (string, bool) {
 		return s, false
 	}
 	return string(masked), true
+}
+
+// maskMaxStructuredDepth bounds maskSensitiveStructuredValue's recursion so
+// self-referential values terminate; values past the limit are masked rather
+// than printed, erring on the side of redaction.
+const maskMaxStructuredDepth = 16
+
+// maskSensitiveStructuredValue extends masking to the two-element AddDebug
+// form, where the old SDK passes the typed request/response struct next to
+// the *requests.RpcRequest and prints it with %#v. It returns a printable
+// copy with sensitive exported fields masked: struct field names and map
+// keys go through isSensitiveKey, and string values go through
+// maskSensitiveJSON, at every depth.
+//
+// Unexported fields cannot be read through reflection and are dropped from
+// the copy, so wrapper types such as requests.Integer print empty. That is
+// an accepted fidelity trade-off of the debug channel: the request header
+// already carries Domain/Version/ActionName/Method/Product/Region, and the
+// exported fields of the typed struct carry the operation's parameters.
+func maskSensitiveStructuredValue(v interface{}, depth int) interface{} {
+	if v == nil {
+		return nil
+	}
+	if depth > maskMaxStructuredDepth {
+		return sensitiveValueMask
+	}
+	rv := reflect.ValueOf(v)
+	switch rv.Kind() {
+	case reflect.Ptr, reflect.Interface:
+		if rv.IsNil() {
+			return nil
+		}
+		return maskSensitiveStructuredValue(rv.Elem().Interface(), depth+1)
+	case reflect.Struct:
+		masked := make(map[string]interface{}, rv.NumField())
+		rt := rv.Type()
+		for i := 0; i < rt.NumField(); i++ {
+			if rt.Field(i).PkgPath != "" {
+				continue // unexported field, unreadable through reflection
+			}
+			if isSensitiveKey(rt.Field(i).Name) {
+				masked[rt.Field(i).Name] = sensitiveValueMask
+				continue
+			}
+			masked[rt.Field(i).Name] = maskSensitiveStructuredValue(rv.Field(i).Interface(), depth+1)
+		}
+		return masked
+	case reflect.Map:
+		if rv.Type().Key().Kind() != reflect.String {
+			return v
+		}
+		masked := make(map[string]interface{}, rv.Len())
+		for _, key := range rv.MapKeys() {
+			if isSensitiveKey(key.String()) {
+				masked[key.String()] = sensitiveValueMask
+				continue
+			}
+			masked[key.String()] = maskSensitiveStructuredValue(rv.MapIndex(key).Interface(), depth+1)
+		}
+		return masked
+	case reflect.Slice, reflect.Array:
+		if rv.Kind() == reflect.Slice && rv.IsNil() {
+			return nil
+		}
+		masked := make([]interface{}, rv.Len())
+		for i := 0; i < rv.Len(); i++ {
+			masked[i] = maskSensitiveStructuredValue(rv.Index(i).Interface(), depth+1)
+		}
+		return masked
+	case reflect.String:
+		if masked, ok := maskSensitiveJSON(rv.String()); ok {
+			return masked
+		}
+		return v
+	default:
+		return v
+	}
 }
 
 func DebugOn() bool {
@@ -207,7 +289,10 @@ func AddDebug(action, content interface{}, requestInfo ...interface{}) {
 				case *tea.SDKError:
 					requestContent = fmt.Sprintf("%#v", requestInfo[1].(*tea.SDKError).Error())
 				default:
-					requestContent = fmt.Sprintf("%#v", requestInfo[1])
+					// The typed struct used to be printed verbatim with %#v,
+					// which leaked every credential field it carried (the
+					// old SDK's Password/PrivateKey/... fields).
+					requestContent = fmt.Sprintf("%#v", maskSensitiveStructuredValue(requestInfo[1], 0))
 				}
 			}
 
@@ -220,6 +305,12 @@ func AddDebug(action, content interface{}, requestInfo ...interface{}) {
 						content = string(res)
 					}
 				}
+			}
+
+			// The two-element form carries the typed response in content;
+			// mask it with the same rules before the response section prints.
+			if len(requestInfo) > 1 {
+				content = maskSensitiveStructuredValue(content, 0)
 			}
 
 			content = fmt.Sprintf("%vDomain:%v, Version:%v, ActionName:%v, Method:%v, Product:%v, Region:%v\n\n"+

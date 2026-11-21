@@ -140,7 +140,7 @@ func resourceAliCloudOosSecretParameterCreate(d *schema.ResourceData, meta inter
 		}
 		return nil
 	})
-	logs.AddDebug(action, response, request)
+	logs.AddDebug(action, maskOosSecretParameterForDebug(response), maskOosSecretParameterForDebug(request))
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_oos_secret_parameter", action, errs.AlibabaCloudSdkGoERROR)
@@ -263,7 +263,7 @@ func resourceAliCloudOosSecretParameterUpdate(d *schema.ResourceData, meta inter
 			}
 			return nil
 		})
-		logs.AddDebug(action, response, request)
+		logs.AddDebug(action, maskOosSecretParameterForDebug(response), maskOosSecretParameterForDebug(request))
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
 		}
@@ -318,4 +318,35 @@ func resourceAliCloudOosSecretParameterDelete(d *schema.ResourceData, meta inter
 	}
 
 	return nil
+}
+
+// maskOosSecretParameterForDebug returns a copy with the plaintext secret
+// parameter Value masked at every depth, so logs.AddDebug never logs it.
+// In the OOS secret-parameter payloads the bare Value key always carries
+// the secret plaintext, which the shared sensitive-key matcher cannot
+// classify by name.
+func maskOosSecretParameterForDebug(value interface{}) interface{} {
+	switch typed := value.(type) {
+	case map[string]interface{}:
+		if typed == nil {
+			return nil
+		}
+		masked := make(map[string]interface{}, len(typed))
+		for k, v := range typed {
+			if k == "Value" {
+				masked[k] = "***"
+				continue
+			}
+			masked[k] = maskOosSecretParameterForDebug(v)
+		}
+		return masked
+	case []interface{}:
+		masked := make([]interface{}, len(typed))
+		for i, v := range typed {
+			masked[i] = maskOosSecretParameterForDebug(v)
+		}
+		return masked
+	default:
+		return value
+	}
 }

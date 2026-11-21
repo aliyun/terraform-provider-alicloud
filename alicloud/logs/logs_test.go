@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 )
 
 // Tests copied from alicloud/common_test.go; test names are unchanged.
@@ -745,5 +747,159 @@ func TestUnitLogsAddDebugClassifiesSecretsAndPublicMetadata(t *testing.T) {
 	}
 	if string(responseBefore) != string(responseAfter) {
 		t.Errorf("AddDebug mutated response input: before=%s after=%s", responseBefore, responseAfter)
+	}
+}
+
+func TestUnitLogsMaskSensitiveValueAccessKeyFamily(t *testing.T) {
+	tests := []struct {
+		name  string
+		input interface{}
+		want  interface{}
+	}{
+		{
+			name: "eflo user access param json string",
+			input: map[string]interface{}{
+				"RegionId":        "cn-wulanchabu",
+				"UserAccessParam": `{"AccessId":"public-access-id","AccessKey":"eflo-user-access-key","Endpoint":"eflo.cn-wulanchabu.erp.aliyun.com"}`,
+			},
+			want: map[string]interface{}{
+				"RegionId":        "cn-wulanchabu",
+				"UserAccessParam": `{"AccessId":"public-access-id","AccessKey":"***","Endpoint":"eflo.cn-wulanchabu.erp.aliyun.com"}`,
+			},
+		},
+		{
+			name: "access key secret half masked, identifier half and plural policy keys clear",
+			input: map[string]interface{}{
+				"AccessKey":                   "eflo-user-access-key",
+				"AccessKeyId":                 "public-access-key-id",
+				"MaxIdleDaysForAccessKeys":    90,
+				"AllowUserToManageAccessKeys": true,
+			},
+			want: map[string]interface{}{
+				"AccessKey":                   sensitiveValueMask,
+				"AccessKeyId":                 "public-access-key-id",
+				"MaxIdleDaysForAccessKeys":    90,
+				"AllowUserToManageAccessKeys": true,
+			},
+		},
+		{
+			// amqpopen and esa carry identifier-half key names that the
+			// suffix deliberately over-masks: masking a debug-log field that
+			// turns out to be an identifier costs log fidelity, printing a
+			// credential costs the secret.
+			name: "identifier-half lookalikes are over-masked",
+			input: map[string]interface{}{
+				"accessKey":        "amqp-open-identifier-half",
+				"accountAccessKey": "amqp-open-account-identifier",
+				"AccessKeys":       "esa-auth-conf-identifier",
+			},
+			want: map[string]interface{}{
+				"accessKey":        sensitiveValueMask,
+				"accountAccessKey": sensitiveValueMask,
+				"AccessKeys":       "esa-auth-conf-identifier",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := json.Marshal(maskSensitiveValue(tt.input))
+			if err != nil {
+				t.Fatalf("marshal masked value: %v", err)
+			}
+			want, err := json.Marshal(tt.want)
+			if err != nil {
+				t.Fatalf("marshal want: %v", err)
+			}
+			if string(got) != string(want) {
+				t.Errorf("maskSensitiveValue() = %s, want %s", got, want)
+			}
+		})
+	}
+}
+
+// sagClientUserLikeRequest mirrors the old SDK's generated request shape
+// (embedded *requests.RpcRequest plus exported credential fields) used by
+// the two-element AddDebug form that smartag and slb call.
+type sagClientUserLikeRequest struct {
+	*requests.RpcRequest
+	SmartAGId string
+	UserMail  string
+	UserName  string
+	Password  string
+	Bandwidth int
+	Nested    map[string]interface{}
+}
+
+type sagClientUserLikeResponse struct {
+	RequestId string
+	UserName  string
+	Password  string
+}
+
+func TestUnitLogsAddDebugMasksTypedStructForm(t *testing.T) {
+	originalDebug := os.Getenv("DEBUG")
+	defer os.Setenv("DEBUG", originalDebug)
+	os.Setenv("DEBUG", "terraform")
+
+	var buf bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&buf)
+	defer log.SetOutput(originalOutput)
+
+	// The KMS-decrypted plaintext password lands on the typed struct's
+	// Password field; the nested map mirrors slb's server-certificate
+	// payload carrying PrivateKey.
+	request := &sagClientUserLikeRequest{
+		RpcRequest: &requests.RpcRequest{},
+		SmartAGId:  "sag-xyz-public-id",
+		UserMail:   "user@example.com",
+		UserName:   "public-user-name",
+		Password:   "TYPED-STRUCT-PASSWORD",
+		Bandwidth:  2,
+		Nested: map[string]interface{}{
+			"PrivateKey": "TYPED-STRUCT-PRIVATE-KEY",
+			"VpcId":      "vpc-public-id",
+		},
+	}
+	response := &sagClientUserLikeResponse{
+		RequestId: "PUBLIC-REQUEST-ID",
+		UserName:  "public-user-name",
+		Password:  "TYPED-STRUCT-RESPONSE-PASSWORD",
+	}
+
+	AddDebug("CreateSmartAccessGatewayClientUser", response, request.RpcRequest, request)
+
+	out := buf.String()
+	for _, secret := range []string{
+		"TYPED-STRUCT-PASSWORD",
+		"TYPED-STRUCT-PRIVATE-KEY",
+		"TYPED-STRUCT-RESPONSE-PASSWORD",
+	} {
+		if strings.Contains(out, secret) {
+			t.Errorf("AddDebug leaked secret %q from the typed struct form:\n%s", secret, out)
+		}
+	}
+	for _, expected := range []string{
+		"sag-xyz-public-id",
+		"user@example.com",
+		"public-user-name",
+		"PUBLIC-REQUEST-ID",
+		"vpc-public-id",
+		sensitiveValueMask,
+	} {
+		if !strings.Contains(out, expected) {
+			t.Errorf("AddDebug lost non-secret value %q from the typed struct form:\n%s", expected, out)
+		}
+	}
+
+	if request.Password != "TYPED-STRUCT-PASSWORD" {
+		t.Errorf("AddDebug mutated the typed request struct: Password=%q", request.Password)
+	}
+	if request.Nested["PrivateKey"] != "TYPED-STRUCT-PRIVATE-KEY" {
+		t.Errorf("AddDebug mutated the typed request struct: Nested[PrivateKey]=%q", request.Nested["PrivateKey"])
+	}
+	if response.Password != "TYPED-STRUCT-RESPONSE-PASSWORD" {
+		t.Errorf("AddDebug mutated the typed response struct: Password=%q", response.Password)
 	}
 }
