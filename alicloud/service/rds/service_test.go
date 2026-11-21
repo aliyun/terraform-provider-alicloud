@@ -1456,6 +1456,66 @@ func TestUnitAliCloudDBInstanceDeleteRetriesEngineMigration(t *testing.T) {
 	assert.Equal(t, int32(2), atomic.LoadInt32(&deleteCalls), "the transient migration conflict must be retried before the instance disappears")
 }
 
+func TestUnitAliCloudDBInstanceDeleteInvalidStatusAndTerminalErrors(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		code      string
+		wantCalls int32
+		wantErr   bool
+	}{
+		{name: "retry invalid status format", code: "InvalideStatus.Format", wantCalls: 2},
+		{name: "not found is not retried", code: "InvalidDBInstanceName.NotFound", wantCalls: 1},
+		{name: "deletion protection is not retried", code: "OperationDenied.DeletionProtection", wantCalls: 1, wantErr: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var deleteCalls int32
+			var deleted int32
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				switch r.Form.Get("Action") {
+				case "DescribeDBInstanceAttribute":
+					if atomic.LoadInt32(&deleted) == 1 {
+						writeRdsHTTP400Error(t, w, "InvalidDBInstanceName.NotFound", "the instance no longer exists")
+						return
+					}
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{"Items": map[string]interface{}{"DBInstanceAttribute": []interface{}{
+						map[string]interface{}{"DBInstanceId": "rm-test", "DBInstanceStatus": "Running", "PayType": "Postpaid"},
+					}}}); err != nil {
+						t.Error(err)
+					}
+				case "DeleteDBInstance":
+					if atomic.AddInt32(&deleteCalls, 1) == 1 {
+						if tc.code == "InvalidDBInstanceName.NotFound" {
+							atomic.StoreInt32(&deleted, 1)
+							writeRdsError(t, w, http.StatusNotFound, tc.code)
+						} else {
+							writeRdsError(t, w, 400, tc.code)
+						}
+						return
+					}
+					atomic.StoreInt32(&deleted, 1)
+					w.Header().Set("Content-Type", "application/json")
+					if err := json.NewEncoder(w).Encode(map[string]interface{}{}); err != nil {
+						t.Error(err)
+					}
+				default:
+					t.Errorf("unexpected RDS action: %s", r.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			})
+			d := schema.TestResourceDataRaw(t, resourceAliCloudDBInstance().Schema, map[string]interface{}{"force_delete": false})
+			d.SetId("rm-test")
+			err := resourceAliCloudDBInstanceDelete(d, client)
+			if tc.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+			assert.Equal(t, tc.wantCalls, atomic.LoadInt32(&deleteCalls))
+		})
+	}
+}
+
 type fakeSecurityIpsGroupAccess struct {
 	present                   bool
 	coverErr                  error

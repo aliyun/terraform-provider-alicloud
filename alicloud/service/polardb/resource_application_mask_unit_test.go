@@ -24,8 +24,11 @@ func TestUnitMaskPolarDBApplicationParametersForDebug(t *testing.T) {
 	if strings.Contains(maskedFunctions, "PARAMETER-SECRET-VALUE") {
 		t.Fatalf("masked Parameters leaked the parameter value: %s", maskedFunctions)
 	}
-	if !strings.Contains(maskedFunctions, "thread_pool_size") || !strings.Contains(maskedFunctions, "64") {
-		t.Fatalf("non-secret parameters must survive masking: %s", maskedFunctions)
+	if !strings.Contains(maskedFunctions, "thread_pool_size") {
+		t.Fatalf("parameter names must survive masking: %s", maskedFunctions)
+	}
+	if strings.Contains(maskedFunctions, "64") {
+		t.Fatalf("numeric ParameterValue must be masked: %s", maskedFunctions)
 	}
 	if request["Parameters"].(string) == maskedFunctions {
 		t.Fatal("the original request must not be returned unmasked")
@@ -43,8 +46,8 @@ func TestUnitMaskPolarDBApplicationParametersForDebug(t *testing.T) {
 	if byName["private_network_password"] != "***" {
 		t.Fatalf("ParameterValue must be masked, got %v", byName["private_network_password"])
 	}
-	if byName["thread_pool_size"] != "64" {
-		t.Fatalf("non-secret ParameterValue must survive, got %v", byName["thread_pool_size"])
+	if byName["thread_pool_size"] != "***" {
+		t.Fatalf("every ParameterValue must be masked, got %v", byName["thread_pool_size"])
 	}
 
 	// A request without a Parameters payload passes through untouched.
