@@ -567,10 +567,11 @@ func convertComponentTypeReadResponse(source string) string {
 // maskPolarDBApplicationParametersForDebug returns a copy of the
 // ModifyApplicationParameter request with every entry's ParameterValue
 // masked, so logs.AddDebug never logs the parameter values in clear text.
-// Values can carry instance credentials (the private network parameter
-// family embeds account passwords), and the bare ParameterValue key
-// inside the Parameters JSON cannot be classified by the shared
-// sensitive-key matcher.
+// The schema marks parameter_value Sensitive for every entry, and values
+// can carry instance credentials (the private network parameter family
+// embeds account passwords); the bare ParameterValue key inside the
+// Parameters JSON cannot be classified by the shared sensitive-key
+// matcher, so the whole value slot is masked at this call site.
 func maskPolarDBApplicationParametersForDebug(request map[string]interface{}) map[string]interface{} {
 	if request == nil {
 		return request
