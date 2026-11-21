@@ -1,11 +1,17 @@
 package cdn
 
 import (
+	"bytes"
 	"encoding/json"
+	"log"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/agiledragon/gomonkey/v2"
+	"github.com/alibabacloud-go/tea-rpc/client"
+	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -120,5 +126,94 @@ func TestUnitMaskCdnAuthKeysForDebug(t *testing.T) {
 	}
 	if byName["timeout"] != "3000" {
 		t.Fatalf("non-key arg values must survive, got %v", byName)
+	}
+}
+
+func TestUnitDescribeCdnDomainConfigMasksAuthKeysInDebug(t *testing.T) {
+	secrets := map[string]string{
+		"auth_key1": "ALIAUTH-PRIMARY-SECRET",
+		"auth_key2": "ALIAUTH-BACKUP-SECRET",
+		"key1":      "LEGACY-PRIMARY-SECRET",
+		"key2":      "LEGACY-BACKUP-SECRET",
+	}
+	response := map[string]interface{}{
+		"RequestId": "PUBLIC-REQUEST-ID",
+		"DomainConfigs": map[string]interface{}{
+			"DomainConfig": []interface{}{
+				map[string]interface{}{
+					"FunctionName": "aliauth",
+					"Status":       "success",
+					"FunctionArgs": map[string]interface{}{
+						"FunctionArg": []interface{}{
+							map[string]interface{}{"ArgName": "auth_key1", "ArgValue": secrets["auth_key1"]},
+							map[string]interface{}{"ArgName": "auth_key2", "ArgValue": secrets["auth_key2"]},
+							map[string]interface{}{"ArgName": "key1", "ArgValue": secrets["key1"]},
+							map[string]interface{}{"ArgName": "key2", "ArgValue": secrets["key2"]},
+							map[string]interface{}{"ArgName": "timeout", "ArgValue": "3000"},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	var gotAction string
+	var gotBody map[string]interface{}
+	patches := gomonkey.ApplyMethod(
+		reflect.TypeOf(&client.Client{}),
+		"DoRequest",
+		func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string,
+			_ map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions,
+		) (map[string]interface{}, error) {
+			gotAction = *action
+			gotBody = body
+			return response, nil
+		},
+	)
+	defer patches.Reset()
+
+	t.Setenv("DEBUG", "terraform")
+	var debugOutput bytes.Buffer
+	originalOutput := log.Writer()
+	log.SetOutput(&debugOutput)
+	defer log.SetOutput(originalOutput)
+
+	object, err := NewCdnService(testUnitCdnServiceMockMeta(t)).DescribeCdnDomainConfig("example.com:aliauth")
+	if err != nil {
+		t.Fatalf("DescribeCdnDomainConfig returned an error: %v", err)
+	}
+	if gotAction != "DescribeCdnDomainConfigs" {
+		t.Fatalf("action = %q, want DescribeCdnDomainConfigs", gotAction)
+	}
+	if gotBody["DomainName"] != "example.com" || gotBody["FunctionNames"] != "aliauth" {
+		t.Fatalf("unexpected Describe request: %v", gotBody)
+	}
+
+	logged := debugOutput.String()
+	for name, secret := range secrets {
+		if strings.Contains(logged, secret) {
+			t.Fatalf("shared Describe debug log leaked the %s value", name)
+		}
+	}
+	for _, publicValue := range []string{"PUBLIC-REQUEST-ID", "aliauth", "timeout", "3000", "***"} {
+		if !strings.Contains(logged, publicValue) {
+			t.Fatalf("shared Describe debug log omitted public value %q", publicValue)
+		}
+	}
+
+	config := object.(map[string]interface{})
+	args := config["FunctionArgs"].(map[string]interface{})["FunctionArg"].([]interface{})
+	returned := make(map[string]interface{}, len(args))
+	for _, arg := range args {
+		entry := arg.(map[string]interface{})
+		returned[entry["ArgName"].(string)] = entry["ArgValue"]
+	}
+	for name, secret := range secrets {
+		if returned[name] != secret {
+			t.Fatalf("debug masking changed the returned %s value", name)
+		}
+	}
+	if returned["timeout"] != "3000" {
+		t.Fatal("debug masking changed the returned timeout value")
 	}
 }

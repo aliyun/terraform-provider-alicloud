@@ -369,17 +369,17 @@ func expirationCdnDomainConfigHash(v interface{}) int {
 	return helper.Hashcode(buf.String())
 }
 
-// isCdnAuthKeyArgName reports whether a function arg name is one of the
-// reqeust_auth auth-key args (key1 = primary key, key2 = backup key).
+// isCdnAuthKeyArgName reports whether a function arg name carries a primary
+// or backup auth key for reqeust_auth (key1/key2) or aliauth (auth_key1/auth_key2).
 func isCdnAuthKeyArgName(name interface{}) bool {
 	switch name {
-	case "key1", "key2":
+	case "key1", "key2", "auth_key1", "auth_key2":
 		return true
 	}
 	return false
 }
 
-// maskCdnAuthKeysForDebug masks the key1/key2 auth-key arg values at every
+// maskCdnAuthKeysForDebug masks primary and backup auth-key arg values at every
 // depth, leaving other function args untouched. The request payload's
 // embedded Functions JSON uses argName/argValue while the
 // DomainConfigs.DomainConfig response uses ArgName/ArgValue, so both key

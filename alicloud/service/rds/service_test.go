@@ -1371,6 +1371,23 @@ func TestUnitAliCloudDBInstanceSecurityIpsEntryValidation(t *testing.T) {
 	}
 }
 
+func TestUnitAliCloudDBInstanceDirectGroupSecurityIpsRejectPackedLists(t *testing.T) {
+	directGroup := resourceAliCloudDBInstance().Schema["db_instance_ip_arrays"].Elem.(*schema.Resource)
+	validate := directGroup.Schema["security_ips"].Elem.(*schema.Schema).ValidateFunc
+
+	_, errs := validate("10.0.0.1,10.0.0.2", "db_instance_ip_arrays.0.security_ips")
+	if assert.Len(t, errs, 1) {
+		assert.Contains(t, errs[0].Error(), "one IP address or CIDR block per element")
+	}
+	for _, entry := range []string{"10.0.0.1", "10.0.0.2"} {
+		_, errs = validate(entry, "db_instance_ip_arrays.0.security_ips")
+		assert.Empty(t, errs)
+	}
+
+	_, errs = validateDBSecurityIpsEntry("10.0.0.1,10.0.0.2", "security_ips")
+	assert.Empty(t, errs, "legacy security_ips compatibility must remain unchanged")
+}
+
 func TestUnitAliCloudDBInstanceFindIpArray(t *testing.T) {
 	input := []interface{}{
 		map[string]interface{}{

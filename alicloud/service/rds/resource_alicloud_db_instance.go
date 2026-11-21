@@ -220,7 +220,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 							Type:     schema.TypeSet,
 							Optional: true,
 							MinItems: 1,
-							Elem:     &schema.Schema{Type: schema.TypeString, ValidateFunc: validateDBSecurityIpsEntry},
+							Elem:     &schema.Schema{Type: schema.TypeString, ValidateFunc: validateDBInstanceIpArraySecurityIpsEntry},
 						},
 					},
 				},
@@ -3986,6 +3986,17 @@ func validateDBSecurityIpsEntry(i interface{}, k string) (warnings []string, err
 	}
 	if strings.TrimSpace(v) != v {
 		errors = append(errors, fmt.Errorf("%s must not contain leading or trailing whitespace: ModifySecurityIps rejects spaces around the comma separators of the IP list", k))
+	}
+	return warnings, errors
+}
+
+func validateDBInstanceIpArraySecurityIpsEntry(i interface{}, k string) (warnings []string, errors []error) {
+	warnings, errors = validateDBSecurityIpsEntry(i, k)
+	if len(errors) > 0 {
+		return warnings, errors
+	}
+	if strings.Contains(i.(string), COMMA_SEPARATED) {
+		errors = append(errors, fmt.Errorf("%s must contain one IP address or CIDR block per element; use separate security_ips elements instead of a comma-separated list", k))
 	}
 	return warnings, errors
 }
