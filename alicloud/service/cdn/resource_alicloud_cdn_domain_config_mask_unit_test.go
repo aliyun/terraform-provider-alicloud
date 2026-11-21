@@ -149,6 +149,7 @@ func TestUnitDescribeCdnDomainConfigMasksAuthKeysInDebug(t *testing.T) {
 							map[string]interface{}{"ArgName": "auth_key2", "ArgValue": secrets["auth_key2"]},
 							map[string]interface{}{"ArgName": "key1", "ArgValue": secrets["key1"]},
 							map[string]interface{}{"ArgName": "key2", "ArgValue": secrets["key2"]},
+							map[string]interface{}{"ArgName": "auth_type", "ArgValue": "no_auth"},
 							map[string]interface{}{"ArgName": "timeout", "ArgValue": "3000"},
 						},
 					},
@@ -195,10 +196,13 @@ func TestUnitDescribeCdnDomainConfigMasksAuthKeysInDebug(t *testing.T) {
 			t.Fatalf("shared Describe debug log leaked the %s value", name)
 		}
 	}
-	for _, publicValue := range []string{"PUBLIC-REQUEST-ID", "aliauth", "timeout", "3000", "***"} {
+	for _, publicValue := range []string{"DescribeCdnDomainConfigs", "PUBLIC-REQUEST-ID", "aliauth", "no_auth", "timeout", "3000"} {
 		if !strings.Contains(logged, publicValue) {
 			t.Fatalf("shared Describe debug log omitted public value %q", publicValue)
 		}
+	}
+	if strings.Count(logged, "***") < len(secrets) {
+		t.Fatal("shared Describe debug log did not mask every auth-key value")
 	}
 
 	config := object.(map[string]interface{})
@@ -213,7 +217,7 @@ func TestUnitDescribeCdnDomainConfigMasksAuthKeysInDebug(t *testing.T) {
 			t.Fatalf("debug masking changed the returned %s value", name)
 		}
 	}
-	if returned["timeout"] != "3000" {
-		t.Fatal("debug masking changed the returned timeout value")
+	if returned["timeout"] != "3000" || returned["auth_type"] != "no_auth" {
+		t.Fatal("debug masking changed returned public configuration")
 	}
 }
