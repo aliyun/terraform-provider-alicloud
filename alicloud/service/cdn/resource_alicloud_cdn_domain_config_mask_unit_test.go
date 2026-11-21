@@ -4,7 +4,24 @@ import (
 	"encoding/json"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
+
+func TestUnitCdnDomainConfigUpdateStateConfUsesUpdateTimeout(t *testing.T) {
+	r := resourceAliCloudCdnDomainConfig()
+	r.Timeouts = &schema.ResourceTimeout{
+		Create: schema.DefaultTimeout(17 * time.Second),
+		Update: schema.DefaultTimeout(7 * time.Second),
+	}
+	d := r.Data(nil)
+
+	stateConf := buildCdnDomainConfigUpdateStateConf(d, nil)
+	if stateConf.Timeout != 7*time.Second {
+		t.Fatalf("Update state wait timeout = %s, want %s", stateConf.Timeout, 7*time.Second)
+	}
+}
 
 func TestUnitMaskCdnDomainConfigFunctionsForDebug(t *testing.T) {
 	request := map[string]interface{}{

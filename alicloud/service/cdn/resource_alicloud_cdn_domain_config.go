@@ -158,6 +158,10 @@ func resourceAliCloudCdnDomainConfigCreate(d *schema.ResourceData, meta interfac
 	return resourceAliCloudCdnDomainConfigRead(d, meta)
 }
 
+func buildCdnDomainConfigUpdateStateConf(d *schema.ResourceData, refresh retry.StateRefreshFunc) *retry.StateChangeConf {
+	return helper.BuildStateConf([]string{}, []string{"success"}, d.Timeout(schema.TimeoutUpdate), 30*time.Second, refresh)
+}
+
 func resourceAliCloudCdnDomainConfigUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	cdnService := &CdnService{client: client}
@@ -235,7 +239,7 @@ func resourceAliCloudCdnDomainConfigUpdate(d *schema.ResourceData, meta interfac
 			return errs.WrapErrorf(errs.NotFoundErr("CDN", d.Get("function_name").(string)), errs.DefaultErrorMsg, err)
 		}
 
-		stateConf := helper.BuildStateConf([]string{}, []string{"success"}, d.Timeout(schema.TimeoutCreate), 30*time.Second, cdnService.CdnDomainConfigRefreshFunc(d.Id(), []string{}))
+		stateConf := buildCdnDomainConfigUpdateStateConf(d, cdnService.CdnDomainConfigRefreshFunc(d.Id(), []string{}))
 		if _, err := stateConf.WaitForState(); err != nil {
 			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
