@@ -10,6 +10,7 @@ import urllib.request
 
 
 MAX_LOG_BYTES = 2 * 1024 * 1024
+REUSE_SCAN_LIMIT = 1024
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
 SENSITIVE = re.compile(
     r'(?i)access[_-]?key|secret[_-]?key|password|authorization|cookie|'
@@ -118,6 +119,28 @@ def terminal_report(name, task_id, status, request, validation_error=None, logs=
         report['unsuccessfulCases'] = [
             {'name': redact(c.get('name', 'unknown')), 'result': redact(c.get('result', 'missing'))}
             for c in tests.get('cases', []) if c.get('result') != 'PASS'][:100]
+    if request.get('mode') == 'hcl' and validation_error:
+        failed = [phase for phase in report.get('phases', [])
+                  if phase.get('status') == 'failed' or phase.get('timedOut') is True]
+        phase = failed[0].get('name', 'unknown') if failed else None
+        if phase:
+            report['failedPhase'] = phase
+        reason = report.get('error') or report['validationError']
+        location = f" at {phase}" if phase else ""
+        report['failureSummary'] = f"DocsExampleTest failed{location} for {report['name']} (ACube task {report['taskId']}). {reason}"
+        if phase and phase.startswith('import-'):
+            if report['name'].startswith('website/docs/d/'):
+                report['nextStep'] = ('Data-source docs must use lifecycle mode without import. '
+                                      'Sync the Provider CI fix and rerun DocsExampleTest.')
+            else:
+                report['nextStep'] = ('Inspect this task’s import plan and verify the example has importable '
+                                      'managed resources and produces no mutations after import.')
+        elif phase in ('destroy', 'state-list', 'plan-after-destroy'):
+            report['nextStep'] = 'Check the cleanup log and task state before retrying this example.'
+        elif phase in ('init', 'validate', 'plan', 'apply', 'plan-after-apply'):
+            report['nextStep'] = f"Inspect the {phase} log and the named HCL example before retrying."
+        else:
+            report['nextStep'] = 'Inspect the ACube task result and its phase evidence before retrying.'
     if validation_error and isinstance(logs, dict) and logs.get('stdout.log'):
         try:
             report['logExcerpt'] = error_excerpt(read_stdout(logs['stdout.log'], task_id))
@@ -127,22 +150,100 @@ def terminal_report(name, task_id, status, request, validation_error=None, logs=
     return report
 
 
+def append_summary(block):
+    summary = os.environ.get('AONE_CI_SUMMARY_MD')
+    if summary:
+        path = Path(summary)
+        # Aone limits the complete Markdown summary to 1 MiB.
+        size = path.stat().st_size if path.exists() else 0
+        if size + len(block.encode()) < 900_000:
+            with path.open('a') as stream:
+                stream.write(block)
+
+
+def publish_planning_failure(kind, head, base, diagnostics):
+    job = 'IntegrationTest' if kind == 'acctest' else 'DocsExampleTest'
+    lines = [f'### {job} 规划失败', '', f'- 检查提交：`{head}`', f'- 比较基线：`{base}`',
+             f'- 阻断项：{len(diagnostics)}，已提交云端任务：0', '']
+    for item in diagnostics[:20]:
+        lines.extend([f"**{item['code']}**", ''])
+        for label, key in [('失败原因', 'reason'), ('修复方法', 'fix')]:
+            lines.extend([label, '', *('    ' + line for line in redact(item[key]).splitlines()), ''])
+    if len(diagnostics) > 20:
+        lines.append('其余阻断项见 CI diagnostics/scope.json。')
+    append_summary('\n' + '\n'.join(lines) + '\n')
+
+
+def acc_execution_counts(status, requested):
+    """Count distinct requested cases, never invocations or a whole-batch total."""
+    cases = ((status.get('result') or {}).get('tests') or {}).get('cases') or []
+    results = {}
+    for case in cases:
+        name, result = case.get('name'), case.get('result')
+        if name not in requested:
+            continue
+        results.setdefault(name, set()).add(result)
+    counts = {key: 0 for key in ('passed', 'failed', 'skipped')}
+    labels = {'PASS': 'passed', 'FAIL': 'failed', 'SKIP': 'skipped'}
+    for outcomes in results.values():
+        # Multiple conflicting invocations are not proof of a final result.
+        if len(outcomes) == 1 and next(iter(outcomes)) in labels:
+            counts[labels[next(iter(outcomes))]] += 1
+    counts['executed'] = sum(counts.values())
+    counts['unknown'] = len(set(requested)) - counts['executed']
+    return counts
+
+
+def publish_acc_summary(output, commit, packages, failed=False):
+    report = {'status': 'blocked' if failed else 'success', 'commitSha': commit,
+              'total': sum(row['total'] for row in packages), 'packages': packages}
+    fields = ('reused', 'toRun', 'executed', 'passed', 'failed', 'skipped', 'unknown')
+    for field in fields:
+        report[field] = sum(row[field] for row in packages) if all(row.get(field) is not None for row in packages) else None
+    (report_directory(output) / 'acc-summary.json').write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
+    def count(value):
+        return '未确认' if value is None else str(value)
+    totals = ('总数=' + str(report['total']) + '，已确认复用=' + count(report['reused'])
+              + '，需执行（补跑）=' + count(report['toRun'])
+              + '，本次执行=' + count(report['executed']) + '，本次通过=' + count(report['passed'])
+              + '，失败=' + count(report['failed']) + '，跳过=' + count(report['skipped'])
+              + '，结果未确认=' + count(report['unknown']))
+    print('ACC 用例统计：' + totals + '，状态=' + report['status'], flush=True)
+    block = '\n### ACC 用例统计 · ' + report['status'] + '\n\n' + totals + '\n\n'
+    block += '| 包 | 总数 | 已确认复用 | 需执行（补跑） | 本次执行 | 本次通过 | 失败 | 跳过 | 结果未确认 | 复用核验 | 原任务 | 执行任务 |\n'
+    block += '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |\n'
+    labels = {'verified': '已通过', 'not-needed': '无需复用', 'pending': '待复核', 'unconfirmed': '未确认',
+              'skipped-limit': f'超限不复用（{REUSE_SCAN_LIMIT} 条）'}
+    for row in packages:
+        cells = [redact(row['name']).replace('|', '\\|').replace('\n', ' '), str(row['total']),
+                 *[count(row.get(field)) for field in fields], labels[row['reuseValidation']],
+                 ', '.join(row['originalTaskIds']) or '—', row.get('taskId') or '—']
+        block += '| ' + ' | '.join(cells) + ' |\n'
+    block += ('\n复用数须完成资格复核；需执行为本轮分配数，不等于通过数。'
+              '本次执行按已返回 PASS/FAIL/SKIP 的不同用例计数，包含跳过；复用不计入本次通过。'
+              '结果未确认包括未返回或冲突的用例结果；接口错误不等于用例失败，也不能视为零失败。\n')
+    append_summary(block)
+
+
 def publish_report(output, report):
     text = json.dumps(report, ensure_ascii=False, indent=2)
     name = hashlib.sha256((report['name'] + ':' + report['taskId']).encode()).hexdigest()
     (report_directory(output) / (name + '.json')).write_text(text + '\n')
     print('ACube result: ' + json.dumps(report, ensure_ascii=False), flush=True)
+    if report.get('failureSummary'):
+        print(report['failureSummary'], flush=True)
+        print('Next step: ' + report['nextStep'], flush=True)
     if report.get('logExcerpt'):
         print('ACube failure detail (redacted):\n' + report['logExcerpt'], flush=True)
     summary = os.environ.get('AONE_CI_SUMMARY_MD')
     if summary:
-        path = Path(summary)
-        # Aone limits the complete Markdown summary to 1 MiB.
         block = ('\n### ACube task ' + report['taskId'] + ': ' + report['status'] + '\n\n'
                  + '- Check: `' + report['name'] + '`\n'
                  + '- Commit: `' + str(report.get('commitSha')) + '`\n'
                  + '- Exit code: `' + str(report.get('exitCode')) + '`\n')
-        for field in ('error', 'validationError', 'diagnosticWarning'):
+        if report.get('failureSummary'):
+            block += '\n**' + report['failureSummary'] + '**\n\n' + report['nextStep'] + '\n\n'
+        for field in ('error', 'taskError', 'validationError', 'diagnosticWarning'):
             if report.get(field):
                 block += '- ' + field + ': ' + report[field] + '\n'
         if report.get('phases'):
@@ -150,12 +251,11 @@ def publish_report(output, report):
             for phase in report['phases']:
                 block += '| ' + ' | '.join(str(phase.get(k, '')).replace('|', '/')
                                             for k in ('name', 'status', 'exitCode')) + ' |\n'
-        for field in ('tests', 'cleanup', 'unsuccessfulCases'):
+        for field in ('tests', 'cleanup', 'unsuccessfulCases', 'example'):
             if report.get(field):
+                if field == 'tests':
+                    block += '\n以下仅为该补跑任务的结果，不含复用用例；完整范围见 ACC 用例统计。\n'
                 block += '\n' + field + ':\n```json\n' + json.dumps(report[field], ensure_ascii=False) + '\n```\n'
         if report.get('logExcerpt'):
             block += '\n```text\n' + report['logExcerpt'] + '\n```\n'
-        size = path.stat().st_size if path.exists() else 0
-        if size + len(block.encode()) < 900_000:
-            with path.open('a') as stream:
-                stream.write(block)
+        append_summary(block)
