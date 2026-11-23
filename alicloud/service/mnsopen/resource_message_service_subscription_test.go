@@ -309,7 +309,8 @@ func TestUnitAliCloudMessageServiceSubscriptionPushTypeRecreates(t *testing.T) {
 	err := mnsopen.ResourceAliCloudMessageServiceSubscriptionUpdate(dUpdated, &connectivity.AliyunClient{})
 	patches.Reset()
 	assert.Nil(t, err)
-	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "GetSubscriptionAttributes"}, actions)
+	// Subscribe is followed by a readability probe and then by the Read that refreshes the state.
+	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "GetSubscriptionAttributes", "GetSubscriptionAttributes"}, actions)
 }
 
 // Case push_type 变更重建失败时恢复原订阅

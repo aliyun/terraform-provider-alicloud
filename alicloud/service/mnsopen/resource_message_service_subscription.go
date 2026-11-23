@@ -32,6 +32,18 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
 		CustomizeDiff: func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+			// Values that are still unknown at plan time (for example, derived from another
+			// resource) must not be validated here: they read as empty and would reject a
+			// valid plan. Apply performs the same validation when building the request.
+			raw := d.GetRawConfig()
+			if raw.IsNull() || !raw.Type().IsObjectType() {
+				return nil
+			}
+			for _, key := range []string{"push_type", "sts_role_arn", "dm_attributes"} {
+				if !raw.Type().HasAttribute(key) || !raw.GetAttr(key).IsWhollyKnown() {
+					return nil
+				}
+			}
 			_, err := buildMessageServiceSubscriptionDmAttributes(d.Get)
 			return err
 		},
@@ -236,6 +248,26 @@ func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, me
 	}
 
 	d.SetId(fmt.Sprintf("%v:%v", request["TopicName"], request["SubscriptionName"]))
+
+	// A subscription is not always readable right after Subscribe. Wait for it here: when Create
+	// runs from Update (push_type change) d.IsNewResource() is false, so a NotFound inside Read
+	// would clear the ID and leave an orphaned subscription outside the state.
+	messageServiceServiceV2 := MessageServiceServiceV2{client}
+	wait := tfhelper.IncrementalWait(3*time.Second, 5*time.Second)
+	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
+		_, describeErr := messageServiceServiceV2.DescribeMessageServiceSubscription(d.Id())
+		if describeErr == nil {
+			return nil
+		}
+		if tferrs.NotFoundError(describeErr) || tfhelper.NeedRetry(describeErr) {
+			wait()
+			return retry.RetryableError(describeErr)
+		}
+		return retry.NonRetryableError(describeErr)
+	})
+	if err != nil {
+		return tferrs.WrapError(err)
+	}
 
 	return ResourceAliCloudMessageServiceSubscriptionRead(d, meta)
 }
