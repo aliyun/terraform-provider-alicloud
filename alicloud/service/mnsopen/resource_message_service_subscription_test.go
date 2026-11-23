@@ -620,7 +620,7 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				// Removing dm_attributes while push_type stays dm must fail at plan time,
 				// before the ForceNew replacement destroys the existing subscription.
 				Config: testAccConfig(map[string]interface{}{
-					"dm_attributes": acctest.REMOVEKEY,
+					"dm_attributes": tfacctest.REMOVEKEY,
 				}),
 				ExpectError: regexp.MustCompile("`dm_attributes` is required when `push_type` is `dm`"),
 			},
