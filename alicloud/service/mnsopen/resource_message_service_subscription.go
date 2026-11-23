@@ -291,9 +291,14 @@ func ResourceAliCloudMessageServiceSubscriptionUpdate(d *schema.ResourceData, me
 			return err
 		}
 		if err := ResourceAliCloudMessageServiceSubscriptionCreate(d, meta); err != nil {
-			for key, value := range previous {
-				_ = d.Set(key, value)
-			}
+			_ = d.Set("endpoint", previous["endpoint"])
+			_ = d.Set("push_type", previous["push_type"])
+			_ = d.Set("notify_strategy", previous["notify_strategy"])
+			_ = d.Set("notify_content_format", previous["notify_content_format"])
+			_ = d.Set("filter_tag", previous["filter_tag"])
+			_ = d.Set("sts_role_arn", previous["sts_role_arn"])
+			_ = d.Set("dm_attributes", previous["dm_attributes"])
+			_ = d.Set("dlq_policy", previous["dlq_policy"])
 			if restoreErr := ResourceAliCloudMessageServiceSubscriptionCreate(d, meta); restoreErr != nil {
 				return tferrs.WrapError(fmt.Errorf("%v; restoring the previous subscription failed: %v", err, restoreErr))
 			}

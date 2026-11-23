@@ -353,9 +353,10 @@ func newPushTypeChangedSubscriptionData(t *testing.T, newPushType string) *schem
 		"push_type":         "http",
 	}
 	dInit, _ := schema.InternalMap(p["alicloud_message_service_subscription"].Schema).Data(nil, nil)
-	for key, value := range attributes {
-		assert.Nil(t, dInit.Set(key, value))
-	}
+	assert.Nil(t, dInit.Set("topic_name", "tfacc-push-type-topic"))
+	assert.Nil(t, dInit.Set("subscription_name", "tfacc-push-type-sub"))
+	assert.Nil(t, dInit.Set("endpoint", "http://example.com"))
+	assert.Nil(t, dInit.Set("push_type", "http"))
 	dInit.SetId("tfacc-push-type-topic:tfacc-push-type-sub")
 	diff, err := tfacctest.NewInstanceDiff("alicloud_message_service_subscription", attributes, map[string]interface{}{"push_type": newPushType}, dInit.State())
 	assert.Nil(t, err)
