@@ -53,6 +53,26 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 					},
 				},
 			},
+			"dm_attributes": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"account_name": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+						},
+						"subject": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+						},
+					},
+				},
+			},
 			"endpoint": {
 				Type:     schema.TypeString,
 				Required: true,
@@ -141,6 +161,36 @@ func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, me
 			return tferrs.WrapError(err)
 		}
 		request["DlqPolicy"] = string(objectDataLocalMapJson)
+	}
+
+	dmAttributesMap := make(map[string]interface{})
+
+	if v := d.Get("dm_attributes"); !tfhelper.IsNil(v) {
+		accountName1, _ := jsonpath.Get("$[0].account_name", v)
+		if accountName1 != nil && accountName1 != "" {
+			dmAttributesMap["AccountName"] = accountName1
+		}
+		subject1, _ := jsonpath.Get("$[0].subject", v)
+		if subject1 != nil && subject1 != "" {
+			dmAttributesMap["Subject"] = subject1
+		}
+
+		if len(dmAttributesMap) > 0 {
+			dmAttributesMapJson, err := json.Marshal(dmAttributesMap)
+			if err != nil {
+				return tferrs.WrapError(err)
+			}
+			request["DmAttributes"] = string(dmAttributesMapJson)
+		}
+	}
+
+	if d.Get("push_type").(string) == "dm" {
+		if len(dmAttributesMap) == 0 {
+			return tferrs.WrapError(fmt.Errorf("`dm_attributes` is required when `push_type` is `dm`"))
+		}
+		if _, ok := d.GetOk("sts_role_arn"); !ok {
+			return tferrs.WrapError(fmt.Errorf("`sts_role_arn` is required when `push_type` is `dm`"))
+		}
 	}
 
 	wait := tfhelper.IncrementalWait(3*time.Second, 5*time.Second)

@@ -21,6 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -38,6 +39,12 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 		"filter_tag":            "CreateMessageServiceSubscriptionValue",
 		"notify_content_format": "CreateMessageServiceSubscriptionValue",
 		"notify_strategy":       "CreateMessageServiceSubscriptionValue",
+		"dm_attributes": []interface{}{
+			map[string]interface{}{
+				"account_name": "CreateMessageServiceSubscriptionValue",
+				"subject":      "CreateMessageServiceSubscriptionValue",
+			},
+		},
 	}
 	for key, value := range attributes {
 		err := dInit.Set(key, value)
@@ -445,6 +452,93 @@ func TestAccAliCloudMessageServiceSubscription_basic9850_twin(t *testing.T) {
 	})
 }
 
+// Case Subscription邮箱推送_dm_attributes 真值行使与替换语义
+func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_message_service_subscription.default"
+	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceSubscriptionMap9850)
+	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeMessageServiceSubscription")
+	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := acctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccmessageservicedm%d", rand)
+	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudMessageServiceSubscriptionDmBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			tfacctest.PreCheck(t)
+		},
+		ProviderFactories: tfacctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"push_type":         "dm",
+					"endpoint":          "smq-ep:dm:${data.alicloud_account.default.id}:__dynamic",
+					"subscription_name": name,
+					"topic_name":        "${alicloud_message_service_topic.default.id}",
+					"dm_attributes": []map[string]interface{}{
+						{
+							"account_name": "notify@example.com",
+							"subject":      name,
+						},
+					},
+					"sts_role_arn": "acs:ram::${data.alicloud_account.default.id}:role/AliyunMNSNotificationRole",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"push_type":                    "dm",
+						"endpoint":                     tfacctest.CHECKSET,
+						"subscription_name":            name,
+						"topic_name":                   tfacctest.CHECKSET,
+						"dm_attributes.#":              "1",
+						"dm_attributes.0.account_name": "notify@example.com",
+						"dm_attributes.0.subject":      name,
+						"sts_role_arn":                 tfacctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"push_type", "dm_attributes", "sts_role_arn"},
+			},
+			{
+				// dm_attributes is ForceNew: changing a sub-field must replace the subscription.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"dm_attributes": []map[string]interface{}{
+						{
+							"account_name": "notify@example.com",
+							"subject":      name + "-updated",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"dm_attributes.#":              "1",
+						"dm_attributes.0.account_name": "notify@example.com",
+						"dm_attributes.0.subject":      name + "-updated",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"push_type", "dm_attributes", "sts_role_arn"},
+			},
+		},
+	})
+}
+
 var AliCloudMessageServiceSubscriptionMap9850 = map[string]string{
 	"create_time":           tfacctest.CHECKSET,
 	"notify_content_format": tfacctest.CHECKSET,
@@ -468,6 +562,20 @@ func AliCloudMessageServiceSubscriptionBasicDependence9850(name string) string {
   		message_retention_period = 345600
   		visibility_timeout       = 30
   		polling_wait_seconds     = 0
+	}
+`, name)
+}
+
+func AliCloudMessageServiceSubscriptionDmBasicDependence(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%s"
+	}
+
+	data "alicloud_account" "default" {}
+
+	resource "alicloud_message_service_topic" "default" {
+		topic_name = var.name
 	}
 `, name)
 }
