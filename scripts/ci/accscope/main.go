@@ -19,6 +19,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const module = "github.com/aliyun/terraform-provider-alicloud/"
@@ -28,6 +30,7 @@ type reference struct {
 	pkg, name, receiver string
 	method, factory     bool
 	optionalCallback    bool
+	pointer             bool
 	line                int
 	field               string
 	resultIndex         int
@@ -38,7 +41,7 @@ type declaration struct {
 	refs                                []reference
 	results                             []reference
 	signature                           string
-	configurePackage                    string
+	requestPackage                      string
 	interfaceMethods                    []string
 	structFields                        map[string]reference
 	mayPromoteOptionalCallbacks         bool
@@ -100,7 +103,9 @@ func typeReference(expr ast.Expr, pkg string, imports map[string]string) referen
 	case *ast.Ident:
 		return reference{pkg: pkg, name: x.Name}
 	case *ast.StarExpr:
-		return typeReference(x.X, pkg, imports)
+		ref := typeReference(x.X, pkg, imports)
+		ref.pointer = true
+		return ref
 	case *ast.SelectorExpr:
 		if alias, ok := x.X.(*ast.Ident); ok {
 			if imported := imports[alias.Name]; imported != "" {
@@ -129,6 +134,15 @@ func assignedType(values []ast.Expr, index int, pkg string, imports map[string]s
 func configureInterface(ref reference) bool {
 	return ref.pkg == framework+"resource" && ref.name == "ResourceWithConfigure" ||
 		ref.pkg == framework+"datasource" && ref.name == "DataSourceWithConfigure"
+}
+
+func frameworkRequestMethod(ref reference) bool {
+	typ := reference{pkg: ref.pkg, name: ref.receiver}
+	if ref.name == "Configure" {
+		return configureInterface(typ)
+	}
+	return ref.name == "Schema" && (typ.pkg == framework+"resource" && typ.name == "Resource" ||
+		typ.pkg == framework+"datasource" && typ.name == "DataSource" || typ.pkg == framework+"provider" && typ.name == "Provider")
 }
 
 func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) reference {
@@ -402,10 +416,10 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				!ast.IsExported(name) && name != "init" && name != "_"
 			if receiver != "" {
 				d.signature = methodSignature(fset, decl.Type)
-				if name == "Configure" && len(decl.Type.Params.List) == 3 {
+				if (name == "Configure" || name == "Schema") && len(decl.Type.Params.List) == 3 {
 					req := typeReference(decl.Type.Params.List[1].Type, pkg, imports)
-					if req.name == "ConfigureRequest" && strings.HasPrefix(req.pkg, framework) {
-						d.configurePackage = req.pkg
+					if req.name == name+"Request" && strings.HasPrefix(req.pkg, framework) {
+						d.requestPackage = req.pkg
 					}
 				}
 			}
@@ -454,14 +468,19 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				}
 			}
 		}
-		if fn, ok := node.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Type.Results == nil && len(fn.Type.Params.List) == 1 {
-			// Go also accepts aliases for *testing.T. A full suite must include
-			// those entrypoints; the runner validates the actual test signature.
-			d.acc = d.test && strings.HasPrefix(name, "TestAcc")
-			if pointer, ok := fn.Type.Params.List[0].Type.(*ast.StarExpr); ok {
-				if typ, ok := pointer.X.(*ast.SelectorExpr); ok && typ.Sel.Name == "T" {
-					d.acc = strings.HasPrefix(name, "TestAcc")
-					d.unit = strings.HasPrefix(name, "Test") && !d.acc
+		if fn, ok := node.(*ast.FuncDecl); ok && d.test && fn.Recv == nil && fn.Type.Results == nil && fn.Type.Params.NumFields() == 1 {
+			// Include candidate AccTests for runner validation. Unit-only evidence must
+			// match go test discovery, which accepts *T and *pkg.T, not an arbitrary alias.
+			d.acc = strings.HasPrefix(name, "TestAcc")
+			if suffix, test := strings.CutPrefix(name, "Test"); test && !d.acc && fn.Type.TypeParams.NumFields() == 0 {
+				first, _ := utf8.DecodeRuneInString(suffix)
+				if pointer, ok := fn.Type.Params.List[0].Type.(*ast.StarExpr); ok && !unicode.IsLower(first) {
+					switch typ := pointer.X.(type) {
+					case *ast.Ident:
+						d.unit = typ.Name == "T"
+					case *ast.SelectorExpr:
+						d.unit = typ.Sel.Name == "T"
+					}
 				}
 			}
 		}
@@ -712,6 +731,7 @@ func reverseGraph(s *snapshot) map[string][]edge {
 			} else {
 				key := "test-method:" + path.Dir(d.file) + ":" + d.name
 				index[key] = append(index[key], id)
+				index["test-method:*:"+d.name] = append(index["test-method:*:"+d.name], id)
 			}
 			index[d.pkg+":"+d.receiver+"."+d.name] = append(index[d.pkg+":"+d.receiver+"."+d.name], id)
 			if !d.test {
@@ -776,6 +796,7 @@ func reverseGraph(s *snapshot) map[string][]edge {
 	graph := map[string][]edge{}
 	for id, d := range s.decls {
 		for _, ref := range d.refs {
+			externalPointer := false
 			if ref.factory {
 				factories := index[ref.pkg+":"+ref.receiver]
 				result := reference{}
@@ -786,6 +807,9 @@ func reverseGraph(s *snapshot) map[string][]edge {
 					}
 				}
 				ref.pkg, ref.receiver = result.pkg, result.name
+				// A pointer to an external named type cannot be an interface receiver.
+				externalPointer = result.pointer && result.pkg != "" && result.pkg != "alicloud" &&
+					!strings.HasPrefix(result.pkg, "alicloud/") && !strings.HasPrefix(result.pkg, "alicloud#")
 				if ref.receiver == "" {
 					ref.pkg = d.pkg
 				}
@@ -807,15 +831,19 @@ func reverseGraph(s *snapshot) map[string][]edge {
 			matches := index[key]
 			unresolved, interfaceCall := false, false
 			if ref.method {
+				testDir := "*"
+				if d.test {
+					testDir = path.Dir(d.file)
+				}
+				testMethods := index["test-method:"+testDir+":"+ref.name]
 				if ref.receiver != "" {
 					matches = index[ref.pkg+":"+ref.receiver+"."+ref.name]
-					if ref.name == "Configure" && configureInterface(reference{pkg: ref.pkg, name: ref.receiver}) {
-						// These interfaces require different named ConfigureRequest types.
-						// Keep unknown signatures as possible implementations.
+					if frameworkRequestMethod(ref) {
+						// Provider, resource and data source take distinct named request types.
 						interfaceCall = true
-						for _, key := range []string{"method:Configure", d.pkg + ":*.Configure"} {
-							for _, target := range index[key] {
-								if kind := s.decls[target].configurePackage; kind == "" || kind == ref.pkg {
+						for _, candidates := range [][]string{index["method:"+ref.name], testMethods} {
+							for _, target := range candidates {
+								if kind := s.decls[target].requestPackage; kind == "" || kind == ref.pkg {
 									matches = append(matches, target)
 								}
 							}
@@ -835,11 +863,11 @@ func reverseGraph(s *snapshot) map[string][]edge {
 								continue
 							}
 						}
-					} else if len(matches) == 0 && (strings.HasPrefix(ref.pkg, "alicloud/") || strings.HasPrefix(ref.pkg, "alicloud#")) {
+					} else if !ref.factory && len(matches) == 0 && (strings.HasPrefix(ref.pkg, "alicloud/") || strings.HasPrefix(ref.pkg, "alicloud#")) {
 						matches = index["method:"+ref.name]
 						unresolved = true
 					}
-				} else if !ref.optionalCallback {
+				} else if !ref.optionalCallback && !ref.factory {
 					candidates := map[string]bool{}
 					for _, target := range append(append([]string{}, index["method:"+ref.name]...), index[key]...) {
 						candidates[target] = true
@@ -847,11 +875,12 @@ func reverseGraph(s *snapshot) map[string][]edge {
 					matches = sortedKeys(candidates)
 					unresolved = true
 				}
-				if ref.optionalCallback && (ref.receiver == "" || len(matches) == 0) {
-					// A factory/interface or embedded type may supply the callback at runtime.
-					// Only this test binary can contribute _test.go implementations.
+				// An unindexed factory result may be an interface implemented by this repo.
+				dynamic := ref.optionalCallback || ref.factory && !externalPointer
+				if dynamic && !interfaceCall && (ref.receiver == "" || len(matches) == 0) {
+					// A production caller may receive test implementations from importing test binaries.
 					matches = append([]string{}, index["method:"+ref.name]...)
-					matches = append(matches, index["test-method:"+path.Dir(d.file)+":"+ref.name]...)
+					matches = append(matches, testMethods...)
 					unresolved = true
 				}
 			}

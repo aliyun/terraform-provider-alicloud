@@ -315,6 +315,87 @@ func TestAccProtocol(t *testing.T) {
 	}
 }
 
+func TestUnitHelperSelectionUsesRunnableGoEntrypoints(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo
+import "testing"
+type T = testing.T
+type testArg = *testing.T
+type probe struct{}
+func (probe) check() { old() }
+func TESTNAME(t ARG) { probe{}.check() }
+func TestAccSibling(t *testing.T) {}`
+	for _, tc := range []struct {
+		name, arg string
+		unit      bool
+	}{
+		{"TestUnitAlias", "*T", true},
+		{"TestUnitQualified", "*testing.T", true},
+		{"TestUnitInvalid", "testArg", false},
+		{"Testhelper", "*T", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			old := strings.NewReplacer("TESTNAME", tc.name, "ARG", tc.arg).Replace(source)
+			changed := strings.Replace(old, "old()", "changed()", 1)
+			scope := selectScope(fixture(t, map[string]string{file: old}), fixture(t, map[string]string{file: changed}), []string{file})
+			if len(scope.Blocked) != 0 || (len(scope.FullPackages[dir]) == 0) != tc.unit {
+				t.Fatalf("incorrect unit-only classification: %+v", scope)
+			}
+		})
+	}
+}
+
+func TestFactoryReturningExternalInterfaceKeepsMethodConsumers(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo_test
+import (
+ "context"
+ "testing"
+ res "github.com/hashicorp/terraform-plugin-framework/resource"
+)
+type probe struct{ res.Resource }
+func (*probe) Metadata(ctx context.Context, req res.MetadataRequest, resp *res.MetadataResponse) { resp.TypeName = "old" }
+func newThing() (int, res.Resource) { return 1, &probe{} }
+func TestUnitDirect(t *testing.T) { p := &probe{}; p.Metadata(context.Background(), res.MetadataRequest{}, &res.MetadataResponse{}) }
+func TestAccViaInterface(t *testing.T) { _, r := newThing(); r.Metadata(context.Background(), res.MetadataRequest{}, &res.MetadataResponse{}) }
+func TestAccSibling(t *testing.T) {}`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, `"old"`, `"new"`, 1)})
+	scope := selectScope(before, after, []string{file})
+	if len(scope.Blocked) != 0 || len(scope.FullPackages[dir]) == 0 ||
+		!reflect.DeepEqual(scope.Packages[dir], []string{"TestAccSibling", "TestAccViaInterface"}) {
+		t.Fatalf("external interface result silently lost its consumers: %+v", scope)
+	}
+}
+
+func TestExternalFactoryDoesNotConflateSchemaFieldsAndMethodContracts(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo_test
+import (
+ "context"
+ "testing"
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ ds "github.com/hashicorp/terraform-plugin-framework/datasource"
+ sdk "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
+type probe struct{ fw.Provider }
+func (*probe) Schema(ctx context.Context, req fw.SchemaRequest, resp *fw.SchemaResponse) { old() }
+func TestUnitProvider(t *testing.T) { p := &probe{}; p.Schema(context.Background(), fw.SchemaRequest{}, &fw.SchemaResponse{}) }
+func sdkResource() *sdk.Resource { return &sdk.Resource{} }
+func dataSource() ds.DataSource { return nil }
+func TestAccSDKField(t *testing.T) { _ = sdkResource().Schema }
+func TestAccDataSource(t *testing.T) { dataSource().Schema(context.Background(), ds.SchemaRequest{}, &ds.SchemaResponse{}) }`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "old()", "changed()", 1)})
+	scope := selectScope(before, after, []string{file})
+	if len(scope.Blocked) != 0 || len(scope.Packages) != 0 {
+		t.Fatalf("unrelated Schema contracts selected: %+v", scope)
+	}
+}
+
 func TestRepeatedAmbiguityProducesOnePackageReason(t *testing.T) {
 	const dir = "alicloud/service/demo"
 	a, b := dir+"/service_a.go", dir+"/service_b.go"
