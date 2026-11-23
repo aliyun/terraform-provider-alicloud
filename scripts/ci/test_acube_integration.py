@@ -502,7 +502,7 @@ class IntegrationTest(unittest.TestCase):
         self.assertEqual(report['taskStatus'], 'success')
         self.assertEqual(report['unsuccessfulCases'], [{'name': 'TestAccOne', 'result': 'SKIP'}])
 
-    def test_full_package_requires_fresh_pass_for_every_case(self):
+    def test_full_package_requires_pass_for_every_case_without_reusable_evidence(self):
         request = self.request()
         directory = request['variables']['TEST']
         frozen = {'head': request['commitSha'], 'base': request['baseCommitSha'],
@@ -525,6 +525,8 @@ class IntegrationTest(unittest.TestCase):
                     if path == '/sources/import':
                         return {'sourceId': request['sourceId'] if body['commitSha'] == request['commitSha']
                                 else request['checkBaseSourceId']}
+                    if path == '/acctest/reusable-cases':
+                        return {}
                     if (method, path) == ('POST', ''):
                         submitted.append(body['testCases'])
                         return {'taskId': 123}

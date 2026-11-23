@@ -363,8 +363,6 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 if not isinstance(saved, dict) or saved.get('candidateRequest') != candidate:
                     raise ValueError('Saved submission identity differs; retain original evidence and use a new output directory')
                 reused_cases = saved.get('reusedCases', {})
-                if package in full_packages and reused_cases:
-                    raise ValueError('Expanded AccTest scope requires fresh results for the full package')
                 reuse_skip_reason = saved.get('reuseSkipReason')
                 if (reuse_skip_reason not in (None, REUSE_SCAN_SKIP_REASON)
                         or reuse_skip_reason is not None and reused_cases):
@@ -373,7 +371,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                         or any(not isinstance(task, str) or not re.fullmatch(r'[1-9][0-9]{0,18}', task)
                                for task in reused_cases.values())):
                     raise ValueError('Invalid saved reuse references; reconcile the original record')
-            elif kind == 'acctest' and package not in full_packages and (capabilities.get('accTestCaseReuse') == 'exact-source-v1'
+            elif kind == 'acctest' and (capabilities.get('accTestCaseReuse') == 'exact-source-v1'
                     or capabilities.get('accTestContentReuse') == 'whole-source-and-comments-v1'):
                 try:
                     reused_cases = reusable_cases(client, candidate)

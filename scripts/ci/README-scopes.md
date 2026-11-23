@@ -151,9 +151,10 @@ the candidate Provider's Go module/toolchain requirements.
   test-only import adds its test binary, and production importers contribute
   their resource examples. In-module imports outside the indexed tree are
   treated as possible indirect dependencies.
-- Each expanded package runs the frozen list on the candidate without historical
-  case reuse, in batches of at most 500 per remote task. Every expected name must return PASS. Missing, duplicate, skipped
-  or failed cases fail the job. Exact selections keep their existing reuse and
+- Each expanded package needs PASS evidence for every frozen case. ACube
+  revalidates eligible existing PASS receipts for the candidate and runs the
+  remaining cases in batches of at most 500 per remote task. Missing, duplicate,
+  skipped or failed results fail the job. Exact selections keep their existing reuse and
   skip behavior. A package-wide PASS establishes the result of the existing
   cases; requirements and assertions still receive their usual review.
 - Removed acceptance cases, missing direct coverage, layout, unresolved

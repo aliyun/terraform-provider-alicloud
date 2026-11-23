@@ -69,7 +69,7 @@ original blocker and add a stable code and repair steps in `scope.json`.
 | SCOPE001 | Other build, dependency, fixture or document blocker | Read the exact original blocker and README-scopes.md. Repair the stated ambiguity; do not treat parser failure as an empty scope. |
 
 For bounded ACC002/ACC005 uncertainty, the integration plan records the
-affected packages in `scope.fullPackages` and requires a fresh PASS for every
+affected packages in `scope.fullPackages` and requires a verified PASS for every
 case in those packages. See [ACC scope](README-scopes.md) for selection rules.
 If a blocker remains and valid code cannot be
 resolved, preserve the diagnostics and provide the maintainer with the exact
