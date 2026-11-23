@@ -95,7 +95,7 @@ The following arguments are supported:
 * `backup_set_id` - (Optional, Available since v1.211.1) The ID of the backup set that you want to use to restore data.
 * `restore_type` - (Optional, Available since v1.211.1) The method that you want to use to restore data. Valid values:
   - `backup`: Restores data from a backup set. **NOTE:** You must set `source_db_cluster_id` and `backup_set_id`.
-  - `timepoint `: Restores data to a point in time. **NOTE:** You must set `source_db_cluster_id` and `restore_to_time`.
+  - `timepoint`: Restores data to a point in time. **NOTE:** You must set `source_db_cluster_id` and `restore_to_time`.
 * `restore_to_time` - (Optional, Available since v1.211.1) The point in time to which you want to restore data from the backup set.
 
 ## Attributes Reference

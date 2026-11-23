@@ -54,16 +54,16 @@ resource "alicloud_logtail_config" "example" {
   name         = "terraform-example"
   output_type  = "LogService"
   input_detail = <<DEFINITION
-  	{
-		"logPath": "/logPath",
-		"filePattern": "access.log",
-		"logType": "json_log",
-		"topicFormat": "default",
-		"discardUnmatch": false,
-		"enableRawLog": true,
-		"fileEncoding": "gbk",
-		"maxDepth": 10
-	}
+   {
+  "logPath": "/logPath",
+  "filePattern": "access.log",
+  "logType": "json_log",
+  "topicFormat": "default",
+  "discardUnmatch": false,
+  "enableRawLog": true,
+  "fileEncoding": "gbk",
+  "maxDepth": 10
+ }
   DEFINITION
 }
 ```

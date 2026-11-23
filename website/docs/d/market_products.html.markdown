@@ -7,15 +7,15 @@ description: |-
     Provides a list of Market product items.
 ---
 
-# alicloud\_market\_products
+# alicloud_market_products
 
 This data source provides the Market product items of Alibaba Cloud.
 
--> **NOTE:** Available in 1.64.0+
+-> **NOTE:** Available since v1.64.0+.
 
 ## Example Usage
 
-```
+```terraform
 data "alicloud_market_products" "default" {
   sort         = "created_on-desc"
   category_id  = "53690006"
@@ -67,4 +67,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `warranty_date` - The warranty date of the product.
   * `delivery_date` - The delivery date of the product.
   * `delivery_way` - The delivery way of the product.
- 

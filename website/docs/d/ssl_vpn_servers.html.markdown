@@ -7,13 +7,15 @@ description: |-
     Provides a list of SSL-VPN servers which owned by an Alicloud account.
 ---
 
-# alicloud\_ssl_vpn_servers
+# alicloud_ssl_vpn_servers
 
 The SSL-VPN servers data source lists lots of SSL-VPN servers resource information owned by an Alicloud account.
 
+-> **NOTE:** Available since v1.39.0+.
+
 ## Example Usage
 
-```
+```terraform
 data "alicloud_ssl_vpn_servers" "foo" {
   ids            = ["fake-server-id"]
   vpn_gateway_id = "fake-vpn-id"

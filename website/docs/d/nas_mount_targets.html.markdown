@@ -7,18 +7,18 @@ description: |-
   Provides a list of mns topic subscriptions available to the user.
 ---
 
-# alicloud\_nas_mount_targets
+# alicloud_nas_mount_targets
 
 This data source provides MountTargets available to the user.
 
--> **NOTE**: Available in 1.35.0+
+-> **NOTE:** Available since v1.35.0+.
 
 ## Example Usage
 
 ```terraform
 data "alicloud_nas_mount_targets" "example" {
   file_system_id    = "1a2sc4d"
-  access_group_name = "tf-testAccNasConfig"
+  access_group_name = "tf-exampleAccNasConfig"
 }
 
 output "the_first_mount_target_domain" {
@@ -47,11 +47,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of MountTargetDomain.
 * `targets` - A list of MountTargetDomains. Each element contains the following attributes:
-   * `id` - ID of the MountTargetDomain.
-   * `mount_target_domain` - MountTargetDomain of the MountTarget.
-   * `type`- Field `type` has been deprecated from provider version 1.95.0. New field `network_type` replaces it. 
-   * `network_type`- (Available 1.95.0+) NetworkType of The MountTarget.
-   * `status`- (Available 1.95.0+) The status of the mount target. 
-   * `vpc_id` - VpcId of The MountTarget.
-   * `vswitch_id` - VSwitchId of The MountTarget.
-   * `access_group_name` - AccessGroup of The MountTarget.
+  * `id` - ID of the MountTargetDomain.
+  * `mount_target_domain` - MountTargetDomain of the MountTarget.
+  * `type`- Field `type` has been deprecated from provider version 1.95.0. New field `network_type` replaces it.
+  * `network_type`- (Available 1.95.0+) NetworkType of The MountTarget.
+  * `status`- (Available 1.95.0+) The status of the mount target.
+  * `vpc_id` - VpcId of The MountTarget.
+  * `vswitch_id` - VSwitchId of The MountTarget.
+  * `access_group_name` - AccessGroup of The MountTarget.

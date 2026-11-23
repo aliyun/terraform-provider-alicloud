@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 	"io/ioutil"
@@ -99,6 +100,15 @@ func LoadEndpoint(region string, serviceCode ServiceCode) string {
 
 // NOTE: The productCode must be lowed.
 func (c *Config) LoadEndpoint(productCode string, regionID string) error {
+	return c.loadEndpoint(context.Background(), productCode, regionID, nil)
+}
+
+// LoadEndpointWithContext bounds Location discovery with the caller's context.
+func (c *Config) LoadEndpointWithContext(ctx context.Context, productCode string, regionID string, discover func(context.Context, string, string) (string, error)) error {
+	return c.loadEndpoint(ctx, productCode, regionID, discover)
+}
+
+func (c *Config) loadEndpoint(ctx context.Context, productCode string, regionID string, discover func(context.Context, string, string) (string, error)) error {
 	// Firstly, load endpoint from environment variables
 	endpoint := strings.TrimSpace(os.Getenv(fmt.Sprintf("ALIBABA_CLOUD_ENDPOINT_%s", strings.ToUpper(productCode))))
 	if endpoint == "" {
@@ -129,7 +139,12 @@ func (c *Config) LoadEndpoint(productCode string, regionID string) error {
 	}
 
 	// Thirdly, load endpoint from location
-	endpoint, err := c.describeEndpointForService(productCode, regionID)
+	if discover == nil {
+		discover = func(_ context.Context, productCode string, regionID string) (string, error) {
+			return c.describeEndpointForService(productCode, regionID)
+		}
+	}
+	endpoint, err := discover(ctx, productCode, regionID)
 	if err == nil {
 		if v, ok := regularProductEndpointForIntlAccount[productCode]; ok && c.isInternationalAccount() {
 			endpoint = v
@@ -187,6 +202,15 @@ func (c *Config) loadEndpointFromLocal() error {
 }
 
 func (c *Config) LoadAPIEndpoint(productCode string, regionID string, accountID func() (string, error)) (string, error) {
+	return c.loadAPIEndpoint(context.Background(), productCode, regionID, accountID, nil)
+}
+
+// LoadAPIEndpointWithContext applies the configured endpoint rules with bounded discovery.
+func (c *Config) LoadAPIEndpointWithContext(ctx context.Context, productCode string, regionID string, accountID func() (string, error), discover func(context.Context, string, string) (string, error)) (string, error) {
+	return c.loadAPIEndpoint(ctx, productCode, regionID, accountID, discover)
+}
+
+func (c *Config) loadAPIEndpoint(ctx context.Context, productCode string, regionID string, accountID func() (string, error), discover func(context.Context, string, string) (string, error)) (string, error) {
 	configEndpoints := productCodeToConfigEndpoints[productCode]
 	if configEndpoints == "" {
 		configEndpoints = productCode
@@ -203,8 +227,8 @@ func (c *Config) LoadAPIEndpoint(productCode string, regionID string, accountID 
 		if v, ok := c.Endpoints.Load(productCode); ok && v.(string) != "" {
 			return c.formatEndpointWithAccountID(productCode, v.(string), accountID)
 		}
-		if err := c.LoadEndpoint(productCode, regionID); err != nil {
-			return "", fmt.Errorf("[ERROR] loading %s endpoint got an error: %#v.", productCode, err)
+		if err := c.loadEndpoint(ctx, productCode, regionID, discover); err != nil {
+			return "", fmt.Errorf("[ERROR] loading %s endpoint got an error: %w.", productCode, err)
 		}
 	} else {
 		return c.formatEndpointWithAccountID(productCode, v.(string), accountID)
@@ -227,6 +251,15 @@ func incrementalWait(firstDuration time.Duration, increaseDuration time.Duration
 		time.Sleep(waitTime)
 		retryCount++
 	}
+}
+
+// LocationCodeForProduct returns the Location service code for a product.
+func LocationCodeForProduct(productCode string) string {
+	locationCode := productCodeToLocationCode[productCode]
+	if locationCode == "" {
+		return productCode
+	}
+	return locationCode
 }
 
 func (c *Config) describeEndpointForService(productCode string, regionID string) (string, error) {

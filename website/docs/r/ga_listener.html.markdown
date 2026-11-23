@@ -127,19 +127,19 @@ The forwarded_for_config supports the following:
 
 * `forwarded_for_ga_id_enabled` - (Optional, Bool) Specifies whether to use the GA-ID header to retrieve the ID of the GA instance. Default value: `false`. Valid values:
   - `true`: yes.
-  - `false `: no.
+  - `false`: no.
 * `forwarded_for_ga_ap_enabled` - (Optional, Bool) Specifies whether to use the GA-AP header to retrieve the information about acceleration regions. Default value: `false`. Valid values:
   - `true`: yes.
-  - `false `: no.
+  - `false`: no.
 * `forwarded_for_proto_enabled` - (Optional, Bool) Specifies whether to use the GA-X-Forward-Proto header to retrieve the listener protocol of the GA instance. Default value: `false`. Valid values:
   - `true`: yes.
-  - `false `: no.
+  - `false`: no.
 * `forwarded_for_port_enabled` - (Optional, Bool) Specifies whether to use the GA-X-Forward-Port header to retrieve the listener ports of the GA instance. Default value: `false`. Valid values:
   - `true`: yes.
-  - `false `: no.
+  - `false`: no.
 * `real_ip_enabled` - (Optional, Bool) Specifies whether to use the X-Real-IP header to retrieve client IP addresses. Default value: `false`. Valid values:
   - `true`: yes.
-  - `false `: no.
+  - `false`: no.
 
   -> **NOTE:** These `forwarded_for_ga_id_enabled`, `forwarded_for_ga_ap_enabled`, `forwarded_for_proto_enabled`, `forwarded_for_port_enabled`, `real_ip_enabled` are available only when you create an `HTTPS` or `HTTP` listener.
 

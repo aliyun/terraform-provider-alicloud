@@ -64,8 +64,8 @@ resource "alicloud_oos_execution" "example" {
   template_name = alicloud_oos_template.default.template_name
   description   = "From TF Test"
   parameters    = <<EOF
-				{"Status":"Running"}
-		  	EOF
+    {"Status":"Running"}
+     EOF
   tags = {
     "Created" = "TF",
     "For"     = "execution Test"

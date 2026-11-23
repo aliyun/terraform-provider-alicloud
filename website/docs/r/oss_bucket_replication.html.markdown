@@ -42,21 +42,21 @@ resource "alicloud_oss_bucket" "bucket_dest" {
 resource "alicloud_ram_role" "role" {
   role_name                   = "example-role-${random_integer.default.result}"
   assume_role_policy_document = <<EOF
-		{
-		  "Statement": [
-			{
-			  "Action": "sts:AssumeRole",
-			  "Effect": "Allow",
-			  "Principal": {
-				"Service": [
-				  "oss.aliyuncs.com"
-				]
-			  }
-			}
-		  ],
-		  "Version": "1"
-		}
-	  	EOF
+  {
+    "Statement": [
+   {
+     "Action": "sts:AssumeRole",
+     "Effect": "Allow",
+     "Principal": {
+    "Service": [
+      "oss.aliyuncs.com"
+    ]
+     }
+   }
+    ],
+    "Version": "1"
+  }
+    EOF
   description                 = "this is a test"
   force                       = true
 }
@@ -64,21 +64,21 @@ resource "alicloud_ram_role" "role" {
 resource "alicloud_ram_policy" "policy" {
   policy_name     = "example-policy-${random_integer.default.result}"
   policy_document = <<EOF
-		{
-		  "Statement": [
-			{
-			  "Action": [
-				"*"
-			  ],
-			  "Effect": "Allow",
-			  "Resource": [
-				"*"
-			  ]
-			}
-		  ],
-			"Version": "1"
-		}
-		EOF
+  {
+    "Statement": [
+   {
+     "Action": [
+    "*"
+     ],
+     "Effect": "Allow",
+     "Resource": [
+    "*"
+     ]
+   }
+    ],
+   "Version": "1"
+  }
+  EOF
   description     = "this is a policy test"
   force           = true
 }
@@ -179,8 +179,8 @@ The rtc configuration block supports the following:
 
 * `enabled` - (Required) Specifies whether to enable the RTC feature. Set to `true` to enable or `false` to disable. This argument is required when the rtc block is defined.
 * `status` - (Computed) The current status of the RTC feature. This attribute is read-only and is only populated when `enabled` is set to `true`. Possible values are:
-    * `enabling` - The feature is being activated but the historical data migration is still in progress.
-    * `enabled` - The feature is fully active and the historical data migration has completed (or if historical migration was not selected for the task).
+  * `enabling` - The feature is being activated but the historical data migration is still in progress.
+  * `enabled` - The feature is fully active and the historical data migration has completed (or if historical migration was not selected for the task).
 
 ## Attributes Reference
 
@@ -190,8 +190,8 @@ The following attributes are exported:
 * `rule_id` - The ID of the data replication rule.
 * `status` - The status of the data replication task. Can be starting, doing and closing.
 * `progress` - Retrieves the progress of the data replication task. This status is returned only when the data replication task is in the doing state.
-    * `historical_object` - The percentage of the replicated historical data. This element is valid only when historical_object_replication is set to enabled.
-    * `new_object` - The time used to distinguish new data from historical data. Data that is written to the source bucket before the time is replicated to the destination bucket as new data. The value of this element is in GMT.
+  * `historical_object` - The percentage of the replicated historical data. This element is valid only when historical_object_replication is set to enabled.
+  * `new_object` - The time used to distinguish new data from historical data. Data that is written to the source bucket before the time is replicated to the destination bucket as new data. The value of this element is in GMT.
 
 ## Timeouts
 
