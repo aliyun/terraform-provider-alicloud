@@ -71,7 +71,36 @@ func validFunctionDocument() []string {
 		"",
 		"# Function: arn_build",
 		"",
+		"-> **NOTE:** Available since v2.0.0-beta3.",
+		"",
 		"Builds an ARN from its constituent parts.",
+		"",
+		"## Example Usage",
+		"",
+		"```terraform",
+		`provider "alicloud" {}`,
+		"",
+		`output "arn" {`,
+		`  value = provider::alicloud::arn_build("ecs", "cn-hangzhou", "1234567890", "instance/i-abc")`,
+		"}",
+		"```",
+		"",
+		"## Signature",
+		"",
+		"```text",
+		"arn_build(service string, region string, account_id string, resource string) string",
+		"```",
+		"",
+		"## Arguments",
+		"",
+		"The following arguments are supported:",
+		"",
+		"* `service` (String) The cloud service that owns the resource.",
+		"* `region` (String) The region ID of the resource.",
+		"",
+		"## Return Type",
+		"",
+		"This function returns a string.",
 	}
 }
 
@@ -147,6 +176,34 @@ func TestUnitDocumentCheckRejectsFunctionPageWithResourcePageTitle(t *testing.T)
 	}
 	if code := checkDocument(writeDocument(t, "website/docs/functions/arn_build.html.markdown", document)); code != 1 {
 		t.Fatalf("function page with a resource page_title returned exit code %d, want 1", code)
+	}
+}
+
+func TestUnitDocumentCheckRejectsNonTerraformExampleFenceOnFunctionPage(t *testing.T) {
+	document := validFunctionDocument()
+	for i, line := range document {
+		if line == "```terraform" {
+			document[i] = "```hcl"
+			break
+		}
+	}
+	if code := checkDocument(writeDocument(t, "website/docs/functions/arn_build.html.markdown", document)); code != 1 {
+		t.Fatalf("function page with a non-terraform example fence returned exit code %d, want 1", code)
+	}
+}
+
+func TestUnitDocumentCheckRejectsUnclosedExampleFenceBeforeFunctionSections(t *testing.T) {
+	// The example section must still report an unclosed fence when the
+	// function page sections terminate it.
+	document := validFunctionDocument()
+	for i, line := range document {
+		if line == "```" {
+			document = append(document[:i:i], document[i+1:]...)
+			break
+		}
+	}
+	if code := checkDocument(writeDocument(t, "website/docs/functions/arn_build.html.markdown", document)); code != 1 {
+		t.Fatalf("function page with an unclosed example fence returned exit code %d, want 1", code)
 	}
 }
 

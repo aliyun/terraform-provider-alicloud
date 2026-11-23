@@ -262,6 +262,20 @@ func checkDocument(docsFileName string) int {
 					exitCode = 1
 				}
 			}
+			// Provider function pages continue with their own sections
+			// instead of the object-page section walk: the Signature,
+			// Arguments and Return Type headings terminate the example
+			// section, so the ```text signature fence is not mistaken for
+			// a Terraform example block.
+			if category == pageCategoryFunction &&
+				(strings.HasPrefix(text, "## Signature") || strings.HasPrefix(text, "## Arguments") || strings.HasPrefix(text, "## Return Type")) {
+				exampleCheck = false
+				if exampleBlockOpen {
+					fmt.Printf("\n[Error] line %d: example block has not been closed.", line)
+					exitCode = 1
+				}
+				continue
+			}
 			if strings.HasPrefix(text, "## Argument Reference") || strings.HasSuffix(text, "Argument Reference") {
 				exampleCheck = false
 				argumentCheck = true
