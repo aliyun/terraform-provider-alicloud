@@ -307,7 +307,7 @@ func TestUnitAliCloudMessageServiceSubscriptionPushTypeRecreates(t *testing.T) {
 		assert.Nil(t, dInit.Set(key, value))
 	}
 	dInit.SetId("tfacc-push-type-topic:tfacc-push-type-sub")
-	diff, err := tfacctest.NewInstanceDiff("alicloud_message_service_subscription", attributes, map[string]interface{}{"push_type": "dm"}, dInit.State())
+	diff, err := tfacctest.NewInstanceDiff("alicloud_message_service_subscription", attributes, map[string]interface{}{"push_type": "queue"}, dInit.State())
 	assert.Nil(t, err)
 	dUpdated, _ := schema.InternalMap(p["alicloud_message_service_subscription"].Schema).Data(dInit.State(), diff)
 
