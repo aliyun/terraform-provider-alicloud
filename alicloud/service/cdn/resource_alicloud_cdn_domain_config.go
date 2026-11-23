@@ -127,7 +127,7 @@ func resourceAliCloudCdnDomainConfigCreate(d *schema.ResourceData, meta interfac
 	})
 	// The reqeust_auth functions carry their primary/backup auth keys as
 	// key1/key2 function args; mask them before the request section prints.
-	logs.AddDebug(action, response, maskCdnDomainConfigFunctionsForDebug(request))
+	logs.AddDebug(action, maskCdnAuthKeysForDebug(response), maskCdnDomainConfigFunctionsForDebug(request))
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_cdn_domain_config", action, errs.AlibabaCloudSdkGoERROR)
@@ -224,7 +224,7 @@ func resourceAliCloudCdnDomainConfigUpdate(d *schema.ResourceData, meta interfac
 			return nil
 		})
 		// Same key1/key2 auth-key masking as create, for the update payload.
-		logs.AddDebug(action, response, maskCdnDomainConfigFunctionsForDebug(request))
+		logs.AddDebug(action, maskCdnAuthKeysForDebug(response), maskCdnDomainConfigFunctionsForDebug(request))
 
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_cdn_domain_config", action, errs.AlibabaCloudSdkGoERROR)
@@ -370,10 +370,11 @@ func expirationCdnDomainConfigHash(v interface{}) int {
 }
 
 // isCdnAuthKeyArgName reports whether a function arg name carries a primary
-// or backup auth key for reqeust_auth (key1/key2) or aliauth (auth_key1/auth_key2).
+// or backup auth key for reqeust_auth (key1/key2), aliauth (auth_key1/auth_key2),
+// or certificate private key material (pkey/dkey).
 func isCdnAuthKeyArgName(name interface{}) bool {
 	switch name {
-	case "key1", "key2", "auth_key1", "auth_key2":
+	case "key1", "key2", "auth_key1", "auth_key2", "pkey", "dkey":
 		return true
 	}
 	return false
