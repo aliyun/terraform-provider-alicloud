@@ -414,7 +414,8 @@ func resourceLoadBalancerUpdate(d *schema.ResourceData, meta interface{}) error 
 	var err error
 	d.Partial(true)
 
-	if d.HasChange("tags") {
+	// Tags configured at creation are already sent with CreateLoadBalancer.
+	if d.HasChange("tags") && !d.IsNewResource() {
 		if err := slbService.SetResourceTags(d, "instance"); err != nil {
 			return errs.WrapError(err)
 		}
