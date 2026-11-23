@@ -27,6 +27,7 @@ const framework = "github.com/hashicorp/terraform-plugin-framework/"
 type reference struct {
 	pkg, name, receiver string
 	method, factory     bool
+	optionalCallback    bool
 	line                int
 	field               string
 	resultIndex         int
@@ -40,6 +41,7 @@ type declaration struct {
 	configurePackage                    string
 	interfaceMethods                    []string
 	structFields                        map[string]reference
+	mayPromoteOptionalCallbacks         bool
 	assets                              []string
 	test                                bool
 	acc, unit                           bool
@@ -424,6 +426,13 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			case *ast.StructType:
 				d.structFields = map[string]reference{}
 				for _, field := range typ.Fields.List {
+					// Embedding the base Framework Provider promotes only its required methods.
+					if len(field.Names) == 0 {
+						embed := typeReference(field.Type, pkg, imports)
+						if embed.pkg != framework+"provider" || embed.name != "Provider" {
+							d.mayPromoteOptionalCallbacks = true
+						}
+					}
 					for _, name := range field.Names {
 						d.structFields[name.Name] = typeReference(field.Type, pkg, imports)
 					}
@@ -504,14 +513,21 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					}
 				}
 				if fn, ok := x.Fun.(*ast.SelectorExpr); ok && len(x.Args) == 1 && d.test {
-					if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil &&
-						imports[alias.Name] == framework+"providerserver" &&
-						(fn.Sel.Name == "NewProtocol5" || fn.Sel.Name == "NewProtocol6") {
-						provider := valueType(x.Args[0], pkg, imports, 0)
-						for _, method := range []string{"Metadata", "Schema", "Configure", "Resources", "DataSources"} {
-							d.refs = append(d.refs, reference{pkg: provider.pkg, name: method,
-								receiver: provider.name, method: true, factory: provider.factory, field: provider.field,
-								resultIndex: provider.resultIndex, line: fset.Position(fn.Pos()).Line})
+					if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == framework+"providerserver" {
+						switch fn.Sel.Name {
+						case "NewProtocol5", "NewProtocol6", "NewProtocol5WithError", "NewProtocol6WithError":
+							provider := valueType(x.Args[0], pkg, imports, 0)
+							addCallback := func(method string, optional bool) {
+								d.refs = append(d.refs, reference{pkg: provider.pkg, name: method,
+									receiver: provider.name, method: true, optionalCallback: optional, factory: provider.factory, field: provider.field,
+									resultIndex: provider.resultIndex, line: fset.Position(fn.Pos()).Line})
+							}
+							for _, method := range []string{"Metadata", "Schema", "Configure", "Resources", "DataSources"} {
+								addCallback(method, false)
+							}
+							for _, method := range []string{"Actions", "ConfigValidators", "EphemeralResources", "Functions", "ListResources", "MetaSchema", "StateStores", "ValidateConfig"} {
+								addCallback(method, true)
+							}
 						}
 					}
 					switch fn.Sel.Name {
@@ -694,6 +710,9 @@ func reverseGraph(s *snapshot) map[string][]edge {
 			key = d.pkg + ":*." + d.name
 			if !d.test {
 				index["method:"+d.name] = append(index["method:"+d.name], id)
+			} else {
+				key := "test-method:" + path.Dir(d.file) + ":" + d.name
+				index[key] = append(index[key], id)
 			}
 			index[d.pkg+":"+d.receiver+"."+d.name] = append(index[d.pkg+":"+d.receiver+"."+d.name], id)
 			if !d.test {
@@ -809,16 +828,31 @@ func reverseGraph(s *snapshot) map[string][]edge {
 							matches = append(matches, index[receiver+"."+ref.name]...)
 						}
 					}
-					if len(matches) == 0 && (strings.HasPrefix(ref.pkg, "alicloud/") || strings.HasPrefix(ref.pkg, "alicloud#")) {
+					if ref.optionalCallback && len(matches) == 0 {
+						types := index[ref.pkg+":"+ref.receiver]
+						if len(types) == 1 {
+							typ := s.decls[types[0]]
+							if typ.structFields != nil && !typ.mayPromoteOptionalCallbacks {
+								continue
+							}
+						}
+					} else if len(matches) == 0 && (strings.HasPrefix(ref.pkg, "alicloud/") || strings.HasPrefix(ref.pkg, "alicloud#")) {
 						matches = index["method:"+ref.name]
 						unresolved = true
 					}
-				} else {
+				} else if !ref.optionalCallback {
 					candidates := map[string]bool{}
 					for _, target := range append(append([]string{}, index["method:"+ref.name]...), index[key]...) {
 						candidates[target] = true
 					}
 					matches = sortedKeys(candidates)
+					unresolved = true
+				}
+				if ref.optionalCallback && (ref.receiver == "" || len(matches) == 0) {
+					// A factory/interface or embedded type may supply the callback at runtime.
+					// Only this test binary can contribute _test.go implementations.
+					matches = append([]string{}, index["method:"+ref.name]...)
+					matches = append(matches, index["test-method:"+path.Dir(d.file)+":"+ref.name]...)
 					unresolved = true
 				}
 			}
@@ -1189,6 +1223,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	// build constraints remain independent blockers, even with a nonempty suite.
 	if len(uncertain) > 0 {
 		result.FullPackages = map[string][]string{}
+		fullReasons := map[string]map[string]bool{}
 		cases := map[string][]*declaration{}
 		for _, d := range after.decls {
 			if d.test && d.acc {
@@ -1204,7 +1239,12 @@ func selectScope(before, after *snapshot, files []string) accScope {
 					continue
 				}
 				found = true
-				result.FullPackages[dir] = append(result.FullPackages[dir], sortedKeys(reasons)...)
+				if fullReasons[dir] == nil {
+					fullReasons[dir] = map[string]bool{}
+				}
+				for reason := range reasons {
+					fullReasons[dir][reason] = true
+				}
 				for _, test := range cases[dir] {
 					selected[test.id] = true
 				}
@@ -1220,8 +1260,8 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				}
 			}
 		}
-		for dir := range result.FullPackages {
-			sort.Strings(result.FullPackages[dir])
+		for dir, reasons := range fullReasons {
+			result.FullPackages[dir] = sortedKeys(reasons)
 		}
 	}
 	for id := range selected {

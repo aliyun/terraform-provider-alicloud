@@ -544,11 +544,64 @@ class IntegrationTest(unittest.TestCase):
                 self.assertEqual(summary['status'], 'success' if outcome == 'PASS' else 'blocked')
 
     def test_large_suites_use_stable_receipts_and_the_original_test_directory(self):
-        package = 'alicloud/service/demo'
+        request = self.request()
+        package = request['variables']['TEST']
         cases = [f'TestAccDemo{i:04}' for i in range(501)]
-        self.assertEqual(list(m.acc_batches({package: cases})),
-                         [(package + '#1', package, cases[:500]), (package + '#2', package, cases[500:])])
         self.assertEqual(list(m.acc_batches({package: cases[:500]})), [(package, package, cases[:500])])
+        frozen = {'head': request['commitSha'], 'base': request['baseCommitSha'], 'packages': {package: cases},
+                  'scope': {'fullPackages': {package: ['uncertain receiver']}}}
+        for skipped in (None, cases[0], cases[-1]):
+            with self.subTest(skipped=skipped), tempfile.TemporaryDirectory() as root:
+                submitted = {}
+
+                def call(method, path, body=None):
+                    if path == '/capabilities':
+                        return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1'}
+                    if path == '/sources/import':
+                        return {'sourceId': request['sourceId'] if body['commitSha'] == frozen['head']
+                                else request['checkBaseSourceId']}
+                    if (method, path) == ('POST', ''):
+                        task = str(len(submitted) + 1)
+                        submitted[task] = body
+                        return {'taskId': task}
+                    if path.endswith('/logs'):
+                        return {}
+                    batch = submitted[path.removeprefix('/')]
+                    results = [{'name': n, 'result': 'SKIP' if n == skipped else 'PASS'} for n in batch['testCases']]
+                    return {'status': 'success', 'result': {**batch, 'exitCode': 0, 'testDirectory': package,
+                                                            'tests': {'cases': results}}}
+
+                client = Mock()
+                client.call.side_effect = call
+                output = Path(root)
+                for _ in range(2):
+                    if skipped is None:
+                        m.execute(client, frozen, 'acctest', 'batch-check', output)
+                    else:
+                        with self.assertRaisesRegex(ValueError, skipped):
+                            m.execute(client, frozen, 'acctest', 'batch-check', output)
+                self.assertEqual([b['testCases'] for b in submitted.values()], [cases[:500], cases[500:]])
+                self.assertEqual({b['variables']['TEST'] for b in submitted.values()}, {package})
+                self.assertEqual(len({b['idempotencyKey'] for b in submitted.values()}), 2)
+                for i in (1, 2):
+                    record = json.loads((output / (m.digest(f'{package}#{i}') + '.json')).read_text())
+                    self.assertEqual(record['receipt']['taskId'], str(i))
+                    self.assertEqual(record['request'], submitted[str(i)])
+
+    def test_expanded_scope_preserves_failure_diagnosis(self):
+        for outcome, expected in (('FAIL', 'failed or invalid'), (None, 'failed or invalid'),
+                                  ('SKIP', 'TestAccOne')):
+            status = self.result()
+            status['result']['tests']['cases'][0]['result'] = outcome
+            with self.subTest(outcome=outcome), self.assertRaisesRegex(ValueError, expected):
+                m.validate_result(status, self.request(), require_pass=True)
+        for problem in ({'signal': 'SIGTERM'}, {'workspaceCleanup': {'status': 'failed'}}):
+            status = self.result()
+            status['result']['tests']['cases'][0]['result'] = 'SKIP'
+            status['status'] = 'failed'
+            result = {**status['result'], 'error': 'Command or acceptance checks failed', **problem}
+            with self.subTest(problem=problem), self.assertRaisesRegex(ValueError, 'ACube task did not succeed'):
+                m.validate_result({**status, 'result': result}, self.request(), require_pass=True)
 
     def test_legacy_runner_failure_for_skip_does_not_mask_other_failures(self):
         status = self.result()

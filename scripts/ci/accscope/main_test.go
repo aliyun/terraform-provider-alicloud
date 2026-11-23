@@ -223,6 +223,84 @@ func TestAccResource(t *testing.T) { r, ok := fromFactory().(res.ResourceWithCon
 	}
 }
 
+func TestProtocolOptionalCallbacksReachAcceptanceTests(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const template = `package demo_test
+import (
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ server "github.com/hashicorp/terraform-plugin-framework/providerserver"
+)
+type probe struct{ fw.Provider }
+type other struct{ fw.Provider }
+func (*probe) CALLBACK() { original() }
+func TestUnitDirect(t *testing.T) { p := &probe{}; p.CALLBACK() }
+func TestAccRegistered(t *testing.T) { server.CONSTRUCTOR(&probe{})() }
+func TestAccUnrelated(t *testing.T) { server.CONSTRUCTOR(&other{})() }`
+	for _, ctor := range []string{"NewProtocol5", "NewProtocol6", "NewProtocol5WithError", "NewProtocol6WithError"} {
+		for _, method := range []string{"Functions", "EphemeralResources", "ListResources", "Actions", "StateStores", "MetaSchema", "ConfigValidators", "ValidateConfig"} {
+			t.Run(ctor+"/"+method, func(t *testing.T) {
+				source := strings.NewReplacer("CALLBACK", method, "CONSTRUCTOR", ctor).Replace(template)
+				before := fixture(t, map[string]string{file: source})
+				after := fixture(t, map[string]string{file: strings.Replace(source, "original()", "changed()", 1)})
+				s := selectScope(before, after, []string{file})
+				if len(s.Blocked) != 0 || len(s.FullPackages) != 0 || !reflect.DeepEqual(s.Packages[dir], []string{"TestAccRegistered"}) {
+					t.Fatalf("optional callback lost or matched an unrelated provider: %+v", s)
+				}
+			})
+		}
+	}
+}
+
+func TestOptionalCallbackViaEmbeddedProviderOrFactory(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo_test
+import (
+ "context"
+ "testing"
+ "github.com/hashicorp/terraform-plugin-framework/function"
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ server "github.com/hashicorp/terraform-plugin-framework/providerserver"
+)
+type probe struct{ fw.Provider }
+func (*probe) Functions(context.Context) []func() function.Function { return nil }
+type wrapper struct{ *probe }
+func factory() fw.Provider { return &probe{} }
+func TestUnitDirect(t *testing.T) { p := &probe{}; p.Functions(context.Background()) }
+func TestAccRegistered(t *testing.T) { server.NewProtocol6(ARG)() }
+func TestAccSibling(t *testing.T) {}`
+	for _, arg := range []string{"&wrapper{}", "factory()"} {
+		t.Run(arg, func(t *testing.T) {
+			old := strings.Replace(source, "ARG", arg, 1)
+			newSource := strings.Replace(old, "return nil", "return []func() function.Function{}", 1)
+			scope := selectScope(fixture(t, map[string]string{file: old}), fixture(t, map[string]string{file: newSource}), []string{file})
+			if len(scope.Blocked) != 0 || len(scope.FullPackages[dir]) == 0 ||
+				!reflect.DeepEqual(scope.Packages[dir], []string{"TestAccRegistered", "TestAccSibling"}) {
+				t.Fatalf("unresolved provider must include the entire candidate suite: %+v", scope)
+			}
+		})
+	}
+}
+
+func TestRepeatedAmbiguityProducesOnePackageReason(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	a, b := dir+"/service_a.go", dir+"/service_b.go"
+	files := map[string]string{
+		a:                     "package demo; type A struct{}; func (A) Probe() int {return 1}",
+		b:                     "package demo; type B struct{}; func (B) Probe() int {return 1}",
+		dir + "/case_test.go": "package demo; func pick() interface{Probe() int} {return A{}}; func TestAccDemo(t *testing.T) {_ = pick().Probe()}",
+	}
+	before := fixture(t, files)
+	for _, f := range []string{a, b} {
+		files[f] = strings.Replace(files[f], "return 1", "return 2", 1)
+	}
+	scope := selectScope(before, fixture(t, files), []string{a, b})
+	if reasons := scope.FullPackages[dir]; len(reasons) != 1 || !strings.Contains(reasons[0], "Probe") {
+		t.Fatalf("expected one shared ambiguity: %v", reasons)
+	}
+}
+
 func TestExpandedTestPackageKeepsDeletedCaseBlocked(t *testing.T) {
 	const file = "alicloud/service/one/resource_demo_test.go"
 	files := map[string]string{

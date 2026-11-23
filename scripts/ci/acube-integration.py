@@ -238,18 +238,22 @@ def validate_result(status, request, *, require_pass=False):
             raise ValueError('Missing or duplicate AccTest results')
         if result.get('testDirectory') != request['variables']['TEST']:
             raise ValueError('AccTest directory mismatch')
-        outcomes = [c.get('result') for c in cases]
-        if require_pass and any(outcome != 'PASS' for outcome in outcomes):
-            raise ValueError('Expanded AccTest scope requires PASS for every selected case')
-        if any(outcome not in ('PASS', 'SKIP') for outcome in outcomes):
-            raise ValueError('AccTest returned a failed or invalid case result')
+        skipped = None
+        for case in cases:
+            outcome = case.get('result')
+            if outcome not in ('PASS', 'SKIP'):
+                raise ValueError(f"AccTest returned a failed or invalid case result: {case['name']}")
+            if outcome == 'SKIP' and skipped is None:
+                skipped = case['name']
         if task_status == 'failed':
             # The runner also emits this failure when any selected case skips.
             workspace_cleanup = result.get('workspaceCleanup', {'status': 'not-created'})
-            if ('SKIP' not in outcomes or result.get('signal')
+            if (skipped is None or result.get('signal')
                     or not isinstance(workspace_cleanup, dict)
                     or workspace_cleanup.get('status') not in ('removed', 'already-absent', 'not-created')):
                 raise ValueError('ACube task did not succeed')
+        if require_pass and skipped is not None:
+            raise ValueError(f'Expanded AccTest scope requires PASS for every selected case; skipped: {skipped}')
     else:
         doc_examples.validate_result(result, request)
     return result
@@ -288,8 +292,6 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     (output / 'plan.json').chmod(0o600)
     scope_errors = scope_blockers(frozen.get('scope', {}), kind)
     full_packages = frozen.get('scope', {}).get('fullPackages', {}) if kind == 'acctest' else {}
-    for package, reasons in sorted(full_packages.items()):
-        print(f'Planned all {len(frozen["packages"][package])} AccTests in {package}: ' + ' | '.join(reasons), flush=True)
     blockers = list(scope_errors)
     unverified_coverage = frozen.get('scope', {}).get('unverifiedCoverage', [])
     if kind == 'acctest' and unverified_coverage:
@@ -320,6 +322,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
               'scripts/ci/accscope/main.go scripts/ci/accscope/layout.go '
               f"-base {frozen['base']} -head HEAD; blocked must be empty.", file=sys.stderr, flush=True)
         raise ValueError(f"{report['error']} ({len(blockers)} blocker(s); see scope.json in CI diagnostics)")
+    for package, reasons in sorted(full_packages.items()):
+        print(f'Planned all {len(frozen["packages"][package])} AccTests in {package}:', *reasons, sep='\n  ', flush=True)
     if not items:
         if kind == 'acctest':
             publish_acc_summary(output, frozen['head'], [])
