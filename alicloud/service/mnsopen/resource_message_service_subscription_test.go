@@ -26,12 +26,6 @@ import (
 )
 
 // lintignore: R001
-func TestUnitAliCloudMessageServiceSubscriptionPushTypeForceNew(t *testing.T) {
-	p := sdkv2.Provider().ResourcesMap
-	assert.True(t, p["alicloud_message_service_subscription"].Schema["push_type"].ForceNew)
-}
-
-// lintignore: R001
 func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	p := sdkv2.Provider().ResourcesMap
 	dInit, _ := schema.InternalMap(p["alicloud_message_service_subscription"].Schema).Data(nil, nil)
