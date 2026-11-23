@@ -602,14 +602,6 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 		)
 		return
 	}
-	if abnormal := assetAbnormalResources(response); len(abnormal) > 0 {
-		resp.Diagnostics.AddError(
-			fmt.Sprintf("Deleting %s: calling %s", assetTypeName, assetDisableAction),
-			fmt.Sprintf("%s rejected the asset %s: AbnormalResourceStatusList is %v", assetDisableAction, address, abnormal),
-		)
-		return
-	}
-
 	if _, err := r.waitForProtectStatus(opCtx, address, memberUid, "closed", time.Until(deadline)); err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: waiting for protect_status closed", assetTypeName),
