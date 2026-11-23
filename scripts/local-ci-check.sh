@@ -461,6 +461,8 @@ if echo "$CHANGED_FILES" | grep -q "website/docs"; then
   # .aoneci/.github document-check workflows): misspell v0.3.4 with the shared
   # ignore list and no -locale, so legitimate API/Provider literal values such
   # as the enum "Cancelled" are not flagged as misspellings of "Canceled".
+  # Keep this list identical to the misspell rule in run-document-checks.py;
+  # scripts/ci/test_document_checks.py fails when the two drift apart.
   MISSPELL_IGNORE_LIST="bussiness,protocal,attemps,alltime,transfering"
   if ! command -v misspell &> /dev/null; then
     install_tool "misspell" "go install github.com/client9/misspell/cmd/misspell@v0.3.4"
