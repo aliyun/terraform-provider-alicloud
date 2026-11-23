@@ -50,13 +50,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Flow Log names.
 * `logs` - A list of Vpc Flow Logs. Each element contains the following attributes:
-	* `description` - The Description of flow log.
-	* `flow_log_id` - The flow log ID.
-	* `flow_log_name` - The flow log name.
-	* `id` - The ID of the Flow Log.
-	* `log_store_name` - The log store name.
-	* `project_name` - The project name.
-	* `resource_id` - The resource id.
-	* `resource_type` - The resource type.
-	* `status` - The status of flow log.
-	* `traffic_type` - The traffic type.
+  * `description` - The Description of flow log.
+  * `flow_log_id` - The flow log ID.
+  * `flow_log_name` - The flow log name.
+  * `id` - The ID of the Flow Log.
+  * `log_store_name` - The log store name.
+  * `project_name` - The project name.
+  * `resource_id` - The resource id.
+  * `resource_type` - The resource type.
+  * `status` - The status of flow log.
+  * `traffic_type` - The traffic type.

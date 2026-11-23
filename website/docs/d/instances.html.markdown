@@ -45,7 +45,8 @@ The following arguments are supported:
 * `ram_role_name` - (Optional, ForceNew, Available since v1.69.0) The RAM role name which the instance attaches.
 * `instance_name` - (Optional, ForceNew, Available since v1.203.0) The name of the instance. Fuzzy search with the asterisk (*) wildcard characters is supported.
 * `tags` - (Optional, ForceNew) A map of tags assigned to the ECS instances. It must be in the format:
-  ```
+
+  ```terraform
   data "alicloud_instances" "taggedInstances" {
     tags = {
       tagKey1 = "tagValue1",
@@ -53,6 +54,7 @@ The following arguments are supported:
     }
   }
   ```
+
 * `enable_details` - (Optional, Available since v1.204.0) Default to `true`. If false, the attributes `ram_role_name` and `disk_device_mappings` will not be fetched and output.
 * `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
 

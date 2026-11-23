@@ -46,7 +46,9 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
+* `names` - A list of Face Config names.
+
 * `configs` - A list of Cloudauth Face Configs. Each element contains the following attributes:
-	* `biz_name` - Scene name.
-	* `biz_type` - Scene type. **NOTE:** The biz_type cannot exceed 32 characters and can only use English letters, numbers and dashes (-).
-	* `gmt_updated` - The Update Time.
+  * `biz_name` - Scene name.
+  * `biz_type` - Scene type. **NOTE:** The biz_type cannot exceed 32 characters and can only use English letters, numbers and dashes (-).
+  * `gmt_updated` - The Update Time.
