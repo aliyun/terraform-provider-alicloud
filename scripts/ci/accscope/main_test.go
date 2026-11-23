@@ -238,6 +238,31 @@ func TestExpandedTestPackageKeepsDeletedCaseBlocked(t *testing.T) {
 	}
 }
 
+func TestFallbackRetainsOldImportersAndStopsAtTestBinaries(t *testing.T) {
+	const source = "alicloud/service/product/service.go"
+	const bridge = "alicloud/service/bridge/imports.go"
+	files := map[string]string{
+		source:                              "package product; type Public struct{}; func Changed() int { return 1 }",
+		bridge:                              `package bridge; import p "github.com/aliyun/terraform-provider-alicloud/alicloud/service/product"; type Public = p.Public`,
+		"alicloud/service/client/client.go": "package client; type Public struct{}",
+		"alicloud/service/client/client_test.go": `package client_test
+import ("testing"; b "github.com/aliyun/terraform-provider-alicloud/alicloud/service/bridge")
+type testArg = *testing.T
+func TestAccClient(t testArg) { _ = b.Public{} }`,
+		"alicloud/service/unrelated/demo_test.go": `package unrelated; import ("testing"; c "github.com/aliyun/terraform-provider-alicloud/alicloud/service/client"); func TestAccUnrelated(t *testing.T) { _ = c.Public{} }`,
+	}
+	before := fixture(t, files)
+	files[source] = "package product; type Public struct{}; func Changed() int { return 2 }"
+	files[bridge] = "package bridge; type Public struct{}"
+	after := fixture(t, files)
+	scope := selectScope(before, after, []string{source, bridge})
+	want := map[string][]string{"alicloud/service/client": {"TestAccClient"}}
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, want) ||
+		!strings.Contains(strings.Join(scope.FullPackages["alicloud/service/client"], " "), "service.go:Changed") {
+		t.Fatalf("lost old importer or followed a test-only import transitively: %+v", scope)
+	}
+}
+
 func TestAccScopeUnknownReceiverExpandsToEveryPotentialConsumer(t *testing.T) {
 	files := map[string]string{
 		"alicloud/service/demo/service.go": `package demo
