@@ -466,7 +466,8 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			}
 		}
 		usedImports := map[string]string{}
-		ast.Inspect(node, func(n ast.Node) bool {
+		var visit func(ast.Node) bool
+		visit = func(n ast.Node) bool {
 			switch x := n.(type) {
 			case *ast.SelectorExpr:
 				if ident, ok := x.X.(*ast.Ident); ok {
@@ -487,12 +488,9 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				}
 				d.refs = append(d.refs, reference{pkg: target.pkg, name: x.Sel.Name,
 					receiver: target.name, method: true, factory: target.factory, resultIndex: target.resultIndex, field: target.field, line: fset.Position(x.Sel.Pos()).Line})
-				ast.Inspect(x.X, func(child ast.Node) bool {
-					if id, ok := child.(*ast.Ident); ok && (id.Obj == nil || top[id.Obj.Decl.(ast.Node)]) {
-						d.refs = append(d.refs, reference{pkg: pkg, name: id.Name})
-					}
-					return true
-				})
+				// A chained receiver can contain calls with their own dependencies.
+				// Visit only X: Sel names a member, not a package-level declaration.
+				ast.Inspect(x.X, visit)
 				return false
 			case *ast.Ident:
 				if x.Obj == nil || top[x.Obj.Decl.(ast.Node)] {
@@ -560,7 +558,8 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				}
 			}
 			return true
-		})
+		}
+		ast.Inspect(node, visit)
 		// Import changes can rebind an unchanged selector; include that binding in the fingerprint.
 		bindings, _ := json.Marshal(usedImports)
 		d.hash = fmt.Sprintf("%x", sha256.Sum256([]byte(nodeText(fset, node)+directives+string(bindings))))

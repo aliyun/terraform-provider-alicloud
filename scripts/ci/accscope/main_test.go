@@ -283,6 +283,38 @@ func TestAccSibling(t *testing.T) {}`
 	}
 }
 
+func TestChainedFrameworkRPCSelectsTheFailingAcceptanceCase(t *testing.T) {
+	const dir = "alicloud/service/probe"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package probe_test
+import (
+ "context"
+ "testing"
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ "github.com/hashicorp/terraform-plugin-framework/function"
+ "github.com/hashicorp/terraform-plugin-framework/providerserver"
+ "github.com/hashicorp/terraform-plugin-go/tfprotov5"
+)
+type probe struct { fw.Provider; called bool }
+func (*probe) Metadata(ctx context.Context, req fw.MetadataRequest, resp *fw.MetadataResponse) { resp.TypeName = "probe" }
+func (p *probe) Functions(context.Context) []func() function.Function { p.called = true; return nil }
+func TestUnitDirect(t *testing.T) {
+ p := &probe{}
+ if len(p.Functions(context.Background())) != 0 { t.Fatal("unexpected function") }
+}
+func TestAccProtocol(t *testing.T) {
+ p := &probe{}
+ _, err := providerserver.NewProtocol5(p)().GetFunctions(context.Background(), &tfprotov5.GetFunctionsRequest{})
+ if err != nil || !p.called { t.Fatal("callback not observed", err) }
+}`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "p.called = true", "p.called = false", 1)})
+	scope := selectScope(before, after, []string{file})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages[dir], []string{"TestAccProtocol"}) {
+		t.Fatalf("chained RPC lost its provider callback: %+v", scope)
+	}
+}
+
 func TestRepeatedAmbiguityProducesOnePackageReason(t *testing.T) {
 	const dir = "alicloud/service/demo"
 	a, b := dir+"/service_a.go", dir+"/service_b.go"
