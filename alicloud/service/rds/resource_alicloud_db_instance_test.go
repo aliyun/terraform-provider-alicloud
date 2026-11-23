@@ -5281,8 +5281,8 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
-		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				// State written without the new block: only the legacy single
@@ -5983,7 +5983,7 @@ func TestAccAliCloudDBInstance_ipArrayTemplateBoundary(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
-		ProviderFactories: acctest.SDKProviderFactories,
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy: resource.ComposeTestCheckFunc(
 			rac.CheckResourceDestroy(),
 			testAccCheckDBInstanceWhitelistTemplateDeleted("alicloud_rds_whitelist_template.default", templateName),
@@ -6111,8 +6111,8 @@ func TestAccAliCloudDBInstance_ipArraysPostgreSQL(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
-		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(mergeStringInterfaceMap(baseConfig, map[string]interface{}{
@@ -6242,8 +6242,8 @@ func TestAccAliCloudDBInstance_ipArraysSQLServer(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
-		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(mergeStringInterfaceMap(baseConfig, map[string]interface{}{
@@ -6362,8 +6362,8 @@ func TestAccAliCloudDBInstance_ipArraySingleGroup(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
-		ProviderFactories: acctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(singleGroupConfig),
