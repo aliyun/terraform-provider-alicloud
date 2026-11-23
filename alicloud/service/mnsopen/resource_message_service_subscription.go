@@ -299,7 +299,7 @@ func ResourceAliCloudMessageServiceSubscriptionUpdate(d *schema.ResourceData, me
 			return err
 		}
 		previous := make(map[string]interface{})
-		for _, key := range []string{"endpoint", "push_type", "notify_strategy", "notify_content_format", "filter_tag", "sts_role_arn", "dm_attributes", "dlq_policy"} {
+		for _, key := range []string{"topic_name", "subscription_name", "endpoint", "push_type", "notify_strategy", "notify_content_format", "filter_tag", "sts_role_arn", "dm_attributes", "dlq_policy"} {
 			old, _ := d.GetChange(key)
 			previous[key] = old
 		}

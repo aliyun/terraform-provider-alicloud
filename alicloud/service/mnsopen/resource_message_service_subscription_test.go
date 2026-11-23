@@ -318,14 +318,16 @@ func TestUnitAliCloudMessageServiceSubscriptionPushTypeRollback(t *testing.T) {
 	dUpdated := newPushTypeChangedSubscriptionData(t, "queue")
 
 	var actions []string
+	var subscribeRequests []map[string]interface{}
 	subscribeCalls := 0
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, request map[string]interface{}, _ bool) (map[string]interface{}, error) {
 		actions = append(actions, apiName)
 		switch apiName {
 		case "Unsubscribe":
 			return map[string]interface{}{}, nil
 		case "Subscribe":
 			subscribeCalls++
+			subscribeRequests = append(subscribeRequests, request)
 			if subscribeCalls == 1 {
 				return nil, &tea.SDKError{
 					Code:       tfhelper.String("EndpointInvalid"),
@@ -343,6 +345,11 @@ func TestUnitAliCloudMessageServiceSubscriptionPushTypeRollback(t *testing.T) {
 	patches.Reset()
 	assert.NotNil(t, err)
 	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "Subscribe"}, actions)
+	assert.Len(t, subscribeRequests, 2)
+	for _, request := range subscribeRequests {
+		assert.Equal(t, "tfacc-push-type-topic", request["TopicName"])
+		assert.Equal(t, "tfacc-push-type-sub", request["SubscriptionName"])
+	}
 }
 
 func newPushTypeChangedSubscriptionData(t *testing.T, newPushType string) *schema.ResourceData {
