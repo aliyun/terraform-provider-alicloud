@@ -117,6 +117,32 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 	}
 }
 
+func buildMessageServiceSubscriptionDmAttributes(d *schema.ResourceData) (map[string]interface{}, error) {
+	dmAttributesMap := make(map[string]interface{})
+
+	if v := d.Get("dm_attributes"); !tfhelper.IsNil(v) {
+		accountName1, _ := jsonpath.Get("$[0].account_name", v)
+		if accountName1 != nil && accountName1 != "" {
+			dmAttributesMap["AccountName"] = accountName1
+		}
+		subject1, _ := jsonpath.Get("$[0].subject", v)
+		if subject1 != nil && subject1 != "" {
+			dmAttributesMap["Subject"] = subject1
+		}
+	}
+
+	if d.Get("push_type").(string) == "dm" {
+		if len(dmAttributesMap) == 0 {
+			return nil, tferrs.WrapError(fmt.Errorf("`dm_attributes` is required when `push_type` is `dm`"))
+		}
+		if _, ok := d.GetOk("sts_role_arn"); !ok {
+			return nil, tferrs.WrapError(fmt.Errorf("`sts_role_arn` is required when `push_type` is `dm`"))
+		}
+	}
+
+	return dmAttributesMap, nil
+}
+
 func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*connectivity.AliyunClient)
@@ -163,34 +189,16 @@ func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, me
 		request["DlqPolicy"] = string(objectDataLocalMapJson)
 	}
 
-	dmAttributesMap := make(map[string]interface{})
-
-	if v := d.Get("dm_attributes"); !tfhelper.IsNil(v) {
-		accountName1, _ := jsonpath.Get("$[0].account_name", v)
-		if accountName1 != nil && accountName1 != "" {
-			dmAttributesMap["AccountName"] = accountName1
-		}
-		subject1, _ := jsonpath.Get("$[0].subject", v)
-		if subject1 != nil && subject1 != "" {
-			dmAttributesMap["Subject"] = subject1
-		}
-
-		if len(dmAttributesMap) > 0 {
-			dmAttributesMapJson, err := json.Marshal(dmAttributesMap)
-			if err != nil {
-				return tferrs.WrapError(err)
-			}
-			request["DmAttributes"] = string(dmAttributesMapJson)
-		}
+	dmAttributesMap, err := buildMessageServiceSubscriptionDmAttributes(d)
+	if err != nil {
+		return err
 	}
-
-	if d.Get("push_type").(string) == "dm" {
-		if len(dmAttributesMap) == 0 {
-			return tferrs.WrapError(fmt.Errorf("`dm_attributes` is required when `push_type` is `dm`"))
+	if len(dmAttributesMap) > 0 {
+		dmAttributesMapJson, err := json.Marshal(dmAttributesMap)
+		if err != nil {
+			return tferrs.WrapError(err)
 		}
-		if _, ok := d.GetOk("sts_role_arn"); !ok {
-			return tferrs.WrapError(fmt.Errorf("`sts_role_arn` is required when `push_type` is `dm`"))
-		}
+		request["DmAttributes"] = string(dmAttributesMapJson)
 	}
 
 	wait := tfhelper.IncrementalWait(3*time.Second, 5*time.Second)
@@ -265,6 +273,35 @@ func ResourceAliCloudMessageServiceSubscriptionUpdate(d *schema.ResourceData, me
 	update := false
 
 	var err error
+
+	if d.HasChange("push_type") {
+		// SetSubscriptionAttributes cannot change the push type and GetSubscriptionAttributes
+		// does not return it, so the subscription is recreated. All local preconditions are
+		// validated before the destructive Unsubscribe, and the previous configuration is
+		// restored when the new subscription cannot be created.
+		if _, err := buildMessageServiceSubscriptionDmAttributes(d); err != nil {
+			return err
+		}
+		previous := make(map[string]interface{})
+		for _, key := range []string{"endpoint", "push_type", "notify_strategy", "notify_content_format", "filter_tag", "sts_role_arn", "dm_attributes", "dlq_policy"} {
+			old, _ := d.GetChange(key)
+			previous[key] = old
+		}
+		if err := ResourceAliCloudMessageServiceSubscriptionDelete(d, meta); err != nil {
+			return err
+		}
+		if err := ResourceAliCloudMessageServiceSubscriptionCreate(d, meta); err != nil {
+			for key, value := range previous {
+				_ = d.Set(key, value)
+			}
+			if restoreErr := ResourceAliCloudMessageServiceSubscriptionCreate(d, meta); restoreErr != nil {
+				return tferrs.WrapError(fmt.Errorf("%v; restoring the previous subscription failed: %v", err, restoreErr))
+			}
+			return err
+		}
+		return nil
+	}
+
 	parts, err := tfhelper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return tferrs.WrapError(err)
