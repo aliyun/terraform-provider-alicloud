@@ -616,8 +616,7 @@ func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
 			},
 			{
 				// Switch to a vswitch of another VPC without configuring vpc_id again:
-				// the replacement must derive the VPC from the new vswitch instead of
-				// re-sending the value read back into state.
+				// the replacement must derive the VPC from the new vswitch.
 				Config: testAccConfig(map[string]interface{}{
 					"address_type":       "intranet",
 					"load_balancer_name": "${var.name}",

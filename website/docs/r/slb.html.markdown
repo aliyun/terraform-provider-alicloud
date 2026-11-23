@@ -21,6 +21,14 @@ For more details about guaranteed-performance instance, see [Guaranteed-performa
 ## Example Usage
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "terraformslbconfig"
 }

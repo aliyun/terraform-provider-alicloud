@@ -314,16 +314,10 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 		request = tags.ExpandTagsToMap(request, tagsMap)
 	}
 
-	// vpc_id is Optional+Computed, so d.Get would also return the value read back by
-	// DescribeLoadBalancerAttribute. Only the raw configuration says whether the user
-	// actually configured it; otherwise a value removed from the configuration would be
-	// re-sent instead of being derived from vswitch_id.
-	if rawConfig := d.GetRawConfig(); !rawConfig.IsNull() {
-		if vpcIdRaw := rawConfig.GetAttr("vpc_id"); !vpcIdRaw.IsNull() && vpcIdRaw.IsKnown() {
-			if vpcId := vpcIdRaw.AsString(); vpcId != "" {
-				request["VpcId"] = vpcId
-			}
-		}
+	// vpc_id is Optional+Computed: on create an unset value is empty, so only an
+	// explicit configuration is sent; otherwise VpcId is derived from vswitch_id below.
+	if v, ok := d.GetOk("vpc_id"); ok {
+		request["VpcId"] = v.(string)
 	}
 
 	vswitchId := helper.Trim(d.Get("vswitch_id").(string))
