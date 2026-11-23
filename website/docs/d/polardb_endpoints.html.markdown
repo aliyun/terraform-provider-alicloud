@@ -79,9 +79,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `nodes` - A list of nodes that connect to the address configuration.
   * `read_write_mode` - Read-write mode:`ReadWrite`: readable and writable (automatic read-write separation).`ReadOnly`: ReadOnly.
   * `address_items` - A list of endpoint addresses. Each element contains the following attributes.
-      * `net_type` - IP network type:`Public` or `Private`.
-      * `connection_string` - Connection instance string.
-      * `port` - Intranet connection port.
-      * `vpc_id` - ID of the VPC the instance belongs to.
-      * `vswitch_id` - ID of the vSwitch the cluster belongs to.
-      * `ip_address` - The ip address of connection string.
+    * `net_type` - IP network type:`Public` or `Private`.
+    * `connection_string` - Connection instance string.
+    * `port` - Intranet connection port.
+    * `vpc_id` - ID of the VPC the instance belongs to.
+    * `vswitch_id` - ID of the vSwitch the cluster belongs to.
+    * `ip_address` - The ip address of connection string.

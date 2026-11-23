@@ -93,9 +93,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Account names.
 * `accounts` - A list of Click House Accounts. Each element contains the following attributes:
-	* `account_description` - In Chinese, English letter. May contain Chinese and English characters, lowercase letters, numbers, and underscores (_), the dash (-). Cannot start with http:// and https:// at the beginning. Length is from 2 to 256 characters.
-	* `account_name` - Account name: lowercase letters, numbers, underscores, lowercase letter; length no more than 16 characters.
-	* `account_type` - The Valid Account type: `Normal`, `Super`.
-	* `db_cluster_id` - The DBCluster id.
-	* `id` - The ID of the Account. Its value is same as Queue Name.
-	* `status` - The status of the resource.
+  * `account_description` - In Chinese, English letter. May contain Chinese and English characters, lowercase letters, numbers, and underscores (_), the dash (-). Cannot start with http:// and https:// at the beginning. Length is from 2 to 256 characters.
+  * `account_name` - Account name: lowercase letters, numbers, underscores, lowercase letter; length no more than 16 characters.
+  * `account_type` - The Valid Account type: `Normal`, `Super`.
+  * `db_cluster_id` - The DBCluster id.
+  * `id` - The ID of the Account. Its value is same as Queue Name.
+  * `status` - The status of the resource.

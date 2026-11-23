@@ -42,23 +42,23 @@ resource "alicloud_ram_group_membership" "default" {
 resource "alicloud_ram_policy" "default" {
   policy_name     = "ram-policy-example"
   policy_document = <<EOF
-			{
-				"Statement": [
-				 {
-					"Action": [
-					"oss:ListObjects",
-					"oss:ListObjects"
-			  		],
-			  		"Effect": "Deny",
-			  		"Resource": [
-						"acs:oss:*:*:mybucket",
-						"acs:oss:*:*:mybucket/*"
-			  		]
-				 }
-		  		],
-				"Version": "1"
-			}
-	  		EOF
+   {
+    "Statement": [
+     {
+     "Action": [
+     "oss:ListObjects",
+     "oss:ListObjects"
+       ],
+       "Effect": "Deny",
+       "Resource": [
+      "acs:oss:*:*:mybucket",
+      "acs:oss:*:*:mybucket/*"
+       ]
+     }
+      ],
+    "Version": "1"
+   }
+     EOF
   description     = "this is a policy example"
   force           = true
 }

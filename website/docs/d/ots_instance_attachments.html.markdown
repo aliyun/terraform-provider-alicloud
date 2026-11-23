@@ -7,13 +7,15 @@ description: |-
     Provides a list of ots instance attachments to the user.
 ---
 
-# alicloud\_ots\_instance\_attachments
+# alicloud_ots_instance_attachments
 
 This data source provides the ots instance attachments of the current Alibaba Cloud user.
 
+-> **NOTE:** Available since v1.39.0+.
+
 ## Example Usage
 
-```
+```terraform
 data "alicloud_ots_instance_attachments" "attachments_ds" {
   instance_name = "sample-instance"
   name_regex    = "testvpc"
@@ -47,4 +49,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `instance_name` - The instance name.
   * `vpc_name` - The name of attaching VPC to instance.
   * `vpc_id` - The ID of attaching VPC to instance.
-	

@@ -7,17 +7,19 @@ description: |-
     Provides a collection of Security Group Rules available to the user.
 ---
 
-# alicloud\_security\_group\_rules
+# alicloud_security_group_rules
 
 The `alicloud_security_group_rules` data source provides a collection of security permissions of a specific security group.
 Each collection item represents a single `ingress` or `egress` permission rule.
 The ID of the security group can be provided via a variable or the result from the other data source `alicloud_security_groups`.
 
+-> **NOTE:** Available since v1.9.1+.
+
 ## Example Usage
 
 The following example shows how to obtain details about a security group rule and how to pass its data to an instance at launch time.
 
-```
+```terraform
 # Get the security group id from a variable
 variable "security_group_id" {}
 

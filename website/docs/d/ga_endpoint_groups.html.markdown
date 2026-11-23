@@ -137,9 +137,13 @@ The following attributes are exported in addition to the arguments listed above:
     * `endpoint_port` - Forwarding port.
     * `listener_port` - Listener port.
   * `endpoint_configurations` - The endpointConfigurations of the endpoint group.
+    * `vpc_id` - The ID of the VPC to which the endpoint belongs.
+    * `vswitch_ids` - The IDs of the vSwitches to which the endpoint belongs.
+    * `enable_proxy_protocol` - Indicates whether the proxy protocol is enabled.
+    * `sub_address` - The sub address of the endpoint.
     * `endpoint` - The IP address or domain name of Endpoint N in the endpoint group.
-	* `probe_protocol` - Probe Protocol.
-	* `probe_port` - Probe Port.
+    * `probe_protocol` - Probe Protocol.
+    * `probe_port` - Probe Port.
     * `type` - The type of Endpoint N in the endpoint group.
     * `weight` - The weight of Endpoint N in the endpoint group.
     * `enable_clientip_preservation` - Indicates whether client IP addresses are reserved.

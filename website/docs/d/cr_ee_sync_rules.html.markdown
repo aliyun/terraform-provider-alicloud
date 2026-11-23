@@ -7,22 +7,22 @@ description: |-
   Provides a list of Container Registry Enterprise Edition sync rules.
 ---
 
-# alicloud\_cr\_ee\_sync\_rules
+# alicloud_cr_ee_sync_rules
 
 This data source provides a list Container Registry Enterprise Edition sync rules on Alibaba Cloud.
 
--> **NOTE:** Available in v1.90.0+
+-> **NOTE:** Available since v1.90.0+
 
 ## Example Usage
 
-```
+```terraform
 # Declare the data source
 data "alicloud_cr_ee_sync_rules" "my_sync_rules" {
-  instance_id = "cri-xxx"
-  namespace_name = "test-namespace"
-  repo_name = "test-repo"
+  instance_id        = "cri-xxx"
+  namespace_name     = "example-namespace"
+  repo_name          = "example-repo"
   target_instance_id = "cri-yyy"
-  name_regex = "test-rule"
+  name_regex         = "test-rule"
 }
 
 output "output" {

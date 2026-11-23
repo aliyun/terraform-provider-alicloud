@@ -7,19 +7,19 @@ description: |-
     Provides a list of EDAS clusters available to the user.
 ---
 
-# alicloud\_edas\_clusters
+# alicloud_edas_clusters
 
 This data source provides a list of EDAS clusters in an Alibaba Cloud account according to the specified filters.
 
--> **NOTE:** Available in 1.82.0+
+-> **NOTE:** Available since v1.82.0+.
 
 ## Example Usage
 
-```
+```terraform
 data "alicloud_edas_clusters" "clusters" {
   logical_region_id = "cn-shenzhen:xxx"
-  ids   =   ["addfs-dfsasd"]
-  output_file = "clusters.txt"
+  ids               = ["addfs-dfsasd"]
+  output_file       = "clusters.txt"
 }
 
 output "first_cluster_name" {
@@ -32,8 +32,8 @@ output "first_cluster_name" {
 The following arguments are supported:
 
 * `logical_region_id` - (Required) ID of the namespace in EDAS.
-* `ids` - (Optional) An ids string to filter results by the cluster id. 
-* `name_regex` - (Optional) A regex string to filter results by the cluster name. 
+* `ids` - (Optional) An ids string to filter results by the cluster id.
+* `name_regex` - (Optional) A regex string to filter results by the cluster name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -55,4 +55,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `node_num` - The number of the Elastic Compute Service (ECS) instances that are deployed to the cluster.
   * `vpc_id` - The ID of the Virtual Private Cloud (VPC) for the cluster.
   * `region_id` - The ID of the namespace the application belongs to.
-
