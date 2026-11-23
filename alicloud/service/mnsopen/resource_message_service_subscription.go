@@ -249,27 +249,27 @@ func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, me
 
 	d.SetId(fmt.Sprintf("%v:%v", request["TopicName"], request["SubscriptionName"]))
 
-	// A subscription is not always readable right after Subscribe. Wait for it here: when Create
-	// runs from Update (push_type change) d.IsNewResource() is false, so a NotFound inside Read
-	// would clear the ID and leave an orphaned subscription outside the state.
-	messageServiceServiceV2 := MessageServiceServiceV2{client}
+	// A subscription is not always readable right after Subscribe. Retry the read here instead of
+	// accepting its NotFound result: when Create runs from Update (push_type change)
+	// d.IsNewResource() is false, so Read would clear the ID and leave an orphaned subscription.
+	id := d.Id()
 	wait := tfhelper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		_, describeErr := messageServiceServiceV2.DescribeMessageServiceSubscription(d.Id())
-		if describeErr == nil {
+		if readErr := ResourceAliCloudMessageServiceSubscriptionRead(d, meta); readErr != nil {
+			return retry.NonRetryableError(readErr)
+		}
+		if d.Id() != "" {
 			return nil
 		}
-		if tferrs.NotFoundError(describeErr) || tfhelper.NeedRetry(describeErr) {
-			wait()
-			return retry.RetryableError(describeErr)
-		}
-		return retry.NonRetryableError(describeErr)
+		d.SetId(id)
+		wait()
+		return retry.RetryableError(fmt.Errorf("alicloud_message_service_subscription %s is not readable yet", id))
 	})
 	if err != nil {
 		return tferrs.WrapError(err)
 	}
 
-	return ResourceAliCloudMessageServiceSubscriptionRead(d, meta)
+	return nil
 }
 
 func ResourceAliCloudMessageServiceSubscriptionRead(d *schema.ResourceData, meta interface{}) error {

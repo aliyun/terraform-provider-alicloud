@@ -309,8 +309,37 @@ func TestUnitAliCloudMessageServiceSubscriptionPushTypeRecreates(t *testing.T) {
 	err := mnsopen.ResourceAliCloudMessageServiceSubscriptionUpdate(dUpdated, &connectivity.AliyunClient{})
 	patches.Reset()
 	assert.Nil(t, err)
-	// Subscribe is followed by a readability probe and then by the Read that refreshes the state.
+	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "GetSubscriptionAttributes"}, actions)
+}
+
+// Case push_type 变更重建后订阅暂不可读时不得清空 ID（远端已创建，只是尚未可见）
+// lintignore: R001
+func TestUnitAliCloudMessageServiceSubscriptionPushTypeRecreateReadRetries(t *testing.T) {
+	dUpdated := newPushTypeChangedSubscriptionData(t, "queue")
+
+	var actions []string
+	readCalls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		actions = append(actions, apiName)
+		if apiName == "GetSubscriptionAttributes" {
+			readCalls++
+			if readCalls == 1 {
+				return nil, &tea.SDKError{
+					Code:       tfhelper.String("SubscriptionNotExist"),
+					Data:       tfhelper.String("SubscriptionNotExist"),
+					Message:    tfhelper.String("SubscriptionNotExist"),
+					StatusCode: tea.Int(404),
+				}
+			}
+			return readSubscriptionMockResponse(), nil
+		}
+		return map[string]interface{}{}, nil
+	})
+	err := mnsopen.ResourceAliCloudMessageServiceSubscriptionUpdate(dUpdated, &connectivity.AliyunClient{})
+	patches.Reset()
+	assert.Nil(t, err)
 	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "GetSubscriptionAttributes", "GetSubscriptionAttributes"}, actions)
+	assert.Equal(t, "tfacc-push-type-topic:tfacc-push-type-sub", dUpdated.Id())
 }
 
 // Case push_type 变更重建失败时恢复原订阅
