@@ -502,6 +502,52 @@ class IntegrationTest(unittest.TestCase):
         self.assertEqual(report['taskStatus'], 'success')
         self.assertEqual(report['unsuccessfulCases'], [{'name': 'TestAccOne', 'result': 'SKIP'}])
 
+    def test_full_package_requires_fresh_pass_for_every_case(self):
+        request = self.request()
+        directory = request['variables']['TEST']
+        frozen = {'head': request['commitSha'], 'base': request['baseCommitSha'],
+                  'packages': {directory: request['testCases']},
+                  'scope': {'fullPackages': {directory: ['unresolved receiver']}}}
+        for outcome in ('PASS', 'SKIP', 'FAIL', 'missing'):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as root:
+                status = self.result()
+                cases = status['result']['tests']['cases']
+                if outcome == 'missing':
+                    cases.pop()
+                else:
+                    cases[0]['result'] = outcome
+                submitted = []
+
+                def call(method, path, body=None):
+                    if path == '/capabilities':
+                        return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1',
+                                'accTestCaseReuse': 'exact-source-v1'}
+                    if path == '/sources/import':
+                        return {'sourceId': request['sourceId'] if body['commitSha'] == request['commitSha']
+                                else request['checkBaseSourceId']}
+                    if (method, path) == ('POST', ''):
+                        submitted.append(body['testCases'])
+                        return {'taskId': 123}
+                    return {'/123': status, '/123/logs': {}}[path]
+
+                with patch.object(m.Client, 'call', side_effect=call):
+                    client = m.Client('test-token-' + 'x' * 32)
+                    if outcome == 'PASS':
+                        m.execute(client, frozen, 'acctest', 'run-full', Path(root))
+                    else:
+                        with self.assertRaises(ValueError):
+                            m.execute(client, frozen, 'acctest', 'run-full', Path(root))
+                self.assertEqual(submitted, [request['testCases']])
+                summary = json.loads((Path(root) / 'diagnostics/acc-summary.json').read_text())
+                self.assertEqual(summary['status'], 'success' if outcome == 'PASS' else 'blocked')
+
+    def test_large_suites_use_stable_receipts_and_the_original_test_directory(self):
+        package = 'alicloud/service/demo'
+        cases = [f'TestAccDemo{i:04}' for i in range(501)]
+        self.assertEqual(list(m.acc_batches({package: cases})),
+                         [(package + '#1', package, cases[:500]), (package + '#2', package, cases[500:])])
+        self.assertEqual(list(m.acc_batches({package: cases[:500]})), [(package, package, cases[:500])])
+
     def test_legacy_runner_failure_for_skip_does_not_mask_other_failures(self):
         status = self.result()
         status['status'] = 'failed'

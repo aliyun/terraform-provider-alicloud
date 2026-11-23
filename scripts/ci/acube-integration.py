@@ -26,6 +26,7 @@ REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
 BASE_URL = 'https://pre-acube.aliyun-inc.com'
 TERMINAL = {'success', 'failed', 'cancelled'}
 REUSE_SCAN_SKIP_REASON = f'scan-limit-{REUSE_SCAN_LIMIT}'
+MAX_CASES_PER_TASK = 500  # provider-run admission limit
 # How long ACube may stay unavailable in a row, e.g. while preproduction redeploys, before a safe call fails.
 UNAVAILABLE_WINDOW_SECONDS = 5 * 60
 
@@ -211,7 +212,7 @@ class Client:
             time.sleep(max(0, min(2 ** attempt, 20, deadline - time.monotonic())))
 
 
-def validate_result(status, request):
+def validate_result(status, request, *, require_pass=False):
     if not isinstance(status, dict) or status.get('status') not in ('success', 'failed'):
         raise ValueError('ACube task did not succeed')
     task_status = status['status']
@@ -238,6 +239,8 @@ def validate_result(status, request):
         if result.get('testDirectory') != request['variables']['TEST']:
             raise ValueError('AccTest directory mismatch')
         outcomes = [c.get('result') for c in cases]
+        if require_pass and any(outcome != 'PASS' for outcome in outcomes):
+            raise ValueError('Expanded AccTest scope requires PASS for every selected case')
         if any(outcome not in ('PASS', 'SKIP') for outcome in outcomes):
             raise ValueError('AccTest returned a failed or invalid case result')
         if task_status == 'failed':
@@ -261,6 +264,15 @@ def reusable_cases(client, request):
     return {name: str(task) for name, task in value.items()}
 
 
+def acc_batches(packages):
+    for package, cases in packages.items():
+        if not cases:
+            raise ValueError('Empty AccTest package selection: ' + package)
+        for start in range(0, len(cases), MAX_CASES_PER_TASK):
+            name = package if len(cases) <= MAX_CASES_PER_TASK else f'{package}#{start // MAX_CASES_PER_TASK + 1}'
+            yield name, package, cases[start:start + MAX_CASES_PER_TASK]
+
+
 def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     if not re.fullmatch(r'[a-zA-Z0-9._:-]{1,128}', run_id):
         raise ValueError('Stable CI run ID required; CI identity value=' + repr(run_id[:128]))
@@ -269,12 +281,15 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     report_directory(output)
     items = []
     if kind == 'acctest':
-        items = list(frozen['packages'].items())
+        items = list(acc_batches(frozen['packages']))
     else:
-        items = [(e['name'], e) for e in frozen['examples']]
+        items = [(e['name'], None, e) for e in frozen['examples']]
     (output / 'plan.json').write_text(json.dumps(frozen, indent=2))
     (output / 'plan.json').chmod(0o600)
     scope_errors = scope_blockers(frozen.get('scope', {}), kind)
+    full_packages = frozen.get('scope', {}).get('fullPackages', {}) if kind == 'acctest' else {}
+    for package, reasons in sorted(full_packages.items()):
+        print(f'Planned all {len(frozen["packages"][package])} AccTests in {package}: ' + ' | '.join(reasons), flush=True)
     blockers = list(scope_errors)
     unverified_coverage = frozen.get('scope', {}).get('unverifiedCoverage', [])
     if kind == 'acctest' and unverified_coverage:
@@ -318,7 +333,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     if (capabilities.get('submissionIdempotency') != 'oss-admission-v1'
             or kind == 'acctest' and capabilities.get('accTestReuseQuery') != 'complete-v1'
             or kind == 'examples' and not {doc_examples.example_action(value['document'])
-                                           for _, value in items} <= set(capabilities.get('hclActions', []))):
+                                           for _, _, value in items} <= set(capabilities.get('hclActions', []))):
         raise ValueError('ACube CI capability is not deployed; no cloud task submission authorized')
     sources = [client.call('POST', '/sources/import', {'repository': REPOSITORY, 'commitSha': frozen[key]}) for key in ('head','base')]
     if any(not re.fullmatch('[a-f0-9]{64}', s.get('sourceId', '')) for s in sources): raise ValueError('Invalid source import')
@@ -327,13 +342,13 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     reuse_plans = []
     acc_rows = {name: dict(name=name, total=len(cases), reused=None, toRun=None,
                           reuseValidation='unconfirmed', originalTaskIds=[])
-                for name, cases in items} if kind == 'acctest' else {}
-    for name, value in items:
+                for name, _, cases in items} if kind == 'acctest' else {}
+    for name, package, value in items:
         request = {'sourceId': sources[0]['sourceId'], 'checkBaseSourceId': sources[1]['sourceId'],
                    'commitSha': frozen['head'], 'baseCommitSha': frozen['base'], 'headRepo': REPOSITORY, 'baseRepo': REPOSITORY,
                    'mode': 'acctest' if kind == 'acctest' else 'hcl', 'timeoutSeconds': 21600,
                    'authorizationRef': 'code-ci:' + run_id + '/mr/' + str(frozen.get('mergeRequestId') or 'none')}
-        if kind == 'acctest': request.update(testCases=value, variables={'TEST':name},
+        if kind == 'acctest': request.update(testCases=value, variables={'TEST':package},
                                            testConcurrency=2)
         else: request.update(mainTf=value['mainTf'], hclAction=doc_examples.example_action(value['document']))
         # A documentation inventory/contract cannot change an identical ACC submission key.
@@ -348,6 +363,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 if not isinstance(saved, dict) or saved.get('candidateRequest') != candidate:
                     raise ValueError('Saved submission identity differs; retain original evidence and use a new output directory')
                 reused_cases = saved.get('reusedCases', {})
+                if package in full_packages and reused_cases:
+                    raise ValueError('Expanded AccTest scope requires fresh results for the full package')
                 reuse_skip_reason = saved.get('reuseSkipReason')
                 if (reuse_skip_reason not in (None, REUSE_SCAN_SKIP_REASON)
                         or reuse_skip_reason is not None and reused_cases):
@@ -356,7 +373,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                         or any(not isinstance(task, str) or not re.fullmatch(r'[1-9][0-9]{0,18}', task)
                                for task in reused_cases.values())):
                     raise ValueError('Invalid saved reuse references; reconcile the original record')
-            elif kind == 'acctest' and (capabilities.get('accTestCaseReuse') == 'exact-source-v1'
+            elif kind == 'acctest' and package not in full_packages and (capabilities.get('accTestCaseReuse') == 'exact-source-v1'
                     or capabilities.get('accTestContentReuse') == 'whole-source-and-comments-v1'):
                 try:
                     reused_cases = reusable_cases(client, candidate)
@@ -432,7 +449,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 item_file.chmod(0o600)
                 validation_error = None
                 try:
-                    validate_result(status, record['request'])
+                    request = record['request']
+                    validate_result(status, request, require_pass=request.get('variables', {}).get('TEST') in full_packages)
                 except ValueError as error:
                     validation_error = str(error)
                 report = terminal_report(record['name'], task_id, status, record['request'], validation_error, logs)

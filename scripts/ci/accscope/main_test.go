@@ -70,11 +70,11 @@ func TestAccScopeUnusedPrivateTestFunction(t *testing.T) {
 		{"removed", base + helper, base, false, false},
 		{"old caller", strings.Replace(base, "{}", "{ privateHelper() }", 1) + helper, base, true, false},
 		{"function value caller", base + helper, strings.Replace(base, "{}", "{ use(privateHelper) }", 1) + helper, true, false},
-		{"reference without a test", base, base + helper + "\nvar callback = privateHelper", false, true},
-		{"method", base, base + "\ntype mock struct{}\nfunc (mock) privateHelper() {}", false, true},
-		{"initializer", base, base + "\nvar config = loadConfig()", false, true},
+		{"reference without a test", base, base + helper + "\nvar callback = privateHelper", true, false},
+		{"method", base, base + "\ntype mock struct{}\nfunc (mock) privateHelper() {}", true, false},
+		{"initializer", base, base + "\nvar config = loadConfig()", true, false},
 		{"directive", base, base + "\n  //go:noinline" + helper, true, true},
-		{"unresolved receiver", base, base + "\ntype mock struct{}\nfunc (mock) call() {}\nfunc TestAccMock(t *testing.T) { makeMock().call() }", false, true},
+		{"unresolved receiver", base, base + "\ntype mock struct{}\nfunc (mock) call() {}\nfunc TestAccMock(t *testing.T) { makeMock().call() }", true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			result := selectScope(fixture(t, map[string]string{file: tc.before}),
@@ -179,7 +179,66 @@ func TestAccB(t *testing.T) { use(configB) }`
 	}
 }
 
-func TestAccScopeUnknownReceiverIsBlocked(t *testing.T) {
+func TestAccScopeSAEFrameworkAndRecorder(t *testing.T) {
+	const file = "alicloud/service/sae/resource_demo_test.go"
+	const source = `package sae_test
+import (
+ "testing"
+ state "github.com/hashicorp/terraform-plugin-testing/terraform"
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ res "github.com/hashicorp/terraform-plugin-framework/resource"
+ server "github.com/hashicorp/terraform-plugin-framework/providerserver"
+)
+type recorder struct{}
+type client struct{}
+func setup() (*client, *recorder) { return nil, nil }
+func (r *recorder) captured() { recordOld() }
+type provider struct{}
+func (*provider) Configure(ctx Context, req fw.ConfigureRequest, resp *fw.ConfigureResponse) { providerOld() }
+func (*provider) Resources(ctx Context) []Factory { resourcesOld(); return nil }
+type resource struct{}
+func (*resource) Configure(ctx Context, req res.ConfigureRequest, resp *res.ConfigureResponse) { resourceOld() }
+func TestUnitProtocol(t *testing.T) { server.NewProtocol5(&provider{})() }
+func TestAccRecorder(t *testing.T) { _, r := setup(); r.captured() }
+func TestAccState(t *testing.T) { var s *state.State; root := s.RootModule(); use(root.Resources["x"]) }
+func TestAccResource(t *testing.T) { r, ok := fromFactory().(res.ResourceWithConfigure); if ok { r.Configure(ctx, res.ConfigureRequest{}, nil) } }
+`
+	for _, tc := range []struct {
+		change string
+		want   []string
+	}{
+		{"recordOld()", []string{"TestAccRecorder"}},
+		{"providerOld()", nil},
+		{"resourcesOld()", nil},
+		{"resourceOld()", []string{"TestAccResource"}},
+	} {
+		t.Run(tc.change, func(t *testing.T) {
+			before := fixture(t, map[string]string{file: source})
+			after := fixture(t, map[string]string{file: strings.Replace(source, tc.change, "updated()", 1)})
+			scope := selectScope(before, after, []string{file})
+			if len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 || !reflect.DeepEqual(scope.Packages["alicloud/service/sae"], tc.want) {
+				t.Fatalf("incorrect framework/recorder impact: %+v", scope)
+			}
+		})
+	}
+}
+
+func TestExpandedTestPackageKeepsDeletedCaseBlocked(t *testing.T) {
+	const file = "alicloud/service/one/resource_demo_test.go"
+	files := map[string]string{
+		file:                                 "package one; func TestAccRemoved(t *testing.T) {}; func TestAccRemaining(t *testing.T) {}",
+		"alicloud/service/two/other_test.go": `package two; import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/one"; func TestAccUnrelated(t *testing.T) {}`,
+	}
+	before := fixture(t, files)
+	files[file] = "package one; type helper struct{}; func (helper) Unknown() {}; func TestAccRemaining(t *testing.T) {}"
+	s := selectScope(before, fixture(t, files), []string{file})
+	if len(s.Blocked) != 1 || !strings.Contains(s.Blocked[0], "removed/renamed AccTest") ||
+		len(s.FullPackages) != 1 || !reflect.DeepEqual(s.Packages, map[string][]string{"alicloud/service/one": {"TestAccRemaining"}}) {
+		t.Fatalf("incorrect test-only fallback: %+v", s)
+	}
+}
+
+func TestAccScopeUnknownReceiverExpandsToEveryPotentialConsumer(t *testing.T) {
 	files := map[string]string{
 		"alicloud/service/demo/service.go": `package demo
 type Service struct{}
@@ -187,14 +246,20 @@ func (s *Service) Describe() string { return "old" }`,
 		"alicloud/service/demo/resource_demo.go": `package demo
 func resourceDemo() { svc := factory(); svc.Describe() }`,
 		"alicloud/service/demo/resource_demo_test.go": `package demo_test
-func TestAccDemo(t *testing.T) {}`,
+func TestAccDemo(t *testing.T) {}
+func TestAccOtherInPackage(t *testing.T) {}`,
+		"alicloud/service/wrapper/service.go":     `package wrapper; import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"`,
+		"alicloud/service/consumer/demo_test.go":  `package consumer; import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/wrapper"; func TestAccConsumer(t *testing.T) {}`,
+		"alicloud/service/unrelated/demo_test.go": `package unrelated; func TestAccUnrelated(t *testing.T) {}`,
 	}
 	before := fixture(t, files)
 	file := "alicloud/service/demo/service.go"
 	files[file] = strings.Replace(files[file], `"old"`, `"new"`, 1)
 	result := selectScope(before, fixture(t, files), []string{file})
-	message := strings.Join(result.Blocked, "\n")
-	if !strings.Contains(message, "resource_demo.go:2") ||
+	want := map[string][]string{"alicloud/service/demo": {"TestAccDemo", "TestAccOtherInPackage"}, "alicloud/service/consumer": {"TestAccConsumer"}}
+	message := strings.Join(result.FullPackages["alicloud/service/demo"], "\n")
+	if len(result.Blocked) != 0 || !reflect.DeepEqual(result.Packages, want) ||
+		len(result.FullPackages["alicloud/service/consumer"]) == 0 || !strings.Contains(message, "resource_demo.go:2") ||
 		!strings.Contains(message, "receiver type could not be resolved") ||
 		!strings.Contains(message, "Service.Describe (alicloud/service/demo/service.go)") {
 		t.Fatalf("unknown receiver incorrectly treated as proven: %+v", result)
@@ -466,7 +531,7 @@ func TestAccDemo(t *testing.T) {}
 	// Compare two snapshots with the shadow in place to avoid passing via the old edge.
 	prior := strings.ReplaceAll(source, "servers.NewServer(f)", "servers := otherFactory(); servers.NewServer(f)")
 	result = selectScope(fixture(t, map[string]string{file: prior}), fixture(t, map[string]string{file: shadowed}), []string{file})
-	if len(result.Blocked) == 0 {
+	if len(result.Blocked) != 0 || len(result.FullPackages["alicloud/service/demo"]) == 0 {
 		t.Fatalf("shadowed alias established handler coverage: %+v", result)
 	}
 }
