@@ -292,6 +292,42 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	}
 }
 
+// Case push_type 变更时重建订阅（SetSubscriptionAttributes 不支持修改推送类型）
+func TestUnitAliCloudMessageServiceSubscriptionPushTypeRecreates(t *testing.T) {
+	p := sdkv2.Provider().ResourcesMap
+	attributes := map[string]interface{}{
+		"topic_name":        "tfacc-push-type-topic",
+		"subscription_name": "tfacc-push-type-sub",
+		"endpoint":          "http://example.com",
+		"push_type":         "http",
+	}
+	dInit, _ := schema.InternalMap(p["alicloud_message_service_subscription"].Schema).Data(nil, nil)
+	for key, value := range attributes {
+		assert.Nil(t, dInit.Set(key, value))
+	}
+	dInit.SetId("tfacc-push-type-topic:tfacc-push-type-sub")
+	diff, err := tfacctest.NewInstanceDiff("alicloud_message_service_subscription", attributes, map[string]interface{}{"push_type": "dm"}, dInit.State())
+	assert.Nil(t, err)
+	dUpdated, _ := schema.InternalMap(p["alicloud_message_service_subscription"].Schema).Data(dInit.State(), diff)
+
+	var actions []string
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+		actions = append(actions, apiName)
+		if apiName == "GetSubscriptionAttributes" {
+			return map[string]interface{}{"Data": map[string]interface{}{
+				"TopicName":        "tfacc-push-type-topic",
+				"SubscriptionName": "tfacc-push-type-sub",
+				"Endpoint":         "http://example.com",
+			}}, nil
+		}
+		return map[string]interface{}{}, nil
+	})
+	err = mnsopen.ResourceAliCloudMessageServiceSubscriptionUpdate(dUpdated, &connectivity.AliyunClient{})
+	patches.Reset()
+	assert.Nil(t, err)
+	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "GetSubscriptionAttributes"}, actions)
+}
+
 // Case Subscription全生命周期_TF_增加dlq版本 9850
 func TestAccAliCloudMessageServiceSubscription_basic9850(t *testing.T) {
 	var v map[string]interface{}

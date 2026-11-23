@@ -265,6 +265,17 @@ func ResourceAliCloudMessageServiceSubscriptionUpdate(d *schema.ResourceData, me
 	update := false
 
 	var err error
+
+	if d.HasChange("push_type") {
+		// SetSubscriptionAttributes cannot change the push type and GetSubscriptionAttributes
+		// does not return it, so recreate the subscription to keep the remote push channel
+		// equal to the planned value.
+		if err := ResourceAliCloudMessageServiceSubscriptionDelete(d, meta); err != nil {
+			return err
+		}
+		return ResourceAliCloudMessageServiceSubscriptionCreate(d, meta)
+	}
+
 	parts, err := tfhelper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return tferrs.WrapError(err)
