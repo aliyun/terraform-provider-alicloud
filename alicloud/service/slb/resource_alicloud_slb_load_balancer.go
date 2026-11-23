@@ -307,6 +307,13 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 		request["SlaveZoneId"] = v
 	}
 
+	// Tags are sent with CreateLoadBalancer so they are applied in the same call.
+	// Later tag changes still go through TagResources/UntagResources in Update.
+	if v, ok := d.GetOk("tags"); ok {
+		tagsMap := tags.ConvertTags(v.(map[string]interface{}))
+		request = tags.ExpandTagsToMap(request, tagsMap)
+	}
+
 	// vpc_id is Optional+Computed, so d.Get would also return the value read back by
 	// DescribeLoadBalancerAttribute. Only the raw configuration says whether the user
 	// actually configured it; otherwise a value removed from the configuration would be

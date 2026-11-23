@@ -590,6 +590,10 @@ func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
 					"load_balancer_spec": "slb.s1.small",
 					"vpc_id":             "${alicloud_vpc.default.id}",
 					"vswitch_id":         "${alicloud_vswitch.default.id}",
+					"tags": map[string]string{
+						"Created": "TF",
+						"For":     "Test",
+					},
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -598,6 +602,9 @@ func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
 						"load_balancer_spec": "slb.s1.small",
 						"vpc_id":             CHECKSET,
 						"vswitch_id":         CHECKSET,
+						"tags.#":             "2",
+						"tags.Created":       "TF",
+						"tags.For":           "Test",
 					}),
 					resource.TestCheckResourceAttrPair(resourceId, "vpc_id", "alicloud_vpc.default", "id"),
 				),
@@ -625,6 +632,9 @@ func TestAccAliCloudSLBLoadBalancer_vpcId(t *testing.T) {
 						"load_balancer_spec": "slb.s1.small",
 						"vpc_id":             CHECKSET,
 						"vswitch_id":         CHECKSET,
+						"tags.#":             "2",
+						"tags.Created":       "TF",
+						"tags.For":           "Test",
 					}),
 					resource.TestCheckResourceAttrPair(resourceId, "vpc_id", "alicloud_vpc.default2", "id"),
 					resource.TestCheckResourceAttrPair(resourceId, "vswitch_id", "alicloud_vswitch.default2", "id"),
