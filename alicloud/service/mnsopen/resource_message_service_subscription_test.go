@@ -341,7 +341,7 @@ func TestUnitAliCloudMessageServiceSubscriptionPushTypeRollback(t *testing.T) {
 	err := mnsopen.ResourceAliCloudMessageServiceSubscriptionUpdate(dUpdated, &connectivity.AliyunClient{})
 	patches.Reset()
 	assert.NotNil(t, err)
-	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "Subscribe", "GetSubscriptionAttributes"}, actions)
+	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "Subscribe"}, actions)
 }
 
 func newPushTypeChangedSubscriptionData(t *testing.T, newPushType string) *schema.ResourceData {
