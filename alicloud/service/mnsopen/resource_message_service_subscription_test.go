@@ -293,6 +293,7 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 }
 
 // Case push_type 变更时重建订阅（SetSubscriptionAttributes 不支持修改推送类型）
+// lintignore: R001
 func TestUnitAliCloudMessageServiceSubscriptionPushTypeRecreates(t *testing.T) {
 	p := sdkv2.Provider().ResourcesMap
 	attributes := map[string]interface{}{
