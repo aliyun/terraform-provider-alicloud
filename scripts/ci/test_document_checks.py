@@ -143,7 +143,7 @@ class LocalQuickMisspellCheckTest(unittest.TestCase):
     """
 
     SECTION_START = '# 2.3 Misspell check'
-    SECTION_END = '# 2.4 Markdown lint'
+    SECTION_END = '# 4. Build Check'
 
     @classmethod
     def setUpClass(cls):
@@ -167,10 +167,51 @@ class LocalQuickMisspellCheckTest(unittest.TestCase):
         self.assertNotIn('-locale', self.section)
         self.assertIn('MISSPELL_IGNORE_LIST="%s"' % self.formal_ignore_list(), self.section)
 
-    def test_strict_and_smart_modes_run_the_same_misspell_arguments(self):
+    def test_every_misspell_invocation_shares_the_formal_arguments(self):
+        # Strict, smart and the executable guardrail (two misspell runs on one
+        # line) all carry the shared ignore list; no invocation may spell out
+        # a different -i argument.
         self.assertEqual(
-            self.section.count(r'misspell -error -i \"$MISSPELL_IGNORE_LIST\"'), 2,
-            'strict and smart misspell invocations must share one argument set')
+            self.section.count(r'misspell -error -i \"$MISSPELL_IGNORE_LIST\"'), 4,
+            'strict, smart and the two guardrail misspell runs must share one argument set')
+        self.assertNotIn("-i '", self.section)
+
+    def test_guardrail_actually_executes_misspell_on_fixtures(self):
+        # The guardrail is the executable regression for the rule: it must run
+        # misspell on a real misspelling (expecting failure) and on the enum
+        # literal "Cancelled" (expecting success), instead of only asserting
+        # on the command text.
+        self.assertIn('MISSPELL_GUARDRAIL_DIR=$(mktemp -d)', self.section)
+        self.assertIn('recieve', self.section)
+        self.assertIn('Cancelled', self.section)
+        self.assertIn('failed to flag an injected misspelling', self.section)
+
+
+class ScopedMisspellIgnoreListTest(unittest.TestCase):
+    """Every copy of the misspell ignore list must stay identical.
+
+    run-document-checks.py spells the ignore list out twice (COMMANDS and the
+    scoped branch), and the local quick check keeps a third copy. A drift in
+    any single literal silently changes which words that path tolerates, so
+    the scoped command is compared against the formal COMMANDS rule.
+    """
+
+    def test_scoped_misspell_command_uses_the_formal_ignore_list(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = Path.cwd()
+            os.chdir(directory)
+            try:
+                doc = Path('website/docs/r/demo.html.markdown')
+                doc.parent.mkdir(parents=True)
+                doc.write_text('# Example\n')
+                scoped = checks.scoped_commands([str(doc)])['misspell']
+            finally:
+                os.chdir(original)
+        formal = re.search(r"-i '([^']+)'", checks.COMMANDS['misspell'])
+        scoped_list = re.search(r"-i '([^']+)'", scoped)
+        self.assertIsNotNone(formal, 'formal misspell rule missing its ignore list')
+        self.assertIsNotNone(scoped_list, 'scoped misspell command missing its ignore list')
+        self.assertEqual(scoped_list.group(1), formal.group(1))
 
 
 class DocumentToolDirectoryTest(unittest.TestCase):

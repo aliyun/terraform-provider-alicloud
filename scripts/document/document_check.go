@@ -29,17 +29,56 @@ type registeredType struct {
 	factory string
 }
 
+// docKind identifies which provider form a document describes. The docs
+// directory decides it: r/ pages document resources, d/ pages data sources,
+// e/ or ephemeral-resources/ pages ephemeral resources. The kind selects
+// which registration sections may match, so a TypeName registered both as a
+// resource and as a data source (about 20 names today) reconciles against
+// the form the page actually documents instead of the first registration
+// found.
+type docKind int
+
+const (
+	// kindUnknown matches any section; it keeps bare file names (e.g. the
+	// checker's own tests) working and never newly skips a reconciliation.
+	kindUnknown docKind = iota
+	kindResource
+	kindDataSource
+	kindEphemeral
+)
+
+// sectionsForKind returns the register.go section names matching the kind,
+// or nil when any section may match.
+func sectionsForKind(kind docKind) map[string]bool {
+	switch kind {
+	case kindResource:
+		return map[string]bool{"SDKResources": true, "Resources": true}
+	case kindDataSource:
+		return map[string]bool{"SDKDataSources": true, "DataSources": true}
+	case kindEphemeral:
+		return map[string]bool{"EphemeralResources": true}
+	}
+	return nil
+}
+
 var registerEntryPattern = regexp.MustCompile(`TypeName:\s*"([^"]+)"\s*,\s*Factory:\s*([A-Za-z0-9_]+)`)
 
+// registerSectionPattern matches the section headers of a
+// conns.ServicePackage literal. Longer names come first so Resources does
+// not swallow SDKResources.
+var registerSectionPattern = regexp.MustCompile(`(?m)^[ \t]*(SDKResources|SDKDataSources|EphemeralResources|Resources|DataSources|Functions|ListResources|Actions)[ \t]*:`)
+
 // findRegisteredType locates the registration of the given type in the
-// service packages under alicloud/service. It returns nil for unregistered
-// names, e.g. the provider index page or the checker's own test documents,
-// in which case no deprecation reconciliation applies.
-func findRegisteredType(typeName string) *registeredType {
+// service packages under alicloud/service, restricted to the sections of the
+// given doc kind. It returns nil for unregistered names, e.g. the provider
+// index page or the checker's own test documents, in which case no
+// deprecation reconciliation applies.
+func findRegisteredType(typeName string, kind docKind) *registeredType {
 	serviceRoot := filepath.Join(providerRoot, "alicloud", "service")
 	if info, err := os.Stat(serviceRoot); err != nil || !info.IsDir() {
 		return nil
 	}
+	sections := sectionsForKind(kind)
 	var found *registeredType
 	_ = filepath.WalkDir(serviceRoot, func(path string, entry fs.DirEntry, err error) error {
 		if err != nil || found != nil || entry.IsDir() || entry.Name() != "register.go" {
@@ -49,11 +88,26 @@ func findRegisteredType(typeName string) *registeredType {
 		if err != nil {
 			return nil
 		}
-		for _, match := range registerEntryPattern.FindAllStringSubmatch(string(content), -1) {
-			if match[1] == typeName {
-				found = &registeredType{definitionDir: filepath.Dir(path), factory: match[2]}
-				return fs.SkipAll
+		headerIndexes := registerSectionPattern.FindAllStringSubmatchIndex(string(content), -1)
+		sectionAt := func(offset int) string {
+			current := ""
+			for _, match := range headerIndexes {
+				if match[0] > offset {
+					break
+				}
+				current = string(content[match[2]:match[3]])
 			}
+			return current
+		}
+		for _, match := range registerEntryPattern.FindAllStringSubmatchIndex(string(content), -1) {
+			if string(content[match[2]:match[3]]) != typeName {
+				continue
+			}
+			if sections != nil && !sections[sectionAt(match[0])] {
+				continue
+			}
+			found = &registeredType{definitionDir: filepath.Dir(path), factory: string(content[match[4]:match[5]])}
+			return fs.SkipAll
 		}
 		return nil
 	})
@@ -66,8 +120,8 @@ func findRegisteredType(typeName string) *registeredType {
 // schema.Resource literal of an SDKv2 factory, or the schema of the type a
 // Framework factory returns, both in the factory's definition file).
 // Attribute-level deprecations use the Deprecated: field and do not match.
-func declaresTypeLevelDeprecation(typeName string) bool {
-	registered := findRegisteredType(typeName)
+func declaresTypeLevelDeprecation(typeName string, kind docKind) bool {
+	registered := findRegisteredType(typeName, kind)
 	if registered == nil {
 		return false
 	}
@@ -101,9 +155,17 @@ func checkDocument(docsFileName string) int {
 	docsFileNameParts := strings.Split(docsFileName, "/")
 	resourceName := "alicloud_" + strings.TrimSuffix(docsFileNameParts[len(docsFileNameParts)-1], ".html.markdown")
 	expectedTitle := "# " + resourceName
-	if len(docsFileNameParts) > 1 &&
-		(docsFileNameParts[len(docsFileNameParts)-2] == "e" || docsFileNameParts[len(docsFileNameParts)-2] == "ephemeral-resources") {
-		expectedTitle = "# Ephemeral: " + resourceName
+	kind := kindUnknown
+	if len(docsFileNameParts) > 1 {
+		switch docsFileNameParts[len(docsFileNameParts)-2] {
+		case "e", "ephemeral-resources":
+			expectedTitle = "# Ephemeral: " + resourceName
+			kind = kindEphemeral
+		case "r":
+			kind = kindResource
+		case "d":
+			kind = kindDataSource
+		}
 	}
 	exitCode := 0
 	fmt.Printf("\n==> Checking docs content of %s ...", docsFileName)
@@ -418,7 +480,7 @@ func checkDocument(docsFileName string) int {
 	// Reconcile the page against the provider schema: a type-level
 	// DeprecationMessage must be stated in the description, otherwise a
 	// deleted DEPRECATED note would silently pass the format-only checks.
-	if !deprecatedNoteSeen && declaresTypeLevelDeprecation(resourceName) {
+	if !deprecatedNoteSeen && declaresTypeLevelDeprecation(resourceName, kind) {
 		fmt.Printf("\n[Error] %s is deprecated in the provider schema (DeprecationMessage); the description must keep a \"-> **DEPRECATED:**\" statement.", resourceName)
 		exitCode = 1
 	}

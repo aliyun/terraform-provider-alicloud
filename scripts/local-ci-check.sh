@@ -456,41 +456,6 @@ if echo "$CHANGED_FILES" | grep -q "website/docs"; then
     echo
   fi
 
-  # 2.3 Misspell check
-  # Same rule as the formal document CI (scripts/ci/run-document-checks.py and
-  # .aoneci/.github document-check workflows): misspell v0.3.4 with the shared
-  # ignore list and no -locale, so legitimate API/Provider literal values such
-  # as the enum "Cancelled" are not flagged as misspellings of "Canceled".
-  # Keep this list identical to the misspell rule in run-document-checks.py;
-  # scripts/ci/test_document_checks.py fails when the two drift apart.
-  MISSPELL_IGNORE_LIST="bussiness,protocal,attemps,alltime,transfering"
-  if ! command -v misspell &> /dev/null; then
-    install_tool "misspell" "go install github.com/client9/misspell/cmd/misspell@v0.3.4"
-  fi
-
-  if command -v misspell &> /dev/null; then
-    if [ "$STRICT_MODE" = true ]; then
-      # CI mode: check all docs
-      run_check "Spell Check (misspell)" \
-        "misspell -error -i \"$MISSPELL_IGNORE_LIST\" ./website/docs" \
-        || true
-    else
-      # Smart mode: check only changed docs
-      CHANGED_DOCS=$(echo "$CHANGED_FILES" | grep "website/docs" || true)
-      if [[ -n "$CHANGED_DOCS" ]]; then
-        run_check "Spell Check (changed docs only)" \
-          "echo '$CHANGED_DOCS' | xargs misspell -error -i \"$MISSPELL_IGNORE_LIST\"" \
-          || true
-      else
-        echo -e "${BLUE}▶ Misspell Check: No changed doc files${NC}"
-        echo
-      fi
-    fi
-  else
-    echo -e "${YELLOW}⚠ Skipping Misspell check (installation failed)${NC}"
-    echo
-  fi
-
   # 2.4 Markdown lint
   if [ "$SKIP_MARKDOWN_LINT" = true ]; then
     echo -e "${YELLOW}⚠ Skipping Markdown lint (disabled locally, use --run-markdown-lint to enable)${NC}"
@@ -619,6 +584,55 @@ if echo "$CHANGED_FILES" | grep -q "website/docs"; then
     echo -e "${YELLOW}⚠ No changes to check${NC}"
   fi
   rm -f "$TEMP_DIFF"
+  echo
+fi
+
+# 2.3 Misspell check
+# Same rule as the formal document CI (scripts/ci/run-document-checks.py and
+# .aoneci/.github document-check workflows): misspell v0.3.4 with the shared
+# ignore list and no -locale, so legitimate API/Provider literal values such
+# as the enum "Cancelled" are not flagged as misspellings of "Canceled".
+# Keep this list identical to the misspell rule in run-document-checks.py;
+# scripts/ci/test_document_checks.py fails when the two drift apart.
+# This block lives outside the docs-change gate so the rule is proven on
+# every round, not only when website/docs files changed.
+MISSPELL_IGNORE_LIST="bussiness,protocal,attemps,alltime,transfering"
+if ! command -v misspell &> /dev/null; then
+  install_tool "misspell" "go install github.com/client9/misspell/cmd/misspell@v0.3.4"
+fi
+
+if command -v misspell &> /dev/null; then
+  # Executable regression for the shared misspell rule: an injected real
+  # misspelling must fail, while the enum literal "Cancelled" must pass
+  # without -locale (the original false positive). Runs on every round so
+  # the rule stays proven even when no docs changed.
+  MISSPELL_GUARDRAIL_DIR=$(mktemp -d)
+  printf 'The recieve word is a real misspelling.\n' > "$MISSPELL_GUARDRAIL_DIR/typo.md"
+  printf 'status = "Cancelled"\n' > "$MISSPELL_GUARDRAIL_DIR/enum.md"
+  run_check "Spell Check guardrail (real typo fails, enum literal passes)" \
+    "if misspell -error -i \"$MISSPELL_IGNORE_LIST\" \"$MISSPELL_GUARDRAIL_DIR/typo.md\"; then echo 'misspell failed to flag an injected misspelling'; exit 1; fi && misspell -error -i \"$MISSPELL_IGNORE_LIST\" \"$MISSPELL_GUARDRAIL_DIR/enum.md\"" \
+    || true
+  rm -rf "$MISSPELL_GUARDRAIL_DIR"
+
+  if [ "$STRICT_MODE" = true ]; then
+    # CI mode: check all docs
+    run_check "Spell Check (misspell)" \
+      "misspell -error -i \"$MISSPELL_IGNORE_LIST\" ./website/docs" \
+      || true
+  else
+    # Smart mode: check only changed docs
+    CHANGED_DOCS=$(echo "$CHANGED_FILES" | grep "website/docs" || true)
+    if [[ -n "$CHANGED_DOCS" ]]; then
+      run_check "Spell Check (changed docs only)" \
+        "echo '$CHANGED_DOCS' | xargs misspell -error -i \"$MISSPELL_IGNORE_LIST\"" \
+        || true
+    else
+      echo -e "${BLUE}▶ Misspell Check: No changed doc files${NC}"
+      echo
+    fi
+  fi
+else
+  echo -e "${YELLOW}⚠ Skipping Misspell check (installation failed)${NC}"
   echo
 fi
 
