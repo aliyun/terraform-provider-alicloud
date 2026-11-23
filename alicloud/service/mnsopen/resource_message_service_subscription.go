@@ -2,6 +2,7 @@
 package mnsopen
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -29,6 +30,10 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 			Create: schema.DefaultTimeout(5 * time.Minute),
 			Update: schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
+		},
+		CustomizeDiff: func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+			_, err := buildMessageServiceSubscriptionDmAttributes(d.Get)
+			return err
 		},
 		Schema: map[string]*schema.Schema{
 			"create_time": {

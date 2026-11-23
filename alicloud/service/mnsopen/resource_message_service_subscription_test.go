@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"reflect"
+	"regexp"
 	"testing"
 
 	gomonkey "github.com/agiledragon/gomonkey/v2"
@@ -614,6 +615,14 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"push_type", "dm_attributes", "sts_role_arn"},
+			},
+			{
+				// Removing dm_attributes while push_type stays dm must fail at plan time,
+				// before the ForceNew replacement destroys the existing subscription.
+				Config: testAccConfig(map[string]interface{}{
+					"dm_attributes": acctest.REMOVEKEY,
+				}),
+				ExpectError: regexp.MustCompile("`dm_attributes` is required when `push_type` is `dm`"),
 			},
 		},
 	})
