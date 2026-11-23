@@ -6241,6 +6241,7 @@ func TestAccAliCloudDBInstance_ipArraysSQLServer(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.RDSInstanceClassesSupportRegions)
 		},
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		CheckDestroy:             rac.CheckResourceDestroy(),
