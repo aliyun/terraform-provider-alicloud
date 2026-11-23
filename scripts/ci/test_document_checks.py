@@ -4,6 +4,7 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
@@ -127,6 +128,49 @@ class ContentScopeTest(unittest.TestCase):
         content = checks.scoped_commands([index, resource])['Content']
         self.assertIn('./' + resource, content)
         self.assertNotIn('./' + index, content)
+
+
+class LocalQuickMisspellCheckTest(unittest.TestCase):
+    """The quick misspell check follows the formal document CI.
+
+    The formal document CI (scripts/ci/run-document-checks.py, wired up by
+    .aoneci/document-check.yml and .github/workflows/document-check.yml) runs
+    misspell v0.3.4 with the shared ignore list and no -locale, so legitimate
+    API or provider literal values such as the enum "Cancelled" are not
+    flagged as misspellings of "Canceled". The local quick check
+    (scripts/local-ci-check.sh) must apply the same rule in both strict and
+    smart mode.
+    """
+
+    SECTION_START = '# 2.3 Misspell check'
+    SECTION_END = '# 2.4 Markdown lint'
+
+    @classmethod
+    def setUpClass(cls):
+        script = (Path(__file__).resolve().parents[1] / 'local-ci-check.sh').read_text()
+        section = script[script.index(cls.SECTION_START):script.index(cls.SECTION_END)]
+        # Comments explain the rule and may mention the removed flags; only the
+        # executed lines carry the contract being asserted.
+        cls.section = '\n'.join(
+            line for line in section.splitlines() if not line.lstrip().startswith('#'))
+
+    def formal_ignore_list(self):
+        match = re.search(r"-i '([^']+)'", checks.COMMANDS['misspell'])
+        self.assertIsNotNone(match, 'formal document CI misspell rule missing its ignore list')
+        return match.group(1)
+
+    def test_installs_the_same_misspell_version_as_the_formal_ci(self):
+        self.assertIn('misspell@v0.3.4', self.section)
+        self.assertNotIn('@latest', self.section)
+
+    def test_uses_the_shared_ignore_list_without_locale(self):
+        self.assertNotIn('-locale', self.section)
+        self.assertIn('MISSPELL_IGNORE_LIST="%s"' % self.formal_ignore_list(), self.section)
+
+    def test_strict_and_smart_modes_run_the_same_misspell_arguments(self):
+        self.assertEqual(
+            self.section.count(r'misspell -error -i \"$MISSPELL_IGNORE_LIST\"'), 2,
+            'strict and smart misspell invocations must share one argument set')
 
 
 class DocumentToolDirectoryTest(unittest.TestCase):

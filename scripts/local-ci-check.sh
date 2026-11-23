@@ -457,22 +457,27 @@ if echo "$CHANGED_FILES" | grep -q "website/docs"; then
   fi
 
   # 2.3 Misspell check
+  # Same rule as the formal document CI (scripts/ci/run-document-checks.py and
+  # .aoneci/.github document-check workflows): misspell v0.3.4 with the shared
+  # ignore list and no -locale, so legitimate API/Provider literal values such
+  # as the enum "Cancelled" are not flagged as misspellings of "Canceled".
+  MISSPELL_IGNORE_LIST="bussiness,protocal,attemps,alltime,transfering"
   if ! command -v misspell &> /dev/null; then
-    install_tool "misspell" "go install github.com/client9/misspell/cmd/misspell@latest"
+    install_tool "misspell" "go install github.com/client9/misspell/cmd/misspell@v0.3.4"
   fi
 
   if command -v misspell &> /dev/null; then
     if [ "$STRICT_MODE" = true ]; then
       # CI mode: check all docs
       run_check "Spell Check (misspell)" \
-        "misspell -error -locale=US ./website/docs" \
+        "misspell -error -i \"$MISSPELL_IGNORE_LIST\" ./website/docs" \
         || true
     else
       # Smart mode: check only changed docs
       CHANGED_DOCS=$(echo "$CHANGED_FILES" | grep "website/docs" || true)
       if [[ -n "$CHANGED_DOCS" ]]; then
         run_check "Spell Check (changed docs only)" \
-          "echo '$CHANGED_DOCS' | xargs misspell -error -locale=US" \
+          "echo '$CHANGED_DOCS' | xargs misspell -error -i \"$MISSPELL_IGNORE_LIST\"" \
           || true
       else
         echo -e "${BLUE}▶ Misspell Check: No changed doc files${NC}"

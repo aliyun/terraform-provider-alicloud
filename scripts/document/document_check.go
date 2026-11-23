@@ -3,13 +3,91 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"io/fs"
 	"log"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
 )
 
+// providerRoot is the directory holding the provider source tree. The checker
+// runs from the repository root in CI, so "." is the default; tests point it
+// at a fixture tree.
+var providerRoot = "."
+
 func main() {
 	os.Exit(checkDocument(strings.TrimSpace(os.Args[1])))
+}
+
+// registeredType describes a type registered by a service package.
+type registeredType struct {
+	// definitionDir is the package directory owning the register.go file; the
+	// registered factory function is defined in a file of the same package.
+	definitionDir string
+	// factory is the name of the registered factory function.
+	factory string
+}
+
+var registerEntryPattern = regexp.MustCompile(`TypeName:\s*"([^"]+)"\s*,\s*Factory:\s*([A-Za-z0-9_]+)`)
+
+// findRegisteredType locates the registration of the given type in the
+// service packages under alicloud/service. It returns nil for unregistered
+// names, e.g. the provider index page or the checker's own test documents,
+// in which case no deprecation reconciliation applies.
+func findRegisteredType(typeName string) *registeredType {
+	serviceRoot := filepath.Join(providerRoot, "alicloud", "service")
+	if info, err := os.Stat(serviceRoot); err != nil || !info.IsDir() {
+		return nil
+	}
+	var found *registeredType
+	_ = filepath.WalkDir(serviceRoot, func(path string, entry fs.DirEntry, err error) error {
+		if err != nil || found != nil || entry.IsDir() || entry.Name() != "register.go" {
+			return nil
+		}
+		content, err := os.ReadFile(path)
+		if err != nil {
+			return nil
+		}
+		for _, match := range registerEntryPattern.FindAllStringSubmatch(string(content), -1) {
+			if match[1] == typeName {
+				found = &registeredType{definitionDir: filepath.Dir(path), factory: match[2]}
+				return fs.SkipAll
+			}
+		}
+		return nil
+	})
+	return found
+}
+
+// declaresTypeLevelDeprecation reports whether the definition of the given
+// registered type declares a type-level deprecation, i.e. a
+// DeprecationMessage on the resource or data source schema itself (the
+// schema.Resource literal of an SDKv2 factory, or the schema of the type a
+// Framework factory returns, both in the factory's definition file).
+// Attribute-level deprecations use the Deprecated: field and do not match.
+func declaresTypeLevelDeprecation(typeName string) bool {
+	registered := findRegisteredType(typeName)
+	if registered == nil {
+		return false
+	}
+	files, err := os.ReadDir(registered.definitionDir)
+	if err != nil {
+		return false
+	}
+	for _, file := range files {
+		if file.IsDir() || !strings.HasSuffix(file.Name(), ".go") || strings.HasSuffix(file.Name(), "_test.go") {
+			continue
+		}
+		content, err := os.ReadFile(filepath.Join(registered.definitionDir, file.Name()))
+		if err != nil {
+			continue
+		}
+		if strings.Contains(string(content), "func "+registered.factory+"(") {
+			return strings.Contains(string(content), "DeprecationMessage:")
+		}
+	}
+	return false
 }
 
 func checkDocument(docsFileName string) int {
@@ -33,6 +111,7 @@ func checkDocument(docsFileName string) int {
 	titleDescriptionCheck := false
 	descriptionCheck := false
 	versionChecked := false
+	deprecatedNoteSeen := false
 	exampleCheck := false
 	exampleBlockOpen := false
 	argumentCheck := false
@@ -131,6 +210,7 @@ func checkDocument(docsFileName string) int {
 				strings.Contains(text, "-> **NOTE:** Deprecated since") ||
 				(strings.Contains(text, "This resource has been") && (strings.Contains(text, "deprecated") || strings.Contains(text, "DEPRECATED"))) {
 				versionChecked = true
+				deprecatedNoteSeen = true
 				if !strings.HasPrefix(text, "-> **DEPRECATED:**") {
 					fmt.Printf("\n[Error] line %d: Expected: %s. Got: %s.", line, "-> **DEPRECATED:** This [resource|data source] has been deprecated from vxxx", text)
 					exitCode = 1
@@ -333,6 +413,13 @@ func checkDocument(docsFileName string) int {
 	}
 	if importBlockOpen {
 		fmt.Println("\n[Error] Error: import block has not been closed.")
+		exitCode = 1
+	}
+	// Reconcile the page against the provider schema: a type-level
+	// DeprecationMessage must be stated in the description, otherwise a
+	// deleted DEPRECATED note would silently pass the format-only checks.
+	if !deprecatedNoteSeen && declaresTypeLevelDeprecation(resourceName) {
+		fmt.Printf("\n[Error] %s is deprecated in the provider schema (DeprecationMessage); the description must keep a \"-> **DEPRECATED:**\" statement.", resourceName)
 		exitCode = 1
 	}
 	fmt.Println("\n--- Finished!")
