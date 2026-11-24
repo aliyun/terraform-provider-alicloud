@@ -71,8 +71,12 @@ The following attributes are exported in addition to the arguments listed above:
     * `timeout_in_seconds` - Only the Linux system is valid, and the IO freeze timeout period. The default is 30 seconds.
     * `disk_id_list` - The list of cloud disks to be backed up in the ECS instance. When not specified, a snapshot is executed for all the disks on the ECS instance.
     * `do_copy` - Whether replicate to another region. Valid values: `true`, `false`.
-    * `destination_region_id` - Only vaild when DoCopy is true. The destination region ID when replicating to another region. **Note:** Once you set a value of this property, you cannot set it to an empty string anymore.
-    * `destination_retention` - Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently. **Note:** Once you set a value of this property, you cannot set it to an empty string anymore.
+    * `destination_region_id` - Only vaild when DoCopy is true. The destination region ID when replicating to another region.
+
+      -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
+    * `destination_retention` - Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently.
+
+      -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 
   * `create_time` - The creation time of backup plan.
   * `disabled` - Whether to disable the backup task. Valid values: `true`, `false`.

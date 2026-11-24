@@ -46,6 +46,15 @@ class DocumentChecksTest(unittest.TestCase):
                 directory, '[✖] https://example.invalid/ -> Status: 0 ECONNRESET')
         self.assertEqual((status, attempts), (1, 3))
 
+    def test_whole_run_retry_uses_the_same_transport_vocabulary(self):
+        # The outer retry classifies the global sweep; it has to share the
+        # per-page vocabulary, or a word added there is silently ignored here.
+        with tempfile.TemporaryDirectory() as directory:
+            status, attempts, _, _ = self.run_link_failure(
+                directory, '[✖] https://example.invalid/ -> Status: 0 Error: socket hang up',
+                recover=True)
+        self.assertEqual((status, attempts), (0, 3))
+
     def test_http_failure_is_not_retried_even_with_a_second_network_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             status, attempts, _, delays = self.run_link_failure(
@@ -129,6 +138,19 @@ class ContentScopeTest(unittest.TestCase):
         self.assertIn('./' + resource, content)
         self.assertNotIn('./' + index, content)
 
+    def test_all_resource_pages_run_in_one_checker_process(self):
+        # The checker builds one registration index for alicloud/service, so
+        # every changed page must reach the single "$checker" invocation; a
+        # per-document loop would also stop at the first failing page under
+        # bash -e and leave the pages behind it unchecked.
+        first, second = self.create('website/docs/r/first.html.markdown',
+                                    'website/docs/r/second.html.markdown')
+        content = checks.scoped_commands([first, second])['Content']
+        self.assertEqual(content.count('document_check.go'), 1)
+        self.assertIn('"$checker" ./' + first, content)
+        self.assertIn('./' + second, content)
+        self.assertNotIn('for doc in', content)
+
 
 class LocalQuickMisspellCheckTest(unittest.TestCase):
     """The quick misspell check follows the formal document CI.
@@ -159,9 +181,44 @@ class LocalQuickMisspellCheckTest(unittest.TestCase):
         self.assertIsNotNone(match, 'formal document CI misspell rule missing its ignore list')
         return match.group(1)
 
+    # Both formal document workflows install misspell from the same pinned
+    # module path; listing them here lets the version test read the pins
+    # instead of hardcoding v0.3.4 again.
+    WORKFLOW_PINS = ('.github/workflows/document-check.yml', '.aoneci/document-check.yml')
+
+    def formal_misspell_version(self):
+        """Return the misspell version both formal document workflows pin.
+
+        The version is read from the actual go install command of each
+        workflow, so bumping either pin is what turns the related tests
+        red; the cache-key line in the GitHub workflow also mentions the
+        version and must not satisfy the lookup.
+        """
+        repo = Path(__file__).resolve().parents[2]
+        versions = set()
+        for workflow in self.WORKFLOW_PINS:
+            text = (repo / workflow).read_text()
+            found = re.findall(r'cmd/misspell@(v\d+\.\d+\.\d+)', text)
+            self.assertTrue(found, 'misspell go install pin missing from ' + workflow)
+            versions.update(found)
+        self.assertEqual(
+            len(versions), 1,
+            'the document workflows pin different misspell versions: %s' % sorted(versions))
+        return versions.pop()
+
     def test_installs_the_same_misspell_version_as_the_formal_ci(self):
-        self.assertIn('misspell@v0.3.4', self.section)
+        version = self.formal_misspell_version()
+        self.assertIn('MISSPELL_VERSION="%s"' % version, self.section)
+        self.assertIn('misspell@${MISSPELL_VERSION}', self.section)
         self.assertNotIn('@latest', self.section)
+
+    def test_reinstalls_when_the_installed_misspell_is_not_pinned(self):
+        # An existing misspell of another version must not satisfy the
+        # install gate: the section compares the module the installed
+        # binary was built from with the pinned version and reinstalls
+        # on mismatch.
+        self.assertIn('go version -m "$(command -v misspell)"', self.section)
+        self.assertIn('version="$MISSPELL_VERSION"', self.section)
 
     def test_uses_the_shared_ignore_list_without_locale(self):
         self.assertNotIn('-locale', self.section)
@@ -255,6 +312,86 @@ class DocumentToolDirectoryTest(unittest.TestCase):
                                          [str(expected / tool) for tool in ('misspell', 'terrafmt')])
             finally:
                 os.chdir(previous)
+
+
+class LinkRetryTest(unittest.TestCase):
+    """A transport failure must not throw away the pages already checked."""
+
+    def run_retry(self, message, succeed_on=None, padding=0):
+        with tempfile.TemporaryDirectory() as directory:
+            counter = Path(directory) / 'attempts'
+            stub = Path(directory) / 'stub.sh'
+            stub.write_text('#!/bin/bash\n'
+                            'count=$(( $(cat ' + shlex.quote(str(counter)) + ' 2>/dev/null || echo 0) + 1 ))\n'
+                            'echo "$count" > ' + shlex.quote(str(counter)) + '\n' +
+                            ('if [ "$count" -ge ' + str(succeed_on) + ' ]; then exit 0; fi\n'
+                             if succeed_on else '') +
+                            'echo ' + shlex.quote(message) + '\n' +
+                            ('yes padding-padding-padding-padding | head -c ' + str(padding) + '\n'
+                             if padding else '') +
+                            'exit 1\n')
+            result = subprocess.run(
+                ['bash', '-e', '-o', 'pipefail', '-c',
+                 checks.link_retry('bash ' + shlex.quote(str(stub)), delay=0)],
+                capture_output=True, text=True)
+            attempts = int(counter.read_text()) if counter.exists() else 0
+            return result.returncode, attempts, result.stdout + result.stderr
+
+    def test_transient_failure_retries_only_the_failing_file(self):
+        code, attempts, output = self.run_retry(
+            '[✖] https://example.invalid/ -> Status: 0 ETIMEDOUT', succeed_on=2)
+        self.assertEqual((code, attempts), (0, 2))
+        self.assertIn('Network failure, retrying', output)
+
+    def test_socket_hang_up_is_treated_as_transient(self):
+        code, attempts, _ = self.run_retry(
+            "[✖] https://example.invalid/ -> Status: 0 Error: socket hang up\n  code: 'ECONNRESET'",
+            succeed_on=3)
+        self.assertEqual((code, attempts), (0, 3))
+
+    def test_persistent_transport_failure_still_fails_after_three_attempts(self):
+        code, attempts, _ = self.run_retry(
+            '[✖] https://example.invalid/ -> Status: 0 ECONNRESET')
+        self.assertEqual((code, attempts), (1, 3))
+
+    def test_dead_link_fails_on_the_first_attempt(self):
+        code, attempts, _ = self.run_retry(
+            '[✖] https://example.invalid/missing -> Status: 404')
+        self.assertEqual((code, attempts), (1, 1))
+
+    def test_tool_error_without_a_link_status_is_not_retried(self):
+        code, attempts, _ = self.run_retry('npm error ETIMEDOUT')
+        self.assertEqual((code, attempts), (1, 1))
+
+    def test_dead_link_alongside_a_transport_failure_is_not_retried(self):
+        # The page is doomed either way; retrying only delays the verdict.
+        code, attempts, _ = self.run_retry(
+            '[✖] https://example.invalid/a -> Status: 0 ETIMEDOUT\n'
+            '[✖] https://example.invalid/missing -> Status: 404')
+        self.assertEqual((code, attempts), (1, 1))
+
+    def test_large_output_does_not_disable_the_retry(self):
+        # A pipe lets grep -q exit on the first match, which kills the writer
+        # with SIGPIPE; under pipefail that reads as a mismatch and the retry
+        # is skipped, so the verdict must not depend on the output size.
+        code, attempts, output = self.run_retry(
+            '[✖] https://example.invalid/ -> Status: 0 ECONNRESET', succeed_on=2, padding=200000)
+        self.assertEqual((code, attempts), (0, 2))
+        self.assertIn('Network failure, retrying', output)
+
+    def test_changed_pages_are_checked_through_the_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            doc = Path(directory) / 'website/docs/r/demo.html.markdown'
+            doc.parent.mkdir(parents=True)
+            doc.write_text('# Example\n')
+            previous = Path.cwd()
+            os.chdir(directory)
+            try:
+                command = checks.scoped_commands(['website/docs/r/demo.html.markdown'])['markdown-link']
+            finally:
+                os.chdir(previous)
+        self.assertIn('Network failure, retrying', command)
+        self.assertIn('markdown-link-check@3.14.2', command)
 
 
 class DocumentFullScopeTest(unittest.TestCase):

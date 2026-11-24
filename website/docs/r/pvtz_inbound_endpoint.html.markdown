@@ -78,7 +78,9 @@ resource "alicloud_pvtz_inbound_endpoint" "default" {
 The following arguments are supported:
 
 * `endpoint_name` - (Required, String) The name of the resource.
-* `ip_configs` - (Required, Set) The Ip Configs. See [`ip_configs`](#ip_configs) below. **NOTE:** In order to ensure high availability, add at least 2 and up to 10.
+* `ip_configs` - (Required, Set) The Ip Configs. See [`ip_configs`](#ip_configs) below.
+
+  -> **NOTE:** In order to ensure high availability, add at least 2 and up to 10.
 * `security_group_id` - (Required, ForceNew, String) The ID of the Security Group.
 * `vpc_id` - (Required, ForceNew, String) The VPC ID.
 * `vpc_region_id` - (Required, ForceNew, String) The Region of the VPC.

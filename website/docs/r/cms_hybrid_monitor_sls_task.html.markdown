@@ -136,7 +136,9 @@ The statistics supports the following:
 * `parameter_one` - (Optional) The value of the function that is used to aggregate logs imported from Log Service.
   - If you set the `function` parameter to `distribution`, this parameter specifies the lower limit of the statistical interval. For example, if you want to calculate the number of HTTP requests whose status code is 2XX, set this parameter to 200.
   - If you set the `function` parameter to `percentile`, this parameter specifies the percentile at which the expected value is. For example, 0.5 specifies P50.
-* `parameter_two` - (Optional) The value of the function that is used to aggregate logs imported from Log Service. **Note:** This parameter is required only if the `function` parameter is set to `distribution`. This parameter specifies the upper limit of the statistical interval.
+* `parameter_two` - (Optional) The value of the function that is used to aggregate logs imported from Log Service.
+
+  -> **NOTE:** This parameter is required only if the `function` parameter is set to `distribution`. This parameter specifies the upper limit of the statistical interval.
 * `sls_key_name` - (Optional) The name of the key that is used to aggregate logs imported from Log Service.
 
 ### `sls_process_config-group_by`

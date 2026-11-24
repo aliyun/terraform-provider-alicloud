@@ -76,8 +76,9 @@ resource "alicloud_max_compute_quota_plan" "default" {
 
 The following arguments are supported:
 
-* `is_effective` - (Optional) Whether to take effect immediately. “Valid values: true”  
-.-> **NOTE:** when other quota plans in the same quota group take effect, the effective quota group will become invalid. That is, IsEffective will become false. The effective quota plan cannot be deleted.
+* `is_effective` - (Optional) Whether to take effect immediately. “Valid values: true”
+
+  -> **NOTE:** when other quota plans in the same quota group take effect, the effective quota group will become invalid. That is, IsEffective will become false. The effective quota plan cannot be deleted.
 * `nickname` - (Required, ForceNew) Quota Name
 * `plan_name` - (Required, ForceNew) The Quota plan name. Start with a letter, containing letters, numbers, and underscores (_). It is no more than 64 characters long.
 * `quota` - (Optional, ForceNew, List) Quota property See [`quota`](#quota) below.

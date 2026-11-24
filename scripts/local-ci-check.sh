@@ -597,8 +597,20 @@ fi
 # This block lives outside the docs-change gate so the rule is proven on
 # every round, not only when website/docs files changed.
 MISSPELL_IGNORE_LIST="bussiness,protocal,attemps,alltime,transfering"
-if ! command -v misspell &> /dev/null; then
-  install_tool "misspell" "go install github.com/client9/misspell/cmd/misspell@v0.3.4"
+MISSPELL_VERSION="v0.3.4"
+# A bare existence check keeps any misspell already on PATH, whatever rules
+# that binary was built with. go version -m reads the module a misspell
+# binary was built from, so misspell_is_pinned only accepts the pinned
+# version and install_tool reinstalls a wrong or non-Go misspell.
+misspell_is_pinned() {
+  command -v misspell &> /dev/null || return 1
+  go version -m "$(command -v misspell)" 2>/dev/null | awk -v module="github.com/client9/misspell" -v version="$MISSPELL_VERSION" '
+    $1 == "mod" && $2 == module && $3 == version { found = 1 }
+    END { exit(found ? 0 : 1) }
+  '
+}
+if ! misspell_is_pinned; then
+  install_tool "misspell" "go install github.com/client9/misspell/cmd/misspell@${MISSPELL_VERSION}"
 fi
 
 if command -v misspell &> /dev/null; then

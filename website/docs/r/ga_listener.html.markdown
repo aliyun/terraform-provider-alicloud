@@ -66,7 +66,10 @@ The following arguments are supported:
 * `proxy_protocol` - (Optional, Bool) The proxy protocol of the listener. Default value: `false`. Valid values:
   - `true`: Turn on the keep client source IP function. After it is turned on, the back-end service is supported to view the original IP address of the client.
   - `false`: Keep client source IP function is not turned on.
-* `security_policy_id` - (Optional, Available since v1.183.0) The ID of the security policy. **NOTE:** Only `HTTPS` listeners support this parameter. Valid values:
+* `security_policy_id` - (Optional, Available since v1.183.0) The ID of the security policy.
+
+  -> **NOTE:** Only `HTTPS` listeners support this parameter. Valid values:
+
   - `tls_cipher_policy_1_0`:
     - Supported TLS versions: TLS 1.0, TLS 1.1, and TLS 1.2.
     - Supported cipher suites: ECDHE-RSA-AES128-GCM-SHA256, ECDHE-RSA-AES256-GCM-SHA384, ECDHE-RSA-AES128-SHA256, ECDHE-RSA-AES256-SHA384, AES128-GCM-SHA256, AES256-GCM-SHA384, AES128-SHA256, AES256-SHA256, ECDHE-RSA-AES128-SHA, ECDHE-RSA-AES256-SHA, AES128-SHA, AES256-SHA, and DES-CBC3-SHA.

@@ -112,7 +112,9 @@ The following arguments are supported:
 * `domain` - (Optional) The domain name of the on-premises cluster. This parameter takes effect only when the AccoutType parameter is set to Idap.
 * `ecs_charge_type` - (Optional, ForceNew) The billing method of the nodes.
 * `ehpc_version` - (Optional) The version of E-HPC. By default, the parameter is set to the latest version number.
-* `ha_enable` - (Optional, ForceNew) Specifies whether to enable the high availability feature. Default value: `false`.  **Note:** If high availability is enabled, a primary management node and a secondary management node are used.
+* `ha_enable` - (Optional, ForceNew) Specifies whether to enable the high availability feature. Default value: `false`.
+
+  -> **NOTE:** If high availability is enabled, a primary management node and a secondary management node are used.
 * `image_id` - (Optional) The ID of the image.
 * `image_owner_alias` - (Optional) The type of the image. Valid values: `others`, `self`, `system`, `marketplace`. Default value: `system`.
 * `input_file_url` - (Optional) The URL of the job files that are uploaded to an Object Storage Service (OSS) bucket.

@@ -17,7 +17,20 @@ import (
 var providerRoot = "."
 
 func main() {
-	os.Exit(checkDocument(strings.TrimSpace(os.Args[1])))
+	if len(os.Args) < 2 {
+		fmt.Fprintln(os.Stderr, "usage: document_check <doc> [doc ...]")
+		os.Exit(1)
+	}
+	// One process checks every document on the command line so the
+	// registration index built for the first page serves the rest; each
+	// failing page still reports its own exit code.
+	exitCode := 0
+	for _, doc := range os.Args[1:] {
+		if code := checkDocument(strings.TrimSpace(doc)); code != 0 {
+			exitCode = code
+		}
+	}
+	os.Exit(exitCode)
 }
 
 // registeredType describes a type registered by a service package.
@@ -27,6 +40,9 @@ type registeredType struct {
 	definitionDir string
 	// factory is the name of the registered factory function.
 	factory string
+	// section is the register.go section the entry was found in, e.g.
+	// SDKResources or SDKDataSources.
+	section string
 }
 
 // docKind identifies which provider form a document describes. The docs
@@ -68,20 +84,30 @@ var registerEntryPattern = regexp.MustCompile(`TypeName:\s*"([^"]+)"\s*,\s*Facto
 // not swallow SDKResources.
 var registerSectionPattern = regexp.MustCompile(`(?m)^[ \t]*(SDKResources|SDKDataSources|EphemeralResources|Resources|DataSources|Functions|ListResources|Actions)[ \t]*:`)
 
-// findRegisteredType locates the registration of the given type in the
-// service packages under alicloud/service, restricted to the sections of the
-// given doc kind. It returns nil for unregistered names, e.g. the provider
-// index page or the checker's own test documents, in which case no
-// deprecation reconciliation applies.
-func findRegisteredType(typeName string, kind docKind) *registeredType {
+// registrationIndex maps a TypeName to all of its registrations in the
+// service packages. One WalkDir of alicloud/service (about 170 register.go
+// files) fills it, so checking a batch of documents rescans the tree once
+// per process instead of once per page. registrationIndexRoot records the
+// provider root the index was built from; the tests point providerRoot at
+// different fixture trees and must never see entries of a previous root.
+var (
+	registrationIndex     map[string][]registeredType
+	registrationIndexRoot string
+)
+
+// buildRegistrationIndex walks every register.go under alicloud/service once
+// and records each TypeName entry together with the section it was declared
+// in. It is called through findRegisteredType; the returned map is also kept
+// in registrationIndex for reuse.
+func buildRegistrationIndex() map[string][]registeredType {
+	registrationIndex = map[string][]registeredType{}
+	registrationIndexRoot = providerRoot
 	serviceRoot := filepath.Join(providerRoot, "alicloud", "service")
 	if info, err := os.Stat(serviceRoot); err != nil || !info.IsDir() {
-		return nil
+		return registrationIndex
 	}
-	sections := sectionsForKind(kind)
-	var found *registeredType
 	_ = filepath.WalkDir(serviceRoot, func(path string, entry fs.DirEntry, err error) error {
-		if err != nil || found != nil || entry.IsDir() || entry.Name() != "register.go" {
+		if err != nil || entry.IsDir() || entry.Name() != "register.go" {
 			return nil
 		}
 		content, err := os.ReadFile(path)
@@ -100,18 +126,35 @@ func findRegisteredType(typeName string, kind docKind) *registeredType {
 			return current
 		}
 		for _, match := range registerEntryPattern.FindAllStringSubmatchIndex(string(content), -1) {
-			if string(content[match[2]:match[3]]) != typeName {
-				continue
-			}
-			if sections != nil && !sections[sectionAt(match[0])] {
-				continue
-			}
-			found = &registeredType{definitionDir: filepath.Dir(path), factory: string(content[match[4]:match[5]])}
-			return fs.SkipAll
+			typeName := string(content[match[2]:match[3]])
+			registrationIndex[typeName] = append(registrationIndex[typeName], registeredType{
+				definitionDir: filepath.Dir(path),
+				factory:       string(content[match[4]:match[5]]),
+				section:       sectionAt(match[0]),
+			})
 		}
 		return nil
 	})
-	return found
+	return registrationIndex
+}
+
+// findRegisteredType locates the registration of the given type in the
+// service packages under alicloud/service, restricted to the sections of the
+// given doc kind. It returns nil for unregistered names, e.g. the provider
+// index page or the checker's own test documents, in which case no
+// deprecation reconciliation applies. The registration index is shared per
+// process and rebuilt when providerRoot changes.
+func findRegisteredType(typeName string, kind docKind) *registeredType {
+	if registrationIndex == nil || registrationIndexRoot != providerRoot {
+		buildRegistrationIndex()
+	}
+	sections := sectionsForKind(kind)
+	for _, registered := range registrationIndex[typeName] {
+		if sections == nil || sections[registered.section] {
+			return &registered
+		}
+	}
+	return nil
 }
 
 // declaresTypeLevelDeprecation reports whether the definition of the given
@@ -138,10 +181,139 @@ func declaresTypeLevelDeprecation(typeName string, kind docKind) bool {
 			continue
 		}
 		if strings.Contains(string(content), "func "+registered.factory+"(") {
-			return strings.Contains(string(content), "DeprecationMessage:")
+			return declaresTypeLevelDeprecationIn(string(content))
 		}
 	}
 	return false
+}
+
+// typeLevelDeprecationLiterals lists the composite literal types whose
+// DeprecationMessage field is the type-level deprecation this checker
+// reconciles: the schema.Resource an SDKv2 factory returns, and the
+// schema.Schema a Framework (or ephemeral) Schema method assigns. A
+// DeprecationMessage on any other literal, e.g. schema.StringAttribute
+// inside an attribute map, deprecates only that attribute and must not
+// demand a DEPRECATED note for the whole page.
+var typeLevelDeprecationLiterals = map[string]bool{
+	"schema.Schema":   true,
+	"schema.Resource": true,
+}
+
+// declaresTypeLevelDeprecationIn reports whether content contains a
+// DeprecationMessage field of a type-level composite literal. A plain
+// substring search is not enough: the same field name exists on
+// attribute-level literals (e.g. schema.StringAttribute), and the token can
+// also appear inside strings and comments. The scan walks the source as
+// text, tracks the type path of the innermost open composite literal, and
+// skips strings, rune literals and comments, so the field counts only when
+// its enclosing literal is one of the whitelisted types.
+func declaresTypeLevelDeprecationIn(content string) bool {
+	// path accumulates the identifier bytes since the last separator; a
+	// qualified name such as schema.Schema is kept with its dots.
+	path := make([]byte, 0, 32)
+	// literalStack holds the type path of each open composite literal,
+	// innermost last. Whitespace continues a path so `schema.Schema {`
+	// still records its type; any other separator resets it.
+	var literalStack []string
+	for i := 0; i < len(content); i++ {
+		switch c := content[i]; c {
+		case '"':
+			i = skipString(content, i)
+		case '`':
+			i = skipRawString(content, i)
+		case '\'':
+			i = skipRune(content, i)
+		case '/':
+			if i+1 < len(content) && content[i+1] == '/' {
+				i = skipLineComment(content, i)
+			} else if i+1 < len(content) && content[i+1] == '*' {
+				i = skipBlockComment(content, i)
+			} else {
+				path = path[:0]
+			}
+		case '{':
+			literalStack = append(literalStack, string(path))
+			path = path[:0]
+		case '}':
+			if len(literalStack) > 0 {
+				literalStack = literalStack[:len(literalStack)-1]
+			}
+			path = path[:0]
+		case ':':
+			if len(literalStack) > 0 && string(path) == "DeprecationMessage" &&
+				typeLevelDeprecationLiterals[literalStack[len(literalStack)-1]] {
+				return true
+			}
+			path = path[:0]
+		default:
+			if isIdentByte(c) || c == '.' {
+				path = append(path, c)
+			} else if c != ' ' && c != '\t' && c != '\n' && c != '\r' {
+				path = path[:0]
+			}
+		}
+	}
+	return false
+}
+
+// isIdentByte reports whether c can appear in a Go identifier.
+func isIdentByte(c byte) bool {
+	return c == '_' || 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9'
+}
+
+// skipString returns the index of the closing quote of the interpreted
+// string literal starting at content[start]; the caller advances past it.
+func skipString(content string, start int) int {
+	for i := start + 1; i < len(content); i++ {
+		switch content[i] {
+		case '\\':
+			i++
+		case '"':
+			return i
+		}
+	}
+	return len(content) - 1
+}
+
+// skipRawString returns the index of the closing backquote of the raw
+// string literal starting at content[start].
+func skipRawString(content string, start int) int {
+	if end := strings.IndexByte(content[start+1:], '`'); end >= 0 {
+		return start + 1 + end
+	}
+	return len(content) - 1
+}
+
+// skipRune returns the index of the closing quote of the rune literal
+// starting at content[start].
+func skipRune(content string, start int) int {
+	for i := start + 1; i < len(content); i++ {
+		switch content[i] {
+		case '\\':
+			i++
+		case '\'':
+			return i
+		}
+	}
+	return len(content) - 1
+}
+
+// skipLineComment returns the index of the newline ending the line comment
+// starting at content[start].
+func skipLineComment(content string, start int) int {
+	if end := strings.IndexByte(content[start:], '\n'); end >= 0 {
+		return start + end
+	}
+	return len(content) - 1
+}
+
+// skipBlockComment returns the index of the slash closing the block comment
+// starting at content[start].
+func skipBlockComment(content string, start int) int {
+	if end := strings.Index(content[start+2:], "*/"); end >= 0 {
+		return start + 2 + end + 1
+	}
+	return len(content) - 1
 }
 
 func checkDocument(docsFileName string) int {

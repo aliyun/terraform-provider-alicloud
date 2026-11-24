@@ -54,7 +54,9 @@ resource "alicloud_ga_bandwidth_package_attachment" "default" {
 The following arguments are supported:
 
 * `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator instance.
-* `bandwidth_package_id` - (Required) The ID of the Bandwidth Package. **NOTE:** From version 1.192.0, `bandwidth_package_id` can be modified.
+* `bandwidth_package_id` - (Required) The ID of the Bandwidth Package.
+
+  -> **NOTE:** From version 1.192.0, `bandwidth_package_id` can be modified.
 
 ## Attributes Reference
 

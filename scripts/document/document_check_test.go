@@ -244,6 +244,72 @@ func TestUnitDocumentCheckRejectsMissingDeprecatedNoteForDeprecatedFrameworkType
 	}
 }
 
+// frameworkAttributeDefinition is the Framework shape with only an
+// attribute-level deprecation: the DeprecationMessage field belongs to the
+// schema.StringAttribute inside the attribute map, not to the schema.Schema
+// the Schema method assigns.
+const frameworkAttributeDefinition = `package demopkg
+
+func NewDeprecatedResource() func() resource.Resource {
+	return func() resource.Resource {
+		return &deprecatedResource{}
+	}
+}
+
+func (r *deprecatedResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"status": schema.StringAttribute{
+				Required:           true,
+				DeprecationMessage: "Use is_enabled instead.",
+			},
+		},
+	}
+}
+`
+
+func TestUnitDocumentCheckAcceptsAvailableNoteForAttributeLevelFrameworkDeprecation(t *testing.T) {
+	root := writeProviderFixture(t, frameworkRegister, frameworkAttributeDefinition)
+	withProviderRoot(t, root)
+	// The page states an ordinary Available note: only an attribute is
+	// deprecated, so no type-level DEPRECATED statement is required.
+	if code := checkDocument(writeNamedDocument(t, "deprecated.html.markdown", resourceDocument("alicloud_deprecated"))); code != 0 {
+		t.Fatalf("page with an Available note for an attribute-level framework deprecation returned exit code %d, want 0", code)
+	}
+}
+
+// frameworkMixedDefinition declares both levels at once: the type-level
+// DeprecationMessage on schema.Schema and an attribute-level one on
+// schema.StringAttribute. Only the type-level one demands a DEPRECATED
+// statement, but the attribute-level token must not mask it either.
+const frameworkMixedDefinition = `package demopkg
+
+func NewDeprecatedResource() func() resource.Resource {
+	return func() resource.Resource {
+		return &deprecatedResource{}
+	}
+}
+
+func (r *deprecatedResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		DeprecationMessage: "This resource has been deprecated since v1.2.0.",
+		Attributes: map[string]schema.Attribute{
+			"status": schema.StringAttribute{
+				DeprecationMessage: "Use is_enabled instead.",
+			},
+		},
+	}
+}
+`
+
+func TestUnitDocumentCheckRejectsMissingDeprecatedNoteWithTypeLevelBesideAttributeLevel(t *testing.T) {
+	root := writeProviderFixture(t, frameworkRegister, frameworkMixedDefinition)
+	withProviderRoot(t, root)
+	if code := checkDocument(writeNamedDocument(t, "deprecated.html.markdown", resourceDocument("alicloud_deprecated"))); code != 1 {
+		t.Fatalf("page without a DEPRECATED note for a type-level deprecation beside an attribute-level one returned exit code %d, want 1", code)
+	}
+}
+
 const sdkPlainDefinition = `package demopkg
 
 func NewDeprecatedResource() *schema.Resource {

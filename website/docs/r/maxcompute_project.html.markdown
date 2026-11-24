@@ -81,7 +81,7 @@ The properties supports the following:
 * `enable_decimal2` - (Optional, Bool) Whether to turn on Decimal2.0.
 * `encryption` - (Optional, List) Storage encryption. For details, see [Storage Encryption](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/storage-encryption)
 
-  -> **NOTE :**:
+  -> **NOTE:**
   To enable storage encryption, you need to modify the parameters of the basic attributes of the MaxCompute project. This operation permission is authenticated by RAM, and you need to have the Super_Administrator role permission of the corresponding project.
 
 To configure the permissions and IP whitelist parameters of the MaxCompute project, you must have the management permissions (Admin) of the corresponding project, including Super_Administrator, Admin, or custom management permissions. For more information, see the project management permissions list.

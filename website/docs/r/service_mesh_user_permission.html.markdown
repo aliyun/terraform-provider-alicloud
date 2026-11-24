@@ -91,7 +91,9 @@ resource "alicloud_service_mesh_user_permission" "default" {
 The following arguments are supported:
 
 * `sub_account_user_id` - (Required, ForceNew) The configuration of the Load Balancer. See the following `Block load_balancer`.
-* `permissions` - (Optional) List of permissions. **Warning:** The list requires the full amount of permission information to be passed. Adding permissions means adding items to the list, and deleting them or inputting nothing means removing items. See [`permissions`](#permissions) below.
+* `permissions` - (Optional) List of permissions.
+
+  ~> **WARNING:** The list requires the full amount of permission information to be passed. Adding permissions means adding items to the list, and deleting them or inputting nothing means removing items. See [`permissions`](#permissions) below.
 
 ### `permissions`
 

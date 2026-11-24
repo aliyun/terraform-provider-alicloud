@@ -99,10 +99,15 @@ The following arguments are supported:
 * `is_outdated` - (Optional, type: bool) If true, outdated instance types are included in the results. Default to false.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `system_disk_category` - (Optional, ForceNew, Available since v1.120.0) Filter the results by system disk category. Valid values: `cloud`, `ephemeral_ssd`, `cloud_essd`, `cloud_efficiency`, `cloud_ssd`, `cloud_essd_entry`, `cloud_auto`.
-  **NOTE**: Its default value `cloud_efficiency` has been removed from the version v1.150.0.
+
+  -> **NOTE:** Its default value `cloud_efficiency` has been removed from the version v1.150.0.
 * `image_id` - (Optional, ForceNew, Available since v1.163.0) The ID of the image.
-* `minimum_eni_ipv6_address_quantity` - (Optional, ForceNew, Available since v1.193.0) The minimum number of IPv6 addresses per ENI. **Note:** If an instance type supports fewer IPv6 addresses per ENI than the specified value, information about the instance type is not queried.
-* `minimum_eni_private_ip_address_quantity` - (Optional, ForceNew, Available since v1.223.1) The minimum expected IPv4 address upper limit of a single ENI when querying instance specifications. **Note:** If an instance type supports fewer IPv4 addresses per ENI than the specified value, information about the instance type is not queried.
+* `minimum_eni_ipv6_address_quantity` - (Optional, ForceNew, Available since v1.193.0) The minimum number of IPv6 addresses per ENI.
+
+  -> **NOTE:** If an instance type supports fewer IPv6 addresses per ENI than the specified value, information about the instance type is not queried.
+* `minimum_eni_private_ip_address_quantity` - (Optional, ForceNew, Available since v1.223.1) The minimum expected IPv4 address upper limit of a single ENI when querying instance specifications.
+
+  -> **NOTE:** If an instance type supports fewer IPv4 addresses per ENI than the specified value, information about the instance type is not queried.
 
 ## Attributes Reference
 
@@ -111,7 +116,9 @@ The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of instance type IDs.
 * `instance_types` - A list of image types. Each element contains the following attributes:
   * `id` - ID of the instance type.
-  * `price` - The price of instance type. **Note:** `price` takes effect only if `sorted_by` is set to `Price`.
+  * `price` - The price of instance type.
+
+    -> **NOTE:** `price` takes effect only if `sorted_by` is set to `Price`.
   * `cpu_core_count` - Number of CPU cores.
   * `memory_size` - Size of memory, measured in GB.
   * `family` - The instance type family.

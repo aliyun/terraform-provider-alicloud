@@ -73,7 +73,10 @@ The following attributes are exported in addition to the arguments listed above:
   * `name` - The name of the Repository.
   * `summary` - The summary of the Repository.
   * `repo_type` - The type of the Repository.
-  * `tags` - A list of image tags belong to this Repository. **Note:** `tags` takes effect only if `enable_details` is set to `true`.
+  * `tags` - A list of image tags belong to this Repository.
+
+    -> **NOTE:** `tags` takes effect only if `enable_details` is set to `true`.
+
     * `tag` - The tag of the image.
     * `image_id` - The ID of the image.
     * `image_size` - The size of the image.

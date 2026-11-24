@@ -51,4 +51,6 @@ The following attributes are exported in addition to the arguments listed above:
   * `status` - The status of the transit router attachment.
   * `type` - The Type of the transit router.
   * `xgw_vip` - The vip of the XGW.
-  * `id` - The ID of the resource, It is formatted to `<cen_id>:<transit_router_id>`. **NOTE:** Before 1.151.0, It is formatted to `<transit_router_id>`.
+  * `id` - The ID of the resource, It is formatted to `<cen_id>:<transit_router_id>`.
+
+    -> **NOTE:** Before 1.151.0, It is formatted to `<transit_router_id>`.

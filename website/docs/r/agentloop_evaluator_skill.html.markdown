@@ -80,7 +80,9 @@ The following arguments are supported:
 * `description` - (Optional) The description of the Evaluator Skill. It can be updated in place.
 * `display_name` - (Optional) The display name of the Evaluator Skill. It can be updated in place.
 * `enable` - (Optional) Whether to enable the Evaluator Skill. Defaults to `false`. It can be updated in place.
-* `files` - (Required, List) The skill files of the Evaluator Skill. Changing `files` updates the skill in place and replaces the whole file list. **NOTE:** Updates send the complete current metadata and file list because the API uses full-replacement semantics. See [`files`](#files) below.
+* `files` - (Required, List) The skill files of the Evaluator Skill. Changing `files` updates the skill in place and replaces the whole file list.
+
+  -> **NOTE:** Updates send the complete current metadata and file list because the API uses full-replacement semantics. See [`files`](#files) below.
 * `name` - (Required, ForceNew) The name of the Evaluator to which the skill belongs.
 * `skill_name` - (Required, ForceNew) The name of the Evaluator Skill.
 

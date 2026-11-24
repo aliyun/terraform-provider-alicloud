@@ -64,7 +64,9 @@ The following arguments are supported:
 * `sort_field` - (Optional, ForceNew) The field used to sort the query results. Valid values: `Name`, `CreatedDate`.
 * `sort_order` - (Optional, ForceNew) The order in which the entries are sorted. Default value: `Descending`. Valid values: `Ascending`, `Descending`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
-* `with_decryption` - (Optional, ForceNew, Bool, Available since v1.231.0) Specifies whether to decrypt the parameter value. Default value: `false`. **Note:** `with_decryption` takes effect only if `enable_details` is set to `true`.
+* `with_decryption` - (Optional, ForceNew, Bool, Available since v1.231.0) Specifies whether to decrypt the parameter value. Default value: `false`.
+
+  -> **NOTE:** `with_decryption` takes effect only if `enable_details` is set to `true`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -83,8 +85,12 @@ The following attributes are exported in addition to the arguments listed above:
   * `secret_parameter_name` - The name of the encryption parameter.
   * `description` - The description of the encryption parameter.
   * `tags` - The tags of the parameter.
-  * `constraints` - The constraints of the encryption parameter. **Note:** `constraints` takes effect only if `enable_details` is set to `true`.
-  * `value` - (Available since v1.231.0) The value of the encryption parameter. **Note:** `value` takes effect only if `with_decryption` is set to `true`.
+  * `constraints` - The constraints of the encryption parameter.
+
+    -> **NOTE:** `constraints` takes effect only if `enable_details` is set to `true`.
+  * `value` - (Available since v1.231.0) The value of the encryption parameter.
+
+    -> **NOTE:** `value` takes effect only if `with_decryption` is set to `true`.
   * `created_by` - The user who created the encryption parameter.
   * `create_time` - The time when the encryption parameter was created.
   * `updated_by` - The user who updated the encryption parameter.

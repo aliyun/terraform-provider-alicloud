@@ -15,7 +15,7 @@ For information about ROS Stack Instances and how to use it, see [What is Stack 
 
 -> **NOTE:** Available since v1.279.0.
 
--> **Note:** Stack Groups and Stack Instances rely on asynchronous batch operations. Partial failures do not trigger automatic rollback. See the [Important Notes](#important-notes) section for operational guidance.
+-> **NOTE:** Stack Groups and Stack Instances rely on asynchronous batch operations. Partial failures do not trigger automatic rollback. See the [Important Notes](#important-notes) section for operational guidance.
 
 ## Example Usage
 

@@ -82,6 +82,8 @@ resource "alicloud_cen_vbr_health_check" "example" {
 
 The following arguments are supported:
 
+-> **NOTE:** The `alicloud_cen_vbr_health_check` resource depends on the related `alicloud_cen_instance_attachment` resource.
+
 * `cen_id` - (Required, ForceNew) The ID of the CEN instance.
 * `health_check_interval` - (Optional, Default) Specifies the interval at which the health check sends continuous detection packets. Default value: 2. Value range: 2 to 3.
 * `health_check_source_ip` - (Optional) The source IP address of health checks.
@@ -90,8 +92,6 @@ The following arguments are supported:
 * `vbr_instance_id` - (Required, ForceNew) The ID of the VBR.
 * `vbr_instance_owner_id` - (Optional) The ID of the account to which the VBR belongs.
 * `vbr_instance_region_id` - (Required, ForceNew) The ID of the region to which the VBR belongs.
-
-->**NOTE:** The `alicloud_cen_vbr_health_check` resource depends on the related `alicloud_cen_instance_attachment` resource.
 
 ## Attributes Reference
 

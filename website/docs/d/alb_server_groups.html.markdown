@@ -76,13 +76,21 @@ The following attributes are exported in addition to the arguments listed above:
   * `protocol` - The backend protocol.
   * `scheduler` - The scheduling algorithm.
   * `status` - The status of the Server Group.
-  * `tags` - The tags of the resource. **Note:** `tags` takes effect only if `enable_details` is set to `true`.
-  * `sticky_session_config` - The configuration of the sticky session. **Note:** `sticky_session_config` takes effect only if `enable_details` is set to `true`.
+  * `tags` - The tags of the resource.
+
+    -> **NOTE:** `tags` takes effect only if `enable_details` is set to `true`.
+  * `sticky_session_config` - The configuration of the sticky session.
+
+    -> **NOTE:** `sticky_session_config` takes effect only if `enable_details` is set to `true`.
+
     * `cookie` - the cookie that is configured on the server.
     * `cookie_timeout` - The timeout period of a cookie. The timeout period of a cookie.
     * `sticky_session_enabled` - Indicates whether sticky session is enabled.
     * `sticky_session_type` - The method that is used to handle a cookie.
-  * `servers` - The backend server. **Note:** `servers` takes effect only if `enable_details` is set to `true`.
+  * `servers` - The backend server.
+
+    -> **NOTE:** `servers` takes effect only if `enable_details` is set to `true`.
+
     * `server_type` - The type of the server. The type of the server.
     * `status` - The status of the server.
     * `weight` - The weight of the server.
@@ -90,7 +98,10 @@ The following attributes are exported in addition to the arguments listed above:
     * `port` - The port that is used by the server.
     * `server_id` - The ID of the ECS instance, ENI instance or ECI instance.
     * `server_ip` - The IP address of the ENI instance when it is in the inclusive ENI mode.
-  * `health_check_config` - The configuration of health checks. **Note:** `health_check_config` takes effect only if `enable_details` is set to `true`.
+  * `health_check_config` - The configuration of health checks.
+
+    -> **NOTE:** `health_check_config` takes effect only if `enable_details` is set to `true`.
+
     * `unhealthy_threshold` - The number of consecutive health checks that a healthy backend server must consecutively fail before it is declared unhealthy. In this case, the health check state is changed from success to fail.
     * `health_check_codes` - The status code for a successful health check. Multiple status codes can be specified as a list.
     * `health_check_path` - The forwarding rule path of health checks.

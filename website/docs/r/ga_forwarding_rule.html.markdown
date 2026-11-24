@@ -180,7 +180,9 @@ The server_group_tuples supports the following:
 
 The rule_conditions supports the following:
 
-* `rule_condition_type` - (Required) The type of the forwarding conditions. Valid values: `Host`, `Path`, `RequestHeader`, `Query`, `Method`, `Cookie`, `SourceIP`. **NOTE:** From version 1.231.0, `rule_condition_type` can be set to `RequestHeader`, `Query`, `Method`, `Cookie`, `SourceIP`.
+* `rule_condition_type` - (Required) The type of the forwarding conditions. Valid values: `Host`, `Path`, `RequestHeader`, `Query`, `Method`, `Cookie`, `SourceIP`.
+
+  -> **NOTE:** From version 1.231.0, `rule_condition_type` can be set to `RequestHeader`, `Query`, `Method`, `Cookie`, `SourceIP`.
 * `rule_condition_value` - (Optional, Available since v1.231.0) The value of the forwarding condition type. For more information, see [How to use it](https://www.alibabacloud.com/help/en/global-accelerator/latest/api-ga-2019-11-20-createforwardingrules).
 * `path_config` - (Optional, Set) The configuration of the path. See [`path_config`](#rule_conditions-path_config) below.
 * `host_config` - (Optional, Set) The configuration of the domain name. See [`host_config`](#rule_conditions-host_config) below.
