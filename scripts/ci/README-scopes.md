@@ -32,9 +32,11 @@ package validation.
   to avoid newly enforcing historical findings in unchanged pages.
   The original global `.md` link check remains global to avoid losing checks
   on unchanged sources, and changed `.markdown` sources are also checked.
-  Link checks make at most three attempts when all reported failures have no
-  HTTP response and include a transient timeout, connection reset or DNS retry
-  error. Every attempt remains in the log. HTTP failures, tool failures and
+  Changed pages retry on their own, so a transport reset no longer discards the
+  pages already checked: each page makes at most three attempts when all its
+  reported failures have no HTTP response and include a transient timeout,
+  connection reset or DNS retry error. The global scan keeps its whole-run
+  retry. Every attempt remains in the log. HTTP failures, tool failures and
   failures after the last attempt still fail the check.
 
 Older PR heads missing these wrappers use workflow fallbacks that execute the
