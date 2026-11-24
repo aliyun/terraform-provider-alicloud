@@ -188,7 +188,9 @@ resource "alicloud_emrv2_cluster" "default" {
 The following arguments are supported:
 
 * `resource_group_id` - (Optional) The Id of resource group which the emr-cluster belongs.
-* `payment_type` - (Optional) Payment Type for this cluster. Supported value: PayAsYouGo or Subscription. **NOTE:** From version 1.227.0, `payment_type` can be modified.
+* `payment_type` - (Optional) Payment Type for this cluster. Supported value: PayAsYouGo or Subscription.
+
+  -> **NOTE:** From version 1.227.0, `payment_type` can be modified.
 * `subscription_config` - (Optional) The detail configuration of subscription payment type. See [`subscription_config`](#subscription_config) below.
 * `cluster_type` - (Required, ForceNew) EMR Cluster Type, e.g. DATALAKE, OLAP, DATAFLOW, DATASERVING, CUSTOM etc. You can find all valid EMR cluster type in emr web console.
 * `release_version` - (Required, ForceNew) EMR Version, e.g. EMR-5.10.0. You can find the all valid EMR Version in emr web console.
@@ -200,7 +202,9 @@ The following arguments are supported:
 * `applications` - (Required, ForceNew) The applications of EMR cluster to be installed, e.g. HADOOP-COMMON, HDFS, YARN, HIVE, SPARK2, SPARK3, ZOOKEEPER etc. You can find all valid applications in emr web console.
 * `application_configs` - (Optional) The application configurations of EMR cluster. See [`application_configs`](#application_configs) below.
 * `node_attributes` - (Required, ForceNew) The node attributes of ecs instances which the emr-cluster belongs. See [`node_attributes`](#node_attributes) below.
-* `node_groups` - (Required) Groups of node, You can specify MASTER as a group, CORE as a group (just like the above example). See [`node_groups`](#node_groups) below. **NOTE:** Since version 1.227.0, the type of `node_groups` changed from Set to List.
+* `node_groups` - (Required) Groups of node, You can specify MASTER as a group, CORE as a group (just like the above example). See [`node_groups`](#node_groups) below.
+
+  -> **NOTE:** Since version 1.227.0, the type of `node_groups` changed from Set to List.
 * `bootstrap_scripts` - (Optional) The bootstrap scripts to be effected when creating emr-cluster or resize emr-cluster, if priority is not specified, the scripts will execute in the declared order. See [`bootstrap_scripts`](#bootstrap_scripts) below.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
@@ -252,18 +256,30 @@ The node_groups mapping supports the following:
 * `subscription_config` - (Optional) The detail configuration of subscription payment type. See [`subscription_config`](#node_groups-subscription_config) below.
 * `private_pool_options` - (Optional, Available since v1.253.0) The node group specific private pool resources. See [`private_pool_options`](#node_groups-private_pool_options) below.
 * `spot_bid_prices` - (Optional) The spot bid prices of a PayAsYouGo instance. See [`spot_bid_prices`](#node_groups-spot_bid_prices) below.
-* `vswitch_ids` - (Optional) Global vSwitch ids, you can also specify it in node group. **NOTE:** From version 1.236.0, `vswitch_ids` can be modified.
-* `with_public_ip` - (Optional) Whether the node has a public IP address enabled. **NOTE:** From version 1.236.0, `with_public_ip` can be modified.
-* `additional_security_group_ids` - (Optional) Additional security Group IDS for Cluster, you can also specify this key for each node group. **NOTE:** From version 1.236.0, `additional_security_group_ids` can be modified.
-* `instance_types` - (Required) Host Ecs instance types. **NOTE:** From version 1.236.0, `instance_types` can be modified.
+* `vswitch_ids` - (Optional) Global vSwitch ids, you can also specify it in node group.
+
+  -> **NOTE:** From version 1.236.0, `vswitch_ids` can be modified.
+* `with_public_ip` - (Optional) Whether the node has a public IP address enabled.
+
+  -> **NOTE:** From version 1.236.0, `with_public_ip` can be modified.
+* `additional_security_group_ids` - (Optional) Additional security Group IDS for Cluster, you can also specify this key for each node group.
+
+  -> **NOTE:** From version 1.236.0, `additional_security_group_ids` can be modified.
+* `instance_types` - (Required) Host Ecs instance types.
+
+  -> **NOTE:** From version 1.236.0, `instance_types` can be modified.
 * `node_count` - (Required) Host Ecs number in this node group.
 * `system_disk` - (Required) Host Ecs system disk information in this node group. See [`system_disk`](#node_groups-system_disk) below.
 * `data_disks` - (Required) Host Ecs data disks information in this node group. See [`data_disks`](#node_groups-data_disks) below.
 * `graceful_shutdown` - (Optional) Enable emr cluster of task node graceful decommission, ’true’ or ‘false’ .
 * `spot_instance_remedy` - (Optional) Whether to replace spot instances with newly created spot/onDemand instance when receive a spot recycling message.
 * `spot_strategy` - (Optional, Available since v1.236.0) The spot strategy configuration of emr cluster. Valid values: `NoSpot`, `SpotWithPriceLimit`, `SpotAsPriceGo`.
-* `cost_optimized_config` - (Optional) The detail cost optimized configuration of emr cluster. See [`cost_optimized_config`](#node_groups-cost_optimized_config) below. **NOTE:** From version 1.236.0, `cost_optimized_config` can be modified.
-* `deployment_set_strategy` - (Optional, Available since v1.219.0) Deployment set strategy for this cluster node group. Supported value: NONE, CLUSTER or NODE_GROUP. **NOTE:** From version 1.236.0, `deployment_set_strategy` can be modified.
+* `cost_optimized_config` - (Optional) The detail cost optimized configuration of emr cluster. See [`cost_optimized_config`](#node_groups-cost_optimized_config) below.
+
+  -> **NOTE:** From version 1.236.0, `cost_optimized_config` can be modified.
+* `deployment_set_strategy` - (Optional, Available since v1.219.0) Deployment set strategy for this cluster node group. Supported value: NONE, CLUSTER or NODE_GROUP.
+
+  -> **NOTE:** From version 1.236.0, `deployment_set_strategy` can be modified.
 * `auto_scaling_policy` - (Optional, Available since v1.227.0) The node group auto scaling policy for emr cluster. See [`auto_scaling_policy`](#node_groups-auto_scaling_policy) below.
 * `ack_config` - (Optional, Available since v1.236.0) The node group of ack configuration for emr cluster to deploying on kubernetes. See [`ack_config`](#node_groups-ack_config) below.
 * `node_resize_strategy` - (Optional, Available since v1.219.0) Node resize strategy for this cluster node group. Supported value: PRIORITY, COST_OPTIMIZED.
@@ -297,7 +313,9 @@ The spot_bid_prices mapping supports the following:
 
 The system_disk mapping supports the following:
 
-* `category` - (Required) The type of the data disk. Valid values: `cloud_efficiency`, `cloud_essd`, `cloud_ssd`. **NOTE:** Since version v1.230.0, the category `cloud_ssd` is available.
+* `category` - (Required) The type of the data disk. Valid values: `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
+
+  -> **NOTE:** Since version v1.230.0, the category `cloud_ssd` is available.
 * `size` - (Required)The size of a data disk, at least 40. Unit: GiB.
 * `performance_level` - (Optional) Worker node data disk performance level, when `category` values `cloud_essd`, the optional values are `PL0`, `PL1`, `PL2` or `PL3`, but the specific performance level is related to the disk capacity.
 * `count` - (Optional) The count of a data disk.
@@ -306,7 +324,9 @@ The system_disk mapping supports the following:
 
 The data_disks mapping supports the following:
 
-* `category` - (Required) The type of the data disk. Valid values: `cloud_efficiency`, `cloud_essd`, `cloud`, `local_hdd_pro`, `local_disk`, `local_ssd_pro`. **NOTE:** Since version v1.230.0, the categories `cloud`, `local_hdd_pro`, `local_disk`, `local_ssd_pro` are available.
+* `category` - (Required) The type of the data disk. Valid values: `cloud_efficiency`, `cloud_essd`, `cloud`, `local_hdd_pro`, `local_disk`, `local_ssd_pro`.
+
+  -> **NOTE:** Since version v1.230.0, the categories `cloud`, `local_hdd_pro`, `local_disk`, `local_ssd_pro` are available.
 * `size` - (Required)The size of a data disk, at least 40. Unit: GiB.
 * `performance_level` - (Optional) Worker node data disk performance level, when `category` values `cloud_essd`, the optional values are `PL0`, `PL1`, `PL2` or `PL3`, but the specific performance level is related to the disk capacity.
 * `count` - (Optional) The count of a data disk.

@@ -47,7 +47,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `namespace_name` - Namespace name.
   * `override` - Whether to override existing tags.
   * `platform` - Subscription platform list.
-  * `region_id` - **NOTE:** This field is only available when `enable_details` is `true`. The region ID of the resource.
+  * `region_id` - The region ID of the resource.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `repo_name` - Repository name.
   * `source_domain` - Source domain.
   * `source_namespace_name` - Source namespace name.

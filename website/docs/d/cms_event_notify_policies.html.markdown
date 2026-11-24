@@ -134,7 +134,9 @@ The following attributes are exported in addition to the arguments listed above:
           * `value` - The filter value.
         * `expression` - The relational expression.
         * `relation` - The logical relationship between conditions.
-  * `response_plan` - **NOTE:** This field is only available when `enable_details` is `true`. Response plan sub-entities: escalation, repeated notification, automatic recovery, and action integration.
+  * `response_plan` - Response plan sub-entities: escalation, repeated notification, automatic recovery, and action integration.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `auto_recover_seconds` - The auto-recovery duration in seconds. An event is recovered automatically when it is not triggered again within this duration.
     * `escalation_id` - The list of escalation plan IDs.
     * `pushing_setting` - Action integration push settings.
@@ -143,7 +145,9 @@ The following attributes are exported in addition to the arguments listed above:
     * `repeat_notify_setting` - Repeated notification configuration.
       * `end_incident_state` - The incident state at which repeated notifications stop. For example: `RECOVERED`.
       * `repeat_interval` - The interval between repeated notifications, in seconds.
-  * `subscription` - **NOTE:** This field is only available when `enable_details` is `true`. Subscription sub-entities: event filtering, cross-workspace routing, and the switch for legacy product event subscription.
+  * `subscription` - Subscription sub-entities: event filtering, cross-workspace routing, and the switch for legacy product event subscription.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `filter_setting` - Event content filtering.
       * `conditions` - Filter conditions.
         * `field` - Filter field.

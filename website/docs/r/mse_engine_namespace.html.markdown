@@ -77,7 +77,7 @@ The following arguments are supported:
 * `namespace_show_name` - (Required) The name of the Engine Namespace.
 * `namespace_desc` - (Optional, Computed, Available since v1.232.0)The description of the namespace.
 
-**NOTE:** You must set `cluster_id` or `instance_id` or both.
+  -> **NOTE:** You must set `cluster_id` or `instance_id` or both.
 
 ## Attributes Reference
 

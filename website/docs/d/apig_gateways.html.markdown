@@ -91,7 +91,9 @@ The following attributes are exported in addition to the arguments listed above:
 * `gateways` - A list of Gateway Entries. Each element contains the following attributes:
   * `create_from` - The source from which the gateway was created.
   * `create_time` - Creation timestamp.
-  * `environments` - **NOTE:** This field is only available when `enable_details` is `true`. The list of environments associated with the gateway.
+  * `environments` - The list of environments associated with the gateway.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `alias` - The alias of the environment.
     * `environment_id` - The ID of the environment.
     * `name` - The name of the environment.
@@ -117,7 +119,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `payment_type` - Payment type:.
   * `resource_group_id` - The ID of the destination resource group.
   * `security_group` - Security group of the gateway.
-    * `name` - **NOTE:** This field is only available when `enable_details` is `true`. The name of the security group.
+    * `name` - The name of the security group.
+
+      -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `security_group_id` - The ID of the security group.
   * `spec` - Gateway specification:.
   * `status` - Gateway status:.
@@ -129,15 +133,21 @@ The following attributes are exported in addition to the arguments listed above:
   * `tags` - The tag of the resource.
   * `target_version` - The target version of the gateway instance.
   * `update_time` - The timestamp when the resource was last updated.
-  * `vswitch` - **NOTE:** This field is only available when `enable_details` is `true`. The vSwitch associated with the gateway.
+  * `vswitch` - The vSwitch associated with the gateway.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `name` - The name of the virtual switch associated with the gateway.
     * `vswitch_id` - The ID of the virtual switch.
   * `version` - The current running version of the gateway instance.
   * `vpc` - The Virtual Private Cloud (VPC) associated with the gateway.
-    * `name` - **NOTE:** This field is only available when `enable_details` is `true`. The name of the VPC gateway.
+    * `name` - The name of the VPC gateway.
+
+      -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `vpc_id` - The ID of the VPC network associated with the gateway.
   * `zones` - The list of zones associated with the gateway.
-    * `name` - **NOTE:** This field is only available when `enable_details` is `true`. The name of the availability zone for the gateway.
+    * `name` - The name of the availability zone for the gateway.
+
+      -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `vswitch_id` - The ID of the virtual switch in the availability zone.
     * `zone_id` - The ID of the availability zone for the gateway.
   * `id` - The ID of the resource supplied above.

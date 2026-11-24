@@ -91,7 +91,7 @@ CDN domain config can be imported using the id, which consists of domain_name, f
 terraform import alicloud_cdn_domain_config.example <domain_name>:<function_name>:<config_id>
 ```
 
-**NOTE:** Before provider version 1.132.0, CDN domain config can be imported using the id, e.g.
+-> **NOTE:** Before provider version 1.132.0, CDN domain config can be imported using the id, e.g.
 
 ```shell
 $ terraform import alicloud_cdn_domain_config.example <domain_name>:<function_name>

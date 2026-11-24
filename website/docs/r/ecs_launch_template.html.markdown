@@ -172,11 +172,13 @@ The following arguments are supported:
 * `http_endpoint` - (Optional) Whether to enable access to instance metadata. Valid values:
   - enabled: Enabled.
   - disabled: Disabled.
-**NOTE:** From version 1.260.0, `http_endpoint` can be modified.
+
+  -> **NOTE:** From version 1.260.0, `http_endpoint` can be modified.
 * `http_tokens` - (Optional) Whether to use the hardened mode (IMDSv2) when accessing instance metadata. Valid values:
   - optional: Not mandatory.
   - required: Mandatory. After this value is set, the normal mode cannot access instance metadata.
-**NOTE:** From version 1.260.0, `http_tokens` can be modified.
+
+  -> **NOTE:** From version 1.260.0, `http_tokens` can be modified.
 * `http_put_response_hop_limit` - (Optional) The HTTP PUT response hop limit required for instance metadata requests. Valid values: `1` to `64`.
 
   -> **NOTE:** From version 1.260.0, `http_put_response_hop_limit` can be modified.

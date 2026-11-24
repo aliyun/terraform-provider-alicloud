@@ -57,8 +57,14 @@ The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of Contact IDs.
 * `contacts` - A list of Contact Entries. Each element contains the following attributes:
   * `contact_id` - The first ID of the resource.
-  * `email` - The email address of the contact. **NOTE:** This field is only available when `enable_details` is `true`.
-  * `mobile` - The mobile phone number of the contact. **NOTE:** This field is only available when `enable_details` is `true`.
+  * `email` - The email address of the contact.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
+  * `mobile` - The mobile phone number of the contact.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `name` - The name of the contact.
-  * `webhooks` - The Webhook address used to receive notifications. **NOTE:** This field is only available when `enable_details` is `true`.
+  * `webhooks` - The Webhook address used to receive notifications.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `id` - The ID of the resource supplied above.

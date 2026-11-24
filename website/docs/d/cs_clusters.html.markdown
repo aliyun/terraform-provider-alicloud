@@ -137,14 +137,19 @@ The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of Cluster IDs.
 * `names` - A list of name of Clusters.
 * `clusters` - A list of Cluster Entries. Each element contains the following attributes:
-  * `auto_mode` - **NOTE:** This field is only available when `enable_details` is `true`. Intelligent managed mode configuration.
+  * `auto_mode` - Intelligent managed mode configuration.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `enabled` - Specifies whether to enable the intelligent managed mode.
   * `cluster_domain` - The local domain name of the cluster.
   * `cluster_id` - The cluster ID.
   * `cluster_name` - Custom cluster name.
   * `cluster_spec` - The cluster specification.
   * `cluster_type` - The cluster type.
-  * `connections` - (Available since v2.3.0) **NOTE:** This field is only available when `enable_details` is `true`. The connection information of the cluster.
+  * `connections` - (Available since v2.3.0)
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`. The connection information of the cluster.
+
     * `api_server_internet` - The public API Server endpoint of the cluster.
     * `api_server_intranet` - The internal API Server endpoint of the cluster.
     * `master_public_ip` - The public IP address of the master node.
@@ -152,14 +157,20 @@ The following attributes are exported in addition to the arguments listed above:
   * `current_version` - The current version of the cluster.
   * `deletion_protection` - Cluster deletion protection prevents accidental deletion of the cluster through the console or API.
   * `ip_stack` - The IP protocol stack of the cluster.
-  * `maintenance_window` - **NOTE:** This field is only available when `enable_details` is `true`. Cluster maintenance window.
+  * `maintenance_window` - Cluster maintenance window.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `duration` - The duration of the maintenance window.
     * `enable` - Indicates whether to enable the maintenance window.
     * `maintenance_time` - Maintenance start time.
     * `recurrence` - The recurrence rule for the maintenance window, defined using RFC5545 Recurrence Rule syntax.
     * `weekly_period` - The maintenance cycle.
-  * `node_cidr_mask` - **NOTE:** This field is only available when `enable_details` is `true`. The number of IP addresses per node, determined by specifying the CIDR block of the network.
-  * `operation_policy` - **NOTE:** This field is only available when `enable_details` is `true`. The automatic operations and maintenance policy for the cluster.
+  * `node_cidr_mask` - The number of IP addresses per node, determined by specifying the CIDR block of the network.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
+  * `operation_policy` - The automatic operations and maintenance policy for the cluster.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `cluster_auto_upgrade` - Cluster automatic upgrade.
       * `channel` - Cluster automatic upgrade frequency.
       * `enabled` - Whether to enable cluster automatic upgrade.

@@ -56,10 +56,15 @@ The following attributes are exported in addition to the arguments listed above:
   * `backup_size` - BackupSize.
   * `backup_start_time` - BackupStartTime.
   * `backup_type` - BackupType.
-  * `consistent_time` - The consistency point of the backup set. The return value is a timestamp. **NOTE:** only MySQL 5.6 returns this parameter, and other versions return 0.
-  * `copy_only_backup` - The backup mode is divided into the normal backup mode (full and incremental recovery is supported) and the replication-only mode (full recovery is supported only). **NOTE:** Only SQL Server returns this parameter. Valid values:
+  * `consistent_time` - The consistency point of the backup set. The return value is a timestamp.
+
+    -> **NOTE:** only MySQL 5.6 returns this parameter, and other versions return 0.
+  * `copy_only_backup` - The backup mode is divided into the normal backup mode (full and incremental recovery is supported) and the replication-only mode (full recovery is supported only).
+
     * **0**: General Backup Mode
     * **1**: Copy only mode
+
+    -> **NOTE:** Only SQL Server returns this parameter. Valid values:
   * `db_instance_id` - The db instance id.
   * `encryption` - The encrypted information of the backup set.
   * `host_instance_id` - HostInstanceID.
@@ -67,11 +72,15 @@ The following attributes are exported in addition to the arguments listed above:
   * `is_avail` - Whether the backup set is available, the value is:
     * **0**: Not available
     * **1**: Available.
-  * `meta_status` - The backup set status of the database table. **NOTE:** an empty string indicates that the backup set for database table recovery is not enabled. Valid values:
+  * `meta_status` - The backup set status of the database table.
+
     * **OK**: normal.
     * **LARGE**: There are too many tables that cannot be used for database and table recovery.
     * **EMPTY**: The backup set that failed to be backed up.
-  * `backup_status` - Backup task status. **NOTE:** This parameter will only be returned when a task is executed. Value:
+
+    -> **NOTE:** an empty string indicates that the backup set for database table recovery is not enabled. Valid values:
+  * `backup_status` - Backup task status.
+
     * **NoStart**: Not started
     * **Checking**: check the backup
     * **Preparing**: Prepare a backup
@@ -79,6 +88,8 @@ The following attributes are exported in addition to the arguments listed above:
     * **Uploading**: Upload backup
     * **Finished**: Complete backup
     * **Failed**: backup Failed
+
+    -> **NOTE:** This parameter will only be returned when a task is executed. Value:
   * `storage_class` - The storage medium for the backup set. Valid values:
     * **0**: Regular storage
     * **1**: Archive storage.

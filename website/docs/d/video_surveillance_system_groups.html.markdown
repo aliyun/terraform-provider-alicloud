@@ -55,8 +55,12 @@ The following attributes are exported in addition to the arguments listed above:
   * `create_time` - The creation time of the Group.
   * `description` - The description of the Group.
   * `enabled` - Whether to open Group.
-  * `gb_id` - Space of national standard ID. **NOTE:** Available only in the national standard access space.
-  * `gb_ip` - Space of national standard signaling server address. **NOTE:** Available only in the national standard access space.
+  * `gb_id` - Space of national standard ID.
+
+    -> **NOTE:** Available only in the national standard access space.
+  * `gb_ip` - Space of national standard signaling server address.
+
+    -> **NOTE:** Available only in the national standard access space.
   * `group_id` - The ID of Group.
   * `group_name` - The name of Group.
   * `id` - The ID of the Group.
