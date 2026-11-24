@@ -63,7 +63,7 @@ type permissionsItemModel struct {
 	ExcludedColumnNames types.List   `tfsdk:"excluded_column_names"`
 	RowFilterExpression types.String `tfsdk:"row_filter_expression"`
 	RowFilterPredicate  types.String `tfsdk:"row_filter_predicate"`
-	ColumnMasking       types.Map    `tfsdk:"column_masking"`
+	ColumnMasking       types.Set    `tfsdk:"column_masking"`
 }
 
 // permissionItem is the plain (non-terraform) projection used by the
@@ -148,40 +148,15 @@ func (d *permissionsDataSource) Schema(ctx context.Context, req datasource.Schem
 			"output_file": schema.StringAttribute{
 				Optional: true,
 			},
-			// Nested attributes mirror the resource-side column_masking shape:
-			// every rule field is individually optional there, so the same
-			// rule that validates on grant must read back the same way.
-			"permissions": schema.ListNestedAttribute{
-				Computed: true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"id":                    schema.StringAttribute{Computed: true, Description: "The permission identity."},
-						"catalog_id":            schema.StringAttribute{Computed: true, Description: "The ID of the catalog the permission is granted on."},
-						"principal":             schema.StringAttribute{Computed: true, Description: "The principal the permission is granted to."},
-						"resource_type":         schema.StringAttribute{Computed: true, Description: "The type of the resource the permission applies to."},
-						"access":                schema.StringAttribute{Computed: true, Description: "The access level granted."},
-						"database":              schema.StringAttribute{Computed: true, Description: "The database the permission applies to."},
-						"table":                 schema.StringAttribute{Computed: true, Description: "The table the permission applies to."},
-						"function":              schema.StringAttribute{Computed: true, Description: "The function the permission applies to."},
-						"view":                  schema.StringAttribute{Computed: true, Description: "The view the permission applies to."},
-						"expire_time":           schema.StringAttribute{Computed: true, Description: "The time the permission expires."},
-						"column_names":          schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "The columns the TABLE-level permission applies to."},
-						"excluded_column_names": schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "The columns excluded from the TABLE-level permission."},
-						"row_filter_expression": schema.StringAttribute{Computed: true, Description: "The row filter expression for TABLE-level permissions."},
-						"row_filter_predicate":  schema.StringAttribute{Computed: true, Description: "The row filter predicate for TABLE-level permissions."},
-						"column_masking": schema.MapNestedAttribute{
-							Computed: true,
-							NestedObject: schema.NestedAttributeObject{
-								Attributes: map[string]schema.Attribute{
-									"expression": schema.StringAttribute{Computed: true, Description: "The masking expression of the column rule."},
-									"transform":  schema.StringAttribute{Computed: true, Description: "The built-in masking transform of the column rule."},
-								},
-							},
-							Description: "The column masking rules keyed by column name.",
-						},
-					},
-				},
-				Description: "The matched permissions.",
+			// permissions is a plain ListAttribute of objects: the muxed
+			// provider serves protocol 5, whose schemas cannot express nested
+			// attributes (protocol 6 only), so the resource side models
+			// column_masking as a nested block and this side mirrors it with a
+			// Set of rule objects inside the element type.
+			"permissions": schema.ListAttribute{
+				Computed:    true,
+				ElementType: permissionItemObjectType(),
+				Description: "The matched permissions. Each element contains the permission identity, the access level, and the column-level fields; column_masking is a set of rule objects with column, expression and transform.",
 			},
 		},
 	}
@@ -402,16 +377,31 @@ func permissionItemModelFromItem(ctx context.Context, item permissionItem) (perm
 	excludedColumnNames, excludedDiags := frameworkPermissionStringList(ctx, item.ExcludedColumnNames)
 	diags.Append(excludedDiags...)
 	model.ExcludedColumnNames = excludedColumnNames
-	plainMasking := map[string]map[string]string{}
-	for column, rule := range item.ColumnMasking {
-		plainMasking[column] = map[string]string{
-			"expression": rule.Expression,
-			"transform":  rule.Transform,
-		}
+	// Mirror the resource-side block shape: a set of rule objects keyed by
+	// their column, sorted for a stable element order.
+	maskingColumns := make([]string, 0, len(item.ColumnMasking))
+	for column := range item.ColumnMasking {
+		maskingColumns = append(maskingColumns, column)
 	}
-	maskingMap, maskingDiags := types.MapValueFrom(ctx, permissionMaskingObjectType(), plainMasking)
-	diags.Append(maskingDiags...)
-	model.ColumnMasking = maskingMap
+	sort.Strings(maskingColumns)
+	maskingElements := make([]attr.Value, 0, len(maskingColumns))
+	for _, column := range maskingColumns {
+		rule := item.ColumnMasking[column]
+		object, objectDiags := types.ObjectValue(permissionMaskingRuleObjectType().AttrTypes, map[string]attr.Value{
+			"column":     types.StringValue(column),
+			"expression": permissionStringOrNull(rule.Expression),
+			"transform":  permissionStringOrNull(rule.Transform),
+		})
+		diags.Append(objectDiags...)
+		maskingElements = append(maskingElements, object)
+	}
+	if len(maskingElements) == 0 {
+		model.ColumnMasking = types.SetNull(permissionMaskingRuleObjectType())
+	} else {
+		maskingSet, maskingDiags := types.SetValue(permissionMaskingRuleObjectType(), maskingElements)
+		diags.Append(maskingDiags...)
+		model.ColumnMasking = maskingSet
+	}
 	return model, diags
 }
 
@@ -431,6 +421,6 @@ func permissionItemObjectType() types.ObjectType {
 		"excluded_column_names": types.ListType{ElemType: types.StringType},
 		"row_filter_expression": types.StringType,
 		"row_filter_predicate":  types.StringType,
-		"column_masking":        types.MapType{ElemType: permissionMaskingObjectType()},
+		"column_masking":        types.SetType{ElemType: permissionMaskingRuleObjectType()},
 	}}
 }

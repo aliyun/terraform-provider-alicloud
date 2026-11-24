@@ -88,7 +88,7 @@ The following attributes are exported in addition to the arguments above:
   * `excluded_column_names` - The columns excluded from a `TABLE` permission.
   * `row_filter_expression` - The row filter expression.
   * `row_filter_predicate` - The row filter predicate.
-  * `column_masking` - The column masking rules keyed by column name, each an object with the optional `expression` and `transform` attributes; one of them identifies the masking algorithm.
+  * `column_masking` - The column masking rules, a set of rule objects with `column`, `expression` and `transform`; a field the remote rule does not set is null, and one of `expression` or `transform` identifies the masking algorithm. The `output_file` JSON keeps the API shape, i.e. an object keyed by column name.
 
 ## RAM Permissions
 

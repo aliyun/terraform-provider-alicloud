@@ -223,6 +223,8 @@ func TestAccAliCloudDlfNextPermission_basic(t *testing.T) {
 				// the explicit empties instead of flipping to null, otherwise
 				// apply fails with "Provider produced inconsistent result after
 				// apply" and every plan re-proposes the same change.
+				// column_masking is a nested block here, so its empty form is
+				// the omitted block; a block cannot carry an explicit empty.
 				Config: testAccDlfNextPermissionConfigWithExplicitEmptyValues(catalogId, principal, expireTime),
 				Check: resource.ComposeTestCheckFunc(
 					testAccAlicloudDlfNextPermissionExists(resourceId),
@@ -230,7 +232,6 @@ func TestAccAliCloudDlfNextPermission_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceId, "database", ""),
 					resource.TestCheckResourceAttr(resourceId, "column_names.#", "0"),
 					resource.TestCheckResourceAttr(resourceId, "excluded_column_names.#", "0"),
-					resource.TestCheckResourceAttr(resourceId, "column_masking.%", "0"),
 					resource.TestCheckResourceAttr(resourceId, "row_filter_expression", ""),
 					resource.TestCheckResourceAttr(resourceId, "row_filter_predicate", ""),
 					testAccAlicloudDlfNextPermissionRemoteExpireTime(resourceId, expireTime),
@@ -323,13 +324,13 @@ resource "alicloud_dlf_next_permission" "default" {
   database      = "some_database"
   table         = "some_table"
   access        = "SELECT"
-  column_masking = {
-    phone = {
-      transform = "MASK_SHOW_LAST_4"
-    }
-    note = {
-      expression = "mask_udf('note')"
-    }
+  column_masking {
+    column     = "phone"
+    transform  = "MASK_SHOW_LAST_4"
+  }
+  column_masking {
+    column     = "note"
+    expression = "mask_udf('note')"
   }
 }`,
 				ExpectError: regexp.MustCompile(`Creating alicloud_dlf_next_permission`),
@@ -339,17 +340,26 @@ resource "alicloud_dlf_next_permission" "default" {
 }
 
 // TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional pins the shape
-// F-04 fixed: column_masking is a map of nested attributes whose rule fields
-// are individually optional, so a single-field rule is a valid configuration.
+// F-04 fixed: column_masking is a nested block whose rule fields are
+// individually optional (protocol 5 mux cannot express nested attributes, see
+// alicloud_pvtz_inbound_endpoint), so a single-field rule is a valid
+// configuration.
 func TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional(t *testing.T) {
 	resourceSchemaResp := fwresource.SchemaResponse{}
 	dlfnext.NewPermissionResource().Schema(context.Background(), fwresource.SchemaRequest{}, &resourceSchemaResp)
-	attribute, ok := resourceSchemaResp.Schema.Attributes["column_masking"].(schema.MapNestedAttribute)
+	block, ok := resourceSchemaResp.Schema.Blocks["column_masking"].(schema.SetNestedBlock)
 	if !ok {
-		t.Fatal("column_masking must be a map of nested attributes")
+		t.Fatal("column_masking must be a nested block")
+	}
+	column, ok := block.NestedObject.Attributes["column"].(schema.StringAttribute)
+	if !ok {
+		t.Fatal("column_masking rule attribute \"column\" must be a string attribute")
+	}
+	if !column.Required {
+		t.Fatal("column_masking rule attribute \"column\" must be required")
 	}
 	for _, name := range []string{"expression", "transform"} {
-		nested, ok := attribute.NestedObject.Attributes[name].(schema.StringAttribute)
+		nested, ok := block.NestedObject.Attributes[name].(schema.StringAttribute)
 		if !ok {
 			t.Fatalf("column_masking rule attribute %q must be a string attribute", name)
 		}
@@ -363,21 +373,25 @@ func TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional(t *testing.T) 
 
 	dataSchemaResp := datasource.SchemaResponse{}
 	dlfnext.NewPermissionsDataSource().Schema(context.Background(), datasource.SchemaRequest{}, &dataSchemaResp)
-	permissions, ok := dataSchemaResp.Schema.Attributes["permissions"].(datasourceschema.ListNestedAttribute)
+	permissions, ok := dataSchemaResp.Schema.Attributes["permissions"].(datasourceschema.ListAttribute)
 	if !ok {
-		t.Fatal("the permissions output must be a list of nested attributes mirroring the resource")
+		t.Fatal("the permissions output must be a list of objects mirroring the resource")
 	}
-	masking, ok := permissions.NestedObject.Attributes["column_masking"].(datasourceschema.MapNestedAttribute)
+	itemType, ok := permissions.ElementType.(types.ObjectType)
 	if !ok {
-		t.Fatal("the permissions output column_masking must be a map of nested attributes mirroring the resource")
+		t.Fatal("the permissions elements must be objects")
 	}
-	for _, name := range []string{"expression", "transform"} {
-		nested, ok := masking.NestedObject.Attributes[name].(datasourceschema.StringAttribute)
-		if !ok {
-			t.Fatalf("permissions column_masking rule attribute %q must be a string attribute", name)
-		}
-		if nested.Required {
-			t.Fatalf("permissions column_masking rule attribute %q must not be required", name)
+	maskingType, ok := itemType.AttrTypes["column_masking"].(types.SetType)
+	if !ok {
+		t.Fatal("the permissions output column_masking must be a set of rule objects mirroring the resource")
+	}
+	ruleType, ok := maskingType.ElemType.(types.ObjectType)
+	if !ok {
+		t.Fatal("the permissions output column_masking elements must be objects")
+	}
+	for _, name := range []string{"column", "expression", "transform"} {
+		if _, ok := ruleType.AttrTypes[name].(types.StringType); !ok {
+			t.Fatalf("permissions column_masking rule field %q must be a string", name)
 		}
 	}
 }
@@ -520,7 +534,8 @@ resource "alicloud_dlf_next_permission" "default" {
 // testAccDlfNextPermissionConfigWithExplicitEmptyValues keeps the plain config
 // shape but writes the optional content attributes as explicit empty values:
 // the request carries nothing extra, yet the state must round-trip the
-// explicit empties.
+// explicit empties. column_masking is a nested block, whose empty form is
+// simply the omitted block.
 func testAccDlfNextPermissionConfigWithExplicitEmptyValues(catalogId, principal, expireTime string) string {
 	return fmt.Sprintf(`
 resource "alicloud_dlf_next_permission" "default" {
@@ -532,7 +547,6 @@ resource "alicloud_dlf_next_permission" "default" {
   database              = ""
   column_names          = []
   excluded_column_names = []
-  column_masking        = {}
   row_filter_expression = ""
   row_filter_predicate  = ""
 }`, catalogId, principal, expireTime)

@@ -115,7 +115,7 @@ type permissionResourceModel struct {
 	ExcludedColumnNames types.List     `tfsdk:"excluded_column_names"`
 	RowFilterExpression types.String   `tfsdk:"row_filter_expression"`
 	RowFilterPredicate  types.String   `tfsdk:"row_filter_predicate"`
-	ColumnMasking       types.Map      `tfsdk:"column_masking"`
+	ColumnMasking       types.Set      `tfsdk:"column_masking"`
 	Timeouts            timeouts.Value `tfsdk:"timeouts"`
 }
 
@@ -133,6 +133,32 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Update: true,
 				Delete: true,
 			}),
+			// column_masking is a nested block, not a nested attribute: the
+			// muxed provider serves protocol 5, whose schemas cannot express
+			// per-attribute-optional nested attributes (protocol 6 only),
+			// while nested blocks carry individually optional attributes
+			// fine (see alicloud_pvtz_inbound_endpoint). The API takes either
+			// rule field alone, so both must be individually optional.
+			"column_masking": resourceSchema.SetNestedBlock{
+				NestedObject: resourceSchema.NestedBlockObject{
+					Attributes: map[string]resourceSchema.Attribute{
+						"column": resourceSchema.StringAttribute{
+							Required:    true,
+							Validators:  []validator.String{stringvalidator.LengthAtLeast(1)},
+							Description: "The column the masking rule applies to. Each column may appear in at most one rule.",
+						},
+						"expression": resourceSchema.StringAttribute{
+							Optional:    true,
+							Description: "The masking expression of the column rule, e.g. a UDF name with arguments. Either `expression` or `transform` identifies the masking algorithm.",
+						},
+						"transform": resourceSchema.StringAttribute{
+							Optional:    true,
+							Description: "The built-in masking transform of the column rule, e.g. `MASK_ALL` or `MASK_SHOW_LAST_4`. Either `expression` or `transform` identifies the masking algorithm.",
+						},
+					},
+				},
+				Description: "Column masking rules for TABLE-level permissions. Each rule is a block keyed by its `column`; one of `expression` or `transform` identifies the masking algorithm, so a single-field rule is valid.",
+			},
 		},
 		Attributes: map[string]resourceSchema.Attribute{
 			"id": resourceSchema.StringAttribute{
@@ -234,25 +260,6 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 			"row_filter_predicate": resourceSchema.StringAttribute{
 				Optional:    true,
 				Description: "The row filter predicate for TABLE-level permissions.",
-			},
-			// Nested attributes (not a bare ObjectType element) make the rule
-			// fields individually optional: the API takes either one alone, so
-			// a single-field rule such as { transform = "..." } must validate.
-			"column_masking": resourceSchema.MapNestedAttribute{
-				Optional: true,
-				NestedObject: resourceSchema.NestedAttributeObject{
-					Attributes: map[string]resourceSchema.Attribute{
-						"expression": resourceSchema.StringAttribute{
-							Optional:    true,
-							Description: "The masking expression of the column rule, e.g. a UDF name with arguments. Either `expression` or `transform` identifies the masking algorithm.",
-						},
-						"transform": resourceSchema.StringAttribute{
-							Optional:    true,
-							Description: "The built-in masking transform of the column rule, e.g. `MASK_ALL` or `MASK_SHOW_LAST_4`. Either `expression` or `transform` identifies the masking algorithm.",
-						},
-					},
-				},
-				Description: "Column masking rules for TABLE-level permissions, keyed by column name. Each rule is an object whose `expression` and `transform` attributes are both optional; one of them identifies the masking algorithm.",
 			},
 		},
 	}
@@ -836,25 +843,38 @@ func permissionStringListFromFramework(ctx context.Context, v types.List) ([]str
 	return out, nil
 }
 
-func permissionMaskingFromFramework(ctx context.Context, v types.Map) (map[string]permissionMaskingRule, error) {
+func permissionMaskingFromFramework(ctx context.Context, v types.Set) (map[string]permissionMaskingRule, error) {
 	if v.IsNull() || v.IsUnknown() {
 		return nil, nil
 	}
 	out := map[string]permissionMaskingRule{}
-	for key, raw := range v.Elements() {
+	for _, raw := range v.Elements() {
 		object, ok := raw.(types.Object)
 		if !ok {
-			return nil, fmt.Errorf("column_masking[%q] is not an object", key)
+			return nil, fmt.Errorf("column_masking contains a non-object element")
 		}
 		rule := permissionMaskingRule{}
+		column := ""
 		attributes := object.Attributes()
+		if value, ok := attributes["column"].(types.String); ok && !value.IsNull() && !value.IsUnknown() {
+			column = value.ValueString()
+		}
+		if column == "" {
+			return nil, fmt.Errorf("column_masking requires a non-empty column")
+		}
 		if expression, ok := attributes["expression"].(types.String); ok && !expression.IsNull() && !expression.IsUnknown() {
 			rule.expression = expression.ValueString()
 		}
 		if transform, ok := attributes["transform"].(types.String); ok && !transform.IsNull() && !transform.IsUnknown() {
 			rule.transform = transform.ValueString()
 		}
-		out[key] = rule
+		if rule.expression == "" && rule.transform == "" {
+			return nil, fmt.Errorf("column_masking rule for column %q must set either expression or transform", column)
+		}
+		if _, exists := out[column]; exists {
+			return nil, fmt.Errorf("column_masking declares column %q more than once", column)
+		}
+		out[column] = rule
 	}
 	return out, nil
 }
@@ -1090,40 +1110,53 @@ func frameworkPermissionConfiguredStringList(ctx context.Context, configured typ
 // columns the configured model manages. Each rule attribute follows the same
 // explicit-null rule: a field omitted in the configuration stays null instead
 // of becoming an empty string.
-func frameworkPermissionConfiguredMasking(ctx context.Context, configured types.Map, remote map[string]permissionMaskingRule) (types.Map, diag.Diagnostics) {
+func frameworkPermissionConfiguredMasking(ctx context.Context, configured types.Set, remote map[string]permissionMaskingRule) (types.Set, diag.Diagnostics) {
 	if configured.IsNull() || configured.IsUnknown() {
 		// The import path runs Read with a state holding only the id, so the
 		// remote rules must reach the state instead of being dropped; an
 		// omitted rule field reads back as null (an explicit empty string
 		// cannot be recovered from the remote echo).
 		if len(remote) == 0 {
-			return types.MapNull(permissionMaskingObjectType()), nil
+			return types.SetNull(permissionMaskingRuleObjectType()), nil
 		}
 		var diags diag.Diagnostics
-		elements := make(map[string]attr.Value, len(remote))
-		for column, rule := range remote {
-			object, objectDiags := types.ObjectValue(permissionMaskingObjectType().AttrTypes, map[string]attr.Value{
+		columns := make([]string, 0, len(remote))
+		for column := range remote {
+			columns = append(columns, column)
+		}
+		sort.Strings(columns)
+		elements := make([]attr.Value, 0, len(columns))
+		for _, column := range columns {
+			rule := remote[column]
+			object, objectDiags := types.ObjectValue(permissionMaskingRuleObjectType().AttrTypes, map[string]attr.Value{
+				"column":     types.StringValue(column),
 				"expression": permissionStringOrNull(rule.expression),
 				"transform":  permissionStringOrNull(rule.transform),
 			})
 			diags.Append(objectDiags...)
-			elements[column] = object
+			elements = append(elements, object)
 		}
 		if diags.HasError() {
-			return types.MapNull(permissionMaskingObjectType()), diags
+			return types.SetNull(permissionMaskingRuleObjectType()), diags
 		}
-		value, valueDiags := types.MapValue(permissionMaskingObjectType(), elements)
+		value, valueDiags := types.SetValue(permissionMaskingRuleObjectType(), elements)
 		diags.Append(valueDiags...)
 		return value, diags
 	}
-	elements := make(map[string]attr.Value, len(configured.Elements()))
-	for key, raw := range configured.Elements() {
-		remoteRule := remote[key]
+	var diags diag.Diagnostics
+	elements := make([]attr.Value, 0, len(configured.Elements()))
+	for _, raw := range configured.Elements() {
 		attributes := map[string]attr.Value{}
 		if object, ok := raw.(types.Object); ok {
 			attributes = object.Attributes()
 		}
+		column := ""
+		if value, ok := attributes["column"].(types.String); ok && !value.IsNull() && !value.IsUnknown() {
+			column = value.ValueString()
+		}
+		remoteRule := remote[column]
 		ruleAttributes := map[string]attr.Value{
+			"column":     types.StringValue(column),
 			"expression": types.StringNull(),
 			"transform":  types.StringNull(),
 		}
@@ -1133,15 +1166,19 @@ func frameworkPermissionConfiguredMasking(ctx context.Context, configured types.
 		if transform, ok := attributes["transform"].(types.String); ok && !transform.IsNull() && !transform.IsUnknown() {
 			ruleAttributes["transform"] = types.StringValue(remoteRule.transform)
 		}
-		object, objectDiags := types.ObjectValue(permissionMaskingObjectType().AttrTypes, ruleAttributes)
-		var diags diag.Diagnostics
+		object, objectDiags := types.ObjectValue(permissionMaskingRuleObjectType().AttrTypes, ruleAttributes)
 		diags.Append(objectDiags...)
 		if diags.HasError() {
-			return types.MapNull(permissionMaskingObjectType()), diags
+			return types.SetNull(permissionMaskingRuleObjectType()), diags
 		}
-		elements[key] = object
+		elements = append(elements, object)
 	}
-	return types.MapValue(permissionMaskingObjectType(), elements)
+	if diags.HasError() {
+		return types.SetNull(permissionMaskingRuleObjectType()), diags
+	}
+	value, valueDiags := types.SetValue(permissionMaskingRuleObjectType(), elements)
+	diags.Append(valueDiags...)
+	return value, diags
 }
 
 func permissionStringOrNull(s string) types.String {
@@ -1158,8 +1195,9 @@ func frameworkPermissionStringList(ctx context.Context, values []string) (types.
 	return types.ListValueFrom(ctx, types.StringType, values)
 }
 
-func permissionMaskingObjectType() types.ObjectType {
+func permissionMaskingRuleObjectType() types.ObjectType {
 	return types.ObjectType{AttrTypes: map[string]attr.Type{
+		"column":     types.StringType,
 		"expression": types.StringType,
 		"transform":  types.StringType,
 	}}

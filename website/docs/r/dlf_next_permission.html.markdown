@@ -72,10 +72,9 @@ resource "alicloud_dlf_next_permission" "table" {
 
   row_filter_expression = "region = 'cn-hangzhou'"
 
-  column_masking = {
-    phone = {
-      transform = "MASK_SHOW_LAST_4"
-    }
+  column_masking {
+    column    = "phone"
+    transform = "MASK_SHOW_LAST_4"
   }
 }
 ```
@@ -97,10 +96,11 @@ The following arguments are supported:
 * `excluded_column_names` - (Optional, List) The columns excluded from the table-level permission.
 * `row_filter_expression` - (Optional, String) The row filter expression for table-level permissions.
 * `row_filter_predicate` - (Optional, String) The row filter predicate for table-level permissions.
-* `column_masking` - (Optional, Map) Column masking rules for table-level permissions, keyed by column name. Each rule is an object with the optional nested attributes:
+* `column_masking` - (Optional, Set of Blocks) Column masking rules for table-level permissions. Each rule is a block with the following fields:
+  * `column` - (Required) The column the masking rule applies to. Each column may appear in at most one rule.
   * `expression` - (Optional) The masking expression of the column rule, e.g. a UDF name with arguments.
   * `transform` - (Optional) The built-in masking transform of the column rule, e.g. `MASK_ALL` or `MASK_SHOW_LAST_4`.
-  Either `expression` or `transform` identifies the masking algorithm, so a single-field rule such as `{ transform = "MASK_ALL" }` is valid.
+  Either `expression` or `transform` identifies the masking algorithm, so a single-field rule is valid.
 
 ## Attributes Reference
 
