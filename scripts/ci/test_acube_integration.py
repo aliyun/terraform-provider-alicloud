@@ -47,6 +47,25 @@ class UnavailableTest(unittest.TestCase):
                 result = error
         return result, clock, opened.call_count
 
+    def test_integration_receipt_posts_retry_identical_requests(self):
+        for path, data in [('/integration-checks/reusable', {'reusable': False}),
+                           ('/integration-checks/results', True)]:
+            for failure in (429, 502, 503, 504, 'network'):
+                with self.subTest(path=path, failure=failure):
+                    calls = []
+                    def transport(clock):
+                        calls.append(clock.now)
+                        if len(calls) == 1:
+                            if failure == 'network': raise ConnectionResetError()
+                            raise unavailable(failure)
+                        response = io.BytesIO(json.dumps(dict(code='SUCCESS', data=data)).encode())
+                        response.headers = {}
+                        return response
+                    result, clock, attempts = self.call(transport, 'POST', path, {'runId': '99'})
+                    self.assertEqual(data, result)
+                    self.assertEqual(2, attempts)
+                    self.assertEqual([1], clock.sleeps)
+
     def test_safe_calls_wait_out_five_minutes_of_unavailability(self):
         def redeploy(clock):
             if clock.now == 0:
@@ -147,6 +166,24 @@ class IntegrationTest(unittest.TestCase):
     def request(self):
         return dict(mode='acctest',sourceId='a'*64,checkBaseSourceId='b'*64,commitSha='c'*40,
                     baseCommitSha='d'*40,variables={'TEST':'alicloud/service/rocketmq'},testCases=['TestAccOne','TestAccTwo'])
+
+    def test_integration_receipt_scalar_response_contracts(self):
+        for path, data, valid in [('/integration-checks/environment', 'a'*64, True),
+                                  ('/integration-checks/environment', {}, False),
+                                  ('/integration-checks/results', True, True),
+                                  ('/integration-checks/results', False, False),
+                                  ('/integration-checks/results', 1, False),
+                                  ('/capabilities', True, False)]:
+            with self.subTest(path=path, data=data):
+                client = m.Client('test-token-' + 'x'*32)
+                response = io.BytesIO(json.dumps(dict(code='SUCCESS', data=data)).encode())
+                response.headers = {}
+                with patch.object(client.opener, 'open', return_value=response):
+                    if valid:
+                        self.assertEqual(client.call('GET', path), data)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'Invalid ACube response'):
+                            client.call('GET', path)
 
     def test_reuse_transport_requires_completion_proof_even_for_empty_results(self):
         for proof in (None, 'complete-v1'):

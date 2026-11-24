@@ -22,6 +22,7 @@ from acube_diagnostics import (REUSE_SCAN_LIMIT, acc_execution_counts, publish_a
                                report_directory, terminal_report)
 import doc_examples
 import acctest_verdict
+import integration_receipts
 
 REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
 BASE_URL = 'https://pre-acube.aliyun-inc.com'
@@ -181,8 +182,9 @@ class Client:
         payload = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(BASE_URL + '/api/v1/provider_runs' + path, data=payload, method=method,
             headers={'X-Provider-Run-Token': self.token, 'Content-Type': 'application/json'})
-        # POST replay is safe only for source import or a server-fenced submission.
-        safe = method == 'GET' or path in ('/sources/import', '/acctest/reusable-cases') or body and body.get('idempotencyKey')
+        # Replay only read-only queries, immutable receipt writes, or server-fenced submissions.
+        safe = method == 'GET' or path in ('/sources/import', '/acctest/reusable-cases',
+                                         '/integration-checks/reusable', '/integration-checks/results') or body and body.get('idempotencyKey')
         # Each call starts a new window, so a later outage gets the full window again.
         deadline = time.monotonic() + UNAVAILABLE_WINDOW_SECONDS
         for attempt in itertools.count():
@@ -191,7 +193,16 @@ class Client:
                     reuse_proof = response.headers.get('X-AccTest-Reuse-Query')
                     reuse_limit = response.headers.get('X-AccTest-Reuse-Scan-Limit')
                     value = json.load(response)
-                if not isinstance(value, dict) or value.get('code') != 'SUCCESS' or not isinstance(value.get('data'), dict):
+                if not isinstance(value, dict) or value.get('code') != 'SUCCESS':
+                    raise ValueError('Invalid ACube response')
+                data = value.get('data')
+                if path == '/integration-checks/environment':
+                    valid = isinstance(data, str) and re.fullmatch(r'[0-9a-f]{64}', data)
+                elif path == '/integration-checks/results':
+                    valid = data is True
+                else:
+                    valid = isinstance(data, dict)
+                if not valid:
                     raise ValueError('Invalid ACube response')
                 if path == '/acctest/reusable-cases':
                     if reuse_proof == 'skipped-scan-limit-v1':
@@ -570,8 +581,8 @@ def main():
     frozen['mergeRequestId'] = None if mr_id in ('','null') else numeric_id(mr_id)
     if args.plan_only:
         print(json.dumps(frozen, indent=2)); return
-    execute(Client(os.environ.get('ACUBE_PROVIDER_RUN_TOKEN')), frozen, args.kind,
-            numeric_id(os.environ.get('ACUBE_CI_RUN_ID','')), Path(args.output))
+    integration_receipts.run(Client(os.environ.get('ACUBE_PROVIDER_RUN_TOKEN')), frozen, args.kind,
+            numeric_id(os.environ.get('ACUBE_CI_RUN_ID','')), Path(args.output), execute)
 
 if __name__ == '__main__':
     try: main()
