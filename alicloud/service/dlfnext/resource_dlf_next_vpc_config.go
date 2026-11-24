@@ -432,14 +432,15 @@ func vpcConfigUpdateObject(vpcId string, options map[string]string) map[string]i
 }
 
 func vpcConfigModelFromEntry(ctx context.Context, base vpcConfigResourceModel, vpcId string, entry *vpcConfigEntry, timeoutValue timeouts.Value) (*vpcConfigResourceModel, error) {
-	// Mirror the explicit-null semantics of the base model (the plan on
-	// create/update, the prior state on read): extended_options is Optional
-	// non-Computed, so writing null for an explicit `extended_options = {}`
-	// (or a value for an omitted attribute) makes the final state differ from
-	// the plan and apply fails with "Provider produced inconsistent result
-	// after apply". Only a base value of null derives null from the remote.
+	// extended_options is Optional non-Computed, so the final state must match
+	// the plan on create/update ("Provider produced inconsistent result after
+	// apply" otherwise). The remote values win whenever they carry data: the
+	// import path runs Read with a state holding only the id, where mirroring
+	// the (null) base would drop remote options from the imported state. Only
+	// an empty remote mirrors the base null-ness, which keeps an explicit
+	// `extended_options = {}` an empty map instead of flipping to null.
 	options := types.MapNull(types.StringType)
-	if !base.ExtendedOptions.IsNull() && !base.ExtendedOptions.IsUnknown() {
+	if len(entry.extendedOptions) > 0 || (!base.ExtendedOptions.IsNull() && !base.ExtendedOptions.IsUnknown()) {
 		remote := entry.extendedOptions
 		if remote == nil {
 			remote = map[string]string{}
