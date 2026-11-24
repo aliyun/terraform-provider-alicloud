@@ -102,7 +102,10 @@ func (d *permissionsDataSource) Schema(ctx context.Context, req datasource.Schem
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{Computed: true},
 			"catalog_id": schema.StringAttribute{
-				Required:    true,
+				Required: true,
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+				},
 				Description: "The ID of the catalog (`clg-...`) whose permissions are listed.",
 			},
 			"resource_type": schema.StringAttribute{
@@ -114,27 +117,27 @@ func (d *permissionsDataSource) Schema(ctx context.Context, req datasource.Schem
 			},
 			"principal": schema.StringAttribute{
 				Optional:    true,
-				Description: "A principal to filter the results by exact match, e.g. `acs:ram::<account-id>:user/<user-name>`.",
+				Description: "A principal to filter the results by exact match, e.g. `acs:ram::<account-id>:user/<user-name>`. An empty value does not filter on the principal.",
 			},
 			"access": schema.StringAttribute{
 				Optional:    true,
-				Description: "An access to filter the results by exact match.",
+				Description: "An access to filter the results by exact match. An empty value does not filter on the access.",
 			},
 			"database": schema.StringAttribute{
 				Optional:    true,
-				Description: "A database to filter the results by exact match.",
+				Description: "A database to filter the results by exact match. An empty value does not filter on the database.",
 			},
 			"table": schema.StringAttribute{
 				Optional:    true,
-				Description: "A table to filter the results by exact match.",
+				Description: "A table to filter the results by exact match. An empty value does not filter on the table.",
 			},
 			"function": schema.StringAttribute{
 				Optional:    true,
-				Description: "A function to filter the results by exact match.",
+				Description: "A function to filter the results by exact match. An empty value does not filter on the function.",
 			},
 			"view": schema.StringAttribute{
 				Optional:    true,
-				Description: "A view to filter the results by exact match.",
+				Description: "A view to filter the results by exact match. An empty value does not filter on the view.",
 			},
 			"ids": schema.ListAttribute{
 				Optional:    true,

@@ -29,9 +29,12 @@ const (
 	permissionReadTimeout = time.Minute
 )
 
-// permissionExpireTimePattern matches the expireTime format the DlfNext
-// BatchGrantPermissions API round-trips exactly ("yyyy-MM-dd'T'HH:mm:ss'Z'").
-var permissionExpireTimePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$`)
+// permissionExpireTimePattern matches the expireTime forms the API contract
+// leaves open: the `yyyy-MM-dd'T'HH:mm:ss'Z'` format the API round-trips and
+// the millisecond Unix timestamp shown in the contract example. The contract
+// declares no format constraint, so both are passed through for the service
+// to accept or reject.
+var permissionExpireTimePattern = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$|^\d{13}$`)
 
 var (
 	_ resource.Resource                = &permissionResource{}
@@ -210,9 +213,9 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 			"expire_time": resourceSchema.StringAttribute{
 				Optional: true,
 				Validators: []validator.String{
-					stringvalidator.RegexMatches(permissionExpireTimePattern, "expire_time must be in the `yyyy-MM-dd'T'HH:mm:ss'Z'` format, e.g. `2027-01-01T00:00:00Z`"),
+					stringvalidator.RegexMatches(permissionExpireTimePattern, "expire_time must be either in the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`) or a millisecond Unix timestamp (e.g. `1762398431157`)"),
 				},
-				Description: "The time the permission expires, in the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`). Omitting it means the permission does not expire. Updating this field refreshes the expiry of the existing entry.",
+				Description: "The time the permission expires, either in the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`) or as a millisecond Unix timestamp (e.g. `1762398431157`). Omitting it means the permission does not expire. Updating this field refreshes the expiry of the existing entry.",
 			},
 			"column_names": resourceSchema.ListAttribute{
 				Optional:    true,
@@ -265,7 +268,7 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 
 	// BatchGrant is an upsert keyed by the permission identity, so an existing
 	// identical entry must not be silently re-created; import manages it.
-	existing, findErr := r.findPermissionByIdentity(ctx, identity, r.permRemainingUntil(deadline))
+	existing, findErr := r.findPermissionByIdentity(ctx, identity, deadline)
 	if findErr != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: checking the permission identity", permissionTypeName),
@@ -293,9 +296,9 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 		// The grant call failed, but BatchGrant is an upsert: if the exact
 		// permission (identity and content) is already present the grant took
 		// effect and the failure is only about the response transport.
-		recovered, recoverErr := r.findPermissionByIdentity(ctx, identity, r.permRemainingUntil(deadline))
+		recovered, recoverErr := r.findPermissionByIdentity(ctx, identity, deadline)
 		if recoverErr == nil && recovered != nil && permissionContentEqual(content, permissionContentFromObject(recovered)) {
-			model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, permissionContentFromObject(recovered), plan.Timeouts)
+			model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, permissionContentFromObject(recovered), plan, plan.Timeouts)
 			if modelErr != nil {
 				resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), modelErr.Error())
 				return
@@ -316,7 +319,7 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 		return
 	}
 
-	found, findErr := r.findPermissionByIdentity(ctx, identity, r.permRemainingUntil(deadline))
+	found, findErr := r.findPermissionByIdentity(ctx, identity, deadline)
 	if findErr != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s after create", permissionTypeName),
@@ -333,14 +336,23 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 	remoteContent := permissionContentFromObject(found)
 	if !permissionContentEqual(content, remoteContent) {
+		// The grant took effect server-side: record the entry in the state so
+		// Terraform keeps managing (and can revoke) it instead of leaving an
+		// orphaned grant behind a failed create.
+		model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, remoteContent, plan, plan.Timeouts)
+		if modelErr != nil {
+			resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), modelErr.Error())
+			return
+		}
+		resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Verifying %s after create", permissionTypeName),
-			fmt.Sprintf("the granted permission does not match the requested content: requested %s, remote %s; no state was written", content.describe(), remoteContent.describe()),
+			fmt.Sprintf("the granted permission does not match the requested content: requested %s, remote %s; the granted entry was written to the state so the next plan exposes the remaining changes", content.describe(), remoteContent.describe()),
 		)
 		return
 	}
 
-	model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, remoteContent, plan.Timeouts)
+	model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, remoteContent, plan, plan.Timeouts)
 	if modelErr != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), modelErr.Error())
 		return
@@ -361,6 +373,8 @@ func (r *permissionResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 
+	deadline := r.permissionNow().Add(operationTimeout)
+
 	identity := permissionIdentityFromModel(state)
 	if identity.catalogId == "" && !state.Id.IsNull() {
 		parsed, parseErr := permissionIdentityFromObjectId(state.Id.ValueString())
@@ -371,7 +385,7 @@ func (r *permissionResource) Read(ctx context.Context, req resource.ReadRequest,
 		identity = parsed
 	}
 
-	found, err := r.findPermissionByIdentity(ctx, identity, operationTimeout)
+	found, err := r.findPermissionByIdentity(ctx, identity, deadline)
 	if err != nil {
 		// The permission cannot outlive its catalog: an absent catalog means
 		// the permission is gone as well.
@@ -387,7 +401,7 @@ func (r *permissionResource) Read(ctx context.Context, req resource.ReadRequest,
 		return
 	}
 
-	model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, permissionContentFromObject(found), state.Timeouts)
+	model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, permissionContentFromObject(found), state, state.Timeouts)
 	if modelErr != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Reading %s", permissionTypeName), modelErr.Error())
 		return
@@ -455,7 +469,7 @@ func (r *permissionResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 
-	found, findErr := r.findPermissionByIdentity(ctx, identity, r.permRemainingUntil(deadline))
+	found, findErr := r.findPermissionByIdentity(ctx, identity, deadline)
 	if findErr != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s after update", permissionTypeName),
@@ -479,7 +493,7 @@ func (r *permissionResource) Update(ctx context.Context, req resource.UpdateRequ
 		return
 	}
 
-	model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, remoteContent, plan.Timeouts)
+	model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, remoteContent, plan, plan.Timeouts)
 	if modelErr != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Updating %s", permissionTypeName), modelErr.Error())
 		return
@@ -499,6 +513,7 @@ func (r *permissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	deadline := r.permissionNow().Add(operationTimeout)
 
 	identity := permissionIdentityFromModel(state)
 	if identity.catalogId == "" && !state.Id.IsNull() {
@@ -510,40 +525,72 @@ func (r *permissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 		identity = parsed
 	}
 
+	// The destroy is idempotent: an entry already deleted outside Terraform
+	// (or whose catalog is gone) is a completed destroy, not a failure.
+	existing, findErr := r.findPermissionByIdentity(ctx, identity, deadline)
+	if findErr != nil {
+		if !isPermissionCatalogAbsentError(findErr) {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Deleting %s: checking the permission identity", permissionTypeName),
+				errs.WrapErrorf(findErr, "listing permissions of catalog %s", identity.catalogId).Error(),
+			)
+			return
+		}
+		return
+	}
+	if existing == nil {
+		return
+	}
+
 	// BatchRevoke matches entries by identity only; content fields are not
 	// part of the revoke body.
 	revokeObject := permissionRequestObject(identity, permissionContent{})
-	response, err := r.revokePermissions(ctx, identity.catalogId, []interface{}{revokeObject}, operationTimeout)
+	var revokeErr error
+	response, err := r.revokePermissions(ctx, identity.catalogId, []interface{}{revokeObject}, r.permRemainingUntil(deadline))
 	if err != nil {
 		// The permission cannot outlive its catalog.
 		if isPermissionCatalogAbsentError(err) {
 			return
 		}
-		resp.Diagnostics.AddError(
-			fmt.Sprintf("Deleting %s", permissionTypeName),
-			errs.WrapErrorf(err, errs.DefaultErrorMsg, identity.objectId(), permissionAction(identity.catalogId, "batchrevoke"), errs.AlibabaCloudSdkGoERROR).Error(),
-		)
-		return
-	}
-	if failureErr := permissionBatchFailureError(response, identity.describe()); failureErr != nil {
-		resp.Diagnostics.AddError(fmt.Sprintf("Deleting %s", permissionTypeName), failureErr.Error())
-		return
+		revokeErr = err
+	} else if failureErr := permissionBatchFailureError(response, identity.describe()); failureErr != nil {
+		// A batch failure may only report that the entry is already gone; the
+		// end state verified below decides whether the destroy completed.
+		revokeErr = failureErr
 	}
 
-	found, findErr := r.findPermissionByIdentity(ctx, identity, operationTimeout)
-	if findErr != nil && !isPermissionCatalogAbsentError(findErr) {
+	// Verify the entry is actually gone, tolerating the ListPermissions
+	// visibility delay the create path already waits out: revoking (or an
+	// external delete racing the revoke) is only complete once the entry is
+	// no longer listed.
+	for r.permissionNow().Before(deadline) {
+		found, findErr := r.findPermissionByIdentity(ctx, identity, deadline)
+		if findErr != nil {
+			if isPermissionCatalogAbsentError(findErr) {
+				return
+			}
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Deleting %s: verifying the revoke", permissionTypeName),
+				errs.WrapErrorf(findErr, "listing permissions of catalog %s", identity.catalogId).Error(),
+			)
+			return
+		}
+		if found == nil {
+			return
+		}
+		time.Sleep(5 * time.Second)
+	}
+	if revokeErr != nil {
 		resp.Diagnostics.AddError(
-			fmt.Sprintf("Deleting %s: verifying the revoke", permissionTypeName),
-			errs.WrapErrorf(findErr, "listing permissions of catalog %s", identity.catalogId).Error(),
+			fmt.Sprintf("Deleting %s", permissionTypeName),
+			errs.WrapErrorf(revokeErr, errs.DefaultErrorMsg, identity.objectId(), permissionAction(identity.catalogId, "batchrevoke"), errs.AlibabaCloudSdkGoERROR).Error(),
 		)
 		return
 	}
-	if found != nil {
-		resp.Diagnostics.AddError(
-			fmt.Sprintf("Deleting %s", permissionTypeName),
-			fmt.Sprintf("BatchRevokePermissions succeeded but the permission of %s is still present", identity.describe()),
-		)
-	}
+	resp.Diagnostics.AddError(
+		fmt.Sprintf("Deleting %s", permissionTypeName),
+		fmt.Sprintf("BatchRevokePermissions succeeded but the permission of %s is still present", identity.describe()),
+	)
 }
 
 func (r *permissionResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -552,10 +599,13 @@ func (r *permissionResource) ImportState(ctx context.Context, req resource.Impor
 
 // findPermissionByIdentity returns the remote permission object with exactly
 // this identity, or nil when absent. ListPermissions only supports the
-// resource_type server-side filter; the identity is matched client-side.
-func (r *permissionResource) findPermissionByIdentity(ctx context.Context, identity permissionIdentity, timeout time.Duration) (map[string]interface{}, error) {
+// resource_type server-side filter; the identity is matched client-side. The
+// deadline bounds the whole paged listing: the remaining time is recomputed
+// per page so a multi-page listing cannot stretch one timeout into a
+// per-page budget.
+func (r *permissionResource) findPermissionByIdentity(ctx context.Context, identity permissionIdentity, deadline time.Time) (map[string]interface{}, error) {
 	objects, err := listAllPermissions(ctx, func(resourceType, pageToken string, maxResults int) ([]interface{}, string, error) {
-		return r.listPermissionsPage(ctx, identity.catalogId, resourceType, pageToken, maxResults, timeout)
+		return r.listPermissionsPage(ctx, identity.catalogId, resourceType, pageToken, maxResults, r.permRemainingUntil(deadline))
 	}, identity.resourceType)
 	if err != nil {
 		return nil, err
@@ -946,40 +996,106 @@ func permissionStringSlicesEqual(a, b []string) bool {
 }
 
 // permissionModelFromIdentityAndContent maps the identity and the remote
-// content back onto the Terraform model. Empty optional values stay null so
-// an omitted field does not produce a null-vs-empty diff.
-func permissionModelFromIdentityAndContent(ctx context.Context, identity permissionIdentity, content permissionContent, timeoutValue timeouts.Value) (*permissionResourceModel, error) {
-	columnNames, diags := frameworkPermissionStringList(ctx, content.columnNames)
+// content back onto the Terraform model. The null-ness of every optional
+// attribute follows the configured model (the plan on create/update, the
+// prior state on read): writing null for an explicit empty value (or a value
+// for an omitted attribute) makes the final state differ from the plan and
+// every apply fails with "Provider produced inconsistent result after apply".
+// Only null configured values stay null; explicit values round-trip the
+// remote echo, with a missing remote echo read back as the explicit empty
+// value.
+func permissionModelFromIdentityAndContent(ctx context.Context, identity permissionIdentity, content permissionContent, configured permissionResourceModel, timeoutValue timeouts.Value) (*permissionResourceModel, error) {
+	columnNames, diags := frameworkPermissionConfiguredStringList(ctx, configured.ColumnNames, content.columnNames)
 	if diags.HasError() {
 		return nil, fmt.Errorf("building column_names: %v", diags)
 	}
-	excludedColumnNames, diags := frameworkPermissionStringList(ctx, content.excludedColumnNames)
+	excludedColumnNames, diags := frameworkPermissionConfiguredStringList(ctx, configured.ExcludedColumnNames, content.excludedColumnNames)
 	if diags.HasError() {
 		return nil, fmt.Errorf("building excluded_column_names: %v", diags)
 	}
-	columnMasking, diags := frameworkPermissionMasking(ctx, content.columnMasking)
-	if diags.HasError() {
-		return nil, fmt.Errorf("building column_masking: %v", diags)
+	columnMasking, maskingDiags := frameworkPermissionConfiguredMasking(ctx, configured.ColumnMasking, content.columnMasking)
+	if maskingDiags.HasError() {
+		return nil, fmt.Errorf("building column_masking: %v", maskingDiags)
 	}
 	model := &permissionResourceModel{
 		Id:                  types.StringValue(identity.objectId()),
-		CatalogId:           permissionStringOrNull(identity.catalogId),
-		Principal:           permissionStringOrNull(identity.principal),
-		ResourceType:        permissionStringOrNull(identity.resourceType),
-		Access:              permissionStringOrNull(identity.access),
-		Database:            permissionStringOrNull(identity.database),
-		Table:               permissionStringOrNull(identity.table),
-		Function:            permissionStringOrNull(identity.function),
-		View:                permissionStringOrNull(identity.view),
-		ExpireTime:          permissionStringOrNull(content.expireTime),
+		CatalogId:           permissionConfiguredString(configured.CatalogId, identity.catalogId),
+		Principal:           permissionConfiguredString(configured.Principal, identity.principal),
+		ResourceType:        permissionConfiguredString(configured.ResourceType, identity.resourceType),
+		Access:              permissionConfiguredString(configured.Access, identity.access),
+		Database:            permissionConfiguredString(configured.Database, identity.database),
+		Table:               permissionConfiguredString(configured.Table, identity.table),
+		Function:            permissionConfiguredString(configured.Function, identity.function),
+		View:                permissionConfiguredString(configured.View, identity.view),
+		ExpireTime:          permissionConfiguredString(configured.ExpireTime, content.expireTime),
 		ColumnNames:         columnNames,
 		ExcludedColumnNames: excludedColumnNames,
-		RowFilterExpression: permissionStringOrNull(content.rowFilterExpression),
-		RowFilterPredicate:  permissionStringOrNull(content.rowFilterPredicate),
+		RowFilterExpression: permissionConfiguredString(configured.RowFilterExpression, content.rowFilterExpression),
+		RowFilterPredicate:  permissionConfiguredString(configured.RowFilterPredicate, content.rowFilterPredicate),
 		ColumnMasking:       columnMasking,
 		Timeouts:            timeoutValue,
 	}
 	return model, nil
+}
+
+// permissionConfiguredString writes the value only when the configured model
+// carries the attribute explicitly; a null or unknown configured value stays
+// null, and an explicit empty string stays an empty string.
+func permissionConfiguredString(configured types.String, value string) types.String {
+	if configured.IsNull() || configured.IsUnknown() {
+		return types.StringNull()
+	}
+	return types.StringValue(value)
+}
+
+// frameworkPermissionConfiguredStringList writes the remote list only when
+// the configured model carries the attribute explicitly; an explicit empty
+// list stays an empty list instead of flipping to null.
+func frameworkPermissionConfiguredStringList(ctx context.Context, configured types.List, remote []string) (types.List, diag.Diagnostics) {
+	if configured.IsNull() || configured.IsUnknown() {
+		return types.ListNull(types.StringType), nil
+	}
+	values := remote
+	if values == nil {
+		values = []string{}
+	}
+	return types.ListValueFrom(ctx, types.StringType, values)
+}
+
+// frameworkPermissionConfiguredMasking writes the remote masking rules of the
+// columns the configured model manages. Each rule attribute follows the same
+// explicit-null rule: a field omitted in the configuration stays null instead
+// of becoming an empty string.
+func frameworkPermissionConfiguredMasking(ctx context.Context, configured types.Map, remote map[string]permissionMaskingRule) (types.Map, diag.Diagnostics) {
+	if configured.IsNull() || configured.IsUnknown() {
+		return types.MapNull(permissionMaskingObjectType()), nil
+	}
+	elements := make(map[string]attr.Value, len(configured.Elements()))
+	for key, raw := range configured.Elements() {
+		remoteRule := remote[key]
+		attributes := map[string]attr.Value{}
+		if object, ok := raw.(types.Object); ok {
+			attributes = object.Attributes()
+		}
+		ruleAttributes := map[string]attr.Value{
+			"expression": types.StringNull(),
+			"transform":  types.StringNull(),
+		}
+		if expression, ok := attributes["expression"].(types.String); ok && !expression.IsNull() && !expression.IsUnknown() {
+			ruleAttributes["expression"] = types.StringValue(remoteRule.expression)
+		}
+		if transform, ok := attributes["transform"].(types.String); ok && !transform.IsNull() && !transform.IsUnknown() {
+			ruleAttributes["transform"] = types.StringValue(remoteRule.transform)
+		}
+		object, objectDiags := types.ObjectValue(permissionMaskingObjectType(), ruleAttributes)
+		var diags diag.Diagnostics
+		diags.Append(objectDiags...)
+		if diags.HasError() {
+			return types.MapNull(permissionMaskingObjectType()), diags
+		}
+		elements[key] = object
+	}
+	return types.MapValue(permissionMaskingObjectType(), elements)
 }
 
 func permissionStringOrNull(s string) types.String {
@@ -994,20 +1110,6 @@ func frameworkPermissionStringList(ctx context.Context, values []string) (types.
 		return types.ListNull(types.StringType), nil
 	}
 	return types.ListValueFrom(ctx, types.StringType, values)
-}
-
-func frameworkPermissionMasking(ctx context.Context, masking map[string]permissionMaskingRule) (types.Map, diag.Diagnostics) {
-	if masking == nil {
-		return types.MapNull(permissionMaskingObjectType()), nil
-	}
-	plain := make(map[string]map[string]string, len(masking))
-	for column, rule := range masking {
-		plain[column] = map[string]string{
-			"expression": rule.expression,
-			"transform":  rule.transform,
-		}
-	}
-	return types.MapValueFrom(ctx, permissionMaskingObjectType(), plain)
 }
 
 func permissionMaskingObjectType() types.ObjectType {

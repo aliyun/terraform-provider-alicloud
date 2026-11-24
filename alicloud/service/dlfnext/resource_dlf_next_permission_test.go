@@ -216,6 +216,42 @@ func TestAccAliCloudDlfNextPermission_basic(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"timeouts"},
 			},
 			{
+				// Explicit empty values round-trip: the request is identical to
+				// the omitted form (nothing is sent), but the state must keep
+				// the explicit empties instead of flipping to null, otherwise
+				// apply fails with "Provider produced inconsistent result after
+				// apply" and every plan re-proposes the same change.
+				Config: testAccDlfNextPermissionConfigWithExplicitEmptyValues(catalogId, principal, expireTime),
+				Check: resource.ComposeTestCheckFunc(
+					testAccAlicloudDlfNextPermissionExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "expire_time", expireTime),
+					resource.TestCheckResourceAttr(resourceId, "database", ""),
+					resource.TestCheckResourceAttr(resourceId, "column_names.#", "0"),
+					resource.TestCheckResourceAttr(resourceId, "excluded_column_names.#", "0"),
+					resource.TestCheckResourceAttr(resourceId, "column_masking.%", "0"),
+					resource.TestCheckResourceAttr(resourceId, "row_filter_expression", ""),
+					resource.TestCheckResourceAttr(resourceId, "row_filter_predicate", ""),
+					testAccAlicloudDlfNextPermissionRemoteExpireTime(resourceId, expireTime),
+				),
+			},
+			{
+				// Import cannot recover the user's explicit-empty intent: the
+				// imported state legitimately reads the entry back with the
+				// attributes omitted.
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				ImportStateVerifyIgnore: []string{
+					"timeouts",
+					"database",
+					"column_names",
+					"excluded_column_names",
+					"column_masking",
+					"row_filter_expression",
+					"row_filter_predicate",
+				},
+			},
+			{
 				Config: testAccDlfNextPermissionWithDataSourceConfig(catalogId, principal, expireTime, fmt.Sprintf("  principal = %q\n  access = \"SELECT\"", principal)),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "permissions.#", "1"),
@@ -272,7 +308,7 @@ func TestUnitDlfNextPermissionExpireTimeValidation(t *testing.T) {
 		t.Fatal("expire_time must be a string attribute")
 	}
 	if len(attribute.Validators) == 0 {
-		t.Fatal("expire_time must reject a format the API does not accept")
+		t.Fatal("expire_time must reject formats the API contract does not leave open")
 	}
 
 	for _, tc := range []struct {
@@ -283,7 +319,8 @@ func TestUnitDlfNextPermissionExpireTimeValidation(t *testing.T) {
 		{name: "omitted", value: types.StringNull()},
 		{name: "unknown computed value", value: types.StringUnknown()},
 		{name: "RFC3339 Z", value: types.StringValue("2027-06-01T00:00:00Z")},
-		{name: "millisecond timestamp from the API doc example", value: types.StringValue("1767000000000"), wantError: true},
+		{name: "millisecond timestamp from the API doc example", value: types.StringValue("1767000000000")},
+		{name: "second timestamp rejected", value: types.StringValue("1767000000"), wantError: true},
 		{name: "offset timezone", value: types.StringValue("2027-06-01T00:00:00+08:00"), wantError: true},
 		{name: "date only", value: types.StringValue("2027-06-01"), wantError: true},
 	} {
@@ -396,6 +433,27 @@ resource "alicloud_dlf_next_permission" "default" {
   resource_type = "CATALOG"
   access        = "SELECT"
 %s}`, catalogId, principal, expireLine)
+}
+
+// testAccDlfNextPermissionConfigWithExplicitEmptyValues keeps the plain config
+// shape but writes the optional content attributes as explicit empty values:
+// the request carries nothing extra, yet the state must round-trip the
+// explicit empties.
+func testAccDlfNextPermissionConfigWithExplicitEmptyValues(catalogId, principal, expireTime string) string {
+	return fmt.Sprintf(`
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id            = %q
+  principal             = %q
+  resource_type         = "CATALOG"
+  access                = "SELECT"
+  expire_time           = %q
+  database              = ""
+  column_names          = []
+  excluded_column_names = []
+  column_masking        = {}
+  row_filter_expression = ""
+  row_filter_predicate  = ""
+}`, catalogId, principal, expireTime)
 }
 
 func testAccDlfNextPermissionWithDataSourceConfig(catalogId, principal, expireTime string, filterLines string) string {

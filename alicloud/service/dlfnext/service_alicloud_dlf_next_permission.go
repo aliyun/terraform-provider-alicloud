@@ -171,10 +171,13 @@ func isPermissionCatalogNotReadyError(err error) bool {
 	return strings.Contains(err.Error(), "is not in a valid status")
 }
 
-// permissionNeedsRetry is helper.NeedRetry behind a local name so the retry
-// policy reads in one place.
+// permissionNeedsRetry is helper.NeedRetry behind a local name, plus the 403
+// the permission APIs return while the catalog is not in a valid (RUNNING)
+// status yet: grants and revokes issued right after catalog creation would
+// otherwise fail immediately instead of using the operation timeout budget
+// to wait the initialization out.
 func permissionNeedsRetry(err error) bool {
-	return helper.NeedRetry(err)
+	return helper.NeedRetry(err) || isPermissionCatalogNotReadyError(err)
 }
 
 // permissionStringValue stringifies an API value with a nil guard.

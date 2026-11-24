@@ -15,7 +15,7 @@ For information about DLF Next and how to use it, see [What is DLF Next](https:/
 
 -> **NOTE:** Available since v2.4.0.
 
--> **NOTE:** `catalog_id` is the catalog ID (`clg-...`) returned by DLF, not the catalog name. `resource_type` must be set: the ListPermissions API requires this filter server-side. All other filters (`principal`, `access`, `database`, `table`, `function`, `view`, `ids`) are applied by the Provider on the returned list.
+-> **NOTE:** `catalog_id` is the catalog ID (`clg-...`) returned by DLF, not the catalog name. `resource_type` must be set: the ListPermissions API requires this filter server-side. All other filters (`principal`, `access`, `database`, `table`, `function`, `view`, `ids`) are applied by the Provider on the returned list; an empty filter value means no filtering on that field.
 
 -> **NOTE:** The provider does not auto-grant the RAM permissions listed below; the caller needs them to call the ListPermissions API.
 
@@ -57,14 +57,14 @@ data "alicloud_dlf_next_permissions" "grants" {
 
 The following arguments are supported:
 
-* `catalog_id` - (Required, String) The ID of the catalog (`clg-...`) whose permissions are listed.
+* `catalog_id` - (Required, String) The ID of the catalog (`clg-...`) whose permissions are listed. Must be non-empty.
 * `resource_type` - (Required, String) The resource type to list. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`.
-* `principal` - (Optional, String) Filter the results by exact principal match, e.g. `acs:ram::<account-id>:user/<user-name>`.
-* `access` - (Optional, String) Filter the results by exact access match, e.g. `SELECT`.
-* `database` - (Optional, String) Filter the results by exact database match.
-* `table` - (Optional, String) Filter the results by exact table match.
-* `function` - (Optional, String) Filter the results by exact function match.
-* `view` - (Optional, String) Filter the results by exact view match.
+* `principal` - (Optional, String) Filter the results by exact principal match, e.g. `acs:ram::<account-id>:user/<user-name>`. An empty value does not filter on this field.
+* `access` - (Optional, String) Filter the results by exact access match, e.g. `SELECT`. An empty value does not filter on this field.
+* `database` - (Optional, String) Filter the results by exact database match. An empty value does not filter on this field.
+* `table` - (Optional, String) Filter the results by exact table match. An empty value does not filter on this field.
+* `function` - (Optional, String) Filter the results by exact function match. An empty value does not filter on this field.
+* `view` - (Optional, String) Filter the results by exact view match. An empty value does not filter on this field.
 * `ids` - (Optional, List) A list of permission IDs (`catalog_id|principal|resource_type|database|table|function|view|access`) to filter by; the matched IDs are also returned.
 * `output_file` - (Optional, String) File path where the Provider saves the permission list in JSON after filtering.
 
@@ -83,7 +83,7 @@ The following attributes are exported in addition to the arguments above:
   * `table` - The table of a `TABLE` permission.
   * `function` - The function of a `FUNCTION` permission.
   * `view` - The view of a `VIEW` permission.
-  * `expire_time` - The expiry time in `yyyy-MM-dd'T'HH:mm:ss'Z'` format, empty when the permission does not expire.
+  * `expire_time` - The expiry time as returned by the API, empty when the permission does not expire.
   * `column_names` - The columns a `TABLE` permission is restricted to, empty for all columns.
   * `excluded_column_names` - The columns excluded from a `TABLE` permission.
   * `row_filter_expression` - The row filter expression.

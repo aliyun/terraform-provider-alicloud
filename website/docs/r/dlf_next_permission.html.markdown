@@ -15,13 +15,13 @@ For information about DLF Next and how to use it, see [What is DLF Next](https:/
 
 -> **NOTE:** Available since v2.4.0.
 
--> **NOTE:** `catalog_id` is the catalog ID (`clg-...`) returned by DLF, not the catalog name. The catalog must be in the `RUNNING` status: granting or revoking on a catalog that is being created fails with a "not in a valid status" error until initialization finishes.
+-> **NOTE:** `catalog_id` is the catalog ID (`clg-...`) returned by DLF, not the catalog name. The catalog must be in the `RUNNING` status: granting or revoking on a catalog that is being created fails with a "not in a valid status" error until initialization finishes; the Provider retries such errors within the operation timeout, so a grant issued right after catalog creation waits for the catalog to become `RUNNING` instead of failing immediately.
 
 -> **NOTE:** The DLF batch grant/revoke API keys permissions by identity: `principal`, `resource_type`, the resource qualifier (`database`/`table`/`function`/`view`) and `access`. Granting a different `access` to the same principal and resource creates a separate entry rather than replacing the old one; changing an identity field forces the resource to be recreated.
 
 -> **NOTE:** The grant API reports per-permission failures in the response body with HTTP 200. The Provider inspects the body and fails the Terraform operation when the granted permission is reported as failed. Table-level grants require the table to exist, because the API validates the table schema; column-level fields are therefore only usable on existing tables.
 
--> **NOTE:** `expire_time` must use the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`); the millisecond-timestamp form shown in some API examples is rejected by the service. Omitting `expire_time` means the permission does not expire.
+-> **NOTE:** `expire_time` accepts either the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`) or a millisecond Unix timestamp (e.g. `1762398431157`), the two forms the API contract leaves open. Omitting `expire_time` means the permission does not expire.
 
 ## Example Usage
 
@@ -92,7 +92,7 @@ The following arguments are supported:
 * `table` - (Optional, String, ForceNew) The table the permission applies to. Required for (and only valid with) `resource_type = "TABLE"`. The API validates that the table exists.
 * `function` - (Optional, String, ForceNew) The function the permission applies to. Required for (and only valid with) `resource_type = "FUNCTION"`.
 * `view` - (Optional, String, ForceNew) The view the permission applies to. Required for (and only valid with) `resource_type = "VIEW"`.
-* `expire_time` - (Optional, String) The time the permission expires, in the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`). Omitting it means the permission does not expire. Updating this field re-grants the permission (an upsert) and refreshes the expiry of the existing entry.
+* `expire_time` - (Optional, String) The time the permission expires, either in the `yyyy-MM-dd'T'HH:mm:ss'Z'` format (e.g. `2027-01-01T00:00:00Z`) or as a millisecond Unix timestamp (e.g. `1762398431157`). Omitting it means the permission does not expire. Updating this field re-grants the permission (an upsert) and refreshes the expiry of the existing entry.
 * `column_names` - (Optional, List) The columns the table-level permission applies to. Empty or omitted means all columns.
 * `excluded_column_names` - (Optional, List) The columns excluded from the table-level permission.
 * `row_filter_expression` - (Optional, String) The row filter expression for table-level permissions.
