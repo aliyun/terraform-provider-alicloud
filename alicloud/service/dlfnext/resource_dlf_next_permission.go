@@ -1001,8 +1001,9 @@ func permissionStringSlicesEqual(a, b []string) bool {
 // prior state on read): writing null for an explicit empty value (or a value
 // for an omitted attribute) makes the final state differ from the plan and
 // every apply fails with "Provider produced inconsistent result after apply".
-// Only null configured values stay null; explicit values round-trip the
-// remote echo, with a missing remote echo read back as the explicit empty
+// Only null configured values with an empty remote echo stay null; explicit
+// values round-trip the remote echo, and a null configured value with remote
+// data (the import path, whose state only carries the id) keeps the remote
 // value.
 func permissionModelFromIdentityAndContent(ctx context.Context, identity permissionIdentity, content permissionContent, configured permissionResourceModel, timeoutValue timeouts.Value) (*permissionResourceModel, error) {
 	columnNames, diags := frameworkPermissionConfiguredStringList(ctx, configured.ColumnNames, content.columnNames)
@@ -1040,20 +1041,31 @@ func permissionModelFromIdentityAndContent(ctx context.Context, identity permiss
 
 // permissionConfiguredString writes the value only when the configured model
 // carries the attribute explicitly; a null or unknown configured value stays
-// null, and an explicit empty string stays an empty string.
+// null, and an explicit empty string stays an empty string. A configured null
+// with a non-empty value is the import path (Read runs with a state holding
+// only the id), where the remote value must reach the state instead of being
+// dropped.
 func permissionConfiguredString(configured types.String, value string) types.String {
 	if configured.IsNull() || configured.IsUnknown() {
-		return types.StringNull()
+		if value == "" {
+			return types.StringNull()
+		}
+		return types.StringValue(value)
 	}
 	return types.StringValue(value)
 }
 
 // frameworkPermissionConfiguredStringList writes the remote list only when
 // the configured model carries the attribute explicitly; an explicit empty
-// list stays an empty list instead of flipping to null.
+// list stays an empty list instead of flipping to null. A configured null
+// with a non-empty remote list is the import path, where the remote values
+// must reach the state instead of being dropped.
 func frameworkPermissionConfiguredStringList(ctx context.Context, configured types.List, remote []string) (types.List, diag.Diagnostics) {
 	if configured.IsNull() || configured.IsUnknown() {
-		return types.ListNull(types.StringType), nil
+		if len(remote) == 0 {
+			return types.ListNull(types.StringType), nil
+		}
+		return types.ListValueFrom(ctx, types.StringType, remote)
 	}
 	values := remote
 	if values == nil {
@@ -1068,7 +1080,29 @@ func frameworkPermissionConfiguredStringList(ctx context.Context, configured typ
 // of becoming an empty string.
 func frameworkPermissionConfiguredMasking(ctx context.Context, configured types.Map, remote map[string]permissionMaskingRule) (types.Map, diag.Diagnostics) {
 	if configured.IsNull() || configured.IsUnknown() {
-		return types.MapNull(permissionMaskingObjectType()), nil
+		// The import path runs Read with a state holding only the id, so the
+		// remote rules must reach the state instead of being dropped; an
+		// omitted rule field reads back as null (an explicit empty string
+		// cannot be recovered from the remote echo).
+		if len(remote) == 0 {
+			return types.MapNull(permissionMaskingObjectType()), nil
+		}
+		var diags diag.Diagnostics
+		elements := make(map[string]attr.Value, len(remote))
+		for column, rule := range remote {
+			object, objectDiags := types.ObjectValue(permissionMaskingObjectType().AttrTypes, map[string]attr.Value{
+				"expression": permissionStringOrNull(rule.expression),
+				"transform":  permissionStringOrNull(rule.transform),
+			})
+			diags.Append(objectDiags...)
+			elements[column] = object
+		}
+		if diags.HasError() {
+			return types.MapNull(permissionMaskingObjectType()), diags
+		}
+		value, valueDiags := types.MapValue(permissionMaskingObjectType(), elements)
+		diags.Append(valueDiags...)
+		return value, diags
 	}
 	elements := make(map[string]attr.Value, len(configured.Elements()))
 	for key, raw := range configured.Elements() {
