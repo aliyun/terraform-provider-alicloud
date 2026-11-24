@@ -339,18 +339,24 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 	}
 
 	found, findErr := r.findPermissionByIdentity(ctx, identity, deadline)
-	if findErr != nil {
-		resp.Diagnostics.AddError(
-			fmt.Sprintf("Reading %s after create", permissionTypeName),
-			errs.WrapErrorf(findErr, "listing permissions of catalog %s", identity.catalogId).Error(),
-		)
-		return
-	}
-	if found == nil {
-		resp.Diagnostics.AddError(
-			fmt.Sprintf("Reading %s after create", permissionTypeName),
-			fmt.Sprintf("BatchGrantPermissions succeeded but the permission of %s is not visible in ListPermissions yet; retry Terraform or verify the remote permission", identity.describe()),
-		)
+	if findErr != nil || found == nil {
+		// The grant has been applied server-side at this point (BatchGrant
+		// succeeded and reported no per-entry failure): whatever fails next,
+		// the granted permission must stay managed, or the failed create
+		// leaves an orphaned grant whose retry is rejected by the
+		// pre-existence check and needs a manual import.
+		r.keepGrantedPermissionManaged(ctx, resp, plan, identity, content)
+		if findErr != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s after create", permissionTypeName),
+				errs.WrapErrorf(findErr, "listing permissions of catalog %s", identity.catalogId).Error(),
+			)
+		} else {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s after create", permissionTypeName),
+				fmt.Sprintf("BatchGrantPermissions succeeded but the permission of %s is not visible in ListPermissions yet; the granted entry was written to the state so the next plan reconciles it", identity.describe()),
+			)
+		}
 		return
 	}
 	remoteContent := permissionContentFromObject(found)
@@ -374,6 +380,25 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 	model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, remoteContent, plan, plan.Timeouts)
 	if modelErr != nil {
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), modelErr.Error())
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+// keepGrantedPermissionManaged records the granted permission in the state
+// when the post-grant read of a create fails or does not see the entry yet:
+// the grant was applied server-side, so the entry stays managed (the failed
+// create is tainted and a retry or refresh reconciles or revokes it) instead
+// of being orphaned behind the error. A re-read that still returns the entry
+// contributes its remote content; otherwise the planned content is used,
+// which is exactly what the upsert sent.
+func (r *permissionResource) keepGrantedPermissionManaged(ctx context.Context, resp *resource.CreateResponse, plan permissionResourceModel, identity permissionIdentity, content permissionContent) {
+	found, err := r.findPermissionByIdentity(ctx, identity, r.permissionNow().Add(permissionReadTimeout))
+	if err == nil && found != nil {
+		content = permissionContentFromObject(found)
+	}
+	model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, content, plan, plan.Timeouts)
+	if modelErr != nil {
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
