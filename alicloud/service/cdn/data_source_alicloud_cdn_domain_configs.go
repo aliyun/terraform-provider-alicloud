@@ -161,9 +161,7 @@ func dataSourceAliCloudCdnDomainConfigRead(d *schema.ResourceData, meta interfac
 		}
 		return nil
 	})
-	// The DescribeCdnDomainConfigs response carries the reqeust_auth
-	// key1/key2 function args in clear text; mask them before printing.
-	logs.AddDebug(action, maskCdnAuthKeysForDebug(response), request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_cdn_domain_configs", action, errs.AlibabaCloudSdkGoERROR)

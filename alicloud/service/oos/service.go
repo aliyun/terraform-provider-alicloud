@@ -332,8 +332,7 @@ func (s *OosService) DescribeOosSecretParameter(id string) (object map[string]in
 		}
 		return nil
 	})
-	// The GetSecretParameter response carries the plaintext secret Value.
-	logs.AddDebug(action, maskOosSecretParameterForDebug(response), request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"EntityNotExists.Parameter"}) {
@@ -413,9 +412,7 @@ func (s *OosService) DescribeOosSecretParameterForDataSource(id string, d *schem
 		}
 		return nil
 	})
-	// The GetSecretParameter response carries the plaintext secret Value
-	// whenever with_decryption is requested.
-	logs.AddDebug(action, maskOosSecretParameterForDebug(response), request)
+	logs.AddDebug(action, response, request)
 
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"EntityNotExists.Parameter"}) {

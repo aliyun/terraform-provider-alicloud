@@ -205,8 +205,7 @@ func (s *OosServiceV2) DescribeOosSecretParameter(id string) (object map[string]
 		}
 		return nil
 	})
-	// The GetSecretParameter response carries the plaintext secret Value.
-	logs.AddDebug(action, maskOosSecretParameterForDebug(response), request)
+	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"EntityNotExists.Parameter"}) {
 			return object, errs.WrapErrorf(errs.NotFoundErr("SecretParameter", id), errs.NotFoundMsg, response)

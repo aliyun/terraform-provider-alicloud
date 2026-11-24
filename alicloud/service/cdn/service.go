@@ -138,7 +138,7 @@ func (s *CdnService) DescribeCdnDomainConfig(id string) (object interface{}, err
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, request, errs.AlibabaCloudSdkGoERROR)
 	}
-	logs.AddDebug(action, maskCdnAuthKeysForDebug(response), request)
+	logs.AddDebug(action, response, request)
 
 	v, err := jsonpath.Get("$.DomainConfigs.DomainConfig", response)
 	if err != nil {

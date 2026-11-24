@@ -11,10 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-// collection-order: bypass components -- pre-existing TypeList outside this change; this PR only masks credential values in debug logging
-// collection-order: bypass parameters -- pre-existing TypeList outside this change; this PR only masks credential values in debug logging
-// collection-order: bypass security_ip_list -- pre-existing TypeList outside this change; this PR only masks credential values in debug logging
-
 func TestAccAliCloudPolarDBApplication_Create(t *testing.T) {
 	v := map[string]interface{}{}
 	rand := tfacctest.RandStringFromCharSet(10, tfacctest.CharSetAlphaNum)

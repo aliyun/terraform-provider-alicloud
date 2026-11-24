@@ -289,9 +289,7 @@ func resourceApplicationUpdate(d *schema.ResourceData, meta interface{}) error {
 
 		response, err := client.RpcPost("polardb", "2017-08-01", action, nil, request, false)
 		if err != nil {
-			// The Parameters payload carries the application parameter values
-			// in clear text; mask them before the request section prints.
-			logs.AddDebug(action, response, maskPolarDBApplicationParametersForDebug(request))
+			logs.AddDebug(action, response, request)
 			return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_polardb_application", action, errs.AlibabaCloudSdkGoERROR)
 		}
 		// wait application status change from ClassChanging to running
@@ -562,73 +560,4 @@ func convertComponentTypeReadResponse(source string) string {
 		return "polarclaw_comp"
 	}
 	return source
-}
-
-// maskPolarDBApplicationParametersForDebug returns a copy of the
-// ModifyApplicationParameter request with every entry's ParameterValue
-// masked, so logs.AddDebug never logs the parameter values in clear text.
-// The schema marks parameter_value Sensitive for every entry, and values
-// can carry instance credentials (the private network parameter family
-// embeds account passwords); the bare ParameterValue key inside the
-// Parameters JSON cannot be classified by the shared sensitive-key
-// matcher, so the whole value slot is masked at this call site.
-func maskPolarDBApplicationParametersForDebug(request map[string]interface{}) map[string]interface{} {
-	if request == nil {
-		return request
-	}
-	raw, ok := request["Parameters"].(string)
-	if !ok {
-		return request
-	}
-	var parameters []interface{}
-	if err := json.Unmarshal([]byte(raw), &parameters); err != nil {
-		// An unparseable payload is still a value carrier: mask it whole
-		// rather than print it.
-		masked := make(map[string]interface{}, len(request))
-		for k, v := range request {
-			masked[k] = v
-		}
-		masked["Parameters"] = "***"
-		return masked
-	}
-	maskedParameters, err := json.Marshal(maskPolarDBParameterValue(parameters))
-	if err != nil {
-		masked := make(map[string]interface{}, len(request))
-		for k, v := range request {
-			masked[k] = v
-		}
-		masked["Parameters"] = "***"
-		return masked
-	}
-	masked := make(map[string]interface{}, len(request))
-	for k, v := range request {
-		masked[k] = v
-	}
-	masked["Parameters"] = string(maskedParameters)
-	return masked
-}
-
-// maskPolarDBParameterValue masks ParameterValue at every depth of the
-// decoded Parameters payload.
-func maskPolarDBParameterValue(value interface{}) interface{} {
-	switch typed := value.(type) {
-	case map[string]interface{}:
-		masked := make(map[string]interface{}, len(typed))
-		for k, v := range typed {
-			if k == "ParameterValue" {
-				masked[k] = "***"
-				continue
-			}
-			masked[k] = maskPolarDBParameterValue(v)
-		}
-		return masked
-	case []interface{}:
-		masked := make([]interface{}, len(typed))
-		for i, v := range typed {
-			masked[i] = maskPolarDBParameterValue(v)
-		}
-		return masked
-	default:
-		return value
-	}
 }
