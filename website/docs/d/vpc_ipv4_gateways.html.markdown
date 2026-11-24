@@ -48,12 +48,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Ipv4 Gateway names.
 * `gateways` - A list of Vpc Ipv4 Gateways. Each element contains the following attributes:
-	* `create_time` - The creation time of the resource.
-	* `enabled` - Indicates whether the IPv4 gateway is activated.
-	* `id` - The ID of the Ipv4 Gateway.
-	* `ipv4_gateway_description` - The description of the IPv4 gateway.
-	* `ipv4_gateway_id` - The resource attribute field that represents the resource level 1 ID.
-	* `ipv4_gateway_name` - The name of the IPv4 gateway.
-	* `ipv4_gateway_route_table_id` - ID of the route table associated with IPv4 Gateway.
-	* `status` - The status of the resource.
-	* `vpc_id` - The ID of the VPC associated with the IPv4 Gateway.
+  * `create_time` - The creation time of the resource.
+  * `enabled` - Indicates whether the IPv4 gateway is activated.
+  * `id` - The ID of the Ipv4 Gateway.
+  * `ipv4_gateway_description` - The description of the IPv4 gateway.
+  * `ipv4_gateway_id` - The resource attribute field that represents the resource level 1 ID.
+  * `ipv4_gateway_name` - The name of the IPv4 gateway.
+  * `ipv4_gateway_route_table_id` - ID of the route table associated with IPv4 Gateway.
+  * `status` - The status of the resource.
+  * `vpc_id` - The ID of the VPC associated with the IPv4 Gateway.
