@@ -1,0 +1,409 @@
+package dlfnext_test
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dlfnext"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
+	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+)
+
+// testAccDlfNextPermissionClient returns the shared provider client,
+// configuring the provider from the environment on first use so a fixture
+// can be created before resource.Test runs.
+func testAccDlfNextPermissionClient(t *testing.T) *connectivity.AliyunClient {
+	t.Helper()
+	acctest.PreCheck(t)
+	if acctest.Provider.Meta() == nil {
+		raw := sdkterraform.NewResourceConfigRaw(map[string]interface{}{"region": os.Getenv("ALICLOUD_REGION")})
+		if diagnostics := acctest.Provider.Configure(context.Background(), raw); diagnostics.HasError() {
+			t.Fatalf("configuring the provider for the permission test fixture: %v", diagnostics)
+		}
+	}
+	return acctest.Provider.Meta().(*connectivity.AliyunClient)
+}
+
+// testAccDlfNextPermissionCatalogFixture creates a PAIMON catalog for the
+// permission tests and returns its catalog id (clg-...). The catalog resource
+// itself is delivered by a separate MR, so the fixture drives CreateCatalog
+// directly. The registered cleanups revoke every permission left in the
+// catalog (it is test-owned) and drop the catalog, in that order.
+func testAccDlfNextPermissionCatalogFixture(t *testing.T) string {
+	t.Helper()
+	client := testAccDlfNextPermissionClient(t)
+	catalogName := fmt.Sprintf("tf-testAccDlfPermCat%d", tfacctest.RandIntRange(1000, 9999))
+
+	// Registered first, so it runs last: the catalog is dropped even when the
+	// fixture never reaches RUNNING.
+	t.Cleanup(func() { testAccDlfNextPermissionDropCatalog(t, client, catalogName) })
+
+	body := map[string]interface{}{"name": catalogName, "type": "PAIMON"}
+	if _, err := client.RoaPost("DlfNext", "2025-03-10", "/dlf/v1/catalogs", map[string]*string{}, nil, body, false); err != nil {
+		t.Fatalf("creating the catalog fixture %s: %s", catalogName, err)
+	}
+
+	deadline := time.Now().Add(10 * time.Minute)
+	var object map[string]interface{}
+	for {
+		var err error
+		object, err = client.RoaGet("DlfNext", "2025-03-10", "/dlf/v1/catalogs/"+url.PathEscape(catalogName), map[string]*string{}, nil, nil)
+		if err == nil {
+			switch status := fmt.Sprint(object["status"]); status {
+			case "RUNNING":
+				catalogId := fmt.Sprint(object["id"])
+				if catalogId == "" {
+					t.Fatalf("catalog fixture %s is RUNNING but GetCatalog returned no id", catalogName)
+				}
+				// Registered second, so it runs first: permissions are revoked
+				// while the catalog still exists.
+				t.Cleanup(func() { testAccDlfNextPermissionRevokeAll(t, client, catalogId) })
+				t.Logf("catalog fixture %s -> %s", catalogName, catalogId)
+				return catalogId
+			case "INITIALIZE_FAILED":
+				t.Fatalf("catalog fixture %s reached INITIALIZE_FAILED: the DlfNext backend currently cannot initialize new catalogs, so permission ACC cannot proceed; the failed catalog is cleaned up by this test", catalogName)
+			}
+		} else if !errs.NotFoundError(err) && !helper.NeedRetry(err) && !strings.Contains(err.Error(), "is being created") {
+			t.Fatalf("reading the catalog fixture %s: %s", catalogName, err)
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("catalog fixture %s did not reach RUNNING within 10m (last status: %v)", catalogName, object)
+		}
+		time.Sleep(10 * time.Second)
+	}
+}
+
+// testAccDlfNextPermissionRevokeAll revokes every permission of the
+// (test-owned) fixture catalog, so a failed test leaves no entries behind.
+func testAccDlfNextPermissionRevokeAll(t *testing.T, client *connectivity.AliyunClient, catalogId string) {
+	if acctest.Provider.Meta() == nil {
+		return
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Minute)
+	defer cancel()
+
+	for _, resourceType := range []string{"CATALOG", "DATABASE", "TABLE", "FUNCTION", "VIEW"} {
+		objects, err := dlfnext.FindPermissionByIdentityPage(ctx, client, catalogId, resourceType)
+		if err != nil {
+			t.Logf("cleanup: ListPermissions(%s, %s) failed: %s", catalogId, resourceType, err)
+			continue
+		}
+		if len(objects) == 0 {
+			continue
+		}
+		permissions := make([]interface{}, 0, len(objects))
+		for _, raw := range objects {
+			object, ok := raw.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			entry := map[string]interface{}{
+				"principal":    fmt.Sprint(object["principal"]),
+				"resourceType": fmt.Sprint(object["resourceType"]),
+				"access":       fmt.Sprint(object["access"]),
+			}
+			for _, field := range []string{"database", "table", "function", "view"} {
+				if v := fmt.Sprint(object[field]); v != "" {
+					entry[field] = v
+				}
+			}
+			permissions = append(permissions, entry)
+		}
+		action := "/dlf/v1/auth/permissions/" + url.PathEscape(catalogId) + "/batchrevoke"
+		if _, err := client.RoaPost("DlfNext", "2025-03-10", action, map[string]*string{}, nil, map[string]interface{}{"permissions": permissions}, false); err != nil {
+			t.Logf("cleanup: BatchRevokePermissions(%s, %s) failed: %s", catalogId, resourceType, err)
+		}
+	}
+}
+
+// testAccDlfNextPermissionDropCatalog drops the fixture catalog, tolerating
+// the states observed while a catalog is being created or reaped.
+func testAccDlfNextPermissionDropCatalog(t *testing.T, client *connectivity.AliyunClient, catalogName string) {
+	if acctest.Provider.Meta() == nil {
+		return
+	}
+	dropAction := "/dlf/v1/catalogs/" + url.PathEscape(catalogName)
+	dropDeadline := time.Now().Add(2 * time.Minute)
+	for time.Now().Before(dropDeadline) {
+		_, err := client.RoaDelete("DlfNext", "2025-03-10", dropAction, map[string]*string{}, nil, nil, false)
+		if err == nil {
+			break
+		}
+		if helper.NeedRetry(err) || strings.Contains(err.Error(), "is being created") {
+			time.Sleep(3 * time.Second)
+			continue
+		}
+		t.Logf("cleanup: DropCatalog %s failed: %s", catalogName, err)
+		break
+	}
+}
+
+// testAccDlfNextPermissionPrincipal grants to the integration user of the
+// account running the tests; the probe history confirmed the API accepts it.
+func testAccDlfNextPermissionPrincipal(t *testing.T) string {
+	t.Helper()
+	client := testAccDlfNextPermissionClient(t)
+	accountId, err := client.AccountId()
+	if err != nil {
+		t.Fatalf("reading the account id for the test principal: %s", err)
+	}
+	return fmt.Sprintf("acs:ram::%s:user/terraform_integration", accountId)
+}
+
+func TestAccAliCloudDlfNextPermission_basic(t *testing.T) {
+	catalogId := testAccDlfNextPermissionCatalogFixture(t)
+	principal := testAccDlfNextPermissionPrincipal(t)
+	resourceId := "alicloud_dlf_next_permission.default"
+	permissionId := fmt.Sprintf("%s|%s|CATALOG|||||SELECT", catalogId, principal)
+	expireTime := "2027-06-01T00:00:00Z"
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckAlicloudDlfNextPermissionDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccDlfNextPermissionConfig(catalogId, principal, ""),
+				Check: resource.ComposeTestCheckFunc(
+					testAccAlicloudDlfNextPermissionExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "id", permissionId),
+					resource.TestCheckResourceAttr(resourceId, "catalog_id", catalogId),
+					resource.TestCheckResourceAttr(resourceId, "principal", principal),
+					resource.TestCheckResourceAttr(resourceId, "resource_type", "CATALOG"),
+					resource.TestCheckResourceAttr(resourceId, "access", "SELECT"),
+					testAccAlicloudDlfNextPermissionRemoteExpireTime(resourceId, ""),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
+			},
+			{
+				// The grant is an upsert: updating expire_time refreshes the
+				// existing entry instead of recreating it.
+				Config: testAccDlfNextPermissionConfig(catalogId, principal, expireTime),
+				Check: resource.ComposeTestCheckFunc(
+					testAccAlicloudDlfNextPermissionExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "expire_time", expireTime),
+					testAccAlicloudDlfNextPermissionRemoteExpireTime(resourceId, expireTime),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
+			},
+			{
+				Config: testAccDlfNextPermissionWithDataSourceConfig(catalogId, principal, expireTime, fmt.Sprintf("  principal = %q\n  access = \"SELECT\"", principal)),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "permissions.#", "1"),
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "permissions.0.id", permissionId),
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "permissions.0.principal", principal),
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "permissions.0.resource_type", "CATALOG"),
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "permissions.0.access", "SELECT"),
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "permissions.0.expire_time", expireTime),
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "ids.#", "1"),
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "ids.0", permissionId),
+				),
+			},
+			{
+				// A non-matching principal filter returns an empty set.
+				Config: testAccDlfNextPermissionWithDataSourceConfig(catalogId, principal, expireTime, "  principal = \"acs:ram::000000000000000:user/nobody\""),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "permissions.#", "0"),
+					resource.TestCheckResourceAttr("data.alicloud_dlf_next_permissions.default", "ids.#", "0"),
+				),
+			},
+		},
+	})
+}
+
+// TestAccAliCloudDlfNextPermission_qualifierRejected is a plan-and-apply check
+// that a resource_type/qualifier mismatch is rejected before any API call.
+func TestAccAliCloudDlfNextPermission_qualifierRejected(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: `
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = "clg-nonexistent"
+  principal     = "acs:ram::000000000000000:user/nobody"
+  resource_type = "TABLE"
+  table         = "some_table"
+  access        = "SELECT"
+}`,
+				ExpectError: regexp.MustCompile(`database is required when resource_type is TABLE`),
+			},
+		},
+	})
+}
+
+func TestUnitDlfNextPermissionExpireTimeValidation(t *testing.T) {
+	schemaResp := fwresource.SchemaResponse{}
+	dlfnext.NewPermissionResource().Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResp)
+	attribute, ok := schemaResp.Schema.Attributes["expire_time"].(schema.StringAttribute)
+	if !ok {
+		t.Fatal("expire_time must be a string attribute")
+	}
+	if len(attribute.Validators) == 0 {
+		t.Fatal("expire_time must reject a format the API does not accept")
+	}
+
+	for _, tc := range []struct {
+		name      string
+		value     types.String
+		wantError bool
+	}{
+		{name: "omitted", value: types.StringNull()},
+		{name: "unknown computed value", value: types.StringUnknown()},
+		{name: "RFC3339 Z", value: types.StringValue("2027-06-01T00:00:00Z")},
+		{name: "millisecond timestamp from the API doc example", value: types.StringValue("1767000000000"), wantError: true},
+		{name: "offset timezone", value: types.StringValue("2027-06-01T00:00:00+08:00"), wantError: true},
+		{name: "date only", value: types.StringValue("2027-06-01"), wantError: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			hasError := false
+			for _, attributeValidator := range attribute.Validators {
+				validatorResp := validator.StringResponse{}
+				attributeValidator.ValidateString(context.Background(), validator.StringRequest{
+					Path:        path.Root("expire_time"),
+					ConfigValue: tc.value,
+				}, &validatorResp)
+				hasError = hasError || validatorResp.Diagnostics.HasError()
+			}
+			if hasError != tc.wantError {
+				t.Fatalf("expire_time validation error = %v, want %v", hasError, tc.wantError)
+			}
+		})
+	}
+}
+
+func testAccAlicloudDlfNextPermissionExists(resourceId string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("not found: %s", resourceId)
+		}
+		if rs.Primary.ID == "" {
+			return fmt.Errorf("no DlfNext Permission ID is set")
+		}
+		return testAccDlfNextPermissionRemoteMatches(rs.Primary.ID)
+	}
+}
+
+// testAccDlfNextPermissionRemoteMatches re-reads the permission by the state
+// id through the real ListPermissions API.
+func testAccDlfNextPermissionRemoteMatches(id string) error {
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
+		rsField(id, 0), rsField(id, 1), rsField(id, 2), rsField(id, 3), rsField(id, 4), rsField(id, 5), rsField(id, 6), rsField(id, 7))
+	if err != nil {
+		return fmt.Errorf("listing permissions: %s", err)
+	}
+	if object == nil {
+		return fmt.Errorf("DlfNext Permission %s does not exist (real ListPermissions)", id)
+	}
+	return nil
+}
+
+func rsField(id string, index int) string {
+	parts := strings.Split(id, "|")
+	if index >= len(parts) {
+		return ""
+	}
+	return parts[index]
+}
+
+func testAccAlicloudDlfNextPermissionRemoteExpireTime(resourceId, want string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("not found: %s", resourceId)
+		}
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
+			rsField(rs.Primary.ID, 0), rsField(rs.Primary.ID, 1), rsField(rs.Primary.ID, 2), rsField(rs.Primary.ID, 3), rsField(rs.Primary.ID, 4), rsField(rs.Primary.ID, 5), rsField(rs.Primary.ID, 6), rsField(rs.Primary.ID, 7))
+		if err != nil {
+			return fmt.Errorf("listing permissions: %s", err)
+		}
+		if object == nil {
+			return fmt.Errorf("DlfNext Permission %s does not exist (real ListPermissions)", rs.Primary.ID)
+		}
+		got := ""
+		if v, ok := object["expireTime"]; ok && v != nil {
+			got = fmt.Sprint(v)
+		}
+		if got != want {
+			return fmt.Errorf("remote expireTime = %q, want %q (real ListPermissions)", got, want)
+		}
+		return nil
+	}
+}
+
+func testAccCheckAlicloudDlfNextPermissionDestroy(s *terraform.State) error {
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	for _, rs := range s.RootModule().Resources {
+		if rs.Type != "alicloud_dlf_next_permission" {
+			continue
+		}
+		object, err := dlfnext.FindPermissionByIdentity(context.Background(), client,
+			rsField(rs.Primary.ID, 0), rsField(rs.Primary.ID, 1), rsField(rs.Primary.ID, 2), rsField(rs.Primary.ID, 3), rsField(rs.Primary.ID, 4), rsField(rs.Primary.ID, 5), rsField(rs.Primary.ID, 6), rsField(rs.Primary.ID, 7))
+		if err != nil {
+			return fmt.Errorf("checking DlfNext Permission destroy: %s", err)
+		}
+		if object != nil {
+			return fmt.Errorf("DlfNext Permission still exists: %s", rs.Primary.ID)
+		}
+	}
+	return nil
+}
+
+func testAccDlfNextPermissionConfig(catalogId, principal, expireTime string) string {
+	expireLine := ""
+	if expireTime != "" {
+		expireLine = fmt.Sprintf("  expire_time = %q\n", expireTime)
+	}
+	return fmt.Sprintf(`
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = %q
+  principal     = %q
+  resource_type = "CATALOG"
+  access        = "SELECT"
+%s}`, catalogId, principal, expireLine)
+}
+
+func testAccDlfNextPermissionWithDataSourceConfig(catalogId, principal, expireTime string, filterLines string) string {
+	return testAccDlfNextPermissionConfig(catalogId, principal, expireTime) + fmt.Sprintf(`
+data "alicloud_dlf_next_permissions" "default" {
+  catalog_id    = %q
+  resource_type = "CATALOG"
+%s
+}
+`, catalogId, filterLines)
+}

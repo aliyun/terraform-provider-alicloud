@@ -1,0 +1,97 @@
+---
+subcategory: "dlf_next"
+layout: "alicloud"
+page_title: "Alicloud: alicloud_dlf_next_permissions"
+sidebar_current: "docs-alicloud-datasource-dlf-next-permissions"
+description: |-
+  This data source provides the Dlf Next Permissions of the current Alicloud account.
+---
+
+# alicloud_dlf_next_permissions
+
+This data source provides the DLF Next Permissions of the current Alicloud account: the authorization entries (`principal` + `resource_type` + qualifier + `access`) of one catalog.
+
+For information about DLF Next and how to use it, see [What is DLF Next](https://www.alibabacloud.com/help/en/dlf/).
+
+-> **NOTE:** Available since v2.4.0.
+
+-> **NOTE:** `catalog_id` is the catalog ID (`clg-...`) returned by DLF, not the catalog name. `resource_type` must be set: the ListPermissions API requires this filter server-side. All other filters (`principal`, `access`, `database`, `table`, `function`, `view`, `ids`) are applied by the Provider on the returned list.
+
+-> **NOTE:** The provider does not auto-grant the RAM permissions listed below; the caller needs them to call the ListPermissions API.
+
+## Example Usage
+
+Basic Usage
+
+```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+data "alicloud_dlf_next_permissions" "default" {
+  catalog_id    = "clg-paimon-xxxx"
+  resource_type = "CATALOG"
+}
+
+output "first_permission_id" {
+  value = try(data.alicloud_dlf_next_permissions.default.permissions[0].id, "")
+}
+```
+
+Filter by principal
+
+```terraform
+data "alicloud_dlf_next_permissions" "grants" {
+  catalog_id    = "clg-paimon-xxxx"
+  resource_type = "TABLE"
+  principal     = "acs:ram::1234567890123456:user/tf-user"
+  database      = "analytics"
+}
+```
+
+## Argument Reference
+
+The following arguments are supported:
+
+* `catalog_id` - (Required, String) The ID of the catalog (`clg-...`) whose permissions are listed.
+* `resource_type` - (Required, String) The resource type to list. Valid values: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION`, `VIEW`.
+* `principal` - (Optional, String) Filter the results by exact principal match, e.g. `acs:ram::<account-id>:user/<user-name>`.
+* `access` - (Optional, String) Filter the results by exact access match, e.g. `SELECT`.
+* `database` - (Optional, String) Filter the results by exact database match.
+* `table` - (Optional, String) Filter the results by exact table match.
+* `function` - (Optional, String) Filter the results by exact function match.
+* `view` - (Optional, String) Filter the results by exact view match.
+* `ids` - (Optional, List) A list of permission IDs (`catalog_id|principal|resource_type|database|table|function|view|access`) to filter by; the matched IDs are also returned.
+* `output_file` - (Optional, String) File path where the Provider saves the permission list in JSON after filtering.
+
+## Attributes Reference
+
+The following attributes are exported in addition to the arguments above:
+
+* `id` - (String) The data source id, a hash of the sorted matched permission IDs.
+* `permissions` - (List) The matched permissions. Each element contains:
+  * `id` - The permission id: `catalog_id|principal|resource_type|database|table|function|view|access`, with empty segments for the qualifiers that do not apply.
+  * `catalog_id` - The ID of the catalog the permission belongs to.
+  * `principal` - The principal the permission is granted to.
+  * `resource_type` - The type of the resource: `CATALOG`, `DATABASE`, `TABLE`, `FUNCTION` or `VIEW`.
+  * `access` - The access granted.
+  * `database` - The database of a `DATABASE`/`TABLE`/`FUNCTION`/`VIEW` permission, empty for `CATALOG`.
+  * `table` - The table of a `TABLE` permission.
+  * `function` - The function of a `FUNCTION` permission.
+  * `view` - The view of a `VIEW` permission.
+  * `expire_time` - The expiry time in `yyyy-MM-dd'T'HH:mm:ss'Z'` format, empty when the permission does not expire.
+  * `column_names` - The columns a `TABLE` permission is restricted to, empty for all columns.
+  * `excluded_column_names` - The columns excluded from a `TABLE` permission.
+  * `row_filter_expression` - The row filter expression.
+  * `row_filter_predicate` - The row filter predicate.
+  * `column_masking` - The column masking rules keyed by column name, each with `expression` and `transform`.
+
+## RAM Permissions
+
+The following RAM actions (operate level) are required to read this data source:
+
+* `dlf:ListPermissions` - query the permissions of a catalog.

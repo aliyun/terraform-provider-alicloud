@@ -1,0 +1,234 @@
+package dlfnext
+
+import (
+	"context"
+	"fmt"
+	"net/url"
+	"strings"
+	"time"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+)
+
+// permissionService wraps the DlfNext permission APIs. The type is named per
+// batch so this file stays compilable alongside the parallel catalog delivery
+// before both changes reach master.
+type permissionService struct {
+	client *connectivity.AliyunClient
+}
+
+func newPermissionService(client *connectivity.AliyunClient) *permissionService {
+	return &permissionService{client: client}
+}
+
+// permissionAction builds the permission path with the catalog id escaped as
+// one path segment so reserved characters cannot change the request path.
+func permissionAction(catalogId string, suffix string) string {
+	return "/dlf/v1/auth/permissions/" + url.PathEscape(catalogId) + "/" + suffix
+}
+
+// permissionPermissionLister lists one page of permissions for a catalog.
+type permissionPermissionLister func(resourceType, pageToken string, maxResults int) ([]interface{}, string, error)
+
+// ListPermissionsWithTimeout lists one page of permissions of one resource
+// type. Server-side filters beyond the required resourceType are applied by
+// the caller (ListPermissions filtering is not relied upon for identity).
+func (s *permissionService) ListPermissionsWithTimeout(ctx context.Context, catalogId string, resourceType string, pageToken string, maxResults int, timeout time.Duration) (objects []interface{}, nextToken string, err error) {
+	client := s.client
+	action := permissionAction(catalogId, "list")
+	request := make(map[string]interface{})
+	query := make(map[string]*string)
+	if resourceType != "" {
+		v := resourceType
+		query["resourceType"] = &v
+	}
+	if pageToken != "" {
+		v := pageToken
+		query["pageToken"] = &v
+	}
+	if maxResults > 0 {
+		v := fmt.Sprint(maxResults)
+		query["maxResults"] = &v
+	}
+
+	var response map[string]interface{}
+	response, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		return client.RoaGet("DlfNext", "2025-03-10", action, query, nil, nil)
+	}, timeout, permissionNeedsRetry)
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return objects, nextToken, errs.WrapErrorf(err, errs.DefaultErrorMsg, catalogId, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	nextToken = ""
+	if v, ok := response["nextPageToken"]; ok && v != nil {
+		nextToken = fmt.Sprint(v)
+	}
+	if v, ok := response["permissions"].([]interface{}); ok {
+		objects = v
+	}
+	return objects, nextToken, nil
+}
+
+// listAllPermissions pages ListPermissions until the token is empty. The
+// lister is injectable so pagination can be unit-tested without a backend.
+func listAllPermissions(ctx context.Context, lister permissionPermissionLister, resourceType string) ([]interface{}, error) {
+	var all []interface{}
+	token := ""
+	for page := 0; ; page++ {
+		if page >= 1000 {
+			return nil, fmt.Errorf("ListPermissions exceeded 1000 pages; refusing to keep paging")
+		}
+		objects, next, err := lister(resourceType, token, 100)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, objects...)
+		if next == "" {
+			return all, nil
+		}
+		if next == token {
+			return nil, fmt.Errorf("ListPermissions returned the same page token twice; aborting to avoid a loop")
+		}
+		token = next
+	}
+}
+
+// BatchGrantPermissionsWithTimeout grants (upserts) one batch of permission
+// objects. The API reports per-entry failures in the response body with HTTP
+// 200, so the parsed body is returned for the caller to classify.
+func (s *permissionService) BatchGrantPermissionsWithTimeout(ctx context.Context, catalogId string, permissions []interface{}, timeout time.Duration) (map[string]interface{}, error) {
+	return s.postPermissionBatch(ctx, catalogId, "batchgrant", permissions, timeout)
+}
+
+// BatchRevokePermissionsWithTimeout revokes one batch of permission objects.
+func (s *permissionService) BatchRevokePermissionsWithTimeout(ctx context.Context, catalogId string, permissions []interface{}, timeout time.Duration) (map[string]interface{}, error) {
+	return s.postPermissionBatch(ctx, catalogId, "batchrevoke", permissions, timeout)
+}
+
+func (s *permissionService) postPermissionBatch(ctx context.Context, catalogId string, suffix string, permissions []interface{}, timeout time.Duration) (map[string]interface{}, error) {
+	client := s.client
+	action := permissionAction(catalogId, suffix)
+	request := map[string]interface{}{
+		"permissions": permissions,
+	}
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		return client.RoaPost("DlfNext", "2025-03-10", action, make(map[string]*string), nil, request, false)
+	}, timeout, permissionNeedsRetry)
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return response, errs.WrapErrorf(err, errs.DefaultErrorMsg, catalogId, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return response, nil
+}
+
+// permissionBatchFailureError inspects the batch response body: the API can
+// return HTTP 200 with success=false and a failurePermissions list.
+func permissionBatchFailureError(response map[string]interface{}, permissionDesc string) error {
+	if response == nil {
+		return nil
+	}
+	success, _ := response["success"].(bool)
+	if success {
+		return nil
+	}
+	problems := make([]string, 0)
+	if failures, ok := response["failurePermissions"].([]interface{}); ok {
+		for _, raw := range failures {
+			failure, ok := raw.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			problems = append(problems, fmt.Sprintf("errorCode=%q errorMessage=%q", permissionStringValue(failure["errorCode"]), permissionStringValue(failure["errorMessage"])))
+		}
+	}
+	if len(problems) == 0 {
+		if message := permissionStringValue(response["errorMessage"]); message != "" {
+			return fmt.Errorf("batch permission call for %s failed: %s", permissionDesc, message)
+		}
+		return fmt.Errorf("batch permission call for %s failed without details", permissionDesc)
+	}
+	return fmt.Errorf("batch permission call for %s failed: %s", permissionDesc, strings.Join(problems, "; "))
+}
+
+// isPermissionCatalogAbsentError matches the 403 the permission APIs return
+// when the catalog id does not resolve to a catalog of this account.
+func isPermissionCatalogAbsentError(err error) bool {
+	if err == nil {
+		return false
+	}
+	return strings.Contains(err.Error(), "does not exist or does not belong to")
+}
+
+// isPermissionCatalogNotReadyError matches the 403 returned while the catalog
+// is not in a valid (RUNNING) status yet.
+func isPermissionCatalogNotReadyError(err error) bool {
+	if err == nil {
+		return false
+	}
+	return strings.Contains(err.Error(), "is not in a valid status")
+}
+
+// permissionNeedsRetry is helper.NeedRetry behind a local name so the retry
+// policy reads in one place.
+func permissionNeedsRetry(err error) bool {
+	return helper.NeedRetry(err)
+}
+
+// permissionStringValue stringifies an API value with a nil guard.
+func permissionStringValue(v interface{}) string {
+	if v == nil {
+		return ""
+	}
+	return fmt.Sprint(v)
+}
+
+// FindPermissionByIdentity returns the remote permission object matching the
+// given identity fields, or nil when absent. It is the exported read path the
+// acceptance checks use to verify the real ListPermissions state.
+func FindPermissionByIdentity(ctx context.Context, client *connectivity.AliyunClient, catalogId, principal, resourceType, database, table, function, view, access string) (map[string]interface{}, error) {
+	service := newPermissionService(client)
+	identity := permissionIdentity{
+		catalogId:    catalogId,
+		principal:    principal,
+		resourceType: resourceType,
+		database:     database,
+		table:        table,
+		function:     function,
+		view:         view,
+		access:       access,
+	}
+	objects, err := listAllPermissions(ctx, func(filterResourceType, token string, maxResults int) ([]interface{}, string, error) {
+		return service.ListPermissionsWithTimeout(ctx, catalogId, filterResourceType, token, maxResults, permissionReadTimeout)
+	}, resourceType)
+	if err != nil {
+		return nil, err
+	}
+	for _, raw := range objects {
+		if object, ok := raw.(map[string]interface{}); ok && identity.matches(object) {
+			return object, nil
+		}
+	}
+	return nil, nil
+}
+
+// FindPermissionByIdentityPage returns every permission of one resource type
+// in a catalog. The acceptance cleanup uses it to revoke what a failed test
+// left behind before dropping its fixture catalog.
+func FindPermissionByIdentityPage(ctx context.Context, client *connectivity.AliyunClient, catalogId, resourceType string) ([]interface{}, error) {
+	service := newPermissionService(client)
+	return listAllPermissions(ctx, func(filterResourceType, token string, maxResults int) ([]interface{}, string, error) {
+		return service.ListPermissionsWithTimeout(ctx, catalogId, filterResourceType, token, maxResults, permissionReadTimeout)
+	}, resourceType)
+}
+
+// permRemainingUntil clamps a passed deadline to zero.
+func permRemainingUntil(deadline time.Time) time.Duration {
+	r := time.Until(deadline)
+	if r < 0 {
+		return 0
+	}
+	return r
+}
