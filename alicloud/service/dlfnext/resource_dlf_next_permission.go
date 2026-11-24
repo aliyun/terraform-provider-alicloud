@@ -1087,7 +1087,7 @@ func frameworkPermissionConfiguredMasking(ctx context.Context, configured types.
 		if transform, ok := attributes["transform"].(types.String); ok && !transform.IsNull() && !transform.IsUnknown() {
 			ruleAttributes["transform"] = types.StringValue(remoteRule.transform)
 		}
-		object, objectDiags := types.ObjectValue(permissionMaskingObjectType(), ruleAttributes)
+		object, objectDiags := types.ObjectValue(permissionMaskingObjectType().AttrTypes, ruleAttributes)
 		var diags diag.Diagnostics
 		diags.Append(objectDiags...)
 		if diags.HasError() {
