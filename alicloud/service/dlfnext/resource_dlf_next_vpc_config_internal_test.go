@@ -15,16 +15,19 @@ import (
 // F-02 fix: the UpdateVpcConfig write of a create may be committed remotely
 // even though the call reports an error (a lost response). A re-read that
 // still returns the entry keeps it managed, so a retry or refresh converges
-// instead of orphaning it behind the failed create; a re-read that does not
-// return the entry writes no state, because claiming an absent entry would
+// instead of orphaning it behind the failed create. A re-read that itself
+// fails leaves the write outcome unknown, so the plan-backed state still keeps
+// the entry managed; only a re-read that succeeds without the entry writes no
+// state, because claiming an entry the service confirms to be absent would
 // fabricate management.
 func TestUnitDlfNextVpcConfigCreateKeepsEntryManagedWhenWriteCallFails(t *testing.T) {
 	ctx := context.Background()
 
 	for _, tc := range []struct {
-		name        string
-		lister      func(call int) ([]interface{}, error)
-		wantManaged bool
+		name          string
+		lister        func(call int) ([]interface{}, error)
+		wantManaged   bool
+		wantCreatedAt string
 	}{
 		{
 			name: "the write failed but the entry is committed",
@@ -39,7 +42,8 @@ func TestUnitDlfNextVpcConfigCreateKeepsEntryManagedWhenWriteCallFails(t *testin
 					"extendedOptions": map[string]interface{}{"key1": "value1"},
 				}}, nil
 			},
-			wantManaged: true,
+			wantManaged:   true,
+			wantCreatedAt: "1730000000000",
 		},
 		{
 			name: "the write failed and the entry never landed",
@@ -56,7 +60,10 @@ func TestUnitDlfNextVpcConfigCreateKeepsEntryManagedWhenWriteCallFails(t *testin
 				}
 				return nil, errors.New("GetVpcConfig is down")
 			},
-			wantManaged: false,
+			// The re-read failure leaves the write outcome unknown, so the
+			// plan-backed state keeps the entry managed (created_at stays null
+			// until a later refresh reconciles it) instead of orphaning it.
+			wantManaged: true,
 		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -129,8 +136,8 @@ func TestUnitDlfNextVpcConfigCreateKeepsEntryManagedWhenWriteCallFails(t *testin
 			if gotOptions["key1"] != "value1" || len(gotOptions) != 1 {
 				t.Fatalf("the managed entry must carry the committed options, got %v (want map[key1:value1])", gotOptions)
 			}
-			if model.CreatedAt.ValueString() != "1730000000000" {
-				t.Fatalf("created_at = %q, want %q", model.CreatedAt.ValueString(), "1730000000000")
+			if model.CreatedAt.ValueString() != tc.wantCreatedAt {
+				t.Fatalf("created_at = %q, want %q", model.CreatedAt.ValueString(), tc.wantCreatedAt)
 			}
 			if model.Id.IsUnknown() || model.VpcId.IsUnknown() {
 				t.Fatal("the managed identity must be known after the failed create")

@@ -228,16 +228,26 @@ func (r *vpcConfigResource) keepVpcConfigEntryManaged(ctx context.Context, resp 
 // write call of a create reported an error but a re-read still returns the
 // entry: the upsert was committed even though the client saw a failure, so the
 // entry stays managed instead of being orphaned behind the failed create. When
-// the re-read does not return the entry the write most likely never landed,
-// and claiming management would fabricate state, so nothing is written.
+// the re-read itself fails the write outcome is unknown — the entry may well be
+// committed — so the plan-backed state keeps it managed and a later refresh
+// removes it when it turns out the write never landed (Read drops the resource
+// when the entry is absent). Only a re-read that succeeds without the entry
+// writes no state, because claiming an entry the service confirms to be absent
+// would fabricate management.
 func (r *vpcConfigResource) keepVpcConfigEntryManagedIfPresent(ctx context.Context, resp *resource.CreateResponse, plan vpcConfigResourceModel, vpcId string) {
 	entry, err := r.findVpcConfigEntry(ctx, vpcId, vpcConfigReadTimeout)
-	if err != nil || entry == nil {
+	if err != nil {
+		resp.Diagnostics.Append(resp.State.Set(ctx, vpcConfigModelFromPlan(plan, vpcId))...)
+		return
+	}
+	if entry == nil {
 		return
 	}
 	if model, modelErr := vpcConfigModelFromEntry(ctx, plan, vpcId, entry, plan.Timeouts); modelErr == nil {
 		resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+		return
 	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, vpcConfigModelFromPlan(plan, vpcId))...)
 }
 
 // vpcConfigModelFromPlan is the fallback state of a create whose write took
