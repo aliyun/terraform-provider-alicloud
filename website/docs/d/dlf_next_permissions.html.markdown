@@ -88,7 +88,7 @@ The following attributes are exported in addition to the arguments above:
   * `excluded_column_names` - The columns excluded from a `TABLE` permission.
   * `row_filter_expression` - The row filter expression.
   * `row_filter_predicate` - The row filter predicate.
-  * `column_masking` - The column masking rules keyed by column name, each with `expression` and `transform`.
+  * `column_masking` - The column masking rules keyed by column name, each an object with the optional `expression` and `transform` attributes; one of them identifies the masking algorithm.
 
 ## RAM Permissions
 

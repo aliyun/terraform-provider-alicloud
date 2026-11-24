@@ -15,6 +15,8 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/dlfnext"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	datasourceschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -298,6 +300,86 @@ resource "alicloud_dlf_next_permission" "default" {
 			},
 		},
 	})
+}
+
+// TestAccAliCloudDlfNextPermission_singleFieldMaskingRule keeps the doc
+// example honest: a masking rule carrying only one of expression/transform
+// must pass plan-time validation and reach the create logic, not be rejected
+// by the schema. The catalog does not exist, so the apply fails after the
+// schema check with the resource's own create error prefix.
+func TestAccAliCloudDlfNextPermission_singleFieldMaskingRule(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: `
+resource "alicloud_dlf_next_permission" "default" {
+  catalog_id    = "clg-nonexistent"
+  principal     = "acs:ram::000000000000000:user/nobody"
+  resource_type = "TABLE"
+  database      = "some_database"
+  table         = "some_table"
+  access        = "SELECT"
+  column_masking = {
+    phone = {
+      transform = "MASK_SHOW_LAST_4"
+    }
+    note = {
+      expression = "mask_udf('note')"
+    }
+  }
+}`,
+				ExpectError: regexp.MustCompile(`Creating alicloud_dlf_next_permission`),
+			},
+		},
+	})
+}
+
+// TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional pins the shape
+// F-04 fixed: column_masking is a map of nested attributes whose rule fields
+// are individually optional, so a single-field rule is a valid configuration.
+func TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional(t *testing.T) {
+	resourceSchemaResp := fwresource.SchemaResponse{}
+	dlfnext.NewPermissionResource().Schema(context.Background(), fwresource.SchemaRequest{}, &resourceSchemaResp)
+	attribute, ok := resourceSchemaResp.Schema.Attributes["column_masking"].(schema.MapNestedAttribute)
+	if !ok {
+		t.Fatal("column_masking must be a map of nested attributes")
+	}
+	for _, name := range []string{"expression", "transform"} {
+		nested, ok := attribute.NestedAttributeObject.Attributes[name].(schema.StringAttribute)
+		if !ok {
+			t.Fatalf("column_masking rule attribute %q must be a string attribute", name)
+		}
+		if nested.Required {
+			t.Fatalf("column_masking rule attribute %q must not be required: a single-field masking rule must validate", name)
+		}
+		if !nested.Optional {
+			t.Fatalf("column_masking rule attribute %q must be optional", name)
+		}
+	}
+
+	dataSchemaResp := datasource.SchemaResponse{}
+	dlfnext.NewPermissionsDataSource().Schema(context.Background(), datasource.SchemaRequest{}, &dataSchemaResp)
+	permissions, ok := dataSchemaResp.Schema.Attributes["permissions"].(datasourceschema.ListNestedAttribute)
+	if !ok {
+		t.Fatal("the permissions output must be a list of nested attributes mirroring the resource")
+	}
+	masking, ok := permissions.NestedAttributeObject.Attributes["column_masking"].(datasourceschema.MapNestedAttribute)
+	if !ok {
+		t.Fatal("the permissions output column_masking must be a map of nested attributes mirroring the resource")
+	}
+	for _, name := range []string{"expression", "transform"} {
+		nested, ok := masking.NestedAttributeObject.Attributes[name].(datasourceschema.StringAttribute)
+		if !ok {
+			t.Fatalf("permissions column_masking rule attribute %q must be a string attribute", name)
+		}
+		if nested.Required {
+			t.Fatalf("permissions column_masking rule attribute %q must not be required", name)
+		}
+	}
 }
 
 func TestUnitDlfNextPermissionExpireTimeValidation(t *testing.T) {

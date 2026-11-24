@@ -148,11 +148,39 @@ func (d *permissionsDataSource) Schema(ctx context.Context, req datasource.Schem
 			"output_file": schema.StringAttribute{
 				Optional: true,
 			},
-			// Protocol 5 (the muxed provider) cannot serve nested attributes;
-			// a list of objects carries the same shape.
-			"permissions": schema.ListAttribute{
-				Computed:    true,
-				ElementType: permissionItemObjectType(),
+			// Nested attributes mirror the resource-side column_masking shape:
+			// every rule field is individually optional there, so the same
+			// rule that validates on grant must read back the same way.
+			"permissions": schema.ListNestedAttribute{
+				Computed: true,
+				NestedAttributeObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"id":                    schema.StringAttribute{Computed: true, Description: "The permission identity."},
+						"catalog_id":            schema.StringAttribute{Computed: true, Description: "The ID of the catalog the permission is granted on."},
+						"principal":             schema.StringAttribute{Computed: true, Description: "The principal the permission is granted to."},
+						"resource_type":         schema.StringAttribute{Computed: true, Description: "The type of the resource the permission applies to."},
+						"access":                schema.StringAttribute{Computed: true, Description: "The access level granted."},
+						"database":              schema.StringAttribute{Computed: true, Description: "The database the permission applies to."},
+						"table":                 schema.StringAttribute{Computed: true, Description: "The table the permission applies to."},
+						"function":              schema.StringAttribute{Computed: true, Description: "The function the permission applies to."},
+						"view":                  schema.StringAttribute{Computed: true, Description: "The view the permission applies to."},
+						"expire_time":           schema.StringAttribute{Computed: true, Description: "The time the permission expires."},
+						"column_names":          schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "The columns the TABLE-level permission applies to."},
+						"excluded_column_names": schema.ListAttribute{Computed: true, ElementType: types.StringType, Description: "The columns excluded from the TABLE-level permission."},
+						"row_filter_expression": schema.StringAttribute{Computed: true, Description: "The row filter expression for TABLE-level permissions."},
+						"row_filter_predicate":  schema.StringAttribute{Computed: true, Description: "The row filter predicate for TABLE-level permissions."},
+						"column_masking": schema.MapNestedAttribute{
+							Computed: true,
+							NestedAttributeObject: schema.NestedAttributeObject{
+								Attributes: map[string]schema.Attribute{
+									"expression": schema.StringAttribute{Computed: true, Description: "The masking expression of the column rule."},
+									"transform":  schema.StringAttribute{Computed: true, Description: "The built-in masking transform of the column rule."},
+								},
+							},
+							Description: "The column masking rules keyed by column name.",
+						},
+					},
+				},
 				Description: "The matched permissions.",
 			},
 		},

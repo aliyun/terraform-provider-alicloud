@@ -235,12 +235,24 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 				Optional:    true,
 				Description: "The row filter predicate for TABLE-level permissions.",
 			},
-			// Protocol 5 (the muxed provider) cannot serve nested attributes;
-			// a map of objects carries the same shape.
-			"column_masking": resourceSchema.MapAttribute{
-				Optional:    true,
-				ElementType: permissionMaskingObjectType(),
-				Description: "Column masking rules for TABLE-level permissions, keyed by column name. Each rule supports `expression` and `transform`.",
+			// Nested attributes (not a bare ObjectType element) make the rule
+			// fields individually optional: the API takes either one alone, so
+			// a single-field rule such as { transform = "..." } must validate.
+			"column_masking": resourceSchema.MapNestedAttribute{
+				Optional: true,
+				NestedAttributeObject: resourceSchema.NestedAttributeObject{
+					Attributes: map[string]resourceSchema.Attribute{
+						"expression": resourceSchema.StringAttribute{
+							Optional:    true,
+							Description: "The masking expression of the column rule, e.g. a UDF name with arguments. Either `expression` or `transform` identifies the masking algorithm.",
+						},
+						"transform": resourceSchema.StringAttribute{
+							Optional:    true,
+							Description: "The built-in masking transform of the column rule, e.g. `MASK_ALL` or `MASK_SHOW_LAST_4`. Either `expression` or `transform` identifies the masking algorithm.",
+						},
+					},
+				},
+				Description: "Column masking rules for TABLE-level permissions, keyed by column name. Each rule is an object whose `expression` and `transform` attributes are both optional; one of them identifies the masking algorithm.",
 			},
 		},
 	}
