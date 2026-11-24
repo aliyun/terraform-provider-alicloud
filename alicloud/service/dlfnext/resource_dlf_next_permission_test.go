@@ -349,7 +349,7 @@ func TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional(t *testing.T) 
 		t.Fatal("column_masking must be a map of nested attributes")
 	}
 	for _, name := range []string{"expression", "transform"} {
-		nested, ok := attribute.NestedAttributeObject.Attributes[name].(schema.StringAttribute)
+		nested, ok := attribute.NestedObject.Attributes[name].(schema.StringAttribute)
 		if !ok {
 			t.Fatalf("column_masking rule attribute %q must be a string attribute", name)
 		}
@@ -367,12 +367,12 @@ func TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional(t *testing.T) 
 	if !ok {
 		t.Fatal("the permissions output must be a list of nested attributes mirroring the resource")
 	}
-	masking, ok := permissions.NestedAttributeObject.Attributes["column_masking"].(datasourceschema.MapNestedAttribute)
+	masking, ok := permissions.NestedObject.Attributes["column_masking"].(datasourceschema.MapNestedAttribute)
 	if !ok {
 		t.Fatal("the permissions output column_masking must be a map of nested attributes mirroring the resource")
 	}
 	for _, name := range []string{"expression", "transform"} {
-		nested, ok := masking.NestedAttributeObject.Attributes[name].(datasourceschema.StringAttribute)
+		nested, ok := masking.NestedObject.Attributes[name].(datasourceschema.StringAttribute)
 		if !ok {
 			t.Fatalf("permissions column_masking rule attribute %q must be a string attribute", name)
 		}

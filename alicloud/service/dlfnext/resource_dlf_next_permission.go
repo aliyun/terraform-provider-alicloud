@@ -240,7 +240,7 @@ func (r *permissionResource) Schema(ctx context.Context, req resource.SchemaRequ
 			// a single-field rule such as { transform = "..." } must validate.
 			"column_masking": resourceSchema.MapNestedAttribute{
 				Optional: true,
-				NestedAttributeObject: resourceSchema.NestedAttributeObject{
+				NestedObject: resourceSchema.NestedAttributeObject{
 					Attributes: map[string]resourceSchema.Attribute{
 						"expression": resourceSchema.StringAttribute{
 							Optional:    true,

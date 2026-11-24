@@ -153,7 +153,7 @@ func (d *permissionsDataSource) Schema(ctx context.Context, req datasource.Schem
 			// rule that validates on grant must read back the same way.
 			"permissions": schema.ListNestedAttribute{
 				Computed: true,
-				NestedAttributeObject: schema.NestedAttributeObject{
+				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id":                    schema.StringAttribute{Computed: true, Description: "The permission identity."},
 						"catalog_id":            schema.StringAttribute{Computed: true, Description: "The ID of the catalog the permission is granted on."},
@@ -171,7 +171,7 @@ func (d *permissionsDataSource) Schema(ctx context.Context, req datasource.Schem
 						"row_filter_predicate":  schema.StringAttribute{Computed: true, Description: "The row filter predicate for TABLE-level permissions."},
 						"column_masking": schema.MapNestedAttribute{
 							Computed: true,
-							NestedAttributeObject: schema.NestedAttributeObject{
+							NestedObject: schema.NestedAttributeObject{
 								Attributes: map[string]schema.Attribute{
 									"expression": schema.StringAttribute{Computed: true, Description: "The masking expression of the column rule."},
 									"transform":  schema.StringAttribute{Computed: true, Description: "The built-in masking transform of the column rule."},
