@@ -26,6 +26,7 @@ REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
 BASE_URL = 'https://pre-acube.aliyun-inc.com'
 TERMINAL = {'success', 'failed', 'cancelled'}
 REUSE_SCAN_SKIP_REASON = f'scan-limit-{REUSE_SCAN_LIMIT}'
+MAX_CASES_PER_TASK = 500  # provider-run admission limit
 # How long ACube may stay unavailable in a row, e.g. while preproduction redeploys, before a safe call fails.
 UNAVAILABLE_WINDOW_SECONDS = 5 * 60
 
@@ -211,7 +212,7 @@ class Client:
             time.sleep(max(0, min(2 ** attempt, 20, deadline - time.monotonic())))
 
 
-def validate_result(status, request):
+def validate_result(status, request, *, require_pass=False):
     if not isinstance(status, dict) or status.get('status') not in ('success', 'failed'):
         raise ValueError('ACube task did not succeed')
     task_status = status['status']
@@ -237,16 +238,22 @@ def validate_result(status, request):
             raise ValueError('Missing or duplicate AccTest results')
         if result.get('testDirectory') != request['variables']['TEST']:
             raise ValueError('AccTest directory mismatch')
-        outcomes = [c.get('result') for c in cases]
-        if any(outcome not in ('PASS', 'SKIP') for outcome in outcomes):
-            raise ValueError('AccTest returned a failed or invalid case result')
+        skipped = None
+        for case in cases:
+            outcome = case.get('result')
+            if outcome not in ('PASS', 'SKIP'):
+                raise ValueError(f"AccTest returned a failed or invalid case result: {case['name']}")
+            if outcome == 'SKIP' and skipped is None:
+                skipped = case['name']
         if task_status == 'failed':
             # The runner also emits this failure when any selected case skips.
             workspace_cleanup = result.get('workspaceCleanup', {'status': 'not-created'})
-            if ('SKIP' not in outcomes or result.get('signal')
+            if (skipped is None or result.get('signal')
                     or not isinstance(workspace_cleanup, dict)
                     or workspace_cleanup.get('status') not in ('removed', 'already-absent', 'not-created')):
                 raise ValueError('ACube task did not succeed')
+        if require_pass and skipped is not None:
+            raise ValueError(f'Expanded AccTest scope requires PASS for every selected case; skipped: {skipped}')
     else:
         doc_examples.validate_result(result, request)
     return result
@@ -261,6 +268,15 @@ def reusable_cases(client, request):
     return {name: str(task) for name, task in value.items()}
 
 
+def acc_batches(packages):
+    for package, cases in packages.items():
+        if not cases:
+            raise ValueError('Empty AccTest package selection: ' + package)
+        for start in range(0, len(cases), MAX_CASES_PER_TASK):
+            name = package if len(cases) <= MAX_CASES_PER_TASK else f'{package}#{start // MAX_CASES_PER_TASK + 1}'
+            yield name, package, cases[start:start + MAX_CASES_PER_TASK]
+
+
 def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     if not re.fullmatch(r'[a-zA-Z0-9._:-]{1,128}', run_id):
         raise ValueError('Stable CI run ID required; CI identity value=' + repr(run_id[:128]))
@@ -269,12 +285,13 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     report_directory(output)
     items = []
     if kind == 'acctest':
-        items = list(frozen['packages'].items())
+        items = list(acc_batches(frozen['packages']))
     else:
-        items = [(e['name'], e) for e in frozen['examples']]
+        items = [(e['name'], None, e) for e in frozen['examples']]
     (output / 'plan.json').write_text(json.dumps(frozen, indent=2))
     (output / 'plan.json').chmod(0o600)
     scope_errors = scope_blockers(frozen.get('scope', {}), kind)
+    full_packages = frozen.get('scope', {}).get('fullPackages', {}) if kind == 'acctest' else {}
     blockers = list(scope_errors)
     unverified_coverage = frozen.get('scope', {}).get('unverifiedCoverage', [])
     if kind == 'acctest' and unverified_coverage:
@@ -305,6 +322,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
               'scripts/ci/accscope/main.go scripts/ci/accscope/layout.go '
               f"-base {frozen['base']} -head HEAD; blocked must be empty.", file=sys.stderr, flush=True)
         raise ValueError(f"{report['error']} ({len(blockers)} blocker(s); see scope.json in CI diagnostics)")
+    for package, reasons in sorted(full_packages.items()):
+        print(f'Planned all {len(frozen["packages"][package])} AccTests in {package}:', *reasons, sep='\n  ', flush=True)
     if not items:
         if kind == 'acctest':
             publish_acc_summary(output, frozen['head'], [])
@@ -318,7 +337,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     if (capabilities.get('submissionIdempotency') != 'oss-admission-v1'
             or kind == 'acctest' and capabilities.get('accTestReuseQuery') != 'complete-v1'
             or kind == 'examples' and not {doc_examples.example_action(value['document'])
-                                           for _, value in items} <= set(capabilities.get('hclActions', []))):
+                                           for _, _, value in items} <= set(capabilities.get('hclActions', []))):
         raise ValueError('ACube CI capability is not deployed; no cloud task submission authorized')
     sources = [client.call('POST', '/sources/import', {'repository': REPOSITORY, 'commitSha': frozen[key]}) for key in ('head','base')]
     if any(not re.fullmatch('[a-f0-9]{64}', s.get('sourceId', '')) for s in sources): raise ValueError('Invalid source import')
@@ -327,13 +346,13 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     reuse_plans = []
     acc_rows = {name: dict(name=name, total=len(cases), reused=None, toRun=None,
                           reuseValidation='unconfirmed', originalTaskIds=[])
-                for name, cases in items} if kind == 'acctest' else {}
-    for name, value in items:
+                for name, _, cases in items} if kind == 'acctest' else {}
+    for name, package, value in items:
         request = {'sourceId': sources[0]['sourceId'], 'checkBaseSourceId': sources[1]['sourceId'],
                    'commitSha': frozen['head'], 'baseCommitSha': frozen['base'], 'headRepo': REPOSITORY, 'baseRepo': REPOSITORY,
                    'mode': 'acctest' if kind == 'acctest' else 'hcl', 'timeoutSeconds': 21600,
                    'authorizationRef': 'code-ci:' + run_id + '/mr/' + str(frozen.get('mergeRequestId') or 'none')}
-        if kind == 'acctest': request.update(testCases=value, variables={'TEST':name},
+        if kind == 'acctest': request.update(testCases=value, variables={'TEST':package},
                                            testConcurrency=2)
         else: request.update(mainTf=value['mainTf'], hclAction=doc_examples.example_action(value['document']))
         # A documentation inventory/contract cannot change an identical ACC submission key.
@@ -432,7 +451,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 item_file.chmod(0o600)
                 validation_error = None
                 try:
-                    validate_result(status, record['request'])
+                    request = record['request']
+                    validate_result(status, request, require_pass=request.get('variables', {}).get('TEST') in full_packages)
                 except ValueError as error:
                     validation_error = str(error)
                 report = terminal_report(record['name'], task_id, status, record['request'], validation_error, logs)

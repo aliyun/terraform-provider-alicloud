@@ -80,6 +80,6 @@ The following attributes are exported in addition to the arguments listed above:
   * `vpc_id` - The Vpc Id.
   * `vswitch_id` - The vswitch id.
   * `zone_id` - The zone id.
-  * `associated_public_ip` - The EIP associated with the secondary private IP address of the ENI.  **NOTE:** Available in v1.163.0+.
+  * `associated_public_ip` - (Available since v1.163.0) The EIP associated with the secondary private IP address of the ENI.
     * `public_ip_address` - The EIP of the ENI.
-  * `ipv6_sets` - A list of IPv6 addresses that is assigned to the ENI.  **NOTE:** Available since v1.228.0.
+  * `ipv6_sets` - (Available since v1.228.0) A list of IPv6 addresses that is assigned to the ENI.

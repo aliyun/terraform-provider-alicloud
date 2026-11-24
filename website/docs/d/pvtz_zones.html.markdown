@@ -69,8 +69,13 @@ The following attributes are exported in addition to the arguments listed above:
   * `is_ptr` - Indicates whether the zone is a reverse lookup zone.
   * `create_timestamp` - The time when the zone was created.
   * `update_timestamp` - The time when the DNS record was updated.
-  * `slave_dns` - Indicates whether the secondary Domain Name System (DNS) feature is enabled for the zone. **Note:** `slave_dns` takes effect only if `enable_details` is set to `true`.
-  * `bind_vpcs` - The VPCs associated with the zone. **Note:** `bind_vpcs` takes effect only if `enable_details` is set to `true`.
+  * `slave_dns` - Indicates whether the secondary Domain Name System (DNS) feature is enabled for the zone.
+
+    -> **NOTE:** `slave_dns` takes effect only if `enable_details` is set to `true`.
+  * `bind_vpcs` - The VPCs associated with the zone.
+
+    -> **NOTE:** `bind_vpcs` takes effect only if `enable_details` is set to `true`.
+
     * `vpc_id` - The ID of the VPC.
     * `vpc_name` - The Name of the VPC.
     * `region_id` - The region ID of the VPC.

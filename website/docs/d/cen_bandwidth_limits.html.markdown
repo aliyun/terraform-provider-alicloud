@@ -7,13 +7,15 @@ description: |-
     Provides a list of CEN Bandwidth Limits owned by an Alibaba Cloud account.
 ---
 
-# alicloud\_cen\_bandwidth\_limits
+# alicloud_cen_bandwidth_limits
 
 This data source provides CEN Bandwidth Limits available to the user.
 
+-> **NOTE:** Available since v1.19.0+.
+
 ## Example Usage
 
-```
+```terraform
 data "alicloud_cen_bandwidth_limits" "bwl" {
   instance_ids = ["cen-id1"]
 }

@@ -79,6 +79,22 @@ class ReuseTest(unittest.TestCase):
         self.assertEqual(frozen, original)
         return record, reports
 
+    def test_expanded_package_accepts_complete_revalidated_pass_evidence(self):
+        frozen = self.frozen()
+        frozen['scope']['fullPackages'] = {PACKAGE: ['unresolved receiver']}
+        hits = {name: 41 for name in CASES}
+        for remaining in (CASES, CASES[1:], []):
+            with self.subTest(remaining=remaining):
+                reusable = {name: task for name, task in hits.items() if name not in remaining}
+                client = Client([reusable, reusable])
+                self.run_plan(client, frozen)
+                self.assertEqual([r['testCases'] for r in client.submissions], [remaining] if remaining else [])
+                if reusable:
+                    self.assertEqual(client.queries, [client.queries[0]] * 2)
+        revoked = Client([hits, {}])
+        self.run_plan(revoked, frozen, expected_error='revoked/invalidated')
+        self.assertEqual(revoked.submissions, [])
+
     def test_all_hits_keep_original_task_references_without_submitting_or_inspecting_whole_batch(self):
         for capability in ({'accTestCaseReuse': 'exact-source-v1'},
                            {'accTestContentReuse': 'whole-source-and-comments-v1'}):

@@ -32,9 +32,11 @@ package validation.
   to avoid newly enforcing historical findings in unchanged pages.
   The original global `.md` link check remains global to avoid losing checks
   on unchanged sources, and changed `.markdown` sources are also checked.
-  Link checks make at most three attempts when all reported failures have no
-  HTTP response and include a transient timeout, connection reset or DNS retry
-  error. Every attempt remains in the log. HTTP failures, tool failures and
+  Changed pages retry on their own, so a transport reset no longer discards the
+  pages already checked: each page makes at most three attempts when all its
+  reported failures have no HTTP response and include a transient timeout,
+  connection reset or DNS retry error. The global scan keeps its whole-run
+  retry. Every attempt remains in the log. HTTP failures, tool failures and
   failures after the last attempt still fail the check.
 
 Older PR heads missing these wrappers use workflow fallbacks that execute the
@@ -139,14 +141,27 @@ the candidate Provider's Go module/toolchain requirements.
 - Service changes follow declarations and method references in both snapshots,
   including removed call edges. Reached resource implementations select that
   type's cases and examples. Statically declared receiver types distinguish
-  same-name methods; uncertain receivers require review.
+  same-name methods. The analyzer follows tuple result positions, Framework
+  Protocol 5/6 provider callbacks, and the resource/data-source Configure contracts.
 - Shared test helpers in `_test.go` and `alicloud/acctest/` are traced across
   packages and import aliases. Literal package-relative fixture paths, including
   static `filepath.Join` arguments, select their actual consumers.
-- Deletions and both paths of renames participate. Removed acceptance cases,
-  unresolved helper/service/fixture consumers and unknown build/receiver effects
-  block rather than become a successful empty selection. Source-only changes to
-  CI tooling do not themselves request Provider ACC.
+- When helper or receiver impact stays ambiguous, `scope.fullPackages` records
+  the reasons and the planner selects every head AccTest in each potentially
+  affected test binary. Test-only declarations stay within their directory.
+  Production changes include transitive importers from both snapshots. A
+  test-only import adds its test binary, and production importers contribute
+  their resource examples. In-module imports outside the indexed tree are
+  treated as possible indirect dependencies.
+- Each expanded package needs PASS evidence for every frozen case. ACube
+  revalidates eligible existing PASS receipts for the candidate and runs the
+  remaining cases in batches of at most 500 per remote task. Missing, duplicate,
+  skipped or failed results fail the job. Exact selections keep their existing reuse and
+  skip behavior. A package-wide PASS establishes the result of the existing
+  cases; requirements and assertions still receive their usual review.
+- Removed acceptance cases, missing direct coverage, layout, unresolved
+  registration, fixture and build constraints retain their own checks. Empty
+  fallback suites and unbounded linkname effects still require review.
 
 `.acube-ci/plan.json` records the exact cases, affected resource files, selection
 reasons and blockers. A blocked plan writes `diagnostics/scope.json` and fails
@@ -265,11 +280,8 @@ selection, document contract, native evidence and reuse/recovery regressions.
 
 ### Explicit remaining differences
 
-- General production helpers, request/retry/authentication code and module
-  dependency changes require a maintainer's ACC scope decision under the shared
-  standard. This adapter has no authoritative input for that decision: it emits
-  a blocked plan, not automatic PASS or an implicit waiver. Provider registration
-  changes also require review when their type scope cannot be inferred here.
+- General production helper ambiguity uses the expanded suite above. Shared
+  dependency or unrecognized registration changes still require review.
 - This is a source reference analysis, not a typed runtime call graph. Reaching a
   resource implementation conservatively selects its type's tests; it cannot
   prove which lifecycle steps exercise a changed branch. Factory/interface

@@ -14,6 +14,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -987,7 +988,7 @@ func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, er
 	// first, load endpoint by user setting
 	if v, ok := client.config.Endpoints.Load(productCode); !ok || v.(string) == "" {
 		// second,  load endpoint by serverside rule
-		if err := client.config.LoadEndpoint(productCode, client.RegionId); err != nil {
+		if err := client.loadEndpoint(context.Background(), productCode); err != nil {
 			return nil, err
 		}
 	}
@@ -1629,7 +1630,7 @@ func (client *AliyunClient) NewCommonRequest(product, serviceCode, schema string
 	endpoint := ""
 	product = strings.ToLower(product)
 	if _, exist := client.config.Endpoints.Load(product); !exist {
-		if err := client.config.LoadEndpoint(product, client.RegionId); err != nil {
+		if err := client.loadEndpoint(context.Background(), product); err != nil {
 			return nil, err
 		}
 	}
@@ -2476,7 +2477,7 @@ func (client *AliyunClient) NewQuotasClientV2() (*openapi.Client, error) {
 	productCode := "quotas"
 	endpoint := ""
 	if v, ok := client.config.Endpoints.Load(productCode); !ok || v.(string) == "" {
-		if err := client.config.LoadEndpoint(productCode, client.RegionId); err != nil {
+		if err := client.loadEndpoint(context.Background(), productCode); err != nil {
 			endpoint = "quotas.aliyuncs.com"
 			client.config.Endpoints.Store(productCode, endpoint)
 			log.Printf("[ERROR] loading %s endpoint got an error: %#v. Using the central endpoint %s instead.", productCode, err, endpoint)
@@ -2498,7 +2499,14 @@ func (client *AliyunClient) NewQuotasClientV2() (*openapi.Client, error) {
 	return result, nil
 }
 func (client *AliyunClient) loadApiEndpoint(productCode string) (string, error) {
-	return client.config.LoadAPIEndpoint(productCode, client.RegionId, client.AccountId)
+	return client.loadApiEndpointWithContext(context.Background(), productCode)
+}
+
+// loadApiEndpointWithContext bounds cold Location discovery by the caller's operation context.
+func (client *AliyunClient) loadApiEndpointWithContext(ctx context.Context, productCode string) (string, error) {
+	return client.config.LoadAPIEndpointWithContext(ctx, productCode, client.RegionId, client.AccountId, func(ctx context.Context, productCode, _ string) (string, error) {
+		return client.describeEndpointForService(ctx, productCode)
+	})
 }
 
 // RpcPost invoking RPC API request with POST method
@@ -2876,6 +2884,10 @@ func rpcTransportTimeouts(budget time.Duration) (connect, read time.Duration) {
 // response body and never panics on an empty or non-object payload: such a
 // payload is reported as ErrUnreadableResponse so the caller can reconcile.
 func decodeRpcResponse(response *tea.Response) (map[string]interface{}, error) {
+	return decodeRpcResponseWithEmptyBody(response, false)
+}
+
+func decodeRpcResponseWithEmptyBody(response *tea.Response, allowEmpty bool) (map[string]interface{}, error) {
 	if response == nil || response.Body == nil {
 		return nil, fmt.Errorf("%w: empty response", ErrUnreadableResponse)
 	}
@@ -2884,19 +2896,25 @@ func decodeRpcResponse(response *tea.Response) (map[string]interface{}, error) {
 	if err != nil {
 		return nil, undecodableRpcResponseError(response, err)
 	}
+	status := tea.IntValue(response.StatusCode)
 	if len(bytes.TrimSpace(body)) == 0 {
+		if allowEmpty && status >= 200 && status < 300 {
+			return map[string]interface{}{"_headers": response.Headers}, nil
+		}
 		return nil, undecodableRpcResponseError(response, fmt.Errorf("empty body"))
 	}
 	var decoded interface{}
 	if err := json.Unmarshal(body, &decoded); err != nil {
 		return nil, undecodableRpcResponseError(response, err)
 	}
+	if decoded == nil && allowEmpty && status >= 200 && status < 300 {
+		return map[string]interface{}{"_headers": response.Headers}, nil
+	}
 	result, ok := decoded.(map[string]interface{})
 	if !ok {
-		return nil, undecodableRpcResponseError(response, fmt.Errorf("unexpected JSON payload of type %T", decoded))
+		return nil, undecodableRpcResponseError(response, fmt.Errorf("unexpected JSON payload of type %T instead of a JSON object", decoded))
 	}
 	result["_headers"] = response.Headers
-	status := tea.IntValue(response.StatusCode)
 	// The signed request is never followed across a redirect (see
 	// contextHTTPClient), so a 3xx answer is a non success receipt: the addressed
 	// endpoint did not perform the action. It is reported as an explicit
@@ -2973,9 +2991,18 @@ func undecodableRpcResponseError(response *tea.Response, cause error) error {
 // flattening, signing and error decoding) but executes the request through a
 // context aware HTTP client.
 func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
-	endpoint, err := client.loadApiEndpoint(apiProductCode)
+	endpoint, err := client.loadApiEndpointWithContext(ctx, apiProductCode)
 	if err != nil {
+		return nil, err
+	}
+	if err := ctx.Err(); err != nil {
 		return nil, err
 	}
 	sdkConfig := client.teaSdkConfig
@@ -3063,15 +3090,20 @@ func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method st
 	// output is enabled. The round trip is performed here with the same signing,
 	// headers, body, deadline and cancellation, and no credential bearing URL is
 	// ever handed to a logger.
-	response, err := executeSignedRpcRequest(ctx, request)
+	response, err := executeSignedRpcRequestWithTimeouts(
+		ctx,
+		request,
+		time.Duration(client.config.ClientConnectTimeout)*time.Millisecond,
+		time.Duration(client.config.ClientReadTimeout)*time.Millisecond,
+	)
 	if err != nil {
 		return nil, sanitizeRpcError(err)
 	}
-	result, err := decodeRpcResponse(response)
+	result, err := decodeRpcResponseWithEmptyBody(response, apiProductCode == "foasconsole")
 	if err != nil {
 		return nil, sanitizeRpcError(err)
 	}
-	return result, nil
+	return result, sanitizeRpcError(formatError(redactLogValue(result, false).(map[string]interface{}), nil))
 }
 
 // executeSignedRpcRequest sends an already signed RPC request through a context
@@ -3079,6 +3111,10 @@ func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method st
 // the request context and the client timeout, while the dial and response
 // header waits are derived from the same remaining budget.
 func executeSignedRpcRequest(ctx context.Context, request *tea.Request) (*tea.Response, error) {
+	return executeSignedRpcRequestWithTimeouts(ctx, request, 0, 0)
+}
+
+func executeSignedRpcRequestWithTimeouts(ctx context.Context, request *tea.Request, connectTimeout time.Duration, readTimeout time.Duration) (*tea.Response, error) {
 	budget := time.Duration(0)
 	if deadline, ok := ctx.Deadline(); ok {
 		if remaining := time.Until(deadline); remaining > 0 {
@@ -3088,6 +3124,16 @@ func executeSignedRpcRequest(ctx context.Context, request *tea.Request) (*tea.Re
 		}
 	}
 	connectBudget, readBudget := rpcTransportTimeouts(budget)
+	if connectTimeout > 0 && (connectBudget == 0 || connectTimeout < connectBudget) {
+		connectBudget = connectTimeout
+	}
+	if readTimeout > 0 && (readBudget == 0 || readTimeout < readBudget) {
+		readBudget = readTimeout
+	}
+	clientBudget := budget
+	if readTimeout > 0 && (clientBudget == 0 || readTimeout < clientBudget) {
+		clientBudget = readTimeout
+	}
 
 	httpRequest, err := http.NewRequestWithContext(ctx, tea.StringValue(request.Method), signedRpcRequestURL(request), request.Body)
 	if err != nil {
@@ -3119,7 +3165,7 @@ func executeSignedRpcRequest(ctx context.Context, request *tea.Request) (*tea.Re
 		ResponseHeaderTimeout: readBudget,
 		TLSNextProto:          map[string]func(string, *tls.Conn) http.RoundTripper{},
 	}
-	response, err := (contextHTTPClient{ctx: ctx, budget: budget}).Call(httpRequest, transport)
+	response, err := (contextHTTPClient{ctx: ctx, budget: clientBudget}).Call(httpRequest, transport)
 	if err != nil {
 		return nil, err
 	}
@@ -3176,6 +3222,11 @@ func (client *AliyunClient) RpcGet(apiProductCode string, apiVersion string, api
 }
 
 func (client *AliyunClient) rpcRequest(method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool, endpoint string) (map[string]interface{}, error) {
+	return client.rpcRequestWithTimeouts(method, apiProductCode, apiVersion, apiName, query, body, autoRetry, endpoint)
+}
+
+// rpcRequestWithTimeouts runs one RPC attempt through the legacy SDK entry point.
+func (client *AliyunClient) rpcRequestWithTimeouts(method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool, endpoint string) (map[string]interface{}, error) {
 	var err error
 	if endpoint == "" {
 		apiProductCode = strings.ToLower(ConvertKebabToSnake(apiProductCode))
@@ -3577,7 +3628,9 @@ func formatError(response map[string]interface{}, err error) error {
 	if ok1 || ok2 {
 		statusCode := 200
 		if v, ok := response["StatusCode"]; ok {
-			statusCode = tea.IntValue(v.(*int))
+			if parsed, parsedOK := formatErrorStatusCode(v); parsedOK {
+				statusCode = parsed
+			}
 		}
 		return tea.NewSDKError(map[string]interface{}{
 			"statusCode": statusCode,
@@ -3587,6 +3640,36 @@ func formatError(response map[string]interface{}, err error) error {
 		})
 	}
 	return err
+}
+
+// formatErrorStatusCode accepts SDK pointers and values decoded from a raw JSON body.
+func formatErrorStatusCode(value interface{}) (int, bool) {
+	switch typed := value.(type) {
+	case *int:
+		if typed == nil {
+			return 0, false
+		}
+		return *typed, true
+	case int:
+		return typed, true
+	case int64:
+		return int(typed), true
+	case float64:
+		return int(typed), true
+	case json.Number:
+		parsed, err := typed.Int64()
+		if err != nil {
+			return 0, false
+		}
+		return int(parsed), true
+	case string:
+		parsed, err := strconv.Atoi(typed)
+		if err != nil {
+			return 0, false
+		}
+		return parsed, true
+	}
+	return 0, false
 }
 
 type ossCredentials struct {

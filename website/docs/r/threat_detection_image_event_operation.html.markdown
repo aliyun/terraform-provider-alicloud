@@ -64,7 +64,9 @@ EOF
 
 The following arguments are supported:
 
-* `conditions` - (Required) The rule conditions. The value is in the JSON format. For more information, see [How to use it](https://www.alibabacloud.com/help/en/security-center/developer-reference/api-sas-2018-12-03-addimageeventoperation). **NOTE:** From version 1.255.0, `conditions` can be modified.
+* `conditions` - (Required) The rule conditions. The value is in the JSON format. For more information, see [How to use it](https://www.alibabacloud.com/help/en/security-center/developer-reference/api-sas-2018-12-03-addimageeventoperation).
+
+  -> **NOTE:** From version 1.255.0, `conditions` can be modified.
 * `event_key` - (Optional, ForceNew) The keyword of the alert item.
 * `event_name` - (Optional, ForceNew) The name of the alert item.
 * `event_type` - (Required, ForceNew) The alert type.

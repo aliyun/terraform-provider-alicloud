@@ -159,16 +159,22 @@ The routing_rules-routing_rule-redirect supports the following:
 * `mirror_follow_redirect` - (Optional) If the result of the image back-to-source acquisition is 3xx, whether to continue to jump to the specified Location to obtain data. It takes effect only when the RedirectType is set to Mirror.
 * `mirror_headers` - (Optional, List) Specifies the Header carried when the image returns to the source. It takes effect only when the RedirectType is set to Mirror. See [`mirror_headers`](#routing_rules-routing_rule-redirect-mirror_headers) below.
 * `mirror_is_express_tunnel` - (Optional) Whether it is a mirror back-to-source high-speed Channel
-* `mirror_multi_alternates` - (Optional, Computed, List) Mirror back-to-source multi-source station configuration container. **NOTE:**: If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. See [`mirror_multi_alternates`](#routing_rules-routing_rule-redirect-mirror_multi_alternates) below.
+* `mirror_multi_alternates` - (Optional, Computed, List) Mirror back-to-source multi-source station configuration container.
+
+  -> **NOTE:** : If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. See [`mirror_multi_alternates`](#routing_rules-routing_rule-redirect-mirror_multi_alternates) below.
 * `mirror_pass_original_slashes` - (Optional) Transparent transmission/to source Station
 * `mirror_pass_query_string` - (Optional) Same as PassQueryString and takes precedence over PassQueryString. It takes effect only when the RedirectType is set to Mirror.
 * `mirror_proxy_pass` - (Optional) Whether mirroring back to source does not save data
-* `mirror_return_headers` - (Optional, Computed, List) The container that saves the image back to the source and returns the response header rule. **NOTE:**: If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. See [`mirror_return_headers`](#routing_rules-routing_rule-redirect-mirror_return_headers) below.
+* `mirror_return_headers` - (Optional, Computed, List) The container that saves the image back to the source and returns the response header rule.
+
+  -> **NOTE:** : If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. See [`mirror_return_headers`](#routing_rules-routing_rule-redirect-mirror_return_headers) below.
 * `mirror_role` - (Optional) Roles used when mirroring back-to-source
 * `mirror_save_oss_meta` - (Optional) Mirror back-to-source back-to-source OSS automatically saves user metadata
 * `mirror_sni` - (Optional) Transparent transmission of SNI
 * `mirror_switch_all_errors` - (Optional) It is used to judge the status of active-standby switching. The judgment logic of active-standby switching is that the source station returns an error. If MirrorSwitchAllErrors is true, it is considered a failure except the following status code: 200,206,301,302,303,307,404; If false, only the source Station Returns 5xx or times out is considered a failure.
-* `mirror_taggings` - (Optional, Computed, List) Save the label according to the parameters when saving the file from the mirror back to the source. **NOTE:**: If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. See [`mirror_taggings`](#routing_rules-routing_rule-redirect-mirror_taggings) below.
+* `mirror_taggings` - (Optional, Computed, List) Save the label according to the parameters when saving the file from the mirror back to the source.
+
+  -> **NOTE:** : If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. See [`mirror_taggings`](#routing_rules-routing_rule-redirect-mirror_taggings) below.
 * `mirror_tunnel_id` - (Optional) Mirror back-to-source leased line back-to-source tunnel ID
 * `mirror_url` - (Optional) The address of the origin of the image. It takes effect only when the RedirectType is set to Mirror. The origin address must start with http:// or https:// and end with a forward slash (/). OSS takes the Object name after the Origin address to form the origin URL.
 * `mirror_url_probe` - (Optional) Mirror back-to-source Master-backup back-to-source switching decision URL

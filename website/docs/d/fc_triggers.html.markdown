@@ -7,13 +7,15 @@ description: |-
     Provides a list of FC triggers to the user.
 ---
 
-# alicloud\_fc_triggers
+# alicloud_fc_triggers
 
 This data source provides the Function Compute triggers of the current Alibaba Cloud user.
 
+-> **NOTE:** Available since v1.17.0+.
+
 ## Example Usage
 
-```
+```terraform
 data "alicloud_fc_triggers" "fc_triggers_ds" {
   service_name  = "sample_service"
   function_name = "sample_function"

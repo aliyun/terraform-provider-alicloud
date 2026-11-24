@@ -77,7 +77,9 @@ The following arguments are supported:
 * `db_instance_storage` - (Required) The db instance storage. Valid values: `1` to `100`.
 * `engine` - (Optional) The database engine of the instance. Valid values: `MongoDB`.
 * `engine_version` - (Required) The database version number. Valid values: `4.2`.
-* `maintain_end_time` - (Optional) The end time of the maintenance window. Specify the time in the `HH:mmZ` format. The time must be in UTC. **NOTE:** The difference between the start time and end time must be one hour. For example, if `maintain_start_time` is `01:00Z`, `maintain_end_time` must be `02:00Z`.
+* `maintain_end_time` - (Optional) The end time of the maintenance window. Specify the time in the `HH:mmZ` format. The time must be in UTC.
+
+  -> **NOTE:** The difference between the start time and end time must be one hour. For example, if `maintain_start_time` is `01:00Z`, `maintain_end_time` must be `02:00Z`.
 * `maintain_start_time` - (Optional) The start time of the maintenance window. Specify the time in the `HH:mmZ` format. The time must be in UTC.
 * `period` - (Optional) The purchase duration of the instance, in months. Valid values: `1` to `9`, `12`, `24`, `36`, `60`.
 * `period_price_type` - (Optional) The period price type. Valid values: `Day`, `Month`.

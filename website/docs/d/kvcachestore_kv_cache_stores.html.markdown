@@ -51,5 +51,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `name` - The name of the instance.
   * `payment_type` - The payment type of the instance.
   * `region_id` - The region ID of the instance.
-  * `status` - The status of the instance. **NOTE:** This field is only available when `enable_details` is `true`.
+  * `status` - The status of the instance.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `zone_id` - The zone ID of the instance.

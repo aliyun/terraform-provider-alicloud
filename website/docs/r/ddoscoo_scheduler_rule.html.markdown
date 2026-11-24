@@ -80,7 +80,9 @@ The rules supports the following:
     `2`: the IP address of the interaction resource (in the tiered protection scenario)
     `3`: the IP address used to accelerate access (in the network acceleration scenario)
     `6` the IP address of the interaction resource (in the cloud service interaction scenario)
-* `region_id` - (Optional) The region where the interaction resource that is used in the scheduling rule is deployed. **NOTE:** This parameter is returned only if the RuleType parameter is set to 2.
+* `region_id` - (Optional) The region where the interaction resource that is used in the scheduling rule is deployed.
+
+  -> **NOTE:** This parameter is returned only if the RuleType parameter is set to 2.
 * `status` - (Optional) The status of the scheduling rule.
 
 ## Attributes Reference

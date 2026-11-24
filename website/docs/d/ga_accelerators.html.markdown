@@ -45,10 +45,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Accelerator names.
 * `accelerators` - A list of Ga Accelerators. Each element contains the following attributes:
+  * `bandwidth` - The bandwidth value of the GA instance.
+  * `bandwidth_billing_type` - The bandwidth billing type of the GA instance.
+  * `ip_set_config` - The IP set configuration of the GA instance.
+    * `access_mode` - The access mode of the IP set.
   * `accelerator_id` - The ID of the GA instance to query.
   * `accelerator_name` - The Name of the GA instance.
   * `basic_bandwidth_package` - Details of the basic bandwidth package bound to the global acceleration instance.
-  	* `bandwidth` - The bandwidth value of the basic bandwidth package.
+    * `bandwidth` - The bandwidth value of the basic bandwidth package.
     * `bandwidth_type` - The bandwidth type of the basic bandwidth package.
     * `instance_id` - Instance ID of the basic bandwidth package.
   * `cen_id` - The cloud enterprise network instance ID bound to the global acceleration instance.

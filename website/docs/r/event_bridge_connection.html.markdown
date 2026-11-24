@@ -121,7 +121,9 @@ The following arguments are supported:
 
 The network_parameters supports the following:
 
-* `network_type` - (Required) The network type. Valid values: `PublicNetwork`, `PrivateNetwork`. **NOTE:** If you set `network_type` to `PrivateNetwork`, you must configure `vpc_id`, `vswitche_id`, and `security_group_id`.
+* `network_type` - (Required) The network type. Valid values: `PublicNetwork`, `PrivateNetwork`.
+
+  -> **NOTE:** If you set `network_type` to `PrivateNetwork`, you must configure `vpc_id`, `vswitche_id`, and `security_group_id`.
 * `vpc_id` - (Optional) The ID of the VPC.
 * `vswitche_id` - (Optional) The ID of the VSwitch.
 * `security_group_id` - (Optional) The ID of the security group.

@@ -122,6 +122,9 @@ The following arguments are supported:
 
 * `from_time` - (Optional) The start time of the processing job, if not set the value is 0, indicates to start processing from the oldest data.
 * `to_time` - (Optional) Deadline of processing job, if not set the value is 0, indicates that new data will be processed continuously.
+
+  -> **NOTE:** `from_time` and `to_time` no modification allowed after successful creation.
+
 * `script` - (Required) Processing operation grammar.
 * `version` - (Optional) Log etl job version. the default value is `2`.
 * `logstore` - (Required) The source logstore of the processing job.
@@ -144,8 +147,6 @@ The etl_sinks supports the following:
 * `role_arn` - (Optional) Sts role info under delivery target logstore. `role_arn` and `(access_key_id, access_key_secret)` fill in at most one. If you do not fill in both, then you must fill in `(kms_encrypted_access_key_id, kms_encrypted_access_key_secret)` to use KMS to get the key pair.
 * `type` - (Optional)  ETL sinks type, the default value is AliyunLOG.
 * `datasets` - (Optional, Available since v1.261.0) LogETL datasets.
-
--> **Note:** `from_time` and `to_time` no modification allowed after successful creation.
 
 ## Attributes Reference
 

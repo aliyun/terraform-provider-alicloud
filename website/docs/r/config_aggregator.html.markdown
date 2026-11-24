@@ -63,7 +63,9 @@ The following arguments are supported:
   - `FOLDER`: Folder account group.
   - `CUSTOM`: Custom account group.
 * `description` - (Required) The description of the account group.
-* `folder_id` - (Optional, Available since v1.262.0) The ID of the attached folder. You can specify multiple folder IDs. Separate the IDs with commas (,). **NOTE:** If `aggregator_type` is set to `FOLDER`, `folder_id` is required.
+* `folder_id` - (Optional, Available since v1.262.0) The ID of the attached folder. You can specify multiple folder IDs. Separate the IDs with commas (,).
+
+  -> **NOTE:** If `aggregator_type` is set to `FOLDER`, `folder_id` is required.
 
 ### `aggregator_accounts`
 
