@@ -107,7 +107,7 @@ The following arguments are supported:
 
 -> **NOTE:** Available since v1.48.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `update` - (Defaults to 10 mins) Used when activating the cen bandwidth limit when necessary during update - when changing bandwidth limit.
 * `delete` - (Defaults to 10 mins) Used when terminating the cen bandwidth limit.

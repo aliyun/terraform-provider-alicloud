@@ -108,7 +108,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions. Values use Go duration strings such as `30s`, `10m`, or `1h`.
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions. Values use Go duration strings such as `30s`, `10m`, or `1h`.
 
 * `create` - (Defaults to 10 minutes) Used when creating the Inbound Endpoint and waiting for it to reach `SUCCESS`.
 * `update` - (Defaults to 10 minutes) Used when updating the Inbound Endpoint and waiting for it to reach `SUCCESS`.

@@ -126,7 +126,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when creating the PolarDB zonal cluster (until it reaches the initial `Running` status).
 * `update` - (Defaults to 38 mins) Used when updating the PolarDB zonal cluster (until it reaches the initial `Running` status).

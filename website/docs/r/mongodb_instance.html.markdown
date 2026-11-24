@@ -226,7 +226,7 @@ The following attributes are exported:
 
 -> **NOTE:** Available since v1.53.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 30 mins) Used when creating the MongoDB instance (until it reaches the initial `Running` status).
 * `update` - (Defaults to 120 mins) Used when updating the MongoDB instance (until it reaches the initial `Running` status).
