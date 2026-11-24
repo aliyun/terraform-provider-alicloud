@@ -101,6 +101,22 @@ func TestAccAliCloudDlfNextVpcConfig_basic(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"timeouts", "extended_options"},
 			},
 			{
+				// Restore key2 after the explicit-empty round trip in its own
+				// step: a data source without a reference to the resource is
+				// read during the plan phase, before the same apply updates
+				// the resource, so combining the update and the data source
+				// check in one step would read the pre-update remote.
+				Config: testAccDlfNextVpcConfigConfig(vpcName, `  extended_options = {
+    key2 = "value2"
+  }`),
+				Check: resource.ComposeTestCheckFunc(
+					testAccAlicloudDlfNextVpcConfigExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "extended_options.key2", "value2"),
+					resource.TestCheckNoResourceAttr(resourceId, "extended_options.key1"),
+					testAccAlicloudDlfNextVpcConfigRemoteOptions(resourceId, map[string]string{"key2": "value2"}),
+				),
+			},
+			{
 				Config: testAccDlfNextVpcConfigWithDataSourceConfig(vpcName, `  extended_options = {
     key2 = "value2"
   }`),
