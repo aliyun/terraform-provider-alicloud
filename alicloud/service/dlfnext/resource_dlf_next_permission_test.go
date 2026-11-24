@@ -390,7 +390,9 @@ func TestUnitDlfNextPermissionMaskingRulesAreIndividuallyOptional(t *testing.T) 
 		t.Fatal("the permissions output column_masking elements must be objects")
 	}
 	for _, name := range []string{"column", "expression", "transform"} {
-		if _, ok := ruleType.AttrTypes[name].(types.StringType); !ok {
+		// types.StringType is a package variable, so compare attr.Type
+		// values instead of a type assertion.
+		if ruleType.AttrTypes[name] != types.StringType {
 			t.Fatalf("permissions column_masking rule field %q must be a string", name)
 		}
 	}
