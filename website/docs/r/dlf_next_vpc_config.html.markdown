@@ -60,7 +60,7 @@ resource "alicloud_dlf_next_vpc_config" "default" {
 The following arguments are supported:
 
 * `vpc_id` - (Required, String, ForceNew) The ID of the VPC to trust, in the `vpc-...` format. The VPC must exist in the account. Changing this field forces the resource to be recreated (the old entry is removed and the new one created).
-* `extended_options` - (Optional, Map) The extended options of the trusted VPC entry. The API replaces the whole map on every update: a new value drops every key not present in it, and omitting the attribute leaves the entry with no options.
+* `extended_options` - (Optional, Map) The extended options of the trusted VPC entry. The API replaces the whole map on every update: a new value drops every key not present in it, and omitting the attribute leaves the entry with no options. An explicit empty map (`{}`) clears all options and is kept as an empty map in the state.
 
 ## Attributes Reference
 

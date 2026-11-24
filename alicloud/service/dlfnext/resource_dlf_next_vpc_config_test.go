@@ -81,6 +81,26 @@ func TestAccAliCloudDlfNextVpcConfig_basic(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"timeouts"},
 			},
 			{
+				// An explicit empty map clears every key: the state must stay
+				// an empty map (not flip to null), otherwise apply fails with
+				// "Provider produced inconsistent result after apply".
+				Config: testAccDlfNextVpcConfigConfig(vpcName, `  extended_options = {}`),
+				Check: resource.ComposeTestCheckFunc(
+					testAccAlicloudDlfNextVpcConfigExists(resourceId),
+					resource.TestCheckResourceAttr(resourceId, "extended_options.%", "0"),
+					testAccAlicloudDlfNextVpcConfigRemoteOptions(resourceId, map[string]string{}),
+				),
+			},
+			{
+				// Import cannot recover the user's explicit-empty intent: the
+				// imported state legitimately reads the entry back with the
+				// attribute omitted.
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts", "extended_options"},
+			},
+			{
 				Config: testAccDlfNextVpcConfigWithDataSourceConfig(vpcName, `  extended_options = {
     key2 = "value2"
   }`),

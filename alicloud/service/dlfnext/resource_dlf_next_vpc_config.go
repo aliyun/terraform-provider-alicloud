@@ -432,9 +432,23 @@ func vpcConfigUpdateObject(vpcId string, options map[string]string) map[string]i
 }
 
 func vpcConfigModelFromEntry(ctx context.Context, base vpcConfigResourceModel, vpcId string, entry *vpcConfigEntry, timeoutValue timeouts.Value) (*vpcConfigResourceModel, error) {
-	options, diags := frameworkVpcConfigOptions(ctx, entry.extendedOptions)
-	if diags.HasError() {
-		return nil, fmt.Errorf("building extended_options: %v", diags)
+	// Mirror the explicit-null semantics of the base model (the plan on
+	// create/update, the prior state on read): extended_options is Optional
+	// non-Computed, so writing null for an explicit `extended_options = {}`
+	// (or a value for an omitted attribute) makes the final state differ from
+	// the plan and apply fails with "Provider produced inconsistent result
+	// after apply". Only a base value of null derives null from the remote.
+	options := types.MapNull(types.StringType)
+	if !base.ExtendedOptions.IsNull() && !base.ExtendedOptions.IsUnknown() {
+		remote := entry.extendedOptions
+		if remote == nil {
+			remote = map[string]string{}
+		}
+		var diags diag.Diagnostics
+		options, diags = types.MapValueFrom(ctx, types.StringType, remote)
+		if diags.HasError() {
+			return nil, fmt.Errorf("building extended_options: %v", diags)
+		}
 	}
 	createdAt := types.StringNull()
 	if entry.createdAt != "" {
