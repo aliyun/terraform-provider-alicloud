@@ -125,9 +125,15 @@ func (s *permissionService) postPermissionBatch(ctx context.Context, catalogId s
 }
 
 // permissionBatchFailureError inspects the batch response body: the API can
-// return HTTP 200 with success=false and a failurePermissions list.
+// return HTTP 200 with success=false and a failurePermissions list. A body
+// without the success flag (e.g. an empty 200 body) carries no failure
+// signal: transport failures surface as call errors, and a false "failed
+// without details" here would repudiate a grant that took effect.
 func permissionBatchFailureError(response map[string]interface{}, permissionDesc string) error {
 	if response == nil {
+		return nil
+	}
+	if raw, ok := response["success"]; !ok || raw == nil {
 		return nil
 	}
 	success, _ := response["success"].(bool)
