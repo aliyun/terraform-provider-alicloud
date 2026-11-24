@@ -646,12 +646,9 @@ You can get more information about addons on ACK web console. When you create a 
 
 `nginx-ingress-controller` - You can specific `IngressSlbNetworkType` in config. Options: internet|intranet.
 
-The `main.tf`:
+Add the following `dynamic` block to the `alicloud_cs_managed_kubernetes` resource in your `main.tf`:
 
 ```text
-resource "alicloud_cs_managed_kubernetes" "k8s" {
-  # ... other configuration ...
-
   dynamic "addons" {
     for_each = var.cluster_addons
     content {
@@ -661,163 +658,69 @@ resource "alicloud_cs_managed_kubernetes" "k8s" {
       disabled = lookup(addons.value, "disabled", var.cluster_addons)
     }
   }
-}
 ```
 
-The `varibales.tf`:
+The `cluster_addons` variable is declared in `variables.tf` as a `list(object({ name = string, config = string }))`. It needs one network plugin and one storage plugin, plus the optional components you use:
 
 ```text
-# Network-flannel is required, Conflicts With Network-terway
-variable "cluster_addons" {
-  description = "Addon components in kubernetes cluster"
-
-  type = list(object({
-    name      = string
-    config    = string
-  }))
-
-  default = [
+  cluster_addons = [
     {
-      "name"     = "flannel",
-      "config"   = "",
-    }
-  ]
-}
-
-# Network-terway is required, Conflicts With Network-flannel
-variable "cluster_addons" {
-  type = list(object({
-    name      = string
-    config    = string
-  }))
-
-  default = [
-    {
-      "name"     = "terway-eniip",
-      "config"   = "",
-    }
-  ]
-}
-
-# Storage-csi is required, Conflicts With Storage-flexvolume
-variable "cluster_addons" {
-  type = list(object({
-    name      = string
-    config    = string
-  }))
-
-  default = [
-    {
-      "name"     = "csi-plugin",
-      "config"   = "",
+      name   = "flannel"
+      config = ""
     },
     {
-      "name"     = "csi-provisioner",
-      "config"   = "",
-    }
-  ]
-}
-
-# Storage-flexvolume is required, Conflicts With Storage-csi
-variable "cluster_addons" {
-  type = list(object({
-    name      = string
-    config    = string
-  }))
-  default = [
+      name   = "csi-plugin"
+      config = ""
+    },
     {
-      "name"     = "flexvolume",
-      "config"   = "",
-    }
+      name   = "csi-provisioner"
+      config = ""
+    },
   ]
-}
+```
 
-# Log, Optional
-variable "cluster_addons" {
-  type = list(object({
-    name      = string
-    config    = string
-  }))
-  default = [
+`flannel` and `terway-eniip` conflict with each other, and so do the `csi-plugin`/`csi-provisioner` pair and `flexvolume`. Replace the network or storage entries above when your cluster uses the other plugin.
+
+Append the optional components to the same list:
+
+```text
+    # Logs.
     {
-      "name"     = "logtail-ds",
-      "config"   = "{\"IngressDashboardEnabled\":\"true\",\"sls_project_name\":\"your-sls-project-name\"}",
-    }
-  ]
-}
-
-# Ingress,Optional
-variable "cluster_addons" {
-  type = list(object({
-    name      = string
-    config    = string
-  }))
-
-  default = [
+      name   = "logtail-ds"
+      config = "{\"IngressDashboardEnabled\":\"true\",\"sls_project_name\":\"your-sls-project-name\"}"
+    },
+    # Ingress. IngressSlbNetworkType is internet or intranet.
     {
-      "name"     = "nginx-ingress-controller",
-      "config"   = "{\"IngressSlbNetworkType\":\"internet\"}",
-    }
-  ]
-}
-
-# Ingress-Disable, Optional
-variable "cluster_addons" {
-  type = list(object({
-      name      = string
-      config    = string
-      disabled  = bool
-  }))
-
-  default = [
+      name   = "nginx-ingress-controller"
+      config = "{\"IngressSlbNetworkType\":\"internet\"}"
+    },
+    # Prometheus monitoring.
     {
-      "name"     = "nginx-ingress-controller",
-      "config"   = "",
-      "disabled": true,
-    }
-  ]
-
-# Prometheus, Optional.
-variable "cluster_addons" {
-  type = list(object({
-      name      = string
-      config    = string
-  }))
-
-  default = [
+      name   = "arms-prometheus"
+      config = ""
+    },
+    # Event center.
     {
-      "name"     = "arms-prometheus",
-      "config"   = "",
-    }
-  ]
-}
+      name   = "ack-node-problem-detector"
+      config = "{\"sls_project_name\":\"\"}"
+    },
+    # ACK default alert.
+    {
+      name   = "alicloud-monitor-controller"
+      config = "{\"group_contact_ids\":\"[159]\"}"
+    },
+```
 
-# Event Center, Optional.
-variable "cluster_addons" {
-  type = list(object({
-      name      = string
-      config    = string
-  }))
-  default = [
+To disable the automatic installation of an addon, declare the object type with an extra `disabled = bool` and set it on that entry:
+
+```text
+  cluster_addons = [
     {
-      "name"     = "ack-node-problem-detector",
-      "config"   = "{\"sls_project_name\":\"\"}",
-    }
+      name     = "nginx-ingress-controller"
+      config   = ""
+      disabled = true
+    },
   ]
-}
-# ACK default alert, Optional.
-variable "cluster_addons" {
-  type = list(object({
-      name      = string
-      config    = string
-  }))
-  default = [
-    {
-      "name"     = "alicloud-monitor-controller",
-      "config"   = "{\"group_contact_ids\":\"[159]\"}",
-    }
-  ]
-}
 ```
 
 ### tags
@@ -901,7 +804,7 @@ The following attributes are exported:
 ## Timeouts
 
 -> **NOTE:** Available since v1.58.0.
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 90 mins) Used when creating the kubernetes cluster (until it reaches the initial `running` status).
 * `update` - (Defaults to 60 mins) Used when activating the kubernetes cluster when necessary during update.
