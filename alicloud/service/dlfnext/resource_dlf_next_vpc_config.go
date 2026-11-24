@@ -177,6 +177,10 @@ func (r *vpcConfigResource) Create(ctx context.Context, req resource.CreateReque
 	}
 
 	if err := r.updateVpcConfig(ctx, []interface{}{vpcConfigUpdateObject(vpcId, options)}, nil, r.vpcConfigRemainingUntil(deadline)); err != nil {
+		// The write may have taken effect even though the call reported an
+		// error (a lost response): keep the entry managed when a re-read still
+		// finds it, so a retry or refresh converges instead of orphaning it.
+		r.keepVpcConfigEntryManagedIfPresent(ctx, resp, plan, vpcId)
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s", vpcConfigTypeName),
 			errs.WrapErrorf(err, "trusting VPC %s", vpcId).Error(),
@@ -218,6 +222,22 @@ func (r *vpcConfigResource) keepVpcConfigEntryManaged(ctx context.Context, resp 
 		}
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, vpcConfigModelFromPlan(plan, vpcId))...)
+}
+
+// keepVpcConfigEntryManagedIfPresent records the entry in the state when the
+// write call of a create reported an error but a re-read still returns the
+// entry: the upsert was committed even though the client saw a failure, so the
+// entry stays managed instead of being orphaned behind the failed create. When
+// the re-read does not return the entry the write most likely never landed,
+// and claiming management would fabricate state, so nothing is written.
+func (r *vpcConfigResource) keepVpcConfigEntryManagedIfPresent(ctx context.Context, resp *resource.CreateResponse, plan vpcConfigResourceModel, vpcId string) {
+	entry, err := r.findVpcConfigEntry(ctx, vpcId, vpcConfigReadTimeout)
+	if err != nil || entry == nil {
+		return
+	}
+	if model, modelErr := vpcConfigModelFromEntry(ctx, plan, vpcId, entry, plan.Timeouts); modelErr == nil {
+		resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+	}
 }
 
 // vpcConfigModelFromPlan is the fallback state of a create whose write took
