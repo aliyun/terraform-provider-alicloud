@@ -3002,6 +3002,9 @@ func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method st
 	if err != nil {
 		return nil, err
 	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	sdkConfig := client.teaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
 	credential, err := client.config.Credential.GetCredential()
