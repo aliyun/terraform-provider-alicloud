@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_actiontrail
 
--> **DEPRECATED:**  This resource has been renamed to [alicloud_actiontrail_trail](https://www.terraform.io/docs/providers/alicloud/r/actiontrail_trail) from version 1.95.0.
+-> **DEPRECATED:**  This resource has been renamed to [alicloud_actiontrail_trail](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/actiontrail_trail) from version 1.95.0.
 
 Provides a Actiontrail Trail resource.
 

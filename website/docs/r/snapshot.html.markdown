@@ -15,7 +15,7 @@ For information about snapshot and how to use it, see [Snapshot](https://www.ali
 
 -> **DEPRECATED:** This resource has been deprecated from v1.120.0.
 
--> **DEPRECATED:** This resource has been renamed to [alicloud_ecs_snapshot](https://www.terraform.io/docs/providers/alicloud/r/ecs_snapshot) from version 1.120.0.
+-> **DEPRECATED:** This resource has been renamed to [alicloud_ecs_snapshot](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_snapshot) from version 1.120.0.
 
 ## Example Usage
 
