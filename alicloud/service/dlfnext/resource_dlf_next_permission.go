@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"regexp"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -1008,11 +1009,12 @@ func permissionStringInterfaceSlice(values []string) []interface{} {
 	return out
 }
 
-// permissionContentEqual compares the content after normalizing nil/empty
-// and list order, so a remote echo re-ordered but equivalent entries does not
-// read as drift.
+// permissionContentEqual compares the content after normalizing nil/empty,
+// list order, and the two expire_time representations, so a remote echo that
+// is re-ordered, or that normalizes the configured expiry to the other
+// representation, does not read as drift.
 func permissionContentEqual(want, remote permissionContent) bool {
-	if want.expireTime != remote.expireTime {
+	if !permissionExpireTimeEqual(want.expireTime, remote.expireTime) {
 		return false
 	}
 	if !permissionStringSlicesEqual(want.columnNames, remote.columnNames) {
@@ -1052,6 +1054,37 @@ func permissionStringSlicesEqual(a, b []string) bool {
 	return true
 }
 
+// permissionExpireTimeEqual reports whether two expire_time strings denote the
+// same instant. The attribute accepts both the `yyyy-MM-dd'T'HH:mm:ss'Z'`
+// format and the millisecond Unix timestamp, and the service may echo the
+// other representation than the one configured, so a raw string comparison
+// would report an unchanged expiry as drift. Empty values only match empty
+// values; values that parse as neither known form fall back to a raw
+// comparison.
+func permissionExpireTimeEqual(a, b string) bool {
+	if a == b {
+		return true
+	}
+	if a == "" || b == "" {
+		return false
+	}
+	aTime, aOK := permissionParseExpireTime(a)
+	bTime, bOK := permissionParseExpireTime(b)
+	return aOK && bOK && aTime.Equal(bTime)
+}
+
+// permissionParseExpireTime parses one of the two accepted expire_time forms
+// into an instant, reporting false for anything else.
+func permissionParseExpireTime(value string) (time.Time, bool) {
+	if t, err := time.Parse("2006-01-02T15:04:05Z", value); err == nil {
+		return t, true
+	}
+	if ms, err := strconv.ParseInt(value, 10, 64); err == nil && len(value) == 13 {
+		return time.UnixMilli(ms).UTC(), true
+	}
+	return time.Time{}, false
+}
+
 // permissionModelFromIdentityAndContent maps the identity and the remote
 // content back onto the Terraform model. The null-ness of every optional
 // attribute follows the configured model (the plan on create/update, the
@@ -1085,7 +1118,7 @@ func permissionModelFromIdentityAndContent(ctx context.Context, identity permiss
 		Table:               permissionConfiguredString(configured.Table, identity.table),
 		Function:            permissionConfiguredString(configured.Function, identity.function),
 		View:                permissionConfiguredString(configured.View, identity.view),
-		ExpireTime:          permissionConfiguredString(configured.ExpireTime, content.expireTime),
+		ExpireTime:          permissionConfiguredExpireTime(configured.ExpireTime, content.expireTime),
 		ColumnNames:         columnNames,
 		ExcludedColumnNames: excludedColumnNames,
 		RowFilterExpression: permissionConfiguredString(configured.RowFilterExpression, content.rowFilterExpression),
@@ -1094,6 +1127,27 @@ func permissionModelFromIdentityAndContent(ctx context.Context, identity permiss
 		Timeouts:            timeoutValue,
 	}
 	return model, nil
+}
+
+// permissionConfiguredExpireTime keeps the configured representation of
+// expire_time when it denotes the same instant the remote echoes: the
+// attribute accepts both the ISO and the millisecond form, and a service that
+// normalizes its echo to the other representation would otherwise flip the
+// state on every write and read as drift against an unchanged plan. A
+// null/unknown configured value keeps the remote value (the import path); a
+// genuinely different instant also keeps the remote value so the drift stays
+// visible instead of being silently absorbed.
+func permissionConfiguredExpireTime(configured types.String, remote string) types.String {
+	if configured.IsNull() || configured.IsUnknown() {
+		if remote == "" {
+			return types.StringNull()
+		}
+		return types.StringValue(remote)
+	}
+	if permissionExpireTimeEqual(configured.ValueString(), remote) {
+		return types.StringValue(configured.ValueString())
+	}
+	return types.StringValue(remote)
 }
 
 // permissionConfiguredString writes the value only when the configured model
