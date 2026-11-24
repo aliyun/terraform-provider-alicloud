@@ -184,18 +184,53 @@ func (r *vpcConfigResource) Create(ctx context.Context, req resource.CreateReque
 		return
 	}
 
+	// The upsert has taken effect remotely by this point: whatever fails
+	// next, the entry must stay managed, or the failed create leaves an
+	// orphaned trusted VPC whose retry is rejected by the pre-existence
+	// check above and needs a manual import.
 	entry, verifyErr := r.waitForVpcConfigEntry(ctx, vpcId, options, r.vpcConfigRemainingUntil(deadline))
 	if verifyErr != nil {
+		r.keepVpcConfigEntryManaged(ctx, resp, plan, vpcId)
 		resp.Diagnostics.AddError(fmt.Sprintf("Verifying %s after create", vpcConfigTypeName), verifyErr.Error())
 		return
 	}
 
 	model, modelErr := vpcConfigModelFromEntry(ctx, plan, vpcId, entry, plan.Timeouts)
 	if modelErr != nil {
+		r.keepVpcConfigEntryManaged(ctx, resp, plan, vpcId)
 		resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", vpcConfigTypeName), modelErr.Error())
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+// keepVpcConfigEntryManaged records the written trusted VPC in the state when
+// the post-write verification of a create fails, preferring the remote values
+// a re-read still returns and falling back to the plan that was just upserted.
+// The entry stays managed (the next plan refreshes or updates it) instead of
+// being orphaned behind a failed create.
+func (r *vpcConfigResource) keepVpcConfigEntryManaged(ctx context.Context, resp *resource.CreateResponse, plan vpcConfigResourceModel, vpcId string) {
+	entry, err := r.findVpcConfigEntry(ctx, vpcId, vpcConfigReadTimeout)
+	if err == nil && entry != nil {
+		if model, modelErr := vpcConfigModelFromEntry(ctx, plan, vpcId, entry, plan.Timeouts); modelErr == nil {
+			resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+			return
+		}
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, vpcConfigModelFromPlan(plan, vpcId))...)
+}
+
+// vpcConfigModelFromPlan is the fallback state of a create whose write took
+// effect but whose verification failed: the identity is known and the options
+// are the ones the upsert just sent, so a later refresh reconciles the rest.
+func vpcConfigModelFromPlan(plan vpcConfigResourceModel, vpcId string) *vpcConfigResourceModel {
+	return &vpcConfigResourceModel{
+		Id:              types.StringValue(vpcId),
+		VpcId:           types.StringValue(vpcId),
+		ExtendedOptions: plan.ExtendedOptions,
+		CreatedAt:       types.StringNull(),
+		Timeouts:        plan.Timeouts,
+	}
 }
 
 func (r *vpcConfigResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
