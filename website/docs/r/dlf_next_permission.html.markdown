@@ -67,7 +67,7 @@ resource "alicloud_dlf_next_permission" "table" {
   table         = "events"
   access        = "SELECT"
 
-  column_names         = ["user_id", "event"]
+  column_names          = ["user_id", "event"]
   excluded_column_names = ["phone"]
 
   row_filter_expression = "region = 'cn-hangzhou'"
