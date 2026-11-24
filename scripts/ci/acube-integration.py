@@ -21,6 +21,7 @@ import urllib.request
 from acube_diagnostics import (REUSE_SCAN_LIMIT, acc_execution_counts, publish_acc_summary, publish_planning_failure, publish_report, redact,
                                report_directory, terminal_report)
 import doc_examples
+import acctest_verdict
 
 REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
 BASE_URL = 'https://pre-acube.aliyun-inc.com'
@@ -223,12 +224,13 @@ def validate_result(status, request, *, require_pass=False):
         raise ValueError('Invalid ACube result')
     if task_status == 'failed' and (
             result.get('error') != 'Command or acceptance checks failed'
-            or result.get('exitCode') != 0 or result.get('timedOut') is True
+            or result.get('exitCode') not in (0, 1) or result.get('timedOut') is True
             or result.get('infrastructureFailure') or result.get('finalizationErrors')):
         raise ValueError('ACube task did not succeed')
     for key in ('sourceId', 'checkBaseSourceId', 'commitSha', 'baseCommitSha', 'mode'):
         if result.get(key) != request[key]: raise ValueError('Result identity mismatch: ' + key)
-    if type(result.get('exitCode')) not in (int, float) or result['exitCode'] != 0 or result.get('timedOut') is True:
+    case_failure = task_status == 'failed' and result.get('exitCode') in (0, 1)
+    if type(result.get('exitCode')) not in (int, float) or (result['exitCode'] != 0 and not case_failure) or result.get('timedOut') is True:
         raise ValueError('Invalid successful result')
     if request['mode'] == 'acctest':
         tests = result.get('tests') or {}
@@ -241,14 +243,33 @@ def validate_result(status, request, *, require_pass=False):
         skipped = None
         for case in cases:
             outcome = case.get('result')
-            if outcome not in ('PASS', 'SKIP'):
+            if outcome not in ('PASS', 'SKIP', 'FAIL'):
                 raise ValueError(f"AccTest returned a failed or invalid case result: {case['name']}")
             if outcome == 'SKIP' and skipped is None:
                 skipped = case['name']
+        failed = [case['name'] for case in cases if case['result'] == 'FAIL']
+        if failed:
+            cleanup = result.get('workspaceCleanup') or {}
+            statistics_cleanup = result.get('cleanup')
+            if statistics_cleanup is not None and not isinstance(statistics_cleanup, dict):
+                raise ValueError('AccTest returned invalid cleanup metadata')
+            skipped_count = sum(case['result'] == 'SKIP' for case in cases)
+            if (not case_failure or result.get('timedOut') is not False or result.get('signal')
+                    or result.get('stage') != 'complete' or not result.get('endedAt')
+                    or result.get('executionStatus') != 'failed' or result.get('status') != 'failed'
+                    or not isinstance(cleanup, dict)
+                    or cleanup.get('rootAbsent') is not True
+                    or cleanup.get('status') not in ('removed', 'already-absent')
+                    or tests.get('missing') != 0 or tests.get('failed') != len(failed)
+                    or tests.get('passed') != len(cases) - len(failed) - skipped_count
+                    or tests.get('skipped') != skipped_count or (require_pass and skipped_count)
+                    or (statistics_cleanup or {}).get('statisticsError')):
+                raise ValueError('AccTest returned a failed or invalid case result: ' + ', '.join(failed))
+            raise acctest_verdict.CaseFailures(failed)
         if task_status == 'failed':
             # The runner also emits this failure when any selected case skips.
             workspace_cleanup = result.get('workspaceCleanup', {'status': 'not-created'})
-            if (skipped is None or result.get('signal')
+            if (skipped is None or result['exitCode'] != 0 or result.get('signal')
                     or not isinstance(workspace_cleanup, dict)
                     or workspace_cleanup.get('status') not in ('removed', 'already-absent', 'not-created')):
                 raise ValueError('ACube task did not succeed')
@@ -342,6 +363,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     sources = [client.call('POST', '/sources/import', {'repository': REPOSITORY, 'commitSha': frozen[key]}) for key in ('head','base')]
     if any(not re.fullmatch('[a-f0-9]{64}', s.get('sourceId', '')) for s in sources): raise ValueError('Invalid source import')
     failures = []
+    review_batches = []
     pending = []
     reuse_plans = []
     acc_rows = {name: dict(name=name, total=len(cases), reused=None, toRun=None,
@@ -450,9 +472,13 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 item_file.write_text(json.dumps({**record, 'status': status, 'logs': logs}, indent=2))
                 item_file.chmod(0o600)
                 validation_error = None
+                failed_cases = []
                 try:
                     request = record['request']
                     validate_result(status, request, require_pass=request.get('variables', {}).get('TEST') in full_packages)
+                except acctest_verdict.CaseFailures as error:
+                    validation_error = str(error)
+                    failed_cases = error.names
                 except ValueError as error:
                     validation_error = str(error)
                 report = terminal_report(record['name'], task_id, status, record['request'], validation_error, logs)
@@ -469,6 +495,12 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 if validation_error:
                     failures.append({'name': record['name'], 'taskId': task_id,
                                      'error': report.get('failureSummary') or report.get('error') or validation_error})
+                    if failed_cases and report.get('logExcerpt'):
+                        review_batches.append(dict(package=request['variables']['TEST'], taskId=task_id,
+                                                   failedCases=failed_cases, logExcerpt=report['logExcerpt'],
+                                                   caseErrors=report.get('caseErrors', {}),
+                                                   executedCases={c['name']: c['result'] for c in status['result']['tests']['cases']},
+                                                   reusedCases=record['reusedCases']))
             except ValueError as error:
                 failures.append({'name': record['name'], 'taskId': task_id, 'error': redact(error)})
         pending = running
@@ -501,7 +533,14 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 dict(status='blocked', candidateCommitSha=candidate['commitSha'],
                      initialReusedCases=initial, error=str(error)), indent=2))
             failures.append(dict(reusedCases=initial, error=str(error)))
-    if kind == 'acctest': publish_acc_summary(output, frozen['head'], list(acc_rows.values()), bool(failures))
+    if kind == 'acctest':
+        rows = list(acc_rows.values())
+        if (review_batches and len(review_batches) == len(failures) and frozen.get('mergeRequestId')
+                and not unverified_coverage and all(row.get('unknown') == 0 for row in rows)
+                and any(row['passed'] or row['reused'] for row in rows)):
+            if acctest_verdict.review(client, frozen, run_id, rows, review_batches, output, poll):
+                failures.clear()
+        publish_acc_summary(output, frozen['head'], rows, bool(failures))
     if failures: raise ValueError(json.dumps(failures))
 
 

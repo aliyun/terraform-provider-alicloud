@@ -623,6 +623,92 @@ class IntegrationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             m.validate_result(status, self.request())
 
+    def test_parallel_case_errors_are_not_attributed_to_a_neighbour(self):
+        stdout = ('=== RUN   TestAccFirst\n=== PAUSE TestAccFirst\n=== RUN   TestAccSecond\n'
+                  'Error: second failed\n--- FAIL: TestAccSecond\n=== CONT  TestAccFirst\n'
+                  'Error: first failed\n--- FAIL: TestAccFirst')
+        errors = diagnostics.case_errors(stdout, ['TestAccFirst', 'TestAccSecond'])
+        self.assertIn('first failed', errors['TestAccFirst'])
+        self.assertNotIn('second failed', errors['TestAccFirst'])
+        self.assertIn('second failed', errors['TestAccSecond'])
+        self.assertNotIn('first failed', errors['TestAccSecond'])
+
+    def test_partial_case_failure_review_is_bound_to_complete_batch_and_verdict(self):
+        request = self.request()
+        package = request['variables']['TEST']
+        status = self.result()
+        status['status'] = 'failed'
+        result = status['result']
+        result.update(exitCode=1, timedOut=False, error='Command or acceptance checks failed',
+                      stage='complete', endedAt='2026-11-24T10:00:00Z', status='failed', executionStatus='failed',
+                      workspaceCleanup={'status': 'removed', 'rootAbsent': True})
+        result['tests']['cases'][0]['result'] = 'FAIL'
+        result['tests'].update(failed=1, passed=1, skipped=0, missing=0)
+        for malformed in (True, 42, 'invalid', ['invalid'], False, []):
+            with self.subTest(cleanup=malformed):
+                result['cleanup'] = malformed
+                with self.assertRaisesRegex(ValueError, 'invalid cleanup metadata'):
+                    m.validate_result(status, request)
+        result.pop('cleanup')
+        frozen = dict(head=request['commitSha'], base=request['baseCommitSha'], mergeRequestId='31362117',
+                      packages={package: request['testCases']})
+        for decision in ('ACCEPT', 'BLOCK', 'STALE', 'MISSING', 'RELATED', 'EMPTY', 'NULL_EXECUTION'):
+            identity = []
+            def call(method, path, body=None):
+                if path == '/capabilities':
+                    return dict(submissionIdempotency='oss-admission-v1', accTestReuseQuery='complete-v1')
+                if path == '/sources/import':
+                    return {'sourceId': request['sourceId'] if body['commitSha'] == frozen['head'] else request['checkBaseSourceId']}
+                if path == '':
+                    return {'taskId': '123'}
+                if path == '/123':
+                    return status
+                if path == '/123/logs':
+                    return {'stdout.log': 'fixture'}
+                if path == '/acctest/verdicts':
+                    identity.append(body['idempotencyKey'])
+                    return {'executionId': None if decision == 'NULL_EXECUTION' else '00000000-0000-0000-0000-000000000000'}
+                self.assertTrue(path.endswith('/' + identity[0]))
+                finding = dict(taskId='123', case='TestAccOne', attribution='UNRELATED',
+                               failureEvidence='失败步骤：Create instance.\n直接原因：API rejected the request.\n--- FAIL: TestAccOne',
+                               changeAnalysis='MR 改动：Table attributes.\n关联核查：The changed path is unused.\n清理逻辑：Unchanged.\n证据限制：Quota usage unknown.\n详细证据：' + 'a' * 1100 + ' unchanged fixture setup')
+                if decision == 'RELATED':
+                    finding['attribution'] = 'RELATED'
+                if decision == 'EMPTY':
+                    finding['changeAnalysis'] = ' '
+                return dict(status='SUCCEEDED', verdict=dict(decision='BLOCK' if decision == 'BLOCK' else 'ACCEPT',
+                    evidenceId='other' if decision == 'STALE' else identity[0],
+                    findings=[] if decision == 'MISSING' else [finding]))
+            with self.subTest(decision=decision), tempfile.TemporaryDirectory() as root, \
+                    patch.object(diagnostics, 'read_stdout', return_value='=== RUN TestAccOne\nError: original incident\n--- FAIL: TestAccOne'), \
+                    patch.object(m.acctest_verdict, 'test_sources', return_value={'test.go': 'fixture'}), \
+                    patch.object(subprocess, 'check_output', return_value=b'diff fixture'):
+                client = Mock()
+                client.call.side_effect = call
+                if decision == 'ACCEPT':
+                    summary_md = Path(root) / 'summary.md'
+                    with patch.dict(os.environ, {'AONE_CI_SUMMARY_MD': str(summary_md)}):
+                        m.execute(client, frozen, 'acctest', 'run-1', Path(root))
+                    report = summary_md.read_text()
+                    self.assertTrue(report.lstrip().startswith('### ACC 用例统计 · ⚠️ 1 条用例执行失败'))
+                    start = report.index('#### ⚠️ 1. TestAccOne')
+                    self.assertLess(report.index('Error: original incident', start), report.index('**为什么失败**', start))
+                    self.assertIn('- **直接原因**　API rejected the request.', report)
+                    self.assertIn('- **关联核查**　The changed path is unused.', report)
+                    self.assertNotIn('a' * 1100, report)
+                    self.assertIn('a' * 1100, (Path(root) / 'diagnostics/acc-verdict.json').read_text())
+                else:
+                    with self.assertRaises(ValueError):
+                        m.execute(client, frozen, 'acctest', 'run-1', Path(root))
+                summary = json.loads((Path(root) / 'diagnostics/acc-summary.json').read_text())
+                self.assertEqual(('success' if decision == 'ACCEPT' else 'blocked', 1, 1),
+                                 (summary['status'], summary['passed'], summary['failed']))
+                self.assertEqual(len(identity), 1)
+                if decision == 'NULL_EXECUTION':
+                    receipt = json.loads((Path(root) / 'diagnostics/acc-verdict.json').read_text())
+                    self.assertEqual(receipt['status'], 'blocked')
+                    self.assertEqual(receipt['error'], 'Invalid reviewer execution receipt')
+
     def test_execute_passes_when_legacy_runner_only_rejected_a_skip(self):
         request = self.request()
         directory = request['variables']['TEST']
