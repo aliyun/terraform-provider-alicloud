@@ -129,6 +129,7 @@ func (r *vpcConfigResource) Schema(ctx context.Context, req resource.SchemaReque
 				Computed: true,
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
+					vpcConfigCreatedAtResetsOnUpdate{},
 				},
 				Description: "The creation time of the entry, a Unix timestamp in milliseconds. Updating the extended options resets it.",
 			},
@@ -456,4 +457,32 @@ func frameworkVpcConfigOptions(ctx context.Context, options map[string]string) (
 		return types.MapNull(types.StringType), nil
 	}
 	return types.MapValueFrom(ctx, types.StringType, options)
+}
+
+// vpcConfigCreatedAtResetsOnUpdate keeps the planned created_at unknown on
+// update: UpdateVpcConfig resets the entry timestamp on every write, so the
+// applied value legitimately differs from the prior state and Terraform must
+// not flag it as an inconsistent result after apply.
+type vpcConfigCreatedAtResetsOnUpdate struct{}
+
+func (m vpcConfigCreatedAtResetsOnUpdate) Description(context.Context) string {
+	return "Marks the entry creation timestamp as recomputed on update because the API resets it on every write"
+}
+
+func (m vpcConfigCreatedAtResetsOnUpdate) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (m vpcConfigCreatedAtResetsOnUpdate) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	// Only an update of an existing entry can rewrite the timestamp; on
+	// create the value is already unknown and import keeps the state value.
+	if req.StateValue.IsNull() || resp.PlanValue.IsUnknown() || resp.PlanValue.IsNull() {
+		return
+	}
+	// A no-op plan (the plan equals the state) must keep the stored value,
+	// otherwise the attribute would drift on every plan and force updates.
+	if !req.Plan.Raw.IsNull() && !req.State.Raw.IsNull() && req.Plan.Raw.Equal(req.State.Raw) {
+		return
+	}
+	resp.PlanValue = types.StringUnknown()
 }
