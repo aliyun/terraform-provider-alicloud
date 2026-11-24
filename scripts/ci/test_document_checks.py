@@ -152,6 +152,30 @@ class ContentScopeTest(unittest.TestCase):
         self.assertNotIn('for doc in', content)
 
 
+class LocalDocumentContentCheckTest(unittest.TestCase):
+    """The local quick content check batches pages into one checker process.
+
+    go run recompiles the checker for every invocation, and the checker
+    builds its alicloud/service registration index once per process, so a
+    per-document go run pays both costs once per changed page.
+    """
+
+    SECTION_START = '# 2.6 Documentation content check'
+    SECTION_END = '# 2.7 Consistency check'
+
+    @classmethod
+    def setUpClass(cls):
+        script = (Path(__file__).resolve().parents[1] / 'local-ci-check.sh').read_text()
+        section = script[script.index(cls.SECTION_START):script.index(cls.SECTION_END)]
+        cls.code = '\n'.join(
+            line for line in section.splitlines() if not line.lstrip().startswith('#'))
+
+    def test_changed_pages_share_one_checker_invocation(self):
+        self.assertEqual(self.code.count('document_check.go'), 1)
+        self.assertIn('"${doc_check_targets[@]}"', self.code)
+        self.assertNotIn('document_check.go" "$doc"', self.code)
+
+
 class LocalQuickMisspellCheckTest(unittest.TestCase):
     """The quick misspell check follows the formal document CI.
 

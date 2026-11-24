@@ -539,16 +539,23 @@ if echo "$CHANGED_FILES" | grep -q "website/docs"; then
   # 2.6 Documentation content check
   echo -e "${BLUE}▶ Running documentation content checks...${NC}"
   doc_content_failed=false
+  doc_check_targets=()
   for doc in $CHANGED_FILES; do
     if [[ "$doc" == website/docs/d/* ]] || [[ "$doc" == website/docs/r/* ]]; then
       if [ -f "$doc" ]; then
         echo -e "  Checking: $doc"
-        if ! go run "$SCRIPT_DIR/document/document_check.go" "$doc"; then
-          doc_content_failed=true
-        fi
+        doc_check_targets+=("$doc")
       fi
     fi
   done
+  # One go run compiles the checker and builds the alicloud/service
+  # registration index once for every changed page; a per-document go run
+  # would rebuild both for each page.
+  if [ ${#doc_check_targets[@]} -gt 0 ]; then
+    if ! go run "$SCRIPT_DIR/document/document_check.go" "${doc_check_targets[@]}"; then
+      doc_content_failed=true
+    fi
+  fi
   
   if [ "$doc_content_failed" = false ]; then
     echo -e "${GREEN}✓ PASSED: Documentation content check${NC}"
