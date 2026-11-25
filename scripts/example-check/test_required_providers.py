@@ -564,6 +564,12 @@ class CompletionParsingTest(unittest.TestCase):
         self.assertIn('required_providers {\n    alicloud = {\n', completed)
         self.assertIn('    }\n random = {\n', completed)
         self.assertNotIn('required_providers { random', completed)
+        # F-QA-R4-1: while the first entry shares the opening-brace line HCL
+        # tolerates the entry's closing brace on the block's closing line;
+        # pushing the entry to its own line exits that mode, so the block's
+        # closing brace must move onto its own line ("} }").
+        self.assertNotIn("} }", completed)
+        self.assertIn('    source = "hashicorp/random"\n  }\n  }\n', completed)
         reparsed = rp.find_required_providers_blocks(completed)
         self.assertEqual(len(reparsed), 1)
         self.assertEqual(sorted(reparsed[0]["entries"]), ["alicloud", "random"])
@@ -700,6 +706,28 @@ class TerraformValidationTest(unittest.TestCase):
         self.assertNotIn("Unsupported block type", summaries)
         self.assert_no_duplicate(result["diagnostics"])
         details = " ".join(d.get("detail", "") for d in result["diagnostics"])
+        self.assertIn("hashicorp/random", details)
+
+    def test_first_entry_sharing_brace_line_completion_is_valid_hcl(self):
+        # F-QA-R4-1 (end-to-end): while the first entry shares the
+        # opening-brace line HCL parses the block in single-line mode and
+        # tolerates the entry's closing brace on the block's closing line
+        # ("} }"). The completion used to keep that tolerated tail while
+        # pushing the entry to its own line, and terraform then reported
+        # "Missing newline after argument". The completed module must stay
+        # free of syntax errors, keep the single block and expose both
+        # provider requirements.
+        main = 'terraform {\n  required_providers { random = {\n    source = "hashicorp/random"\n  } }\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        result = example.validate()
+        summaries = [d["summary"] for d in result["diagnostics"]]
+        self.assertNotIn("Missing newline after argument", summaries)
+        self.assertNotIn("Invalid single-argument block definition", summaries)
+        self.assert_no_duplicate(result["diagnostics"])
+        details = " ".join(d.get("detail", "") for d in result["diagnostics"])
+        self.assertIn("registry.terraform.io/aliyun/alicloud", details)
         self.assertIn("hashicorp/random", details)
 
     def test_two_true_duplicate_blocks_are_reported_by_terraform(self):

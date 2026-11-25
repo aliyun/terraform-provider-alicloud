@@ -277,6 +277,23 @@ def complete_block(text, block):
         # on its own line, otherwise HCL sees two arguments separated only
         # by whitespace.
         entry += "\n"
+        if close_pos is None:
+            return text[:open_pos + 1] + entry + tail
+        close_line_start = text.rfind("\n", 0, close_pos) + 1
+        if not text[close_line_start:close_pos].strip():
+            return text[:open_pos + 1] + entry + tail
+        # While an entry shares the opening-brace line HCL parses the block
+        # in single-line mode and tolerates the entry's closing brace on
+        # the block's closing line ("} }"). Pushing the entry to its own
+        # line exits that mode, so the block's closing brace must move
+        # onto its own line as well, otherwise terraform reports "Missing
+        # newline after argument".
+        return (
+            text[:open_pos + 1] + entry
+            + text[open_pos + 1:close_pos].rstrip(" \t")
+            + "\n" + prefix + "}"
+            + text[close_pos + 1:]
+        )
     return text[:open_pos + 1] + entry + tail
 
 
