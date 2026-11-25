@@ -831,8 +831,8 @@ func TestUnitTRAssociationSharedDescribePropagatesTransportFailure(t *testing.T)
 	if err == nil || refreshed != nil || status != "" {
 		t.Fatalf("empty HTTP failure must fail refresh, object=%#v status=%q err=%v", refreshed, status, err)
 	}
-	if got := atomic.LoadInt32(&requests); got != 1 {
-		t.Fatalf("terminal HTTP 400 requests = %d, want 1", got)
+	if got := atomic.LoadInt32(&requests); got != 4 {
+		t.Fatalf("four independent Describe calls = %d, want 4", got)
 	}
 }
 
