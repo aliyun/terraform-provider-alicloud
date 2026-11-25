@@ -680,6 +680,7 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 	}{
 		{name: "target_on_later_page", secondPage: `{"AssociationList":[` + target + `],"Success":true}`, exists: true},
 		{name: "absent_after_all_pages", secondPage: `{"AssociationList":[],"Success":true}`},
+		{name: "deleted_parent_empty_response", secondPage: `{}`},
 		{name: "wrong_ecr", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-other","TransitRouterId":"tr-unit"}],"Success":true}`},
 		{name: "wrong_association", secondPage: `{"AssociationList":[{"AssociationId":"assoc-other","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-unit"}],"Success":true}`},
 		{name: "foreign_association_needs_no_other_identity", secondPage: `{"AssociationList":[{"AssociationId":"assoc-other"}],"Success":true}`},
@@ -1361,6 +1362,7 @@ func TestUnitTRAssociationReadValidatesDescribePages(t *testing.T) {
 		wantError string
 	}{
 		{name: "normal_empty_page", body: `{"AssociationList":[],"Success":true}`},
+		{name: "deleted_parent_empty_response", body: `{}`},
 		{name: "coded_not_found", body: `{"Code":"ResourceNotFound.EcrId","Message":"EcrId not found","Success":false}`},
 		{name: "empty_code_not_found_message", body: `{"Code":"","Message":"NotFound","Success":false}`, wantID: originalID, wantError: "NotFound"},
 		{name: "foreign_association_needs_no_other_identity", body: `{"AssociationList":[{"AssociationId":"assoc-other"}],"Success":true}`},

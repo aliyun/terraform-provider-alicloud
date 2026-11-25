@@ -396,6 +396,9 @@ func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClien
 			}
 			return nil, errs.WrapError(err)
 		}
+		if len(response) == 0 {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
+		}
 		items, ok := response["AssociationList"].([]interface{})
 		if !ok {
 			return nil, errs.WrapErrorf(fmt.Errorf("expected AssociationList to be an array, got %T", response["AssociationList"]), errs.FailedGetAttributeMsg, action, "$.AssociationList", response)

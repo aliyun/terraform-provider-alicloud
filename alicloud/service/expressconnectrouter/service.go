@@ -689,6 +689,9 @@ func (s *Service) DescribeExpressConnectRouterExpressConnectRouterTrAssociation(
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
 
+		if len(response) == 0 {
+			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
+		}
 		result, ok := response["AssociationList"].([]interface{})
 		if !ok {
 			return object, errs.WrapErrorf(fmt.Errorf("expected AssociationList to be an array, got %T", response["AssociationList"]), errs.FailedGetAttributeMsg, id, "$.AssociationList[*]", response)

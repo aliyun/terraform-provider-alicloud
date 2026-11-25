@@ -3092,7 +3092,13 @@ func decodeRpcResponseWithEmptyBody(response *tea.Response, allowEmpty bool) (ma
 			payload[key] = json.Number(fmt.Sprint(value))
 		}
 	}
-	payload["StatusCode"] = tea.Int(status)
+	switch value := payload["StatusCode"].(type) {
+	case float64:
+		payload["StatusCode"] = tea.Int(int(value))
+	case *int:
+	default:
+		payload["StatusCode"] = tea.Int(status)
+	}
 	return result, formatError(payload, nil)
 }
 
