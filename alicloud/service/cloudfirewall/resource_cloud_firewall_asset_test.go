@@ -50,7 +50,7 @@ func TestAccAliCloudCloudFirewallAsset_basic(t *testing.T) {
 		CheckDestroy:             testAccCheckCloudFirewallAssetDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudFirewallAssetReplacementConfig("default"),
+				Config: testAccCloudFirewallAssetConfig(""),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "id", "alicloud_eip_address.default", "ip_address"),
 					resource.TestCheckResourceAttrPair(cloudFirewallAssetTestResourceId, "internet_address", "alicloud_eip_address.default", "ip_address"),
