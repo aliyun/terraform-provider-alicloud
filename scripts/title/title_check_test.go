@@ -1169,3 +1169,39 @@ func TestUnitCheckTitleFlatImplementationStillSatisfies(t *testing.T) {
 		t.Error("checkTitle(existing flat implementation demanded New Resource) passed, want fail")
 	}
 }
+
+func TestProviderTitleOverflow(t *testing.T) {
+	for _, width := range []int{127, 128, 129} {
+		first := ent("alicloud_demo", false, true, "demo")
+		second := ent("alicloud_", true, true, "other")
+		second.typeName += strings.Repeat("x", width-len(first.modifiedMarker())-len(second.modifiedMarker()))
+		files := []titleFile{svcEntities("demo", first, first), svcEntities("other", second)}
+		if got := checkTitle("provider: update shared signing", files); got != (width > 128) {
+			t.Fatalf("marker width %d: got %t", width, got)
+		}
+		if !checkTitle(first.modifiedMarker()+second.modifiedMarker()+"update", files) {
+			t.Fatal("explicit form rejected")
+		}
+	}
+	name := "alicloud_" + strings.Repeat("a", 55)
+	r, d := ent(name, false, true, "ecs"), ent(name, true, true, "ecs")
+	files := []titleFile{svcEntities("ecs", r, r, d, ent("alicloud_added", false, false, "ecs"))}
+	summary := filepath.Join(t.TempDir(), "summary.md")
+	t.Setenv("AONE_CI_SUMMARY_MD", summary)
+	t.Setenv("GITHUB_STEP_SUMMARY", "")
+	if !checkTitle("provider: 修复签名; New Resource: alicloud_added", files) {
+		t.Fatal("valid mixed title rejected")
+	}
+	body, err := os.ReadFile(summary)
+	if err != nil || strings.Count(string(body), "- `ecs`") != 3 || !strings.Contains(string(body), "1 resource(s), 1 data source(s)") {
+		t.Fatalf("summary: %s, %v", body, err)
+	}
+	for _, title := range []string{"provider: fix signing", "provider: ; New Resource: alicloud_added", "provider: New Resource: alicloud_added", "provider: " + strings.Repeat("a", 128) + "; New Resource: alicloud_added"} {
+		if checkTitle(title, files) {
+			t.Errorf("unexpected pass: %q", title)
+		}
+	}
+	if checkTitle("provider: fix signing", []titleFile{svcEntities("ecs", r, r)}) {
+		t.Fatal("duplicate granted shortcut")
+	}
+}

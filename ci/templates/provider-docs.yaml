@@ -288,7 +288,7 @@ jobs:
         test "$(git rev-parse HEAD)" = "$CODE_HEAD"
         test "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"
         export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"
-        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/consistency scripts/internal/splitlayout
+        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/consistency scripts/internal/splitlayout scripts/internal/frameworkschema
     - name: Consistency checker unit tests
       run: go test ./scripts/consistency/
     - name: Attribute Consistency Check
