@@ -680,6 +680,7 @@ func TestUnitTRAssociationACheckerExhaustsDescribePages(t *testing.T) {
 	}{
 		{name: "target_on_later_page", secondPage: `{"AssociationList":[` + target + `],"Success":true}`, exists: true},
 		{name: "absent_after_all_pages", secondPage: `{"AssociationList":[],"Success":true}`},
+		{name: "coded_parent_not_found", secondPage: `{"Code":"ResourceNotFound.EcrId","Message":"EcrId not found","Success":false}`},
 		{name: "deleted_parent_empty_response", secondPage: `{}`},
 		{name: "wrong_ecr", secondPage: `{"AssociationList":[{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-other","TransitRouterId":"tr-unit"}],"Success":true}`},
 		{name: "wrong_association", secondPage: `{"AssociationList":[{"AssociationId":"assoc-other","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-unit"}],"Success":true}`},
@@ -798,42 +799,55 @@ func TestUnitTRAssociationSharedDescribePropagatesTransportFailure(t *testing.T)
 		resourceId = "alicloud_express_connect_router_tr_association.default"
 		id         = "ecr-unit:assoc-unit:tr-unit"
 	)
-	var requests int32
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		atomic.AddInt32(&requests, 1)
-		w.WriteHeader(http.StatusBadRequest)
-		_, _ = w.Write([]byte(`{`))
-	}))
-	t.Cleanup(server.Close)
-	service := expressconnectrouter.NewService(unitTestClient(t, server.URL))
-	var object map[string]interface{}
-	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &object, func() interface{} {
-		return service
-	}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
-	state := &testterraform.State{Modules: []*testterraform.ModuleState{{
-		Path: []string{"root"},
-		Resources: map[string]*testterraform.ResourceState{
-			resourceId: {
-				Type:    "alicloud_express_connect_router_tr_association",
-				Primary: &testterraform.InstanceState{ID: id},
-			},
-		},
-	}}}
-	if _, err := service.DescribeExpressConnectRouterExpressConnectRouterTrAssociation(id); err == nil || errs.NotFoundError(err) {
-		t.Fatalf("empty HTTP failure must retain its original error, got %v", err)
-	}
-	if err := rc.CheckResourceExists()(state); err == nil {
-		t.Fatal("empty HTTP failure must fail CheckResourceExists")
-	}
-	if err := rc.CheckResourceDestroy()(state); err == nil {
-		t.Fatal("empty HTTP failure must not pass CheckResourceDestroy")
-	}
-	refreshed, status, err := service.ExpressConnectRouterExpressConnectRouterTrAssociationStateRefreshFunc(id, "$.Status", nil)()
-	if err == nil || refreshed != nil || status != "" {
-		t.Fatalf("empty HTTP failure must fail refresh, object=%#v status=%q err=%v", refreshed, status, err)
-	}
-	if got := atomic.LoadInt32(&requests); got != 4 {
-		t.Fatalf("four independent Describe calls = %d, want 4", got)
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   string
+	}{
+		{name: "terminal_400", status: http.StatusBadRequest, body: `{"Code":"InvalidParameter","Message":"terminal","Success":false}`},
+		{name: "empty_code_404", status: http.StatusNotFound, body: `{"Code":"","Message":"NotFound","Success":false}`},
+		{name: "missing_code_404", status: http.StatusNotFound, body: `{"Message":"NotFound","Success":false}`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var requests int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				atomic.AddInt32(&requests, 1)
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(tc.status)
+				_, _ = w.Write([]byte(tc.body))
+			}))
+			t.Cleanup(server.Close)
+			service := expressconnectrouter.NewService(unitTestClient(t, server.URL))
+			var object map[string]interface{}
+			rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &object, func() interface{} {
+				return service
+			}, "DescribeExpressConnectRouterExpressConnectRouterTrAssociation")
+			state := &testterraform.State{Modules: []*testterraform.ModuleState{{
+				Path: []string{"root"},
+				Resources: map[string]*testterraform.ResourceState{
+					resourceId: {
+						Type:    "alicloud_express_connect_router_tr_association",
+						Primary: &testterraform.InstanceState{ID: id},
+					},
+				},
+			}}}
+			if _, err := service.DescribeExpressConnectRouterExpressConnectRouterTrAssociation(id); err == nil || errs.NotFoundError(err) {
+				t.Fatalf("unsupported HTTP failure must retain its original error, got %v", err)
+			}
+			if err := rc.CheckResourceExists()(state); err == nil {
+				t.Fatal("unsupported HTTP failure must fail CheckResourceExists")
+			}
+			if err := rc.CheckResourceDestroy()(state); err == nil {
+				t.Fatal("unsupported HTTP failure must not pass CheckResourceDestroy")
+			}
+			refreshed, status, err := service.ExpressConnectRouterExpressConnectRouterTrAssociationStateRefreshFunc(id, "$.Status", nil)()
+			if err == nil || refreshed != nil || status != "" {
+				t.Fatalf("unsupported HTTP failure must fail refresh, object=%#v status=%q err=%v", refreshed, status, err)
+			}
+			if got := atomic.LoadInt32(&requests); got != 4 {
+				t.Fatalf("four independent Describe calls = %d, want 4", got)
+			}
+		})
 	}
 }
 

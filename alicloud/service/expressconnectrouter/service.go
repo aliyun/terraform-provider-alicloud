@@ -685,14 +685,11 @@ func (s *Service) DescribeExpressConnectRouterExpressConnectRouterTrAssociation(
 			return nil
 		})
 		code, _ := jsonpath.Get("$.Code", response)
-		if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.EcrId"}) {
+		if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.EcrId"}) || trAssociationBusinessCode(err) == "ResourceNotFound.EcrId" {
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
 		if err != nil {
-			if code != nil && strings.TrimSpace(fmt.Sprint(code)) == "" {
-				return object, fmt.Errorf("%s returned an empty business Code: %w", action, err)
-			}
-			return object, errs.WrapError(err)
+			return object, fmt.Errorf("%s failed: %w", action, err)
 		}
 		if trAssociationEmptyBusinessObject(response) {
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
