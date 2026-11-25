@@ -546,6 +546,15 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 						"${var.alowprefix1}", "${var.allowprefix2}"},
 					"allowed_prefixes_mode": "MatchMode",
 				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allowed_prefixes": []string{
+						"${var.alowprefix1}", "${var.allowprefix2}"},
+					"allowed_prefixes_mode": "MatchMode",
+				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"allowed_prefixes.#":    "2",
@@ -2262,6 +2271,47 @@ func TestUnitTRAssociationUpdateClearingPrefixesOmitsMode(t *testing.T) {
 	}
 }
 
+func trAssociationPrefixModeRawConfig(resourceSchema *schema.Resource, prefixes, mode cty.Value, existing bool) cty.Value {
+	attrs := map[string]cty.Value{}
+	for name, attributeType := range resourceSchema.CoreConfigSchema().ImpliedType().AttributeTypes() {
+		attrs[name] = cty.NullVal(attributeType)
+	}
+	attrs["ecr_id"] = cty.StringVal("ecr-unit")
+	attrs["transit_router_id"] = cty.StringVal("tr-unit")
+	attrs["association_region_id"] = cty.StringVal("cn-beijing")
+	attrs["allowed_prefixes"] = prefixes
+	attrs["allowed_prefixes_mode"] = mode
+	if existing {
+		attrs["cen_id"] = cty.StringVal("cen-unit")
+		attrs["transit_router_owner_id"] = cty.NumberIntVal(123456)
+		attrs["create_attachment"] = cty.True
+	}
+	return cty.ObjectVal(attrs)
+}
+
+func trAssociationPrefixModeState(existing bool) *sdktf.InstanceState {
+	if !existing {
+		return &sdktf.InstanceState{}
+	}
+	return &sdktf.InstanceState{
+		ID: "ecr-unit:assoc-unit:tr-unit",
+		Attributes: map[string]string{
+			"id":                      "ecr-unit:assoc-unit:tr-unit",
+			"ecr_id":                  "ecr-unit",
+			"cen_id":                  "cen-unit",
+			"association_id":          "assoc-unit",
+			"transit_router_id":       "tr-unit",
+			"association_region_id":   "cn-beijing",
+			"transit_router_owner_id": "123456",
+			"create_attachment":       "true",
+			"allowed_prefixes.#":      "1",
+			"allowed_prefixes.0":      "10.0.0.0/24",
+			"allowed_prefixes_mode":   "MatchMode",
+			"status":                  "ACTIVE",
+		},
+	}
+}
+
 func TestUnitTRAssociationPrefixModeConfigValidation(t *testing.T) {
 	for _, tc := range []struct {
 		name      string
@@ -2282,30 +2332,8 @@ func TestUnitTRAssociationPrefixModeConfigValidation(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			resourceSchema := expressconnectrouter.ResourceTRAssociation()
-			attrs := map[string]cty.Value{}
-			for name, attributeType := range resourceSchema.CoreConfigSchema().ImpliedType().AttributeTypes() {
-				attrs[name] = cty.NullVal(attributeType)
-			}
-			attrs["ecr_id"] = cty.StringVal("ecr-unit")
-			attrs["transit_router_id"] = cty.StringVal("tr-unit")
-			attrs["association_region_id"] = cty.StringVal("cn-beijing")
-			attrs["allowed_prefixes"] = tc.prefixes
-			attrs["allowed_prefixes_mode"] = tc.mode
-			rawConfig := cty.ObjectVal(attrs)
-			state := &sdktf.InstanceState{}
-			if tc.existing {
-				state.ID = "ecr-unit:assoc-unit:tr-unit"
-				state.Attributes = map[string]string{
-					"id":                    state.ID,
-					"ecr_id":                "ecr-unit",
-					"association_id":        "assoc-unit",
-					"transit_router_id":     "tr-unit",
-					"association_region_id": "cn-beijing",
-					"allowed_prefixes.#":    "1",
-					"allowed_prefixes.0":    "10.0.0.0/24",
-					"allowed_prefixes_mode": "MatchMode",
-				}
-			}
+			rawConfig := trAssociationPrefixModeRawConfig(resourceSchema, tc.prefixes, tc.mode, tc.existing)
+			state := trAssociationPrefixModeState(tc.existing)
 			state.RawConfig = rawConfig
 			_, err := resourceSchema.Diff(context.Background(), state, sdktf.NewResourceConfigShimmed(rawConfig, resourceSchema.CoreConfigSchema()), nil)
 			if tc.wantError {
@@ -2318,6 +2346,66 @@ func TestUnitTRAssociationPrefixModeConfigValidation(t *testing.T) {
 				t.Fatalf("unexpected validation error: %v", err)
 			}
 		})
+	}
+}
+
+func TestUnitTRAssociationResolvedUnknownPrefixModeValidation(t *testing.T) {
+	for _, existing := range []bool{false, true} {
+		for _, unknown := range []string{"prefixes", "mode"} {
+			name := "create/" + unknown
+			if existing {
+				name = "update/" + unknown
+			}
+			t.Run(name, func(t *testing.T) {
+				planPrefixes := cty.ListValEmpty(cty.String)
+				planMode := cty.StringVal("MatchMode")
+				if unknown == "prefixes" {
+					planPrefixes = cty.UnknownVal(cty.List(cty.String))
+				} else {
+					planMode = cty.UnknownVal(cty.String)
+				}
+				resourceSchema := expressconnectrouter.ResourceTRAssociation()
+				planRaw := trAssociationPrefixModeRawConfig(resourceSchema, planPrefixes, planMode, existing)
+				resolvedRaw := trAssociationPrefixModeRawConfig(resourceSchema, cty.ListValEmpty(cty.String), cty.StringVal("MatchMode"), existing)
+				state := trAssociationPrefixModeState(existing)
+				state.RawConfig = planRaw
+				if _, err := resourceSchema.Diff(context.Background(), state, sdktf.NewResourceConfigShimmed(planRaw, resourceSchema.CoreConfigSchema()), nil); err != nil {
+					t.Fatalf("unknown plan values must defer validation: %v", err)
+				}
+				state.RawConfig = planRaw
+				diff, err := resourceSchema.Diff(context.Background(), state, sdktf.NewResourceConfigShimmed(resolvedRaw, resourceSchema.CoreConfigSchema()), nil)
+				if err != nil {
+					t.Fatalf("build resolved apply diff with plan RawConfig: %v", err)
+				}
+				if diff == nil {
+					t.Fatal("expected a resolved apply diff")
+				}
+				diff.RawConfig = planRaw
+				diff.Meta = map[string]interface{}{
+					schema.TimeoutKey: map[string]interface{}{
+						schema.TimeoutCreate: 5 * time.Minute,
+						schema.TimeoutUpdate: 5 * time.Minute,
+						schema.TimeoutDelete: 5 * time.Minute,
+					},
+				}
+				var requests int32
+				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					atomic.AddInt32(&requests, 1)
+					t.Errorf("unexpected cloud request for resolved invalid prefix configuration")
+					w.Header().Set("Content-Type", "application/json")
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"InvalidRequest","Message":"unexpected request"}`))
+				}))
+				t.Cleanup(server.Close)
+				_, diags := resourceSchema.Apply(context.Background(), state, diff, unitTestClient(t, server.URL))
+				if !diags.HasError() || !strings.Contains(fmt.Sprintf("%v", diags), "allowed_prefixes_mode") || !strings.Contains(fmt.Sprintf("%v", diags), "non-empty") || !strings.Contains(fmt.Sprintf("%v", diags), "allowed_prefixes") {
+					t.Fatalf("resolved apply error = %v, want the prefix combination error", diags)
+				}
+				if got := atomic.LoadInt32(&requests); got != 0 {
+					t.Fatalf("resolved invalid apply issued %d cloud requests, want 0", got)
+				}
+			})
+		}
 	}
 }
 

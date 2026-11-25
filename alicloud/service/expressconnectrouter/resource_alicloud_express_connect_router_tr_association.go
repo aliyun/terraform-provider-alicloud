@@ -102,6 +102,10 @@ func ResourceTRAssociation() *schema.Resource {
 	}
 }
 
+func errTRAssociationModeWithoutPrefixes() error {
+	return fmt.Errorf("`allowed_prefixes_mode` requires a non-empty `allowed_prefixes` list; configure at least one allowed prefix or remove `allowed_prefixes_mode`")
+}
+
 func validateTRAssociationPrefixModeRawConfig(raw cty.Value) error {
 	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() {
 		return nil
@@ -112,7 +116,34 @@ func validateTRAssociationPrefixModeRawConfig(raw cty.Value) error {
 		return nil
 	}
 	if prefixes.IsNull() || prefixes.LengthInt() == 0 {
-		return fmt.Errorf("`allowed_prefixes_mode` requires a non-empty `allowed_prefixes` list; configure at least one allowed prefix or remove `allowed_prefixes_mode`")
+		return errTRAssociationModeWithoutPrefixes()
+	}
+	return nil
+}
+
+func validateTRAssociationPrefixModeApply(d *schema.ResourceData) error {
+	raw := d.GetRawConfig()
+	if err := validateTRAssociationPrefixModeRawConfig(raw); err != nil {
+		return err
+	}
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() {
+		return nil
+	}
+	prefixes := raw.GetAttr("allowed_prefixes")
+	mode := raw.GetAttr("allowed_prefixes_mode")
+	if mode.IsNull() || (mode.IsKnown() && strings.TrimSpace(mode.AsString()) == "") {
+		return nil
+	}
+	if mode.IsKnown() && prefixes.IsKnown() {
+		return nil
+	}
+	resolvedMode, ok := d.GetOk("allowed_prefixes_mode")
+	if !ok || strings.TrimSpace(resolvedMode.(string)) == "" {
+		return nil
+	}
+	resolvedPrefixes, ok := d.GetOk("allowed_prefixes")
+	if !ok || len(resolvedPrefixes.([]interface{})) == 0 {
+		return errTRAssociationModeWithoutPrefixes()
 	}
 	return nil
 }
@@ -120,7 +151,7 @@ func validateTRAssociationPrefixModeRawConfig(raw cty.Value) error {
 func resourceTRAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*connectivity.AliyunClient)
-	if err := validateTRAssociationPrefixModeRawConfig(d.GetRawConfig()); err != nil {
+	if err := validateTRAssociationPrefixModeApply(d); err != nil {
 		return err
 	}
 
@@ -413,7 +444,7 @@ func trAssociationStateRefresh(ctx context.Context, client *connectivity.AliyunC
 
 func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
-	if err := validateTRAssociationPrefixModeRawConfig(d.GetRawConfig()); err != nil {
+	if err := validateTRAssociationPrefixModeApply(d); err != nil {
 		return err
 	}
 	var request map[string]interface{}
