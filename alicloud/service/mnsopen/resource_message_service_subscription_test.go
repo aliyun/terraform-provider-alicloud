@@ -518,9 +518,11 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"push_type", "dm_attributes", "sts_role_arn"},
 			},
 			{
-				// push_type is Required and the API does not return it, so the imported state has an
-				// empty push_type. Planning the same configuration again must show a replacement
-				// instead of an in-place update, and apply must recreate the subscription.
+				// The API does not return push_type, dm_attributes or sts_role_arn, so the imported
+				// state has none of them. Planning the same configuration again must show a
+				// replacement instead of an in-place update, and apply must recreate the
+				// subscription. TestUnitAliCloudMessageServiceSubscriptionPushTypeForceNew pins
+				// push_type itself as ForceNew; this step proves the import-then-fill behaviour.
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
@@ -571,8 +573,10 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				ExpectError: regexp.MustCompile("`dm_attributes` is required when `push_type` is `dm`"),
 			},
 			{
-				// push_type is ForceNew: changing it must show a replacement in the plan and apply
-				// that replacement, instead of destroying and recreating the subscription in Update.
+				// push_type is ForceNew: switching from dm to http must show a replacement in the
+				// plan and apply that replacement, instead of destroying and recreating the
+				// subscription in Update. The endpoint changes with the push type as well, so the
+				// push_type-specific ForceNew flag is pinned by the unit test above.
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
