@@ -295,7 +295,21 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	// implementation and docs page of one entity still collapse into a single
 	// check. sourcePath carries the implementation file when the diff includes
 	// it; a docs-only diff leaves it empty.
+	//
+	// The dispatch normalizes the kind before the key is built, because the
+	// key must carry the registration's identity, not the diff's claim about
+	// it. A list resource's page lives under r/, so its implementation file
+	// arrives as (list, name) and its docs page as (resource, name): keying on
+	// the diff's own kind would let both through — two keys, one entity — and
+	// the entity would be compared twice with every count inflated. After the
+	// dispatch both calls carry the registered kind and collapse into one key.
+	// A name the dispatch cannot claim keeps the diff's kind, which is what
+	// the SDKv2 path below keys on.
 	checkName := func(kind splitlayout.Kind, resourceName, sourcePath string) {
+		fwKind, dispatched := frameworkDispatch(frameworkNames, kind, resourceName)
+		if dispatched {
+			kind = fwKind
+		}
 		dedupKey := string(kind) + "\x00" + resourceName
 		if _, ok := resourceNameMap[dedupKey]; ok {
 			return
@@ -303,8 +317,8 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 		resourceNameMap[dedupKey] = struct{}{}
 		report.entities++
 
-		if fwKind, ok := frameworkDispatch(frameworkNames, kind, resourceName); ok {
-			checkFrameworkName(fwKind, resourceName, sourcePath)
+		if dispatched {
+			checkFrameworkName(kind, resourceName, sourcePath)
 			return
 		}
 

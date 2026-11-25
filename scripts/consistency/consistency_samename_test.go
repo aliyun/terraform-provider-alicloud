@@ -386,6 +386,78 @@ func TestUnitRunDiffCheckOtherFrameworkKinds(t *testing.T) {
 	})
 }
 
+// TestUnitRunDiffCheckListResourceImplAndDocsSameDiff pins the entity-level
+// dedup contract for a list resource whose implementation file and r/ docs
+// page land in the same diff. The two arrivals state different kinds — the
+// split-layout resolution carries the registered (list) kind, the r/
+// directory says "resource" — so a dedup key built from the diff's own kind
+// lets both through and the one entity is compared twice with every count
+// inflated. The key must be built after the dispatch normalized the kind;
+// the diff order of the two files must not matter.
+func TestUnitRunDiffCheckListResourceImplAndDocsSameDiff(t *testing.T) {
+	implPath := "alicloud/service/cas/list_certificate.go"
+	docsPath := "website/docs/r/cas_certificate.html.markdown"
+	frameworkNames := map[splitlayout.Kind]map[string]struct{}{
+		splitlayout.KindListResource: {"alicloud_cas_certificate": {}},
+	}
+	for _, tc := range []struct {
+		desc string
+		diff []string
+	}{
+		{"implementation file first", []string{implPath, docsPath}},
+		{"docs page first", []string{docsPath, implPath}},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			writeFrameworkKindTree(t, "cas", "list_certificate", splitlayout.KindListResource,
+				"NewCertificateListResource", "ids", "r")
+
+			report, exitCode := runDiffCheck(modifiedDiff(tc.diff...), frameworkNames, &schema.Provider{})
+
+			if exitCode != 0 {
+				t.Fatalf("exitCode = %d, want 0 (the list resource is documented consistently)", exitCode)
+			}
+			if report.entities != 1 {
+				t.Errorf("entities = %d, want 1: the implementation and the docs page are one entity",
+					report.entities)
+			}
+			if report.frameworkChecked != 1 {
+				t.Errorf("frameworkChecked = %d, want 1: the entity must be compared once, not once per arrival kind",
+					report.frameworkChecked)
+			}
+			if report.compared != 1 || report.passed != 1 {
+				t.Errorf("compared = %d, passed = %d, want 1 and 1", report.compared, report.passed)
+			}
+			if len(report.failedNames) != 0 {
+				t.Errorf("failedNames = %v, want none", report.failedNames)
+			}
+		})
+	}
+	// The same single-check contract holds when the page is actually wrong:
+	// the one entity fails once, not once per arrival kind.
+	t.Run("docs page missing the attribute", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeFrameworkKindTree(t, "cas", "list_certificate", splitlayout.KindListResource,
+			"NewCertificateListResource", "ids", "r")
+		if err := os.WriteFile(docsPath, []byte("# alicloud_cas_certificate\n\n## Argument Reference\n"), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		report, exitCode := runDiffCheck(modifiedDiff(implPath, docsPath), frameworkNames, &schema.Provider{})
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (the page documents no attribute)", exitCode)
+		}
+		if report.entities != 1 || report.compared != 1 || report.passed != 0 {
+			t.Errorf("entities=%d compared=%d passed=%d, want 1/1/0: the defect is reported once",
+				report.entities, report.compared, report.passed)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != "alicloud_cas_certificate" {
+			t.Errorf("failedNames = %v, want [alicloud_cas_certificate]", report.failedNames)
+		}
+	})
+}
+
 // writeFrameworkKindTree materializes one framework entity of a given kind:
 // its register entry, an implementation file declaring the factory and a
 // schema, and a docs page under the given docs directory.
