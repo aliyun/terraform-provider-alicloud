@@ -124,6 +124,14 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 		if response != nil {
 			responses = append(responses, response)
 		}
+		if err != nil && routeMapAssociationHasErrorCode(err, "ResourceNotFound.AssociationId") {
+			if _, parseErr := routeMapAssociationsItems(response); parseErr != nil {
+				return nil, "", parseErr
+			}
+			if _, parseErr := routeMapAssociationsNextToken(response); parseErr != nil {
+				return nil, "", parseErr
+			}
+		}
 		if err != nil {
 			return nil, "", err
 		}

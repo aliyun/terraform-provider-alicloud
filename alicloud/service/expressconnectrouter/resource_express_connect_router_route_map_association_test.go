@@ -1683,7 +1683,7 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		if err == nil {
 			t.Fatal("a terminal Code must not become NotFound through message text")
 		}
-		if errs.NotFoundError(err) {
+		if errs.IsProviderNotFound(err) {
 			t.Fatalf("a terminal Code with NotFound message text must remain an error: %v", err)
 		}
 		if !strings.Contains(err.Error(), "AccessDenied") || !strings.Contains(err.Error(), "describe-collision-request") {
@@ -1701,7 +1701,7 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		if err == nil {
 			t.Fatal("a NotFound code with a missing container must be an error, not NotFound")
 		}
-		if errs.NotFoundError(err) {
+		if errs.IsProviderNotFound(err) {
 			t.Fatalf("a NotFound code with a missing container must not be NotFound: %v", err)
 		}
 	})
@@ -1717,7 +1717,7 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		if err == nil {
 			t.Fatal("a NotFound code with a null container must be an error, not NotFound")
 		}
-		if errs.NotFoundError(err) {
+		if errs.IsProviderNotFound(err) {
 			t.Fatalf("a NotFound code with a null container must not be NotFound: %v", err)
 		}
 	})
@@ -1733,8 +1733,23 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		if err == nil {
 			t.Fatal("a NotFound code with a scalar container must be an error, not NotFound")
 		}
-		if errs.NotFoundError(err) {
+		if errs.IsProviderNotFound(err) {
 			t.Fatalf("a NotFound code with a scalar container must not be NotFound: %v", err)
+		}
+	})
+
+	t.Run("notFoundCodeWithMalformedNextTokenIsError", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{
+				"Code": "ResourceNotFound.AssociationId", "RouteMapAssociationList": []interface{}{}, "NextToken": 123,
+			}
+		})
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
+		if err == nil {
+			t.Fatal("a NotFound code with a malformed NextToken must be an error, not NotFound")
+		}
+		if errs.IsProviderNotFound(err) {
+			t.Fatalf("a NotFound code with a malformed NextToken must not be NotFound: %v", err)
 		}
 	})
 
@@ -1766,7 +1781,7 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 				if err == nil {
 					t.Fatal("a NotFound code with malformed list elements must be an error")
 				}
-				if errs.NotFoundError(err) {
+				if errs.IsProviderNotFound(err) {
 					t.Fatalf("a NotFound code with malformed list elements must not be NotFound: %v", err)
 				}
 			})
