@@ -347,7 +347,8 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Slb", "2014-05-15", action, nil, request, true)
 		if err != nil {
-			if isLoadBalancerCreateRetryable(err) {
+			// Keep the legacy code inline for the breaking-change retry-code parser.
+			if errs.IsExpectedErrors(err, []string{"OperationFailed.TokenIsProcessing"}) || isLoadBalancerCreateRetryable(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
