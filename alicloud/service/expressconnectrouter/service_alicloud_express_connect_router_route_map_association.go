@@ -124,7 +124,8 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 		if response != nil {
 			responses = append(responses, response)
 		}
-		if err != nil && routeMapAssociationHasErrorCode(err, "ResourceNotFound.AssociationId") {
+		// A valid NotFound can have no response body; validate a body only when present.
+		if err != nil && response != nil && routeMapAssociationHasErrorCode(err, "ResourceNotFound.AssociationId") {
 			pageItems, parseErr := routeMapAssociationsItems(response)
 			if parseErr != nil {
 				return nil, "", parseErr
