@@ -219,7 +219,7 @@ func main() {
 		}
 		schemaAttributes := frameworkSchemaAttributes(parsed)
 		docsAttributes := make(map[string]ResourceAttribute)
-		if duplicates, err := parseResourceDocs(resourceName, frameworkDocsDir(kind), kind == splitlayout.KindResource, docsAttributes, rootSchemaKeys(schemaAttributes)); err != nil {
+		if duplicates, err := parseResourceDocs(resourceName, frameworkDocsDir(kind), kind == splitlayout.KindResource, docsAttributes, frameworkSchemaKeySet(schemaAttributes)); err != nil {
 			log.Errorf("parsing the resource %s docs failed: %s", resourceName, err)
 			report.docsUnreadable++
 			report.fail(resourceName)
@@ -876,17 +876,12 @@ func frameworkSchemaAttributes(parsed map[string]map[string]interface{}) map[str
 	return attributes
 }
 
-// rootSchemaKeys returns the top-level attribute names of a flattened schema,
-// which is what a `### `block“ heading can name. It mirrors schemaKeySet, the
-// equivalent for the SDKv2 runtime schema.
-func rootSchemaKeys(attributes map[string]ResourceAttribute) map[string]struct{} {
+// frameworkSchemaKeySet mirrors schemaKeySet for a flattened Framework schema.
+// Keep every path so headingOwnsScope can recognize nested block headings.
+func frameworkSchemaKeySet(attributes map[string]ResourceAttribute) map[string]struct{} {
 	keys := make(map[string]struct{}, len(attributes))
 	for name := range attributes {
-		if i := strings.Index(name, "."); i >= 0 {
-			keys[name[:i]] = struct{}{}
-		} else {
-			keys[name] = struct{}{}
-		}
+		keys[name] = struct{}{}
 	}
 	return keys
 }
