@@ -281,6 +281,11 @@ func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"load_balancer_name":             "${var.name}",
 					"modification_protection_status": "ConsoleProtection",
@@ -302,6 +307,47 @@ func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
 						"tags.For":                       "Test-update",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": map[string]string{
+						"Created": "TF-update",
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%":       "1",
+						"tags.Created": "TF-update",
+					}),
+					resource.TestCheckNoResourceAttr(resourceId, "tags.For"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"tags": CLEARMAP,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"tags.%": "0",
+					}),
+					resource.TestCheckNoResourceAttr(resourceId, "tags.Created"),
+					resource.TestCheckNoResourceAttr(resourceId, "tags.For"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				// ModifyLoadBalancerInternetSpec: changing the public billing mode takes effect at

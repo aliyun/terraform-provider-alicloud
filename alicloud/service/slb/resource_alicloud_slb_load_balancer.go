@@ -224,6 +224,17 @@ func ResourceLoadBalancer() *schema.Resource {
 	}
 }
 
+func isLoadBalancerCreateRetryable(err error) bool {
+	return errs.IsExpectedErrors(err, []string{
+		"OperationFailed.TokenIsProcessing",
+		"SystemBusy",
+		"SDK.ServerUnreachable",
+		"QueryOrderError",
+		"CreateOrderTimeout",
+		"TradeSyncCreateSubError",
+	}) || helper.NeedRetry(err)
+}
+
 func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	slbService := NewService(client)
@@ -336,7 +347,7 @@ func resourceLoadBalancerCreate(d *schema.ResourceData, meta interface{}) error 
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Slb", "2014-05-15", action, nil, request, true)
 		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"OperationFailed.TokenIsProcessing"}) || helper.NeedRetry(err) {
+			if isLoadBalancerCreateRetryable(err) {
 				wait()
 				return retry.RetryableError(err)
 			}
