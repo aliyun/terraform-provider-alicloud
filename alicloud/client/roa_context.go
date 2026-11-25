@@ -154,9 +154,10 @@ func doRoaRequestWithContext(ctx context.Context, client *roa.Client, version st
 	if tea.BoolValue(util.Is4xx(response.StatusCode)) || tea.BoolValue(util.Is5xx(response.StatusCode)) {
 		errorPayload := make(map[string]interface{})
 		if payload != nil {
-			var ok bool
-			errorPayload, ok = payload.(map[string]interface{})
-			if !ok {
+			typedPayload, ok := payload.(map[string]interface{})
+			if ok {
+				errorPayload = typedPayload
+			} else {
 				errorPayload["Message"] = fmt.Sprintf("unexpected JSON payload of type %T instead of a JSON object", payload)
 			}
 		}
