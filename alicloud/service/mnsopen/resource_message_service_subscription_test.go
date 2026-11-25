@@ -554,26 +554,61 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				}),
 				ExpectError: regexp.MustCompile("`dm_attributes` is required when `push_type` is `dm`"),
 			},
+		},
+	})
+}
+
+// Case push_type 变更必须以替换方式出现在计划中（ForceNew）
+func TestAccAliCloudMessageServiceSubscription_pushTypeReplaces(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_message_service_subscription.default"
+	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceSubscriptionMap9850)
+	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeMessageServiceSubscription")
+	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := acctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccmessageservicept%d", rand)
+	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudMessageServiceSubscriptionBasicDependence9850)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			tfacctest.PreCheck(t)
+		},
+		ProviderFactories: tfacctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
 			{
-				// push_type is ForceNew: switching from dm to http must show a replacement in the
-				// plan and apply that replacement, instead of destroying and recreating the
-				// subscription in Update. The endpoint changes with the push type as well, so the
-				// push_type-specific ForceNew flag is pinned by the unit test above.
+				Config: testAccConfig(map[string]interface{}{
+					"push_type":         "http",
+					"endpoint":          "http://example.com",
+					"subscription_name": name,
+					"topic_name":        "${alicloud_message_service_topic.default.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"push_type": "http",
+						"endpoint":  "http://example.com",
+					}),
+				),
+			},
+			{
+				// push_type is ForceNew: changing it must show a replacement in the plan and apply
+				// that replacement instead of destroying and recreating the subscription in Update.
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
 					},
 				},
 				Config: testAccConfig(map[string]interface{}{
-					"push_type":     "http",
-					"endpoint":      "http://example.com",
-					"dm_attributes": tfacctest.REMOVEKEY,
-					"sts_role_arn":  tfacctest.REMOVEKEY,
+					"push_type": "queue",
+					"endpoint":  "${alicloud_mns_queue.default.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"push_type": "http",
-						"endpoint":  "http://example.com",
+						"push_type": "queue",
+						"endpoint":  tfacctest.CHECKSET,
 					}),
 				),
 			},
