@@ -248,6 +248,27 @@ class CompletionParsingTest(unittest.TestCase):
         self.assertEqual(masked[block["close_pos"]], "}")
         self.assertEqual(masked.count("required_providers"), 1)
 
+    def test_one_line_block_completion_keeps_code_prefix_out(self):
+        # A one-liner has no indentation to inherit; the inserted entry
+        # must not copy the code standing before the keyword on that line.
+        main = 'terraform { required_providers { random = { source = "hashicorp/random" } } }\n'
+        blocks = rp.find_required_providers_blocks(main)
+        self.assertEqual(blocks[0]["entries"], ["random"])
+        completed = rp.complete_block(main, blocks[0])
+        self.assertNotIn("\nterraform {", completed)
+        reparsed = rp.find_required_providers_blocks(completed)
+        self.assertEqual(len(reparsed), 1)
+        self.assertEqual(sorted(reparsed[0]["entries"]), ["alicloud", "random"])
+
+    def test_tab_indented_block_is_completed(self):
+        main = 'terraform {\n\trequired_providers {\n\t\trandom = {\n\t\t\tsource = "hashicorp/random"\n\t\t}\n\t}\n}\n'
+        blocks = rp.find_required_providers_blocks(main)
+        completed = rp.complete_block(main, blocks[0])
+        reparsed = rp.find_required_providers_blocks(completed)
+        self.assertEqual(len(reparsed), 1)
+        self.assertEqual(sorted(reparsed[0]["entries"]), ["alicloud", "random"])
+        self.assertIn("\t  alicloud = {\n\t    source", completed)
+
     def test_completion_produces_single_block_with_both_providers(self):
         blocks = rp.find_required_providers_blocks(OTHER_PROVIDERS_ONLY)
         completed = rp.complete_block(OTHER_PROVIDERS_ONLY, blocks[0])

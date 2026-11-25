@@ -215,7 +215,12 @@ def find_required_providers_blocks(text):
 
 def _entry_indent(text, block):
     line_start = text.rfind("\n", 0, block["ident_pos"]) + 1
-    return text[line_start:block["ident_pos"]] + "  "
+    prefix = text[line_start:block["ident_pos"]]
+    if prefix.strip():
+        # The keyword shares its line with other code (one-liner style);
+        # there is no indentation to inherit.
+        prefix = ""
+    return prefix + "  "
 
 
 def complete_block(text, block):
