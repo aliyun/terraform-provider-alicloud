@@ -17,9 +17,8 @@ import (
 var _ = []resource.TestStep{
 	{ImportStateKind: resource.ImportCommandWithID},
 	{ImportStateKind: resource.ImportBlockWithID},
-	{ImportStateKind: resource.ImportStateKindSharedState},
 	{ImportState: true, ImportStateVerify: true, ImportStatePersist: false},
-	{Destroy: false, RefreshState: false, ExpectNonEmptyPlan: false, ExpectError: ""},
+	{Destroy: false, RefreshState: false, ExpectNonEmptyPlan: false, ExpectError: nil},
 	{PreConfig: nil, Check: nil},
 }
 
@@ -78,8 +77,11 @@ func TestListReorderCoverage(t *testing.T) {
 		{"explicit CLI verified import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStatePersist:false,ImportStateKind:resource.ImportCommandWithID},` + reorderedApply), true},
 		{"persistent import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStatePersist:true},` + reorderedApply), false},
 		{"persistent import without verify flags", fixture(apply + plan + `{ImportState:true,ImportStatePersist:true},` + reorderedApply), false},
-		{"import kind shared state breaks chain", fixture(apply + plan + `{ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
-		{"import kind shared state with import state breaks chain", fixture(apply + plan + `{ImportState:true,ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
+		// v1.16.0 of terraform-plugin-testing defines no shared-state kind; this
+		// fixture exercises the guard for any qualified kind other than the CLI
+		// import, which routes the imported state through other machinery.
+		{"import kind other than the CLI import breaks chain", fixture(apply + plan + `{ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
+		{"import kind other than CLI with import state breaks chain", fixture(apply + plan + `{ImportState:true,ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
 		{"import kind from another package is not an import", fixture(apply + plan + `{ImportState:true,ImportStateKind:other.ImportCommandWithID},` + reorderedApply), false},
 		{"import kind bare identifier is not an import", fixture(apply + plan + `{ImportState:true,ImportStateKind:ImportCommandWithID},` + reorderedApply), false},
 		{"configured import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,Config:"override"},` + reorderedApply), false},
