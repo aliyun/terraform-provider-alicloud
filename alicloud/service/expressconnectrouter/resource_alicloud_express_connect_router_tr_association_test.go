@@ -1057,7 +1057,7 @@ func TestUnitTRAssociationDeleteAttachmentPolicy(t *testing.T) {
 				case "DeleteExpressConnectRouterAssociation":
 					attempt := len(deleteFlags) + 1
 					deleteFlags = append(deleteFlags, r.PostForm.Get("DeleteAttachment"))
-					if tc.failWith != "" && attempt < tc.succeedAfter {
+					if tc.failWith != "" && (tc.wantError != "" || attempt < tc.succeedAfter) {
 						w.WriteHeader(http.StatusBadRequest)
 						_, _ = w.Write([]byte(`{"Code":"` + tc.failWith + `","Message":"delete fixture","RequestId":"test"}`))
 						return
