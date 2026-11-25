@@ -253,11 +253,12 @@ func TestAccAliCloudSAENamespace_basic1(t *testing.T) {
 				),
 			},
 			{
-				// Import restores the full namespace ID without the alternate short ID.
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"namespace_short_id"},
+				ResourceName:       resourceId,
+				ImportState:        true,
+				ImportStatePersist: true,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "namespace_short_id", fmt.Sprintf("tftest%d", rand)),
+				),
 			},
 		},
 	})
