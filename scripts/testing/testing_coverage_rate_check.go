@@ -425,10 +425,26 @@ type SchemaAttribute struct {
 // get the attribute which have been tested
 func getTestCaseAttr(filePath string, resourceName string,
 	testMustSet, testModifySet, testIgnoreSet *mapset.Set) bool {
+	resourceTest, ok := scanTestCaseSteps(filePath, testIgnoreSet)
+	if !ok {
+		return false
+	}
+	return parseConfig(resourceTest, testMustSet, testModifySet)
+}
+
+// scanTestCaseSteps reads a Go test file and captures, per TestAccAliCloud*
+// test function, every step's Config literal (stepStr), the attribute source
+// recoverable from the Check-block fallback, and the plan-only flag
+// (stepPlanOnly). It is split from getTestCaseAttr so unit tests can assert
+// the captured step attribution directly — e.g. that a helper-Config step
+// whose `PlanOnly: true` line arrives while the Check fallback is still
+// waiting for its map is marked plan-only — without depending on the coverage
+// scoring in parseConfig.
+func scanTestCaseSteps(filePath string, testIgnoreSet *mapset.Set) (ResourceTest, bool) {
 	file, err := os.Open(filePath)
 	if err != nil {
 		log.Errorf("fail to open test file %s. Error: %s", filePath, err)
-		return false
+		return ResourceTest{}, false
 	}
 	defer file.Close()
 
@@ -468,6 +484,14 @@ func getTestCaseAttr(filePath string, resourceName string,
 	// ResourceName/ImportState fields) cannot spill the flag onto the next
 	// captured step; the pending flag is dropped when such a literal closes.
 	planOnlyPending := false
+	// planOnlyBraceDepth counts the braces open in the step literal the
+	// plan-only attribution state currently tracks: 1 for the literal's own
+	// `{`, one more per nested block (e.g. ConfigPlanChecks) opened inside it.
+	// A `}`-prefixed line only ends the attribution window (dropping a pending
+	// flag) when it closes the step literal itself, not a nested block: a
+	// nested block between the `PlanOnly: true` line and the `Config:` line
+	// must not make the scanner lose the pending attribution.
+	planOnlyBraceDepth := 0
 	for scanner.Scan() {
 		line += 1
 		text := scanner.Text()
@@ -486,6 +510,7 @@ func getTestCaseAttr(filePath string, resourceName string,
 			checkFallbackStr = ""
 			planOnlySeenStepOpen = false
 			planOnlyPending = false
+			planOnlyBraceDepth = 0
 		} else if normalFuncRegex.MatchString(text) {
 			if unitFuncRegex.MatchString(text) {
 				continue
@@ -506,6 +531,7 @@ func getTestCaseAttr(filePath string, resourceName string,
 			checkFallbackStr = ""
 			planOnlySeenStepOpen = false
 			planOnlyPending = false
+			planOnlyBraceDepth = 0
 			resourceTest.funcs[funcName] = FuncTest{
 				stepStr:        map[int]string{},
 				stepAttributes: map[int]map[string]interface{}{},
@@ -599,15 +625,32 @@ func getTestCaseAttr(filePath string, resourceName string,
 				// earlier Check/sentinel within the same step) still marks the
 				// right step.
 				trimmed := strings.TrimSpace(text)
-				if trimmed == "{" {
+				if trimmed == "{" || strings.Contains(trimmed, "TestStep{") {
+					// A step literal opened, either as a bare `{` element or
+					// with the literal's `{` on the `resource.TestStep{` line
+					// itself (repo layouts use both). Brace bookkeeping for the
+					// plan-only attribution restarts from this brace.
 					planOnlySeenStepOpen = true
+					planOnlyBraceDepth = 1
 				} else if strings.HasPrefix(trimmed, "}") {
-					// Step literal closed without a Config capture (e.g. a step
-					// holding only ResourceName/ImportState/Destroy fields):
-					// drop the pending plan-only attribution instead of letting
-					// it tag the next captured step.
-					planOnlySeenStepOpen = false
-					planOnlyPending = false
+					if planOnlyBraceDepth > 1 {
+						// A nested block inside the step literal (e.g.
+						// ConfigPlanChecks written between the PlanOnly line and
+						// the Config line) closed: the pending attribution must
+						// survive until the step's capture really ends.
+						planOnlyBraceDepth--
+					} else {
+						// Step literal closed without a Config capture (e.g. a
+						// step holding only ResourceName/ImportState/Destroy
+						// fields): drop the pending plan-only attribution
+						// instead of letting it tag the next captured step.
+						planOnlySeenStepOpen = false
+						planOnlyPending = false
+						planOnlyBraceDepth = 0
+					}
+				} else if planOnlySeenStepOpen && strings.HasSuffix(trimmed, "{") {
+					// A nested block opened inside the step literal.
+					planOnlyBraceDepth++
 				} else if planOnlyStep(text) {
 					if planOnlySeenStepOpen {
 						// A new step literal already opened: the flag belongs to
@@ -648,7 +691,7 @@ func getTestCaseAttr(filePath string, resourceName string,
 
 	}
 
-	return parseConfig(resourceTest, testMustSet, testModifySet)
+	return resourceTest, true
 
 }
 
