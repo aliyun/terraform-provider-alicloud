@@ -21,8 +21,8 @@ PINNED_SHA = '${{ jobs.PinChecker.outputs.sha }}'
 RULE_FILES = {
     'ProductionBuild': 'scripts/ci/check-production-deps.sh',
     'title': 'scripts/title scripts/internal/splitlayout',
-    'BreakingChange': 'scripts/compatibility scripts/internal/splitlayout',
-    'Consistency': 'scripts/consistency scripts/internal/splitlayout',
+    'BreakingChange': 'scripts/compatibility scripts/internal/splitlayout scripts/internal/frameworkschema',
+    'Consistency': 'scripts/consistency scripts/internal/splitlayout scripts/internal/frameworkschema',
     'TestingCoverageRate': 'scripts/testing scripts/internal/splitlayout',
     'TypeListOrderCoverage': 'scripts/collection-order scripts/internal/splitlayout',
     'MarkdownQuality': 'scripts/ci/markdown-lint.py .github/markdownlint .markdown-link-check.json',
