@@ -174,6 +174,141 @@ func TestRegisterEntriesAllKinds(t *testing.T) {
 	}
 }
 
+// A register.go that registers one type name twice — once as a managed
+// resource and once as a data source, each with its own factory in its own
+// implementation file — shaped like alicloud/service/sae/register.go, whose
+// same-named pair is why the reverse lookup matches the kind as well as the
+// name.
+const sameNameResourceFirstRegisterSrc = `package sae
+
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{
+		Name: "Sae",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBDataSource,
+			},
+		},
+	}
+}
+`
+
+// The same pair with the declaration order flipped, so a lookup can be proven
+// to depend on the (kind, name) identity rather than on register order.
+const sameNameDataSourceFirstRegisterSrc = `package sae
+
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{
+		Name: "Sae",
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBDataSource,
+			},
+		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBResource,
+			},
+		},
+	}
+}
+`
+
+// writeSameNameTree materializes a product directory whose register.go
+// declares the same-named resource/data-source pair and whose two
+// implementation files declare one factory each. The implementation bodies
+// are never compiled — only parsed — so stubs suffice.
+func writeSameNameTree(t *testing.T, registerSrc string) {
+	t.Helper()
+	dir := filepath.Join("alicloud", "service", "sae")
+	if err := os.MkdirAll(dir, 0755); err != nil {
+		t.Fatal(err)
+	}
+	files := map[string]string{
+		filepath.Join(dir, "register.go"):                      registerSrc,
+		filepath.Join(dir, "resource_load_balancer_nlb.go"):    "package sae\n\nfunc NewLoadBalancerNLBResource() *nlbResource { return nil }\n",
+		filepath.Join(dir, "data_source_load_balancer_nlb.go"): "package sae\n\nfunc NewLoadBalancerNLBDataSource() *nlbDataSource { return nil }\n",
+	}
+	for path, src := range files {
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestUnitFrameworkFindByKindAndTypeName(t *testing.T) {
+	const name = "alicloud_sae_load_balancer_nlb"
+	for _, tc := range []struct {
+		desc     string
+		register string
+	}{
+		{"resource declared first", sameNameResourceFirstRegisterSrc},
+		{"data source declared first", sameNameDataSourceFirstRegisterSrc},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			writeSameNameTree(t, tc.register)
+
+			r := FrameworkFindByKindAndTypeName(KindResource, name)
+			if r == nil {
+				t.Fatal("FrameworkFindByKindAndTypeName(resource, name) = nil, want the resource registration")
+			}
+			if r.Kind != KindResource || filepath.Base(r.ImplPath) != "resource_load_balancer_nlb.go" {
+				t.Errorf("resource lookup resolved to (%s, %s), want (resource, resource_load_balancer_nlb.go)", r.Kind, r.ImplPath)
+			}
+
+			d := FrameworkFindByKindAndTypeName(KindDataSource, name)
+			if d == nil {
+				t.Fatal("FrameworkFindByKindAndTypeName(data source, name) = nil, want the data source registration")
+			}
+			if d.Kind != KindDataSource || filepath.Base(d.ImplPath) != "data_source_load_balancer_nlb.go" {
+				t.Errorf("data source lookup resolved to (%s, %s), want (data_source, data_source_load_balancer_nlb.go)", d.Kind, d.ImplPath)
+			}
+
+			if got := FrameworkFindByKindAndTypeName(KindEphemeral, name); got != nil {
+				t.Errorf("FrameworkFindByKindAndTypeName(ephemeral, name) = %+v, want nil: the name is not registered as an ephemeral", got)
+			}
+		})
+	}
+}
+
+// TestUnitFrameworkFindByTypeNamePrefersFirstDeclaration pins the name-only
+// lookup's behavior: it returns whichever same-named entry the register
+// declares first, which is why the kind-aware caller must not fall back to it
+// when the pair is registered.
+func TestUnitFrameworkFindByTypeNamePrefersFirstDeclaration(t *testing.T) {
+	const name = "alicloud_sae_load_balancer_nlb"
+	for _, tc := range []struct {
+		desc     string
+		register string
+		want     Kind
+	}{
+		{"resource declared first", sameNameResourceFirstRegisterSrc, KindResource},
+		{"data source declared first", sameNameDataSourceFirstRegisterSrc, KindDataSource},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			writeSameNameTree(t, tc.register)
+			r := FrameworkFindByTypeName(name)
+			if r == nil {
+				t.Fatal("FrameworkFindByTypeName(name) = nil, want the first-declared registration")
+			}
+			if r.Kind != tc.want {
+				t.Errorf("FrameworkFindByTypeName(name) resolved to kind %s, want %s", r.Kind, tc.want)
+			}
+		})
+	}
+}
+
 func TestIsSplitSourceStems(t *testing.T) {
 	cases := []struct {
 		path          string

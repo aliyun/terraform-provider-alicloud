@@ -122,7 +122,6 @@ type ResourceAttribute struct {
 }
 
 func main() {
-	exitCode := 0
 	flag.Parse()
 	if fileNames != nil && len(*fileNames) == 0 {
 		log.Infof("the diff file is empty, shipped!")
@@ -141,11 +140,71 @@ func main() {
 		log.Errorf("fail to parse the diff file %s: %s", *fileNames, err)
 		os.Exit(1)
 	}
+	report, exitCode := runDiffCheck(diff, frameworkRegisteredNames(), sdkv2.Provider())
+	report.print()
+	if exitCode > 0 {
+		os.Exit(exitCode)
+	}
+	return
+}
+
+// kindFromDocsDir maps the docs directory segment a page lives in to the kind
+// of entity it documents. The directory is the authority the checker has for
+// a docs-only path: a page under r/ documents the resource of that name, one
+// under d/ the data source, and the same page name can exist under both for a
+// name registered as each kind.
+func kindFromDocsDir(path string) (splitlayout.Kind, bool) {
+	segments := strings.Split(path, "/")
+	if len(segments) != 4 {
+		return "", false
+	}
+	switch segments[2] {
+	case "r":
+		return splitlayout.KindResource, true
+	case "d":
+		return splitlayout.KindDataSource, true
+	case "ephemeral-resources":
+		return splitlayout.KindEphemeral, true
+	case "actions":
+		return splitlayout.KindAction, true
+	}
+	return "", false
+}
+
+// frameworkDispatch resolves the framework kind to check one name under. The
+// diff's own kind is the authority when the name is registered under it; a
+// name registered under exactly one other kind still dispatches to that
+// registration — a list resource documents its page under r/, where the
+// directory alone says "resource" — and only a name registered under several
+// kinds that the diff's kind does not match stays unclaimed, because picking
+// one arbitrarily is the wrong-entity comparison this gate exists to prevent.
+func frameworkDispatch(frameworkNames map[splitlayout.Kind]map[string]struct{}, kind splitlayout.Kind, name string) (splitlayout.Kind, bool) {
+	if _, ok := frameworkNames[kind][name]; ok {
+		return kind, true
+	}
+	var registered []splitlayout.Kind
+	for k, names := range frameworkNames {
+		if _, ok := names[name]; ok {
+			registered = append(registered, k)
+		}
+	}
+	if len(registered) == 1 {
+		return registered[0], true
+	}
+	return "", false
+}
+
+// runDiffCheck walks the parsed diff against the registered entities and
+// returns the aggregated report plus the process exit code. main supplies the
+// production registrations — the framework names from the runtime registry and
+// the SDKv2 provider — while unit tests inject fixtures and a fake source tree
+// so the dispatch can be exercised without reading the real repo.
+func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map[string]struct{}, sdkProvider *schema.Provider) (*checkReport, int) {
 	report := &checkReport{}
+	exitCode := 0
 	fileRegex := regexp.MustCompile("alicloud/(resource|data_source)[0-9a-zA-Z_]*.go")
 	fileTestRegex := regexp.MustCompile("alicloud/(resource|data_source)[0-9a-zA-Z_]*_test.go")
 	fileDocsRegex := regexp.MustCompile("website/docs/(r|d|ephemeral-resources|actions)/[0-9a-zA-Z_]*.html.markdown")
-	frameworkNames := frameworkRegisteredNames()
 	resourceNameMap := make(map[string]struct{})
 	// frameworkDocsDir maps a registration kind to the docs directory that
 	// documents it. The repo has no list-resource directory, so a list resource
@@ -179,18 +238,17 @@ func main() {
 	// checkFrameworkName checks a framework-native entity. Its schema lives
 	// outside the SDKv2 runtime maps, so it is parsed from the declaration in
 	// the implementation file; a docs-only diff carries no source path and the
-	// implementation is reverse-resolved from the registration. The check is no
-	// weaker than the SDKv2 one — the same parse feeds the same comparison — and
-	// an entity whose schema cannot be located fails the gate instead of passing
-	// unexamined.
-	checkFrameworkName := func(resourceName, sourcePath string) {
-		resolved := splitlayout.FrameworkFindByTypeName(resourceName)
-		kind := splitlayout.KindResource
-		if resolved != nil {
-			kind = resolved.Kind
-			if sourcePath == "" {
-				sourcePath = resolved.ImplPath
-			}
+	// implementation is reverse-resolved from the registration. The kind comes
+	// from the dispatch — the diff path is authoritative — and the reverse
+	// lookup only fills the source path, so a same-named resource and data
+	// source are each compared against their own schema and docs page. The
+	// check is no weaker than the SDKv2 one — the same parse feeds the same
+	// comparison — and an entity whose schema cannot be located fails the gate
+	// instead of passing unexamined.
+	checkFrameworkName := func(kind splitlayout.Kind, resourceName, sourcePath string) {
+		resolved := splitlayout.FrameworkFindByKindAndTypeName(kind, resourceName)
+		if resolved != nil && sourcePath == "" {
+			sourcePath = resolved.ImplPath
 		}
 		report.frameworkChecked++
 		log.Infof("==> Checking framework-native %s (%s) attributes consistency...", resourceName, kind)
@@ -231,28 +289,32 @@ func main() {
 		finish(resourceName, consistencyCheckAttributes(resourceName, docsAttributes, schemaAttributes))
 	}
 	// checkName deduplicates and runs the consistency pipeline for one
-	// resource or data source touched by the diff. sourcePath carries the
-	// implementation file when the diff includes it; a docs-only diff leaves it
-	// empty.
-	checkName := func(resourceName, sourcePath string) {
-		if _, ok := resourceNameMap[resourceName]; ok {
+	// resource or data source touched by the diff. The dedup key is
+	// (kind, name): a same-named resource and data source are two entities and
+	// each must be compared once with its own schema and docs page, while the
+	// implementation and docs page of one entity still collapse into a single
+	// check. sourcePath carries the implementation file when the diff includes
+	// it; a docs-only diff leaves it empty.
+	checkName := func(kind splitlayout.Kind, resourceName, sourcePath string) {
+		dedupKey := string(kind) + "\x00" + resourceName
+		if _, ok := resourceNameMap[dedupKey]; ok {
 			return
 		}
-		resourceNameMap[resourceName] = struct{}{}
+		resourceNameMap[dedupKey] = struct{}{}
 		report.entities++
 
-		if _, ok := frameworkNames[resourceName]; ok {
-			checkFrameworkName(resourceName, sourcePath)
+		if fwKind, ok := frameworkDispatch(frameworkNames, kind, resourceName); ok {
+			checkFrameworkName(fwKind, resourceName, sourcePath)
 			return
 		}
 
 		log.Infof("==> Checking resource or data-source %s attributes consistency...", resourceName)
-		resource, ok := sdkv2.Provider().ResourcesMap[resourceName]
+		resource, ok := sdkProvider.ResourcesMap[resourceName]
 		isResource := true
 		docsPath := "website/docs/r/"
 		if !ok || resource == nil {
 			name := strings.TrimPrefix(resourceName, "data_source_")
-			resource, ok = sdkv2.Provider().DataSourcesMap[name]
+			resource, ok = sdkProvider.DataSourcesMap[name]
 			if !ok || resource == nil {
 				log.Errorf("resource %s is not found in the provider ResourceMap\n\n", resourceName)
 				report.unresolved++
@@ -290,9 +352,20 @@ func main() {
 			if fileTestRegex.MatchString(file.NewName) {
 				continue
 			}
-			checkName(strings.TrimPrefix(strings.TrimSuffix(strings.Split(file.NewName, "/")[1], ".go"), "resource_"), file.NewName)
+			name := strings.TrimPrefix(strings.TrimSuffix(strings.Split(file.NewName, "/")[1], ".go"), "resource_")
+			// The flat-layout filename states the kind through its prefix the
+			// same way the docs directory does for a page.
+			kind := splitlayout.KindResource
+			if strings.HasPrefix(name, "data_source_") {
+				kind = splitlayout.KindDataSource
+			}
+			checkName(kind, name, file.NewName)
 		} else if fileDocsRegex.MatchString(file.NewName) {
-			checkName("alicloud_"+strings.TrimSuffix(strings.Split(file.NewName, "/")[3], ".html.markdown"), "")
+			if kind, ok := kindFromDocsDir(file.NewName); ok {
+				checkName(kind, "alicloud_"+strings.TrimSuffix(strings.Split(file.NewName, "/")[3], ".html.markdown"), "")
+			} else {
+				log.Warnf("docs page %s lives in no directory this checker maps to a kind", file.NewName)
+			}
 		} else if product, stem, _, ok := splitlayout.IsSplitSource(file.NewName); ok {
 			// The implementation and its test share the stem; the first of
 			// the pair to appear in the diff carries both paths.
@@ -308,19 +381,21 @@ func main() {
 			// One file can register more than one resource, so check every
 			// matched registration.
 			for _, r := range resolved {
-				checkName(r.TypeName, r.ImplPath)
+				checkName(r.Kind, r.TypeName, r.ImplPath)
 			}
 			// Framework-native registrations — managed resources, data
 			// sources, ephemerals, list resources and actions — live outside
 			// the provider's SDKv2 maps, so their schema is parsed from the
-			// implementation file rather than from the runtime map.
+			// implementation file rather than from the runtime map. Each
+			// registration carries its kind, so a same-named pair splits into
+			// two checks here.
 			fwResolved, err := splitlayout.FrameworkResolve(product, stem)
 			if err != nil {
 				log.Warnf("fail to resolve framework registrations of %s. Error: %s", file.NewName, err)
 				continue
 			}
 			for _, r := range fwResolved {
-				checkName(r.TypeName, r.ImplPath)
+				checkName(r.Kind, r.TypeName, r.ImplPath)
 			}
 			if len(resolved) == 0 && len(fwResolved) == 0 {
 				log.Warnf("==> %s registers no resource, data source, ephemeral, action or list resource", file.NewName)
@@ -338,14 +413,20 @@ func main() {
 	// by dropping a registration entry, not by deleting a file, so a registration
 	// removal that leaves its page behind is not visible here. This pass covers
 	// the direction that does surface in a diff — the page going away first.
+	//
+	// registered is deliberately name-level across all kinds: removing a page
+	// must be blocked by ANY entity of that name still being registered, which
+	// is what the name-only check always did.
 	registered := func(entity string) bool {
-		if _, ok := frameworkNames[entity]; ok {
+		for _, names := range frameworkNames {
+			if _, ok := names[entity]; ok {
+				return true
+			}
+		}
+		if resource, ok := sdkProvider.ResourcesMap[entity]; ok && resource != nil {
 			return true
 		}
-		if resource, ok := sdkv2.Provider().ResourcesMap[entity]; ok && resource != nil {
-			return true
-		}
-		if dataSource, ok := sdkv2.Provider().DataSourcesMap[entity]; ok && dataSource != nil {
+		if dataSource, ok := sdkProvider.DataSourcesMap[entity]; ok && dataSource != nil {
 			return true
 		}
 		return false
@@ -371,33 +452,45 @@ func main() {
 		report.fail(entity)
 		exitCode = 1
 	}
-	report.print()
-	if exitCode > 0 {
-		os.Exit(exitCode)
-	}
-	return
+	return report, exitCode
 }
 
-func frameworkRegisteredNames() map[string]struct{} {
-	names := make(map[string]struct{})
+// frameworkRegisteredNames returns the framework-native registrations keyed by
+// the kind of entity they name. The kind is part of the identity: a product
+// can register one type name as a managed resource and as a data source
+// (alicloud_sae_load_balancer_nlb), and the name-only set the checker used
+// before collapsed that pair into one entity whose single comparison could
+// pick the wrong schema and docs page. The runtime registry carries the kind
+// through the field each registration is declared in.
+func frameworkRegisteredNames() map[splitlayout.Kind]map[string]struct{} {
+	names := make(map[splitlayout.Kind]map[string]struct{})
+	for _, kind := range []splitlayout.Kind{
+		splitlayout.KindResource,
+		splitlayout.KindDataSource,
+		splitlayout.KindEphemeral,
+		splitlayout.KindListResource,
+		splitlayout.KindAction,
+	} {
+		names[kind] = make(map[string]struct{})
+	}
 	for _, sp := range providerregistry.ServicePackages() {
 		for _, d := range sp.Resources {
-			names[d.TypeName] = struct{}{}
+			names[splitlayout.KindResource][d.TypeName] = struct{}{}
 		}
 		for _, d := range sp.DataSources {
-			names[d.TypeName] = struct{}{}
+			names[splitlayout.KindDataSource][d.TypeName] = struct{}{}
 		}
 		// Ephemerals, list resources and actions are registered entities
 		// too: their names must be recognized, not reported as missing from
 		// the SDKv2 provider maps.
 		for _, d := range sp.EphemeralResources {
-			names[d.TypeName] = struct{}{}
+			names[splitlayout.KindEphemeral][d.TypeName] = struct{}{}
 		}
 		for _, d := range sp.ListResources {
-			names[d.TypeName] = struct{}{}
+			names[splitlayout.KindListResource][d.TypeName] = struct{}{}
 		}
 		for _, d := range sp.Actions {
-			names[d.TypeName] = struct{}{}
+			names[splitlayout.KindAction][d.TypeName] = struct{}{}
 		}
 	}
 	return names

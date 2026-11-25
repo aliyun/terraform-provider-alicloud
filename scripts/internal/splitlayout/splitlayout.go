@@ -415,8 +415,45 @@ func FindByTypeName(typeName string) *Resolved {
 // managed resource, data source, ephemeral, list resource or action — to its
 // split-layout paths. It returns nil when the name is not registered as
 // framework-native in any service package.
+//
+// A name alone can name two entities: a product may register the same type
+// name as a managed resource and as a data source (the SAE NLB pair), and this
+// lookup returns whichever entry the register order happens to reach first. A
+// caller that knows the kind from the diff it is checking must use
+// FrameworkFindByKindAndTypeName so the kind selects the entity.
 func FrameworkFindByTypeName(typeName string) *Resolved {
 	return findByTypeName(typeName, true)
+}
+
+// FrameworkFindByKindAndTypeName reverse-resolves a full framework type name
+// together with the kind of entity it names. Matching both is what keeps a
+// same-named resource and data source apart: the (KindResource, name) pair
+// resolves to the file declaring the resource factory and the
+// (KindDataSource, name) pair to the data source one, whichever order the
+// register declares them in. It returns nil when no register declares that
+// (kind, type name) pair, or when the matching factory is not declared in any
+// implementation file.
+func FrameworkFindByKindAndTypeName(kind Kind, typeName string) *Resolved {
+	registers, err := RegisterPaths()
+	if err != nil {
+		return nil
+	}
+	for _, register := range registers {
+		src, err := os.ReadFile(register)
+		if err != nil {
+			continue
+		}
+		product, _ := IsServiceRegister(register)
+		for _, e := range registerEntries(src, true) {
+			if e.TypeName != typeName || e.Kind != kind {
+				continue
+			}
+			if r := locateFactory(product, e); r != nil {
+				return r
+			}
+		}
+	}
+	return nil
 }
 
 func findByTypeName(typeName string, framework bool) *Resolved {
@@ -429,35 +466,46 @@ func findByTypeName(typeName string, framework bool) *Resolved {
 		if err != nil {
 			continue
 		}
+		product, _ := IsServiceRegister(register)
 		for _, e := range registerEntries(src, framework) {
 			if e.TypeName != typeName {
 				continue
 			}
-			product, _ := IsServiceRegister(register)
-			impls, err := filepath.Glob(PackageDir(product) + "/*.go")
-			if err != nil {
-				continue
+			if r := locateFactory(product, e); r != nil {
+				return r
 			}
-			for _, impl := range impls {
-				if strings.HasSuffix(impl, "_test.go") || strings.HasSuffix(impl, "register.go") {
-					continue
-				}
-				src, err := os.ReadFile(impl)
-				if err != nil {
-					continue
-				}
-				funcs, err := declaredFuncs(impl, src)
-				if err != nil {
-					continue
-				}
-				if funcs[e.Factory] {
-					return &Resolved{
-						TypeName: e.TypeName,
-						ImplPath: impl,
-						TestPath: strings.TrimSuffix(impl, ".go") + "_test.go",
-						Kind:     e.Kind,
-					}
-				}
+		}
+	}
+	return nil
+}
+
+// locateFactory scans a product's non-test, non-register source files for the
+// top-level declaration of one registration's Factory constructor and joins
+// the registration and the declaring file into a Resolved. It returns nil when
+// the constructor is not declared in any of them.
+func locateFactory(product string, e Entry) *Resolved {
+	impls, err := filepath.Glob(PackageDir(product) + "/*.go")
+	if err != nil {
+		return nil
+	}
+	for _, impl := range impls {
+		if strings.HasSuffix(impl, "_test.go") || strings.HasSuffix(impl, "register.go") {
+			continue
+		}
+		src, err := os.ReadFile(impl)
+		if err != nil {
+			continue
+		}
+		funcs, err := declaredFuncs(impl, src)
+		if err != nil {
+			continue
+		}
+		if funcs[e.Factory] {
+			return &Resolved{
+				TypeName: e.TypeName,
+				ImplPath: impl,
+				TestPath: strings.TrimSuffix(impl, ".go") + "_test.go",
+				Kind:     e.Kind,
 			}
 		}
 	}

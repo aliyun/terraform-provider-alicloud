@@ -1,0 +1,504 @@
+//nolint:all
+package main
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/aliyun/terraform-provider-alicloud/scripts/internal/splitlayout"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/waigani/diffparser"
+)
+
+// The same-named framework pair the gate mishandled: one type name registered
+// as a managed resource and as a data source, each with its own factory,
+// implementation file, schema and docs page.
+const sameNameEntity = "alicloud_sae_load_balancer_nlb"
+
+const sameNameRegisterResourceFirst = `package sae
+
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{
+		Name: "Sae",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBDataSource,
+			},
+		},
+	}
+}
+`
+
+const sameNameRegisterDataSourceFirst = `package sae
+
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{
+		Name: "Sae",
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBDataSource,
+			},
+		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBResource,
+			},
+		},
+	}
+}
+`
+
+// The two implementations declare different schemas: passing the gate means
+// each entity was compared against its own schema and its own docs page, not
+// one schema against both pages.
+const sameNameResourceImplSrc = `package sae
+
+func NewLoadBalancerNLBResource() *nlbResource {
+	return &nlbResource{}
+}
+
+func nlbResourceSchema() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"listener_port":   schema.Int64Attribute{Required: true},
+		"server_group_id": schema.StringAttribute{Optional: true},
+	}
+}
+`
+
+const sameNameDataSourceImplSrc = `package sae
+
+func NewLoadBalancerNLBDataSource() *nlbDataSource {
+	return &nlbDataSource{}
+}
+
+func nlbDataSourceSchema() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"load_balancer_id": schema.StringAttribute{Optional: true},
+		"output_file":      schema.StringAttribute{Optional: true},
+	}
+}
+`
+
+const sameNameDocsR = `# alicloud_sae_load_balancer_nlb
+
+Provides an SAE NLB resource.
+
+## Argument Reference
+
+The following arguments are supported:
+
+* ` + "`listener_port`" + ` - (Required) The port of the listener.
+* ` + "`server_group_id`" + ` - (Optional) The id of the server group.
+`
+
+// sameNameDocsRMissingField drops one attribute bullet: a real documentation
+// defect of the resource only.
+const sameNameDocsRMissingField = `# alicloud_sae_load_balancer_nlb
+
+Provides an SAE NLB resource.
+
+## Argument Reference
+
+The following arguments are supported:
+
+* ` + "`listener_port`" + ` - (Required) The port of the listener.
+`
+
+const sameNameDocsD = `# alicloud_sae_load_balancer_nlb
+
+This data source provides the SAE NLB.
+
+## Argument Reference
+
+* ` + "`load_balancer_id`" + ` - (Optional) The id of the load balancer.
+* ` + "`output_file`" + ` - (Optional) The output file path.
+`
+
+const (
+	sameNameDocsRPath = "website/docs/r/sae_load_balancer_nlb.html.markdown"
+	sameNameDocsDPath = "website/docs/d/sae_load_balancer_nlb.html.markdown"
+
+	sameNameResourceImplPath = "alicloud/service/sae/resource_load_balancer_nlb.go"
+	sameNameDataSourcePath   = "alicloud/service/sae/data_source_load_balancer_nlb.go"
+)
+
+func sameNameFrameworkNames() map[splitlayout.Kind]map[string]struct{} {
+	return map[splitlayout.Kind]map[string]struct{}{
+		splitlayout.KindResource:   {sameNameEntity: {}},
+		splitlayout.KindDataSource: {sameNameEntity: {}},
+	}
+}
+
+// writeSameNameConsistencyTree materializes the source and docs tree for the
+// same-named pair. An empty docsR or docsD leaves that page out, which is how
+// the single-entity defect cases keep the other page intact.
+func writeSameNameConsistencyTree(t *testing.T, registerSrc, docsR, docsD string) {
+	t.Helper()
+	serviceDir := filepath.Join("alicloud", "service", "sae")
+	files := map[string]string{
+		filepath.Join(serviceDir, "register.go"):                      registerSrc,
+		filepath.Join(serviceDir, "resource_load_balancer_nlb.go"):    sameNameResourceImplSrc,
+		filepath.Join(serviceDir, "data_source_load_balancer_nlb.go"): sameNameDataSourceImplSrc,
+	}
+	if docsR != "" {
+		files[sameNameDocsRPath] = docsR
+	}
+	if docsD != "" {
+		files[sameNameDocsDPath] = docsD
+	}
+	for path, src := range files {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// modifiedDiff builds the parsed diff runDiffCheck consumes. The checker only
+// reads file paths and modes — never hunks — so a file list is a faithful
+// stand-in for a real diff.
+func modifiedDiff(paths ...string) *diffparser.Diff {
+	files := make([]*diffparser.DiffFile, 0, len(paths))
+	for _, p := range paths {
+		files = append(files, &diffparser.DiffFile{Mode: diffparser.MODIFIED, OrigName: p, NewName: p})
+	}
+	return &diffparser.Diff{Files: files}
+}
+
+// TestUnitRunDiffCheckSameNameDocsOnly covers a docs-only diff that touches
+// both pages of the pair. Before the (kind, name) identity, the second page
+// was deduplicated away by the name-only map and both entities shared — or
+// missed — a single comparison. Register order and diff order are flipped
+// between subtests: the outcome must not depend on either.
+func TestUnitRunDiffCheckSameNameDocsOnly(t *testing.T) {
+	for _, tc := range []struct {
+		desc     string
+		register string
+		pages    []string
+	}{
+		{"resource first in register, r page first in diff", sameNameRegisterResourceFirst, []string{sameNameDocsRPath, sameNameDocsDPath}},
+		{"data source first in register, d page first in diff", sameNameRegisterDataSourceFirst, []string{sameNameDocsDPath, sameNameDocsRPath}},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			writeSameNameConsistencyTree(t, tc.register, sameNameDocsR, sameNameDocsD)
+
+			report, exitCode := runDiffCheck(modifiedDiff(tc.pages...), sameNameFrameworkNames(), &schema.Provider{})
+
+			if exitCode != 0 {
+				t.Fatalf("exitCode = %d, want 0 (both entities documented consistently)", exitCode)
+			}
+			if report.entities != 2 {
+				t.Errorf("entities = %d, want 2: the same-named pair is two entities", report.entities)
+			}
+			if report.frameworkChecked != 2 {
+				t.Errorf("frameworkChecked = %d, want 2: each entity must be compared once", report.frameworkChecked)
+			}
+			if report.compared != 2 || report.passed != 2 {
+				t.Errorf("compared = %d, passed = %d, want 2 and 2", report.compared, report.passed)
+			}
+			if len(report.failedNames) != 0 {
+				t.Errorf("failedNames = %v, want none", report.failedNames)
+			}
+		})
+	}
+}
+
+// TestUnitRunDiffCheckSameNameSourceOnly covers a source-only diff that
+// touches both implementation files of the pair: the split-layout resolution
+// yields one registration per file, each carrying its kind.
+func TestUnitRunDiffCheckSameNameSourceOnly(t *testing.T) {
+	for _, tc := range []struct {
+		desc  string
+		files []string
+	}{
+		{"resource impl first", []string{sameNameResourceImplPath, sameNameDataSourcePath}},
+		{"data source impl first", []string{sameNameDataSourcePath, sameNameResourceImplPath}},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			writeSameNameConsistencyTree(t, sameNameRegisterResourceFirst, sameNameDocsR, sameNameDocsD)
+
+			report, exitCode := runDiffCheck(modifiedDiff(tc.files...), sameNameFrameworkNames(), &schema.Provider{})
+
+			if exitCode != 0 {
+				t.Fatalf("exitCode = %d, want 0 (both entities documented consistently)", exitCode)
+			}
+			if report.entities != 2 || report.frameworkChecked != 2 || report.compared != 2 || report.passed != 2 {
+				t.Errorf("entities=%d frameworkChecked=%d compared=%d passed=%d, want 2/2/2/2",
+					report.entities, report.frameworkChecked, report.compared, report.passed)
+			}
+			if len(report.failedNames) != 0 {
+				t.Errorf("failedNames = %v, want none", report.failedNames)
+			}
+		})
+	}
+}
+
+// TestUnitRunDiffCheckSameNameSingleEntityDefect gives only the resource a
+// real documentation defect — a page the parser cannot open, then a page
+// missing one attribute — and requires the data source of the pair to keep
+// passing: the failure must be scoped to the entity whose docs are actually
+// wrong, not smeared across the shared name.
+func TestUnitRunDiffCheckSameNameSingleEntityDefect(t *testing.T) {
+	t.Run("resource docs page missing", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameConsistencyTree(t, sameNameRegisterResourceFirst, "", sameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameDocsRPath, sameNameDocsDPath), sameNameFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (the resource page is missing)", exitCode)
+		}
+		if report.entities != 2 {
+			t.Errorf("entities = %d, want 2", report.entities)
+		}
+		if report.passed != 1 || report.docsUnreadable != 1 {
+			t.Errorf("passed = %d, docsUnreadable = %d, want the data source passed (1) and the resource page unreadable (1)",
+				report.passed, report.docsUnreadable)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != sameNameEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sameNameEntity)
+		}
+	})
+	t.Run("resource docs page missing one attribute", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameConsistencyTree(t, sameNameRegisterResourceFirst, sameNameDocsRMissingField, sameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameDocsRPath, sameNameDocsDPath), sameNameFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (server_group_id is undocumented)", exitCode)
+		}
+		if report.entities != 2 {
+			t.Errorf("entities = %d, want 2", report.entities)
+		}
+		if report.compared != 2 || report.passed != 1 {
+			t.Errorf("compared = %d, passed = %d, want both compared (2) with only the data source passing (1)",
+				report.compared, report.passed)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != sameNameEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sameNameEntity)
+		}
+	})
+}
+
+// TestUnitRunDiffCheckSDKv2FlatLayout pins the single-type SDKv2 path: a flat
+// implementation file dispatches through the provider maps exactly as it did
+// before the kind was threaded through, including the data_source_ prefix
+// fallback.
+func TestUnitRunDiffCheckSDKv2FlatLayout(t *testing.T) {
+	t.Chdir(t.TempDir())
+	docs := map[string]string{
+		"website/docs/r/widget.html.markdown":  "# alicloud_widget\n\n## Argument Reference\n\nThe following arguments are supported:\n\n* `name` - (Required) The name of the widget.\n",
+		"website/docs/d/widgets.html.markdown": "# alicloud_widgets\n\n## Argument Reference\n\n* `name_regex` - (Optional) A regex string to filter widgets by name.\n",
+	}
+	for path, src := range docs {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	provider := &schema.Provider{
+		ResourcesMap: map[string]*schema.Resource{
+			"alicloud_widget": {Schema: map[string]*schema.Schema{
+				"name": {Type: schema.TypeString, Required: true},
+			}},
+		},
+		DataSourcesMap: map[string]*schema.Resource{
+			"alicloud_widgets": {Schema: map[string]*schema.Schema{
+				"name_regex": {Type: schema.TypeString, Optional: true},
+			}},
+		},
+	}
+
+	report, exitCode := runDiffCheck(
+		modifiedDiff("alicloud/resource_alicloud_widget.go", "alicloud/data_source_alicloud_widgets.go"),
+		map[splitlayout.Kind]map[string]struct{}{},
+		provider,
+	)
+
+	if exitCode != 0 {
+		t.Fatalf("exitCode = %d, want 0 (single-type SDKv2 entities documented consistently)", exitCode)
+	}
+	if report.entities != 2 || report.compared != 2 || report.passed != 2 {
+		t.Errorf("entities=%d compared=%d passed=%d, want 2/2/2", report.entities, report.compared, report.passed)
+	}
+	if report.frameworkChecked != 0 {
+		t.Errorf("frameworkChecked = %d, want 0: neither name is framework-native", report.frameworkChecked)
+	}
+}
+
+// TestUnitRunDiffCheckOtherFrameworkKinds keeps the framework categories that
+// never collide by name behaving as before: an ephemeral page resolves through
+// its own directory, and a list resource — which has no directory of its own
+// and documents under r/ — still reaches its framework check through the
+// single-registration fallback.
+func TestUnitRunDiffCheckOtherFrameworkKinds(t *testing.T) {
+	t.Run("ephemeral page in its own directory", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeFrameworkKindTree(t, "kms", "ephemeral_plaintext", splitlayout.KindEphemeral,
+			"NewPlaintextEphemeralResource", "payload", "ephemeral-resources")
+
+		frameworkNames := map[splitlayout.Kind]map[string]struct{}{
+			splitlayout.KindEphemeral: {"alicloud_kms_plaintext": {}},
+		}
+		report, exitCode := runDiffCheck(modifiedDiff("website/docs/ephemeral-resources/kms_plaintext.html.markdown"), frameworkNames, &schema.Provider{})
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (ephemeral entity documented consistently)", exitCode)
+		}
+		if report.frameworkChecked != 1 || report.passed != 1 {
+			t.Errorf("frameworkChecked=%d passed=%d, want 1/1", report.frameworkChecked, report.passed)
+		}
+	})
+	t.Run("list resource page under r", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeFrameworkKindTree(t, "cas", "list_certificate", splitlayout.KindListResource,
+			"NewCertificateListResource", "ids", "r")
+
+		frameworkNames := map[splitlayout.Kind]map[string]struct{}{
+			splitlayout.KindListResource: {"alicloud_cas_certificate": {}},
+		}
+		report, exitCode := runDiffCheck(modifiedDiff("website/docs/r/cas_certificate.html.markdown"), frameworkNames, &schema.Provider{})
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (list resource documented consistently)", exitCode)
+		}
+		if report.frameworkChecked != 1 || report.passed != 1 {
+			t.Errorf("frameworkChecked=%d passed=%d, want 1/1: the page under r/ must still reach the list-resource check",
+				report.frameworkChecked, report.passed)
+		}
+	})
+}
+
+// writeFrameworkKindTree materializes one framework entity of a given kind:
+// its register entry, an implementation file declaring the factory and a
+// schema, and a docs page under the given docs directory.
+func writeFrameworkKindTree(t *testing.T, product, stem string, kind splitlayout.Kind, factory, attribute, docsDir string) {
+	t.Helper()
+	typeName := "alicloud_" + product + "_" + strings_TrimPrefixList(stem)
+	// The docs page is named after the type name minus the alicloud_ prefix,
+	// which embeds the product segment — not after the implementation stem.
+	typeBase := product + "_" + strings_TrimPrefixList(stem)
+	serviceDir := filepath.Join("alicloud", "service", product)
+	registerSrc := "package " + product + "\n\nfunc ServicePackage() conns.ServicePackage {\n	return conns.ServicePackage{\n		Name: " + `"` + title(product) + `"` + ",\n		" + kindField(kind) + ": []conns." + kindInterface(kind) + "{\n			{\n				TypeName: " + `"` + typeName + `"` + ",\n				Factory:  " + factory + ",\n			},\n		},\n	}\n}\n"
+	implSrc := "package " + product + "\n\nfunc " + factory + "() *entity { return nil }\n\nfunc schemaDecl() map[string]schema.Attribute {\n	return map[string]schema.Attribute{\n		" + `"` + attribute + `"` + ": schema.StringAttribute{Optional: true},\n	}\n}\n"
+	docsSrc := "# " + typeName + "\n\n## Argument Reference\n\n* `" + attribute + "` - (Optional) The " + attribute + " of the " + product + ".\n"
+	files := map[string]string{
+		filepath.Join(serviceDir, "register.go"):                             registerSrc,
+		filepath.Join(serviceDir, stem+".go"):                                implSrc,
+		filepath.Join("website", "docs", docsDir, typeBase+".html.markdown"): docsSrc,
+	}
+	for path, src := range files {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func strings_TrimPrefixList(stem string) string {
+	// stems look like "ephemeral_plaintext" or "list_certificate"; the type
+	// name drops the kind prefix.
+	for _, prefix := range []string{"ephemeral_", "list_", "action_", "resource_", "data_source_"} {
+		if len(stem) > len(prefix) && stem[:len(prefix)] == prefix {
+			return stem[len(prefix):]
+		}
+	}
+	return stem
+}
+
+func title(product string) string {
+	if product == "" {
+		return product
+	}
+	return string(rune(product[0]-32)) + product[1:]
+}
+
+func kindField(kind splitlayout.Kind) string {
+	switch kind {
+	case splitlayout.KindResource:
+		return "Resources"
+	case splitlayout.KindDataSource:
+		return "DataSources"
+	case splitlayout.KindEphemeral:
+		return "EphemeralResources"
+	case splitlayout.KindListResource:
+		return "ListResources"
+	case splitlayout.KindAction:
+		return "Actions"
+	}
+	return ""
+}
+
+func kindInterface(kind splitlayout.Kind) string {
+	switch kind {
+	case splitlayout.KindResource:
+		return "Resource"
+	case splitlayout.KindDataSource:
+		return "DataSource"
+	case splitlayout.KindEphemeral:
+		return "EphemeralResource"
+	case splitlayout.KindListResource:
+		return "ListResource"
+	case splitlayout.KindAction:
+		return "Action"
+	}
+	return ""
+}
+
+// TestUnitRunDiffCheckDeletedDocsPage keeps the deletion gate: removing a page
+// of a still-registered entity fails, removing page and entity together does
+// not.
+func TestUnitRunDiffCheckDeletedDocsPage(t *testing.T) {
+	t.Run("entity still registered", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameConsistencyTree(t, sameNameRegisterResourceFirst, sameNameDocsR, sameNameDocsD)
+
+		diff := &diffparser.Diff{Files: []*diffparser.DiffFile{{
+			Mode:     diffparser.DELETED,
+			OrigName: sameNameDocsRPath,
+		}}}
+		report, exitCode := runDiffCheck(diff, sameNameFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (page deleted while the entity is registered)", exitCode)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != sameNameEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sameNameEntity)
+		}
+	})
+	t.Run("entity removed with its page", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+
+		diff := &diffparser.Diff{Files: []*diffparser.DiffFile{{
+			Mode:     diffparser.DELETED,
+			OrigName: "website/docs/r/gone_entity.html.markdown",
+		}}}
+		report, exitCode := runDiffCheck(diff, map[splitlayout.Kind]map[string]struct{}{}, &schema.Provider{})
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (entity and page are both gone)", exitCode)
+		}
+		if len(report.failedNames) != 0 {
+			t.Errorf("failedNames = %v, want none", report.failedNames)
+		}
+	})
+}
