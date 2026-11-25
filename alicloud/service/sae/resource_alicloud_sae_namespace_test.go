@@ -168,9 +168,9 @@ func TestAccAliCloudSAENamespace_basic0(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateCheck:  saeNamespaceImportStateCheck(fmt.Sprintf("%s:tftest%d", acctest.DefaultRegionToTest, rand), name+"updateall"),
+				ResourceName:     resourceId,
+				ImportState:      true,
+				ImportStateCheck: saeNamespaceImportStateCheck(fmt.Sprintf("%s:tftest%d", acctest.DefaultRegionToTest, rand), name+"updateall"),
 			},
 		},
 	})
@@ -254,9 +254,9 @@ func TestAccAliCloudSAENamespace_basic1(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateCheck:  saeNamespaceImportStateCheck(fmt.Sprintf("%s:tftest%d", acctest.DefaultRegionToTest, rand), name+"updateall"),
+				ResourceName:     resourceId,
+				ImportState:      true,
+				ImportStateCheck: saeNamespaceImportStateCheck(fmt.Sprintf("%s:tftest%d", acctest.DefaultRegionToTest, rand), name+"updateall"),
 			},
 		},
 	})
