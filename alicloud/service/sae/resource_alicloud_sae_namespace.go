@@ -123,7 +123,7 @@ func resourceAlicloudSaeNamespaceRead(d *schema.ResourceData, meta interface{}) 
 
 	d.Set("namespace_name", object["NamespaceName"])
 	d.Set("namespace_id", object["NamespaceId"])
-	if _, ok := d.GetOkExists("namespace_short_id"); ok {
+	if _, ok := d.GetOkExists("namespace_short_id"); ok || d.IsNewResource() {
 		d.Set("namespace_short_id", object["NameSpaceShortId"])
 	}
 	d.Set("namespace_description", object["NamespaceDescription"])

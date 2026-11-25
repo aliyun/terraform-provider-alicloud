@@ -18,6 +18,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 func testSweepSaeNamespace(region string) error {
@@ -253,17 +254,20 @@ func TestAccAliCloudSAENamespace_basic1(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:       resourceId,
-				ImportState:        true,
-				ImportStatePersist: true,
-			},
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"namespace_short_id": fmt.Sprintf("tftest%d", rand),
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(resourceId, "namespace_short_id", fmt.Sprintf("tftest%d", rand)),
-				),
+				ResourceName: resourceId,
+				ImportState:  true,
+				ImportStateCheck: func(states []*terraform.InstanceState) error {
+					if len(states) != 1 {
+						return fmt.Errorf("expected one imported namespace, got %d", len(states))
+					}
+					if got := states[0].Attributes["namespace_short_id"]; got != fmt.Sprintf("tftest%d", rand) {
+						return fmt.Errorf("namespace_short_id = %q, want %q", got, fmt.Sprintf("tftest%d", rand))
+					}
+					if got := states[0].Attributes["namespace_id"]; got == "" {
+						return fmt.Errorf("namespace_id is empty")
+					}
+					return nil
+				},
 			},
 		},
 	})
