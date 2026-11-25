@@ -94,7 +94,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 				},
 				Config: changedConfig,
 				Check: resource.ComposeTestCheckFunc(
-					checkMasterSlaveServerGroupReplaced(resourceId, initialID),
+					checkMasterSlaveServerGroupReplaced(resourceId, &initialID),
 					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
 						"server_type": "Master",
 						"description": "tf-testAccMasterDescUpdated",
@@ -128,7 +128,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 				Config: removedConfig,
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{"servers.#": "2"}),
-					checkMasterSlaveServerGroupReplaced(resourceId, changedID),
+					checkMasterSlaveServerGroupReplaced(resourceId, &changedID),
 					checkMasterSlaveServerGroupDescriptionRead(resourceId, map[string]string{
 						"Master": "",
 						"Slave":  "",
@@ -229,7 +229,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 				},
 				Config: changedConfig,
 				Check: resource.ComposeTestCheckFunc(
-					checkMasterSlaveServerGroupReplaced(resourceId, initialID),
+					checkMasterSlaveServerGroupReplaced(resourceId, &initialID),
 					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
 						"server_type": "Master",
 						"description": "tf-testAccMasterDescUpdated",
@@ -258,7 +258,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 				Config: removedConfig,
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{"servers.#": "2"}),
-					checkMasterSlaveServerGroupReplaced(resourceId, changedID),
+					checkMasterSlaveServerGroupReplaced(resourceId, &changedID),
 					checkMasterSlaveServerGroupDescriptionRead(resourceId, map[string]string{
 						"Master": "",
 						"Slave":  "",
@@ -378,17 +378,17 @@ func captureMasterSlaveServerGroupID(resourceId string, id *string) resource.Tes
 	}
 }
 
-func checkMasterSlaveServerGroupReplaced(resourceId, previousID string) resource.TestCheckFunc {
+func checkMasterSlaveServerGroupReplaced(resourceId string, previousID *string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		if previousID == "" {
+		if previousID == nil || *previousID == "" {
 			return fmt.Errorf("master slave server group %s has no previous ID", resourceId)
 		}
 		rs, ok := s.RootModule().Resources[resourceId]
 		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
 			return fmt.Errorf("master slave server group %s has no current ID", resourceId)
 		}
-		if rs.Primary.ID == previousID {
-			return fmt.Errorf("master slave server group %s was not replaced: ID remains %s", resourceId, previousID)
+		if rs.Primary.ID == *previousID {
+			return fmt.Errorf("master slave server group %s was not replaced: ID remains %s", resourceId, *previousID)
 		}
 		return nil
 	}
