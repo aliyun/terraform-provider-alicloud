@@ -539,12 +539,16 @@ for file_info in $FILES_WITH_EXAMPLES; do
       # conflicting blocks are left untouched so terraform still reports
       # them.
       test_failed=false
+      prep_failed=false
       error_log="$example_dir/error.log"
 
       if ! provider_requirement_status=$(python3 "$SCRIPT_DIR/example-check/required_providers.py" \
-          --example-dir "$example_dir"); then
+          --example-dir "$example_dir" 2> "$error_log"); then
         echo -e "${RED} - provider requirement preparation failed.${NC}"
+        echo -e "${YELLOW}Error details:${NC}"
+        cat "$error_log" | tail -20
         test_failed=true
+        prep_failed=true
       else
         echo -e "${BLUE} - provider requirement: ${provider_requirement_status}${NC}"
       fi
@@ -558,8 +562,13 @@ for file_info in $FILES_WITH_EXAMPLES; do
       # APPLY phase
       echo -e "${YELLOW}=== RUN   ${example_name} APPLY${NC}"
 
+      # APPLY phase (skipped when the provider requirement preparation
+      # failed: nothing was prepared to init/plan/apply, and the helper
+      # failure above is the real cause, not a terraform error).
+      if [ "$prep_failed" = true ]; then
+        echo -e "${YELLOW} - apply check: skipped (provider requirement preparation failed).${NC}"
       # Run terraform init
-      if ! (cd "$example_dir" && \
+      elif ! (cd "$example_dir" && \
           TF_VAR_access_key="$ALICLOUD_ACCESS_KEY" \
           TF_VAR_secret_key="$ALICLOUD_SECRET_KEY" \
           TF_VAR_region="$ALICLOUD_REGION" \
@@ -623,10 +632,13 @@ for file_info in $FILES_WITH_EXAMPLES; do
         fi
       fi
 
-      # DESTROY phase
+      # DESTROY phase (also skipped after a preparation failure: nothing
+      # was created, so there is nothing to destroy).
       echo -e "${YELLOW}=== RUN   ${example_name} DESTROY${NC}"
 
-      if (cd "$example_dir" && \
+      if [ "$prep_failed" = true ]; then
+        echo -e "${YELLOW} - destroy check: skipped (provider requirement preparation failed).${NC}"
+      elif (cd "$example_dir" && \
           TF_VAR_access_key="$ALICLOUD_ACCESS_KEY" \
           TF_VAR_secret_key="$ALICLOUD_SECRET_KEY" \
           TF_VAR_region="$ALICLOUD_REGION" \

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regression tests for the HCL-aware provider requirement preparation.
 
-Positive cases cover: examples without any declaration (terrafrom.tf is
+Positive cases cover: examples without any declaration (terraform.tf is
 injected), examples that already declare alicloud (left untouched),
 comments/strings/heredocs that merely look like blocks (not detected), and
 blocks declaring other providers (completed in place, same block).
@@ -197,6 +197,19 @@ class PreparationDecisionTest(unittest.TestCase):
         self.assertEqual(example.main_tf().count("required_providers {"), 1)
         self.assertIn('alicloud = {', example.main_tf())
 
+    def test_quoted_alicloud_declaration_is_declared(self):
+        # The quoted key must be read from the original text (mask_hcl
+        # blanks string bodies, the masked token is only quotes and
+        # spaces); a declared alicloud requirement is recognized so the
+        # example stays untouched instead of being "completed" into an
+        # in-block duplicate.
+        main = 'terraform {\n  required_providers {\n    "alicloud" = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }\n  }\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(example.main_tf(), main)
+
     def test_completed_across_multiple_terraform_blocks(self):
         # Several terraform blocks with a single required_providers are
         # legal; the alicloud entry goes into the existing block.
@@ -256,6 +269,11 @@ class CompletionParsingTest(unittest.TestCase):
         self.assertEqual(blocks[0]["entries"], ["random"])
         completed = rp.complete_block(main, blocks[0])
         self.assertNotIn("\nterraform {", completed)
+        # The inserted entry must be newline-terminated: in a single-line
+        # block the next argument follows on the same line, and HCL
+        # requires a newline between arguments ("Missing newline after
+        # argument" otherwise).
+        self.assertIn('    source = "registry.terraform.io/aliyun/alicloud"\n  }\n', completed)
         reparsed = rp.find_required_providers_blocks(completed)
         self.assertEqual(len(reparsed), 1)
         self.assertEqual(sorted(reparsed[0]["entries"]), ["alicloud", "random"])
@@ -316,6 +334,24 @@ class TerraformValidationTest(unittest.TestCase):
         # providers themselves are simply not installed without init).
         details = " ".join(d.get("detail", "") for d in result["diagnostics"])
         self.assertIn("registry.terraform.io/aliyun/alicloud", details)
+        self.assertIn("hashicorp/random", details)
+
+    def test_one_line_block_completion_is_valid_hcl(self):
+        # QA-1: completing a required_providers block written on a single
+        # line (legal HCL as long as it holds a single argument) used to
+        # emit the inserted entry and the existing argument on one line,
+        # which terraform rejects with "Missing newline after argument";
+        # the completed module must stay free of syntax errors.
+        main = 'terraform {\n  required_providers { random = { source = "hashicorp/random" } }\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        result = example.validate()
+        summaries = [d["summary"] for d in result["diagnostics"]]
+        self.assertNotIn("Missing newline after argument", summaries)
+        self.assertNotIn("Unsupported block type", summaries)
+        self.assert_no_duplicate(result["diagnostics"])
+        details = " ".join(d.get("detail", "") for d in result["diagnostics"])
         self.assertIn("hashicorp/random", details)
 
     def test_two_true_duplicate_blocks_are_reported_by_terraform(self):

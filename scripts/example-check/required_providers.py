@@ -204,7 +204,9 @@ def find_required_providers_blocks(text):
             expect_block = False
         elif tok.startswith('"'):
             # Quoted block label or entry key; keeps a pending block header.
-            prev_name_token = tok
+            # Read the slice from the original text: mask_hcl blanks string
+            # bodies, so the masked token would only be quotes and spaces.
+            prev_name_token = text[m.start():m.end()]
         else:
             prev_ident = tok
             prev_ident_pos = m.start()
@@ -213,26 +215,47 @@ def find_required_providers_blocks(text):
     return blocks
 
 
-def _entry_indent(text, block):
+def _block_indent(text, block):
+    """Leading whitespace of the line holding the block keyword.
+
+    One-liner style (keyword sharing its line with other code) has no
+    indentation to inherit.
+    """
     line_start = text.rfind("\n", 0, block["ident_pos"]) + 1
     prefix = text[line_start:block["ident_pos"]]
-    if prefix.strip():
-        # The keyword shares its line with other code (one-liner style);
-        # there is no indentation to inherit.
-        prefix = ""
-    return prefix + "  "
+    return "" if prefix.strip() else prefix
 
 
 def complete_block(text, block):
     """Insert the alicloud requirement into an existing block, in place."""
-    indent = _entry_indent(text, block)
+    prefix = _block_indent(text, block)
+    indent = prefix + "  "
     entry = (
         "\n" + indent + "alicloud = {\n"
         + indent + "  source = \"" + ALICLOUD_SOURCE + "\"\n"
         + indent + "}"
     )
     open_pos = block["open_pos"]
-    return text[:open_pos + 1] + entry + text[open_pos + 1:]
+    close_pos = block["close_pos"]
+    if close_pos is not None and "\n" not in text[open_pos + 1:close_pos]:
+        # Single-line block: it can hold only one argument, so adding the
+        # alicloud entry requires the multiline form. The existing body
+        # and the closing brace each move onto their own line, otherwise
+        # terraform reports "Missing newline after argument".
+        entry += "\n"
+        return (
+            text[:open_pos + 1] + entry
+            + text[open_pos + 1:close_pos]
+            + "\n" + prefix + "}"
+            + text[close_pos + 1:]
+        )
+    tail = text[open_pos + 1:]
+    if tail.split("\n", 1)[0].strip():
+        # Code shares the opening-brace line with the first entry; keep it
+        # on its own line, otherwise HCL sees two arguments separated only
+        # by whitespace.
+        entry += "\n"
+    return text[:open_pos + 1] + entry + tail
 
 
 def prepare_example(example_dir, main_tf="main.tf", terraform_tf="terraform.tf"):
