@@ -434,29 +434,19 @@ func FrameworkFindByTypeName(typeName string) *Resolved {
 // (kind, type name) pair, or when the matching factory is not declared in any
 // implementation file.
 func FrameworkFindByKindAndTypeName(kind Kind, typeName string) *Resolved {
-	registers, err := RegisterPaths()
-	if err != nil {
-		return nil
-	}
-	for _, register := range registers {
-		src, err := os.ReadFile(register)
-		if err != nil {
-			continue
-		}
-		product, _ := IsServiceRegister(register)
-		for _, e := range registerEntries(src, true) {
-			if e.TypeName != typeName || e.Kind != kind {
-				continue
-			}
-			if r := locateFactory(product, e); r != nil {
-				return r
-			}
-		}
-	}
-	return nil
+	return findByKind(typeName, true, &kind)
 }
 
 func findByTypeName(typeName string, framework bool) *Resolved {
+	return findByKind(typeName, framework, nil)
+}
+
+// findByKind reverse-resolves a type name across every register in one
+// dialect, optionally constrained to one kind. The kind is optional because
+// the name-only lookups are the SDKv2 contract and the base-revision reader
+// has no kind to offer; a caller that does know the kind must pass it so a
+// same-named resource and data source resolve to their own implementations.
+func findByKind(typeName string, framework bool, kind *Kind) *Resolved {
 	registers, err := RegisterPaths()
 	if err != nil {
 		return nil
@@ -469,6 +459,9 @@ func findByTypeName(typeName string, framework bool) *Resolved {
 		product, _ := IsServiceRegister(register)
 		for _, e := range registerEntries(src, framework) {
 			if e.TypeName != typeName {
+				continue
+			}
+			if kind != nil && e.Kind != *kind {
 				continue
 			}
 			if r := locateFactory(product, e); r != nil {

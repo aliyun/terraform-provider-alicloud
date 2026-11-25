@@ -458,6 +458,111 @@ func TestUnitRunDiffCheckListResourceImplAndDocsSameDiff(t *testing.T) {
 	})
 }
 
+// TestUnitRunDiffCheckSDKv2FlatDataSourceImplAndDocsSameDiff pins the
+// entity-level dedup contract for an SDKv2 data source whose flat
+// implementation file and d/ docs page land in the same diff. The flat file
+// names the entity with its data_source_ prefix while the docs page names it
+// without, so a key built from the raw name lets both through and the one
+// entity is compared twice. The key normalizes the prefix; the diff order of
+// the two files must not matter.
+func TestUnitRunDiffCheckSDKv2FlatDataSourceImplAndDocsSameDiff(t *testing.T) {
+	docsPath := "website/docs/d/widgets.html.markdown"
+	for _, tc := range []struct {
+		desc string
+		diff []string
+	}{
+		{"implementation file first", []string{"alicloud/data_source_alicloud_widgets.go", docsPath}},
+		{"docs page first", []string{docsPath, "alicloud/data_source_alicloud_widgets.go"}},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			if err := os.MkdirAll(filepath.Dir(docsPath), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(docsPath, []byte("# alicloud_widgets\n\n## Argument Reference\n\nThe following arguments are supported:\n\n* `name_regex` - (Optional) A regex string to filter widgets by name.\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			provider := &schema.Provider{
+				DataSourcesMap: map[string]*schema.Resource{
+					"alicloud_widgets": {Schema: map[string]*schema.Schema{
+						"name_regex": {Type: schema.TypeString, Optional: true},
+					}},
+				},
+			}
+
+			report, exitCode := runDiffCheck(modifiedDiff(tc.diff...), map[splitlayout.Kind]map[string]struct{}{}, provider)
+
+			if exitCode != 0 {
+				t.Fatalf("exitCode = %d, want 0 (the data source is documented consistently)", exitCode)
+			}
+			if report.entities != 1 {
+				t.Errorf("entities = %d, want 1: the flat file and the docs page are one entity however they name it",
+					report.entities)
+			}
+			if report.compared != 1 || report.passed != 1 {
+				t.Errorf("compared = %d, passed = %d, want 1 and 1", report.compared, report.passed)
+			}
+			if report.frameworkChecked != 0 {
+				t.Errorf("frameworkChecked = %d, want 0: the entity is SDKv2", report.frameworkChecked)
+			}
+			if len(report.failedNames) != 0 {
+				t.Errorf("failedNames = %v, want none", report.failedNames)
+			}
+		})
+	}
+}
+
+// TestUnitRunDiffCheckDocsPageUnclassifiableFails keeps a page that matches
+// the docs pattern but lives in no directory the checker maps to a kind from
+// passing silently. The pattern is not anchored, so a deeper page still
+// matches while its directory cannot be read; the gate must fail on what it
+// cannot compare instead of warning and skipping.
+func TestUnitRunDiffCheckDocsPageUnclassifiableFails(t *testing.T) {
+	t.Chdir(t.TempDir())
+	deepPath := "vendor/website/docs/r/orphan.html.markdown"
+
+	report, exitCode := runDiffCheck(modifiedDiff(deepPath), map[splitlayout.Kind]map[string]struct{}{}, &schema.Provider{})
+
+	if exitCode != 1 {
+		t.Fatalf("exitCode = %d, want 1 (the page is in the diff and cannot be classified)", exitCode)
+	}
+	if report.entities != 0 {
+		t.Errorf("entities = %d, want 0: an unclassifiable page is not a checked entity", report.entities)
+	}
+	if len(report.failedNames) != 1 || report.failedNames[0] != deepPath {
+		t.Errorf("failedNames = %v, want [%s]", report.failedNames, deepPath)
+	}
+}
+
+// TestUnitRunDiffCheckFrameworkFlatFilePrefersRegistration pins which path is
+// the authority for a framework entity's implementation: a diff-supplied
+// flat-layout path that disagrees with the registration must lose to the
+// registered implementation, because the registration is what pairs the type
+// name with the factory that declares its schema. The flat path here does not
+// even exist on disk — trusting it would fail on a missing file instead of
+// comparing the entity the dispatch actually claimed.
+func TestUnitRunDiffCheckFrameworkFlatFilePrefersRegistration(t *testing.T) {
+	t.Chdir(t.TempDir())
+	writeFrameworkKindTree(t, "widget", "resource_gadget", splitlayout.KindResource,
+		"NewGadgetResource", "name", "r")
+	frameworkNames := map[splitlayout.Kind]map[string]struct{}{
+		splitlayout.KindResource: {"alicloud_widget_gadget": {}},
+	}
+
+	report, exitCode := runDiffCheck(modifiedDiff("alicloud/resource_alicloud_widget_gadget.go"), frameworkNames, &schema.Provider{})
+
+	if exitCode != 0 {
+		t.Fatalf("exitCode = %d, want 0 (the entity compares against its registered implementation)", exitCode)
+	}
+	if report.frameworkChecked != 1 || report.compared != 1 || report.passed != 1 {
+		t.Errorf("frameworkChecked=%d compared=%d passed=%d, want 1/1/1",
+			report.frameworkChecked, report.compared, report.passed)
+	}
+	if len(report.failedNames) != 0 {
+		t.Errorf("failedNames = %v, want none", report.failedNames)
+	}
+}
+
 // writeFrameworkKindTree materializes one framework entity of a given kind:
 // its register entry, an implementation file declaring the factory and a
 // schema, and a docs page under the given docs directory.

@@ -237,17 +237,24 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	}
 	// checkFrameworkName checks a framework-native entity. Its schema lives
 	// outside the SDKv2 runtime maps, so it is parsed from the declaration in
-	// the implementation file; a docs-only diff carries no source path and the
-	// implementation is reverse-resolved from the registration. The kind comes
-	// from the dispatch — the diff path is authoritative — and the reverse
-	// lookup only fills the source path, so a same-named resource and data
-	// source are each compared against their own schema and docs page. The
+	// the implementation file. The registration reverse-lookup supplies that
+	// file: a docs-only diff carries no source path and the lookup fills it,
+	// and a diff-supplied path that disagrees with the registration loses to
+	// it — the registration pairs the type name with the factory that declares
+	// its schema, so trusting the diff path instead would compare one entity's
+	// schema against another's docs when the dispatch just switched the kind.
+	// A disagreement is surfaced rather than swallowed. The kind comes from the
+	// dispatch — the diff path is authoritative — so a same-named resource and
+	// data source are each compared against their own schema and docs page. The
 	// check is no weaker than the SDKv2 one — the same parse feeds the same
 	// comparison — and an entity whose schema cannot be located fails the gate
 	// instead of passing unexamined.
 	checkFrameworkName := func(kind splitlayout.Kind, resourceName, sourcePath string) {
 		resolved := splitlayout.FrameworkFindByKindAndTypeName(kind, resourceName)
-		if resolved != nil && sourcePath == "" {
+		if resolved != nil {
+			if sourcePath != "" && sourcePath != resolved.ImplPath {
+				log.Warnf("the diff supplied %s as the implementation of %s (%s) but the registration resolves to %s; using the registered implementation", sourcePath, resourceName, kind, resolved.ImplPath)
+			}
 			sourcePath = resolved.ImplPath
 		}
 		report.frameworkChecked++
@@ -304,13 +311,17 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	// the entity would be compared twice with every count inflated. After the
 	// dispatch both calls carry the registered kind and collapse into one key.
 	// A name the dispatch cannot claim keeps the diff's kind, which is what
-	// the SDKv2 path below keys on.
+	// the SDKv2 path below keys on. The key also normalizes the flat-layout
+	// data_source_ prefix away — the flat implementation file names an SDKv2
+	// data source with it while its docs page names the entity without — so
+	// those two arrivals collapse too; framework type names never carry the
+	// prefix, so the trim is a no-op there.
 	checkName := func(kind splitlayout.Kind, resourceName, sourcePath string) {
 		fwKind, dispatched := frameworkDispatch(frameworkNames, kind, resourceName)
 		if dispatched {
 			kind = fwKind
 		}
-		dedupKey := string(kind) + "\x00" + resourceName
+		dedupKey := string(kind) + "\x00" + strings.TrimPrefix(resourceName, "data_source_")
 		if _, ok := resourceNameMap[dedupKey]; ok {
 			return
 		}
@@ -378,7 +389,15 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 			if kind, ok := kindFromDocsDir(file.NewName); ok {
 				checkName(kind, "alicloud_"+strings.TrimSuffix(strings.Split(file.NewName, "/")[3], ".html.markdown"), "")
 			} else {
-				log.Warnf("docs page %s lives in no directory this checker maps to a kind", file.NewName)
+				// fileDocsRegex is not anchored, so a page deeper than the repo
+				// root still matches it while kindFromDocsDir cannot read a
+				// kind off its directory. The page is in the diff and the gate
+				// has no way to compare it, so the gate must fail rather than
+				// warn and skip — an unmapped page was an invisible coverage
+				// hole, the same hole an unreadable page used to be.
+				log.Errorf("docs page %s matches the docs pattern but lives in no directory this checker maps to a kind", file.NewName)
+				report.fail(file.NewName)
+				exitCode = 1
 			}
 		} else if product, stem, _, ok := splitlayout.IsSplitSource(file.NewName); ok {
 			// The implementation and its test share the stem; the first of
