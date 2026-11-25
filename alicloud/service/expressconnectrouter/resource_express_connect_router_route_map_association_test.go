@@ -1701,10 +1701,92 @@ func TestUnitRouteMapAssociationReadParentEcrMissing(t *testing.T) {
 	})
 }
 
+// TestUnitRouteMapAssociationReadMissingContainer covers the resource side of
+// the F-03 defensive parsing: a 2xx ListRouteMapAssociations response whose
+// RouteMapAssociationList container is omitted converges to absence instead of
+// surfacing a generic parse error, so the refresh removes the resource from
+// state and the delete wait terminates on gone. A malformed (non-array)
+// container stays an error on both paths.
+func TestUnitRouteMapAssociationReadMissingContainer(t *testing.T) {
+	t.Run("readRemovesState", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			if action != "ListRouteMapAssociations" {
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Read(context.Background(), frameworkresource.ReadRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Read with a missing container failed: %+v", resp.Diagnostics)
+		}
+		if !resp.State.Raw.IsNull() {
+			t.Fatal("Read kept an association in state whose list container is missing")
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("Read List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("deleteWaitTerminates", func(t *testing.T) {
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			if action != "ListRouteMapAssociations" {
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+			return http.StatusOK, map[string]interface{}{}
+		})
+		refresh := expressconnectrouter.NewService(client).RouteMapAssociationStateRefreshFunc(context.Background(), "ecr-1:rma-gone", "Status", []string{})
+		object, status, err := refresh()
+		if err != nil {
+			t.Fatalf("the delete wait must converge a missing container to gone, got %v", err)
+		}
+		if object != nil || status != "" {
+			t.Fatalf("the delete wait must report gone, got object %v status %q", object, status)
+		}
+	})
+
+	t.Run("malformedContainerStillFailsRead", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			if action != "ListRouteMapAssociations" {
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": "not-an-array"}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Read(context.Background(), frameworkresource.ReadRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("a malformed container must fail the read instead of removing state")
+		}
+		if resp.State.Raw.IsNull() {
+			t.Fatal("a failed read must not remove the resource from state")
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("Read List calls = %d, want 1", got)
+		}
+	})
+}
+
 // TestUnitRouteMapAssociationNotFoundClassification
-// verifies that a malformed RouteMapAssociationList container is reported as
-// an error instead of being turned into NotFound, while a confirmed empty
-// array is NotFound.
+// verifies the absence classification of ListRouteMapAssociations responses: a
+// confirmed empty array is NotFound, and so is an absence response whose
+// RouteMapAssociationList container is omitted or null (F-03: the absence code
+// must survive without the container instead of degrading to a generic parse
+// error that blocks the refresh/destroy). A present but malformed container or
+// malformed elements stay errors, so contract drift cannot be read as
+// "no associations".
 func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 	t.Run("malformedContainerIsError", func(t *testing.T) {
 		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
@@ -1751,7 +1833,7 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		}
 	})
 
-	t.Run("notFoundCodeWithMissingContainerIsError", func(t *testing.T) {
+	t.Run("notFoundCodeWithMissingContainerIsNotFound", func(t *testing.T) {
 		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 			return http.StatusOK, map[string]interface{}{
 				"Code": "ResourceNotFound.AssociationId",
@@ -1759,14 +1841,14 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		})
 		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
 		if err == nil {
-			t.Fatal("a NotFound code with a missing container must be an error, not NotFound")
+			t.Fatal("a NotFound code without the container must converge to NotFound")
 		}
-		if errs.IsProviderNotFound(err) {
-			t.Fatalf("a NotFound code with a missing container must not be NotFound: %v", err)
+		if !errs.NotFoundError(err) {
+			t.Fatalf("a NotFound code without the container must converge to NotFound, got %v", err)
 		}
 	})
 
-	t.Run("notFoundCodeWithNullContainerIsError", func(t *testing.T) {
+	t.Run("notFoundCodeWithNullContainerIsNotFound", func(t *testing.T) {
 		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 			return http.StatusOK, map[string]interface{}{
 				"Code":                    "ResourceNotFound.AssociationId",
@@ -1775,10 +1857,23 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 		})
 		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
 		if err == nil {
-			t.Fatal("a NotFound code with a null container must be an error, not NotFound")
+			t.Fatal("a NotFound code with a null container must converge to NotFound")
 		}
-		if errs.IsProviderNotFound(err) {
-			t.Fatalf("a NotFound code with a null container must not be NotFound: %v", err)
+		if !errs.NotFoundError(err) {
+			t.Fatalf("a NotFound code with a null container must converge to NotFound, got %v", err)
+		}
+	})
+
+	t.Run("successWithoutContainerIsNotFound", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{}
+		})
+		_, err := expressconnectrouter.NewService(apiClient).DescribeRouteMapAssociation("ecr-1:rma-gone")
+		if err == nil {
+			t.Fatal("a 2xx response without the container must converge to NotFound")
+		}
+		if !errs.NotFoundError(err) {
+			t.Fatalf("a 2xx response without the container must converge to NotFound, got %v", err)
 		}
 	})
 

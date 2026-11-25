@@ -301,17 +301,21 @@ func routeMapAssociationsCollectPages(maxPages int, fetch func(nextToken string)
 	return nil, fmt.Errorf("%s returned a NextToken for %d consecutive pages, so pagination did not terminate; the result was not returned because it would be incomplete", routeMapAssociationsAction, maxPages)
 }
 
-// routeMapAssociationsItems validates the collection container. A malformed
-// shape is an error rather than an empty result, so a contract drift cannot be
-// read as "no associations".
+// routeMapAssociationsItems validates the collection container. A 2xx response
+// whose RouteMapAssociationList container is omitted or null is converged to an
+// empty page: an absence response may carry only the absence code (or nothing)
+// without the container, and reading that as an error would block the resource
+// refresh/destroy and fail the data source on an empty result (F-03). A present
+// but malformed container is still a contract drift and an error, so a wrong
+// shape cannot be read as "no associations".
 func routeMapAssociationsItems(response map[string]interface{}) ([]map[string]interface{}, error) {
 	items := make([]map[string]interface{}, 0)
 	if response == nil {
-		return nil, fmt.Errorf("%s returned an empty response without $.RouteMapAssociationList", routeMapAssociationsAction)
+		return items, nil
 	}
 	raw, ok := response["RouteMapAssociationList"]
 	if !ok || raw == nil {
-		return nil, fmt.Errorf("%s response is missing the RouteMapAssociationList container", routeMapAssociationsAction)
+		return items, nil
 	}
 	list, ok := raw.([]interface{})
 	if !ok {

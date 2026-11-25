@@ -372,6 +372,33 @@ func TestUnitRouteMapAssociationsReadRejectsUnknownIds(t *testing.T) {
 	}
 }
 
+// A 2xx response whose RouteMapAssociationList container is omitted or null
+// converges to a successful empty result with a stable id (F-03): an absence
+// response may carry only the absence code without the container, and failing
+// the data source on that shape would break every read of an empty result.
+func TestUnitRouteMapAssociationsReadMissingContainer(t *testing.T) {
+	for name, response := range map[string]map[string]interface{}{
+		"missingContainer": {},
+		"nullContainer":    {"RouteMapAssociationList": nil},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				return http.StatusOK, response
+			})
+			resp, state := routeMapAssociationsRead(context.Background(), t, client, map[string]tftypes.Value{
+				"ecr_id": tftypes.NewValue(tftypes.String, "ecr-1"),
+			})
+			assert.False(t, resp.Diagnostics.HasError(), "diagnostics: %+v", resp.Diagnostics)
+			if !assert.NotNil(t, state) {
+				return
+			}
+			assert.Empty(t, state.Associations)
+			assert.Empty(t, routeMapAssociationsStringsFromState(t, state.Ids))
+			assert.NotEmpty(t, state.Id.ValueString(), "an empty result must still carry a stable id")
+		})
+	}
+}
+
 // A malformed collection container or association identity is a contract drift
 // and must surface as an error instead of an empty result or invalid ID.
 func TestUnitRouteMapAssociationsReadMalformed(t *testing.T) {
@@ -379,14 +406,6 @@ func TestUnitRouteMapAssociationsReadMalformed(t *testing.T) {
 		response   map[string]interface{}
 		wantDetail string
 	}{
-		"missingContainer": {
-			response:   map[string]interface{}{},
-			wantDetail: "RouteMapAssociationList",
-		},
-		"nullContainer": {
-			response:   map[string]interface{}{"RouteMapAssociationList": nil},
-			wantDetail: "RouteMapAssociationList",
-		},
 		"scalarContainer": {
 			response:   map[string]interface{}{"RouteMapAssociationList": "not-an-array"},
 			wantDetail: "RouteMapAssociationList",
