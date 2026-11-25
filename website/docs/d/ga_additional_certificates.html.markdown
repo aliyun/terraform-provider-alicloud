@@ -32,9 +32,9 @@ output "ga_additional_certificate_id_1" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the GA instance.
-* `ids` - (Optional, ForceNew, Computed)  A list of Additional Certificate IDs.
-* `listener_id` - (Required, ForceNew) The ID of the listener. Only HTTPS listeners support this parameter.
+* `accelerator_id` - (Required) The ID of the GA instance.
+* `ids` - (Optional, Computed)  A list of Additional Certificate IDs.
+* `listener_id` - (Required) The ID of the listener. Only HTTPS listeners support this parameter.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

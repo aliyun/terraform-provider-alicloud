@@ -59,11 +59,11 @@ output "arms_environments_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of ARMS Environment IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by ARMS Environment name.
-* `environment_type` - (Optional, ForceNew) The environment type. Valid values: `CS`, `ECS`, `Cloud`.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
+* `ids` - (Optional, List) A list of ARMS Environment IDs.
+* `name_regex` - (Optional) A regex string to filter results by ARMS Environment name.
+* `environment_type` - (Optional) The environment type. Valid values: `CS`, `ECS`, `Cloud`.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `tags` - (Optional) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

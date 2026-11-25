@@ -37,10 +37,10 @@ output "ecd_ram_directory_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ram Directory IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Ram Directory name.
+* `ids` - (Optional, Computed)  A list of Ram Directory IDs.
+* `name_regex` - (Optional) A regex string to filter results by Ram Directory name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of directory. Valid values: `REGISTERING`, `REGISTERED`, `DEREGISTERING`, `NEEDCONFIGTRUST`, `CONFIGTRUSTFAILED`, `DEREGISTERED`, `ERROR`, `CONFIGTRUSTING`, `NEEDCONFIGUSER`.
+* `status` - (Optional) The status of directory. Valid values: `REGISTERING`, `REGISTERED`, `DEREGISTERING`, `NEEDCONFIGTRUST`, `CONFIGTRUSTFAILED`, `DEREGISTERED`, `ERROR`, `CONFIGTRUSTING`, `NEEDCONFIGUSER`.
 
 ## Attributes Reference
 

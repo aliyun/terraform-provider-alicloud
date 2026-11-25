@@ -46,10 +46,10 @@ output "ros_template_scratch_id_3" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Template Scratch IDs.
+* `ids` - (Optional, Computed)  A list of Template Scratch IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid Values: `GENERATE_IN_PROGRESS`, `GENERATE_COMPLETE` and `GENERATE_FAILED`.
-* `template_scratch_type` - (Optional, ForceNew) The type of the template scratch. Valid Values: `ResourceImport`, `ArchitectureReplication`.
+* `status` - (Optional) The status of the resource. Valid Values: `GENERATE_IN_PROGRESS`, `GENERATE_COMPLETE` and `GENERATE_FAILED`.
+* `template_scratch_type` - (Optional) The type of the template scratch. Valid Values: `ResourceImport`, `ArchitectureReplication`.
 
 ## Attributes Reference
 

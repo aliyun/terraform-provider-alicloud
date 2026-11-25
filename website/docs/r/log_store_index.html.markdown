@@ -71,6 +71,8 @@ to create SLS project, store and store index one-click, like ECS instances.
 
 The following arguments are supported:
 
+-> **NOTE:** At least one of the "full_text" and "field_search" should be specified.
+
 * `project` - (Required, ForceNew) The project name to the log store belongs.
 * `logstore` - (Required, ForceNew) The log store name to the query index belongs.
 * `log_reduce` - (Optional, Available since v1.263.0) Whether to enable log reduce. Default to false.
@@ -79,8 +81,6 @@ The following arguments are supported:
 * `max_text_len` - (Optional, Available since v1.263.0) The max text length.
 * `full_text` - (Optional) The configuration of full text index. See [`full_text`](#full_text) below.
 * `field_search` - (Optional) List configurations of field search index. See [`field_search`](#field_search) below.
-
--> **Note:** At least one of the "full_text" and "field_search" should be specified.
 
 ### `full_text`
 
@@ -111,8 +111,6 @@ The field_search-json_keys supports the following:
 * `type` - (Optional) The type of one field. Valid values: ["long", "text", "double"]. Default to "long"
 * `alias` - (Optional) The alias of one field.
 * `doc_value` - (Optional) Whether to enable statistics. default to true.
-
--> **Note:** At least one of the "full_text" and "field_search" should be specified.
 
 ## Attributes Reference
 

@@ -38,10 +38,10 @@ output "express_connect_access_point_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Access Point IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Access Point name.
+* `ids` - (Optional, Computed)  A list of Access Point IDs.
+* `name_regex` - (Optional) A regex string to filter results by Access Point name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The Physical Connection to Which the Access Point State. Valid values: `disabled`, `full`, `hot`, `recommended`.
+* `status` - (Optional) The Physical Connection to Which the Access Point State. Valid values: `disabled`, `full`, `hot`, `recommended`.
 
 ## Attributes Reference
 

@@ -35,10 +35,10 @@ output "arms_alert_robot_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Alert Robot IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Alert Robot name.
-* `alert_robot_name` - (Optional, ForceNew) The robot name.
-* `robot_type` - (Optional, ForceNew) The robot type.
+* `ids` - (Optional, Computed)  A list of Alert Robot IDs.
+* `name_regex` - (Optional) A regex string to filter results by Alert Robot name.
+* `alert_robot_name` - (Optional) The robot name.
+* `robot_type` - (Optional) The robot type.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

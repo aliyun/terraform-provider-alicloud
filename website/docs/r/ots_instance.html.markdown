@@ -51,16 +51,16 @@ The following arguments are supported:
 
 * `name` - (Required, ForceNew) The name of the instance.
 * `network_type_acl` - (Optional, Available since v1.221.0) The set of network types that are allowed access. Valid optional values:
-    * `CLASSIC` - Classic network.
-    * `VPC` - VPC network.
-    * `INTERNET` - Public internet.
+  * `CLASSIC` - Classic network.
+  * `VPC` - VPC network.
+  * `INTERNET` - Public internet.
 
     Default to ["VPC", "CLASSIC", "INTERNET"].
 * `network_source_acl` - (Optional, Available since v1.221.0) The set of request sources that are allowed access. Valid optional values:
   * `TRUST_PROXY` - Trusted proxy, usually the Alibaba Cloud console.
 
   Default to ["TRUST_PROXY"].
-* `accessed_by` - (Optional, Deprecated since v1.221.0) The network limitation of accessing instance. Valid values:
+* `accessed_by` - (Optional) The network limitation of accessing instance. Valid values:
   * `Any` - Allow all network to access the instance.
   * `Vpc` - Only can the attached VPC allow to access the instance.
   * `ConsoleOrVpc` - Allow web console or the attached VPC to access the instance.

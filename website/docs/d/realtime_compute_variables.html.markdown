@@ -93,8 +93,8 @@ The following arguments are supported:
 
 * `ids` - (Optional, List) A list of Variable IDs. It formats as `<workspace>:<namespace>:<name>`.
 * `name_regex` - (Optional) A regex string to filter results by Variable name.
-* `namespace` - (Required, ForceNew) The name of the namespace.
-* `workspace` - (Required, ForceNew) The ID of the workspace.
+* `namespace` - (Required) The name of the namespace.
+* `workspace` - (Required) The ID of the workspace.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -29,7 +29,7 @@ data "alicloud_waf_domains" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of WAF domain names. Each item is domain name.
+* `ids` - (Optional) A list of WAF domain names. Each item is domain name.
 * `name_regex` - (Optional) A regex string to filter results by domain name.
 * `instance_id` - (Required) The Id of waf instance to which waf domain belongs.
 * `resource_group_id` - (Optional, Available in v1.94.0+) The ID of the resource group to which the queried domain belongs in Resource Management.

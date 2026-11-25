@@ -30,12 +30,12 @@ output "iot_device_group_id_1" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `group_name` - (Optional, ForceNew) The GroupName of the device group.
-* `ids` - (Optional, ForceNew, Computed)  A list of device group IDs.
+* `group_name` - (Optional) The GroupName of the device group.
+* `ids` - (Optional, Computed)  A list of device group IDs.
 * `name_regex` - (Optional) A regex string to filter CEN instances by name.
-* `iot_instance_id` - (Optional, ForceNew) The id of the Iot Instance.
+* `iot_instance_id` - (Optional) The id of the Iot Instance.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `super_group_id` - (Optional, ForceNew) The id of the SuperGroup.
+* `super_group_id` - (Optional) The id of the SuperGroup.
 
 ## Attributes Reference
 

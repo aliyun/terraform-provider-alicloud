@@ -74,12 +74,12 @@ output "alicloud_sls_etl_example_id" {
 
 The following arguments are supported:
 
-* `project` - (ForceNew, Required) Project Name
-* `logstore` - (ForceNew, Required) Source Logstore Name.
-* `offset` - (ForceNew, Optional) Query start row. The default value is 0.
-* `size` - (ForceNew, Optional) Specify the number of data processing tasks returned by the query
-* `ids` - (Optional, ForceNew, Computed) A list of Etl IDs. The value is formulated as `<project>:<job_name>`.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `project` - (Required) Project Name
+* `logstore` - (Required) Source Logstore Name.
+* `offset` - (Optional) Query start row. The default value is 0.
+* `size` - (Optional) Specify the number of data processing tasks returned by the query
+* `ids` - (Optional, Computed) A list of Etl IDs. The value is formulated as `<project>:<job_name>`.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

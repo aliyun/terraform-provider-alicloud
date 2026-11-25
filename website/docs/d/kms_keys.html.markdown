@@ -33,12 +33,12 @@ output "first_key_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of KMS key IDs.
-* `description_regex` - (Optional, ForceNew) A regex string to filter the results by the KMS key description.
-* `status` - (Optional, ForceNew) Filter the results by status of the KMS keys. Valid values: `Enabled`, `Disabled`, `PendingDeletion`.
-* `filters` - (Optional, ForceNew) The CMK filter. The filter consists of one or more key-value pairs.
+* `ids` - (Optional) A list of KMS key IDs.
+* `description_regex` - (Optional) A regex string to filter the results by the KMS key description.
+* `status` - (Optional) Filter the results by status of the KMS keys. Valid values: `Enabled`, `Disabled`, `PendingDeletion`.
+* `filters` - (Optional) The CMK filter. The filter consists of one or more key-value pairs.
   You can specify a maximum of 10 key-value pairs. More details see API [ListKeys](https://www.alibabacloud.com/help/en/key-management-service/latest/listkeys).
-* `enable_details` - (Optional, ForceNew) Default to `true`. Set it to `true` can output more details about resource attributes.
+* `enable_details` - (Optional) Default to `true`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

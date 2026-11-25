@@ -30,7 +30,7 @@ output "alicloud_cloud_firewall_instance_member_example_id" {
 The following arguments are supported:
 
 * `current_page` - (Optional) The current page number.
-* `ids` - (Optional, ForceNew, Computed) A list of Instance Member IDs.
+* `ids` - (Optional, Computed) A list of Instance Member IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

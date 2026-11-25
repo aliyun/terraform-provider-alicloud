@@ -36,14 +36,14 @@ output "alb_acl_id_2" {
 
 The following arguments are supported:
 
-* `acl_ids` - (Optional, ForceNew) The acl ids.
-* `acl_name` - (Optional, ForceNew) The ACL Name.
+* `acl_ids` - (Optional) The acl ids.
+* `acl_name` - (Optional) The ACL Name.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Acl IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Acl name.
+* `ids` - (Optional, Computed)  A list of Acl IDs.
+* `name_regex` - (Optional) A regex string to filter results by Acl name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) Resource Group to Which the Number.
-* `status` - (Optional, ForceNew) The state of the ACL. Valid values:`Provisioning`,`Available`and`Configuring`.  `Provisioning`: The ACL is being created. `Available`: The ACL is available. `Configuring`: The ACL is being configured.
+* `resource_group_id` - (Optional) Resource Group to Which the Number.
+* `status` - (Optional) The state of the ACL. Valid values:`Provisioning`,`Available`and`Configuring`.  `Provisioning`: The ACL is being created. `Available`: The ACL is available. `Configuring`: The ACL is being configured.
 
 ## Attributes Reference
 

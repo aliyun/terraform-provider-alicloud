@@ -42,11 +42,11 @@ output "amqp_queue_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Queue IDs. Its element value is same as Queue Name.
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Queue name.
+* `ids` - (Optional, Computed)  A list of Queue IDs. Its element value is same as Queue Name.
+* `instance_id` - (Required) The ID of the instance.
+* `name_regex` - (Optional) A regex string to filter results by Queue name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `virtual_host_name` - (Required, ForceNew) The name of the virtual host.
+* `virtual_host_name` - (Required) The name of the virtual host.
 
 ## Attributes Reference
 

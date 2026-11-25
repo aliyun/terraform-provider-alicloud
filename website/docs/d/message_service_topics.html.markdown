@@ -37,9 +37,9 @@ output "topic_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Topic IDs. Its element value is same as Topic Name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Topic name.
-* `topic_name` - (Optional, ForceNew) The name of the topic.
+* `ids` - (Optional, Computed) A list of Topic IDs. Its element value is same as Topic Name.
+* `name_regex` - (Optional) A regex string to filter results by Topic name.
+* `topic_name` - (Optional) The name of the topic.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

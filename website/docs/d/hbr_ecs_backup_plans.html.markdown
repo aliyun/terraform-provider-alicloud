@@ -31,10 +31,10 @@ output "hbr_ecs_backup_plan_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of EcsBackupPlan IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by EcsBackupPlan name.
-* `instance_id` - (Optional, ForceNew) The ECS instance ID of the EcsBackupPlan used.
-* `vault_id` - (Optional, ForceNew) The Vault ID of the EcsBackupPlan used.
+* `ids` - (Optional, Computed)  A list of EcsBackupPlan IDs.
+* `name_regex` - (Optional) A regex string to filter results by EcsBackupPlan name.
+* `instance_id` - (Optional) The ECS instance ID of the EcsBackupPlan used.
+* `vault_id` - (Optional) The Vault ID of the EcsBackupPlan used.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

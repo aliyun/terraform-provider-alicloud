@@ -28,8 +28,8 @@ output "api_gateway_backend_id_1" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional, ForceNew) A regex string to filter Api Gateway Backends by name.
-* `ids` - (Optional, ForceNew) A list of Backends IDs.
+* `name_regex` - (Optional) A regex string to filter Api Gateway Backends by name.
+* `ids` - (Optional) A list of Backends IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

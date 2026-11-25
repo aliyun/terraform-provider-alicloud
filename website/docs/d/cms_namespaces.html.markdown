@@ -30,8 +30,8 @@ output "cms_namespace_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Namespace IDs.
-* `keyword` - (Optional, ForceNew) The keywords of the `namespace` or `description` of the namespace.
+* `ids` - (Optional, Computed) A list of Namespace IDs.
+* `keyword` - (Optional) The keywords of the `namespace` or `description` of the namespace.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

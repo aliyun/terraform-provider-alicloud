@@ -31,7 +31,7 @@ output "sae_application_scaling_rule_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Application Scaling Rule IDs.
+* `ids` - (Optional, Computed)  A list of Application Scaling Rule IDs.
 * `app_id` - (Required) The ID of the Application.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

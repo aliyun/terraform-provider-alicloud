@@ -34,11 +34,11 @@ output "cms_metric_rule_template_id_1" {
 The following arguments are supported:
 
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `namespace` - (Required, ForceNew) The name of the namespace.
-* `prom_sql` - (Required, ForceNew) The name of the metric. Note PromQL statements are supported.
-* `start` - (Required, ForceNew) The timestamp that specifies the beginning of the time range to query.
-* `end` - (Required, ForceNew) The timestamp that specifies the end of the time range to query.
-* `period` - (Optional, ForceNew) The interval at which monitoring data is collected. Unit: seconds.
+* `namespace` - (Required) The name of the namespace.
+* `prom_sql` - (Required) The name of the metric. Note PromQL statements are supported.
+* `start` - (Required) The timestamp that specifies the beginning of the time range to query.
+* `end` - (Required) The timestamp that specifies the end of the time range to query.
+* `period` - (Optional) The interval at which monitoring data is collected. Unit: seconds.
 
 ## Attributes Reference
 

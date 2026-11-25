@@ -59,12 +59,12 @@ output "alicloud_quotas_template_applications_example_id" {
 
 The following arguments are supported:
 
-* `batch_quota_application_id` - (ForceNew, Optional) The ID of the quota application batch.
-* `product_code` - (ForceNew, Optional) Cloud service name abbreviation.> For more information about cloud services that support quota centers, see [Cloud services that support quota centers](~~ 182368 ~~).
-* `quota_action_code` - (ForceNew, Optional) The quota ID.
-* `quota_category` - (ForceNew, Optional) The quota type. Value: `CommonQuota`, `FlowControl` and `WhiteListLabel`.
-* `ids` - (Optional, ForceNew, Computed) A list of Template Applications IDs.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `batch_quota_application_id` - (Optional) The ID of the quota application batch.
+* `product_code` - (Optional) Cloud service name abbreviation.> For more information about cloud services that support quota centers, see [Cloud services that support quota centers](~~ 182368 ~~).
+* `quota_action_code` - (Optional) The quota ID.
+* `quota_category` - (Optional) The quota type. Value: `CommonQuota`, `FlowControl` and `WhiteListLabel`.
+* `ids` - (Optional, Computed) A list of Template Applications IDs.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

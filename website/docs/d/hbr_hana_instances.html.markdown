@@ -30,11 +30,11 @@ output "hbr_hana_instance_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Hana Instance IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Hana Instance name.
+* `ids` - (Optional, Computed) A list of Hana Instance IDs.
+* `name_regex` - (Optional) A regex string to filter results by Hana Instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `vault_id` - (Optional, ForceNew) The id of the vault.
-* `status` - (Optional, ForceNew) The status of the SAP HANA instance. Valid values:
+* `vault_id` - (Optional) The id of the vault.
+* `status` - (Optional) The status of the SAP HANA instance. Valid values:
   - `INITIALIZING`: The instance is being initialized.
   - `INITIALIZED`: The instance is registered.
   - `INVALID_HANA_NODE`: The instance is invalid.

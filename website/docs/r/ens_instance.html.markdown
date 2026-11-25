@@ -103,7 +103,7 @@ The following arguments are supported:
   - false (default): non-mandatory
 
 * `host_name` - (Optional, Computed, Available since v1.208.0) The host name of the instance. Example value: test-HostName
-* `image_id` - (Optional, ForceNew, Available since v1.208.0) The image ID of the instance. The arm version card cannot be filled in. Other specifications are required. Example value: m-5si16wo6simkt267p8b7h * * * *
+* `image_id` - (Optional, ForceNew, Available since v1.208.0) The image ID of the instance. The arm version card cannot be filled in. Other specifications are required. Example value: m-5si16wo6simkt267p8b7h
 * `include_data_disks` - (Optional) Whether the Payment type of the disk created with the instance is converted.
 * `instance_charge_strategy` - (Optional, Available since v1.208.0) The instance billing policy. Optional values:
   - instance: instance granularity (the subscription method does not support instance)
@@ -156,7 +156,7 @@ The following arguments are supported:
   - SpotAsPriceGo: The system automatically bids, following the actual price in the current market.
 * `status` - (Optional, Computed) Status of the instance
 * `system_disk` - (Optional, ForceNew, List, Available since v1.208.0) System Disk Specification. SystemDisk is a non-required parameter when InstanceType is x86_pm,x86_bmi,x86_bm,pc_bmi, or arm_bmi. SystemDisk is a required parameter when instanceType is other specification families. See [`system_disk`](#system_disk) below.
-* `tags` - (Optional, ForceNew, Map, Available since v1.230.0) The tag bound to the instance
+* `tags` - (Optional, Map, Available since v1.230.0) The tag bound to the instance
 * `unique_suffix` - (Optional, Available since v1.208.0) Indicates whether to add an ordered suffix to HostName and InstanceName. The ordered suffix starts from 001 and cannot exceed 999.
 * `user_data` - (Optional, Available since v1.208.0) User-defined data, maximum support 16KB. You can pass in the UserData information. The UserData is encoded in Base64 format.
 * `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch to which the instance belongs. Can only be used in node-level scheduling
@@ -195,7 +195,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Instance.
 * `delete` - (Defaults to 5 mins) Used when delete the Instance.

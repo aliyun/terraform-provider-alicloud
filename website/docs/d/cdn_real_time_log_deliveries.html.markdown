@@ -33,7 +33,7 @@ The following arguments are supported:
 
 * `domain` - (Required) The domain name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the real-time log delivery feature. Valid Values: `online` and `offline`.
+* `status` - (Optional) The status of the real-time log delivery feature. Valid Values: `online` and `offline`.
 
 ## Attributes Reference
 

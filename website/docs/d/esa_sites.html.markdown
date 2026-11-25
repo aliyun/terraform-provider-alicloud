@@ -57,20 +57,20 @@ output "alicloud_esa_site_example_id" {
 
 The following arguments are supported:
 
-* `access_type` - (ForceNew, Optional) Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
-* `coverage` - (ForceNew, Optional) Acceleration area
-* `only_enterprise` - (ForceNew, Optional) Only the Enterprise version, pass **true** when the table only queries the enterprise version of the site.
-* `page_number` - (ForceNew, Optional) Current page number.
-* `page_size` - (ForceNew, Optional) Number of records per page.
-* `plan_subscribe_type` - (ForceNew, Optional) Package subscription type. Value:-**basicplan**: Basic version.-**standardplan**: Standard version.-**advancedplan**: Advanced version.-**enterpriseplan**: Enterprise Edition.
-* `resource_group_id` - (ForceNew, Optional) The ID of the resource group
-* `site_name` - (ForceNew, Optional) Site Name
-* `site_search_type` - (ForceNew, Optional) The search match pattern for the site name. The default value is exact match. Valid values:-**prefix**: matches the prefix.-**suffix**: The suffix matches.-**exact**: exact match.-**fuzzy**: fuzzy match.
-* `status` - (ForceNew, Optional) The status of the resource
-* `tags` - (ForceNew, Optional) Resource tags
-* `ids` - (Optional, ForceNew, Computed) A list of Site IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `access_type` - (Optional) Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
+* `coverage` - (Optional) Acceleration area
+* `only_enterprise` - (Optional) Only the Enterprise version, pass **true** when the table only queries the enterprise version of the site.
+* `page_number` - (Optional) Current page number.
+* `page_size` - (Optional) Number of records per page.
+* `plan_subscribe_type` - (Optional) Package subscription type. Value:-**basicplan**: Basic version.-**standardplan**: Standard version.-**advancedplan**: Advanced version.-**enterpriseplan**: Enterprise Edition.
+* `resource_group_id` - (Optional) The ID of the resource group
+* `site_name` - (Optional) Site Name
+* `site_search_type` - (Optional) The search match pattern for the site name. The default value is exact match. Valid values:-**prefix**: matches the prefix.-**suffix**: The suffix matches.-**exact**: exact match.-**fuzzy**: fuzzy match.
+* `status` - (Optional) The status of the resource
+* `tags` - (Optional) Resource tags
+* `ids` - (Optional, Computed) A list of Site IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

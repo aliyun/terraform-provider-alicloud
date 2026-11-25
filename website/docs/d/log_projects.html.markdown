@@ -31,9 +31,9 @@ output "first_log_project_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of project IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by project name.
-* `status` - (Optional, ForceNew) The status of log project. Valid values `Normal` and `Disable`.
+* `ids` - (Optional, Computed) A list of project IDs.
+* `name_regex` - (Optional) A regex string to filter results by project name.
+* `status` - (Optional) The status of log project. Valid values `Normal` and `Disable`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

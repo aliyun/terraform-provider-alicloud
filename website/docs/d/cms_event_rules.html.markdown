@@ -37,10 +37,10 @@ output "cms_event_rule_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Event Rule IDs. Its element value is same as Event Rule Name.
-* `name_prefix` - (Optional, ForceNew) The name prefix.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Event Rule name.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `DISABLED`, `ENABLED`.
+* `ids` - (Optional, Computed)  A list of Event Rule IDs. Its element value is same as Event Rule Name.
+* `name_prefix` - (Optional) The name prefix.
+* `name_regex` - (Optional) A regex string to filter results by Event Rule name.
+* `status` - (Optional) The status of the resource. Valid values: `DISABLED`, `ENABLED`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

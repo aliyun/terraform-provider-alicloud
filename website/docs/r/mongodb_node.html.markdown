@@ -171,7 +171,7 @@ Value range: `10` to `2000`, with a step size of 10GB.
 
 * `readonly_replicas` - (Optional, Computed, Int) The number of read-only nodes in the Shard.
 
-Value range: `0` to `5` (integer). Default value: **0 * *.
+Value range: `0` to `5` (integer). Default value: **0**.
 
 -> **NOTE:**  This parameter is currently only supported by China Station.
 
@@ -195,7 +195,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 30 mins) Used when create the Node.
 * `delete` - (Defaults to 5 mins) Used when delete the Node.

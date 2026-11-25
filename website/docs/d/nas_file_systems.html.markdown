@@ -32,13 +32,13 @@ output "alicloud_nas_file_systems_id" {
 The following arguments are supported:
 
 * `ids` - (Optional) A list of FileSystemId.
-* `storage_type` - (Optional, ForceNew) The storage type of the file system.
+* `storage_type` - (Optional) The storage type of the file system.
   * Valid values:
     * `Performance` (Available when the `file_system_type` is `standard`)
     * `Capacity` (Available when the `file_system_type` is `standard`)
     * `standard` (Available in v1.140.0+ and when the `file_system_type` is `extreme`)
     * `advance` (Available in v1.140.0+ and when the `file_system_type` is `extreme`)
-* `protocol_type` - (Optional, ForceNew) The protocol type of the file system.
+* `protocol_type` - (Optional) The protocol type of the file system.
                                      Valid values:
                                            `NFS`,
                                            `SMB` (Available when the `file_system_type` is `standard`).

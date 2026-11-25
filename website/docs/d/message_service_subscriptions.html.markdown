@@ -38,10 +38,10 @@ output "subscription_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Subscription IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Subscription name.
-* `topic_name` - (Required, ForceNew) The name of the topic.
-* `subscription_name` - (Optional, ForceNew) The name of the subscription.
+* `ids` - (Optional, Computed) A list of Subscription IDs.
+* `name_regex` - (Optional) A regex string to filter results by Subscription name.
+* `topic_name` - (Required) The name of the topic.
+* `subscription_name` - (Optional) The name of the subscription.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

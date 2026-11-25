@@ -32,11 +32,11 @@ output "fnf_execution_id_1" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `flow_name` - (Required, ForceNew) The name of the flow.
-* `ids` - (Optional, ForceNew, Computed)  A list of Execution IDs. The value formats as `<flow_name>:<execution_name>`.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Execution name.
+* `flow_name` - (Required) The name of the flow.
+* `ids` - (Optional, Computed)  A list of Execution IDs. The value formats as `<flow_name>:<execution_name>`.
+* `name_regex` - (Optional) A regex string to filter results by Execution name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Running`, `Stopped`, `Succeeded`, `Failed`, `TimedOut`.
+* `status` - (Optional) The status of the resource. Valid values: `Running`, `Stopped`, `Succeeded`, `Failed`, `TimedOut`.
 
 ## Attributes Reference
 
