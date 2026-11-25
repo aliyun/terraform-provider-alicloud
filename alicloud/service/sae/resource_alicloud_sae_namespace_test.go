@@ -170,7 +170,7 @@ func TestAccAliCloudSAENamespace_basic0(t *testing.T) {
 			{
 				ResourceName:      resourceId,
 				ImportState:       true,
-				ImportStateVerify: true,
+				ImportStateCheck:  saeNamespaceImportStateCheck(fmt.Sprintf("%s:tftest%d", acctest.DefaultRegionToTest, rand), name+"updateall"),
 			},
 		},
 	})
@@ -254,24 +254,34 @@ func TestAccAliCloudSAENamespace_basic1(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:  resourceId,
-				ImportState:   true,
-				ImportStateId: fmt.Sprintf("tftest%d", rand),
-				ImportStateCheck: func(states []*terraform.InstanceState) error {
-					if len(states) != 1 {
-						return fmt.Errorf("expected one imported namespace, got %d", len(states))
-					}
-					if got := states[0].Attributes["namespace_short_id"]; got != fmt.Sprintf("tftest%d", rand) {
-						return fmt.Errorf("namespace_short_id = %q, want %q", got, fmt.Sprintf("tftest%d", rand))
-					}
-					if got := states[0].Attributes["namespace_id"]; got == "" {
-						return fmt.Errorf("namespace_id is empty")
-					}
-					return nil
-				},
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateCheck:  saeNamespaceImportStateCheck(fmt.Sprintf("%s:tftest%d", acctest.DefaultRegionToTest, rand), name+"updateall"),
 			},
 		},
 	})
+}
+
+func saeNamespaceImportStateCheck(expectedNamespaceId, expectedName string) resource.ImportStateCheckFunc {
+	return func(states []*terraform.InstanceState) error {
+		if len(states) != 1 {
+			return fmt.Errorf("expected one imported namespace, got %d", len(states))
+		}
+		attributes := states[0].Attributes
+		if got := attributes["namespace_id"]; got != expectedNamespaceId {
+			return fmt.Errorf("namespace_id = %q, want %q", got, expectedNamespaceId)
+		}
+		if got := attributes["namespace_name"]; got != expectedName {
+			return fmt.Errorf("namespace_name = %q, want %q", got, expectedName)
+		}
+		if got := attributes["namespace_description"]; got != "tftestaccdescriptionupdateall" {
+			return fmt.Errorf("namespace_description = %q, want %q", got, "tftestaccdescriptionupdateall")
+		}
+		if got := attributes["enable_micro_registration"]; got != "true" {
+			return fmt.Errorf("enable_micro_registration = %q, want true", got)
+		}
+		return nil
+	}
 }
 
 var AlicloudSAENamespaceMap0 = map[string]string{

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"log"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -124,7 +123,7 @@ func resourceAlicloudSaeNamespaceRead(d *schema.ResourceData, meta interface{}) 
 
 	d.Set("namespace_name", object["NamespaceName"])
 	d.Set("namespace_id", object["NamespaceId"])
-	if _, ok := d.GetOkExists("namespace_short_id"); ok || d.IsNewResource() || !strings.Contains(d.Id(), ":") {
+	if _, ok := d.GetOkExists("namespace_short_id"); ok || d.IsNewResource() {
 		d.Set("namespace_short_id", object["NameSpaceShortId"])
 	}
 	d.Set("namespace_description", object["NamespaceDescription"])
