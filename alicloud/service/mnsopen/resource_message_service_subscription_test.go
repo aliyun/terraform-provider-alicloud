@@ -293,121 +293,14 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	}
 }
 
-// Case push_type 变更时重建订阅（SetSubscriptionAttributes 不支持修改推送类型）
+// Case push_type 变更必须由计划阶段的替换表达（ForceNew），不得在 Update 内销毁重建
 // lintignore: R001
-func TestUnitAliCloudMessageServiceSubscriptionPushTypeRecreates(t *testing.T) {
-	dUpdated := newPushTypeChangedSubscriptionData(t, "queue")
-
-	var actions []string
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
-		actions = append(actions, apiName)
-		if apiName == "GetSubscriptionAttributes" {
-			return readSubscriptionMockResponse(), nil
-		}
-		return map[string]interface{}{}, nil
-	})
-	err := mnsopen.ResourceAliCloudMessageServiceSubscriptionUpdate(dUpdated, &connectivity.AliyunClient{})
-	patches.Reset()
-	assert.Nil(t, err)
-	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "GetSubscriptionAttributes"}, actions)
-}
-
-// Case push_type 变更重建后订阅暂不可读时不得清空 ID（远端已创建，只是尚未可见）
-// lintignore: R001
-func TestUnitAliCloudMessageServiceSubscriptionPushTypeRecreateReadRetries(t *testing.T) {
-	dUpdated := newPushTypeChangedSubscriptionData(t, "queue")
-
-	var actions []string
-	readCalls := 0
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
-		actions = append(actions, apiName)
-		if apiName == "GetSubscriptionAttributes" {
-			readCalls++
-			if readCalls == 1 {
-				return nil, &tea.SDKError{
-					Code:       tfhelper.String("SubscriptionNotExist"),
-					Data:       tfhelper.String("SubscriptionNotExist"),
-					Message:    tfhelper.String("SubscriptionNotExist"),
-					StatusCode: tea.Int(404),
-				}
-			}
-			return readSubscriptionMockResponse(), nil
-		}
-		return map[string]interface{}{}, nil
-	})
-	err := mnsopen.ResourceAliCloudMessageServiceSubscriptionUpdate(dUpdated, &connectivity.AliyunClient{})
-	patches.Reset()
-	assert.Nil(t, err)
-	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "GetSubscriptionAttributes", "GetSubscriptionAttributes"}, actions)
-	assert.Equal(t, "tfacc-push-type-topic:tfacc-push-type-sub", dUpdated.Id())
-}
-
-// Case push_type 变更重建失败时恢复原订阅
-// lintignore: R001
-func TestUnitAliCloudMessageServiceSubscriptionPushTypeRollback(t *testing.T) {
-	dUpdated := newPushTypeChangedSubscriptionData(t, "queue")
-
-	var actions []string
-	var subscribeRequests []map[string]interface{}
-	subscribeCalls := 0
-	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, apiName string, _ map[string]interface{}, request map[string]interface{}, _ bool) (map[string]interface{}, error) {
-		actions = append(actions, apiName)
-		switch apiName {
-		case "Unsubscribe":
-			return map[string]interface{}{}, nil
-		case "Subscribe":
-			subscribeCalls++
-			subscribeRequests = append(subscribeRequests, request)
-			if subscribeCalls == 1 {
-				return nil, &tea.SDKError{
-					Code:       tfhelper.String("EndpointInvalid"),
-					Data:       tfhelper.String("EndpointInvalid"),
-					Message:    tfhelper.String("EndpointInvalid"),
-					StatusCode: tea.Int(400),
-				}
-			}
-			return map[string]interface{}{}, nil
-		default:
-			return readSubscriptionMockResponse(), nil
-		}
-	})
-	err := mnsopen.ResourceAliCloudMessageServiceSubscriptionUpdate(dUpdated, &connectivity.AliyunClient{})
-	patches.Reset()
-	assert.NotNil(t, err)
-	assert.Equal(t, []string{"Unsubscribe", "Subscribe", "Subscribe"}, actions)
-	assert.Len(t, subscribeRequests, 2)
-	for _, request := range subscribeRequests {
-		assert.Equal(t, "tfacc-push-type-topic", request["TopicName"])
-		assert.Equal(t, "tfacc-push-type-sub", request["SubscriptionName"])
-	}
-}
-
-func newPushTypeChangedSubscriptionData(t *testing.T, newPushType string) *schema.ResourceData {
-	p := sdkv2.Provider().ResourcesMap
-	attributes := map[string]interface{}{
-		"topic_name":        "tfacc-push-type-topic",
-		"subscription_name": "tfacc-push-type-sub",
-		"endpoint":          "http://example.com",
-		"push_type":         "http",
-	}
-	dInit, _ := schema.InternalMap(p["alicloud_message_service_subscription"].Schema).Data(nil, nil)
-	assert.Nil(t, dInit.Set("topic_name", "tfacc-push-type-topic"))
-	assert.Nil(t, dInit.Set("subscription_name", "tfacc-push-type-sub"))
-	assert.Nil(t, dInit.Set("endpoint", "http://example.com"))
-	assert.Nil(t, dInit.Set("push_type", "http"))
-	dInit.SetId("tfacc-push-type-topic:tfacc-push-type-sub")
-	diff, err := tfacctest.NewInstanceDiff("alicloud_message_service_subscription", attributes, map[string]interface{}{"push_type": newPushType}, dInit.State())
-	assert.Nil(t, err)
-	dUpdated, _ := schema.InternalMap(p["alicloud_message_service_subscription"].Schema).Data(dInit.State(), diff)
-	return dUpdated
-}
-
-func readSubscriptionMockResponse() map[string]interface{} {
-	return map[string]interface{}{"Data": map[string]interface{}{
-		"TopicName":        "tfacc-push-type-topic",
-		"SubscriptionName": "tfacc-push-type-sub",
-		"Endpoint":         "http://example.com",
-	}}
+func TestUnitAliCloudMessageServiceSubscriptionPushTypeForceNew(t *testing.T) {
+	schemaMap := sdkv2.Provider().ResourcesMap["alicloud_message_service_subscription"].Schema
+	pushType, ok := schemaMap["push_type"]
+	assert.True(t, ok)
+	assert.True(t, pushType.Required)
+	assert.True(t, pushType.ForceNew)
 }
 
 // Case Subscription全生命周期_TF_增加dlq版本 9850
@@ -625,6 +518,22 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"push_type", "dm_attributes", "sts_role_arn"},
 			},
 			{
+				// push_type is Required and the API does not return it, so the imported state has an
+				// empty push_type. Planning the same configuration again must show a replacement
+				// instead of an in-place update, and apply must recreate the subscription.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Config: testAccConfig(nil),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"push_type": "dm",
+					}),
+				),
+			},
+			{
 				// dm_attributes is ForceNew: changing a sub-field must replace the subscription.
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -660,6 +569,33 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 					"dm_attributes": tfacctest.REMOVEKEY,
 				}),
 				ExpectError: regexp.MustCompile("`dm_attributes` is required when `push_type` is `dm`"),
+			},
+			{
+				// push_type is ForceNew: changing it must show a replacement in the plan and apply
+				// that replacement, instead of destroying and recreating the subscription in Update.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"push_type":     "http",
+					"endpoint":      "http://example.com",
+					"dm_attributes": tfacctest.REMOVEKEY,
+					"sts_role_arn":  tfacctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"push_type": "http",
+						"endpoint":  "http://example.com",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"push_type"},
 			},
 		},
 	})

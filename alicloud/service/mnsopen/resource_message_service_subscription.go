@@ -119,6 +119,7 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 			"push_type": {
 				Type:     schema.TypeString,
 				Required: true,
+				ForceNew: true,
 			},
 			"subscription_name": {
 				Type:     schema.TypeString,
@@ -249,27 +250,7 @@ func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, me
 
 	d.SetId(fmt.Sprintf("%v:%v", request["TopicName"], request["SubscriptionName"]))
 
-	// A subscription is not always readable right after Subscribe. Retry the read here instead of
-	// accepting its NotFound result: when Create runs from Update (push_type change)
-	// d.IsNewResource() is false, so Read would clear the ID and leave an orphaned subscription.
-	id := d.Id()
-	wait := tfhelper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
-		if readErr := ResourceAliCloudMessageServiceSubscriptionRead(d, meta); readErr != nil {
-			return retry.NonRetryableError(readErr)
-		}
-		if d.Id() != "" {
-			return nil
-		}
-		d.SetId(id)
-		wait()
-		return retry.RetryableError(fmt.Errorf("alicloud_message_service_subscription %s is not readable yet", id))
-	})
-	if err != nil {
-		return tferrs.WrapError(err)
-	}
-
-	return nil
+	return ResourceAliCloudMessageServiceSubscriptionRead(d, meta)
 }
 
 func ResourceAliCloudMessageServiceSubscriptionRead(d *schema.ResourceData, meta interface{}) error {
@@ -321,42 +302,6 @@ func ResourceAliCloudMessageServiceSubscriptionUpdate(d *schema.ResourceData, me
 	update := false
 
 	var err error
-
-	if d.HasChange("push_type") {
-		// SetSubscriptionAttributes cannot change the push type and GetSubscriptionAttributes
-		// does not return it, so the subscription is recreated. All local preconditions are
-		// validated before the destructive Unsubscribe, and the previous configuration is
-		// restored when the new subscription cannot be created.
-		if _, err := buildMessageServiceSubscriptionRequest(d.Get, func(key string) (interface{}, bool) { return d.GetOk(key) }); err != nil {
-			return err
-		}
-		previous := make(map[string]interface{})
-		for _, key := range []string{"topic_name", "subscription_name", "endpoint", "push_type", "notify_strategy", "notify_content_format", "filter_tag", "sts_role_arn", "dm_attributes", "dlq_policy"} {
-			old, _ := d.GetChange(key)
-			previous[key] = old
-		}
-		if err := ResourceAliCloudMessageServiceSubscriptionDelete(d, meta); err != nil {
-			return err
-		}
-		if err := ResourceAliCloudMessageServiceSubscriptionCreate(d, meta); err != nil {
-			restoreRequest, restoreErr := buildMessageServiceSubscriptionRequest(
-				func(key string) interface{} { return previous[key] },
-				func(key string) (interface{}, bool) {
-					value, ok := previous[key].(string)
-					return value, ok && value != ""
-				},
-			)
-			if restoreErr == nil {
-				_, restoreErr = subscribeMessageServiceSubscription(client, d, restoreRequest)
-			}
-			if restoreErr != nil {
-				return tferrs.WrapError(fmt.Errorf("%v; restoring the previous subscription failed: %v", err, restoreErr))
-			}
-			return err
-		}
-		return nil
-	}
-
 	parts, err := tfhelper.ParseResourceId(d.Id(), 2)
 	if err != nil {
 		return tferrs.WrapError(err)
