@@ -147,6 +147,59 @@ resource "alicloud_vpc" "example" {
 }
 """
 
+# QA-R3-1 (A-shape): a multi-line interpolation whose expression contains a
+# bare object literal. The object's closing brace used to decrement the
+# interpolation depth to zero, the following newline then ended the string
+# scan early, the truncation corrupted the brace stack and the
+# required_providers block went undetected (helper injected terraform.tf and
+# terraform reported "Duplicate required providers configuration").
+MULTILINE_INTERP_OBJECT_LITERAL_IN_TERRAFORM_BLOCK = """terraform {
+  backend "oss" {
+    config = "${
+      merge(
+        { public = "https://example.com" },
+      )
+    }"
+  }
+
+  required_providers {
+    alicloud = {
+      source  = "registry.terraform.io/aliyun/alicloud"
+      version = "~> 1.220"
+    }
+  }
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name = "example"
+}
+"""
+
+# QA-R3-1 (C-shape): the same layout with a for-object expression inside the
+# multi-line interpolation; its braces must balance against the
+# interpolation depth exactly like an object literal's.
+MULTILINE_INTERP_FOR_OBJECT_IN_TERRAFORM_BLOCK = """terraform {
+  backend "oss" {
+    config = "${
+      merge(
+        { for k, v in var.tags : k => upper(v) },
+      )
+    }"
+  }
+
+  required_providers {
+    alicloud = {
+      source  = "registry.terraform.io/aliyun/alicloud"
+      version = "~> 1.220"
+    }
+  }
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name = "example"
+}
+"""
+
 # Same string shape outside the terraform block: legal cross-line
 # interpolation in a locals block before the declaration.
 MULTILINE_INTERP_IN_LOCALS = """locals {
@@ -312,6 +365,60 @@ class PreparationDecisionTest(unittest.TestCase):
         self.assertIsNone(example.terraform_tf())
         self.assertEqual(example.main_tf(), MULTILINE_INTERP_IN_LOCALS)
 
+    def test_multiline_interpolation_with_object_literal_is_declared(self):
+        # QA-R3-1 (A-shape): a bare object literal inside a multi-line
+        # interpolation used to end the interpolation depth early; the
+        # block went undetected and the helper injected terraform.tf. The
+        # example's own declaration must be recognized and kept untouched.
+        example = ExampleDir(MULTILINE_INTERP_OBJECT_LITERAL_IN_TERRAFORM_BLOCK)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(
+            example.main_tf(), MULTILINE_INTERP_OBJECT_LITERAL_IN_TERRAFORM_BLOCK
+        )
+
+    def test_multiline_interpolation_with_for_object_is_declared(self):
+        # QA-R3-1 (C-shape): a for-object expression's braces must balance
+        # against the interpolation depth exactly like an object literal's.
+        example = ExampleDir(MULTILINE_INTERP_FOR_OBJECT_IN_TERRAFORM_BLOCK)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(
+            example.main_tf(), MULTILINE_INTERP_FOR_OBJECT_IN_TERRAFORM_BLOCK
+        )
+
+    def test_multiline_interpolation_object_literal_other_providers_completed(self):
+        # A-shape interpolation before an other-providers-only block: the
+        # block must still be found and completed in place, no second
+        # block, no terraform.tf.
+        main = MULTILINE_INTERP_OBJECT_LITERAL_IN_TERRAFORM_BLOCK.replace(
+            'alicloud = {\n      source  = "registry.terraform.io/aliyun/alicloud"\n      version = "~> 1.220"\n    }',
+            'random = {\n      source = "hashicorp/random"\n    }',
+        )
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        self.assertIsNone(example.terraform_tf())
+        completed = example.main_tf()
+        self.assertEqual(completed.count("required_providers {"), 1)
+        self.assertIn(
+            'alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }',
+            completed,
+        )
+
+    def test_object_literal_fake_block_in_interpolation_is_not_detected(self):
+        # The object literal fix must not over-detect: a string nested in
+        # the interpolation that merely looks like a required_providers
+        # block stays string content, nothing is detected and terraform.tf
+        # is injected.
+        main = 'variable "note" {\n  default = "${\n    join(\n      " ",\n      ["terraform { required_providers { alicloud = {} } }"],\n    )\n  }"\n}\n\nresource "alicloud_vpc" "example" {}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        self.assertEqual(example.terraform_tf(), rp.INJECTED_TERRAFORM_TF)
+
     def test_multiline_interpolation_with_other_providers_is_completed(self):
         # Cross-line interpolation before an other-providers-only block:
         # the block is still found and completed in place, no second
@@ -421,6 +528,40 @@ class CompletionParsingTest(unittest.TestCase):
         self.assertNotIn("prefix", masked)
         self.assertEqual(masked.replace(" ", "").replace("\n", ""), 'name=""}')
 
+    def test_scan_quoted_counts_object_literal_braces(self):
+        # QA-R3-1: the braces of a bare object literal inside an open
+        # interpolation must feed the interpolation depth; otherwise the
+        # object's closing brace ends the interpolation early and the next
+        # newline truncates the scan before the real closing quote.
+        text = '  cfg = "${\n    merge(\n      { public = "x" },\n    )\n  }"\n}\n'
+        start = text.index('"')
+        end = rp._scan_quoted(text, start)
+        self.assertEqual(text[end], '"')
+        self.assertEqual(
+            text[start + 1:end], '${\n    merge(\n      { public = "x" },\n    )\n  }'
+        )
+        masked = rp.mask_hcl(text)
+        self.assertEqual(masked.count("\n"), text.count("\n"))
+        self.assertNotIn("merge", masked)
+        self.assertNotIn("public", masked)
+        self.assertEqual(masked.replace(" ", "").replace("\n", ""), 'cfg=""}')
+
+    def test_scan_quoted_counts_for_object_braces(self):
+        # QA-R3-1: a for-object expression balances like an object
+        # literal; the scan must reach the string's real closing quote.
+        text = '  tags = "${\n    merge(\n      { for k, v in var.tags : k => upper(v) },\n    )\n  }"\n}\n'
+        start = text.index('"')
+        end = rp._scan_quoted(text, start)
+        self.assertEqual(text[end], '"')
+        self.assertEqual(
+            text[start + 1:end],
+            '${\n    merge(\n      { for k, v in var.tags : k => upper(v) },\n    )\n  }',
+        )
+        masked = rp.mask_hcl(text)
+        self.assertEqual(masked.count("\n"), text.count("\n"))
+        self.assertNotIn("upper", masked)
+        self.assertEqual(masked.replace(" ", "").replace("\n", ""), 'tags=""}')
+
 
 @unittest.skipUnless(has_terraform(), "terraform binary not available")
 class TerraformValidationTest(unittest.TestCase):
@@ -518,6 +659,46 @@ class TerraformValidationTest(unittest.TestCase):
         self.assertEqual(example.prepare(), "declared")
         result = example.validate()
         self.assert_no_duplicate(result["diagnostics"])
+
+    def test_multiline_interpolation_with_object_literal_validates(self):
+        # QA-R3-1 (A-shape, end-to-end): the object literal used to hide
+        # the declaration, the helper injected terraform.tf and terraform
+        # reported "Duplicate required providers configuration" (RL-11
+        # recurred). With the depth fix the declaration is kept and the
+        # module loads without the duplicate error.
+        example = ExampleDir(MULTILINE_INTERP_OBJECT_LITERAL_IN_TERRAFORM_BLOCK)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+
+    def test_multiline_interpolation_with_for_object_validates(self):
+        # QA-R3-1 (C-shape, end-to-end): same guarantee for a for-object
+        # expression inside the multi-line interpolation.
+        example = ExampleDir(MULTILINE_INTERP_FOR_OBJECT_IN_TERRAFORM_BLOCK)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+
+    def test_multiline_interpolation_object_literal_completion_validates(self):
+        # QA-R3-1 (A-shape, completed path): an object-literal interpolation
+        # before an other-providers-only block; the completed module still
+        # loads with both provider requirements visible.
+        main = MULTILINE_INTERP_OBJECT_LITERAL_IN_TERRAFORM_BLOCK.replace(
+            'alicloud = {\n      source  = "registry.terraform.io/aliyun/alicloud"\n      version = "~> 1.220"\n    }',
+            'random = {\n      source = "hashicorp/random"\n    }',
+        )
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+        details = " ".join(d.get("detail", "") for d in result["diagnostics"])
+        self.assertIn("registry.terraform.io/aliyun/alicloud", details)
+        self.assertIn("hashicorp/random", details)
 
 
 if __name__ == "__main__":

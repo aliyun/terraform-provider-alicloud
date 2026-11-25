@@ -55,9 +55,10 @@ def _scan_quoted(text, start):
     Interpolations ``${ ... }`` may contain nested quotes, braces and
     newlines, so they are tracked with a depth counter instead of ending
     the string early: the expression inside an open interpolation may
-    legally span several lines. Outside an interpolation a raw newline
-    ends the scan (HCL quoted strings cannot span lines; heredocs are
-    handled elsewhere).
+    legally span several lines, and object literals or for-expressions
+    inside it contribute their own balanced ``{ ... }`` pairs to that
+    depth. Outside an interpolation a raw newline ends the scan (HCL
+    quoted strings cannot span lines; heredocs are handled elsewhere).
     """
     i = start + 1
     n = len(text)
@@ -77,6 +78,15 @@ def _scan_quoted(text, start):
         if ch == "$" and text[i:i + 2] == "${":
             interp += 1
             i += 2
+            continue
+        if ch == "{" and interp:
+            # A bare object literal or for-expression inside the open
+            # interpolation: its braces must balance, otherwise the
+            # closing brace of the nested object would end the
+            # interpolation early and a later newline would truncate the
+            # scan before the string's real closing quote.
+            interp += 1
+            i += 1
             continue
         if ch == "}" and interp:
             interp -= 1
