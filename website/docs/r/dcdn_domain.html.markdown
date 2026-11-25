@@ -99,7 +99,7 @@ The following arguments are supported:
   - `checking`: reviewing
   - `check_failed`: review failed
 
-* `tags` - (Optional, ForceNew, Map, Available since v1.204.1) The tag of the resource
+* `tags` - (Optional, Map, Available since v1.204.1) The tag of the resource
 * `top_level_domain` - (Optional) The top-level domain.
 
 ### `sources`

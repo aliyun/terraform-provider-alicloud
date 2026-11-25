@@ -62,7 +62,7 @@ The following arguments are supported:
 
 * `ids` - (Optional, ForceNew, List) A list of Prometheus IDs.
 * `name_regex` - (Optional, ForceNew) A regex string to filter results by Prometheus name.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
+* `resource_group_id` - (Optional) The ID of the resource group.
 * `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
 * `enable_details` - (Optional, Bool, Available since v1.214.0) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

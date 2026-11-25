@@ -227,8 +227,8 @@ The environment_var supports the following:
 
 The port supports the following:
 
-* `port` - (Optional, ForceNew) The port number. Valid values: 1 to 65535.
-* `protocol` - (Optional, ForceNew) Valid values: TCP and UDP.
+* `port` - (Optional) The port number. Valid values: 1 to 65535.
+* `protocol` - (Optional) Valid values: TCP and UDP.
 
 ### `init_containers-volume_mounts`
 
@@ -334,8 +334,8 @@ The environment_var supports the following:
 
 The port supports the following:
 
-* `port` - (Optional, ForceNew) The port number. Valid values: 1 to 65535.
-* `protocol` - (Optional, ForceNew) Valid values: TCP and UDP.
+* `port` - (Optional) The port number. Valid values: 1 to 65535.
+* `protocol` - (Optional) Valid values: TCP and UDP.
 
 ### `containers-volume_mounts`
 

@@ -855,7 +855,7 @@ The following arguments are supported:
   - false
 
 * `node_id` - (Optional, Available since v1.213.1) The globally unique identifier (GUID) of the secondary instance. You can call the DescribeDBInstanceHAConfig operation to query the GUID of the secondary instance.
-* `force` - (Optional, ForceNew, Available since v1.213.1) Specifies whether to enable forcible switching. Valid values:
+* `force` - (Optional, Available since v1.213.1) Specifies whether to enable forcible switching. Valid values:
   - Yes
   - No
 

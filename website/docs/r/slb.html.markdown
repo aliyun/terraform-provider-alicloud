@@ -73,7 +73,7 @@ Terraform will autogenerate a name beginning with `tf-lb`.
 * `address_type` - (Optional, ForceNew, Available since v1.55.3) The network type of the SLB instance. Valid values: ["internet", "intranet"]. If load balancer launched in VPC, this value must be "intranet".
   - internet: After an Internet SLB instance is created, the system allocates a public IP address so that the instance can forward requests from the Internet.
   - intranet: After an intranet SLB instance is created, the system allocates an intranet IP address so that the instance can only forward intranet requests.
-* `internet_charge_type` - (Optional, ForceNew) Valid
+* `internet_charge_type` - (Optional) Valid
   values are `PayByBandwidth`, `PayByTraffic`. If this value is "PayByBandwidth", then argument "internet" must be "true". Default is "PayByTraffic". If load balancer launched in VPC, this value must be "PayByTraffic".
   Before version 1.10.1, the valid values are "paybybandwidth" and "paybytraffic".
 * `bandwidth` - (Optional) Valid

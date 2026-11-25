@@ -81,7 +81,7 @@ resource "alicloud_click_house_db_cluster" "default" {
 The following arguments are supported:
 
 * `category` - (Required, ForceNew) The Category of DBCluster. Valid values: `Basic`,`HighAvailability`.
-* `db_cluster_class` - (Required, ForceNew) The DBCluster class. According to the category, db_cluster_class has two value ranges:
+* `db_cluster_class` - (Required) The DBCluster class. According to the category, db_cluster_class has two value ranges:
   * Under the condition that the category is the `Basic`, Valid values: `LS20`, `LS40`, `LS80`,`S8`, `S16`, `S32`, `S64`,`S80`, `S104`.
   * Under the condition that the category is the `HighAvailability`, Valid values: `LC20`, `LC40`, `LC80`,`C8`, `C16`, `C32`, `C64`, `C80`, `C104`.
 * `db_cluster_network_type` - (Required, ForceNew) The DBCluster network type. Valid values: `vpc`.
@@ -89,7 +89,7 @@ The following arguments are supported:
 
   -> **NOTE:** `19.15.2.2` is no longer supported. From version 1.191.0, `db_cluster_version` can be set to `22.8.5.29`.
 * `db_node_storage` - (Required) The db node storage.
-* `db_node_group_count` - (Required, ForceNew) The db node group count. The number should between 1 and 48.
+* `db_node_group_count` - (Required) The db node group count. The number should between 1 and 48.
 * `encryption_key` - (Optional, ForceNew) Key management service KMS key ID. It is valid and required when encryption_type is `CloudDisk`.
 * `encryption_type` - (Optional, ForceNew) Currently only supports ECS disk encryption, with a value of CloudDisk, not encrypted when empty.
 * `payment_type` - (Required, ForceNew) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.

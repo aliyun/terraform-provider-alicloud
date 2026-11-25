@@ -137,12 +137,12 @@ The following arguments are supported:
 The components supports the following:
 
 * `cu_num` - (Required, Int) The number of CU. For example: 4
-* `cu_type` - (Optional, ForceNew, Computed) The calculation type. The default value is general, and the ram type needs to be opened with a work order.
+* `cu_type` - (Optional, Computed) The calculation type. The default value is general, and the ram type needs to be opened with a work order.
   - general: Generic
   - ram: Capacity
 * `data_disk` - (Optional, Set, Available since v1.294.0) The QueryNode data disk configuration. Only Type=query is supported. See [`data_disk`](#components-data_disk) below.
 * `disk_size_type` - (Optional, ForceNew, Computed) Default Normal. The Query Node is configured with the capacity type, performance type, and capacity type Large, and the rest are configured with Normal.
-* `pay_type` - (Optional, ForceNew, Available since v1.294.0) The default is consistent with the cluster.
+* `pay_type` - (Optional, Available since v1.294.0) The default is consistent with the cluster.
 * `replica` - (Required, Int) The number of component replicas. The number of highly available replicas must be greater than or equal to 2.
 * `type` - (Required) The component type. Different types need to be configured according to different versions.
   - Starter version: Array including standalone

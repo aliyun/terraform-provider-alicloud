@@ -261,7 +261,7 @@ The init_containers supports the following:
 * `working_dir` - (Optional) The working directory of the container.
 * `commands` - (Optional, List) The commands run by the init container.
 * `args` - (Optional, List) The arguments passed to the commands.
-* `ports` - (Optional, ForceNew, Set) The structure of port. See [`ports`](#init_containers-ports) below.
+* `ports` - (Optional, Set) The structure of port. See [`ports`](#init_containers-ports) below.
 * `environment_vars` - (Optional, Set) The structure of environmentVars. See [`environment_vars`](#init_containers-environment_vars) below.
 * `volume_mounts` - (Optional, Set) The structure of volumeMounts. See [`volume_mounts`](#init_containers-volume_mounts) below.
 * `ready` - (Optional, Available since v1.208.0) Indicates whether the container passed the readiness probe.
@@ -272,8 +272,8 @@ The init_containers supports the following:
 
 The ports supports the following:
 
-* `port` - (Optional, ForceNew, Int) The port number. Valid values: `1` to `65535`.
-* `protocol` - (Optional, ForceNew) The type of the protocol. Valid values: `TCP` and `UDP`.
+* `port` - (Optional, Int) The port number. Valid values: `1` to `65535`.
+* `protocol` - (Optional) The type of the protocol. Valid values: `TCP` and `UDP`.
 
 ### `init_containers-environment_vars`
 
@@ -321,7 +321,7 @@ The containers supports the following:
 * `working_dir` - (Optional) The working directory of the container.
 * `commands` - (Optional, List) The commands run by the init container.
 * `args` - (Optional, List) The arguments passed to the commands.
-* `ports` - (Optional, ForceNew, Set) The structure of port. See [`ports`](#containers-ports) below.
+* `ports` - (Optional, Set) The structure of port. See [`ports`](#containers-ports) below.
 * `environment_vars` - (Optional, Set) The structure of environmentVars. See [`environment_vars`](#containers-environment_vars) below.
 * `volume_mounts` - (Optional, Set) The structure of volumeMounts. See [`volume_mounts`](#containers-volume_mounts) below.
 * `liveness_probe` - (Optional, Set, Available since v1.189.0) The health check of the container. See [`liveness_probe`](#containers-liveness_probe) below.
@@ -335,8 +335,8 @@ The containers supports the following:
 
 The ports supports the following:
 
-* `port` - (Optional, ForceNew, Int) The port number. Valid values: `1` to `65535`.
-* `protocol` - (Optional, ForceNew) The type of the protocol. Valid values: `TCP` and `UDP`.
+* `port` - (Optional, Int) The port number. Valid values: `1` to `65535`.
+* `protocol` - (Optional) The type of the protocol. Valid values: `TCP` and `UDP`.
 
 ### `containers-environment_vars`
 
