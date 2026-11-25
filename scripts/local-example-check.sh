@@ -113,6 +113,14 @@ if ! command -v terraform &> /dev/null; then
   exit 1
 fi
 
+# Check if python3 is available (required to prepare the provider
+# requirement for each example)
+if ! command -v python3 &> /dev/null; then
+  echo -e "${RED}ERROR: python3 is not installed.${NC}"
+  echo -e "${YELLOW}scripts/example-check/required_providers.py needs python3.${NC}"
+  exit 1
+fi
+
 echo -e "${GREEN}✓ Terraform is installed: $(terraform version | head -1)${NC}"
 echo
 
@@ -516,29 +524,36 @@ for file_info in $FILES_WITH_EXAMPLES; do
 
       mkdir -p "$example_dir"
 
-      # Create provider configuration
-      cat > "$example_dir/terraform.tf" <<EOF
-terraform {
-  required_providers {
-    alicloud = {
-      source = "registry.terraform.io/aliyun/alicloud"
-    }
-  }
-}
-
-EOF
-
       # Write example content to main.tf
       echo "$example_content" > "$example_dir/main.tf"
+
+      # Decide how the alicloud provider requirement is satisfied.
+      #
+      # The example may already declare terraform.required_providers, in
+      # which case writing a second declaration into terraform.tf breaks
+      # configuration loading with "Duplicate required providers
+      # configuration". The helper parses the example HCL (plain strings,
+      # comments and heredocs are never blocks) and either injects
+      # terraform.tf, keeps the example's own declaration, or completes the
+      # existing required_providers block in place. Real duplicate or
+      # conflicting blocks are left untouched so terraform still reports
+      # them.
+      test_failed=false
+      error_log="$example_dir/error.log"
+
+      if ! provider_requirement_status=$(python3 "$SCRIPT_DIR/example-check/required_providers.py" \
+          --example-dir "$example_dir"); then
+        echo -e "${RED} - provider requirement preparation failed.${NC}"
+        test_failed=true
+      else
+        echo -e "${BLUE} - provider requirement: ${provider_requirement_status}${NC}"
+      fi
 
       # Run terraform operations
       example_name=$(basename "$example_dir")
       echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
       echo -e "${BLUE}▶ Testing: ${example_name}${NC}"
       echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
-
-      test_failed=false
-      error_log="$example_dir/error.log"
 
       # APPLY phase
       echo -e "${YELLOW}=== RUN   ${example_name} APPLY${NC}"

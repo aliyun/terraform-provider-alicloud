@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Regression tests for the HCL-aware provider requirement preparation.
+
+Positive cases cover: examples without any declaration (terrafrom.tf is
+injected), examples that already declare alicloud (left untouched),
+comments/strings/heredocs that merely look like blocks (not detected), and
+blocks declaring other providers (completed in place, same block).
+
+Negative cases cover real duplicate required_providers blocks: they must
+stay untouched so `terraform validate` reports "Duplicate required
+providers configuration" instead of the check silently ignoring the error.
+"""
+
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+HELPER = Path(__file__).with_name("required_providers.py")
+
+spec = importlib.util.spec_from_file_location("required_providers", HELPER)
+rp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(rp)
+
+
+def has_terraform():
+    return shutil.which("terraform") is not None
+
+
+class ExampleDir(object):
+    """A temporary example directory driven through the real CLI."""
+
+    def __init__(self, main_tf):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        (self.dir / "main.tf").write_text(main_tf, encoding="utf-8")
+
+    def close(self):
+        self.tmp.cleanup()
+
+    def prepare(self):
+        proc = subprocess.run(
+            [sys.executable, str(HELPER), "--example-dir", str(self.dir)],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            universal_newlines=True,
+        )
+        if proc.returncode != 0:
+            raise AssertionError(
+                "helper failed (%d): %s" % (proc.returncode, proc.stderr)
+            )
+        return proc.stdout.strip()
+
+    def main_tf(self):
+        return (self.dir / "main.tf").read_text(encoding="utf-8")
+
+    def terraform_tf(self):
+        path = self.dir / "terraform.tf"
+        return path.read_text(encoding="utf-8") if path.exists() else None
+
+    def validate(self):
+        env = dict(os.environ, TF_CLI_CONFIG_FILE=os.devnull)
+        proc = subprocess.run(
+            ["terraform", "-chdir=" + str(self.dir), "validate", "-json"],
+            stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            universal_newlines=True, env=env,
+        )
+        return json.loads(proc.stdout)
+
+
+ALICLOUD_DECLARED = """terraform {
+  required_providers {
+    alicloud = {
+      source  = "registry.terraform.io/aliyun/alicloud"
+      version = "~> 1.220"
+    }
+  }
+}
+
+provider "alicloud" {
+  alias  = "west"
+  region = "cn-hangzhou-west"
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name = "example"
+}
+"""
+
+OTHER_PROVIDERS_ONLY = """terraform {
+  required_providers {
+    random = {
+      source  = "hashicorp/random"
+      version = ">= 3.1"
+    }
+  }
+}
+
+resource "random_pet" "name" {
+  length = 2
+}
+"""
+
+TWO_TRUE_DUPLICATE_BLOCKS = """terraform {
+  required_providers {
+    alicloud = {
+      source = "registry.terraform.io/aliyun/alicloud"
+    }
+  }
+}
+
+terraform {
+  required_providers {
+    alicloud = {
+      source  = "registry.terraform.io/aliyun/alicloud"
+      version = "~> 1.220"
+    }
+  }
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name = "example"
+}
+"""
+
+
+class PreparationDecisionTest(unittest.TestCase):
+    """Decision outcomes without requiring terraform on PATH."""
+
+    def test_no_declaration_gets_terraform_tf_injected(self):
+        example = ExampleDir('resource "alicloud_vpc" "example" {}\n')
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        self.assertEqual(example.terraform_tf(), rp.INJECTED_TERRAFORM_TF)
+        self.assertEqual(example.main_tf(), 'resource "alicloud_vpc" "example" {}\n')
+
+    def test_line_commented_block_is_not_detected(self):
+        main = '# terraform {\n#   required_providers {\n#     alicloud = {\n#       source = "registry.terraform.io/aliyun/alicloud"\n#     }\n#   }\n# }\n\nresource "alicloud_vpc" "example" {}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        self.assertEqual(example.terraform_tf(), rp.INJECTED_TERRAFORM_TF)
+
+    def test_block_commented_block_is_not_detected(self):
+        main = '/*\nterraform {\n  required_providers {\n    alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }\n  }\n}\n*/\n\nresource "alicloud_vpc" "example" {}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        self.assertEqual(example.terraform_tf(), rp.INJECTED_TERRAFORM_TF)
+
+    def test_quoted_string_is_not_detected(self):
+        main = 'variable "note" {\n  default = "terraform { required_providers { alicloud = { source = \\"registry.terraform.io/aliyun/alicloud\\" } } }"\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        self.assertEqual(example.terraform_tf(), rp.INJECTED_TERRAFORM_TF)
+
+    def test_heredoc_body_is_not_detected(self):
+        main = 'variable "note" {\n  default = <<EOT\nterraform {\n  required_providers {\n    alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }\n  }\n}\nEOT\n}\n\nresource "alicloud_vpc" "example" {}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        self.assertEqual(example.terraform_tf(), rp.INJECTED_TERRAFORM_TF)
+
+    def test_declared_example_is_left_untouched(self):
+        # The example's own source, version and provider alias must survive.
+        example = ExampleDir(ALICLOUD_DECLARED)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(example.main_tf(), ALICLOUD_DECLARED)
+
+    def test_other_providers_are_completed_in_the_same_block(self):
+        example = ExampleDir(OTHER_PROVIDERS_ONLY)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        self.assertIsNone(example.terraform_tf())
+        completed = example.main_tf()
+        # One single required_providers block now, holding random AND
+        # alicloud; the random entry is unchanged.
+        self.assertEqual(completed.count("required_providers {"), 1)
+        self.assertIn('random = {\n      source  = "hashicorp/random"\n      version = ">= 3.1"\n    }', completed)
+        self.assertIn(
+            'alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }',
+            completed,
+        )
+
+    def test_quoted_provider_key_is_completed(self):
+        main = 'terraform {\n  required_providers {\n    "random" = {\n      source = "hashicorp/random"\n    }\n  }\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        self.assertEqual(example.main_tf().count("required_providers {"), 1)
+        self.assertIn('alicloud = {', example.main_tf())
+
+    def test_completed_across_multiple_terraform_blocks(self):
+        # Several terraform blocks with a single required_providers are
+        # legal; the alicloud entry goes into the existing block.
+        main = 'terraform {\n  required_providers {\n    random = {\n      source = "hashicorp/random"\n    }\n  }\n}\n\nterraform {\n  backend "local" {}\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        self.assertEqual(example.main_tf().count("required_providers {"), 1)
+        self.assertIn('alicloud = {', example.main_tf())
+
+    def test_attribute_form_is_not_a_block(self):
+        # required_providers = { ... } is an attribute, not a block; it is
+        # not a valid declaration, so the check injects terraform.tf and
+        # lets terraform surface the real configuration error.
+        main = 'terraform {\n  required_providers = {\n    alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }\n  }\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        self.assertEqual(example.terraform_tf(), rp.INJECTED_TERRAFORM_TF)
+
+    def test_two_true_duplicate_blocks_are_left_untouched(self):
+        original = TWO_TRUE_DUPLICATE_BLOCKS
+        example = ExampleDir(original)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "duplicate")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(example.main_tf(), original)
+
+    def test_two_blocks_with_second_alicloud_are_left_untouched(self):
+        main = 'terraform {\n  required_providers {\n    random = {\n      source = "hashicorp/random"\n    }\n  }\n}\n\nterraform {\n  required_providers {\n    alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }\n  }\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "duplicate")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(example.main_tf(), main)
+
+
+class CompletionParsingTest(unittest.TestCase):
+    """Direct parser checks for the in-place completion path."""
+
+    def test_completion_positions(self):
+        masked = rp.mask_hcl(OTHER_PROVIDERS_ONLY)
+        blocks = rp.find_required_providers_blocks(OTHER_PROVIDERS_ONLY)
+        self.assertEqual(len(blocks), 1)
+        block = blocks[0]
+        self.assertEqual(block["entries"], ["random"])
+        # The closing brace offset must be the one of the required_providers
+        # block, matched on the masked text.
+        self.assertEqual(masked[block["close_pos"]], "}")
+        self.assertEqual(masked.count("required_providers"), 1)
+
+    def test_completion_produces_single_block_with_both_providers(self):
+        blocks = rp.find_required_providers_blocks(OTHER_PROVIDERS_ONLY)
+        completed = rp.complete_block(OTHER_PROVIDERS_ONLY, blocks[0])
+        self.assertEqual(completed.count("required_providers {"), 1)
+        # Still parses as exactly one required_providers block with both
+        # entries after the rewrite.
+        reparsed = rp.find_required_providers_blocks(completed)
+        self.assertEqual(len(reparsed), 1)
+        self.assertEqual(sorted(reparsed[0]["entries"]), ["alicloud", "random"])
+        self.assertIn(
+            'alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }',
+            completed,
+        )
+
+
+@unittest.skipUnless(has_terraform(), "terraform binary not available")
+class TerraformValidationTest(unittest.TestCase):
+    """End-to-end config validation of the prepared directories."""
+
+    def assert_no_duplicate(self, diagnostics):
+        summaries = [d["summary"] for d in diagnostics]
+        self.assertNotIn("Duplicate required providers configuration", summaries)
+
+    def test_declared_example_validates_without_duplicate_error(self):
+        example = ExampleDir(ALICLOUD_DECLARED)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+
+    def test_injected_example_validates_without_duplicate_error(self):
+        example = ExampleDir('resource "alicloud_vpc" "example" {}\n')
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+
+    def test_completed_example_validates_without_duplicate_error(self):
+        example = ExampleDir(OTHER_PROVIDERS_ONLY)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+        # Both provider requirements are visible to terraform (the
+        # providers themselves are simply not installed without init).
+        details = " ".join(d.get("detail", "") for d in result["diagnostics"])
+        self.assertIn("registry.terraform.io/aliyun/alicloud", details)
+        self.assertIn("hashicorp/random", details)
+
+    def test_two_true_duplicate_blocks_are_reported_by_terraform(self):
+        # The mandated negative case: two real required_providers blocks
+        # must fail configuration loading with the duplicate error.
+        example = ExampleDir(TWO_TRUE_DUPLICATE_BLOCKS)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "duplicate")
+        result = example.validate()
+        self.assertFalse(result["valid"])
+        summaries = [d["summary"] for d in result["diagnostics"]]
+        self.assertIn("Duplicate required providers configuration", summaries)
+
+    def test_string_fake_block_does_not_hide_real_declaration(self):
+        # An example whose only "declaration" lives inside a string gets
+        # terraform.tf injected; the resulting module still loads (no
+        # duplicate) because the string is not a second block.
+        main = 'variable "note" {\n  default = "terraform { required_providers { alicloud = { source = \\"registry.terraform.io/aliyun/alicloud\\" } } }"\n}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+
+
+if __name__ == "__main__":
+    unittest.main()
