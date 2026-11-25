@@ -1799,6 +1799,18 @@ func TestUnitRouteMapAssociationNotFoundClassification(t *testing.T) {
 			t.Fatalf("a ResourceNotFound delete must be idempotent, got %v", err)
 		}
 	})
+
+	t.Run("deleteParentEcrMissingIsIdempotent", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"Code": "ResourceNotFound.EcrId"}
+		})
+		// A missing parent ECR takes the association with it, so the delete
+		// call must be classified as already-gone instead of failing the
+		// destroy.
+		if err := expressconnectrouter.NewService(apiClient).DeleteRouteMapAssociation("ecr-gone:rma-live"); err != nil {
+			t.Fatalf("a parent-ECR ResourceNotFound delete must be idempotent, got %v", err)
+		}
+	})
 }
 
 func routeMapAssociationItem(ecrId, associationId, routeMapId, status string, regions []interface{}) map[string]interface{} {
@@ -3106,6 +3118,64 @@ func TestUnitRouteMapAssociationDeleteBodyCodeClassification(t *testing.T) {
 		}
 		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
 			t.Fatalf("DELETED Delete wait List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("parentEcrMissingOnDeleteIsIdempotent", func(t *testing.T) {
+		// terraform destroy -refresh=false with the parent ECR already
+		// deleted: the delete call itself reports the missing parent, which
+		// must be classified as already-gone instead of failing the destroy.
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"Code": "ResourceNotFound.EcrId"}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Delete(context.Background(), frameworkresource.DeleteRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Delete with a missing parent ECR failed: %+v", resp.Diagnostics)
+		}
+		if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 1 {
+			t.Fatalf("Delete calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("missing-parent Delete wait List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("parentEcrMissingDuringWaitSucceeds", func(t *testing.T) {
+		// The delete call succeeds, then the post-delete wait meets a missing
+		// parent ECR on List: the wait must terminate as gone instead of
+		// surfacing the parent's NotFound code.
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{"Code": "ResourceNotFound.EcrId"}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Delete(context.Background(), frameworkresource.DeleteRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Delete with a missing parent ECR during the wait failed: %+v", resp.Diagnostics)
+		}
+		if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 1 {
+			t.Fatalf("Delete calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("missing-parent wait List calls = %d, want 1", got)
 		}
 	})
 }

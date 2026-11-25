@@ -204,6 +204,12 @@ func (s *Service) RouteMapAssociationStateRefreshFunc(ctx context.Context, id st
 			if errs.IsProviderNotFound(err) {
 				return nil, "", nil
 			}
+			// A missing parent ECR also means the association is gone: the
+			// delete wait terminates on it instead of failing on the parent's
+			// NotFound code.
+			if routeMapAssociationHasErrorCode(err, "ResourceNotFound.EcrId") {
+				return nil, "", nil
+			}
 			return nil, "", errs.WrapError(err)
 		}
 		v, err := jsonpath.Get(field, object)
@@ -222,8 +228,10 @@ func (s *Service) RouteMapAssociationStateRefreshFunc(ctx context.Context, id st
 
 // DeleteRouteMapAssociation issues the delete call for the
 // association identified by the composite id "EcrId:AssociationId". A
-// confirmed ResourceNotFound means the association is already gone. The caller
-// (resource Delete and the sweeper) decides whether to wait for the gone state.
+// confirmed ResourceNotFound.AssociationId, or a ResourceNotFound.EcrId for a
+// parent ECR that is already gone, means the association is already gone. The
+// caller (resource Delete and the sweeper) decides whether to wait for the gone
+// state.
 func (s *Service) DeleteRouteMapAssociation(id string) error {
 	return s.DeleteRouteMapAssociationContext(context.Background(), id)
 }
@@ -242,7 +250,10 @@ func (s *Service) DeleteRouteMapAssociationContext(ctx context.Context, id strin
 	}
 	_, err = routeMapAssociationRpcPost(ctx, client, action, request, routeMapAssociationTimeout)
 	if err != nil {
-		if routeMapAssociationHasErrorCode(err, "ResourceNotFound.AssociationId") {
+		// A missing parent ECR (ResourceNotFound.EcrId) takes the association
+		// with it, so the delete is idempotent the same way a confirmed
+		// ResourceNotFound.AssociationId is.
+		if routeMapAssociationHasErrorCode(err, "ResourceNotFound.AssociationId", "ResourceNotFound.EcrId") {
 			return nil
 		}
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
