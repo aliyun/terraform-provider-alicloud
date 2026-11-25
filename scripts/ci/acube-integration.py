@@ -83,8 +83,11 @@ def acceptance_scope(base, head):
 
 
 def scope_blockers(scope, kind):
-    coverage = set(scope.get('coverageBlockers', [])) if kind == 'examples' else set()
-    return [reason for reason in scope.get('blocked', []) if reason not in coverage]
+    blocked = scope.get('blocked', [])
+    if kind != 'examples':
+        return list(blocked)
+    acc_only = set(scope.get('coverageBlockers', [])) | set(scope.get('accOnlyBlockers', []))
+    return [reason for reason in blocked if reason not in acc_only]
 
 
 def planning_diagnostic(reason):
