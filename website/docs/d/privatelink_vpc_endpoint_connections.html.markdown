@@ -32,11 +32,11 @@ output "first_privatelink_vpc_endpoint_connection_id" {
 
 The following arguments are supported:
 
-* `endpoint_id` - (Optional, ForceNew) The ID of the Vpc Endpoint.
-* `endpoint_owner_id` - (Optional, ForceNew) The endpoint owner id.
+* `endpoint_id` - (Optional) The ID of the Vpc Endpoint.
+* `endpoint_owner_id` - (Optional) The endpoint owner id.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `service_id` - (Required, ForceNew) The ID of the Vpc Endpoint Service.
-* `status` - (Optional, ForceNew) The status of Vpc Endpoint Connection. Valid Values: `Connected`, `Connecting`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting`, `Pending` and `ServiceDeleted`.
+* `service_id` - (Required) The ID of the Vpc Endpoint Service.
+* `status` - (Optional) The status of Vpc Endpoint Connection. Valid Values: `Connected`, `Connecting`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting`, `Pending` and `ServiceDeleted`.
 
 ## Attributes Reference
 

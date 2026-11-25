@@ -15,7 +15,7 @@ Provides a network acl entries resource to create ingress and egress entries.
 
 -> **NOTE:** It doesn't support concurrency and the order of the ingress and egress entries determines the priority.
 
--> **DEPRECATED:**  This resource  has been deprecated from version `1.122.0`. Replace by `ingress_acl_entries` and `egress_acl_entries` with the resource [alicloud_network_acl](https://www.terraform.io/docs/providers/alicloud/r/network_acl).
+-> **DEPRECATED:**  This resource  has been deprecated from version `1.122.0`. Replace by `ingress_acl_entries` and `egress_acl_entries` with the resource [alicloud_network_acl](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/network_acl).
 
 ## Example Usage
 
@@ -112,11 +112,8 @@ The resources mapping supports the following:
 * `port` - (Optional) The port of the egress entry.
 * `protocol` - (Optional) The protocol of the egress entry.
 
-
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the network acl entries. It is formatted as `<network_acl_id>:<a unique id>`.
-
-

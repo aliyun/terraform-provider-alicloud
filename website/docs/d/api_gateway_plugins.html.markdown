@@ -7,7 +7,7 @@ description: |-
   Provides a list of Api Gateway Plugins to the user.
 ---
 
-# alicloud\_api\_gateway\_plugins
+# alicloud_api_gateway_plugins
 
 This data source provides the Api Gateway Plugins of the current Alibaba Cloud user.
 
@@ -35,12 +35,12 @@ output "api_gateway_plugin_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Plugin IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Plugin name.
+* `ids` - (Optional, Computed)  A list of Plugin IDs.
+* `name_regex` - (Optional) A regex string to filter results by Plugin name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `plugin_name` - (Optional, ForceNew) The name of the plug-in that you want to create. It can contain uppercase English letters, lowercase English letters, Chinese characters, numbers, and underscores (_). It must be 4 to 50 characters in length and cannot start with an underscore (_).
-* `plugin_type` - (Optional, ForceNew) The type of the plug-in. Valid values: `backendSignature`, `caching`, `cors`, `ipControl`, `jwtAuth`, `trafficControl`.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
+* `plugin_name` - (Optional) The name of the plug-in that you want to create. It can contain uppercase English letters, lowercase English letters, Chinese characters, numbers, and underscores (_). It must be 4 to 50 characters in length and cannot start with an underscore (_).
+* `plugin_type` - (Optional) The type of the plug-in. Valid values: `backendSignature`, `caching`, `cors`, `ipControl`, `jwtAuth`, `trafficControl`.
+* `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 

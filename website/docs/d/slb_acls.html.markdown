@@ -31,7 +31,7 @@ The following arguments are supported:
 * `ids` - (Optional) A list of acls IDs to filter results.
 * `name_regex` - (Optional) A regex string to filter results by acl name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew, Available in 1.60.0+) The Id of resource group which acl belongs.
+* `resource_group_id` - (Optional, Available in 1.60.0+) The Id of resource group which acl belongs.
 * `tags` - (Optional, Available in v1.66.0+) A mapping of tags to assign to the resource.
 
 ## Attributes Reference

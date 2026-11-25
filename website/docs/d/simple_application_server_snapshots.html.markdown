@@ -7,7 +7,7 @@ description: |-
   Provides a list of Simple Application Server Snapshots to the user.
 ---
 
-# alicloud\_simple\_application\_server\_snapshots
+# alicloud_simple_application_server_snapshots
 
 This data source provides the Simple Application Server Snapshots of the current Alibaba Cloud user.
 
@@ -54,12 +54,12 @@ output "simple_application_server_snapshot_id_4" {
 
 The following arguments are supported:
 
-* `disk_id` - (Optional, ForceNew) The ID of the disk.
-* `ids` - (Optional, ForceNew, Computed)  A list of Snapshot IDs.
-* `instance_id` - (Optional, ForceNew) The ID of the simple application server.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Snapshot name.
+* `disk_id` - (Optional) The ID of the disk.
+* `ids` - (Optional, Computed)  A list of Snapshot IDs.
+* `instance_id` - (Optional) The ID of the simple application server.
+* `name_regex` - (Optional) A regex string to filter results by Snapshot name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the snapshots. Valid values: `Progressing`, `Accomplished` and `Failed`.
+* `status` - (Optional) The status of the snapshots. Valid values: `Progressing`, `Accomplished` and `Failed`.
 
 ## Attributes Reference
 

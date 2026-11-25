@@ -10,7 +10,7 @@ description: |-
 # alicloud_ecs_dedicated_hosts
 
 This data source provides the ECS Dedicated Hosts of the current Alibaba Cloud user.
- 
+
 -> **NOTE:** Available since v1.91.0.
 
 ## Example Usage
@@ -50,23 +50,23 @@ output "ecs_dedicated_host_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of ECS Dedicated Host ids.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by the ECS Dedicated Host name.
-* `dedicated_host_id` - (Optional, ForceNew) The ID of ECS Dedicated Host.
-* `dedicated_host_name` - (Optional, ForceNew) The name of ECS Dedicated Host.
-* `dedicated_host_type` - (Optional, ForceNew) The type of the dedicated host.
-* `operation_locks` - (Optional, ForceNew, Available since v1.123.1) The reason why the dedicated host resource is locked. See [`operation_locks`](#operation_locks) below.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group to which the ECS Dedicated Host belongs.
-* `status` - (Optional, ForceNew) The status of the ECS Dedicated Host. Valid Value: `Available`, `Creating`, `PermanentFailure`, `Released`, `UnderAssessment`.
-* `zone_id` - (Optional, ForceNew) The zone ID of the ECS Dedicated Host.
+* `ids` - (Optional, List) A list of ECS Dedicated Host ids.
+* `name_regex` - (Optional) A regex string to filter results by the ECS Dedicated Host name.
+* `dedicated_host_id` - (Optional) The ID of ECS Dedicated Host.
+* `dedicated_host_name` - (Optional) The name of ECS Dedicated Host.
+* `dedicated_host_type` - (Optional) The type of the dedicated host.
+* `operation_locks` - (Optional, Available since v1.123.1) The reason why the dedicated host resource is locked. See [`operation_locks`](#operation_locks) below.
+* `resource_group_id` - (Optional) The ID of the resource group to which the ECS Dedicated Host belongs.
+* `status` - (Optional) The status of the ECS Dedicated Host. Valid Value: `Available`, `Creating`, `PermanentFailure`, `Released`, `UnderAssessment`.
+* `zone_id` - (Optional) The zone ID of the ECS Dedicated Host.
 * `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) Save the result to the file.
 
 ### `operation_locks`
 
-The operation_locks supports the following: 
+The operation_locks supports the following:
 
-* `lock_reason` - (Optional, ForceNew) The reason why the dedicated host resource is locked.
+* `lock_reason` - (Optional) The reason why the dedicated host resource is locked.
 
 ## Attributes Reference
 

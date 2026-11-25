@@ -87,7 +87,7 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew) The ID of ECS instance.
 * `retention` - (Required) Backup retention days, the minimum is 1.
 * `schedule` - (Required) Backup strategy. Optional format: `I|{startTime}|{interval}`
-  * `startTime` Backup start time, UNIX time, in seconds. 
+  * `startTime` Backup start time, UNIX time, in seconds.
   * `interval` **ISO8601 time interval**. E.g: `PT1H` means one hour apart. `P1D` means one day apart. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task is not completed, the next backup task will not be triggered.
 * `detail` - (Required) ECS server backup plan details. See [`detail`](#detail) below.
 * `disabled` - (Optional) Whether to disable the backup task. Valid values: `true`, `false`.
@@ -107,8 +107,12 @@ The `detail` supports the following:
 * `timeout_in_seconds` - (Optional) Only the Linux system is valid, and the IO freeze timeout period. The default is 30 seconds.
 * `disk_id_list` - (Optional) The list of cloud disks to be backed up in the ECS instance. When not specified, a snapshot is executed for all the disks on the ECS instance.
 * `do_copy` - (Optional) Whether replicate to another region. Valid values: `true`, `false`.
-* `destination_region_id` - (Optional) Only vaild when DoCopy is true. The destination region ID when replicating to another region. **Note:** Once you set a value of this property, you cannot set it to an empty string anymore.
-* `destination_retention` - (Optional) Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently. **Note:** Once you set a value of this property, you cannot set it to an empty string anymore.
+* `destination_region_id` - (Optional) Only vaild when DoCopy is true. The destination region ID when replicating to another region.
+
+  -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
+* `destination_retention` - (Optional) Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently.
+
+  -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 
 ## Attributes Reference
 

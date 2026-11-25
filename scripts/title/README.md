@@ -26,6 +26,17 @@ multiple groups per name, ranges and wildcards are rejected. This syntax does
 not waive the rules for modified entities, docs, tests or whole-product
 migrations. Ellipses remain invalid.
 
+For a new resource and its companion data source, use two ordered suffixes:
+
+```text
+New Resource/Data Source: alicloud_express_connect_router_route_map_association{,s}
+```
+
+The first suffix names the resource (`…_association`), the second the data
+source (`…_associations`). An empty suffix uses the prefix unchanged.
+Use `{,}` when both kinds have exactly the same registered name. Additional
+entities still need their own declarations.
+
 Both Code and GitHub CI invoke `title_check.go` and restore the checker from the
 exact PR base. Merge this policy change first, then update the original MR to
 include the new base before using a compact title. A PR cannot grant itself a

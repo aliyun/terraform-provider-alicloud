@@ -33,10 +33,10 @@ output "waf_certificate" {
 
 The following arguments are supported:
 
-* `domain` - (Optional, ForceNew) WAF domain name.
-* `ids` - (Optional, ForceNew, Computed)  A list of Certificate IDs.
-* `instance_id` - (Required, ForceNew) WAF instance ID.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Certificate name.
+* `domain` - (Optional) WAF domain name.
+* `ids` - (Optional, Computed)  A list of Certificate IDs.
+* `instance_id` - (Required) WAF instance ID.
+* `name_regex` - (Optional) A regex string to filter results by Certificate name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -7,7 +7,7 @@ description: |-
   Provides a list of Dts Consumer Channels to the user.
 ---
 
-# alicloud\_dts\_consumer\_channels
+# alicloud_dts_consumer_channels
 
 This data source provides the Dts Consumer Channels of the current Alibaba Cloud user.
 
@@ -28,8 +28,8 @@ output "dts_consumer_channel_id_1" {
 
 The following arguments are supported:
 
-* `dts_instance_id` - (Required, ForceNew) Subscription instance ID.
-* `ids` - (Optional, ForceNew, Computed)  A list of Consumer Channel IDs.
+* `dts_instance_id` - (Required) Subscription instance ID.
+* `ids` - (Optional, Computed)  A list of Consumer Channel IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -7,7 +7,7 @@ description: |-
   Provides a list of Vpc Bgp Networks to the user.
 ---
 
-# alicloud\_vpc\_bgp\_networks
+# alicloud_vpc_bgp_networks
 
 This data source provides the Vpc Bgp Networks of the current Alibaba Cloud user.
 
@@ -44,10 +44,10 @@ output "vpc_bgp_network_id_3" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Bgp Network IDs.
+* `ids` - (Optional, Computed)  A list of Bgp Network IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `router_id` - (Optional, ForceNew) The ID of the router to which the route table belongs.
-* `status` - (Optional, ForceNew) The state of the advertised BGP network. Valid values: `Available`, `Pending`, `Deleting`.
+* `router_id` - (Optional) The ID of the router to which the route table belongs.
+* `status` - (Optional) The state of the advertised BGP network. Valid values: `Available`, `Pending`, `Deleting`.
 
 ## Attributes Reference
 

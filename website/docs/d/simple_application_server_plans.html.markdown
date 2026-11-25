@@ -7,7 +7,7 @@ description: |-
   Provides a list of Simple Application Server Plans to the user.
 ---
 
-# alicloud\_simple\_application\_server\_plans
+# alicloud_simple_application_server_plans
 
 This data source provides the Simple Application Server Plans of the current Alibaba Cloud user.
 
@@ -35,7 +35,7 @@ output "simple_application_server_plan_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Instance Plan IDs.
+* `ids` - (Optional, Computed)  A list of Instance Plan IDs.
 * `bandwidth` - (Optional) The peak bandwidth. Unit: Mbit/s.
 * `core` - (Optional) The number of CPU cores.
 * `disk_size` - (Optional) The size of the enhanced SSD (ESSD). Unit: GB.

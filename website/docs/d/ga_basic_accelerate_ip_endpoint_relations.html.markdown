@@ -32,11 +32,11 @@ output "ga_basic_accelerate_ip_endpoint_relations_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Global Accelerator Basic Accelerate Ip Endpoint Relations IDs.
-* `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator Basic Accelerator instance.
-* `accelerate_ip_id` - (Optional, ForceNew) The ID of the Basic Accelerate IP.
-* `endpoint_id` - (Optional, ForceNew) The ID of the Basic Endpoint.
-* `status` - (Optional, ForceNew) The status of the Global Accelerator Basic Accelerate Ip Endpoint Relation. Valid Value: `active`.
+* `ids` - (Optional, Computed) A list of Global Accelerator Basic Accelerate Ip Endpoint Relations IDs.
+* `accelerator_id` - (Required) The ID of the Global Accelerator Basic Accelerator instance.
+* `accelerate_ip_id` - (Optional) The ID of the Basic Accelerate IP.
+* `endpoint_id` - (Optional) The ID of the Basic Endpoint.
+* `status` - (Optional) The status of the Global Accelerator Basic Accelerate Ip Endpoint Relation. Valid Value: `active`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -56,4 +56,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `ip_address` - The address of the Basic Accelerate IP.
   * `basic_endpoint_name` - The name of the Basic Endpoint.
   * `status` - The status of the Basic Accelerate Ip Endpoint Relation.
-	

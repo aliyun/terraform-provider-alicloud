@@ -7,11 +7,11 @@ description: |-
   Provides a list of Message Notification Service Subscriptions to the user.
 ---
 
-# alicloud\_message\_service\_subscriptions
+# alicloud_message_service_subscriptions
 
 This data source provides the Message Notification Service Subscriptions of the current Alibaba Cloud user.
 
--> **NOTE:** Available in v1.188.0+.
+-> **NOTE:** Available since v1.188.0+.
 
 ## Example Usage
 
@@ -38,10 +38,10 @@ output "subscription_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Subscription IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Subscription name.
-* `topic_name` - (Required, ForceNew) The name of the topic.
-* `subscription_name` - (Optional, ForceNew) The name of the subscription.
+* `ids` - (Optional, Computed) A list of Subscription IDs.
+* `name_regex` - (Optional) A regex string to filter results by Subscription name.
+* `topic_name` - (Required) The name of the topic.
+* `subscription_name` - (Optional) The name of the subscription.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

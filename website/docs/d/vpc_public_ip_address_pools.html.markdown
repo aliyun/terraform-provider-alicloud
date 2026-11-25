@@ -39,12 +39,12 @@ output "vpc_public_ip_address_pool_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Vpc Public Ip Address Pool IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Vpc Public Ip Address Pool name.
-* `public_ip_address_pool_ids` - (Optional, ForceNew) The IDs of the Vpc Public IP address pools.
-* `public_ip_address_pool_name` - (Optional, ForceNew) The name of the VPC Public IP address pool.
-* `isp` - (Optional, ForceNew) The Internet service provider. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`.
-* `status` - (Optional, ForceNew) The status of the Vpc Public Ip Address Pool. Valid values: `Created`, `Deleting`, `Modifying`.
+* `ids` - (Optional, Computed) A list of Vpc Public Ip Address Pool IDs.
+* `name_regex` - (Optional) A regex string to filter results by Vpc Public Ip Address Pool name.
+* `public_ip_address_pool_ids` - (Optional) The IDs of the Vpc Public IP address pools.
+* `public_ip_address_pool_name` - (Optional) The name of the VPC Public IP address pool.
+* `isp` - (Optional) The Internet service provider. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`.
+* `status` - (Optional) The status of the Vpc Public Ip Address Pool. Valid values: `Created`, `Deleting`, `Modifying`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

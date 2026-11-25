@@ -433,14 +433,9 @@ func ParseSchemaFromAST(source string) map[string]map[string]interface{} {
 		return attributeMap
 	}
 
-	// Find the resource function and extract Schema
-	ast.Inspect(file, func(n ast.Node) bool {
-		// Look for composite literals (map[string]*schema.Schema{...})
-		if compLit, ok := n.(*ast.CompositeLit); ok {
-			// Check if this is a Schema map
-			if isSchemaMap(compLit) {
-				extractSchemaFields(compLit, attributeMap)
-			}
+	ast.PreorderStack(file, nil, func(n ast.Node, stack []ast.Node) bool {
+		if compLit, ok := n.(*ast.CompositeLit); ok && isSchemaMap(compLit) {
+			extractSchemaFields(compLit, schemaPathPrefix(stack), attributeMap)
 		}
 		return true
 	})
@@ -462,8 +457,29 @@ func isSchemaMap(compLit *ast.CompositeLit) bool {
 	return false
 }
 
+// schemaPathPrefix uses enclosing schema entries to distinguish fields with the same name.
+func schemaPathPrefix(stack []ast.Node) string {
+	var prefix string
+	for i := 1; i < len(stack); i++ {
+		field, ok := stack[i].(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		container, ok := stack[i-1].(*ast.CompositeLit)
+		if !ok || !(isSchemaMap(container) || isFrameworkFieldMap(container, "Attribute") || isFrameworkFieldMap(container, "Block")) {
+			continue
+		}
+		if key, ok := field.Key.(*ast.BasicLit); ok {
+			if name := strings.Trim(key.Value, `"`); name != "" {
+				prefix += name + "."
+			}
+		}
+	}
+	return prefix
+}
+
 // extractSchemaFields extracts field information from schema map
-func extractSchemaFields(compLit *ast.CompositeLit, attributeMap map[string]map[string]interface{}) {
+func extractSchemaFields(compLit *ast.CompositeLit, prefix string, attributeMap map[string]map[string]interface{}) {
 	for _, elt := range compLit.Elts {
 		if kv, ok := elt.(*ast.KeyValueExpr); ok {
 			// Get field name
@@ -490,7 +506,7 @@ func extractSchemaFields(compLit *ast.CompositeLit, attributeMap map[string]map[
 				}
 			}
 
-			attributeMap[fieldName] = fieldProps
+			attributeMap[prefix+fieldName] = fieldProps
 		}
 	}
 }
@@ -554,13 +570,9 @@ func ParseFrameworkSchemaFromAST(source string) map[string]map[string]interface{
 		return attributeMap
 	}
 
-	ast.Inspect(file, func(n ast.Node) bool {
-		compLit, ok := n.(*ast.CompositeLit)
-		if !ok {
-			return true
-		}
-		if isFrameworkAttributeMap(compLit) {
-			extractFrameworkFields(compLit, attributeMap)
+	ast.PreorderStack(file, nil, func(n ast.Node, stack []ast.Node) bool {
+		if compLit, ok := n.(*ast.CompositeLit); ok && isFrameworkFieldMap(compLit, "Attribute") {
+			extractFrameworkFields(compLit, schemaPathPrefix(stack), attributeMap)
 		}
 		return true
 	})
@@ -568,11 +580,8 @@ func ParseFrameworkSchemaFromAST(source string) map[string]map[string]interface{
 	return attributeMap
 }
 
-// isFrameworkAttributeMap checks if a composite literal is a framework
-// attribute map (map[string]schema.Attribute). The package identifier is not
-// inspected: the resource, ephemeral and action schema packages import under
-// different aliases but share the Attribute type name.
-func isFrameworkAttributeMap(compLit *ast.CompositeLit) bool {
+// Framework schema packages can use different import aliases.
+func isFrameworkFieldMap(compLit *ast.CompositeLit, fieldType string) bool {
 	mapType, ok := compLit.Type.(*ast.MapType)
 	if !ok {
 		return false
@@ -581,12 +590,12 @@ func isFrameworkAttributeMap(compLit *ast.CompositeLit) bool {
 	if !ok {
 		return false
 	}
-	return selExpr.Sel.Name == "Attribute"
+	return selExpr.Sel.Name == fieldType
 }
 
 // extractFrameworkFields extracts attribute information from a framework
 // attribute map.
-func extractFrameworkFields(compLit *ast.CompositeLit, attributeMap map[string]map[string]interface{}) {
+func extractFrameworkFields(compLit *ast.CompositeLit, prefix string, attributeMap map[string]map[string]interface{}) {
 	for _, elt := range compLit.Elts {
 		kv, ok := elt.(*ast.KeyValueExpr)
 		if !ok {
@@ -608,7 +617,7 @@ func extractFrameworkFields(compLit *ast.CompositeLit, attributeMap map[string]m
 			extractFrameworkFieldProperties(fieldComp, fieldProps)
 		}
 
-		attributeMap[fieldName] = fieldProps
+		attributeMap[prefix+fieldName] = fieldProps
 	}
 }
 

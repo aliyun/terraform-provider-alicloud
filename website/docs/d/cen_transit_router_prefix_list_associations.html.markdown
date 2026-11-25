@@ -32,12 +32,12 @@ output "cen_transit_router_prefix_list_association_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Cen Transit Router Prefix List Association IDs.
-* `transit_router_id` - (Required, ForceNew) The ID of the transit router.
-* `transit_router_table_id` - (Required, ForceNew) The ID of the route table of the transit router.
-* `prefix_list_id` - (Optional, ForceNew) The ID of the prefix list.
-* `owner_uid` - (Optional, ForceNew) The ID of the Alibaba Cloud account to which the prefix list belongs.
-* `status` - (Optional, ForceNew) The status of the prefix list. Valid Value: `Active`, `Updating`.
+* `ids` - (Optional, Computed) A list of Cen Transit Router Prefix List Association IDs.
+* `transit_router_id` - (Required) The ID of the transit router.
+* `transit_router_table_id` - (Required) The ID of the route table of the transit router.
+* `prefix_list_id` - (Optional) The ID of the prefix list.
+* `owner_uid` - (Optional) The ID of the Alibaba Cloud account to which the prefix list belongs.
+* `status` - (Optional) The status of the prefix list. Valid Value: `Active`, `Updating`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

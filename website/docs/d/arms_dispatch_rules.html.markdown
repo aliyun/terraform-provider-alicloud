@@ -77,9 +77,9 @@ output "arms_dispatch_rule_id_1" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `dispatch_rule_name` - (Optional, ForceNew) The name of the dispatch rule.
-* `ids` - (Optional, ForceNew, Computed)  A list of dispatch rule id.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Dispatch Rule name.
+* `dispatch_rule_name` - (Optional) The name of the dispatch rule.
+* `ids` - (Optional, Computed)  A list of dispatch rule id.
+* `name_regex` - (Optional) A regex string to filter results by Dispatch Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -103,9 +103,9 @@ The following attributes are exported in addition to the arguments listed above:
       * `label_match_expressions` - Sets the dispatch rule.
         * `key` - The key of the tag of the dispatch rule.
         * `value` - The value of the tag.
-        * `operator` - The operator used in the dispatch rule. 
+        * `operator` - The operator used in the dispatch rule.
   
-  * `notify_rules` - Sets the notification rule. 
+  * `notify_rules` - Sets the notification rule.
     * `notify_channels` - A list of notification methods.
     * `notify_start_time` - (Available since v1.237.0) Start time of notification.
     * `notify_end_time` - (Available since v1.237.0) End time of notification.

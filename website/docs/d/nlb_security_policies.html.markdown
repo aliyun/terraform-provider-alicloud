@@ -7,7 +7,7 @@ description: |-
   Provides a list of Nlb Security Policies to the user.
 ---
 
-# alicloud\_nlb\_security\_policies
+# alicloud_nlb_security_policies
 
 This data source provides the Nlb Security Policies of the current Alibaba Cloud user.
 
@@ -35,12 +35,12 @@ output "nlb_security_policy_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Security Policy IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Security Policy name.
+* `ids` - (Optional, Computed)  A list of Security Policy IDs.
+* `name_regex` - (Optional) A regex string to filter results by Security Policy name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `security_policy_names` - (Optional, ForceNew) The names of the TLS security policies.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Available`, `Configuring`.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `security_policy_names` - (Optional) The names of the TLS security policies.
+* `status` - (Optional) The status of the resource. Valid values: `Available`, `Configuring`.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ## Attributes Reference

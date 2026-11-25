@@ -7,11 +7,11 @@ description: |-
   Provides a ECS EIP resource.
 ---
 
-# alicloud\_eip
+# alicloud_eip
 
 Provides an elastic IP resource.
 
--> **DEPRECATED:**  This resource  has been deprecated from version `1.126.0`. Please use new resource [alicloud_eip_address](https://www.terraform.io/docs/providers/alicloud/r/eip_address).
+-> **DEPRECATED:**  This resource  has been deprecated from version `1.126.0`. Please use new resource [alicloud_eip_address](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/eip_address).
 
 -> **NOTE:** The resource only supports to create `PostPaid PayByTraffic`  or `PrePaid PayByBandwidth` elastic IP for international account. Otherwise, you will happened error `COMMODITY.INVALID_COMPONENT`.
 Your account is international if you can use it to login in [International Web Console](https://account.alibabacloud.com/login/login.htm).
@@ -32,12 +32,13 @@ resource "alicloud_eip" "example" {
 
 ## Module Support
 
-You can use the existing [eip module](https://registry.terraform.io/modules/terraform-alicloud-modules/eip/alicloud) 
+You can use the existing [eip module](https://registry.terraform.io/modules/terraform-alicloud-modules/eip/alicloud)
 to create several EIP instances and associate them with other resources one-click, like ECS instances, SLB, Nat Gateway and so on.
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `activity_id` - (Optional) The promotion code. This parameter is not required.
 * `address_name` - (Optional) The EIP name.
 
@@ -94,12 +95,14 @@ The following arguments are supported:
 * `zone` - (Optional, ForceNew, Computed) The zone of the EIP.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
+
 * `name` - (Deprecated since v1.126.0). Field 'name' has been deprecated from provider version 1.126.0. New field `address_name` instead.
 * `instance_charge_type` - (Deprecated since v1.126.0). Field 'instance_charge_type' has been deprecated from provider version 1.126.0. New field `payment_type` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 * `create_time` - The time when the EIP was created.
 * `status` - The state of the EIP.

@@ -7,7 +7,7 @@ description: |-
   Provides a list of Bastionhost Host Accounts to the user.
 ---
 
-# alicloud\_bastionhost\_host\_accounts
+# alicloud_bastionhost_host_accounts
 
 This data source provides the Bastionhost Host Accounts of the current Alibaba Cloud user.
 
@@ -42,13 +42,13 @@ output "bastionhost_host_account_id_2" {
 
 The following arguments are supported:
 
-* `host_account_name` - (Optional, ForceNew) Specify the new hosting account's name, support the longest 128 characters.
-* `host_id` - (Required, ForceNew) Specifies the database where you want to create your hosting account's host ID.
-* `ids` - (Optional, ForceNew, Computed)  A list of Host Account IDs.
-* `instance_id` - (Required, ForceNew) Specifies the database where you want to create your hosting account's host bastion host ID of.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Host Account name.
+* `host_account_name` - (Optional) Specify the new hosting account's name, support the longest 128 characters.
+* `host_id` - (Required) Specifies the database where you want to create your hosting account's host ID.
+* `ids` - (Optional, Computed)  A list of Host Account IDs.
+* `instance_id` - (Required) Specifies the database where you want to create your hosting account's host bastion host ID of.
+* `name_regex` - (Optional) A regex string to filter results by Host Account name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `protocol_name` - (Optional, ForceNew) Specify the new hosting account of the agreement name. Valid values: USING SSH and RDP.
+* `protocol_name` - (Optional) Specify the new hosting account of the agreement name. Valid values: USING SSH and RDP.
 
 ## Attributes Reference
 

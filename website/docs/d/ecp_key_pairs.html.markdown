@@ -36,9 +36,9 @@ output "ecp_key_pair_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Key Pair IDs. Its element value is same as Key Pair Name.
-* `key_pair_finger_print` - (Optional, ForceNew) The Private Key of the Fingerprint.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Key Pair name.
+* `ids` - (Optional, Computed)  A list of Key Pair IDs. Its element value is same as Key Pair Name.
+* `key_pair_finger_print` - (Optional) The Private Key of the Fingerprint.
+* `name_regex` - (Optional) A regex string to filter results by Key Pair name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

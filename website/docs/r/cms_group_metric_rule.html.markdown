@@ -86,7 +86,7 @@ The following arguments are supported:
 * `email_subject` - (Optional) The subject of the alert notification email.
 * `effective_interval` - (Optional) The time period during which the alert rule is effective.
 * `no_effective_interval` - (Optional) The time period during which the alert rule is ineffective.
-* `interval` - (Optional, ForceNew) The interval at which Cloud Monitor checks whether the alert rule is triggered. Unit: seconds.
+* `interval` - (Optional) The interval at which Cloud Monitor checks whether the alert rule is triggered. Unit: seconds.
 * `period` - (Optional, Int) The aggregation period of the monitoring data. Unit: seconds. The value is an integral multiple of 60. Default value: `300`.
 * `silence_time` - (Optional, Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Default value: `86400`, which is equivalent to one day.
 * `webhook` - (Optional) The callback URL.
@@ -123,7 +123,7 @@ The critical supports the following:
 
 ### `escalations-info`
 
-The info supports the following: 
+The info supports the following:
 
 * `comparison_operator` - (Optional) The comparison operator of the threshold for info-level alerts.
 * `statistics` - (Optional) The statistical aggregation method for info-level alerts.
@@ -150,7 +150,7 @@ The following attributes are exported:
 
 -> **NOTE:** Available since v1.191.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 3 mins) Used when create the Group Metric Rule.
 * `update` - (Defaults to 3 mins) Used when update the Group Metric Rule.

@@ -33,10 +33,10 @@ output "mongodb_sharding_network_public_address_db_instance_id_1" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The db instance id.
-* `node_id` - (Optional, ForceNew) The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
+* `db_instance_id` - (Required) The db instance id.
+* `node_id` - (Optional) The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `role` - (Optional, ForceNew) The role of the node. Valid values: `Primary` or `Secondary`.
+* `role` - (Optional) The role of the node. Valid values: `Primary` or `Secondary`.
 
 ## Attributes Reference
 

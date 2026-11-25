@@ -30,11 +30,13 @@ package validation.
   ordinary PRs. Master and shared documentation configuration/tool changes
   retain their original full checks. Content and Markdown lint remain diff-based
   to avoid newly enforcing historical findings in unchanged pages.
-  The original global `.md` link check remains global to avoid losing checks
-  on unchanged sources, and changed `.markdown` sources are also checked.
-  Link checks make at most three attempts when all reported failures have no
-  HTTP response and include a transient timeout, connection reset or DNS retry
-  error. Every attempt remains in the log. HTTP failures, tool failures and
+  Link checks cover changed `.md` and `.markdown` files in `website/docs/r/`
+  and `website/docs/d/`, including when shared inputs trigger the full checks.
+  Changed pages retry on their own, so a transport reset no longer discards the
+  pages already checked: each page makes at most three attempts when all its
+  reported failures have no HTTP response and include a transient timeout,
+  connection reset or DNS retry error. The selected pages keep their group
+  retry. Every attempt remains in the log. HTTP failures, tool failures and
   failures after the last attempt still fail the check.
 
 Older PR heads missing these wrappers use workflow fallbacks that execute the
@@ -70,12 +72,33 @@ and private `.acube-ci/` evidence; the same CI Run/plan/item key returns the ori
 receipt after lost responses or process restarts. A new CI Run is an explicit new
 attempt. Do not rerun until the original cloud execution/cleanup is reconciled.
 
-ACC additionally requires `accTestReuseQuery=complete-v1` and a per-response
-`X-AccTest-Reuse-Query: complete-v1` header. A confirmed empty result can authorize
-missing cases; a timeout, HTTP failure or response without completion proof cannot.
-Safe lookups and fenced submissions retry transient 429/502/503/504 failures for
-up to 180 seconds (at most ten attempts), covering preproduction's single-instance
-restart window while retaining the original submission key and task receipt.
+ACC requires `accTestReuseQuery=complete-v1`. Each response declares its outcome:
+`complete-v1` means the lookup completed; `partial-time-budget-v1` or
+`partial-scan-limit-v1` means the lookup stopped but its returned case/task pairs
+have already passed source, runner, result and newer-failure validation. CI retains
+those pairs and submits only the remaining cases, recording `reuseQueryStatus`.
+A partial result is not proof that the remaining cases have no history.
+The scan cap remains 1024 filtered candidates; scan-limit responses also carry
+`X-AccTest-Reuse-Scan-Limit: 1024`. The configurable query budget defaults to 60
+seconds, with a work cutoff at two thirds of that budget. Both soft and hard
+budget cutoffs preserve only fully verified pairs; in-flight candidates are excluded.
+Legacy `skipped-scan-limit-v1` and empty `skipped-time-budget-v1` remain supported.
+Unknown response markers, malformed receipts and storage/runner failures fail closed.
+Before delivery CI revalidates only the originally reused cases. It retains the
+original task references and never silently reruns revoked or unconfirmed evidence.
+A query-stage failure is reported as not submitted, with the planned case count
+and concrete cause, rather than an unexplained row of unknown execution counts.
+Server fingerprint caching uses bounded local memory, optional environment-scoped
+Redis entries with a seven-day TTL, and verified immutable OSS indexes. Redis reads
+wait at most 300 ms and writes are asynchronous; cache failures fall back to OSS.
+PASS/FAIL verdicts, revocation and runner identity are still verified live.
+Safe lookups and fenced submissions retry transient 429/502/503/504 failures,
+refused or dropped connections, timeouts, invalid HTTP status lines, and truncated
+response bodies until ACube has been unavailable for five minutes in a row
+(`UNAVAILABLE_WINDOW_SECONDS`), with delays growing to 20 seconds. This covers
+preproduction redeploys while retaining the original
+submission key and task receipt. Each call gets a new window; other HTTP
+statuses and unfenced submissions fail at once.
 
 Every terminal task prints a redacted result to the job log and appends the same
 evidence to the Aone Markdown summary. Failures include the remote error, HCL
@@ -97,9 +120,15 @@ explicitly accepted; this adapter does not silently waive them.
 
 ### ACC selection aligned with the agent workflow
 
+New service file organization is checked by the Basic `ProviderLayout` job,
+local quick checks and the ACC planner. See [layout rules and error repair](provider-layout.md)
+for stable diagnostic codes, exact merge destinations and the internal/external
+test-package exception. Historical layouts remain readable; filename prefixes
+do not make helpers into resources in registered service packages.
+
 The scope follows the workflow's
 [shared test standard](https://code.alibaba-inc.com/terraflow/terraform-agent-workflow/blob/9a15deb6f798a2f46cfb8c5ff557e0eff635328e/skills/provider-resource-standards/references/test-standards.md#L185).
-`accscope/main.go` parses committed base/head Go declarations using only the Go
+`accscope/main.go` and `accscope/layout.go` parse committed base/head Go declarations using only the Go
 standard library. It does not load dependencies or compile Provider packages.
 The CI adapter runs it with `GO111MODULE=off` and `GOWORK=off`, independently of
 the candidate Provider's Go module/toolchain requirements.
@@ -112,17 +141,35 @@ the candidate Provider's Go module/toolchain requirements.
   an unrelated case in the same file is not selected. A change confined to
   `TestUnit*` does not request cloud ACC. Changing TestMain/test initialization
   selects the package's acceptance cases.
+- Shared production packages such as connectivity and tags do not seed ACC
+  or document examples. Product helpers select consumers through resolved
+  references. A filename prefix alone does not make a split helper a data source.
+- Static product registration changes select the mapped factories in both
+  snapshots. Unresolved mappings or changes to registration logic require review.
 - Service changes follow declarations and method references in both snapshots,
   including removed call edges. Reached resource implementations select that
   type's cases and examples. Statically declared receiver types distinguish
-  same-name methods; uncertain receivers require review.
+  same-name methods. The analyzer follows tuple result positions, Framework
+  Protocol 5/6 provider callbacks, and the resource/data-source Configure contracts.
 - Shared test helpers in `_test.go` and `alicloud/acctest/` are traced across
   packages and import aliases. Literal package-relative fixture paths, including
   static `filepath.Join` arguments, select their actual consumers.
-- Deletions and both paths of renames participate. Removed acceptance cases,
-  unresolved helper/service/fixture consumers and unknown build/receiver effects
-  block rather than become a successful empty selection. Source-only changes to
-  CI tooling do not themselves request Provider ACC.
+- When helper or receiver impact stays ambiguous, `scope.fullPackages` records
+  the reasons and the planner selects every head AccTest in each potentially
+  affected test binary. Test-only declarations stay within their directory.
+  Production changes include transitive importers from both snapshots. A
+  test-only import adds its test binary, and production importers contribute
+  their resource examples. In-module imports outside the indexed tree are
+  treated as possible indirect dependencies.
+- Each expanded package needs PASS evidence for every frozen case. ACube
+  revalidates eligible existing PASS receipts for the candidate and runs the
+  remaining cases in batches of at most 500 per remote task. Missing, duplicate,
+  skipped or failed results fail the job. Exact selections keep their existing reuse and
+  skip behavior. A package-wide PASS establishes the result of the existing
+  cases; requirements and assertions still receive their usual review.
+- Removed acceptance cases, missing direct coverage, layout, unresolved
+  registration, fixture and build constraints retain their own checks. Empty
+  fallback suites and unbounded linkname effects still require review.
 
 `.acube-ci/plan.json` records the exact cases, affected resource files, selection
 reasons and blockers. A blocked plan writes `diagnostics/scope.json` and fails
@@ -134,14 +181,16 @@ local Git snapshots without cloud calls or Provider builds.
 ### Documentation scenes and source evidence
 
 The documentation job follows the workflow's
-[document example contract](https://code.alibaba-inc.com/terraflow/terraform-agent-workflow/blob/9a15deb6f798a2f46cfb8c5ff557e0eff635328e/skills/invoke-terraform-acc-test-remote/references/document-examples.md).
+[document example contract](https://code.alibaba-inc.com/terraflow/terraform-agent-workflow/blob/f614b8b7cfd0892dfb4c26325bb65347f1019a8e/skills/invoke-terraform-acc-test-remote/references/document-examples.md).
 Direct documentation changes select changed scenes, assertions and declared
 inputs. Implementation/service impact selects all scenes of the affected type.
 Unchanged HCL under a prose-only edit does not run again; the report explicitly
 keeps wording assertions NOT_VERIFIED for independent QA. Test-only changes
 continue to select ACC without selecting documentation lifecycles.
 
-Before execution, review a version-1 JSON contract at
+A self-contained HCL fence is one runnable scene and uses the standard
+lifecycle, import and cleanup checks. For grouped fences, linked HCL or adapted
+inputs, review a version-1 JSON contract at
 `ci/assets/document-examples/r/<resource>.json` (`d/<data_source>.json` for data
 sources). The matching page is `website/docs/r/<resource>.html.markdown`. For
 example, a shared Provider fence and two independent resource fences use cases
@@ -181,17 +230,20 @@ source must be accounted for. The full change range follows declared inputs,
 including input-only edits, deletions and both paths of renames. CI triggers
 include scenario contracts and all .tf/.hcl paths.
 
-No scene is automatically ready merely because a fence was extracted. Missing
-contracts, unresolved grouping/inputs, stale source hashes, unsupported assertions
-and removed scenes fail before any ACube requests for the documentation job.
+A directly changed scene that cannot be planned blocks the documentation job
+with the source location and reason. Historical scenes selected indirectly
+without a contract are reported as NOT_VERIFIED when they cannot run
+independently. Existing explicit contracts still require full coverage and fresh
+hashes. Missing AccTest cases block the acceptance job independently.
 A page without executable examples needs an explicit version=1 contract with
 cases=[] and a nonempty notApplicableReason. A removed page requires scope review.
 Known unlabelled/indented HCL is blocked for explicit transcription into a
 reviewable fenced/source-file scene.
 
-The original scene must explicitly declare exactly one alicloud Provider source,
-aliyun/alicloud or registry.terraform.io/aliyun/alicloud. The adapter does not
-inject a missing declaration. Published version constraints can remain in the
+Documentation may omit the alicloud provider source. The adapter fills in
+`aliyun/alicloud` in the execution copy and records the adaptation diff. An
+explicit source must be `aliyun/alicloud` or `registry.terraform.io/aliyun/alicloud`.
+Published version constraints can remain in the
 source, while the reviewed test mainTf must omit them or pin the mirror version
 0.0.1 / = 0.0.1. Both configurations are checked separately. Extra/implicit
 Providers, modules, remote state, required variables and file-dependent or obvious
@@ -236,11 +288,8 @@ selection, document contract, native evidence and reuse/recovery regressions.
 
 ### Explicit remaining differences
 
-- General production helpers, request/retry/authentication code and module
-  dependency changes require a maintainer's ACC scope decision under the shared
-  standard. This adapter has no authoritative input for that decision: it emits
-  a blocked plan, not automatic PASS or an implicit waiver. Provider registration
-  changes also require review when their type scope cannot be inferred here.
+- General production helper ambiguity uses the expanded suite above. Shared
+  dependency or unrecognized registration changes still require review.
 - This is a source reference analysis, not a typed runtime call graph. Reaching a
   resource implementation conservatively selects its type's tests; it cannot
   prove which lifecycle steps exercise a changed branch. Factory/interface

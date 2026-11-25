@@ -275,21 +275,55 @@ class ScopeTest(unittest.TestCase):
         self.git('mv', 'website/docs/r/old.html.markdown', 'website/docs/r/renamed.html.markdown')
         self.commit()
         commands = load('run-document-checks').scoped_commands(check_scope.changed_paths())
-        for name in ['markdown-lint', 'Content', 'misspell']:
+        for name in ['markdown-link', 'markdown-lint', 'Content', 'misspell']:
             for file in ['changed.md', 'added.html.markdown', 'renamed.html.markdown']:
                 self.assertIn(file, commands[name])
             self.assertNotIn('/old.html.markdown', commands[name])
         for file in ['added.html.markdown', 'renamed.html.markdown']:
             self.assertIn(file, commands['terrafmt'])
-            self.assertIn(file, commands['markdown-link'])
-        self.assertIn('find website/docs', commands['markdown-link'])
+
+    def test_links_only_check_changed_resource_and_data_source_pages(self):
+        data = 'website/docs/d/data-source.md'
+        guide = 'website/docs/guides/changed.md'
+        self.write(data, 'new')
+        self.write(guide, 'new')
+        self.commit()
+        docs = load('run-document-checks')
+        paths = check_scope.changed_paths()
+        for full in (False, True):
+            links = docs.scoped_commands(paths, full=full)['markdown-link']
+            self.assertIn(data, links)
+            self.assertNotIn(guide, links)
+            self.assertNotIn('find website/docs', links)
+            self.assertNotIn('old.html.markdown', links)
+            self.assertNotIn('npx', docs.scoped_commands([guide], full=full)['markdown-link'])
+
+    def test_dependency_files_do_not_broaden_document_checks(self):
+        docs = load('run-document-checks')
+        for paths in [['go.mod'], ['go.sum'], ['go.mod', 'go.sum']]:
+            with self.subTest(paths=paths):
+                commands = docs.scoped_commands(paths)
+                self.assertNotEqual(commands['misspell'], docs.COMMANDS['misspell'])
+                self.assertNotEqual(commands['terrafmt'], docs.COMMANDS['terrafmt'])
+                self.assertIn('No matching documentation files changed.', commands['misspell'])
+                self.assertIn('No matching documentation files changed.', commands['terrafmt'])
+
+    def test_dependency_files_preserve_changed_document_scope(self):
+        docs = load('run-document-checks')
+        path = 'website/docs/r/old.html.markdown'
+        commands = docs.scoped_commands(['go.mod', 'go.sum', path])
+        for name in ['Content', 'misspell', 'terrafmt']:
+            self.assertIn('./' + path, commands[name])
+        self.assertNotEqual(commands['misspell'], docs.COMMANDS['misspell'])
+        self.assertNotEqual(commands['terrafmt'], docs.COMMANDS['terrafmt'])
 
     def test_document_config_and_master_fall_back_to_full_checks(self):
         docs = load('run-document-checks')
         for paths, full in [(['.markdown-link-check.json'], False),
                             (['.github/markdownlint/rules/note-attachment.js'], False),
                             (['scripts/ci/run-document-checks.py'], False),
-                            (['website/docs/r/new.md'], True)]:
+                            (['website/docs/r/new.md'], True),
+                            (['go.mod', 'go.sum'], True)]:
             commands = docs.scoped_commands(paths, full=full)
             self.assertEqual(commands['misspell'], docs.COMMANDS['misspell'])
             self.assertEqual(commands['terrafmt'], docs.COMMANDS['terrafmt'])

@@ -7,7 +7,7 @@ description: |-
   Provides a list of Sae Config Maps to the user.
 ---
 
-# alicloud\_sae\_config\_maps
+# alicloud_sae_config_maps
 
 This data source provides the Sae Config Maps of the current Alibaba Cloud user.
 
@@ -44,9 +44,9 @@ output "sae_config_map_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Config Map IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Config Map name.
-* `namespace_id` - (Required, ForceNew) The NamespaceId of Config Maps. The Id of Namespace.It can contain 2 to 32 characters.The value is in format {RegionId}:{namespace}.
+* `ids` - (Optional, Computed)  A list of Config Map IDs.
+* `name_regex` - (Optional) A regex string to filter results by Config Map name.
+* `namespace_id` - (Required) The NamespaceId of Config Maps. The Id of Namespace.It can contain 2 to 32 characters.The value is in format {RegionId}:{namespace}.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -43,9 +43,9 @@ output "ecd_network_package_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Network Package IDs.
+* `ids` - (Optional, Computed)  A list of Network Package IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of network package. Valid values: `Creating`, `InUse`, `Releasing`,`Released`.
+* `status` - (Optional) The status of network package. Valid values: `Creating`, `InUse`, `Releasing`,`Released`.
 
 ## Attributes Reference
 

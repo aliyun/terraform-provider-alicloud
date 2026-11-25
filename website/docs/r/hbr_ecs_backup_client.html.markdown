@@ -7,13 +7,13 @@ description: |-
   Provides a Alicloud Hybrid Backup Recovery (HBR) Ecs Backup Client resource.
 ---
 
-# alicloud\_hbr\_ecs\_backup\_client
+# alicloud_hbr_ecs_backup_client
 
 Provides a Hybrid Backup Recovery (HBR) Ecs Backup Client resource.
 
 For information about Hybrid Backup Recovery (HBR) Ecs Backup Client and how to use it, see [What is Ecs Backup Client](https://www.alibabacloud.com/help/doc-detail/186570.htm).
 
--> **NOTE:** Available in v1.132.0+.
+-> **NOTE:** Available since v1.132.0+.
 
 ## Example Usage
 
@@ -91,7 +91,9 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew) The ID of ECS instance.
 * `use_https` - (Optional) Indicates whether to use the HTTPS protocol. Valid values: `true`, `false`.
 * `status` - (Optional, Computed) Status of client. Valid values: `ACTIVATED`, `STOPPED`. You can start or stop the client by specifying the status.
-* `data_network_type` - (Optional) The data plane access point type. Valid values: `CLASSIC`, `PUBLIC`, `VPC`. **NOTE:** The value of `CLASSIC` has been deprecated in v1.161.0+.
+* `data_network_type` - (Optional) The data plane access point type. Valid values: `CLASSIC`, `PUBLIC`, `VPC`.
+
+  -> **NOTE:** The value of `CLASSIC` has been deprecated in v1.161.0+.
 * `data_proxy_setting` - (Optional, Computed) The data plane proxy settings. Valid values: `CUSTOM`, `DISABLE`, `USE_CONTROL_PROXY`.
 * `max_cpu_core` - (Optional) The number of CPU cores used by a single backup task, 0 means no restrictions.
 * `max_worker` - (Optional) The number of concurrent jobs for a single backup task, 0 means no restrictions.
@@ -108,14 +110,14 @@ The following attributes are exported:
 
 ## Notice
 
--> **Note:** Please read the following precautions carefully before deleting a client:
+-> **NOTE:** Please read the following precautions carefully before deleting a client:
+
 1. You cannot delete active clients that have received heartbeat packets within one hour.
 2. You can make the client inactive by change the status of client to `STOPPED`.
 3. The resources bound to the client will be deleted in cascade, including:
     - Backup plan
     - Backup task (Running in the background)
     - Snapshot
-
 
 ## Import
 

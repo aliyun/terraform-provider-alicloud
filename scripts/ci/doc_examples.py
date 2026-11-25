@@ -9,7 +9,7 @@ import re
 import subprocess
 
 
-def hcl_tokens(text):
+def hcl_tokens(text, *, brace_offsets=None):
     """Tokenize the static declaration subset; never interpret example templates."""
     tokens, i = [], 0
 
@@ -92,11 +92,13 @@ def hcl_tokens(text):
                 i += len(match.group())
             else:
                 tokens.append(('symbol', text[i]))
+                if brace_offsets is not None and text[i] == '{':
+                    brace_offsets[id(tokens[-1])] = i
                 i += 1
     return tokens
 
 
-def hcl_entries(tokens):
+def hcl_entries(tokens, *, openings=None):
     """Read direct attributes/blocks; nested expressions remain opaque tokens."""
     pairs = {'{': '}', '[': ']', '(': ')'}
 
@@ -137,6 +139,8 @@ def hcl_entries(tokens):
             i += 1
         if i == len(tokens) or tokens[i] != ('symbol', '{'):
             raise ValueError('Unsupported HCL block declaration')
+        if openings is not None:
+            openings.append(tokens[i])
         start, depth = i + 1, 1
         i += 1
         while i < len(tokens) and depth:
@@ -170,7 +174,7 @@ def check_provider_source(main_tf, *, snapshot=True, allow_random=False):
                     continue
                 attrs, nested = hcl_entries(providers)
                 allowed = {'alicloud', 'random'} if allow_random else {'alicloud'}
-                if nested or 'alicloud' not in attrs or not set(attrs) <= allowed:
+                if nested or not set(attrs) <= allowed:
                     raise ValueError('Require only the static alicloud Provider declaration')
                 if 'random' in attrs:
                     random = attrs['random']
@@ -180,28 +184,66 @@ def check_provider_source(main_tf, *, snapshot=True, allow_random=False):
                     if nested or values.get('source') not in ([('string', 'hashicorp/random')],
                                                               [('string', 'registry.terraform.io/hashicorp/random')]):
                         raise ValueError('Declare source = "hashicorp/random" for the bundled mirror')
+                if 'alicloud' not in attrs:
+                    if not snapshot and not declarations:
+                        declarations.append({})
+                        continue
+                    raise ValueError('Declare alicloud in the existing required_providers block')
                 declaration = attrs['alicloud']
                 if not declaration or declaration[0] != ('symbol', '{') or declaration[-1] != ('symbol', '}'):
                     raise ValueError('alicloud must use a static required_providers object with source')
                 values, nested = hcl_entries(declaration[1:-1])
-                if nested or values.get('source') not in ([('string', 'aliyun/alicloud')],
-                                                          [('string', 'registry.terraform.io/aliyun/alicloud')]):
+                allowed_sources = ([('string', 'aliyun/alicloud')], [('string', 'registry.terraform.io/aliyun/alicloud')])
+                if nested or ((snapshot or 'source' in values) and values.get('source') not in allowed_sources):
                     raise ValueError('Declare source = "aliyun/alicloud" explicitly for the snapshot mirror')
                 mirror_version(values)
                 declarations.append(values)
         elif name == 'provider' and labels == ['alicloud']:
             attrs, _ = hcl_entries(body)
             mirror_version(attrs)
-    if len(declarations) != 1:
+    if len(declarations) > 1 or snapshot and not declarations:
         raise ValueError('Require exactly one terraform.required_providers.alicloud source = "aliyun/alicloud" declaration')
+
+
+def with_snapshot_source(text):
+    """Insert only an omitted provider source, preserving all other HCL bytes."""
+    offsets = {}
+    _, root = hcl_entries(hcl_tokens(text, brace_offsets=offsets))
+    entry = 'alicloud = { source = "aliyun/alicloud" }'
+    for name, labels, body in root:
+        if name != 'terraform' or labels:
+            continue
+        openings = []
+        _, children = hcl_entries(body, openings=openings)
+        for (kind, labels, providers), opening in zip(children, openings):
+            if kind != 'required_providers' or labels:
+                continue
+            attrs, _ = hcl_entries(providers)
+            insertion = entry
+            if 'alicloud' in attrs:
+                value = attrs['alicloud']
+                if not value or value[0] != ('symbol', '{') or 'source' in hcl_entries(value[1:-1])[0]:
+                    return text
+                opening = value[0]
+                insertion = 'source = "aliyun/alicloud"'
+            pos = offsets[id(opening)] + 1
+            return text[:pos] + '\n' + insertion + '\n' + text[pos:]
+    return 'terraform {\n  required_providers {\n    ' + entry + '\n  }\n}\n' + text
 
 
 MANIFEST_ROOT = 'ci/assets/document-examples/'
 DOC_ROOTS = ('website/docs/r/', 'website/docs/d/')
 NATIVE_CHECKS = ('lifecycle', 'import', 'cleanup')
-EXAMPLE_PHASES = ('build', 'init', 'validate', 'plan', 'apply', 'plan-after-apply',
-                  'import-generate', 'import-init', 'import-plan', 'import-verify',
-                  'import-apply', 'destroy', 'state-list', 'plan-after-destroy')
+APPLY_PHASES = ('build', 'init', 'validate', 'plan', 'apply', 'plan-after-apply')
+LIFECYCLE_PHASES = APPLY_PHASES + ('destroy', 'state-list')
+EXAMPLE_PHASES = APPLY_PHASES + ('import-generate', 'import-init', 'import-plan',
+                                 'import-verify', 'import-apply', 'destroy',
+                                 'state-list', 'plan-after-destroy')
+
+
+def example_action(document):
+    # Data sources are read through Terraform lifecycle operations and cannot be imported.
+    return 'lifecycle' if document.startswith('website/docs/d/') else 'example'
 
 
 def sha(text):
@@ -227,8 +269,13 @@ def document_path(manifest):
     return 'website/docs/' + suffix[:-5] + '.html.markdown'
 
 
-def extract(doc, text):
-    """Keep exact fence bytes and source locations; never guess an incomplete scene."""
+def extract(doc, text, *, strict=True):
+    """Keep exact fence bytes and source locations; never guess an incomplete scene.
+
+    `strict=False` is for the base revision only. That side exists to prove a page
+    did not change, and a page that already carried an unlabelled HCL fence must
+    not block the change which finally labels it.
+    """
     lines, blocks, heading, i = text.splitlines(keepends=True), [], '', 0
     fence_pattern = r' {0,3}([' + chr(96) + r'~]{3,})[ \t]*(.*?)[ \t]*\r?\n?'
     while i < len(lines):
@@ -252,7 +299,7 @@ def extract(doc, text):
         if language.lower() in ('hcl', 'terraform', 'tf'):
             blocks.append(dict(index=len(blocks)+1, line=start+1, heading=heading,
                                content=raw, sha256=sha(raw)))
-        elif re.search(r'(?m)^\s*(?:resource|data|provider|terraform|variable|locals|output|module|import)\b.*\{', raw):
+        elif strict and re.search(r'(?m)^\s*(?:resource|data|provider|terraform|variable|locals|output|module|import)\b.*\{', raw):
             raise ValueError('Label the HCL fence before execution: ' + doc + ':' + str(start))
         i += 1
     return blocks
@@ -302,14 +349,22 @@ def validate_configuration(text, *, snapshot):
                 raise ValueError('Adapt placeholder input before running the example')
 
 
-def _inventory(ref, doc, read):
+def _inventory(ref, doc, read, *, strict=True):
     text = read(ref, doc)
     if text is None:
         return None
-    blocks = extract(doc, text)
+    blocks = extract(doc, text, strict=strict)
     metadata = read(ref, manifest_path(doc))
     if metadata is None:
-        raise ValueError('Review scene grouping, assertions and ready in ' + manifest_path(doc))
+        if not blocks or linked_sources(doc, text):
+            raise ValueError('Add ' + manifest_path(doc) +
+                             ' to describe linked HCL inputs or explain why this page has no runnable examples')
+        # Each fence is an independent candidate. Never concatenate fences or
+        # inject configuration without a reviewed manifest.
+        specs = [dict(id=f'example-{block["index"]}', blocks=[block['index']],
+                      originalSha256=block['sha256'], ready=True,
+                      assertions=[dict(id=check, check=check) for check in NATIVE_CHECKS])
+                 for block in blocks]
     else:
         manifest = json.loads(metadata)
         if (not isinstance(manifest, dict) or type(manifest.get('version')) is not int
@@ -353,6 +408,11 @@ def _inventory(ref, doc, read):
         main_tf = spec.get('mainTf', original + ''.join('\n' + fixture['content'] for fixture in fixtures))
         if not isinstance(main_tf, str) or not main_tf.strip():
             raise ValueError('Require a nonempty scenario mainTf')
+        try:
+            main_tf = with_snapshot_source(main_tf)
+        except ValueError:
+            # Preserve per-scene validation and historical/changed scene classification.
+            pass
         case = dict(name=doc+'#'+identifier, id=identifier, document=doc,
                     line=fragments[0]['line'] if fragments else 1,
                     sourceSpans=[{key:block[key] for key in ('index', 'line', 'heading', 'sha256')} for block in fragments],
@@ -377,6 +437,36 @@ def _inventory(ref, doc, read):
     return dict(cases=cases, blocks=blocks, metadata=metadata, text=text)
 
 
+def validate_standalone_dependencies(text):
+    tokens = hcl_tokens(text)
+    _, blocks = hcl_entries(tokens)
+    declared = set()
+    for kind, labels, body in blocks:
+        if kind in ('resource', 'data'):
+            declared.add(tuple((['data'] if kind == 'data' else []) + labels))
+        elif kind == 'variable':
+            declared.add(('var', *labels))
+        elif kind == 'locals':
+            declared.update(('local', name) for name in hcl_entries(body)[0])
+    # Check ordinary traversals. Terraform validate still checks templates
+    # and dynamic expressions when the extracted scene reaches the runner.
+    missing = set()
+    for index, (kind, name) in enumerate(tokens):
+        if kind != 'identifier' or index and tokens[index-1] == ('symbol', '.'):
+            continue
+        if name not in ('data', 'var', 'local') and not name.startswith('alicloud_'):
+            continue
+        width = 3 if name == 'data' else 2
+        parts = tokens[index:index+width*2-1]
+        if (len(parts) == width*2-1 and all(t[0] == 'identifier' for t in parts[::2])
+                and all(t == ('symbol', '.') for t in parts[1::2])):
+            address = tuple(value for _, value in parts[::2])
+            if address not in declared:
+                missing.add('.'.join(address))
+    if missing:
+        raise ValueError('Reference is outside this HCL fence: ' + ', '.join(sorted(missing)))
+
+
 def validate_case(case):
     if case['originalSha256'] != case['expectedOriginalSha256']:
         raise ValueError('Source scenario changed; refresh its reviewed originalSha256: ' + case['name'])
@@ -392,7 +482,7 @@ def validate_case(case):
     try:
         validate_configuration(case['originalMainTf'], snapshot=False)
     except ValueError as error:
-        raise ValueError('Fix source document HCL; a test-copy declaration cannot repair it: ' + str(error)) from error
+        raise ValueError('Fix the invalid configuration in the source document: ' + str(error)) from error
     validate_configuration(case['mainTf'], snapshot=True)
 
 
@@ -429,9 +519,13 @@ def plan(base, head, full_docs, git, read):
             if doc.endswith('.html.markdown') and linked_sources(doc, read(head, doc)) & changed:
                 dependencies.add(doc)
         docs.update(dependencies)
-    result = dict(examples=[], blocked=[], blockedCases=[], proseReview=[], notApplicable=[])
+    result = dict(examples=[], blocked=[], blockedCases=[], proseReview=[], notApplicable=[], unverified=[])
     for doc in sorted(docs):
+        manifest = manifest_path(doc)
+        direct = doc in changed or doc in dependencies or manifest in changed
+        implicit = False
         try:
+            implicit = read(head, manifest) is None and read(base, manifest) is None
             current_text, prior_text = read(head, doc), read(base, doc)
             if current_text is None:
                 raise ValueError('Removed document requires explicit scope review: ' + doc)
@@ -441,13 +535,13 @@ def plan(base, head, full_docs, git, read):
             # Prose-only edits do not activate historical unchanged example defects.
             if (doc not in full_docs and doc not in dependencies and prior_text is not None and
                     [block['content'] for block in extract(doc, current_text)] ==
-                    [block['content'] for block in extract(doc, prior_text)] and
+                    [block['content'] for block in extract(doc, prior_text, strict=False)] and
                     read(head, manifest_path(doc)) == read(base, manifest_path(doc)) and
                     linked_sources(doc, current_text) == linked_sources(doc, prior_text)):
                 continue
             current = _inventory(head, doc, read)
             try:
-                prior = _inventory(base, doc, read)
+                prior = _inventory(base, doc, read, strict=False)
             except (ValueError, KeyError, TypeError):
                 prior = None
             if prior and prior['metadata'] is not None and current['metadata'] is None:
@@ -456,20 +550,38 @@ def plan(base, head, full_docs, git, read):
                 raise ValueError('Removed scenarios require explicit scope review: ' + doc)
             if current.get('notApplicableReason'):
                 result['notApplicable'].append(dict(document=doc, reason=current['notApplicableReason']))
+            prior_hashes = {case['fingerprint'] for case in (prior or {}).get('cases', {}).values()}
             for identifier, case in current['cases'].items():
                 old = (prior or {}).get('cases', {}).get(identifier)
-                if doc not in full_docs and old and case['fingerprint'] == old['fingerprint']:
+                unchanged = (case['fingerprint'] in prior_hashes if implicit
+                             else old and case['fingerprint'] == old['fingerprint'])
+                if doc not in full_docs and unchanged:
                     continue
                 try:
                     validate_case(case)
+                    if implicit:
+                        validate_standalone_dependencies(case['mainTf'])
                 except ValueError as error:
+                    if implicit:
+                        reason = (f'{doc}:{case["line"]}: {error}. '
+                                  f'Declare the dependencies in this fence or compose the required inputs in {manifest}.')
+                        if not direct or unchanged:
+                            result['unverified'].append(dict(document=doc, scene=case['name'],
+                                                             status='NOT_VERIFIED', reason=reason))
+                            continue
+                    else:
+                        reason = f'{doc}:{case["line"]} ({case["id"]}): {error}. Review the source fence and {manifest}.'
                     result['blockedCases'].append({**case, 'error': str(error)})
-                    result['blocked'].append(doc + ': ' + str(error))
+                    result['blocked'].append(reason)
                     continue
                 case['selectionReason'] = 'affected implementation/service' if doc in full_docs else 'changed scene/input/assertion'
                 result['examples'].append(case)
         except (ValueError, KeyError, TypeError) as error:
-            result['blocked'].append(doc + ': ' + str(error))
+            reason = doc + ': ' + str(error)
+            if implicit and not direct:
+                result['unverified'].append(dict(document=doc, status='NOT_VERIFIED', reason=reason))
+            else:
+                result['blocked'].append(reason)
     return result
 
 
@@ -477,35 +589,46 @@ def validate_result(result, request):
     hcl = result.get('hcl') or {}
     if not isinstance(hcl, dict) or not isinstance(hcl.get('provider'), dict):
         raise ValueError('Missing Example Provider evidence')
-    if hcl.get('action') != 'example' or hcl.get('mainTfSha256') != sha(request['mainTf']):
+    action = request.get('hclAction', 'example')
+    if action not in ('example', 'lifecycle') or hcl.get('action') != action or hcl.get('mainTfSha256') != sha(request['mainTf']):
         raise ValueError('Example identity mismatch')
     provider = hcl['provider']
     binary = provider.get('binarySha256')
     if provider.get('sourceId') != request['sourceId'] or not isinstance(binary, str) or not re.fullmatch('[a-f0-9]{64}', binary):
         raise ValueError('Example Provider source/binary evidence mismatch')
     phases = hcl.get('phases')
+    required_phases = EXAMPLE_PHASES if action == 'example' else LIFECYCLE_PHASES
     if (not isinstance(phases, list) or any(not isinstance(row, dict) for row in phases)
-            or [row.get('name') for row in phases] != list(EXAMPLE_PHASES)):
-        raise ValueError('Missing or reordered Example lifecycle/Import evidence')
+            or [row.get('name') for row in phases] != list(required_phases)):
+        raise ValueError(f'Missing or reordered phase evidence for {action} mode')
     for row in phases:
         if (row.get('status') != 'passed' or row.get('timedOut') is True
                 or type(row.get('exitCode')) not in (int, float)
                 or row['exitCode'] not in ((0, 2) if row['name'] == 'plan' else (0,))):
             raise ValueError('Example phase did not pass: ' + str(row.get('name')))
     imported, cleanup = hcl.get('importCheck'), hcl.get('cleanup')
-    if (not isinstance(imported, dict) or type(imported.get('mutations')) not in (int, float)
-            or imported['mutations'] != 0 or imported.get('policy') != 'provider-docs-v1'):
+    if action == 'example' and (not isinstance(imported, dict)
+                                or type(imported.get('mutations')) not in (int, float)
+                                or imported['mutations'] != 0 or imported.get('policy') != 'provider-docs-v1'):
         raise ValueError('Example Import verification missing')
     if (not isinstance(cleanup, dict) or cleanup.get('attempted') is not True
             or cleanup.get('stateEmpty') is not True or cleanup.get('status') != 'success'):
-        raise ValueError('Example Import mutation/cleanup proof missing')
+        raise ValueError('Example cleanup proof missing: require successful destroy and empty state')
 
 
 def proof(case, task_id):
+    skip_import = example_action(case['document']) == 'lifecycle'
+    assertions = []
+    for row in case['assertions']:
+        skipped = skip_import and row['check'] == 'import'
+        assertions.append(dict(id=row['id'], check=row['check'],
+                               result='SKIP' if skipped else 'PASS', taskId=str(task_id),
+                               **({'reason': 'Import is not applicable to data-source documentation'}
+                                  if skipped else {'evidence': 'result.hcl'})))
     return dict(document=case['document'], scenario=case['id'],
                 originalSha256=case['originalSha256'], mainTfSha256=case['mainTfSha256'],
                 sourceSpans=case['sourceSpans'], fixtures=case['fixtures'], sources=case['sources'],
                 adaptationSha256=sha(case['adaptationDiff']),
-                assertions=[dict(id=row['id'], check=row['check'], result='PASS',
-                                 taskId=str(task_id), evidence='result.hcl') for row in case['assertions']],
+                importStatus='SKIPPED_NOT_APPLICABLE' if skip_import else 'PASS',
+                assertions=assertions,
                 proseAssertions='NOT_VERIFIED')

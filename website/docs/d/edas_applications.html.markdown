@@ -7,17 +7,17 @@ description: |-
     Provides a list of EDAS applications available to the user.
 ---
 
-# alicloud\_edas\_applications
+# alicloud_edas_applications
 
 This data source provides a list of EDAS application in an Alibaba Cloud account according to the specified filters.
 
--> **NOTE:** Available in 1.82.0+
+-> **NOTE:** Available since v1.82.0+.
 
 ## Example Usage
 
-```
+```terraform
 data "alicloud_edas_applications" "applications" {
-  ids = ["xxx"]
+  ids         = ["xxx"]
   output_file = "application.txt"
 }
 
@@ -30,8 +30,8 @@ output "first_application_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) An ids string to filter results by the application id. 
-* `name_regex` - (Optional) A regex string to filter results by the application name. 
+* `ids` - (Optional) An ids string to filter results by the application id.
+* `name_regex` - (Optional) A regex string to filter results by the application name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -47,4 +47,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `cluster_id` - The ID of the cluster that you want to create the application.
   * `cluster_type` -  The type of the cluster that you want to create. Valid values: 1: Swarm cluster. 2: ECS cluster. 3: Kubernetes cluster.
   * `region_id` - The ID of the namespace the application belongs to.
-

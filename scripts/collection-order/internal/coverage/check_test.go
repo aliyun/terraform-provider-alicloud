@@ -46,22 +46,35 @@ func TestListReorderCoverage(t *testing.T) {
 		{"plan changed membership", fixture(apply + strings.Replace(plan, `"b","a"`, `"b","c"`, 1) + reorderedApply), true},
 		{"plan changed sibling", fixture(apply + strings.Replace(plan, `"ids":`, `"name":"changed","ids":`, 1) + reorderedApply), false},
 		{"unchanged plan step", fixture(apply + strings.Replace(plan, `"b","a"`, `"a","b"`, 1) + reorderedApply), true},
+		// Both preserved rules keep the chain: an isolated CLI verified
+		// import (mainline verifiesIsolatedImport) and a config-less import
+		// verification (isNonPersistentImportStep). A bare non-persistent
+		// import is tolerated too: without ImportStatePersist the imported
+		// state is discarded, so the last applied config still describes the
+		// remote world. Anything persistent, shared, plannable, configured or
+		// state-changing breaks the pairing.
+		{"isolated verified import", fixture(apply + `{ImportState:true,ImportStateVerify:true,ResourceName:resourceId,ImportStateVerifyIgnore:[]string{"write_only"}},` + plan + reorderedApply), true},
 		{"intervening import", fixture(apply + plan + `{ImportState:true},` + reorderedApply), true},
 		{"intervening import without plan", fixture(apply + `{ImportState:true,ImportStateVerify:true},` + reorderedApply), true},
 		{"intervening import kind verify", fixture(apply + plan + `{ImportStateKind:resource.ImportStateKindVerify},` + reorderedApply), true},
 		{"intervening import kind verify with verify flags", fixture(apply + plan + `{ImportState:true,ImportStateKind:resource.ImportStateKindVerify,ImportStateVerify:true,ImportStateVerifyIgnore:[]string{"dry_run"}},` + reorderedApply), true},
 		{"repeated intervening imports", fixture(apply + plan + `{ImportState:true},{ImportState:true},` + reorderedApply), true},
-		{"persistent import breaks chain", fixture(apply + plan + `{ImportState:true,ImportStatePersist:true},` + reorderedApply), false},
+		{"explicit CLI verified import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStatePersist:false,ImportStateKind:resource.ImportCommandWithID},` + reorderedApply), true},
+		{"persistent import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStatePersist:true},` + reorderedApply), false},
+		{"persistent import without verify flags", fixture(apply + plan + `{ImportState:true,ImportStatePersist:true},` + reorderedApply), false},
 		{"import kind shared state breaks chain", fixture(apply + plan + `{ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
 		{"import kind shared state with import state breaks chain", fixture(apply + plan + `{ImportState:true,ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
 		{"import kind from another package is not an import", fixture(apply + plan + `{ImportState:true,ImportStateKind:other.ImportStateKindVerify},` + reorderedApply), false},
+		{"configured import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,Config:"override"},` + reorderedApply), false},
+		{"plannable import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStateKind:resource.ImportBlockWithID},` + reorderedApply), false},
 		{"import with destroy breaks chain", fixture(apply + plan + `{ImportState:true,Destroy:true},` + reorderedApply), false},
-		{"import with refresh breaks chain", fixture(apply + plan + `{ImportState:true,RefreshState:true},` + reorderedApply), false},
+		{"import with refresh", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,RefreshState:true},` + reorderedApply), false},
 		{"import with taint breaks chain", fixture(apply + plan + `{ImportState:true,Taint:[]string{"alicloud_example.default"}},` + reorderedApply), false},
+		{"import with callback", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,PreConfig:prepare},` + reorderedApply), false},
 		{"import with pre config breaks chain", fixture(apply + plan + `{ImportState:true,PreConfig:func(){}},` + reorderedApply), false},
 		{"import with skip func breaks chain", fixture(apply + plan + `{ImportState:true,SkipFunc:skip},` + reorderedApply), false},
 		{"import with expect error breaks chain", fixture(apply + plan + `{ImportState:true,ExpectError:err},` + reorderedApply), false},
-		{"import with plain config still breaks chain", fixture(apply + plan + `{ImportState:true,Config:"provider {}"},` + reorderedApply), false},
+		{"import with unknown persist", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStatePersist:persist},` + reorderedApply), false},
 		{"import step is not coverage itself", fixture(apply + plan + `{ImportState:true},`), false},
 		{"apply is plan only", fixture(apply + plan + strings.Replace(reorderedApply, "{Config:", "{PlanOnly:true,Config:", 1)), false},
 		{"apply error", fixture(apply + plan + strings.Replace(reorderedApply, "{Config:", "{ExpectError:err,Config:", 1)), false},

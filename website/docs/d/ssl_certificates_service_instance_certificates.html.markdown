@@ -32,15 +32,17 @@ output "alicloud_ssl_certificates_service_instance_certificate_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `instance_id` - (ForceNew, Optional) The ID of the certificate instance that issued the certificate. Use it to list the certificates a single instance has issued.
-* `certificate_status` - (ForceNew, Optional) The status of the certificate. Valid values: `issued`, `revoked`, `willExpire` and `expired`.
-* `certificate_source` - (ForceNew, Optional) The source of the certificate. Valid values: `BUY`, `UPLOAD` and `TEST`.
+
+* `instance_id` - (Optional) The ID of the certificate instance that issued the certificate. Use it to list the certificates a single instance has issued.
+* `certificate_status` - (Optional) The status of the certificate. Valid values: `issued`, `revoked`, `willExpire` and `expired`.
+* `certificate_source` - (Optional) The source of the certificate. Valid values: `BUY`, `UPLOAD` and `TEST`.
 * `ids` - (Optional, Computed) A list of Instance Certificate IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Instance Certificate IDs.
 * `certificates` - A list of Instance Certificate Entries. Each element contains the following attributes:
   * `certificate_id` - The ID of the certificate.

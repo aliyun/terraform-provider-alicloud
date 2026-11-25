@@ -32,13 +32,13 @@ output "cen_transit_router_multicast_domain_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Transit Router Multicast Domain Association IDs.
-* `transit_router_multicast_domain_id` - (Required, ForceNew) The ID of the multicast domain.
-* `transit_router_attachment_id` - (Optional, ForceNew) The ID of the network instance connection.
-* `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch.
-* `resource_id` - (Optional, ForceNew) The ID of the resource associated with the multicast domain.
-* `resource_type` - (Optional, ForceNew) The type of resource associated with the multicast domain. Valid Value: `VPC`.
-* `status` - (Optional, ForceNew) The status of the associated resource. Valid Value: `Associated`, `Associating`, `Dissociating`.
+* `ids` - (Optional, Computed)  A list of Transit Router Multicast Domain Association IDs.
+* `transit_router_multicast_domain_id` - (Required) The ID of the multicast domain.
+* `transit_router_attachment_id` - (Optional) The ID of the network instance connection.
+* `vswitch_id` - (Optional) The ID of the vSwitch.
+* `resource_id` - (Optional) The ID of the resource associated with the multicast domain.
+* `resource_type` - (Optional) The type of resource associated with the multicast domain. Valid Value: `VPC`.
+* `status` - (Optional) The status of the associated resource. Valid Value: `Associated`, `Associating`, `Dissociating`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

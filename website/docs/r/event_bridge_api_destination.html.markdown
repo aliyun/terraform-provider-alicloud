@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_event_bridge_api_destination
 
-Provides a Event Bridge Api Destination resource. 
+Provides a Event Bridge Api Destination resource.
 
 For information about Event Bridge Api Destination and how to use it, see [What is Api Destination](https://www.alibabacloud.com/help/en/eventbridge/latest/api-eventbridge-2020-04-01-createapidestination).
 
@@ -83,7 +83,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Api Destination.
 * `update` - (Defaults to 5 mins) Used when update the Api Destination.

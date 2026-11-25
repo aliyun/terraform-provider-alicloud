@@ -19,37 +19,60 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 const module = "github.com/aliyun/terraform-provider-alicloud/"
+const framework = "github.com/hashicorp/terraform-plugin-framework/"
 
 type reference struct {
 	pkg, name, receiver string
 	method, factory     bool
+	optionalCallback    bool
+	pointer             bool
 	line                int
+	field               string
+	resultIndex         int
 }
 
 type declaration struct {
 	id, pkg, name, file, receiver, hash string
 	refs                                []reference
-	result                              reference
+	results                             []reference
+	signature                           string
+	requestPackage                      string
+	interfaceMethods                    []string
+	structFields                        map[string]reference
+	mayPromoteOptionalCallbacks         bool
 	assets                              []string
 	test                                bool
 	acc, unit                           bool
+	assertedTypes                       []string
+	privateTestFunc                     bool
 }
 
 type snapshot struct {
-	decls   map[string]*declaration
-	files   map[string]bool
-	assets  map[string]string
-	hazards map[string]string
+	decls              map[string]*declaration
+	files              map[string]bool
+	assets             map[string]string
+	hazards            map[string]string
+	registrationIssues map[string]string
+	registrations      map[string]map[string]string
+	packages           map[string]string
+	importers          map[string]map[string]bool
 }
 
 type accScope struct {
-	Packages      map[string][]string `json:"packages"`
-	ResourceFiles []string            `json:"resourceFiles"`
-	Reasons       map[string][]string `json:"reasons"`
-	Blocked       []string            `json:"blocked"`
+	Packages           map[string][]string `json:"packages"`
+	ResourceFiles      []string            `json:"resourceFiles"`
+	Reasons            map[string][]string `json:"reasons"`
+	Blocked            []string            `json:"blocked"`
+	UnverifiedCoverage []string            `json:"unverifiedCoverage,omitempty"`
+	AccOnlyBlockers    []string            `json:"accOnlyBlockers,omitempty"`
+	CoverageBlockers   []string            `json:"coverageBlockers"`
+	LayoutIssues       []layoutIssue       `json:"layoutIssues,omitempty"`
+	FullPackages       map[string][]string `json:"fullPackages,omitempty"`
 }
 
 func command(args ...string) ([]byte, error) {
@@ -81,7 +104,9 @@ func typeReference(expr ast.Expr, pkg string, imports map[string]string) referen
 	case *ast.Ident:
 		return reference{pkg: pkg, name: x.Name}
 	case *ast.StarExpr:
-		return typeReference(x.X, pkg, imports)
+		ref := typeReference(x.X, pkg, imports)
+		ref.pointer = true
+		return ref
 	case *ast.SelectorExpr:
 		if alias, ok := x.X.(*ast.Ident); ok {
 			if imported := imports[alias.Name]; imported != "" {
@@ -92,6 +117,35 @@ func typeReference(expr ast.Expr, pkg string, imports map[string]string) referen
 	return reference{}
 }
 
+func assignedType(values []ast.Expr, index int, pkg string, imports map[string]string, depth int) reference {
+	if len(values) == 1 && index > 0 {
+		ref := valueType(values[0], pkg, imports, depth+1)
+		if ref.factory {
+			ref.resultIndex = index
+			return ref
+		}
+		return reference{}
+	}
+	if index < len(values) {
+		return valueType(values[index], pkg, imports, depth+1)
+	}
+	return reference{}
+}
+
+func configureInterface(ref reference) bool {
+	return ref.pkg == framework+"resource" && ref.name == "ResourceWithConfigure" ||
+		ref.pkg == framework+"datasource" && ref.name == "DataSourceWithConfigure"
+}
+
+func frameworkRequestMethod(ref reference) bool {
+	typ := reference{pkg: ref.pkg, name: ref.receiver}
+	if ref.name == "Configure" {
+		return configureInterface(typ)
+	}
+	return ref.name == "Schema" && (typ.pkg == framework+"resource" && typ.name == "Resource" ||
+		typ.pkg == framework+"datasource" && typ.name == "DataSource" || typ.pkg == framework+"provider" && typ.name == "Provider")
+}
+
 func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) reference {
 	if depth > 8 {
 		return reference{}
@@ -99,13 +153,20 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 	switch x := expr.(type) {
 	case *ast.CompositeLit:
 		return typeReference(x.Type, pkg, imports)
+	case *ast.TypeAssertExpr:
+		typ := typeReference(x.Type, pkg, imports)
+		if (typ.pointer && typ.name != "") || configureInterface(typ) {
+			return typ
+		}
 	case *ast.UnaryExpr:
 		return valueType(x.X, pkg, imports, depth+1)
 	case *ast.CallExpr:
 		switch fn := x.Fun.(type) {
 		case *ast.Ident:
 			if fn.Obj != nil {
-				if _, ok := fn.Obj.Decl.(*ast.FuncDecl); !ok {
+				switch fn.Obj.Decl.(type) {
+				case *ast.FuncDecl, *ast.ValueSpec:
+				default:
 					return reference{}
 				}
 			}
@@ -114,11 +175,24 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 			}
 			return reference{pkg: pkg, name: fn.Name, factory: true}
 		case *ast.SelectorExpr:
+			if fn.Sel.Name == "RootModule" && len(x.Args) == 0 {
+				state := valueType(fn.X, pkg, imports, depth+1)
+				if !state.factory && state.field == "" && state.name == "State" && (state.pkg == "github.com/hashicorp/terraform-plugin-testing/terraform" ||
+					state.pkg == "github.com/hashicorp/terraform-plugin-sdk/v2/terraform") {
+					return reference{pkg: state.pkg, name: "ModuleState"}
+				}
+			}
 			if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil {
 				if imported := imports[alias.Name]; strings.HasPrefix(imported, module+"alicloud/") {
 					return reference{pkg: strings.TrimPrefix(imported, module), name: fn.Sel.Name, factory: true}
 				}
 			}
+		}
+	case *ast.SelectorExpr:
+		target := valueType(x.X, pkg, imports, depth+1)
+		if !target.factory && target.name != "" && target.field == "" {
+			target.field = x.Sel.Name
+			return target
 		}
 	case *ast.Ident:
 		if x.Obj != nil {
@@ -130,20 +204,140 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 					return typeReference(decl.Type, pkg, imports)
 				}
 				for i, name := range decl.Names {
-					if name.Name == x.Name && i < len(decl.Values) {
-						return valueType(decl.Values[i], pkg, imports, depth+1)
+					if name.Name == x.Name {
+						return assignedType(decl.Values, i, pkg, imports, depth)
 					}
 				}
 			case *ast.AssignStmt:
 				for i, name := range decl.Lhs {
-					if id, ok := name.(*ast.Ident); ok && id.Name == x.Name && i < len(decl.Rhs) {
-						return valueType(decl.Rhs[i], pkg, imports, depth+1)
+					if id, ok := name.(*ast.Ident); ok && id.Name == x.Name {
+						return assignedType(decl.Rhs, i, pkg, imports, depth)
 					}
 				}
 			}
 		}
 	}
 	return reference{}
+}
+
+// Read the static registration slices and leave other ServicePackage logic in
+// the declaration fingerprint so mixed edits cannot pass as mapping-only changes.
+func normalizeRegistration(fn *ast.FuncDecl) (map[string]string, string) {
+	if fn.Body == nil || len(fn.Body.List) != 1 {
+		return nil, "return expression"
+	}
+	ret, ok := fn.Body.List[0].(*ast.ReturnStmt)
+	if !ok || len(ret.Results) != 1 {
+		return nil, "return expression"
+	}
+	body, ok := ret.Results[0].(*ast.CompositeLit)
+	if !ok {
+		return nil, "return expression"
+	}
+	mappings := map[string]string{}
+	var remaining []ast.Expr
+	for _, entry := range body.Elts {
+		field, ok := entry.(*ast.KeyValueExpr)
+		if !ok {
+			return nil, "return expression"
+		}
+		kind := receiverName(field.Key)
+		switch kind {
+		case "Resources", "SDKResources", "DataSources", "SDKDataSources", "EphemeralResources", "Actions", "ListResources":
+		default:
+			remaining = append(remaining, entry)
+			continue
+		}
+		list, ok := field.Value.(*ast.CompositeLit)
+		if !ok {
+			return nil, kind
+		}
+		slice, ok := list.Type.(*ast.ArrayType)
+		if !ok || slice.Len != nil {
+			return nil, kind
+		}
+		elem, ok := slice.Elt.(*ast.SelectorExpr)
+		owner, qualified := body.Type.(*ast.SelectorExpr)
+		if !ok || !qualified || owner.Sel.Name != "ServicePackage" || receiverName(elem.X) != receiverName(owner.X) || elem.Sel.Name != strings.TrimSuffix(kind, "s") {
+			return nil, kind
+		}
+		for _, element := range list.Elts {
+			item, ok := element.(*ast.CompositeLit)
+			if !ok || item.Type != nil || len(item.Elts) != 2 {
+				return nil, kind
+			}
+			var name, factory string
+			for _, attr := range item.Elts {
+				pair, ok := attr.(*ast.KeyValueExpr)
+				if !ok {
+					return nil, kind
+				}
+				switch receiverName(pair.Key) {
+				case "TypeName":
+					if lit, ok := pair.Value.(*ast.BasicLit); ok && lit.Kind == token.STRING {
+						name, _ = strconv.Unquote(lit.Value)
+					}
+				case "Factory":
+					if ident, ok := pair.Value.(*ast.Ident); ok {
+						factory = ident.Name
+					}
+				}
+			}
+			key := kind + ":" + name
+			if name == "" || factory == "" || mappings[key] != "" {
+				return nil, kind
+			}
+			mappings[key] = factory
+		}
+	}
+	body.Elts = remaining
+	return mappings, ""
+}
+
+// Match direct SDK assertions on literal addresses only. A match is a repair hint, never coverage.
+func checkedType(call *ast.CallExpr, imports map[string]string) string {
+	fn, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok {
+		return ""
+	}
+	pkg := imports[receiverName(fn.X)]
+	if pkg != "github.com/hashicorp/terraform-plugin-testing/helper/resource" && pkg != "github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource" {
+		return ""
+	}
+	switch fn.Sel.Name {
+	case "TestCheckResourceAttr", "TestCheckResourceAttrSet", "TestCheckResourceAttrPair", "TestMatchResourceAttr":
+	default:
+		return ""
+	}
+	lit, ok := call.Args[0].(*ast.BasicLit)
+	if !ok || lit.Kind != token.STRING {
+		return ""
+	}
+	addr, _ := strconv.Unquote(lit.Value)
+	parts := strings.Split(addr, ".")
+	if len(parts) == 3 && parts[0] == "data" {
+		return "data." + parts[1]
+	}
+	if len(parts) == 2 {
+		return parts[0]
+	}
+	return ""
+}
+
+func methodSignature(fset *token.FileSet, fn *ast.FuncType) string {
+	var parts []string
+	for _, fields := range []*ast.FieldList{fn.Params, fn.Results} {
+		var types []string
+		if fields != nil {
+			for _, f := range fields.List {
+				for count := max(1, len(f.Names)); count > 0; count-- {
+					types = append(types, nodeText(fset, f.Type))
+				}
+			}
+		}
+		parts = append(parts, "("+strings.Join(types, ",")+")")
+	}
+	return strings.Join(parts, "")
 }
 
 func parseSource(s *snapshot, file string, data []byte) error {
@@ -153,6 +347,10 @@ func parseSource(s *snapshot, file string, data []byte) error {
 		return err
 	}
 	pkg := path.Dir(file) + "#" + f.Name.Name
+	if s.packages == nil {
+		s.packages = map[string]string{}
+	}
+	s.packages[file] = f.Name.Name
 	imports := map[string]string{}
 	for _, imp := range f.Imports {
 		value, _ := strconv.Unquote(imp.Path.Value)
@@ -161,9 +359,20 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			alias = imp.Name.Name
 		}
 		imports[alias] = value
+		if strings.HasPrefix(value, module) {
+			if s.importers == nil {
+				s.importers = map[string]map[string]bool{}
+			}
+			dependency := strings.TrimPrefix(value, module)
+			if s.importers[dependency] == nil {
+				s.importers[dependency] = map[string]bool{}
+			}
+			s.importers[dependency][file] = true
+		}
 	}
 	directives := ""
 	for _, line := range strings.Split(string(data), "\n") {
+		line = strings.TrimLeft(line, " \t")
 		if strings.HasPrefix(line, "//go:") || strings.HasPrefix(line, "// +build ") {
 			directives += line + "\n"
 		}
@@ -198,22 +407,87 @@ func parseSource(s *snapshot, file string, data []byte) error {
 		}
 		d := &declaration{id: pkg + ":" + key + "@" + file, pkg: pkg, name: name, receiver: receiver,
 			file: file, test: strings.HasSuffix(file, "_test.go")}
-		if fn, ok := node.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Type.Results != nil {
-			results := fn.Type.Results.List
-			if len(results) == 1 && len(results[0].Names) <= 1 {
-				d.result = typeReference(results[0].Type, pkg, imports)
+		var factory *ast.FuncType
+		switch decl := node.(type) {
+		case *ast.FuncDecl:
+			if decl.Recv == nil {
+				factory = decl.Type
+			}
+			d.privateTestFunc = d.test && decl.Recv == nil && decl.Body != nil &&
+				!ast.IsExported(name) && name != "init" && name != "_"
+			if receiver != "" {
+				d.signature = methodSignature(fset, decl.Type)
+				if (name == "Configure" || name == "Schema") && len(decl.Type.Params.List) == 3 {
+					req := typeReference(decl.Type.Params.List[1].Type, pkg, imports)
+					if req.name == name+"Request" && strings.HasPrefix(req.pkg, framework) {
+						d.requestPackage = req.pkg
+					}
+				}
+			}
+		case *ast.TypeSpec:
+			switch typ := decl.Type.(type) {
+			case *ast.InterfaceType:
+				d.interfaceMethods = []string{}
+				for _, field := range typ.Methods.List {
+					if fn, ok := field.Type.(*ast.FuncType); ok && len(field.Names) == 1 {
+						d.interfaceMethods = append(d.interfaceMethods, field.Names[0].Name+methodSignature(fset, fn))
+					} else if embedded, ok := field.Type.(*ast.Ident); ok {
+						d.interfaceMethods = append(d.interfaceMethods, "@"+embedded.Name)
+					} else {
+						d.interfaceMethods = nil
+						break
+					}
+				}
+			case *ast.StructType:
+				d.structFields = map[string]reference{}
+				for _, field := range typ.Fields.List {
+					// Embedding the base Framework Provider promotes only its required methods.
+					if len(field.Names) == 0 {
+						embed := typeReference(field.Type, pkg, imports)
+						if embed.pkg != framework+"provider" || embed.name != "Provider" {
+							d.mayPromoteOptionalCallbacks = true
+						}
+					}
+					for _, name := range field.Names {
+						d.structFields[name.Name] = typeReference(field.Type, pkg, imports)
+					}
+				}
+			}
+		case *ast.ValueSpec:
+			for i, ident := range decl.Names {
+				if ident.Name == name && i < len(decl.Values) {
+					if fn, ok := decl.Values[i].(*ast.FuncLit); ok {
+						factory = fn.Type
+					}
+				}
 			}
 		}
-		if fn, ok := node.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Type.Results == nil && len(fn.Type.Params.List) == 1 {
-			if pointer, ok := fn.Type.Params.List[0].Type.(*ast.StarExpr); ok {
-				if typ, ok := pointer.X.(*ast.SelectorExpr); ok && typ.Sel.Name == "T" {
-					d.acc = strings.HasPrefix(name, "TestAcc")
-					d.unit = strings.HasPrefix(name, "Test") && !d.acc
+		if factory != nil && factory.Results != nil {
+			for _, field := range factory.Results.List {
+				for i := 0; i < max(1, len(field.Names)); i++ {
+					d.results = append(d.results, typeReference(field.Type, pkg, imports))
+				}
+			}
+		}
+		if fn, ok := node.(*ast.FuncDecl); ok && d.test && fn.Recv == nil && fn.Type.Results == nil && fn.Type.Params.NumFields() == 1 {
+			// Include candidate AccTests for runner validation. Unit-only evidence must
+			// match go test discovery, which accepts *T and *pkg.T, not an arbitrary alias.
+			d.acc = strings.HasPrefix(name, "TestAcc")
+			if suffix, test := strings.CutPrefix(name, "Test"); test && !d.acc && fn.Type.TypeParams.NumFields() == 0 {
+				first, _ := utf8.DecodeRuneInString(suffix)
+				if pointer, ok := fn.Type.Params.List[0].Type.(*ast.StarExpr); ok && !unicode.IsLower(first) {
+					switch typ := pointer.X.(type) {
+					case *ast.Ident:
+						d.unit = typ.Name == "T"
+					case *ast.SelectorExpr:
+						d.unit = typ.Sel.Name == "T"
+					}
 				}
 			}
 		}
 		usedImports := map[string]string{}
-		ast.Inspect(node, func(n ast.Node) bool {
+		var visit func(ast.Node) bool
+		visit = func(n ast.Node) bool {
 			switch x := n.(type) {
 			case *ast.SelectorExpr:
 				if ident, ok := x.X.(*ast.Ident); ok {
@@ -226,17 +500,17 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					}
 				}
 				target := valueType(x.X, pkg, imports, 0)
+				if x.Sel.Name != "Configure" && configureInterface(target) {
+					target = reference{}
+				}
 				if target.name == "" {
 					target.pkg = pkg
 				}
 				d.refs = append(d.refs, reference{pkg: target.pkg, name: x.Sel.Name,
-					receiver: target.name, method: true, factory: target.factory, line: fset.Position(x.Sel.Pos()).Line})
-				ast.Inspect(x.X, func(child ast.Node) bool {
-					if id, ok := child.(*ast.Ident); ok && (id.Obj == nil || top[id.Obj.Decl.(ast.Node)]) {
-						d.refs = append(d.refs, reference{pkg: pkg, name: id.Name})
-					}
-					return true
-				})
+					receiver: target.name, method: true, factory: target.factory, resultIndex: target.resultIndex, field: target.field, line: fset.Position(x.Sel.Pos()).Line})
+				// A chained receiver can contain calls with their own dependencies.
+				// Visit only X: Sel names a member, not a package-level declaration.
+				ast.Inspect(x.X, visit)
 				return false
 			case *ast.Ident:
 				if x.Obj == nil || top[x.Obj.Decl.(ast.Node)] {
@@ -251,6 +525,42 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					d.assets = append(d.assets, path.Clean(path.Join(path.Dir(file), value)))
 				}
 			case *ast.CallExpr:
+				if d.acc && len(x.Args) > 0 {
+					if address := checkedType(x, imports); address != "" {
+						d.assertedTypes = append(d.assertedTypes, address)
+					}
+				}
+				if fn, ok := x.Fun.(*ast.SelectorExpr); ok && len(x.Args) == 1 && d.test {
+					if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == framework+"providerserver" {
+						switch fn.Sel.Name {
+						case "NewProtocol5", "NewProtocol6", "NewProtocol5WithError", "NewProtocol6WithError":
+							provider := valueType(x.Args[0], pkg, imports, 0)
+							addCallback := func(method string, optional bool) {
+								d.refs = append(d.refs, reference{pkg: provider.pkg, name: method,
+									receiver: provider.name, method: true, optionalCallback: optional, factory: provider.factory, field: provider.field,
+									resultIndex: provider.resultIndex, line: fset.Position(fn.Pos()).Line})
+							}
+							for _, method := range []string{"Metadata", "Schema", "Configure", "Resources", "DataSources"} {
+								addCallback(method, false)
+							}
+							for _, method := range []string{"Actions", "ConfigValidators", "EphemeralResources", "Functions", "ListResources", "MetaSchema", "StateStores", "ValidateConfig"} {
+								addCallback(method, true)
+							}
+						}
+					}
+					switch fn.Sel.Name {
+					case "NewServer", "NewTLSServer", "NewUnstartedServer":
+						if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == "net/http/httptest" {
+							handler := valueType(x.Args[0], pkg, imports, 0)
+							if handler.name != "" {
+								// httptest accepts http.Handler and invokes ServeHTTP through the interface.
+								d.refs = append(d.refs, reference{pkg: handler.pkg, name: "ServeHTTP",
+									receiver: handler.name, method: true, factory: handler.factory,
+									field: handler.field, resultIndex: handler.resultIndex, line: fset.Position(fn.Pos()).Line})
+							}
+						}
+					}
+				}
 				if fn, ok := x.Fun.(*ast.SelectorExpr); ok && fn.Sel.Name == "Join" {
 					var parts []string
 					for _, arg := range x.Args {
@@ -268,7 +578,8 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				}
 			}
 			return true
-		})
+		}
+		ast.Inspect(node, visit)
 		// Import changes can rebind an unchanged selector; include that binding in the fingerprint.
 		bindings, _ := json.Marshal(usedImports)
 		d.hash = fmt.Sprintf("%x", sha256.Sum256([]byte(nodeText(fset, node)+directives+string(bindings))))
@@ -280,6 +591,19 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			receiver := ""
 			if x.Recv != nil {
 				receiver = receiverName(x.Recv.List[0].Type)
+			}
+			if path.Base(file) == "register.go" && x.Name.Name == "ServicePackage" && receiver == "" {
+				if mappings, field := normalizeRegistration(x); mappings != nil {
+					if s.registrations == nil {
+						s.registrations = map[string]map[string]string{}
+					}
+					s.registrations[file] = mappings
+				} else {
+					if s.registrationIssues == nil {
+						s.registrationIssues = map[string]string{}
+					}
+					s.registrationIssues[file] = field
+				}
 			}
 			add(x.Name.Name, receiver, x)
 		case *ast.GenDecl:
@@ -361,11 +685,19 @@ func readSnapshot(ref string) (*snapshot, error) {
 	return s, nil
 }
 
-func resourceFile(file string) bool {
+func resourceFile(file string, registered map[string]bool) bool {
+	if registered[file] {
+		return true
+	}
 	if strings.HasSuffix(file, "_test.go") {
 		return false
 	}
-	for _, prefix := range []string{"resource_", "data_source_", "ephemeral_", "action_", "list_"} {
+	// In a registered service package only actual factory files are entrypoints.
+	// A helper's spelling must never manufacture another Terraform entity.
+	if registered[path.Dir(file)+"/"] {
+		return false
+	}
+	for _, prefix := range []string{"resource_", "data_source_alicloud_", "ephemeral_", "action_", "list_"} {
 		if strings.HasPrefix(path.Base(file), prefix) {
 			return true
 		}
@@ -385,12 +717,22 @@ type edge struct {
 
 func reverseGraph(s *snapshot) map[string][]edge {
 	index := map[string][]string{}
+	methods := map[string]map[string]bool{}
 	for id, d := range s.decls {
 		key := d.pkg + ":" + d.name
 		if d.receiver != "" {
+			receiver := d.pkg + ":" + d.receiver
+			if methods[receiver] == nil {
+				methods[receiver] = map[string]bool{}
+			}
+			methods[receiver][d.name+d.signature] = true
 			key = d.pkg + ":*." + d.name
 			if !d.test {
 				index["method:"+d.name] = append(index["method:"+d.name], id)
+			} else {
+				key := "test-method:" + path.Dir(d.file) + ":" + d.name
+				index[key] = append(index[key], id)
+				index["test-method:*:"+d.name] = append(index["test-method:*:"+d.name], id)
 			}
 			index[d.pkg+":"+d.receiver+"."+d.name] = append(index[d.pkg+":"+d.receiver+"."+d.name], id)
 			if !d.test {
@@ -403,34 +745,130 @@ func reverseGraph(s *snapshot) map[string][]edge {
 			index[strings.Split(d.pkg, "#")[0]+":"+d.name] = append(index[strings.Split(d.pkg, "#")[0]+":"+d.name], id)
 		}
 	}
+	var interfaceMethods func(string, map[string]bool) ([]string, bool)
+	interfaceMethods = func(key string, active map[string]bool) ([]string, bool) {
+		ids := index[key]
+		if len(ids) != 1 || active[key] || s.decls[ids[0]].interfaceMethods == nil {
+			return nil, false
+		}
+		active[key] = true
+		defer delete(active, key)
+		d := s.decls[ids[0]]
+		var signatures []string
+		for _, method := range d.interfaceMethods {
+			if strings.HasPrefix(method, "@") {
+				embedded, ok := interfaceMethods(d.pkg+":"+method[1:], active)
+				if !ok {
+					return nil, false
+				}
+				signatures = append(signatures, embedded...)
+			} else {
+				signatures = append(signatures, method)
+			}
+		}
+		return signatures, len(signatures) != 0
+	}
+	interfaces := map[string][]string{}
+	for _, d := range s.decls {
+		if d.interfaceMethods == nil {
+			continue
+		}
+		key := d.pkg + ":" + d.name
+		signatures, ok := interfaceMethods(key, map[string]bool{})
+		if !ok {
+			continue
+		}
+		for receiver, implemented := range methods {
+			if !strings.HasPrefix(receiver, strings.Split(d.pkg, "#")[0]+"#") {
+				continue
+			}
+			matches := true
+			for _, signature := range signatures {
+				if !implemented[signature] {
+					matches = false
+					break
+				}
+			}
+			if matches {
+				interfaces[key] = append(interfaces[key], receiver)
+			}
+		}
+	}
 	graph := map[string][]edge{}
 	for id, d := range s.decls {
 		for _, ref := range d.refs {
+			externalPointer := false
 			if ref.factory {
 				factories := index[ref.pkg+":"+ref.receiver]
 				result := reference{}
 				if len(factories) == 1 {
-					result = s.decls[factories[0]].result
+					factory := s.decls[factories[0]]
+					if ref.resultIndex < len(factory.results) {
+						result = factory.results[ref.resultIndex]
+					}
 				}
 				ref.pkg, ref.receiver = result.pkg, result.name
+				// A pointer to an external named type cannot be an interface receiver.
+				externalPointer = result.pointer && result.pkg != "" && result.pkg != "alicloud" &&
+					!strings.HasPrefix(result.pkg, "alicloud/") && !strings.HasPrefix(result.pkg, "alicloud#")
 				if ref.receiver == "" {
 					ref.pkg = d.pkg
 				}
+			}
+			if ref.field != "" {
+				types := index[ref.pkg+":"+ref.receiver]
+				resolved := reference{pkg: d.pkg}
+				if len(types) == 1 {
+					if field, ok := s.decls[types[0]].structFields[ref.field]; ok {
+						resolved = field
+					}
+				}
+				ref.pkg, ref.receiver = resolved.pkg, resolved.name
 			}
 			key := ref.pkg + ":" + ref.name
 			if ref.method {
 				key = ref.pkg + ":*." + ref.name
 			}
 			matches := index[key]
-			unresolved := false
+			unresolved, interfaceCall := false, false
 			if ref.method {
+				testDir := "*"
+				if d.test {
+					testDir = path.Dir(d.file)
+				}
+				testMethods := index["test-method:"+testDir+":"+ref.name]
 				if ref.receiver != "" {
 					matches = index[ref.pkg+":"+ref.receiver+"."+ref.name]
-					if len(matches) == 0 && (strings.HasPrefix(ref.pkg, "alicloud/") || strings.HasPrefix(ref.pkg, "alicloud#")) {
+					if frameworkRequestMethod(ref) {
+						// Provider, resource and data source take distinct named request types.
+						interfaceCall = true
+						for _, candidates := range [][]string{index["method:"+ref.name], testMethods} {
+							for _, target := range candidates {
+								if kind := s.decls[target].requestPackage; kind == "" || kind == ref.pkg {
+									matches = append(matches, target)
+								}
+							}
+						}
+					}
+					if implementations := interfaces[ref.pkg+":"+ref.receiver]; len(implementations) > 0 {
+						interfaceCall = true
+						for _, receiver := range implementations {
+							matches = append(matches, index[receiver+"."+ref.name]...)
+						}
+					}
+					if ref.optionalCallback && len(matches) == 0 {
+						types := index[ref.pkg+":"+ref.receiver]
+						if len(types) == 1 {
+							typ := s.decls[types[0]]
+							if typ.structFields != nil && !typ.mayPromoteOptionalCallbacks {
+								continue
+							}
+						}
+					} else if !ref.factory && len(matches) == 0 && (strings.HasPrefix(ref.pkg, "alicloud/") || strings.HasPrefix(ref.pkg, "alicloud#")) {
 						matches = index["method:"+ref.name]
 						unresolved = true
 					}
-				} else {
+				} else if !ref.optionalCallback && !ref.factory {
 					candidates := map[string]bool{}
 					for _, target := range append(append([]string{}, index["method:"+ref.name]...), index[key]...) {
 						candidates[target] = true
@@ -438,9 +876,17 @@ func reverseGraph(s *snapshot) map[string][]edge {
 					matches = sortedKeys(candidates)
 					unresolved = true
 				}
+				// An unindexed factory result may be an interface implemented by this repo.
+				dynamic := ref.optionalCallback || ref.factory && !externalPointer
+				if dynamic && !interfaceCall && (ref.receiver == "" || len(matches) == 0) {
+					// A production caller may receive test implementations from importing test binaries.
+					matches = append([]string{}, index["method:"+ref.name]...)
+					matches = append(matches, testMethods...)
+					unresolved = true
+				}
 			}
 			ambiguity := ""
-			if ref.method && (len(matches) > 1 || unresolved) {
+			if ref.method && !interfaceCall && (len(matches) > 1 || unresolved) {
 				candidates := map[string]bool{}
 				for _, target := range matches {
 					method := s.decls[target]
@@ -452,7 +898,7 @@ func reverseGraph(s *snapshot) map[string][]edge {
 				}
 				ambiguity = fmt.Sprintf("%s:%d: cannot determine AccTest impact of %s: %s; candidates: %s",
 					d.file, ref.line, ref.name, reason, strings.Join(sortedKeys(candidates), ", "))
-			} else if len(matches) > 1 {
+			} else if len(matches) > 1 && !interfaceCall {
 				ambiguity = "multiple declarations match " + key + " in " + d.file + " (check build variants)"
 			}
 			for _, target := range matches {
@@ -479,9 +925,96 @@ func sortedKeys(values map[string]bool) []string {
 	return keys
 }
 
+// A _test.go file is compiled only into its directory's test binary. A production
+// file can reach other binaries through imports, including imports removed in head.
+func possibleConsumers(before, after *snapshot, file string) (tests, production map[string]bool) {
+	dir := path.Dir(file)
+	tests, production = map[string]bool{dir: true}, map[string]bool{}
+	if strings.HasSuffix(file, "_test.go") {
+		return
+	}
+	queue := []string{dir}
+	// Only alicloud/ was indexed. An in-module import outside that tree can
+	// transitively import the changed package, so include its importers too.
+	for _, snap := range []*snapshot{before, after} {
+		for dependency := range snap.importers {
+			if dependency != "alicloud" && !strings.HasPrefix(dependency, "alicloud/") {
+				queue = append(queue, dependency)
+			}
+		}
+	}
+	for len(queue) > 0 {
+		pkg := queue[0]
+		queue = queue[1:]
+		if production[pkg] {
+			continue
+		}
+		production[pkg] = true
+		for _, snap := range []*snapshot{before, after} {
+			for importer := range snap.importers[pkg] {
+				dir := path.Dir(importer)
+				tests[dir] = true
+				if !strings.HasSuffix(importer, "_test.go") {
+					queue = append(queue, dir)
+				}
+			}
+		}
+	}
+	return
+}
+
 func selectScope(before, after *snapshot, files []string) accScope {
 	result := accScope{Packages: map[string][]string{}, ResourceFiles: []string{}, Reasons: map[string][]string{}, Blocked: []string{}}
 	selected, resources, blocked := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	accOnly := map[string]bool{}
+	blockAcc := func(reason string) {
+		accOnly[reason] = true
+		blocked[reason] = true
+	}
+	missingCoverage := map[string]map[string]bool{}
+	directResources := map[string]bool{}
+	// File moves do not remove a uniquely identified symbol. Preserve package,
+	// receiver and declaration name; ambiguous moves still require review.
+	relocated := map[string]*declaration{}
+	afterSymbols := map[string][]*declaration{}
+	for _, d := range after.decls {
+		key := d.pkg + ":" + d.receiver + ":" + d.name
+		afterSymbols[key] = append(afterSymbols[key], d)
+	}
+	for id, d := range before.decls {
+		if !after.files[d.file] {
+			matches := afterSymbols[d.pkg+":"+d.receiver+":"+d.name]
+			if len(matches) == 1 && matches[0].file != d.file && matches[0].test == d.test && (!d.acc || matches[0].acc) {
+				relocated[id] = matches[0]
+			}
+		}
+	}
+	movedFiles := map[string]string{}
+	beforeEntries, afterEntries := factoryFiles(before), factoryFiles(after)
+	beforeFactories := map[string]bool{}
+	for file, mappings := range before.registrations {
+		for _, factory := range mappings {
+			beforeFactories[path.Dir(file)+":"+factory] = true
+		}
+	}
+	moveTargets, unresolvedMove := map[string]map[string]bool{}, map[string]bool{}
+	for id, d := range before.decls {
+		if !after.files[d.file] && beforeEntries[d.file] && d.receiver == "" && beforeFactories[path.Dir(d.file)+":"+d.name] {
+			if moveTargets[d.file] == nil {
+				moveTargets[d.file] = map[string]bool{}
+			}
+			if target := relocated[id]; target != nil && afterEntries[target.file] {
+				moveTargets[d.file][target.file] = true
+			} else {
+				unresolvedMove[d.file] = true
+			}
+		}
+	}
+	for file, targets := range moveTargets {
+		if len(targets) == 1 && !unresolvedMove[file] {
+			movedFiles[file] = sortedKeys(targets)[0]
+		}
+	}
 	changedFiles := map[string]bool{}
 	for _, file := range files {
 		changedFiles[file] = true
@@ -500,6 +1033,9 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		}
 	}
 	selectResource := func(file, reason string) {
+		if moved := movedFiles[file]; moved != "" {
+			file = moved
+		}
 		resources[file] = true
 		stem := strings.TrimSuffix(file, ".go")
 		found := false
@@ -514,11 +1050,94 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			}
 		}
 		if !found {
-			blocked["No AccTest cases for affected resource: "+file+"; confirm replacement/coverage"] = true
+			if missingCoverage[file] == nil {
+				missingCoverage[file] = map[string]bool{}
+			}
+			missingCoverage[file][reason] = true
+		}
+	}
+	registered := map[string]bool{}
+	entryAddresses := map[string]map[string]bool{}
+	for _, snap := range []*snapshot{before, after} {
+		for file := range snap.files {
+			if path.Base(file) == "register.go" {
+				registered[path.Dir(file)+"/"] = true
+			}
+		}
+		factories := map[string][]string{}
+		for _, d := range snap.decls {
+			if !d.test && d.receiver == "" && len(d.results) == 1 && d.results[0].name != "" {
+				key := path.Dir(d.file) + ":" + d.name
+				factories[key] = append(factories[key], d.file)
+			}
+		}
+		for file, mappings := range snap.registrations {
+			other := before.registrations[file]
+			if snap == before {
+				other = after.registrations[file]
+			}
+			for name, factory := range mappings {
+				targets := factories[path.Dir(file)+":"+factory]
+				if len(targets) == 1 {
+					registered[targets[0]] = true
+					kind, typeName, _ := strings.Cut(name, ":")
+					if snap == after {
+						if entryAddresses[targets[0]] == nil {
+							entryAddresses[targets[0]] = map[string]bool{}
+						}
+						if strings.HasSuffix(kind, "DataSources") {
+							typeName = "data." + typeName
+						}
+						entryAddresses[targets[0]][typeName] = true
+					}
+				}
+				if !changedFiles[file] || other[name] == factory {
+					continue
+				}
+				reason := file + ": registration " + name + " -> " + factory
+				if len(targets) != 1 {
+					blocked["cannot resolve AccTest scope for "+reason] = true
+					continue
+				}
+				directResources[targets[0]] = true
+				selectResource(targets[0], reason)
+			}
 		}
 	}
 	graphs := []map[string][]edge{reverseGraph(before), reverseGraph(after)}
-	impact := func(seed, reason string) (bool, bool) {
+	uncertain := map[string]map[string]bool{}
+	expand := func(file, reason string) {
+		if uncertain[file] == nil {
+			uncertain[file] = map[string]bool{}
+		}
+		uncertain[file][reason] = true
+	}
+	hasLinkname := false
+	for _, snap := range []*snapshot{before, after} {
+		for _, directives := range snap.hazards {
+			hasLinkname = hasLinkname || strings.Contains(directives, "//go:linkname")
+		}
+	}
+	unusedTestFunc := func(old, current *declaration) bool {
+		// Methods may be called through interfaces, and package-level values can run at init.
+		if hasLinkname {
+			return false
+		}
+		for i, d := range []*declaration{old, current} {
+			if d == nil {
+				continue
+			}
+			snap := before
+			if i == 1 {
+				snap = after
+			}
+			if !d.privateTestFunc || snap.hazards[d.file] != "" || len(graphs[i][d.id]) != 0 {
+				return false
+			}
+		}
+		return true
+	}
+	impact := func(seed, reason, sourceFile string) (bool, bool) {
 		seen := map[string]bool{}
 		queue := []string{seed}
 		covered := false
@@ -526,6 +1145,9 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		for len(queue) > 0 {
 			id := queue[0]
 			queue = queue[1:]
+			if moved := relocated[id]; moved != nil {
+				id = moved.id
+			}
 			if seen[id] {
 				continue
 			}
@@ -538,7 +1160,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				if d.test && d.unit {
 					unit = true
 				}
-				if resourceFile(d.file) {
+				if resourceFile(d.file, registered) {
 					selectResource(d.file, reason)
 					covered = true
 					// Provider factories register all resources; the implementation boundary is the type scope.
@@ -548,7 +1170,13 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			for _, graph := range graphs {
 				for _, e := range graph[id] {
 					if e.ambiguity != "" {
-						blocked[e.ambiguity+"; manual impact review required"] = true
+						if sourceFile == "" {
+							// Asset seeds have no Go declaration to bound consumers.
+							blocked[e.ambiguity+"; manual impact review required"] = true
+						} else {
+							expand(sourceFile, e.ambiguity)
+							covered = true
+						}
 						continue
 					}
 					queue = append(queue, e.caller)
@@ -570,33 +1198,47 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			continue
 		}
 		reason := d.file + ":" + d.name
+		dir := path.Dir(d.file)
+		if strings.HasPrefix(dir, "alicloud/") && !strings.HasPrefix(dir, "alicloud/service/") &&
+			!strings.HasPrefix(dir, "alicloud/acctest") {
+			continue
+		}
 		if d.test || strings.HasPrefix(d.file, "alicloud/acctest/") {
-			if d.acc && current == nil {
-				blocked["removed/renamed AccTest "+reason+"; confirm replacement coverage"] = true
+			if d.acc && current == nil && relocated[id] == nil {
+				blockAcc("removed/renamed AccTest " + reason + "; confirm replacement coverage")
 				continue
 			}
 			if !d.test && d.name == "init" {
-				blocked["test-support package initialization changed: "+reason+"; manual importer impact review required"] = true
+				blockAcc("test-support package initialization changed: " + reason + "; manual importer impact review required")
 			} else if d.name == "TestMain" || d.name == "init" {
 				for _, test := range after.decls {
 					if path.Dir(test.file) == path.Dir(d.file) {
 						selectTest(test, reason)
 					}
 				}
-			} else {
-				acc, unit := impact(id, reason)
+			} else if !unusedTestFunc(old, current) {
+				acc, unit := impact(id, reason, d.file)
 				if !acc && !unit && !strings.HasPrefix(d.name, "Test") && !strings.HasPrefix(d.name, "Benchmark") && !strings.HasPrefix(d.name, "Fuzz") {
-					blocked["cannot resolve test helper consumers for "+reason+"; manual impact review required"] = true
+					expand(d.file, "cannot resolve test helper consumers for "+reason)
 				}
 			}
-		} else if resourceFile(d.file) {
+		} else if resourceFile(d.file, registered) {
+			directResources[d.file] = true
 			selectResource(d.file, reason)
 		} else if service(d) {
-			if covered, _ := impact(id, reason); !covered {
-				blocked["cannot resolve service impact for "+reason+"; manual ACC scope review required"] = true
+			if covered, unit := impact(id, reason, d.file); !covered && !unit {
+				expand(d.file, "cannot resolve service impact for "+reason)
 			}
-		} else {
-			blocked["manual ACC scope decision required for public code: "+reason] = true
+		} else if path.Base(d.file) == "register.go" {
+			if field := after.registrationIssues[d.file]; field != "" {
+				reason += " (" + field + ")"
+			}
+			blocked["unsupported registration change: "+reason+"; manual impact review required"] = true
+		} else if strings.HasPrefix(dir, "alicloud/service/") {
+			// Do not turn unknown helper consumers into a successful empty scope.
+			if covered, unit := impact(id, reason, d.file); !covered && !unit {
+				expand(d.file, "cannot resolve production helper consumers for "+reason)
+			}
 		}
 	}
 	for file := range changedFiles {
@@ -604,13 +1246,62 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			continue
 		}
 		if before.assets[file] != after.assets[file] {
-			acc, unit := impact("asset:"+file, file)
+			acc, unit := impact("asset:"+file, file, "")
 			if !acc && !unit && !strings.HasSuffix(file, ".md") && !strings.HasSuffix(file, ".markdown") {
 				blocked["cannot resolve test fixture consumers for "+file+"; manual impact review required"] = true
 			}
 		}
 	}
 	byPackage := map[string]map[string]bool{}
+	// Expand only selection uncertainty. Missing/deleted coverage, layout and
+	// build constraints remain independent blockers, even with a nonempty suite.
+	if len(uncertain) > 0 {
+		result.FullPackages = map[string][]string{}
+		fullReasons := map[string]map[string]bool{}
+		cases := map[string][]*declaration{}
+		for _, d := range after.decls {
+			if d.test && d.acc {
+				dir := path.Dir(d.file)
+				cases[dir] = append(cases[dir], d)
+			}
+		}
+		for file, reasons := range uncertain {
+			tests, production := possibleConsumers(before, after, file)
+			found := false
+			for dir := range tests {
+				if len(cases[dir]) == 0 {
+					continue
+				}
+				found = true
+				if fullReasons[dir] == nil {
+					fullReasons[dir] = map[string]bool{}
+				}
+				for reason := range reasons {
+					fullReasons[dir][reason] = true
+				}
+				for _, test := range cases[dir] {
+					selected[test.id] = true
+				}
+			}
+			if !found || hasLinkname {
+				for reason := range reasons {
+					if strings.HasSuffix(file, "_test.go") {
+						blockAcc(reason + "; manual impact review required")
+					} else {
+						blocked[reason+"; manual impact review required"] = true
+					}
+				}
+			}
+			for f := range after.files {
+				if production[path.Dir(f)] && resourceFile(f, registered) {
+					resources[f] = true
+				}
+			}
+		}
+		for dir, reasons := range fullReasons {
+			result.FullPackages[dir] = sortedKeys(reasons)
+		}
+	}
 	for id := range selected {
 		d := after.decls[id]
 		pkg := path.Dir(d.file)
@@ -629,18 +1320,91 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		}
 		result.Reasons[key] = sortedKeys(unique)
 	}
+	coverageBlockers, unverifiedCoverage := map[string]bool{}, map[string]bool{}
+	for file, reasons := range missingCoverage {
+		if !directResources[file] {
+			message := "Indirectly affected resource has no runnable AccTest: " + file +
+				" (selected by " + strings.Join(sortedKeys(reasons), ", ") + ")"
+			unverifiedCoverage[message] = true
+			continue
+		}
+		message := "No AccTest cases for affected resource: " + file +
+			" (selected by " + strings.Join(sortedKeys(reasons), ", ") + ")"
+		if addresses := entryAddresses[file]; len(addresses) > 0 {
+			expected := strings.TrimSuffix(file, ".go") + "_test.go"
+			message = "No AccTest cases for affected resource: " + file + " (" + strings.Join(sortedKeys(addresses), ", ") + "). Fix: Create or update " + expected + " with a runnable TestAcc case."
+			candidates := map[string]bool{}
+			for _, test := range after.decls {
+				if path.Dir(test.file) == path.Dir(file) {
+					for _, address := range test.assertedTypes {
+						if addresses[address] {
+							candidates[test.file+":"+test.name] = true
+						}
+					}
+				}
+			}
+			if len(candidates) > 0 {
+				message += " Existing assertions found in " + strings.Join(sortedKeys(candidates), ", ") + ". Move the applicable case into " + expected + " preserving its package, name and assertions, or split out dedicated coverage if the case also covers another entrypoint."
+			}
+		}
+		coverageBlockers[message] = true
+		blocked[message] = true
+	}
+	result.UnverifiedCoverage = sortedKeys(unverifiedCoverage)
+	result.AccOnlyBlockers = sortedKeys(accOnly)
+	result.CoverageBlockers = sortedKeys(coverageBlockers)
 	result.ResourceFiles, result.Blocked = sortedKeys(resources), sortedKeys(blocked)
 	return result
 }
 
 func main() {
 	base, head := flag.String("base", "", "comparison SHA"), flag.String("head", "", "candidate SHA")
+	layoutOnly := flag.Bool("layout-only", false, "validate new service file organization without planning cloud tests")
+	worktree := flag.Bool("worktree", false, "include local/untracked changes; only valid with -layout-only")
 	flag.Parse()
-	if *base == "" || *head == "" || strings.HasPrefix(*base, "-") || strings.HasPrefix(*head, "-") {
-		fmt.Fprintln(os.Stderr, "both -base and -head are required")
+	if *base == "" || (!*worktree && *head == "") || strings.HasPrefix(*base, "-") || strings.HasPrefix(*head, "-") || (*worktree && !*layoutOnly) {
+		fmt.Fprintln(os.Stderr, "use -base <commit> -head <commit>, or -base <commit> -worktree -layout-only; see "+layoutGuide)
 		os.Exit(1)
 	}
-	files, err := command("diff", "--no-renames", "--name-only", *base, *head)
+	resolvedBase, resolveErr := command("rev-parse", "--verify", *base+"^{commit}")
+	if resolveErr != nil {
+		fmt.Fprintln(os.Stderr, "cannot establish ACC scope: comparison base is unavailable; fetch the CI base commit and retry; see "+layoutGuide)
+		os.Exit(1)
+	}
+	*base = strings.TrimSpace(string(resolvedBase))
+	diffArgs := []string{"diff", "--no-renames", "--name-only", *base}
+	if !*worktree {
+		diffArgs = append(diffArgs, *head)
+	}
+	diffArgs = append(diffArgs, "--")
+	files, err := command(diffArgs...)
+	if err == nil && *worktree {
+		var untracked []byte
+		untracked, err = command("ls-files", "--others", "--exclude-standard", "--", "alicloud/")
+		files = append(append(files, '\n'), untracked...)
+	}
+	failedLayout := false
+	emit := func(before, after *snapshot, relevant []string) error {
+		issues := layoutIssues(before, after, relevant)
+		if *layoutOnly {
+			for _, issue := range issues {
+				fmt.Fprintln(os.Stderr, issue.String())
+			}
+			failedLayout = len(issues) != 0
+			if failedLayout {
+				fmt.Fprintf(os.Stderr, "Local recheck (no cloud calls): GO111MODULE=off GOWORK=off go run scripts/ci/accscope/main.go scripts/ci/accscope/layout.go -base %s -worktree -layout-only\n", *base)
+			}
+			return json.NewEncoder(os.Stdout).Encode(struct {
+				Issues []layoutIssue `json:"layoutIssues"`
+			}{issues})
+		}
+		scope := selectScope(before, after, relevant)
+		scope.LayoutIssues = issues
+		for _, issue := range issues {
+			scope.Blocked = append(scope.Blocked, issue.String())
+		}
+		return json.NewEncoder(os.Stdout).Encode(scope)
+	}
 	if err == nil {
 		var relevant []string
 		for _, file := range strings.Split(strings.TrimSpace(string(files)), "\n") {
@@ -650,20 +1414,27 @@ func main() {
 		}
 		if len(relevant) == 0 {
 			empty := &snapshot{decls: map[string]*declaration{}, files: map[string]bool{}, assets: map[string]string{}}
-			err = json.NewEncoder(os.Stdout).Encode(selectScope(empty, empty, nil))
+			err = emit(empty, empty, nil)
 		} else {
 			var before, after *snapshot
 			before, err = readSnapshot(*base)
 			if err == nil {
-				after, err = readSnapshot(*head)
+				if *worktree {
+					after, err = readWorkingSnapshot()
+				} else {
+					after, err = readSnapshot(*head)
+				}
 			}
 			if err == nil {
-				err = json.NewEncoder(os.Stdout).Encode(selectScope(before, after, relevant))
+				err = emit(before, after, relevant)
 			}
 		}
 	}
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "cannot establish ACC scope:", err)
+		os.Exit(1)
+	}
+	if failedLayout {
 		os.Exit(1)
 	}
 }

@@ -45,17 +45,17 @@ output "route_table_ids" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of Route Tables IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter route tables by name.
-* `vpc_id` - (Optional, ForceNew) Vpc id of the route table.
+* `ids` - (Optional) A list of Route Tables IDs.
+* `name_regex` - (Optional) A regex string to filter route tables by name.
+* `vpc_id` - (Optional) Vpc id of the route table.
 * `tags` - (Optional, Available in v1.55.3+) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew, Available in 1.60.0+) The Id of resource group which route tables belongs.
-* `route_table_name` - (Optional, ForceNew, Available in 1.119.1+) The route table name.
-* `route_table_type` - (Optional, ForceNew, Available since v1.230.0) The route table type.
-* `router_id` - (Optional, ForceNew, Available in 1.119.1+) The router ID.
-* `router_type` - (Optional, ForceNew, Available in 1.119.1+) The route type of route table. Valid values: `VRouter` and `VBR`.
-* `status` - (Optional, ForceNew, Available in 1.119.1+) The status of resource. Valid values: `Available` and `Pending`.
+* `resource_group_id` - (Optional, Available in 1.60.0+) The Id of resource group which route tables belongs.
+* `route_table_name` - (Optional, Available in 1.119.1+) The route table name.
+* `route_table_type` - (Optional, Available since v1.230.0) The route table type.
+* `router_id` - (Optional, Available in 1.119.1+) The router ID.
+* `router_type` - (Optional, Available in 1.119.1+) The route type of route table. Valid values: `VRouter` and `VBR`.
+* `status` - (Optional, Available in 1.119.1+) The status of resource. Valid values: `Available` and `Pending`.
 
 ## Attributes Reference
 
@@ -77,4 +77,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `vswitch_ids` - A list of vswitch id.
   * `vpc_id` - The VPC ID.
   * `tags` - A mapping of tags to assign to the resource.
-

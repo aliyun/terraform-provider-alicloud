@@ -36,16 +36,17 @@ output "alicloud_fcv3_function_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `resource_group_id` - (ForceNew, Optional) Resource Group ID
-* `ids` - (Optional, ForceNew, Computed) A list of Function IDs. 
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by function name.
-* `prefix` - (Optional, ForceNew) A prefix string to filter results by function name.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
 
+* `resource_group_id` - (Optional) Resource Group ID
+* `ids` - (Optional, Computed) A list of Function IDs.
+* `name_regex` - (Optional) A regex string to filter results by function name.
+* `prefix` - (Optional) A prefix string to filter results by function name.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Function IDs.
 * `names` - A list of name of Functions.
 * `functions` - A list of Function Entries. Each element contains the following attributes:
@@ -54,7 +55,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `create_time` - The creation time of the function.
   * `custom_container_config` - The configuration of the custom container runtime. After the configuration is successful, the function can use the custom container image to execute the function. code and customContainerConfig.
     * `acceleration_info` - Image Acceleration Information (Obsolete).
-      * `status` - Image Acceleration Status (Deprecated).
+      * `status` - Image Acceleration Status.
     * `acceleration_type` - Whether to enable Image acceleration. Default: The Default value, indicating that image acceleration is enabled. None: indicates that image acceleration is disabled. (Obsolete).
     * `acr_instance_id` - ACR Enterprise version Image Repository ID, which must be entered when using ACR Enterprise version image. (Obsolete).
     * `command` - Container startup parameters.

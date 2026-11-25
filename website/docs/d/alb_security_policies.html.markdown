@@ -36,12 +36,12 @@ output "alb_security_policy_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Security Policy IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Security Policy name.
+* `ids` - (Optional, Computed)  A list of Security Policy IDs.
+* `name_regex` - (Optional) A regex string to filter results by Security Policy name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `security_policy_ids` - (Optional, ForceNew) The security policy ids.
-* `security_policy_name` - (Optional, ForceNew) The name of the resource.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `security_policy_ids` - (Optional) The security policy ids.
+* `security_policy_name` - (Optional) The name of the resource.
 * `status` - (Optional, Computed) The status of the resource. Valid values : `Available`, `Configuring`.
 * `tags` - (Optional) A mapping of tags of the resource.
 

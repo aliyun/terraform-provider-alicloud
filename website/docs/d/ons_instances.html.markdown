@@ -7,11 +7,11 @@ description: |-
     Provides a list of ons instances available to the user.
 ---
 
-# alicloud\_ons\_instances
+# alicloud_ons_instances
 
 This data source provides a list of ONS Instances in an Alibaba Cloud account according to the specified filters.
 
--> **NOTE:** Available in 1.52.0+
+-> **NOTE:** Available since v1.52.0.
 
 ## Example Usage
 
@@ -41,11 +41,11 @@ output "first_instance_id" {
 The following arguments are supported:
 
 * `ids` - (Optional) A list of instance IDs to filter results.
-* `name_regex` - (Optional) A regex string to filter results by the instance name. 
+* `name_regex` - (Optional) A regex string to filter results by the instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, Available in v1.97.0+) The status of Ons instance. Valid values: `0` deploying, `2` arrears, `5` running, `7` upgrading.
-* `enable_details` - (Optional, Available in v1.97.0+) Default to `false`. Set it to true can output more details.
-* `tags` - (Optional, Available in v1.97.0+) A map of tags assigned to the Ons instance.
+* `status` - (Optional, Available since v1.97.0) The status of Ons instance. Valid values: `0` deploying, `2` arrears, `5` running, `7` upgrading.
+* `enable_details` - (Optional, Available since v1.97.0) Default to `false`. Set it to true can output more details.
+* `tags` - (Optional, Available since v1.97.0) A map of tags assigned to the Ons instance.
 
 ## Attributes Reference
 

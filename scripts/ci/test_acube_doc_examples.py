@@ -69,6 +69,11 @@ class Repository:
 
 
 class DocumentExamplesTest(unittest.TestCase):
+    def setUp(self):
+        summary = patch.dict(os.environ, {'AONE_CI_SUMMARY_MD': ''})
+        summary.start()
+        self.addCleanup(summary.stop)
+
     def prepared(self, *blocks):
         files = {DOC: page(*(blocks or (CONFIG,)))}
         contract(files)
@@ -82,6 +87,17 @@ class DocumentExamplesTest(unittest.TestCase):
             self.assertEqual(result['examples'], [])
             self.assertEqual(result['blocked'], [])
             self.assertEqual(result['proseReview'][0]['status'], 'NOT_VERIFIED')
+
+    def test_a_page_that_already_carried_unlabelled_hcl_can_still_be_repaired(self):
+        fence = chr(96) * 3
+        before = {DOC: '# Example Usage\n' + fence + 'text\n' + RESOURCE + fence + '\n'}
+        with self.assertRaisesRegex(ValueError, 'Label the HCL fence'):
+            docs.extract(DOC, before[DOC])
+        after = {DOC: before[DOC].replace(RESOURCE, 'name = "one"\n')}
+        self.assertEqual(docs.extract(DOC, after[DOC]), [])
+        outcome = Repository(before, after).plan()
+        self.assertEqual(outcome['blocked'], [])
+        self.assertEqual(outcome['examples'], [])
 
     def test_changed_scene_only_and_shared_fragment_selects_all_consumers(self):
         before = {DOC: page(PROVIDER, RESOURCE, RESOURCE.replace('"test"', '"second"'))}
@@ -104,6 +120,39 @@ class DocumentExamplesTest(unittest.TestCase):
         self.assertEqual(len(result['examples']), 2)
         self.assertEqual({case['selectionReason'] for case in result['examples']}, {'affected implementation/service'})
 
+    def test_self_contained_fences_run_without_manifest(self):
+        outcome = Repository({}, {DOC: page(CONFIG, CONFIG.replace('"one"', '"two"'))}).plan()
+        self.assertEqual(outcome['blocked'], [])
+        self.assertEqual([case['id'] for case in outcome['examples']], ['example-1', 'example-2'])
+        self.assertTrue(all(case['mainTf'] == case['originalMainTf'] for case in outcome['examples']))
+
+    def test_historical_incomplete_scene_is_reported_and_changed_scene_blocks(self):
+        incomplete = CONFIG.replace('name = "one"', 'name = var.missing')
+        before = {DOC: page(incomplete, CONFIG)}
+        indirect = Repository(before, before).plan([DOC])
+        self.assertEqual(indirect['blocked'], [])
+        self.assertEqual([case['id'] for case in indirect['examples']], ['example-2'])
+        self.assertEqual(indirect['unverified'][0]['status'], 'NOT_VERIFIED')
+        after = {DOC: page(incomplete.replace('var.missing', 'var.other'), CONFIG)}
+        direct = Repository(before, after).plan([DOC])
+        self.assertIn('Reference is outside this HCL fence: var.other', direct['blocked'][0])
+        self.assertEqual([case['id'] for case in direct['examples']], ['example-2'])
+
+    def test_document_plan_keeps_shared_blockers(self):
+        scope = dict(blocked=['deleted test', 'unknown registration'], accOnlyBlockers=['deleted test'])
+        self.assertEqual(integration.scope_blockers(scope, 'examples'), ['unknown registration'])
+        self.assertEqual(integration.scope_blockers(scope, 'acctest'), scope['blocked'])
+
+    def test_missing_acc_coverage_only_blocks_acc_job(self):
+        issue = 'No AccTest cases for affected resource'
+        scope = dict(packages={}, resourceFiles=[], blocked=[issue], coverageBlockers=[issue])
+        frozen = dict(head='head', base='base', scope=scope, documents={}, examples=[], packages={})
+        with tempfile.TemporaryDirectory() as root, patch.object(integration.Client, 'call') as call:
+            integration.execute(None, frozen, 'examples', 'run-123', Path(root))
+            with self.assertRaisesRegex(ValueError, 'AccTest scope'):
+                integration.execute(None, frozen, 'acctest', 'run-123', Path(root))
+            call.assert_not_called()
+
     def test_ungrouped_unready_missing_stale_or_unsupported_contract_blocks(self):
         for defect in ('missing', 'ungrouped', 'not-ready', 'stale-sha', 'no-assertions', 'api-assertion', 'duplicate-id'):
             with self.subTest(defect=defect):
@@ -113,6 +162,7 @@ class DocumentExamplesTest(unittest.TestCase):
                 case = manifest['cases'][0]
                 if defect == 'missing':
                     del files[manifest_path]
+                    files[DOC] = page(PROVIDER, RESOURCE)
                 elif defect == 'ungrouped':
                     files[DOC] += page(RESOURCE)
                 elif defect == 'not-ready':
@@ -130,14 +180,28 @@ class DocumentExamplesTest(unittest.TestCase):
                 result = Repository({}, files).plan()
                 self.assertTrue(result['blocked'])
 
-    def test_original_provider_cannot_be_repaired_in_the_test_copy(self):
-        files = self.prepared(RESOURCE)
+    def test_invalid_explicit_source_cannot_be_repaired_in_the_test_copy(self):
+        files = self.prepared(CONFIG.replace("aliyun/alicloud", "hashicorp/alicloud"))
         manifest = json.loads(files[docs.manifest_path(DOC)])
         manifest['cases'][0]['mainTf'] = CONFIG
         files[docs.manifest_path(DOC)] = json.dumps(manifest)
         result = Repository({}, files).plan()
         self.assertEqual(result['examples'], [])
-        self.assertIn('Fix source document HCL', result['blocked'][0])
+        self.assertIn('Fix the invalid configuration', result['blocked'][0])
+
+    def test_omitted_source_is_adapted_only_in_execution_copy(self):
+        for doc in (DOC, DOC.replace('/r/', '/d/')):
+            for original in (RESOURCE, PROVIDER.replace('source = "aliyun/alicloud"', '') + RESOURCE,
+                             'terraform { required_providers {} }\n' + RESOURCE):
+                with self.subTest(doc=doc, original=original):
+                    result = Repository({}, {doc: page(original)}).plan()
+                    self.assertEqual(result['blocked'], [])
+                    case, = result['examples']
+                    self.assertEqual(case['originalMainTf'], original)
+                    self.assertEqual(case['originalSha256'], docs.sha(original))
+                    self.assertIn('aliyun/alicloud', case['adaptationDiff'])
+                    self.assertEqual(case['mainTfSha256'], docs.sha(case['mainTf']))
+                    docs.validate_configuration(case['mainTf'], snapshot=True)
 
     def test_published_source_version_needs_explicit_reviewed_test_adaptation(self):
         original = CONFIG.replace('source =', 'version = ">= 1.200.0"\n      source =')
@@ -242,7 +306,7 @@ class DocumentExamplesTest(unittest.TestCase):
     def test_entire_batch_is_preflighted_before_any_http_request(self):
         files = self.prepared()
         other = 'website/docs/r/other.html.markdown'
-        files[other] = page(RESOURCE)
+        files[other] = page(CONFIG.replace("aliyun/alicloud", "hashicorp/alicloud"))
         frozen = dict(head='a'*40, base='b'*40, packages={}, scope={'blocked': []})
         frozen['documents'] = Repository({}, files).plan()
         frozen['examples'] = frozen['documents']['examples']
@@ -308,6 +372,48 @@ class DocumentExamplesTest(unittest.TestCase):
         self.assertEqual(proof['proseAssertions'], 'NOT_VERIFIED')
         self.assertTrue(all(row['taskId'] == '42' and row['result'] == 'PASS' for row in proof['assertions']))
         self.assertNotIn('mainTf', proof)
+
+    def test_datasource_document_runs_lifecycle_without_claiming_import_pass(self):
+        doc = 'website/docs/d/reserved_instances.html.markdown'
+        config = PROVIDER + 'data "alicloud_reserved_instances" "test" {}\n'
+        scene = Repository({}, {doc: page(config)}).plan()['examples'][0]
+
+        class Client:
+            def call(self, method, path, body=None):
+                if path == '/capabilities':
+                    return dict(submissionIdempotency='oss-admission-v1', hclActions=['lifecycle'])
+                if path == '/sources/import':
+                    return dict(sourceId='a'*64)
+                if path == '':
+                    self.request = body
+                    return dict(taskId=42)
+                if path == '/42/logs':
+                    return {}
+                if path == '/42':
+                    return dict(status='success', result={**self.request, 'exitCode': 0,
+                        'hcl': dict(action='lifecycle', mainTfSha256=docs.sha(self.request['mainTf']),
+                            provider={'sourceId': 'a'*64, 'binarySha256': 'b'*64},
+                            phases=[dict(name=name, status='passed', exitCode=0) for name in docs.LIFECYCLE_PHASES],
+                            cleanup={'status': 'success', 'stateEmpty': True, 'attempted': True})})
+                raise AssertionError(path)
+
+        client = Client()
+        with tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()):
+            integration.execute(client, dict(head='c'*40, base='d'*40, packages={}, examples=[scene]),
+                                'examples', 'run-123', Path(root))
+            self.assertEqual(client.request['hclAction'], 'lifecycle')
+            report = next(json.loads(file.read_text()) for file in (Path(root)/'diagnostics').glob('*.json')
+                          if file.name != 'document-review.json')
+        evidence = report['example']
+        self.assertEqual(evidence['importStatus'], 'SKIPPED_NOT_APPLICABLE')
+        self.assertEqual({row['check']: row['result'] for row in evidence['assertions']},
+                         {'lifecycle': 'PASS', 'import': 'SKIP', 'cleanup': 'PASS'})
+        status = client.call('GET', '/42')
+        status['result']['hcl']['cleanup']['stateEmpty'] = False
+        with self.assertRaisesRegex(ValueError, 'cleanup proof missing'):
+            integration.validate_result(status, client.request)
+        with self.assertRaisesRegex(ValueError, 'identity mismatch'):
+            integration.validate_result(client.call('GET', '/42'), {**client.request, 'hclAction': 'example'})
 
     def test_successful_scene_publishes_assertion_evidence_without_hcl_or_fake_prose_pass(self):
         scene = Repository({}, self.prepared()).plan()['examples'][0]

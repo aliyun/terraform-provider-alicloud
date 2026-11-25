@@ -7,7 +7,7 @@ description: |-
   Provides a list of Cr Endpoint Acl Policies to the user.
 ---
 
-# alicloud\_cr\_endpoint\_acl\_policies
+# alicloud_cr_endpoint_acl_policies
 
 This data source provides the Cr Endpoint Acl Policies of the current Alibaba Cloud user.
 
@@ -32,10 +32,10 @@ output "cr_endpoint_acl_policy_id_1" {
 
 The following arguments are supported:
 
-* `endpoint_type` - (Required, ForceNew)  The type of endpoint. Valid values: `internet`, `Internet`. The value is normalized to lowercase `internet` in the attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Endpoint Acl Policy IDs.
-* `instance_id` - (Required, ForceNew)  The ID of the CR Instance.
-* `module_name` - (Optional, ForceNew) The module that needs to set the access policy. Valid values: `Registry`.
+* `endpoint_type` - (Required)  The type of endpoint. Valid values: `internet`, `Internet`. The value is normalized to lowercase `internet` in the attributes.
+* `ids` - (Optional, Computed)  A list of Endpoint Acl Policy IDs.
+* `instance_id` - (Required)  The ID of the CR Instance.
+* `module_name` - (Optional) The module that needs to set the access policy. Valid values: `Registry`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -7,7 +7,7 @@ description: |-
   Provides a list of Sae Applications to the user.
 ---
 
-# alicloud\_sae\_applications
+# alicloud_sae_applications
 
 This data source provides the Sae Applications of the current Alibaba Cloud user.
 
@@ -66,16 +66,16 @@ output "sae_application_id" {
 
 The following arguments are supported:
 
-* `app_name` - (Optional, ForceNew) Application Name. Combinations of numbers, letters, and dashes (-) are allowed. It must start with a letter and the maximum length is 36 characters.
+* `app_name` - (Optional) Application Name. Combinations of numbers, letters, and dashes (-) are allowed. It must start with a letter and the maximum length is 36 characters.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `field_type` - (Optional, ForceNew) The field type. Valid values:`appName`, `appIds`, `slbIps`, `instanceIps`
-* `field_value` - (Optional, ForceNew) The field value.
-* `ids` - (Optional, ForceNew, Computed)  A list of Application IDs.
-* `namespace_id` - (Optional, ForceNew) SAE namespace ID. Only namespaces whose names are lowercase letters and dashes (-) are supported, and must start with a letter. The namespace can be obtained by calling the DescribeNamespaceList interface.
-* `order_by` - (Optional, ForceNew) The order by.Valid values:`running`,`instances`.
+* `field_type` - (Optional) The field type. Valid values:`appName`, `appIds`, `slbIps`, `instanceIps`
+* `field_value` - (Optional) The field value.
+* `ids` - (Optional, Computed)  A list of Application IDs.
+* `namespace_id` - (Optional) SAE namespace ID. Only namespaces whose names are lowercase letters and dashes (-) are supported, and must start with a letter. The namespace can be obtained by calling the DescribeNamespaceList interface.
+* `order_by` - (Optional) The order by.Valid values:`running`,`instances`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `reverse` - (Optional, ForceNew) The reverse.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `RUNNING`, `STOPPED`,`UNKNOWN`.
+* `reverse` - (Optional) The reverse.
+* `status` - (Optional) The status of the resource. Valid values: `RUNNING`, `STOPPED`,`UNKNOWN`.
 
 ## Attributes Reference
 
@@ -142,4 +142,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `war_start_options` - WAR package launch application option. Application default startup command: java $JAVA_OPTS $CATALINA_OPTS [-Options] org.apache.catalina.startup.Bootstrap "$@" start.
   * `web_container` - The version of tomcat that the deployment package depends on. Image type applications are not supported.
   * `tags` - A mapping of tags to assign to the resource.
-    

@@ -7,7 +7,7 @@ description: |-
   Provides a resource to create a oss bucket.
 ---
 
-# alicloud\_oss\_bucket
+# alicloud_oss_bucket
 
 Provides a resource to create a oss bucket and set its attribution.
 
@@ -330,7 +330,7 @@ resource "alicloud_oss_bucket_acl" "bucket-tag-lifecycle" {
 }
 ```
 
-Set bucket policy 
+Set bucket policy
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_oss_bucket&exampleId=ac859beb-d9a3-1c87-9e63-a0b12dcc36541b9feae5&activeTab=example&spm=docs.r.oss_bucket.5.ac859bebd9&intl_lang=EN_US" target="_blank">
@@ -448,7 +448,7 @@ resource "alicloud_oss_bucket" "default" {
 }
 ```
 
-Set bucket server-side encryption rule 
+Set bucket server-side encryption rule
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_oss_bucket&exampleId=160d1480-f315-e1b1-53a4-f1f0ee5f48cbddb6294c&activeTab=example&spm=docs.r.oss_bucket.8.160d1480f3&intl_lang=EN_US" target="_blank">
@@ -496,7 +496,7 @@ resource "alicloud_oss_bucket_acl" "bucket-kms" {
 }
 ```
 
-Set bucket tags 
+Set bucket tags
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_oss_bucket&exampleId=2a2df177-e6f4-d509-595b-e4f9e6f2a96718df758b&activeTab=example&spm=docs.r.oss_bucket.9.2a2df177e6&intl_lang=EN_US" target="_blank">
@@ -525,7 +525,7 @@ resource "alicloud_oss_bucket_acl" "bucket-tags" {
 }
 ```
 
-Enable bucket versioning 
+Enable bucket versioning
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_oss_bucket&exampleId=b8d407a9-6b97-1516-1050-161aaadf990c2ef94de1&activeTab=example&spm=docs.r.oss_bucket.10.b8d407a96b&intl_lang=EN_US" target="_blank">
@@ -633,9 +633,9 @@ The following arguments are supported:
 * `website` - (Optional) A website configuration. See [`website`](#website) below.
 * `logging` - (Optional) A Settings of [bucket logging](https://www.alibabacloud.com/help/doc-detail/31900.htm). See [`logging`](#logging) below.
 * `logging_isenable` - (Optional, Deprecated from 1.37.0.) The flag of using logging enable container. Defaults true.
-* `referer_config` - (Optional, Deprecated since 1.220.0) The configuration of [referer](https://www.alibabacloud.com/help/doc-detail/31901.htm). This property has been deprecated since 1.220.0, please use the resource `alicloud_oss_bucket_referer` instead. See [`referer_config`](#referer_config) below.
+* `referer_config` - (Optional) The configuration of [referer](https://www.alibabacloud.com/help/doc-detail/31901.htm). See [`referer_config`](#referer_config) below.
 * `lifecycle_rule` - (Optional) A configuration of [object lifecycle management](https://www.alibabacloud.com/help/doc-detail/31904.htm). See [`lifecycle_rule`](#lifecycle_rule) below.
-* `policy` - (Optional, Available since 1.41.0, Deprecated since 1.220.0) Json format text of bucket policy [bucket policy management](https://www.alibabacloud.com/help/doc-detail/100680.htm). This property has been deprecated since 1.220.0, please use the resource `alicloud_oss_bucket_policy` instead.
+* `policy` - (Optional, Available since 1.41.0) Json format text of bucket policy [bucket policy management](https://www.alibabacloud.com/help/doc-detail/100680.htm).
 * `storage_class` - (Optional, ForceNew) The [storage class](https://www.alibabacloud.com/help/doc-detail/51374.htm) to apply. Can be "Standard", "IA", "Archive", "ColdArchive" and "DeepColdArchive". Defaults to "Standard". "ColdArchive" is available since 1.203.0. "DeepColdArchive" is available since 1.209.0.
 * `redundancy_type` - (Optional, ForceNew, Available since 1.91.0) The [redundancy type](https://www.alibabacloud.com/help/doc-detail/90589.htm) to enable. Can be "LRS", and "ZRS". Defaults to "LRS".
 * `server_side_encryption_rule` - (Optional, Available since 1.45.0) A configuration of server-side encryption. See [`server_side_encryption_rule`](#server_side_encryption_rule) below.
@@ -646,7 +646,6 @@ The following arguments are supported:
 * `lifecycle_rule_allow_same_action_overlap` - (Optional, Available since 1.208.1) A boolean that indicates lifecycle rules allow prefix overlap.
 * `access_monitor` - (Optional, Available since 1.208.1) A access monitor status of a bucket. See [`access_monitor`](#access_monitor) below.
 * `resource_group_id` - (Optional, Available since 1.219.0) The ID of the resource group to which the bucket belongs.
-
 
 ### `cors_rule`
 
@@ -777,7 +776,6 @@ The server_side_encryption_rule configuration block supports the following:
 The versioning configuration block supports the following:
 
 * `status` - (Required) Specifies the versioning state of a bucket. Valid values: `Enabled` and `Suspended`.
-
 
 ### `transfer_acceleration`
 

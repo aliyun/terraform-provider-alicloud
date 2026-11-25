@@ -31,10 +31,10 @@ output "ens_key_pair_id_1" {
 
 The following arguments are supported:
 
-* `key_pair_name` - (Optional, ForceNew) The name of the key pair.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Key Pair name.
+* `key_pair_name` - (Optional) The name of the key pair.
+* `name_regex` - (Optional) A regex string to filter results by Key Pair name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `version` - (Required, ForceNew) The version number.
+* `version` - (Required) The version number.
 
 ## Attributes Reference
 
