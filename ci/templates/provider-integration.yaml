@@ -55,6 +55,15 @@ jobs:
         when: ${{ envs.VERIFIED_RELEASE_RETURN == 'no' }}
         inputs:
           fetch-depth: '32'
+      - uses: checkout
+        name: Check out Provider target branch
+        when: ${{ envs.VERIFIED_RELEASE_RETURN == 'no' }}
+        inputs:
+          repository-url: https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
+          ref: "${{ 'refs/heads/' + (git.merge_request.targetBranch ?: git.defaultBranch) }}"
+          commit: "${{ git.merge_request.targetBranch ?: git.defaultBranch }}"
+          path: .git/provider-checker
+          fetch-depth: '1'
       - id: pin
         name: Pin the Provider checker revision
         when: ${{ envs.VERIFIED_RELEASE_RETURN == 'no' }}
@@ -62,11 +71,8 @@ jobs:
           set -euo pipefail
           target=${CODE_TARGET:-$CODE_DEFAULT_BRANCH}
           git check-ref-format "refs/heads/$target"
-          repository=https://code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
-          record=$(git ls-remote --exit-code --refs "$repository" "refs/heads/$target")
-          sha=${record%%$'\t'*}
-          [[ "$sha" =~ ^[0-9a-f]{40}$ ]]
-          git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 "$repository" "$sha"
+          sha=$(git -C .git/provider-checker rev-parse --verify HEAD)
+          git fetch --no-tags --depth=1 .git/provider-checker "$sha"
           echo "Provider checker=$sha target=$target candidate=$CODE_HEAD"
           printf '%s' "$sha" > "$AONE_CI_OUTPUTS/sha"
       - id: scope
@@ -129,6 +135,14 @@ jobs:
       - uses: checkout
         inputs:
           fetch-depth: '32'
+      - uses: checkout
+        name: Check out pinned Provider checker
+        inputs:
+          repository-url: https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
+          ref: "${{ 'refs/heads/' + (git.merge_request.targetBranch ?: git.defaultBranch) }}"
+          commit: ${{ jobs.CheckScope.outputs.checker }}
+          path: .git/provider-checker
+          fetch-depth: '1'
       - name: Test candidate integration checkers
         envs:
           CHECKER_SHA: ${{ jobs.CheckScope.outputs.checker }}
@@ -136,7 +150,8 @@ jobs:
           set -euo pipefail
           env -u AONE_CI_SUMMARY_MD -u AONE_CI_SUMMARY python3 -m unittest discover -s scripts/ci -p 'test_acube_*.py'
           GO111MODULE=off GOWORK=off go test ./scripts/ci/accscope
-          git cat-file -e "$CHECKER_SHA^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 https://code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git "$CHECKER_SHA"
+          test "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"
+          git fetch --no-tags --depth=1 .git/provider-checker "$CHECKER_SHA"
           runner=$(mktemp)
           git show "$CHECKER_SHA:scripts/ci/run-integration-checker.sh" > "$runner"
           plans=$(mktemp -d)
@@ -159,6 +174,14 @@ jobs:
       - uses: checkout
         inputs:
           fetch-depth: '32'
+      - uses: checkout
+        name: Check out pinned Provider checker
+        inputs:
+          repository-url: https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
+          ref: "${{ 'refs/heads/' + (git.merge_request.targetBranch ?: git.defaultBranch) }}"
+          commit: ${{ jobs.CheckScope.outputs.checker }}
+          path: .git/provider-checker
+          fetch-depth: '1'
       - name: Integration Test Check
         envs:
           CHECK_KIND: acctest
@@ -168,7 +191,8 @@ jobs:
         run: &run_provider_checker |
           set -euo pipefail
           [[ "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]
-          git cat-file -e "$CHECKER_SHA^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 https://code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git "$CHECKER_SHA"
+          test "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"
+          git fetch --no-tags --depth=1 .git/provider-checker "$CHECKER_SHA"
           runner=$(mktemp)
           git show "$CHECKER_SHA:scripts/ci/run-integration-checker.sh" > "$runner"
           bash "$runner"
@@ -191,6 +215,14 @@ jobs:
       - uses: checkout
         inputs:
           fetch-depth: '32'
+      - uses: checkout
+        name: Check out pinned Provider checker
+        inputs:
+          repository-url: https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
+          ref: "${{ 'refs/heads/' + (git.merge_request.targetBranch ?: git.defaultBranch) }}"
+          commit: ${{ jobs.CheckScope.outputs.checker }}
+          path: .git/provider-checker
+          fetch-depth: '1'
       - name: Docs Example Test Check
         envs:
           CHECK_KIND: examples
