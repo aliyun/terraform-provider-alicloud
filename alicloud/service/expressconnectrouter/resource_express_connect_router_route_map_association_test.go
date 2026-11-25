@@ -2066,12 +2066,16 @@ func TestUnitRouteMapAssociationCreateKeepsIdentityOnUnknownOutcome(t *testing.T
 		if !resp.Diagnostics.HasError() {
 			t.Fatal("a failed create must report the create error")
 		}
-		var model routeMapAssociationWireStateModel
-		if diags := resp.State.Get(context.Background(), &model); diags.HasError() {
-			t.Fatalf("decoding create state: %+v", diags)
-		}
-		if !model.Id.IsNull() {
-			t.Fatalf("id = %v, want unset when reconciliation finds nothing", model.Id)
+		// The state stays a null object when no id was saved: decoding it with
+		// Get would itself error, so a null Raw is the unset assertion.
+		if !resp.State.Raw.IsNull() {
+			var model routeMapAssociationWireStateModel
+			if diags := resp.State.Get(context.Background(), &model); diags.HasError() {
+				t.Fatalf("decoding create state: %+v", diags)
+			}
+			if !model.Id.IsNull() {
+				t.Fatalf("id = %v, want unset when reconciliation finds nothing", model.Id)
+			}
 		}
 		// The reported error must tell the user the create outcome is unknown
 		// and how to recover a possibly orphaned association.
