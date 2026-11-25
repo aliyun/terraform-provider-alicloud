@@ -132,6 +132,8 @@ The following arguments are supported:
 
   -> **NOTE:** Each resource supports the creation of one of the following three levels.
 
+---
+
 ### `escalations_critical`
 
 The escalations_critical supports the following:
@@ -142,6 +144,8 @@ The escalations_critical supports the following:
 * `statistics` - (Optional) Critical level alarm statistics method. It must be consistent with that defined for metrics. For more information, see [How to use it](https://cms.console.aliyun.com/metric-meta/acs_ecs_dashboard/ecs).
 * `threshold` - (Optional) Critical level alarm threshold value, which must be a numeric value currently.
 * `times` - (Optional, Int) Critical level alarm retry times. Default value: `3`.
+
+---
 
 ### `escalations_info`
 
@@ -154,6 +158,8 @@ The escalations_info supports the following:
 * `threshold` - (Optional) Info level alarm threshold value, which must be a numeric value currently.
 * `times` - (Optional, Int) Info level alarm retry times. Default value: `3`.
 
+---
+
 ### `escalations_warn`
 
 The escalations_warn supports the following:
@@ -165,6 +171,8 @@ The escalations_warn supports the following:
 * `threshold` - (Optional) Warn level alarm threshold value, which must be a numeric value currently.
 * `times` - (Optional, Int) Warn level alarm retry times. Default value: `3`.
 
+---
+
 ### `prometheus`
 
 The prometheus supports the following:
@@ -175,6 +183,8 @@ The prometheus supports the following:
 * `level` - (Optional) The level of the alert. Valid values: `Critical`, `Warn`, `Info`.
 * `times` - (Optional, Int) The number of consecutive triggers. If the number of times that the metric values meet the trigger conditions reaches the value of this parameter, CloudMonitor sends alert notifications.
 * `annotations` - (Optional, Map) The annotations of the Prometheus alert rule. When a Prometheus alert is triggered, the system renders the annotated keys and values to help you understand the metrics and alert rule.
+
+---
 
 ### `targets`
 
@@ -189,6 +199,8 @@ The targets supports the following:
   - Simple Log Service: `acs:log:{regionId}:{userId}:project/{Project name}/logstore/{Logstore name}`
   - Function Compute: `acs:fc:{regionId}:{userId}:services/{Service name}/functions/{Function name}`
 
+---
+
 ### `composite_expression`
 
 The composite_expression supports the following:
@@ -198,6 +210,8 @@ The composite_expression supports the following:
 * `expression_raw` - (Optional) The trigger conditions that are created by using expressions.
 * `expression_list_join` - (Optional) The relationship between the trigger conditions for multiple metrics. Valid values: `&&`, `||`.
 * `expression_list` - (Optional, Set) The trigger conditions that are created in standard mode. See [`expression_list`](#composite_expression-expression_list) below.
+
+---
 
 ### `composite_expression-expression_list`
 

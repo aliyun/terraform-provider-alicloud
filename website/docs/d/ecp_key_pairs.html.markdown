@@ -46,7 +46,14 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Key Pair names.
-* `pairs` - A list of Ecp Key Pairs. Each element contains the following attributes:
-  * `id` - The ID of the Key Pair. Its value is same as Queue Name.
-  * `key_pair_finger_print` - The Private Key of the Fingerprint.
-  * `key_pair_name` - The Key Name.
+* `pairs` - A list of Ecp Key Pairs.
+
+---
+
+### `pairs`
+
+The pairs supports the following attributes:
+
+* `id` - The ID of the Key Pair. Its value is same as Queue Name.
+* `key_pair_finger_print` - The Private Key of the Fingerprint.
+* `key_pair_name` - The Key Name.

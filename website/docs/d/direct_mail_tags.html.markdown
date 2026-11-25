@@ -47,7 +47,14 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Tag names.
-* `tags` -  A list of Direct Mail Tags. Each element contains the following attributes:
-  * `id` - The ID of the tag.
-  * `tag_id` - The ID of the tag.
-  * `tag_name` - The name of the tag.
+* `tags` -  A list of Direct Mail Tags.
+
+---
+
+### `tags`
+
+The tags supports the following attributes:
+
+* `id` - The ID of the tag.
+* `tag_id` - The ID of the tag.
+* `tag_name` - The name of the tag.

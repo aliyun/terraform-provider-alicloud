@@ -112,6 +112,8 @@ The following arguments are supported:
 * `defer_scale_in_duration` - (Required) The defer_scale_in_duration option of cluster-autoscaler.
 * `use_ecs_ram_role_token` - (Optional, Available since v1.88.0) Enable autoscaler access to alibabacloud service by ecs ramrole token. default: false
 
+---
+
 ### `nodepools`
 
 The nodepools mapping supports the following:

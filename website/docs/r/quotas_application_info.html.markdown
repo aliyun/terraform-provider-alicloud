@@ -75,6 +75,8 @@ The following arguments are supported:
   - WhiteListLabel: Equity quota.
 * `reason` - (Required, ForceNew) The reason of the quota application.
 
+---
+
 ### `dimensions`
 
 The dimensions support the following:

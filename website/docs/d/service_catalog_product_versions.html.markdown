@@ -42,25 +42,39 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Product Version IDs.
 * `names` - A list of name of Product Versions.
-* `product_versions` - A list of Product Version Entries. Each element contains the following attributes:
-  * `id` - ID of product version.
-  * `active` - Whether the version is activated
-  * `create_time` - The creation time of the resource
-  * `description` - Version description
-  * `guidance` - Administrator guidance
-  * `product_id` - Product ID.
-  * `product_version_id` - The first ID of the resource
-  * `product_version_name` - The name of the resource
-  * `template_type` - Template Type
-  * `template_url` - Template URL
-* `versions` - (Deprecated since v1.197.0) A list of Product Version Entries. Each element contains the following attributes:
-  * `id` - ID of product version.
-  * `active` - Whether the version is activated
-  * `create_time` - The creation time of the resource
-  * `description` - Version description
-  * `guidance` - Administrator guidance
-  * `product_id` - Product ID.
-  * `product_version_id` - The first ID of the resource
-  * `product_version_name` - The name of the resource
-  * `template_type` - Template Type
-  * `template_url` - Template URL
+* `product_versions` - A list of Product Version Entries.
+* `versions` - (Deprecated since v1.197.0) A list of Product Version Entries.
+
+---
+
+### `product_versions`
+
+The product_versions supports the following attributes:
+
+* `id` - ID of product version.
+* `active` - Whether the version is activated
+* `create_time` - The creation time of the resource
+* `description` - Version description
+* `guidance` - Administrator guidance
+* `product_id` - Product ID.
+* `product_version_id` - The first ID of the resource
+* `product_version_name` - The name of the resource
+* `template_type` - Template Type
+* `template_url` - Template URL
+
+---
+
+### `versions`
+
+The versions supports the following attributes:
+
+* `id` - ID of product version.
+* `active` - Whether the version is activated
+* `create_time` - The creation time of the resource
+* `description` - Version description
+* `guidance` - Administrator guidance
+* `product_id` - Product ID.
+* `product_version_id` - The first ID of the resource
+* `product_version_name` - The name of the resource
+* `template_type` - Template Type
+* `template_url` - Template URL

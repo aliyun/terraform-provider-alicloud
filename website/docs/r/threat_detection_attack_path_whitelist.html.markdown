@@ -66,6 +66,8 @@ The following arguments are supported:
 * `whitelist_name` - (Required) The name of the whitelist.
 * `whitelist_type` - (Required) The type of the whitelist. Valid values: `ALL_ASSET` (all assets), `PART_ASSET` (partial assets).
 
+---
+
 ### `attack_path_asset_list`
 
 The attack_path_asset_list supports the following:

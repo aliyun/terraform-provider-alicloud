@@ -79,13 +79,20 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - (Available since v1.42.0) A list of Role names.
-* `roles` - A list of Role. Each element contains the following attributes:
-  * `id` - The ID of the RAM role.
-  * `name` - The name of the RAM role.
-  * `assume_role_policy_document` - The policy that specifies the trusted entity to assume the RAM role.
-  * `document` - The policy that specifies the trusted entity to assume the RAM role.
-  * `description` - The description of the RAM role.
-  * `tags` - (Available since v1.262.1) The tags of the RAM role.
-  * `arn` - The Alibaba Cloud Resource Name (ARN) of the RAM role.
-  * `create_date` - The creation time.
-  * `update_date` - The update time.
+* `roles` - A list of Role.
+
+---
+
+### `roles`
+
+The roles supports the following attributes:
+
+* `id` - The ID of the RAM role.
+* `name` - The name of the RAM role.
+* `assume_role_policy_document` - The policy that specifies the trusted entity to assume the RAM role.
+* `document` - The policy that specifies the trusted entity to assume the RAM role.
+* `description` - The description of the RAM role.
+* `tags` - (Available since v1.262.1) The tags of the RAM role.
+* `arn` - The Alibaba Cloud Resource Name (ARN) of the RAM role.
+* `create_date` - The creation time.
+* `update_date` - The update time.

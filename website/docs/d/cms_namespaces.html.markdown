@@ -38,11 +38,18 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `namespaces` - A list of Cms Namespaces. Each element contains the following attributes:
-  * `create_time` - Create the timestamp of the indicator warehouse.
-  * `description` - Description of indicator warehouse.
-  * `id` - The ID of the Namespace.
-  * `namespace_id` - The ID of the Namespace.
-  * `modify_time` - The timestamp of the last modification indicator warehouse.
-  * `namespace` - Indicator warehouse name.
-  * `specification` - Data storage duration.
+* `namespaces` - A list of Cms Namespaces.
+
+---
+
+### `namespaces`
+
+The namespaces supports the following attributes:
+
+* `create_time` - Create the timestamp of the indicator warehouse.
+* `description` - Description of indicator warehouse.
+* `id` - The ID of the Namespace.
+* `namespace_id` - The ID of the Namespace.
+* `modify_time` - The timestamp of the last modification indicator warehouse.
+* `namespace` - Indicator warehouse name.
+* `specification` - Data storage duration.

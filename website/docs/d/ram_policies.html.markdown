@@ -76,23 +76,30 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - (Available since v1.42.0) A list of Policy names.
-* `policies` - A list of Policy. Each element contains the following attributes:
-  * `id` - (Available since v1.114.0) The ID of the Policy.
-  * `policy_name` - (Available since v1.114.0) The name of the policy.
-  * `name` - The name of the policy.
-  * `type` - The type of the policy.
-  * `description` - The description of the policy.
-  * `tags` - (Available since v1.262.1) The tags of the Policy.
-  * `default_version` - The default version of the policy.
-  * `attachment_count` - The number of references to the policy.
-  * `policy_document` - (Available since v1.114.0) The document of the policy.
+* `policies` - A list of Policy.
 
-    -> **NOTE:** `policy_document` takes effect only if `enable_details` is set to `true`.
-  * `document` - The document of the policy.
+---
 
-    -> **NOTE:** `document` takes effect only if `enable_details` is set to `true`.
-  * `version_id` - (Available since v1.114.0) The ID of the default policy version.
+### `policies`
 
-    -> **NOTE:** `version_id` takes effect only if `enable_details` is set to `true`.
-  * `create_date` - The time when the policy was created.
-  * `update_date` - The time when the policy was updated.
+The policies supports the following attributes:
+
+* `id` - (Available since v1.114.0) The ID of the Policy.
+* `policy_name` - (Available since v1.114.0) The name of the policy.
+* `name` - The name of the policy.
+* `type` - The type of the policy.
+* `description` - The description of the policy.
+* `tags` - (Available since v1.262.1) The tags of the Policy.
+* `default_version` - The default version of the policy.
+* `attachment_count` - The number of references to the policy.
+* `policy_document` - (Available since v1.114.0) The document of the policy.
+
+  -> **NOTE:** `policy_document` takes effect only if `enable_details` is set to `true`.
+* `document` - The document of the policy.
+
+  -> **NOTE:** `document` takes effect only if `enable_details` is set to `true`.
+* `version_id` - (Available since v1.114.0) The ID of the default policy version.
+
+  -> **NOTE:** `version_id` takes effect only if `enable_details` is set to `true`.
+* `create_date` - The time when the policy was created.
+* `update_date` - The time when the policy was updated.

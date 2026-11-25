@@ -89,6 +89,28 @@ func TestUnitAttributeHeadingStillPrefixes(t *testing.T) {
 	}
 }
 
+// TestUnitFrameworkNestedAttributeHeadingStillPrefixes reproduces the Framework
+// path losing nested scopes when schema keys are truncated to their root names.
+func TestUnitFrameworkNestedAttributeHeadingStillPrefixes(t *testing.T) {
+	schemaAttributes := map[string]ResourceAttribute{
+		"instances":          {Name: "instances"},
+		"instances.tags":     {Name: "instances.tags"},
+		"instances.tags.key": {Name: "instances.tags.key"},
+	}
+	body := "## Attributes Reference\n\n" +
+		"### `instances.tags`\n\n" +
+		"The tags support the following:\n\n" +
+		"* `key` - The key of the tag.\n" +
+		"## Timeouts\n"
+	attrs, err := structureFixtureDocs(t, "fixture_framework_nested_heading", body, frameworkSchemaKeySet(schemaAttributes))
+	if err != nil {
+		t.Fatalf("parseResourceDocs failed: %s", err)
+	}
+	if got := indentAttrNames(attrs); !equalStrings(got, []string{"instances.tags.key"}) {
+		t.Errorf("Framework nested heading paths = %v, want [instances.tags.key]", got)
+	}
+}
+
 // TestUnitSpacedBulletIsNotAttribute pins the name contract: a backticked
 // grouping or see-also bullet is neither a documented attribute nor a schema
 // attribute, so it must not enter the docs map in either direction. Before the

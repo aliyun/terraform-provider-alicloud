@@ -122,6 +122,8 @@ The following arguments are supported:
 * `position` - (Required, ForceNew) Script execution location.
 * `script_content` - (Required) AScript script content.
 
+---
+
 ### `ext_attributes`
 
 The ext_attributes supports the following:

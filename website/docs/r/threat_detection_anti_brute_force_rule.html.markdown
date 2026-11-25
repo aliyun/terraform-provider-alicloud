@@ -76,6 +76,8 @@ The following arguments are supported:
 
 * `uuid_list` - (Required, Set) The UUIDs of the servers to which you want to apply the defense rule.
 
+---
+
 ### `protocol_type`
 
 The protocol_type supports the following:

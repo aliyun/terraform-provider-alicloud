@@ -54,12 +54,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Application names.
-* `applications` - A list of Cloud Architect Design Tools (BPStudio) Applications. Each element contains the following attributes:
-  * `id` - The ID of the Application.
-  * `application_id` - The ID of the Application.
-  * `application_name` - The name of the Application.
-  * `resource_group_id` - The ID of the resource group.
-  * `topo_url` - (Deprecated) The topo url of the Application.
-  * `image_url` - The image url of the Application.
-  * `create_time` - The creation time of the Application.
-  * `status` - The status of the Application.
+* `applications` - A list of Cloud Architect Design Tools (BPStudio) Applications.
+
+---
+
+### `applications`
+
+The applications supports the following attributes:
+
+* `id` - The ID of the Application.
+* `application_id` - The ID of the Application.
+* `application_name` - The name of the Application.
+* `resource_group_id` - The ID of the resource group.
+* `topo_url` - (Deprecated) The topo url of the Application.
+* `image_url` - The image url of the Application.
+* `create_time` - The creation time of the Application.
+* `status` - The status of the Application.

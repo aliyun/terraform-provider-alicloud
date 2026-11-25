@@ -97,21 +97,28 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Flow Log IDs.
 * `names` - A list of name of Flow Logs.
-* `flowlogs` - A list of Flow Log Entries. Each element contains the following attributes:
-  * `id` - The ID of FlowLog.
-  * `cen_id` - The ID of Cen instance.
-  * `create_time` - The createTime of flowlog.
-  * `description` - The description of the flowlog.
-  * `flow_log_id` - The ID of FlowLog.
-  * `flow_log_name` - The name of the flowlog.
-  * `flow_log_version` - (Available since v1.236.0) Flowlog Version.
-  * `tags` - The tag of the resource.
-  * `interval` - (Available since v1.236.0) The duration of the capture window for the flow log to capture traffic. Unit: seconds. Valid values: **60** or **600**. Default value:**600**.
-  * `log_format_string` - (Available since v1.236.0) Log Format.
-  * `log_store_name` - The LogStore that stores the flowlog.
-  * `project_name` - The Project that stores the flowlog.
-  * `record_total` - (Available since v1.236.0) Total number of records.
-  * `region_id` - (Available since v1.236.0) Region Id.
-  * `status` - The status of the flow log. Valid values:-**Active**: started.-**InActive**: not started.
-  * `transit_router_attachment_id` - (Available since v1.236.0) Cross-region Connection ID or VBR connection ID.> This parameter is required.
-  * `transit_router_id` - (Available since v1.236.0) Transit Router ID.
+* `flowlogs` - A list of Flow Log Entries.
+
+---
+
+### `flowlogs`
+
+The flowlogs supports the following attributes:
+
+* `id` - The ID of FlowLog.
+* `cen_id` - The ID of Cen instance.
+* `create_time` - The createTime of flowlog.
+* `description` - The description of the flowlog.
+* `flow_log_id` - The ID of FlowLog.
+* `flow_log_name` - The name of the flowlog.
+* `flow_log_version` - (Available since v1.236.0) Flowlog Version.
+* `tags` - The tag of the resource.
+* `interval` - (Available since v1.236.0) The duration of the capture window for the flow log to capture traffic. Unit: seconds. Valid values: **60** or **600**. Default value:**600**.
+* `log_format_string` - (Available since v1.236.0) Log Format.
+* `log_store_name` - The LogStore that stores the flowlog.
+* `project_name` - The Project that stores the flowlog.
+* `record_total` - (Available since v1.236.0) Total number of records.
+* `region_id` - (Available since v1.236.0) Region Id.
+* `status` - The status of the flow log. Valid values:-**Active**: started.-**InActive**: not started.
+* `transit_router_attachment_id` - (Available since v1.236.0) Cross-region Connection ID or VBR connection ID.> This parameter is required.
+* `transit_router_id` - (Available since v1.236.0) Transit Router ID.

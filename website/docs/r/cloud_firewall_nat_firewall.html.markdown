@@ -117,6 +117,8 @@ The following arguments are supported:
 * `vswitch_auto` - (Optional) Whether to use switch automatic mode. Value: **true**: Use automatic mode: **false**: Use manual mode.
 * `vswitch_cidr` - (Optional) The network segment of the virtual switch. Required for Switch automatic mode.
 
+---
+
 ### `nat_route_entry_list`
 
 The nat_route_entry_list supports the following:

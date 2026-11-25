@@ -86,6 +86,8 @@ The following arguments are supported:
 * `ip_set_config` - (Optional, ForceNew, Available since v1.294.0) The configurations of the acceleration area. See [`ip_set_config`](#ip_set_config) below.
 * `tags` - (Optional, Available since v1.207.1) A mapping of tags to assign to the resource.
 
+---
+
 ### `ip_set_config`
 
 The ip_set_config supports the following:

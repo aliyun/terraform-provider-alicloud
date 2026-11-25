@@ -69,6 +69,8 @@ The following arguments are supported:
 * `policy_type` - (Required, ForceNew) The policy type.
 * `workspace` - (Required, ForceNew) The workspace.
 
+---
+
 ### `entity_group`
 
 The entity_group supports the following:

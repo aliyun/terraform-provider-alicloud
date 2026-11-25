@@ -53,10 +53,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Folder names.
-* `folders` - A list of Folder. Each element contains the following attributes:
-  * `id` - The ID of the Resource Manager Folder.
-  * `folder_id`- The ID of the Folder.
-  * `folder_name`- The Name of the Folder.
-  * `parent_folder_id`- (Available since v1.114.0) The ID of the parent folder.
+* `folders` - A list of Folder.
 
-    -> **NOTE:** `parent_folder_id` takes effect only if `enable_details` is set to `true`.
+---
+
+### `folders`
+
+The folders supports the following attributes:
+
+* `id` - The ID of the Resource Manager Folder.
+* `folder_id`- The ID of the Folder.
+* `folder_name`- The Name of the Folder.
+* `parent_folder_id`- (Available since v1.114.0) The ID of the parent folder.
+
+  -> **NOTE:** `parent_folder_id` takes effect only if `enable_details` is set to `true`.

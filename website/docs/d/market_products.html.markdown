@@ -51,19 +51,26 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of product codes.
-* `products` - A list of products. Each element contains the following attributes:
-  * `code` - The code of the product.
-  * `name` - The name of the product.
-  * `category_id` - The category id of the product.
-  * `supplier_id` - The supplier id of the product.
-  * `supplier_name` - The supplier name of the product.
-  * `short_description` - The short description of the product.
-  * `tags` - The tags of the product.
-  * `suggested_price` - The suggested price of the product.
-  * `target_url` - The detail page URL of the product.
-  * `image_url` - The image URL of the product.
-  * `score` - The rating information of the product.
-  * `operation_system` - The operation system of the product.
-  * `warranty_date` - The warranty date of the product.
-  * `delivery_date` - The delivery date of the product.
-  * `delivery_way` - The delivery way of the product.
+* `products` - A list of products.
+
+---
+
+### `products`
+
+The products supports the following attributes:
+
+* `code` - The code of the product.
+* `name` - The name of the product.
+* `category_id` - The category id of the product.
+* `supplier_id` - The supplier id of the product.
+* `supplier_name` - The supplier name of the product.
+* `short_description` - The short description of the product.
+* `tags` - The tags of the product.
+* `suggested_price` - The suggested price of the product.
+* `target_url` - The detail page URL of the product.
+* `image_url` - The image URL of the product.
+* `score` - The rating information of the product.
+* `operation_system` - The operation system of the product.
+* `warranty_date` - The warranty date of the product.
+* `delivery_date` - The delivery date of the product.
+* `delivery_way` - The delivery way of the product.

@@ -50,15 +50,22 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `disks` - A list of Cloud Storage Gateway Gateway Cache Disks. Each element contains the following attributes:
-  * `cache_disk_category` - The category of eht cache disk.
-  * `cache_disk_size_in_gb` - The size of the cache disk.
-  * `cache_id` - The ID of the cache disk.
-  * `expired_time` - The expiration time. Time stamp in seconds (s).
-  * `gateway_id` - The ID of the gateway.
-  * `id` - The ID of the Gateway Cache Disk.
-  * `iops` - Per second of the input output.
-  * `is_used` - Whether it is used.
-  * `local_file_path` - The cache disk inside the device name.
-  * `renew_url` - A renewal link of the cache disk.
-  * `status` - The status of the resource.
+* `disks` - A list of Cloud Storage Gateway Gateway Cache Disks.
+
+---
+
+### `disks`
+
+The disks supports the following attributes:
+
+* `cache_disk_category` - The category of eht cache disk.
+* `cache_disk_size_in_gb` - The size of the cache disk.
+* `cache_id` - The ID of the cache disk.
+* `expired_time` - The expiration time. Time stamp in seconds (s).
+* `gateway_id` - The ID of the gateway.
+* `id` - The ID of the Gateway Cache Disk.
+* `iops` - Per second of the input output.
+* `is_used` - Whether it is used.
+* `local_file_path` - The cache disk inside the device name.
+* `renew_url` - A renewal link of the cache disk.
+* `status` - The status of the resource.

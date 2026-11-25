@@ -38,23 +38,30 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Artifact Subscription Rule IDs.
-* `rules` - A list of Artifact Subscription Rule Entries. Each element contains the following attributes:
-  * `accelerate` - Whether to enable acceleration.
-  * `artifact_subscription_rule_id` - The first ID of the resource.
-  * `create_time` - Creation time.
-  * `instance_id` - Instance ID.
-  * `modified_time` - Modification time.
-  * `namespace_name` - Namespace name.
-  * `override` - Whether to override existing tags.
-  * `platform` - Subscription platform list.
-  * `region_id` - The region ID of the resource.
+* `rules` - A list of Artifact Subscription Rule Entries.
 
-    -> **NOTE:** This field is only available when `enable_details` is `true`.
-  * `repo_name` - Repository name.
-  * `source_domain` - Source domain.
-  * `source_namespace_name` - Source namespace name.
-  * `source_provider` - Source image registry provider, e.
-  * `source_repo_name` - Source repository name.
-  * `tag_count` - Number of tags to subscribe.
-  * `tag_regexp` - Regular expression for subscribing tags.
-  * `id` - The ID of the resource supplied above.
+---
+
+### `rules`
+
+The rules supports the following attributes:
+
+* `accelerate` - Whether to enable acceleration.
+* `artifact_subscription_rule_id` - The first ID of the resource.
+* `create_time` - Creation time.
+* `instance_id` - Instance ID.
+* `modified_time` - Modification time.
+* `namespace_name` - Namespace name.
+* `override` - Whether to override existing tags.
+* `platform` - Subscription platform list.
+* `region_id` - The region ID of the resource.
+
+  -> **NOTE:** This field is only available when `enable_details` is `true`.
+* `repo_name` - Repository name.
+* `source_domain` - Source domain.
+* `source_namespace_name` - Source namespace name.
+* `source_provider` - Source image registry provider, e.
+* `source_repo_name` - Source repository name.
+* `tag_count` - Number of tags to subscribe.
+* `tag_regexp` - Regular expression for subscribing tags.
+* `id` - The ID of the resource supplied above.

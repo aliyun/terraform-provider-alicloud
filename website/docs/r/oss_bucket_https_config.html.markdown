@@ -64,6 +64,8 @@ The following arguments are supported:
 * `enable` - (Required) Specifies whether to enable TLS version management for the bucket. Valid values: true, false.
 * `tls_versions` - (Optional, Set) Specifies the TLS versions allowed to access this buckets.
 
+---
+
 ### `cipher_suit`
 
 The cipher_suit supports the following:

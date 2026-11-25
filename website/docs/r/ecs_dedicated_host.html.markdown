@@ -97,6 +97,8 @@ The following arguments are supported:
 * `dedicated_host_cluster_id` - (Optional, Available since v1.123.1) The dedicated host cluster ID to which the dedicated host belongs.
 * `min_quantity` - (Optional, Available since v1.123.1) Specify the minimum purchase quantity of a dedicated host.
 
+---
+
 ### `network_attributes`
 
 The network_attributes supports the following:

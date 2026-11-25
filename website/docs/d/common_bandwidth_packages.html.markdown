@@ -47,29 +47,43 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - (Optional) A list of Common Bandwidth Packages IDs.
 * `names` - A list of Common Bandwidth Packages names.
-* `packages` - A list of Common Bandwidth Packages. Each element contains the following attributes:
-  * `id` - ID of the Common Bandwidth Package.
-  * `bandwidth` - The peak bandwidth of the Internet Shared Bandwidth instance.
-  * `status` - Status of the Common Bandwidth Package.
-  * `name` - Name of the Common Bandwidth Package.
-  * `description` - The description of the Common Bandwidth Package instance.
-  * `business_status` - The business status of the Common Bandwidth Package instance.
-  * `isp` - ISP of the Common Bandwidth Package.
-  * `public_ip_addresses` - The public_ip_addresses mapping supports the following:
-    * `ip_address` - The address of the EIP.
-    * `allocation_id` - The ID of the EIP instance.
-    * `bandwidth_package_ip_relation_status` - The IP relation status of bandwidth package.
-  * `resource_group_id` - The Id of resource group which the common bandwidth package belongs.
-  * `bandwidth_package_id` - The resource ID of bandwidth package.
-  * `bandwidth_package_name` - The name of bandwidth package.
-  * `deletion_protection` - The deletion protection of bandwidth package.
-  * `expired_time` - The expired time of bandwidth package.
-  * `has_reservation_data` - Is has reservation data.
-  * `internet_charge_type` - The internet charge type of bandwidth package.
-  * `payment_type` - The payment type of bandwidth package.
-  * `ratio` - The ratio of bandwidth package.
-  * `reservation_active_time` - The active time of reservation.
-  * `reservation_bandwidth` - The bandwidth of reservation.
-  * `reservation_internet_charge_type` - The charge type of reservation internet.
-  * `reservation_order_type` - The type of reservation order.
-  * `service_managed` - The service managed.
+* `packages` - A list of Common Bandwidth Packages.
+
+---
+
+### `packages`
+
+The packages supports the following attributes:
+
+* `id` - ID of the Common Bandwidth Package.
+* `bandwidth` - The peak bandwidth of the Internet Shared Bandwidth instance.
+* `status` - Status of the Common Bandwidth Package.
+* `name` - Name of the Common Bandwidth Package.
+* `description` - The description of the Common Bandwidth Package instance.
+* `business_status` - The business status of the Common Bandwidth Package instance.
+* `isp` - ISP of the Common Bandwidth Package.
+* `public_ip_addresses` - The public_ip_addresses mapping.
+* `resource_group_id` - The Id of resource group which the common bandwidth package belongs.
+* `bandwidth_package_id` - The resource ID of bandwidth package.
+* `bandwidth_package_name` - The name of bandwidth package.
+* `deletion_protection` - The deletion protection of bandwidth package.
+* `expired_time` - The expired time of bandwidth package.
+* `has_reservation_data` - Is has reservation data.
+* `internet_charge_type` - The internet charge type of bandwidth package.
+* `payment_type` - The payment type of bandwidth package.
+* `ratio` - The ratio of bandwidth package.
+* `reservation_active_time` - The active time of reservation.
+* `reservation_bandwidth` - The bandwidth of reservation.
+* `reservation_internet_charge_type` - The charge type of reservation internet.
+* `reservation_order_type` - The type of reservation order.
+* `service_managed` - The service managed.
+
+---
+
+### `packages.public_ip_addresses`
+
+The public_ip_addresses supports the following attributes:
+
+* `ip_address` - The address of the EIP.
+* `allocation_id` - The ID of the EIP instance.
+* `bandwidth_package_ip_relation_status` - The IP relation status of bandwidth package.

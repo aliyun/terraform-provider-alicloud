@@ -77,6 +77,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `prices` - A list of Price Entries. Each element contains the following attributes:
 
+---
+
 ### `prices`
 
 The prices supports the following attributes:
@@ -88,6 +90,8 @@ The prices supports the following attributes:
 * `promotion_details` - Offer Details
 * `trade_price` - Preferential price
 
+---
+
 ### `prices.module_details`
 
 The module_details supports the following attributes:
@@ -98,6 +102,8 @@ The module_details supports the following attributes:
 * `module_name` - Pricing Module Name.
 * `original_cost` - Original Price.
 * `price_type` - Price Type.
+
+---
 
 ### `prices.promotion_details`
 

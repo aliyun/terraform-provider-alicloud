@@ -66,27 +66,34 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - (Optional) A list of Nat gateways IDs.
 * `names` - A list of Nat gateways names.
-* `gateways` - A list of Nat gateways. Each element contains the following attributes:
-  * `id` - The ID of the NAT gateway.
-  * `name` - Name of the NAT gateway.
-  * `description` - The description of the NAT gateway.
-  * `spec` - The specification of the NAT gateway.
-  * `status` - The status of the NAT gateway.
-  * `snat_table_ids` - The ID of the SNAT table that is associated with the NAT gateway.
-  * `forward_table_ids` - The ID of the DNAT table.
-  * `vpc_id` - The ID of the VPC.
-  * `ip_lists` - The ip address of the bind eip.
-  * `business_status` - The state of the NAT gateway.
-  * `deletion_protection` - Indicates whether deletion protection is enabled.
-  * `ecs_metric_enabled` - Indicates whether the traffic monitoring feature is enabled.
-  * `expired_time` - The time when the NAT gateway expires.
-  * `internet_charge_type` - The metering method of the NAT gateway.  
-  * `nat_gateway_id` - The ID of the NAT gateway.
-  * `nat_gateway_name` - The name of the NAT gateway.
-  * `network_type` - (Available in 1.137.0+) Indicates the type of the created NAT gateway. Valid values `internet` and `intranet`.
-  * `nat_type` - The type of the NAT gateway.
-  * `payment_type` - The billing method of the NAT gateway.
-  * `resource_group_id` - The ID of the resource group.
-  * `specification` - The specification of the NAT gateway.
-  * `vswitch_id` - The ID of the vSwitch to which the NAT gateway belongs.
-  * `tags` - The tags of NAT gateway.
+* `gateways` - A list of Nat gateways.
+
+---
+
+### `gateways`
+
+The gateways supports the following attributes:
+
+* `id` - The ID of the NAT gateway.
+* `name` - Name of the NAT gateway.
+* `description` - The description of the NAT gateway.
+* `spec` - The specification of the NAT gateway.
+* `status` - The status of the NAT gateway.
+* `snat_table_ids` - The ID of the SNAT table that is associated with the NAT gateway.
+* `forward_table_ids` - The ID of the DNAT table.
+* `vpc_id` - The ID of the VPC.
+* `ip_lists` - The ip address of the bind eip.
+* `business_status` - The state of the NAT gateway.
+* `deletion_protection` - Indicates whether deletion protection is enabled.
+* `ecs_metric_enabled` - Indicates whether the traffic monitoring feature is enabled.
+* `expired_time` - The time when the NAT gateway expires.
+* `internet_charge_type` - The metering method of the NAT gateway.
+* `nat_gateway_id` - The ID of the NAT gateway.
+* `nat_gateway_name` - The name of the NAT gateway.
+* `network_type` - (Available in 1.137.0+) Indicates the type of the created NAT gateway. Valid values `internet` and `intranet`.
+* `nat_type` - The type of the NAT gateway.
+* `payment_type` - The billing method of the NAT gateway.
+* `resource_group_id` - The ID of the resource group.
+* `specification` - The specification of the NAT gateway.
+* `vswitch_id` - The ID of the vSwitch to which the NAT gateway belongs.
+* `tags` - The tags of NAT gateway.

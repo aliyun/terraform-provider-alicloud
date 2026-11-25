@@ -49,14 +49,21 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of record IDs.
 * `urls` - A list of entire URLs. Each item format as `<host_record>.<domain_name>`.
-* `records` - A list of records. Each element contains the following attributes:
-  * `record_id` - ID of the record.
-  * `domain_name` - Name of the domain the record belongs to.
-  * `host_record` - Host record of the domain.
-  * `value` - Host record value of the domain.
-  * `type` - Type of the record.
-  * `ttl` - TTL of the record.
-  * `priority` - Priority of the `MX` record.
-  * `line` - ISP line of the record.
-  * `status` - Status of the record.
-  * `locked` - Indicates whether the record is locked.
+* `records` - A list of records.
+
+---
+
+### `records`
+
+The records supports the following attributes:
+
+* `record_id` - ID of the record.
+* `domain_name` - Name of the domain the record belongs to.
+* `host_record` - Host record of the domain.
+* `value` - Host record value of the domain.
+* `type` - Type of the record.
+* `ttl` - TTL of the record.
+* `priority` - Priority of the `MX` record.
+* `line` - ISP line of the record.
+* `status` - Status of the record.
+* `locked` - Indicates whether the record is locked.

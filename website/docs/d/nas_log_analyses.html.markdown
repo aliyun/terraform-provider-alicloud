@@ -45,10 +45,17 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `analyses` - A list of Log Analysis. Each element contains the following attributes:
-  * `id` - The ID of the Log Analysis. It is the same as the file system ID.
-  * `file_system_id` - The ID of the file system for which log delivery is enabled.
-  * `logstore` - The name of the Logstore that receives NAS logs.
-  * `project` - The name of the project that receives NAS logs.
-  * `region` - The Simple Log Service region of the log project.
-  * `role_arn` - The ARN of the service role used by NAS to deliver logs to Simple Log Service.
+* `analyses` - A list of Log Analysis.
+
+---
+
+### `analyses`
+
+The analyses supports the following attributes:
+
+* `id` - The ID of the Log Analysis. It is the same as the file system ID.
+* `file_system_id` - The ID of the file system for which log delivery is enabled.
+* `logstore` - The name of the Logstore that receives NAS logs.
+* `project` - The name of the project that receives NAS logs.
+* `region` - The Simple Log Service region of the log project.
+* `role_arn` - The ARN of the service role used by NAS to deliver logs to Simple Log Service.

@@ -167,6 +167,8 @@ The following arguments are supported:
 * `spot_strategy` - (Optional, ForceNew, Available since v1.216.0) Filter the results by ECI spot type. Valid values: `NoSpot`, `SpotWithPriceLimit` and `SpotAsPriceGo`. Default to `NoSpot`.
 * `spot_price_limit` - (Optional, ForceNew, Available since v1.216.0) The maximum hourly price of the ECI spot instance.
 
+---
+
 ### `acr_registry_info`
 
 The acr_registry_info supports the following:
@@ -180,6 +182,8 @@ The acr_registry_info supports the following:
 
   -> **NOTE:** `arn_service` and `arn_user` are create-time inputs. They are retained in Terraform state after creation, but cannot be retrieved from an existing container group during import. Configuring them after import requires replacement of the container group. Review the plan before applying configuration to an imported group.
 
+---
+
 ### `image_registry_credential`
 
 The image_registry_credential supports the following:
@@ -187,6 +191,8 @@ The image_registry_credential supports the following:
 * `user_name` - (Required) The username used to log on to the image repository. It is required when `image_registry_credential` is configured.
 * `password` - (Required) The password used to log on to the image repository. It is required when `image_registry_credential` is configured.
 * `server` - (Required) The address of the image repository. It is required when `image_registry_credential` is configured.
+
+---
 
 ### `volumes`
 
@@ -206,12 +212,16 @@ The volumes supports the following:
 
   -> **NOTE:** Every volumes mounted must have `name` and `type` attributes.
 
+---
+
 ### `volumes-config_file_volume_config_file_to_paths`
 
 The config_file_volume_config_file_to_paths supports the following:
 
 * `content` - (Optional, ForceNew) The content of the configuration file. Maximum size: 32 KB.
 * `path` - (Optional, ForceNew) The relative file path.
+
+---
 
 ### `host_aliases`
 
@@ -220,11 +230,15 @@ The host_aliases supports the following:
 * `ip` - (Optional, ForceNew) The IP address of the host.
 * `hostnames` - (Optional, ForceNew, List) The information about the host.
 
+---
+
 ### `security_context`
 
 The security_context supports the following:
 
 * `sysctl` - (Optional, ForceNew, Set) Sysctls hold a list of namespaced sysctls used for the pod. Pods with unsupported sysctls (by the container runtime) might fail to launch. See [`sysctl`](#security_context-sysctl) below.
+
+---
 
 ### `security_context-sysctl`
 
@@ -232,6 +246,8 @@ The sysctls supports the following:
 
 * `name` - (Optional, ForceNew) The name of the security context that the container group runs.
 * `value` - (Optional, ForceNew) The variable value of the security context that the container group runs.
+
+---
 
 ### `dns_config`
 
@@ -241,12 +257,16 @@ The dns_config supports the following:
 * `searches` - (Optional, List) The list of DNS lookup domains.
 * `options` - (Optional, Set) The structure of options. See [`options`](#dns_config-options) below.
 
+---
+
 ### `dns_config-options`
 
 The options supports the following:
 
 * `name` - (Optional) The name of the object.
 * `value` - (Optional) The value of the object.
+
+---
 
 ### `init_containers`
 
@@ -268,12 +288,16 @@ The init_containers supports the following:
 * `restart_count` - (Computed, Available since v1.208.0) The number of times that the container restarted.
 * `security_context` - (Optional, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#init_containers-security_context) below.
 
+---
+
 ### `init_containers-ports`
 
 The ports supports the following:
 
 * `port` - (Optional, Int) The port number. Valid values: `1` to `65535`.
 * `protocol` - (Optional) The type of the protocol. Valid values: `TCP` and `UDP`.
+
+---
 
 ### `init_containers-environment_vars`
 
@@ -283,9 +307,13 @@ The environment_vars supports the following:
 * `value` - (Optional) The value of the variable. The value can be 0 to 256 characters in length.
 * `field_ref` - (Optional) The reference of the environment variable. See [`field_ref`](#init_containers-environment_vars-field_ref) below.
 
+---
+
 ### `init_containers-environment_vars-field_ref`
 
 * `field_path` - (Optional) The path of the reference.
+
+---
 
 ### `init_containers-volume_mounts`
 
@@ -295,6 +323,8 @@ The volume_mounts supports the following:
 * `name` - (Optional, ForceNew) The name of the mounted volume.
 * `read_only` - (Optional, Bool) Specifies whether the mount path is read-only. Default value: `false`.
 
+---
+
 ### `init_containers-security_context`
 
 The security_context supports the following:
@@ -302,11 +332,15 @@ The security_context supports the following:
 * `capability` - (Optional, Available since v1.215.0) The permissions that you want to grant to the processes in the containers. See [`capability`](#init_containers-security_context-capability) below.
 * `run_as_user` - (Optional, Long, Available since v1.215.0) The ID of the user who runs the container.
 
+---
+
 ### `init_containers-security_context-capability`
 
 The capability supports the following:
 
 * `add` - (Optional, List, Available since v1.215.0) The permissions that you want to grant to the processes in the containers.
+
+---
 
 ### `containers`
 
@@ -331,12 +365,16 @@ The containers supports the following:
 * `security_context` - (Optional, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#containers-security_context) below.
 * `lifecycle_pre_stop_handler_exec` - (Optional, List, Available since v1.216.0) The commands to be executed in containers when you use the CLI to specify the preStop callback function.
 
+---
+
 ### `containers-ports`
 
 The ports supports the following:
 
 * `port` - (Optional, Int) The port number. Valid values: `1` to `65535`.
 * `protocol` - (Optional) The type of the protocol. Valid values: `TCP` and `UDP`.
+
+---
 
 ### `containers-environment_vars`
 
@@ -346,9 +384,13 @@ The environment_vars supports the following:
 * `value` - (Optional) The value of the variable. The value can be 0 to 256 characters in length.
 * `field_ref` - (Optional) The reference of the environment variable. See [`field_ref`](#containers-environment_vars-field_ref) below.
 
+---
+
 ### `containers-environment_vars-field_ref`
 
 * `field_path` - (Optional) The path of the reference.
+
+---
 
 ### `containers-volume_mounts`
 
@@ -357,6 +399,8 @@ The volume_mounts supports the following:
 * `mount_path` - (Optional) The directory of the mounted volume. Data under this directory will be overwritten by the data in the volume.
 * `name` - (Optional, ForceNew) The name of the mounted volume.
 * `read_only` - (Optional, Bool) Specifies whether the volume is read-only. Default value: `false`.
+
+---
 
 ### `containers-liveness_probe`
 
@@ -373,17 +417,23 @@ The liveness_probe supports the following:
 
   -> **NOTE:** When you configure `liveness_probe`, you can select only one of the `exec`, `tcp_socket`, `http_get`.
 
+---
+
 ### `containers-liveness_probe-exec`
 
 The exec supports the following:
 
 * `commands` - (Optional, List) Commands to be executed inside the container when performing health checks using the command line method.
 
+---
+
 ### `containers-liveness_probe-tcp_socket`
 
 The tcp_socket supports the following:
 
 * `port` - (Optional, Int) The port for TCP socket detection when using the TCP socket method for health check.
+
+---
 
 ### `containers-liveness_probe-http_get`
 
@@ -392,6 +442,8 @@ The http_get supports the following:
 * `scheme` - (Optional) The protocol type corresponding to the HTTP Get request when using the HTTP request method for health checks. Valid values: `HTTP`, `HTTPS`.
 * `port` - (Optional, Int) When using the HTTP request method for health check, the port number for HTTP Get request detection.
 * `path` - (Optional) The path of HTTP Get request detection when setting the postStart callback function using the HTTP request method.
+
+---
 
 ### `containers-readiness_probe`
 
@@ -408,17 +460,23 @@ The readiness_probe supports the following:
 
   -> **NOTE:** When you configure `readiness_probe`, you can select only one of the `exec`, `tcp_socket`, `http_get`.
 
+---
+
 ### `containers-readiness_probe-exec`
 
 The exec supports the following:
 
 * `commands` - (Optional, List) Commands to be executed inside the container when performing health checks using the command line method.
 
+---
+
 ### `containers-readiness_probe-tcp_socket`
 
 The tcp_socket supports the following:
 
 * `port` - (Optional, Int) The port for TCP socket detection when using the TCP socket method for health check.
+
+---
 
 ### `containers-readiness_probe-http_get`
 
@@ -428,6 +486,8 @@ The http_get supports the following:
 * `port` - (Optional, Int) When using the HTTP request method for health check, the port number for HTTP Get request detection.
 * `path` - (Optional) The path of HTTP Get request detection when setting the postStart callback function using the HTTP request method.
 
+---
+
 ### `containers-security_context`
 
 The security_context supports the following:
@@ -435,6 +495,8 @@ The security_context supports the following:
 * `capability` - (Optional, Available since v1.215.0) The permissions that you want to grant to the processes in the containers. See [`capability`](#containers-security_context-capability) below.
 * `run_as_user` - (Optional, Long, Available since v1.215.0) The ID of the user who runs the container.
 * `privileged` - (Optional, ForceNew, Bool, Available since v1.225.1) Specifies whether to give extended privileges to this container. Default value: `false`. Valid values: `true` and `false`.
+
+---
 
 ### `containers-security_context-capability`
 

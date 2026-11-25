@@ -63,34 +63,48 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of instances names.
-* `instances` - A list of instances. Each element contains the following attributes:
-  * `id` - ID of the instance.
-  * `region_id` - Region ID the instance belongs to.
-  * `availability_zone` - Availability zone the instance belongs to.
-  * `status` - Instance current status.
-  * `name` - Instance name.
-  * `description` - Instance description.
-  * `instance_type` - Instance type.
-  * `vpc_id` - ID of the VPC the instance belongs to.
-  * `vswitch_id` - ID of the vSwitch the instance belongs to.
-  * `image_id` - Image ID the instance is using.
-  * `private_ip` - Instance private IP address.
-  * `public_ip` - Instance public IP address.
-  * `eip` - EIP address the VPC instance is using.
-  * `security_groups` - List of security group IDs the instance belongs to.
-  * `key_name` - Key pair the instance is using.
-  * `creation_time` - Instance creation time.
-  * `instance_charge_type` - Instance charge type.
-  * `internet_charge_type` - Instance network charge type.
-  * `internet_max_bandwidth_out` - Max output bandwidth for internet.
-  * `spot_strategy` - Spot strategy the instance is using.
-  * `disk_device_mappings` - Description of the attached disks.
-    * `device` - Device information of the created disk: such as /dev/xvdb.
-    * `size` - Size of the created disk.
-    * `category` - Cloud disk category.
-    * `type` - Cloud disk type: system disk or data disk.
-    * `disk_id` - The ID of the Disk.
-    * `disk_name` - The name of the Disk.
-  * `tags` - A map of tags assigned to the ECS instance.
-  * `resource_group_id` - The Id of resource group.
-  * `ram_role_name` - The Ram role name.
+* `instances` - A list of instances.
+
+---
+
+### `instances`
+
+The instances supports the following attributes:
+
+* `id` - ID of the instance.
+* `region_id` - Region ID the instance belongs to.
+* `availability_zone` - Availability zone the instance belongs to.
+* `status` - Instance current status.
+* `name` - Instance name.
+* `description` - Instance description.
+* `instance_type` - Instance type.
+* `vpc_id` - ID of the VPC the instance belongs to.
+* `vswitch_id` - ID of the vSwitch the instance belongs to.
+* `image_id` - Image ID the instance is using.
+* `private_ip` - Instance private IP address.
+* `public_ip` - Instance public IP address.
+* `eip` - EIP address the VPC instance is using.
+* `security_groups` - List of security group IDs the instance belongs to.
+* `key_name` - Key pair the instance is using.
+* `creation_time` - Instance creation time.
+* `instance_charge_type` - Instance charge type.
+* `internet_charge_type` - Instance network charge type.
+* `internet_max_bandwidth_out` - Max output bandwidth for internet.
+* `spot_strategy` - Spot strategy the instance is using.
+* `disk_device_mappings` - Description of the attached disks.
+* `tags` - A map of tags assigned to the ECS instance.
+* `resource_group_id` - The Id of resource group.
+* `ram_role_name` - The Ram role name.
+
+---
+
+### `instances.disk_device_mappings`
+
+The disk_device_mappings supports the following attributes:
+
+* `device` - Device information of the created disk: such as /dev/xvdb.
+* `size` - Size of the created disk.
+* `category` - Cloud disk category.
+* `type` - Cloud disk type: system disk or data disk.
+* `disk_id` - The ID of the Disk.
+* `disk_name` - The name of the Disk.

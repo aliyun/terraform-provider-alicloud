@@ -197,6 +197,8 @@ The following arguments are supported:
 * `master_node_num` - (Optional, Int, Deprecated since v1.213.0) The number of Master nodes.
 * `private_ip_address` - (Optional, Deprecated since v1.213.0) The private ip address.
 
+---
+
 ### `ip_whitelist`
 
 The ip_whitelist supports the following:
@@ -205,6 +207,8 @@ The ip_whitelist supports the following:
   If the value contains `hidden`, this white list item will not output.
 * `ip_group_name` - (Optional) IP whitelist group name. Defaults to `default`, the built-in whitelist group; a group without a name is applied to the `default` group instead of creating a new one.
 * `security_ip_list` - (Optional) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]). System default to `["127.0.0.1"]`.
+
+---
 
 ### `parameters`
 

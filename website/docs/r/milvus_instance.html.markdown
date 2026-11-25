@@ -132,6 +132,8 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew) The VPC network ID. vpc-xxx.
 * `zone_id` - (Optional, ForceNew) The zone id. When multi-zone is enabled, it represents the primary zone.
 
+---
+
 ### `components`
 
 The components supports the following:
@@ -150,6 +152,8 @@ The components supports the following:
 2.5: proxy ,mix_coordinator,data,query,index
 2.6 need to configure: proxy,mix_coordinator,data,query,streaming
 
+---
+
 ### `components-data_disk`
 
 The components-data_disk supports the following:
@@ -158,6 +162,8 @@ The components-data_disk supports the following:
 * `performance_level` - (Optional, Available since v1.294.0) The ESSD performance level. Supported values: PL0, PL1, PL2, and PL3.
 * `size` - (Optional, Int, Available since v1.294.0) The data disk size in GiB.
 * `storage_class` - (Optional, Available since v1.294.0) The data disk StorageClass. Supported values: alicloud-disk-essd-pl0, alicloud-disk-essd-pl1, alicloud-disk-essd-pl2, and alicloud-disk-essd-pl3.
+
+---
 
 ### `vswitch_ids`
 

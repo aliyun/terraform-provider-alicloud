@@ -83,6 +83,8 @@ The following arguments are supported:
 The following arguments will be discarded. Please use new fields as soon as possible:
 * `instance_name` - (Deprecated since v1.212.0). Field 'instance_name' has been deprecated from provider version 1.212.0. New field 'fs_name' instead.
 
+---
+
 ### `ecs_list`
 
 The ecs_list supports the following:

@@ -40,11 +40,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Vpc Endpoint Zone IDs.
-* `zones` - A list of Privatelink Vpc Endpoint Zones. Each element contains the following attributes:
-  * `eni_id` - Terminal node network card.
-  * `eni_ip` - IP address of the terminal node network card.
-  * `id` - The ID of the Vpc Endpoint Zone.
-  * `status` - The Status of Vpc Endpoint Zone..
-  * `vswitch_id` - The vSwitch id.
-  * `zone_domain` - The Zone Domain.
-  * `zone_id` - The Zone Id.
+* `zones` - A list of Privatelink Vpc Endpoint Zones.
+
+---
+
+### `zones`
+
+The zones supports the following attributes:
+
+* `eni_id` - Terminal node network card.
+* `eni_ip` - IP address of the terminal node network card.
+* `id` - The ID of the Vpc Endpoint Zone.
+* `status` - The Status of Vpc Endpoint Zone..
+* `vswitch_id` - The vSwitch id.
+* `zone_domain` - The Zone Domain.
+* `zone_id` - The Zone Id.

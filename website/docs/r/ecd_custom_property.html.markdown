@@ -49,6 +49,8 @@ The following arguments are supported:
 * `property_key` - (Required) The Custom attribute key.
 * `property_values` - (Optional) Custom attribute sets the value of. See [`property_values`](#property_values) below.
 
+---
+
 ### `property_values`
 
 The property_values supports the following:

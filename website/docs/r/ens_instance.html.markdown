@@ -161,6 +161,8 @@ The following arguments are supported:
 * `user_data` - (Optional, Available since v1.208.0) User-defined data, maximum support 16KB. You can pass in the UserData information. The UserData is encoded in Base64 format.
 * `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch to which the instance belongs. Can only be used in node-level scheduling
 
+---
+
 ### `data_disk`
 
 The data_disk supports the following:
@@ -173,6 +175,8 @@ The data_disk supports the following:
 * `encrypt_key_id` - (Optional, ForceNew, Available since v1.230.0) The ID of the KMS key used by the cloud disk.
 * `encrypted` - (Optional, ForceNew, Available since v1.230.0) Whether to encrypt the cloud disk. Value range:  true: Yes  false (default): No.
 * `size` - (Optional, ForceNew, Int) Data disk size, unit: GB.
+
+---
 
 ### `system_disk`
 
@@ -191,7 +195,14 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
 * `data_disk` - Data disk specifications
-  * `disk_id` - Cloud Disk ID.
+
+---
+
+### `data_disk`
+
+The data_disk supports the following attributes:
+
+* `disk_id` - Cloud Disk ID.
 
 ## Timeouts
 

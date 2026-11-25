@@ -51,9 +51,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Host Group names.
-* `groups` - A list of Bastionhost Host Groups. Each element contains the following attributes:
-  * `comment` - Specify the New Host Group of Notes, Supports up to 500 Characters.
-  * `host_group_id` - Host Group ID.
-  * `host_group_name` - Specify the New Host Group Name, Supports up to 128 Characters.
-  * `id` - The ID of the Host Group.
-  * `instance_id` - Specify the New Host Group Where the Bastion Host ID of.
+* `groups` - A list of Bastionhost Host Groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `comment` - Specify the New Host Group of Notes, Supports up to 500 Characters.
+* `host_group_id` - Host Group ID.
+* `host_group_name` - Specify the New Host Group Name, Supports up to 128 Characters.
+* `id` - The ID of the Host Group.
+* `instance_id` - Specify the New Host Group Where the Bastion Host ID of.

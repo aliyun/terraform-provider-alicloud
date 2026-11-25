@@ -82,6 +82,8 @@ The following arguments are supported:
 * `version` - (Optional, Deprecated since v1.49.0) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead.
 * `statement` - (Optional, List, Deprecated since v1.49.0) Field `statement` has been deprecated from provider version 1.49.0. New field `document` instead. See [`statement`](#statement) below.
 
+---
+
 ### `statement`
 
 The statement support the following:

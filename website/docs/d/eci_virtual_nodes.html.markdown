@@ -52,29 +52,43 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Virtual Node names.
-* `nodes` - A list of Eci Virtual Nodes. Each element contains the following attributes:
-  * `cpu` - The Number of CPU.
-  * `create_time` - The creation time of the virtual node.
-  * `eni_instance_id` - The ENI instance ID.
-  * `events` - The event list.
-    * `type` - The Event type.
-    * `count` - The number of occurrences.
-    * `first_timestamp` - The first presentation time stamp.
-    * `last_timestamp` - The most recent time stamp.
-    * `message` - The event of the message body.
-    * `name` - The name of the event.
-    * `reason` - The causes of the incident.
-  * `id` - The ID of the Virtual Node.
-  * `internet_ip` - The IP address of a public network.
-  * `intranet_ip` - The private IP address of the RDS instance.
-  * `memory` - The memory size.
-  * `ram_role_name` - The ram role.
-  * `resource_group_id` - The resource group ID.
-  * `security_group_id` - The security group ID.
-  * `status` - The Status of the virtual node.
-  * `tags` - A mapping of tags to assign to the resource.
-  * `virtual_node_id` - Of the virtual node number.
-  * `virtual_node_name` - The name of the virtual node.
-  * `vpc_id` - The ID of the VPC.
-  * `vswitch_id` - The vswitch id.
-  * `zone_id` - The Zone.
+* `nodes` - A list of Eci Virtual Nodes.
+
+---
+
+### `nodes`
+
+The nodes supports the following attributes:
+
+* `cpu` - The Number of CPU.
+* `create_time` - The creation time of the virtual node.
+* `eni_instance_id` - The ENI instance ID.
+* `events` - The event list.
+* `id` - The ID of the Virtual Node.
+* `internet_ip` - The IP address of a public network.
+* `intranet_ip` - The private IP address of the RDS instance.
+* `memory` - The memory size.
+* `ram_role_name` - The ram role.
+* `resource_group_id` - The resource group ID.
+* `security_group_id` - The security group ID.
+* `status` - The Status of the virtual node.
+* `tags` - A mapping of tags to assign to the resource.
+* `virtual_node_id` - Of the virtual node number.
+* `virtual_node_name` - The name of the virtual node.
+* `vpc_id` - The ID of the VPC.
+* `vswitch_id` - The vswitch id.
+* `zone_id` - The Zone.
+
+---
+
+### `nodes.events`
+
+The events supports the following attributes:
+
+* `type` - The Event type.
+* `count` - The number of occurrences.
+* `first_timestamp` - The first presentation time stamp.
+* `last_timestamp` - The most recent time stamp.
+* `message` - The event of the message body.
+* `name` - The name of the event.
+* `reason` - The causes of the incident.
