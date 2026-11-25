@@ -157,7 +157,7 @@ func doRoaRequestWithContext(ctx context.Context, client *roa.Client, version st
 			var ok bool
 			errorPayload, ok = payload.(map[string]interface{})
 			if !ok {
-				return nil, fmt.Errorf("ROA request failed with status %d: unexpected JSON payload of type %T instead of a JSON object", tea.IntValue(response.StatusCode), payload)
+				errorPayload["Message"] = fmt.Sprintf("unexpected JSON payload of type %T instead of a JSON object", payload)
 			}
 		}
 		errorPayload["_headers"] = response.Headers
