@@ -46,10 +46,10 @@ output "cms_dynamic_tag_group_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Dynamic Tag Group IDs.
+* `ids` - (Optional, Computed)  A list of Dynamic Tag Group IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `RUNNING`, `FINISH`.
-* `tag_key` - (Optional, ForceNew) The tag key of the tag.
+* `status` - (Optional) The status of the resource. Valid values: `RUNNING`, `FINISH`.
+* `tag_key` - (Optional) The tag key of the tag.
 
 ## Attributes Reference
 

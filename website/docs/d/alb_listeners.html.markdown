@@ -32,12 +32,12 @@ output "alb_listener_id_1" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Listener IDs.
-* `listener_ids` - (Optional, ForceNew) The listener ids.
-* `listener_protocol` - (Optional, ForceNew) Snooping Protocols. Valid Values: `HTTP`, `HTTPS` Or `QUIC`.
-* `load_balancer_ids` - (Optional, ForceNew) The load balancer ids.
+* `ids` - (Optional, Computed)  A list of Listener IDs.
+* `listener_ids` - (Optional) The listener ids.
+* `listener_protocol` - (Optional) Snooping Protocols. Valid Values: `HTTP`, `HTTPS` Or `QUIC`.
+* `load_balancer_ids` - (Optional) The load balancer ids.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The state of the listener. Valid Values: `Running` Or `Stopped`. `Running`: The listener is running. `Stopped`: The listener is stopped.
+* `status` - (Optional) The state of the listener. Valid Values: `Running` Or `Stopped`. `Running`: The listener is running. `Stopped`: The listener is stopped.
 
 ## Attributes Reference
 

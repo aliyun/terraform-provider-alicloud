@@ -105,12 +105,12 @@ output "first_ga_endpoint_group_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Endpoint Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Endpoint Group name.
-* `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator instance to which the endpoint group will be added.
-* `listener_id` - (Optional, ForceNew) The ID of the listener that is associated with the endpoint group.
-* `endpoint_group_type` - (Optional, ForceNew) The endpoint group type. Default value: `default`. Valid values: `default`, `virtual`.
-* `status` - (Optional, ForceNew) The status of the endpoint group. Valid values: `active`, `configuring`, `creating`, `init`.
+* `ids` - (Optional, List) A list of Endpoint Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Endpoint Group name.
+* `accelerator_id` - (Required) The ID of the Global Accelerator instance to which the endpoint group will be added.
+* `listener_id` - (Optional) The ID of the listener that is associated with the endpoint group.
+* `endpoint_group_type` - (Optional) The endpoint group type. Default value: `default`. Valid values: `default`, `virtual`.
+* `status` - (Optional) The status of the endpoint group. Valid values: `active`, `configuring`, `creating`, `init`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

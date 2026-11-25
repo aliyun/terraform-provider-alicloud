@@ -50,12 +50,12 @@ The following arguments are supported:
 * `tags` - (Optional, Available in v1.55.3+) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `ids` - (Optional, Available in 1.52.0+) A list of vSwitch IDs.
-* `resource_group_id` - (Optional, ForceNew, Available in 1.60.0+) The Id of resource group which VSWitch belongs.
-* `dry_run` - (Optional, ForceNew, Available in 1.119.0+) Specifies whether to precheck this request only. Valid values: `true` and `false`.
-* `route_table_id` - (Optional, ForceNew, Available in 1.119.0+) The route table ID of the vSwitch.
-* `status` - (Optional, ForceNew, Available in 1.119.0+) The status of the vSwitch. Valid values: `Available` and `Pending`.
-* `vswitch_name` - (Optional, ForceNew, Available in 1.119.0+) The name of the vSwitch.
-* `vswitch_owner_id` - (Optional, ForceNew, Available in 1.119.0+) The vSwitch owner id.
+* `resource_group_id` - (Optional, Available in 1.60.0+) The Id of resource group which VSWitch belongs.
+* `dry_run` - (Optional, Available in 1.119.0+) Specifies whether to precheck this request only. Valid values: `true` and `false`.
+* `route_table_id` - (Optional, Available in 1.119.0+) The route table ID of the vSwitch.
+* `status` - (Optional, Available in 1.119.0+) The status of the vSwitch. Valid values: `Available` and `Pending`.
+* `vswitch_name` - (Optional, Available in 1.119.0+) The name of the vSwitch.
+* `vswitch_owner_id` - (Optional, Available in 1.119.0+) The vSwitch owner id.
 
 ## Attributes Reference
 

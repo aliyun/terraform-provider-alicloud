@@ -32,11 +32,11 @@ output "alicloud_service_catalog_provisioned_product_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of Provisioned Product IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Product name.
-* `access_level_filter` - (Optional, ForceNew) The access filter.
-* `sort_by` - (Optional, ForceNew) The field that is used to sort the queried data.
-* `sort_order` - (Optional, ForceNew) The sorting method.
+* `ids` - (Optional) A list of Provisioned Product IDs.
+* `name_regex` - (Optional) A regex string to filter results by Product name.
+* `access_level_filter` - (Optional) The access filter.
+* `sort_by` - (Optional) The field that is used to sort the queried data.
+* `sort_order` - (Optional) The sorting method.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

@@ -29,11 +29,11 @@ output "alicloud_threat_detection_web_lock_config_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Web Lock Config IDs.
-* `lang` - (Optional, ForceNew) The language of the content within the request and the response. Valid values: `zh`, `en`.
-* `remark` - (Optional, ForceNew) The string that allows you to search for servers in fuzzy match mode. You can enter a server name or IP address.
-* `source_ip` - (Optional, ForceNew) The source IP address of the request.
-* `status` - (Optional, ForceNew) The protection status of the server that you want to query. Valid values: `on`, `off`.
+* `ids` - (Optional, Computed) A list of Web Lock Config IDs.
+* `lang` - (Optional) The language of the content within the request and the response. Valid values: `zh`, `en`.
+* `remark` - (Optional) The string that allows you to search for servers in fuzzy match mode. You can enter a server name or IP address.
+* `source_ip` - (Optional) The source IP address of the request.
+* `status` - (Optional) The protection status of the server that you want to query. Valid values: `on`, `off`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -32,9 +32,9 @@ output "cr_chart_repository_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Chart Repository IDs.
-* `instance_id` - (Required, ForceNew) InstanceId.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by repository name.
+* `ids` - (Optional, Computed)  A list of Chart Repository IDs.
+* `instance_id` - (Required) InstanceId.
+* `name_regex` - (Optional) A regex string to filter results by repository name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

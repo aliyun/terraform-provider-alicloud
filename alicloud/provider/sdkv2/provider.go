@@ -277,6 +277,15 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 	if err != nil {
 		return nil, diag.FromErr(err)
 	}
+	var signVersion sync.Map
+	for _, version := range d.Get("sign_version").(*schema.Set).List() {
+		for key, val := range version.(map[string]interface{}) {
+			signVersion.Store(key, val)
+		}
+	}
+	if version, _ := signVersion.Load("default"); version == "v4" && strings.TrimSpace(region) == "" {
+		return nil, diag.Errorf("sign_version.default = v4 requires a physical signing region; set region in the provider, environment, or CLI profile")
+	}
 	if region == "" {
 		region = "cn-beijing"
 	}
@@ -333,6 +342,7 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 	}
 
 	config := &connectivity.Config{
+		SignVersion:          &signVersion,
 		AccessKey:            strings.TrimSpace(accessKey),
 		SecretKey:            strings.TrimSpace(secretKey),
 		SecurityToken:        strings.TrimSpace(securityToken),
@@ -650,14 +660,6 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 		}
 	}
 	config.ConfigurationSource = strings.Join(configurationSources, " ") + getModuleAddr()
-
-	var signVersion sync.Map
-	config.SignVersion = &signVersion
-	for _, version := range d.Get("sign_version").(*schema.Set).List() {
-		for key, val := range version.(map[string]interface{}) {
-			signVersion.Store(key, val)
-		}
-	}
 
 	if err := config.RefreshAuthCredential(); err != nil {
 		return nil, diag.FromErr(err)
@@ -1088,6 +1090,12 @@ func signVersionSchema() *schema.Schema {
 		MaxItems: 1,
 		Elem: &schema.Resource{
 			Schema: map[string]*schema.Schema{
+				"default": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Default request signature version. V4 requires the physical signing region from provider configuration, the environment, or a CLI profile.",
+					ValidateFunc: validation.StringInSlice([]string{"v4"}, false),
+				},
 				"oss": {
 					Type:     schema.TypeString,
 					Optional: true,

@@ -41,12 +41,12 @@ output "ga_custom_routing_endpoint_groups_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Custom Routing Endpoint Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Custom Routing Endpoint Group name.
-* `accelerator_id` - (Required, ForceNew) The ID of the GA instance.
-* `listener_id` - (Optional, ForceNew) The ID of the custom routing listener.
-* `endpoint_group_id` - (Optional, ForceNew) The ID of the endpoint group.
-* `status` - (Optional, ForceNew) The status of the endpoint group. Valid Values: `init`, `active`, `updating`, `deleting`.
+* `ids` - (Optional, Computed) A list of Custom Routing Endpoint Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Custom Routing Endpoint Group name.
+* `accelerator_id` - (Required) The ID of the GA instance.
+* `listener_id` - (Optional) The ID of the custom routing listener.
+* `endpoint_group_id` - (Optional) The ID of the endpoint group.
+* `status` - (Optional) The status of the endpoint group. Valid Values: `init`, `active`, `updating`, `deleting`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

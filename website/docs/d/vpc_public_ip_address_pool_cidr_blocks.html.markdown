@@ -43,10 +43,10 @@ output "vpc_public_ip_address_pool_cidr_block_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Vpc Public Ip Address Pool Cidr Block IDs.
-* `public_ip_address_pool_id` - (Required, ForceNew) The ID of the Vpc Public IP address pool.
-* `cidr_block` - (Optional, ForceNew) The CIDR block.
-* `status` - (Optional, ForceNew) The status of the CIDR block in the Vpc Public IP address pool. Valid values: `Created`, `Modifying`, `Deleting`.
+* `ids` - (Optional, Computed)  A list of Vpc Public Ip Address Pool Cidr Block IDs.
+* `public_ip_address_pool_id` - (Required) The ID of the Vpc Public IP address pool.
+* `cidr_block` - (Optional) The CIDR block.
+* `status` - (Optional) The status of the CIDR block in the Vpc Public IP address pool. Valid values: `Created`, `Modifying`, `Deleting`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

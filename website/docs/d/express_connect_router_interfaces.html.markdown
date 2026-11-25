@@ -30,9 +30,9 @@ output "alicloud_router_interface_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Router Interface IDs.
-* `include_reservation_data` - (Optional, ForceNew) Does it contain renewal data. Valid values: `true`, `false`.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
+* `ids` - (Optional, Computed) A list of Router Interface IDs.
+* `include_reservation_data` - (Optional) Does it contain renewal data. Valid values: `true`, `false`.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `filter` - (Optional) Custom filter block as described below. See [`filter`](#filter) below.
 

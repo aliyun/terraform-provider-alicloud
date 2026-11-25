@@ -57,16 +57,16 @@ output "alicloud_vpc_ipam_ipam_pool_example_id" {
 
 The following arguments are supported:
 
-* `ipam_pool_id` - (ForceNew, Optional) The first ID of the resource.
-* `ipam_pool_name` - (ForceNew, Optional) The name of the resource.
-* `ipam_scope_id` - (ForceNew, Optional) Ipam scope id.
-* `pool_region_id` - (ForceNew, Optional) The effective region of the IPAM address pool.
-* `resource_group_id` - (ForceNew, Optional) The ID of the resource group.
-* `source_ipam_pool_id` - (ForceNew, Optional) The instance ID of the source IPAM address pool.> If this parameter is not entered, the created address pool is the parent address pool.
-* `tags` - (ForceNew, Optional) The tag of the resource.
-* `ids` - (Optional, ForceNew, Computed) A list of Ipam Pool IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `ipam_pool_id` - (Optional) The first ID of the resource.
+* `ipam_pool_name` - (Optional) The name of the resource.
+* `ipam_scope_id` - (Optional) Ipam scope id.
+* `pool_region_id` - (Optional) The effective region of the IPAM address pool.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `source_ipam_pool_id` - (Optional) The instance ID of the source IPAM address pool.> If this parameter is not entered, the created address pool is the parent address pool.
+* `tags` - (Optional) The tag of the resource.
+* `ids` - (Optional, Computed) A list of Ipam Pool IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

@@ -35,9 +35,9 @@ output "oos_application_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Application IDs. Its element value is same as Application Name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Application name.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
+* `ids` - (Optional, Computed)  A list of Application IDs. Its element value is same as Application Name.
+* `name_regex` - (Optional) A regex string to filter results by Application name.
+* `tags` - (Optional) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

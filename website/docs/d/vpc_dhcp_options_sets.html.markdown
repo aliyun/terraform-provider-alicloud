@@ -61,11 +61,11 @@ output "vpc_dhcp_options_set_id_5" {
 
 The following arguments are supported:
 
-* `dhcp_options_set_name` - (Optional, ForceNew) The name of the DHCP options set.The name must be 2 to 128 characters in length and can contain letters, Chinese characters, digits, underscores (_), and hyphens (-). It must start with a letter or a Chinese character.
-* `domain_name` - (Optional, ForceNew) The root domain, for example, example.com. After a DHCP options set is associated with a Virtual Private Cloud (VPC) network, the root domain in the DHCP options set is automatically synchronized to the ECS instances in the VPC network.
-* `ids` - (Optional, ForceNew, Computed)  A list of Dhcp Options Set IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Dhcp Options Set name.
-* `status` - (Optional, ForceNew) The status of the DHCP options set. Valid values: `Available`, `InUse` or `Pending`. `Available`: The DHCP options set is available for use. `InUse`: The DHCP options set is in use. `Pending`: The DHCP options set is being configured.
+* `dhcp_options_set_name` - (Optional) The name of the DHCP options set.The name must be 2 to 128 characters in length and can contain letters, Chinese characters, digits, underscores (_), and hyphens (-). It must start with a letter or a Chinese character.
+* `domain_name` - (Optional) The root domain, for example, example.com. After a DHCP options set is associated with a Virtual Private Cloud (VPC) network, the root domain in the DHCP options set is automatically synchronized to the ECS instances in the VPC network.
+* `ids` - (Optional, Computed)  A list of Dhcp Options Set IDs.
+* `name_regex` - (Optional) A regex string to filter results by Dhcp Options Set name.
+* `status` - (Optional) The status of the DHCP options set. Valid values: `Available`, `InUse` or `Pending`. `Available`: The DHCP options set is available for use. `InUse`: The DHCP options set is in use. `Pending`: The DHCP options set is being configured.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

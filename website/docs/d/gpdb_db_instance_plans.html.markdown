@@ -39,13 +39,13 @@ output "gpdb_db_instance_plan_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of DB Instance Plan IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by DB Instance Plan name.
+* `ids` - (Optional, Computed) A list of DB Instance Plan IDs.
+* `name_regex` - (Optional) A regex string to filter results by DB Instance Plan name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `db_instance_id` - (Required, ForceNew) The ID of the Database instance.
-* `plan_schedule_type` - (Optional, ForceNew) Plan scheduling type. Valid values: `Postpone`, `Regular`.
-* `plan_type` - (Optional, ForceNew) The type of the Plan. Valid values: `PauseResume`, `Resize`.
-* `status` - (Optional, ForceNew) Planning Status. Valid values: `active`, `cancel`, `deleted`, `finished`.
+* `db_instance_id` - (Required) The ID of the Database instance.
+* `plan_schedule_type` - (Optional) Plan scheduling type. Valid values: `Postpone`, `Regular`.
+* `plan_type` - (Optional) The type of the Plan. Valid values: `PauseResume`, `Resize`.
+* `status` - (Optional) Planning Status. Valid values: `active`, `cancel`, `deleted`, `finished`.
 
 ## Attributes Reference
 

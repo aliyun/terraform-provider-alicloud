@@ -27,15 +27,15 @@ data "alicloud_cloud_firewall_control_policies" "example" {
 
 The following arguments are supported:
 
-* `direction` - (Required, ForceNew) The direction of the traffic to which the access control policy applies. Valid values: `in`, `out`.
-* `acl_uuid` - (Optional, ForceNew) The unique ID of the access control policy.
-* `acl_action` - (Optional, ForceNew) The action that Cloud Firewall performs on the traffic. Valid values: `accept`, `drop`, `log`.
-* `destination` - (Optional, ForceNew) The destination address defined in the access control policy.
-* `ip_version` - (Optional, ForceNew) The IP version of the address in the access control policy.
-* `proto` - (Optional, ForceNew) The type of the protocol in the access control policy. Valid values: If `direction` is  `in`, the valid value is `ANY`. If `direction` is `out`, the valid values are `ANY`, `TCP`, `UDP`, `ICMP`.
-* `source` - (Optional, ForceNew) The source address in the access control policy.
-* `description` - (Optional, ForceNew) The description of the access control policy.
-* `lang` - (Optional, ForceNew) The language of the content within the response. Valid values: `en`, `zh`.
+* `direction` - (Required) The direction of the traffic to which the access control policy applies. Valid values: `in`, `out`.
+* `acl_uuid` - (Optional) The unique ID of the access control policy.
+* `acl_action` - (Optional) The action that Cloud Firewall performs on the traffic. Valid values: `accept`, `drop`, `log`.
+* `destination` - (Optional) The destination address defined in the access control policy.
+* `ip_version` - (Optional) The IP version of the address in the access control policy.
+* `proto` - (Optional) The type of the protocol in the access control policy. Valid values: If `direction` is  `in`, the valid value is `ANY`. If `direction` is `out`, the valid values are `ANY`, `TCP`, `UDP`, `ICMP`.
+* `source` - (Optional) The source address in the access control policy.
+* `description` - (Optional) The description of the access control policy.
+* `lang` - (Optional) The language of the content within the response. Valid values: `en`, `zh`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

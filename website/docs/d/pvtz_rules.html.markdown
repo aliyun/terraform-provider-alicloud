@@ -37,9 +37,9 @@ output "pvtz_rule_id_2" {
 
 The following arguments are supported:
 
-* `endpoint_id` - (Optional, ForceNew) The ID of the Endpoint.
-* `ids` - (Optional, ForceNew, Computed)  A list of Rule IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Rule name.
+* `endpoint_id` - (Optional) The ID of the Endpoint.
+* `ids` - (Optional, Computed)  A list of Rule IDs.
+* `name_regex` - (Optional) A regex string to filter results by Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

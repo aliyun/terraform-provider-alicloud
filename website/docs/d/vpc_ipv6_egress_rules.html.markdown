@@ -56,13 +56,13 @@ output "vpc_ipv6_egress_rule_id_4" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ipv6 Egress Rule IDs.
-* `instance_id` - (Optional, ForceNew) The ID of the instance that is associated with the IPv6 address to which the egress-only rule is applied.
-* `ipv6_egress_rule_name` - (Optional, ForceNew) The name of the resource.
-* `ipv6_gateway_id` - (Required, ForceNew) The ID of the IPv6 gateway.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Ipv6 Egress Rule name.
+* `ids` - (Optional, Computed)  A list of Ipv6 Egress Rule IDs.
+* `instance_id` - (Optional) The ID of the instance that is associated with the IPv6 address to which the egress-only rule is applied.
+* `ipv6_egress_rule_name` - (Optional) The name of the resource.
+* `ipv6_gateway_id` - (Required) The ID of the IPv6 gateway.
+* `name_regex` - (Optional) A regex string to filter results by Ipv6 Egress Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Available`, `Deleting`, `Pending`.
+* `status` - (Optional) The status of the resource. Valid values: `Available`, `Deleting`, `Pending`.
 
 ## Attributes Reference
 

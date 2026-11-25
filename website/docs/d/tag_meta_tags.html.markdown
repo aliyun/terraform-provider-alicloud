@@ -31,7 +31,7 @@ output "tag_meta_tag_default_1" {
 The following arguments are supported:
 
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `key_name` - (Optional, ForceNew) The name of the key.
+* `key_name` - (Optional) The name of the key.
 
 ## Attributes Reference
 

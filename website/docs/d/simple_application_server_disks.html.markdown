@@ -59,12 +59,12 @@ output "simple_application_server_disk_id_5" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Disk IDs.
-* `instance_id` - (Optional, ForceNew) The ID of the simple application server to which the disk is attached.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Disk name.
-* `disk_type` - (Optional, ForceNew) The type of the disk. Possible values: `System`, `Data`.
+* `ids` - (Optional, Computed)  A list of Disk IDs.
+* `instance_id` - (Optional) The ID of the simple application server to which the disk is attached.
+* `name_regex` - (Optional) A regex string to filter results by Disk name.
+* `disk_type` - (Optional) The type of the disk. Possible values: `System`, `Data`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the disk. Valid values: `ReIniting`, `Creating`, `In_Use`, `Available`, `Attaching`, `Detaching`.
+* `status` - (Optional) The status of the disk. Valid values: `ReIniting`, `Creating`, `In_Use`, `Available`, `Attaching`, `Detaching`.
 
 ## Attributes Reference
 

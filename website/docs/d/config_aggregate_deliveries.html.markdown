@@ -31,11 +31,11 @@ output "config_aggregate_delivery_id_1" {
 
 The following arguments are supported:
 
-* `aggregator_id` - (Required, ForceNew) The ID of the Aggregator.
-* `ids` - (Optional, ForceNew, Computed)  A list of Aggregate Delivery IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Aggregate Delivery name.
+* `aggregator_id` - (Required) The ID of the Aggregator.
+* `ids` - (Optional, Computed)  A list of Aggregate Delivery IDs.
+* `name_regex` - (Optional) A regex string to filter results by Aggregate Delivery name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the delivery method. Valid values: `0`: The delivery method is disabled. `1`: The delivery destination is enabled.
+* `status` - (Optional) The status of the delivery method. Valid values: `0`: The delivery method is disabled. `1`: The delivery destination is enabled.
 
 ## Attributes Reference
 

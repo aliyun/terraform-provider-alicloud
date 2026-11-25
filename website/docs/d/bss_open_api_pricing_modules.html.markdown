@@ -32,13 +32,13 @@ output "alicloud_bss_openapi_pricing_module_example_id" {
 
 The following arguments are supported:
 
-* `product_code` - (Required, ForceNew) The product code.
-* `product_type` - (Optional, ForceNew) The product type.
-* `subscription_type` - (Required, ForceNew) Subscription type. Value:
+* `product_code` - (Required) The product code.
+* `product_type` - (Optional) The product type.
+* `subscription_type` - (Required) Subscription type. Value:
   * Subscription: Prepaid.
   * PayAsYouGo: postpaid.
-* `ids` - (Optional, ForceNew) A list of Price Module IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Property name.
+* `ids` - (Optional) A list of Price Module IDs.
+* `name_regex` - (Optional) A regex string to filter results by Property name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

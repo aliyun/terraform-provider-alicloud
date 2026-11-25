@@ -27,7 +27,7 @@ data "alicloud_cdn_blocked_regions" "example" {
 
 The following arguments are supported:
 
-* `language` - (Required, ForceNew) The language. Valid values: `zh`, `en`, `jp`.
+* `language` - (Required) The language. Valid values: `zh`, `en`, `jp`.
 
 ## Attributes Reference
 

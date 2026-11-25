@@ -98,10 +98,10 @@ output "alicloud_cs_kubernetes_node_pool_example_id" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The id of kubernetes cluster.
-* `node_pool_name` - (ForceNew, Optional) The name of node pool.
-* `ids` - (Optional, ForceNew, Computed) A list of Nodepool IDs.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `cluster_id` - (Required) The id of kubernetes cluster.
+* `node_pool_name` - (Optional) The name of node pool.
+* `ids` - (Optional, Computed) A list of Nodepool IDs.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -208,7 +208,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `private_pool_options` - Private node pool configuration.
     * `private_pool_options_id` - The ID of the private node pool.
     * `private_pool_options_match_criteria` - The type of private node pool. This parameter specifies the type of the private pool that you want to use to create instances. A private node pool is generated when an elasticity assurance or a capacity reservation service takes effect. The system selects a private node pool to launch instances. Valid values: `Open`: specifies an open private node pool. The system selects an open private node pool to launch instances. If no matching open private node pool is available, the resources in the public node pool are used. `Target`: specifies a private node pool. The system uses the resources of the specified private node pool to launch instances. If the specified private node pool is unavailable, instances cannot be started. `None`: no private node pool is used. The resources of private node pools are not used to launch the instances.
-  * `ram_role_name` - The name of the Worker RAM role.*If it is empty, the default Worker RAM role created in the cluster will be used.* If the specified RAM role is not empty, the specified RAM role must be a **Common Service role**, and its **trusted service** configuration must be **cloud server**. For more information, see [Create a common service role](https://help.aliyun.com/document_detail/116800.html). If the specified RAM role is not the default Worker RAM role created in the cluster, the role name cannot start with 'KubernetesMasterRole-'or 'KubernetesWorkerRole.-> **NOTE:**  This parameter is only supported for ACK-managed clusters of 1.22 or later versions.
+  * `ram_role_name` - The name of the Worker RAM role.*If it is empty, the default Worker RAM role created in the cluster will be used.* If the specified RAM role is not empty, the specified RAM role must be a **Common Service role**, and its **trusted service** configuration must be **cloud server**. For more information, see [Create a common service role](https://help.aliyun.com/document_detail/116800.html). If the specified RAM role is not the default Worker RAM role created in the cluster, the role name cannot start with 'KubernetesMasterRole-'or 'KubernetesWorkerRole.->
+
+    -> **NOTE:** This parameter is only supported for ACK-managed clusters of 1.22 or later versions.
   * `rds_instances` - The list of RDS instances.
   * `resource_group_id` - The ID of the resource group
   * `runtime_name` - The runtime name of containers. If not set, the cluster runtime will be used as the node pool runtime. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm).

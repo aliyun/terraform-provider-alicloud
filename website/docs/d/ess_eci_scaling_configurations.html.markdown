@@ -11,7 +11,7 @@ description: |-
 
 This data source provides available ECI scaling configuration resources.
 
--> **NOTE:** Available since v1.294.0
+-> **NOTE:** Available since v1.294.0.
 
 ## Example Usage
 
@@ -132,7 +132,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `egress_bandwidth` - Egress bandwidth.
   * `ephemeral_storage` - Ephemeral storage size.
   * `load_balancer_weight` - Weight of the container group in a load balancer.
-  * `tags` - Tags of the scaling configuration.
+  * `tags` - (Optional) Tags of the scaling configuration.
   * `instance_types` - Instance types.
   * `creation_time` - Creation time of the scaling configuration.
   * `lifecycle_state` - Lifecycle state of the scaling configuration.

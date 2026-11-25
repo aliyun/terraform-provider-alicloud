@@ -33,7 +33,7 @@ output "first_cassandra_backup_plan_id" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The ID of the cluster for the backup.
+* `cluster_id` - (Required) The ID of the cluster for the backup.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -64,7 +64,7 @@ output "endpoint" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) PolarDB cluster ID.
+* `db_cluster_id` - (Required) PolarDB cluster ID.
 * `db_endpoint_id` - (Optional) endpoint of the cluster.
 
 ## Attributes Reference

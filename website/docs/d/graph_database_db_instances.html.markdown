@@ -47,11 +47,11 @@ output "graph_database_db_instance_id_3" {
 
 The following arguments are supported:
 
-* `db_instance_description` - (Optional, ForceNew) According to the practical example or notes.
+* `db_instance_description` - (Optional) According to the practical example or notes.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Db Instance IDs.
+* `ids` - (Optional, Computed)  A list of Db Instance IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) Instance status. Value range: `Creating`, `Running`, `Deleting`, `DBInstanceClassChanging`, `NetAddressCreating` and `NetAddressDeleting`.
+* `status` - (Optional) Instance status. Value range: `Creating`, `Running`, `Deleting`, `DBInstanceClassChanging`, `NetAddressCreating` and `NetAddressDeleting`.
 
 ### `instances`
 

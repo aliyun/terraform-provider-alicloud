@@ -33,11 +33,11 @@ output "first_ga_forwarding_rule_id" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator instance.
-* `listener_id` - (Required, ForceNew) The ID of the listener.
-* `ids` - (Optional, ForceNew, Computed)  A list of Forwarding Rule IDs.
+* `accelerator_id` - (Required) The ID of the Global Accelerator instance.
+* `listener_id` - (Required) The ID of the listener.
+* `ids` - (Optional, Computed)  A list of Forwarding Rule IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew)  The status of the acceleration region. Valid values: `active`, `configuring`.
+* `status` - (Optional)  The status of the acceleration region. Valid values: `active`, `configuring`.
 
 ## Attributes Reference
 

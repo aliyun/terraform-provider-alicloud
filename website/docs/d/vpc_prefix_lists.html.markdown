@@ -36,10 +36,10 @@ output "vpc_prefix_list_id_2" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `true`. Set it to `false` can hide the `entrys` to output.
-* `ids` - (Optional, ForceNew, Computed) A list of Prefix List IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Prefix List name.
+* `ids` - (Optional, Computed) A list of Prefix List IDs.
+* `name_regex` - (Optional) A regex string to filter results by Prefix List name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `prefix_list_name` - (Optional, ForceNew) The name of the prefix list.
+* `prefix_list_name` - (Optional) The name of the prefix list.
 
 ## Attributes Reference
 

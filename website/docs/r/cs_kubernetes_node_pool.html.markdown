@@ -817,7 +817,9 @@ resource "alicloud_cs_kubernetes_node_pool" "upgrade_nodepool" {
 
 The following arguments are supported:
 
-* `auto_mode` - (Optional, ForceNew, Computed, Set, Available since v1.266.0) Whether to enable auto mode. When enabled, the system will automatically manage the node pool with optimized default configurations. **Note:** When `auto_mode` is enabled, many parameters will be automatically set to default values and cannot be modified. See `auto_mode.enable` below for details. See [`auto_mode`](#auto_mode) below.
+* `auto_mode` - (Optional, ForceNew, Computed, Set, Available since v1.266.0) Whether to enable auto mode. When enabled, the system will automatically manage the node pool with optimized default configurations.
+
+  -> **NOTE:** When `auto_mode` is enabled, many parameters will be automatically set to default values and cannot be modified. See `auto_mode.enable` below for details. See [`auto_mode`](#auto_mode) below.
 * `auto_renew` - (Optional) Whether to enable automatic renewal for nodes in the node pool takes effect only when `instance_charge_type` is set to `PrePaid`. Default value: `false`. Valid values:
   - `true`: Automatic renewal.
   - `false`: Do not renew automatically.
@@ -993,8 +995,12 @@ The auto_mode supports the following:
 
 * `scaling_config.max_size`: default `50`, can be specified during creation and modified afterward
 * `scaling_config.min_size`: default `0`, can be specified during creation and modified afterward
-* `instance_types`: can be specified during creation and modified afterward. **Note:** `instance_types` and `instance_patterns` are mutually exclusive - you can only specify one of them.
-* `instance_patterns`: has default instance specification configuration (4-16 CPU cores, 8-32GB memory, etc.), can be specified during creation and modified afterward. **Note:** `instance_patterns` and `instance_types` are mutually exclusive - you can only specify one of them.
+* `instance_types`: can be specified during creation and modified afterward.
+
+  -> **NOTE:** `instance_types` and `instance_patterns` are mutually exclusive - you can only specify one of them.
+* `instance_patterns`: has default instance specification configuration (4-16 CPU cores, 8-32GB memory, etc.), can be specified during creation and modified afterward.
+
+  -> **NOTE:** `instance_patterns` and `instance_types` are mutually exclusive - you can only specify one of them.
 * `data_disks`: can be specified during creation and modified afterward. If not specified during creation, default data disk configuration will be used (120GB size, supports cloud_auto, cloud_essd, cloud_ssd types). When specified, can configure `size`, `category`, `categories`, `performance_level`, `provisioned_iops`, `bursting_enabled`
 * `resource_group_id`: can be specified during creation and modified afterward
 * `vswitch_ids`: can be modified during creation and modified afterward
@@ -1288,7 +1294,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 90 mins) Used when create the Nodepool.
 * `delete` - (Defaults to 60 mins) Used when delete the Nodepool.

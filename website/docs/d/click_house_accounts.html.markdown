@@ -81,11 +81,11 @@ output "account_id" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The DBCluster id.
-* `ids` - (Optional, ForceNew, Computed)  A list of Account IDs. Its element value is same as Account Name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Account name.
+* `db_cluster_id` - (Required) The DBCluster id.
+* `ids` - (Optional, Computed)  A list of Account IDs. Its element value is same as Account Name.
+* `name_regex` - (Optional) A regex string to filter results by Account name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid Status: `Creating`,`Available`,`Deleting`.
+* `status` - (Optional) The status of the resource. Valid Status: `Creating`,`Available`,`Deleting`.
 
 ## Attributes Reference
 

@@ -33,12 +33,12 @@ output "first_event_bridge_rule_id" {
 
 The following arguments are supported:
 
-* `event_bus_name` - (Required, ForceNew) The name of event bus.
-* `ids` - (Optional, ForceNew, Computed)  A list of Rule IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Rule name.
+* `event_bus_name` - (Required) The name of event bus.
+* `ids` - (Optional, Computed)  A list of Rule IDs.
+* `name_regex` - (Optional) A regex string to filter results by Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `rule_name_prefix` - (Optional, ForceNew) The rule name prefix.
-* `status` - (Optional, ForceNew) Rule status, either Enable or Disable. Valid values: `DISABLE`, `ENABLE`.
+* `rule_name_prefix` - (Optional) The rule name prefix.
+* `status` - (Optional) Rule status, either Enable or Disable. Valid values: `DISABLE`, `ENABLE`.
 
 ## Attributes Reference
 

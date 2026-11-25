@@ -29,13 +29,13 @@ output "first_transit_router_peer_attachments_transit_router_attachment_resource
 
 The following arguments are supported:
 
-* `cen_id` - (Required, ForceNew) ID of the CEN instance.
-* `name_regex` - (Optional, ForceNew) A regex string to filter CEN Transit Router peer attachments by name.
-* `ids` - (Optional, ForceNew) A list of CEN Transit Router peer attachments IDs.
-* `status` - (Optional, ForceNew) The status of CEN Transit Router peer attachment. Valid values `Attached`, `Attaching` and `Detaching`.
+* `cen_id` - (Required) ID of the CEN instance.
+* `name_regex` - (Optional) A regex string to filter CEN Transit Router peer attachments by name.
+* `ids` - (Optional) A list of CEN Transit Router peer attachments IDs.
+* `status` - (Optional) The status of CEN Transit Router peer attachment. Valid values `Attached`, `Attaching` and `Detaching`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `transit_router_attachment_id` - (Optional, ForceNew) The ID of CEN Transit Router peer attachments.
-* `transit_router_id` - (Optional, ForceNew) The ID of transit router.
+* `transit_router_attachment_id` - (Optional) The ID of CEN Transit Router peer attachments.
+* `transit_router_id` - (Optional) The ID of transit router.
 
 ## Attributes Reference
 

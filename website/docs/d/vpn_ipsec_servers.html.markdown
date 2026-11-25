@@ -37,11 +37,11 @@ output "vpn_ipsec_server_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ipsec Server IDs.
-* `ipsec_server_name` - (Optional, ForceNew) The name of the IPsec server.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Ipsec Server name.
+* `ids` - (Optional, Computed)  A list of Ipsec Server IDs.
+* `ipsec_server_name` - (Optional) The name of the IPsec server.
+* `name_regex` - (Optional) A regex string to filter results by Ipsec Server name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `vpn_gateway_id` - (Optional, ForceNew) The ID of the VPN gateway.
+* `vpn_gateway_id` - (Optional) The ID of the VPN gateway.
 
 ## Attributes Reference
 

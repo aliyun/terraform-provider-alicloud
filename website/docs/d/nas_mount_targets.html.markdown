@@ -30,15 +30,15 @@ output "the_first_mount_target_domain" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Required, ForceNew) The ID of the FileSystem that owns the MountTarget.
-* `access_group_name` - (Optional, ForceNew) Filter results by a specific AccessGroupName.
+* `file_system_id` - (Required) The ID of the FileSystem that owns the MountTarget.
+* `access_group_name` - (Optional) Filter results by a specific AccessGroupName.
 * `type` - (Optional, Deprecated in 1.95.0+) Field `type` has been deprecated from provider version 1.95.0. New field `network_type` replaces it.
-* `network_type` - (Optional, ForceNew, Available 1.95.0+) Filter results by a specific NetworkType.
+* `network_type` - (Optional, Available 1.95.0+) Filter results by a specific NetworkType.
 * `mount_target_domain` - (Optional, Deprecated in 1.53.+) Field `mount_target_domain` has been deprecated from provider version 1.53.0. New field `ids` replaces it.
-* `vpc_id` - (Optional, ForceNew) Filter results by a specific VpcId.
-* `vswitch_id` - (Optional, ForceNew) Filter results by a specific VSwitchId.
-* `ids` - (Optional, ForceNew, Available 1.53.0+) A list of MountTargetDomain.
-* `status` - (Optional, ForceNew, Available 1.95.0+) Filter results by the status of mount target. Valid values: `Active`, `Inactive` and `Pending`.
+* `vpc_id` - (Optional) Filter results by a specific VpcId.
+* `vswitch_id` - (Optional) Filter results by a specific VSwitchId.
+* `ids` - (Optional, Available 1.53.0+) A list of MountTargetDomain.
+* `status` - (Optional, Available 1.95.0+) Filter results by the status of mount target. Valid values: `Active`, `Inactive` and `Pending`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

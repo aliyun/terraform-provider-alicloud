@@ -28,9 +28,9 @@ output "nas_auto_snapshot_policies_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Auto Snapshot Policies IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Auto Snapshot Policy name.
-* `status` - (Optional, ForceNew) The status of the automatic snapshot policy. Valid values: `Creating`, `Available`.
+* `ids` - (Optional, Computed)  A list of Auto Snapshot Policies IDs.
+* `name_regex` - (Optional) A regex string to filter results by Auto Snapshot Policy name.
+* `status` - (Optional) The status of the automatic snapshot policy. Valid values: `Creating`, `Available`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

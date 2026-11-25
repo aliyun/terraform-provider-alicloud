@@ -32,8 +32,8 @@ output "simple_application_server_firewall_rule_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Firewall Rule IDs.
-* `instance_id` - (Required, ForceNew) Alibaba Cloud simple application server instance ID.
+* `ids` - (Optional, Computed)  A list of Firewall Rule IDs.
+* `instance_id` - (Required) Alibaba Cloud simple application server instance ID.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

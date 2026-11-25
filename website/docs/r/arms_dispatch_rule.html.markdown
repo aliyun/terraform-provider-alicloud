@@ -106,7 +106,7 @@ The group_rules supports the following:
 * `group_interval` - (Required) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
 * `grouping_fields` - (Required， List<String>) The fields that are used to group events. Events with the same field content are assigned to a group. Alerts with the same specified grouping field are sent to the handler in separate notifications.
 * `repeat_interval` - (Optional) The silence period of repeated alerts. All alerts are repeatedly sent at specified intervals until the alerts are cleared. The minimum value is 61. Default to 600.
-* `group_id` - (Optional) The ID of the group rule.
+* `group_id` - (Computed) The ID of the group rule.
 
 ### `label_match_expression_grid`
 

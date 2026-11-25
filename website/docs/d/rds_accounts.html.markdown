@@ -32,11 +32,11 @@ output "first_rds_account_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of rds account IDs.
-* `db_instance_id` - (Required, ForceNew) The db instance id.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Account name.
+* `ids` - (Optional) A list of rds account IDs.
+* `db_instance_id` - (Required) The db instance id.
+* `name_regex` - (Optional) A regex string to filter results by Account name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Available`, `Unavailable`.
+* `status` - (Optional) The status of the resource. Valid values: `Available`, `Unavailable`.
 
 ## Attributes Reference
 

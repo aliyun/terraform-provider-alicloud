@@ -38,11 +38,11 @@ output "express_connect_physical_connection_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Physical Connection IDs.
-* `include_reservation_data` - (Optional, ForceNew) The include reservation data.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Physical Connection name.
+* `ids` - (Optional, Computed)  A list of Physical Connection IDs.
+* `include_reservation_data` - (Optional) The include reservation data.
+* `name_regex` - (Optional) A regex string to filter results by Physical Connection name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) Resources on Behalf of a State of the Resource Attribute Field. Valid values: `Canceled`, `Enabled`, `Terminated`.
+* `status` - (Optional) Resources on Behalf of a State of the Resource Attribute Field. Valid values: `Canceled`, `Enabled`, `Terminated`.
 
 ## Attributes Reference
 

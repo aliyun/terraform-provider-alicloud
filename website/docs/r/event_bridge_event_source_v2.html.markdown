@@ -107,7 +107,7 @@ The source_kafka_parameters supports the following:
 * `instance_id` - (Optional) The instance ID.
 * `network` - (Optional) Network configuration: Default (Default network) and public network (self-built network).
 * `offset_reset` - (Optional) Consumption sites.
-* `region_id` - (Optional, ForceNew) The region ID.
+* `region_id` - (Optional) The region ID.
 * `security_group_id` - (Optional) The ID of the security group.
 * `topic` - (Optional) The topic name.
 * `vswitch_ids` - (Optional) The vSwitch ID.
@@ -125,8 +125,8 @@ The source_mns_parameters supports the following:
 
 The source_oss_event_parameters supports the following:
 
-* `event_types` - (Optional, ForceNew, List) OSS event type list.
-* `match_rules` - (Optional, ForceNew, List) Matching rules. The event source will deliver OSS events that meet the matching requirements to the bus.
+* `event_types` - (Optional, List) OSS event type list.
+* `match_rules` - (Optional, List) Matching rules. The event source will deliver OSS events that meet the matching requirements to the bus.
 * `sts_role_arn` - (Optional) The ARN of the role. EventBridge will use this role to create MNS resources and deliver events to the corresponding bus.
 
 ### `source_rabbit_mq_parameters`
@@ -191,7 +191,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Event Source V2.
 * `delete` - (Defaults to 5 mins) Used when delete the Event Source V2.

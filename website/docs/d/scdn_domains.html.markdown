@@ -32,11 +32,11 @@ output "scdn_domain_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Domain IDs. Its element value is same as Domain Name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Domain name.
+* `ids` - (Optional, Computed)  A list of Domain IDs. Its element value is same as Domain Name.
+* `name_regex` - (Optional) A regex string to filter results by Domain name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The Resource Group ID.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: "check_failed", "checking", "configure_failed", "configuring", "offline", "online".
+* `resource_group_id` - (Optional) The Resource Group ID.
+* `status` - (Optional) The status of the resource. Valid values: "check_failed", "checking", "configure_failed", "configuring", "offline", "online".
 
 ## Attributes Reference
 

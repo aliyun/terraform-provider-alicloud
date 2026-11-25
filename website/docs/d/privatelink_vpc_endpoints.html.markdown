@@ -32,15 +32,15 @@ output "first_privatelink_vpc_endpoint_id" {
 
 The following arguments are supported:
 
-* `connection_status` - (Optional, ForceNew) The status of Connection.
+* `connection_status` - (Optional) The status of Connection.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Vpc Endpoint IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Vpc Endpoint name.
+* `ids` - (Optional, Computed)  A list of Vpc Endpoint IDs.
+* `name_regex` - (Optional) A regex string to filter results by Vpc Endpoint name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `service_name` - (Optional, ForceNew) The name of the terminal node service associated with the terminal node.
-* `status` - (Optional, ForceNew) The status of Vpc Endpoint.
-* `vpc_endpoint_name` - (Optional, ForceNew) The name of Vpc Endpoint.
-* `vpc_id` - (Optional, ForceNew) The private network to which the terminal node belongs..
+* `service_name` - (Optional) The name of the terminal node service associated with the terminal node.
+* `status` - (Optional) The status of Vpc Endpoint.
+* `vpc_endpoint_name` - (Optional) The name of Vpc Endpoint.
+* `vpc_id` - (Optional) The private network to which the terminal node belongs..
 * `tags` - (Optional, Available since v1.243.0.) Query the instance bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.
 
 ## Attributes Reference
