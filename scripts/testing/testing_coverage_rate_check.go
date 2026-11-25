@@ -1017,13 +1017,6 @@ func neverReadBackAttributes(resourceName string, fileType string, testIgnoreSet
 // checkAttributeSet (alicloud_ prefix already stripped); e.g.
 // "aligreen_oss_stock_task".
 var apiNonRoundTripRegistry = map[string]map[string]string{
-	"sae_namespace": {
-		// namespace_short_id is an alternate identifier rather than a second
-		// writable namespace ID. During import Read cannot set both identifiers
-		// without violating ExactlyOneOf, so the full namespace_id is retained
-		// and the alternate short ID is restored by the next configured read.
-		"namespace_short_id": "sae_namespace",
-	},
 	"aligreen_oss_stock_task": {
 		// aligreen OssStockTask Read: when end_date is configured it is
 		// retained via d.Set("end_date", <configured>); when absent (e.g. an

@@ -42,14 +42,6 @@ func TestUnitApiNonRoundTripRegisteredAttrExempted(t *testing.T) {
 	}
 }
 
-func TestUnitApiNonRoundTripSaeNamespaceShortID(t *testing.T) {
-	ignoreSet := setOf("namespace_short_id")
-	got := apiNonRoundTripAttributes("sae_namespace", ignoreSet)
-	if got.Cardinality() != 1 || !got.Contains("namespace_short_id") {
-		t.Fatalf("expected namespace_short_id exempted, got %v", got.ToSlice())
-	}
-}
-
 // TestUnitApiNonRoundTripAttrNotInIgnoreSet — NEGATIVE fixture 1: the registered
 // attr is exempted only if it is actually in ImportStateVerifyIgnore. If the
 // resource dropped it from the ignore set (an ACC probe that removes end_date
