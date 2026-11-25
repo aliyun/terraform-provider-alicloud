@@ -38,13 +38,20 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Auto Snapshot Policy names.
-* `policies` - A list of Auto Snapshot Policies. Each element contains the following attributes:
-  * `id` - ID of the Auto Snapshot Policy.
-  * `auto_snapshot_policy_id` - The ID of the automatic snapshot policy.
-  * `auto_snapshot_policy_name` - The name of the automatic snapshot policy.
-  * `create_time` - The time when the automatic snapshot policy was created.
-  * `file_system_nums` - The number of file systems to which the automatic snapshot policy applies.
-  * `repeat_weekdays` - The day on which an auto snapshot was created.
-  * `retention_days` - The number of days for which you want to retain auto snapshots.
-  * `status` - The status of the automatic snapshot policy.
-  * `time_points` - The point in time at which an auto snapshot was created. Unit: hours.
+* `policies` - A list of Auto Snapshot Policies.
+
+---
+
+### `policies`
+
+The policies supports the following attributes:
+
+* `id` - ID of the Auto Snapshot Policy.
+* `auto_snapshot_policy_id` - The ID of the automatic snapshot policy.
+* `auto_snapshot_policy_name` - The name of the automatic snapshot policy.
+* `create_time` - The time when the automatic snapshot policy was created.
+* `file_system_nums` - The number of file systems to which the automatic snapshot policy applies.
+* `repeat_weekdays` - The day on which an auto snapshot was created.
+* `retention_days` - The number of days for which you want to retain auto snapshots.
+* `status` - The status of the automatic snapshot policy.
+* `time_points` - The point in time at which an auto snapshot was created. Unit: hours.

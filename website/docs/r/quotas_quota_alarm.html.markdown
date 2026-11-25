@@ -68,6 +68,8 @@ The following arguments are supported:
   - usable: alarm for the remaining available quota.
 * `web_hook` - (Optional) The WebHook of Quota Alarm.
 
+---
+
 ### `quota_dimensions`
 
 The quota_dimensions supports the following:

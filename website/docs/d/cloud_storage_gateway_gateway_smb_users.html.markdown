@@ -70,7 +70,14 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `users` - A list of Cloud Storage Gateway SMB Users. Each element contains the following attributes:
-  * `gateway_id` - The Gateway ID.
-  * `id` - The ID of the Gateway SMB User.
-  * `username` - The username of the Gateway SMB User.
+* `users` - A list of Cloud Storage Gateway SMB Users.
+
+---
+
+### `users`
+
+The users supports the following attributes:
+
+* `gateway_id` - The Gateway ID.
+* `id` - The ID of the Gateway SMB User.
+* `username` - The username of the Gateway SMB User.

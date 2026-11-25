@@ -115,13 +115,20 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `routes` - A list of Vpn Gateway Vco Routes. Each element contains the following attributes:
-  * `as_path` - List of autonomous system numbers through which BGP routing entries pass.
-  * `create_time` - The creation time of the VPN destination route.
-  * `source` - The source CIDR block of the destination route.
-  * `status` - The status of the vpn route entry.
-  * `weight` - The weight value of the destination route.
-  * `next_hop` - The next hop of the destination route.
-  * `vpn_connection_id` - The id of the vpn connection.
-  * `route_dest` - The destination network segment of the destination route.
-  * `id` - The ID of the Vpn Gateway Vco Routes.
+* `routes` - A list of Vpn Gateway Vco Routes.
+
+---
+
+### `routes`
+
+The routes supports the following attributes:
+
+* `as_path` - List of autonomous system numbers through which BGP routing entries pass.
+* `create_time` - The creation time of the VPN destination route.
+* `source` - The source CIDR block of the destination route.
+* `status` - The status of the vpn route entry.
+* `weight` - The weight value of the destination route.
+* `next_hop` - The next hop of the destination route.
+* `vpn_connection_id` - The id of the vpn connection.
+* `route_dest` - The destination network segment of the destination route.
+* `id` - The ID of the Vpn Gateway Vco Routes.

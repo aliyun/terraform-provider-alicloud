@@ -55,8 +55,15 @@ The following attributes are exported:
 * `account_id` - The ID of the Alibaba Cloud account to which the resource group belongs.
 * `status` - The status of the resource group.
 * `region_statuses` - The status of the resource group in all regions.
-  * `region_id` - The status of the region.
-  * `status` - The status of the resource group.
+
+---
+
+### `region_statuses`
+
+The region_statuses supports the following attributes:
+
+* `region_id` - The status of the region.
+* `status` - The status of the resource group.
 
 ## Timeouts
 

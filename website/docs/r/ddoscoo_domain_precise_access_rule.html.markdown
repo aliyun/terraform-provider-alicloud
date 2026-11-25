@@ -84,6 +84,8 @@ The following arguments are supported:
 * `expires` - (Optional, Int) Rule validity period, in seconds. This parameter takes effect only when the rule's matching action is set to block (`action` is `block`), blocking access requests during the validity period. If this parameter is not specified, the rule remains effective permanently.
 * `name` - (Required, ForceNew) Rule name.
 
+---
+
 ### `condition`
 
 The condition supports the following:

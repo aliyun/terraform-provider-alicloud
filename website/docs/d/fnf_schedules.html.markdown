@@ -44,12 +44,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Schedule names.
-* `schedules` - A list of Fnf Schedules. Each element contains the following attributes:
-  * `cron_expression` - The CRON expression of the time-based schedule to be created.
-  * `description` - The description of the time-based schedule to be created.
-  * `enable` - Specifies whether to enable the time-based schedule you want to create.
-  * `id` - The ID of the Schedule.
-  * `last_modified_time` - The time when the time-based schedule was last updated.
-  * `payload` - The trigger message of the time-based schedule to be created. It must be in JSON object format.
-  * `schedule_id` - The ID of the time-based schedule.
-  * `schedule_name` - The name of the time-based schedule to be created.
+* `schedules` - A list of Fnf Schedules.
+
+---
+
+### `schedules`
+
+The schedules supports the following attributes:
+
+* `cron_expression` - The CRON expression of the time-based schedule to be created.
+* `description` - The description of the time-based schedule to be created.
+* `enable` - Specifies whether to enable the time-based schedule you want to create.
+* `id` - The ID of the Schedule.
+* `last_modified_time` - The time when the time-based schedule was last updated.
+* `payload` - The trigger message of the time-based schedule to be created. It must be in JSON object format.
+* `schedule_id` - The ID of the time-based schedule.
+* `schedule_name` - The name of the time-based schedule to be created.

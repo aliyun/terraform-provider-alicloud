@@ -67,6 +67,8 @@ The following arguments are supported:
 * `description` - (Optional) The description of the API destination.
 * `http_api_parameters` - (Required, Set) The parameters that are configured for the API destination. See [`http_api_parameters`](#http_api_parameters) below.
 
+---
+
 ### `http_api_parameters`
 
 The http_api_parameters supports the following:

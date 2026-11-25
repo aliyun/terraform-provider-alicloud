@@ -40,6 +40,13 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Vpc Endpoint Service User IDs.
-* `users` - A list of Privatelink Vpc Endpoint Service Users. Each element contains the following attributes:
-  * `id` - The ID of the Vpc Endpoint Service User.
-  * `user_id` - The Id of Ram User.
+* `users` - A list of Privatelink Vpc Endpoint Service Users.
+
+---
+
+### `users`
+
+The users supports the following attributes:
+
+* `id` - The ID of the Vpc Endpoint Service User.
+* `user_id` - The Id of Ram User.

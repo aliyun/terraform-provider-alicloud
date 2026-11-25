@@ -38,18 +38,24 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `projects` - A list of Imm Projects. Each element contains the following attributes:
+* `projects` - A list of Imm Projects.
 
-  * `create_time` - The creation time of project.
-  * `id` - The ID of project.
-  * `modify_time` - The modification time of project.
-  * `type` - The type of project.
-  * `project` -The name of project.
-  * `service_role` - The service role authorized to the Intelligent Media Management service to access other cloud resources.
-  * `endpoint` - The service address of project.
-  * `billing_type` - The billing type.
+---
 
-    -> **NOTE:** This parameter is deprecated from 2021-04-01.
-  * `compute_unit` - The maximum number of requests that can be processed per second.
+### `projects`
 
-    -> **NOTE:** This parameter is deprecated from 2021-04-01.
+The projects supports the following attributes:
+
+* `create_time` - The creation time of project.
+* `id` - The ID of project.
+* `modify_time` - The modification time of project.
+* `type` - The type of project.
+* `project` -The name of project.
+* `service_role` - The service role authorized to the Intelligent Media Management service to access other cloud resources.
+* `endpoint` - The service address of project.
+* `billing_type` - The billing type.
+
+  -> **NOTE:** This parameter is deprecated from 2021-04-01.
+* `compute_unit` - The maximum number of requests that can be processed per second.
+
+  -> **NOTE:** This parameter is deprecated from 2021-04-01.

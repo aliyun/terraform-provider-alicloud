@@ -44,14 +44,21 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of CEN Route Service IDs.
-* `services` - A list of CEN Route Services. Each element contains the following attributes:
-  * `id` - The ID of the route service.
-  * `access_region_id` - The region of the network instances that access the cloud services.
-  * `cen_id` - The ID of the CEN instance.
-  * `cidrs` - The IP address of the cloud service.
-  * `description` - The description of the cloud service.
-  * `host` - The domain name or IP address of the cloud service.
-  * `host_region_id` - The region of the cloud service.
-  * `host_vpc_id` - The VPC associated with the cloud service.
-  * `status` - The status of the cloud service.
-  * `update_interval` - The update interval. Default value: 5. The value cannot be modified.
+* `services` - A list of CEN Route Services.
+
+---
+
+### `services`
+
+The services supports the following attributes:
+
+* `id` - The ID of the route service.
+* `access_region_id` - The region of the network instances that access the cloud services.
+* `cen_id` - The ID of the CEN instance.
+* `cidrs` - The IP address of the cloud service.
+* `description` - The description of the cloud service.
+* `host` - The domain name or IP address of the cloud service.
+* `host_region_id` - The region of the cloud service.
+* `host_vpc_id` - The VPC associated with the cloud service.
+* `status` - The status of the cloud service.
+* `update_interval` - The update interval. Default value: 5. The value cannot be modified.

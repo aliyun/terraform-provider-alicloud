@@ -70,6 +70,8 @@ The following arguments are supported:
   - `true`
   - **false (default)**
 
+---
+
 ### `resource`
 
 The `resource` block supports the following:

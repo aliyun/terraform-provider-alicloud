@@ -249,7 +249,7 @@ jobs:
         test "$(git rev-parse HEAD)" = "$CODE_HEAD"
         test "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"
         export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"
-        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/compatibility scripts/internal/splitlayout
+        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/compatibility scripts/internal/splitlayout scripts/internal/frameworkschema
     - name: Attribute Breaking Change Check
       run: |
         set -euo pipefail

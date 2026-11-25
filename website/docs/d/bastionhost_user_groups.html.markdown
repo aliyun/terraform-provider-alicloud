@@ -51,9 +51,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of User Group names.
-* `groups` - A list of Bastionhost User Groups. Each element contains the following attributes:
-  * `comment` - Specify the New Group of Remark Information. Supports up to 500 Characters.
-  * `id` - The ID of the User Group.
-  * `instance_id` - Specify the New Group of the Bastion Host of Instance Id.
-  * `user_group_id` - The User Group ID.
-  * `user_group_name` - Specify the New Group Name. Supports up to 128 Characters.
+* `groups` - A list of Bastionhost User Groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `comment` - Specify the New Group of Remark Information. Supports up to 500 Characters.
+* `id` - The ID of the User Group.
+* `instance_id` - Specify the New Group of the Bastion Host of Instance Id.
+* `user_group_id` - The User Group ID.
+* `user_group_name` - Specify the New Group Name. Supports up to 128 Characters.

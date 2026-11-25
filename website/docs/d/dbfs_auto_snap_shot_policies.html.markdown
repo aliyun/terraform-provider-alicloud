@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_dbfs_auto_snap_shot_policies
 
-~> **NOTE:** This data source has been deprecated since v1.279.0 and will be removed in the future. See: [DBFS](https://www.alibabacloud.com/help/en/dbfs/).
+-> **DEPRECATED:** This data source has been deprecated since v1.279.0 and will be removed in the future. See: [DBFS](https://www.alibabacloud.com/help/en/dbfs/).
 
 This data source provides Dbfs Auto Snap Shot Policy available to the user.[What is Auto Snap Shot Policy](https://next.api.alibabacloud.com/document/DBFS/2020-04-18/CreateAutoSnapshotPolicy)
 
@@ -39,15 +39,22 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of Auto Snap Shot Policy IDs.
 * `names` - A list of Auto Snap Shot Policy names.
-* `auto_snap_shot_policies` - A list of Auto Snap Shot Policy Entries. Each element contains the following attributes:
-  * `applied_dbfs_number` - The number of database file systems set by the automatic snapshot policy.
-  * `create_time` - The creation time of the resource
-  * `last_modified` - Last modification time of automatic snapshot policy
-  * `policy_id` - Automatic snapshot policy ID
-  * `id` - The ID of the policy.
-  * `policy_name` - Automatic snapshot policy name
-  * `repeat_weekdays` - A collection of automatic snapshots performed on several days of the week.
-  * `retention_days` - Automatic snapshot retention days
-  * `status` - Automatic snapshot policy status
-  * `status_detail` - Automatic snapshot policy status details
-  * `time_points` - The set of times at which the snapshot is taken on the day the automatic snapshot is executed.
+* `auto_snap_shot_policies` - A list of Auto Snap Shot Policy Entries.
+
+---
+
+### `auto_snap_shot_policies`
+
+The auto_snap_shot_policies supports the following attributes:
+
+* `applied_dbfs_number` - The number of database file systems set by the automatic snapshot policy.
+* `create_time` - The creation time of the resource
+* `last_modified` - Last modification time of automatic snapshot policy
+* `policy_id` - Automatic snapshot policy ID
+* `id` - The ID of the policy.
+* `policy_name` - Automatic snapshot policy name
+* `repeat_weekdays` - A collection of automatic snapshots performed on several days of the week.
+* `retention_days` - Automatic snapshot retention days
+* `status` - Automatic snapshot policy status
+* `status_detail` - Automatic snapshot policy status details
+* `time_points` - The set of times at which the snapshot is taken on the day the automatic snapshot is executed.

@@ -38,11 +38,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of name of Products.
-* `products` - A list of Product Entries. Each element contains the following attributes:
-  * `id` - The ID of the product. The value is formulated as `<product_code>:<product_type>:<subscription_type>`.
-  * `product_code` - Product code.
-  * `product_name` - Product name.
-  * `product_type` - Type of product.
-  * `subscription_type` - Subscription type. Value:
-    * Subscription: Prepaid.
-    * PayAsYouGo: postpaid.
+* `products` - A list of Product Entries.
+
+---
+
+### `products`
+
+The products supports the following attributes:
+
+* `id` - The ID of the product. The value is formulated as `<product_code>:<product_type>:<subscription_type>`.
+* `product_code` - Product code.
+* `product_name` - Product name.
+* `product_type` - Type of product.
+* `subscription_type` - Subscription type. Value:
+  * Subscription: Prepaid.
+  * PayAsYouGo: postpaid.

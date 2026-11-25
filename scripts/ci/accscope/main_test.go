@@ -792,6 +792,49 @@ func TestAccAmqp(t *testing.T) {}`,
 	}
 }
 
+func TestNewStaticRegistration(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const register = dir + "/register.go"
+	const source = `package demo
+import c "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
+func ServicePackage() c.ServicePackage {
+	return c.ServicePackage{Name: "Demo",
+		Resources: []c.Resource{{TypeName: "alicloud_demo", Factory: NewDemo}},
+		DataSources: []c.DataSource{{TypeName: "alicloud_demos", Factory: NewDemos}},
+	}
+}`
+	files := map[string]string{
+		dir + "/resource_demo.go":          `package demo; import "example.invalid/resource"; func NewDemo() resource.Resource { return nil }`,
+		dir + "/resource_demo_test.go":     "package demo; func TestAccDemo(t *testing.T) {}",
+		dir + "/data_source_demos.go":      `package demo; import "example.invalid/datasource"; func NewDemos() datasource.DataSource { return nil }`,
+		dir + "/data_source_demos_test.go": "package demo; func TestAccDemos(t *testing.T) {}",
+	}
+	before := fixture(t, files)
+	files[register] = source
+	after := fixture(t, files)
+	scope := selectScope(before, after, []string{register})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccDemo", "TestAccDemos"}}) ||
+		!reflect.DeepEqual(scope.ResourceFiles, []string{dir + "/data_source_demos.go", dir + "/resource_demo.go"}) {
+		t.Fatalf("new static registration: %+v", scope)
+	}
+	for _, tc := range []struct{ old, new, blocker string }{
+		{`Name: "Demo"`, "Name: productName()", "unsupported registration change"},
+		{"return c.ServicePackage", "initialize(); return c.ServicePackage", "unsupported registration change"},
+		{"Factory: NewDemos", "Factory: selectFactory()", "unsupported registration change"},
+		{"Factory: NewDemos", "Factory: Missing", "cannot resolve AccTest scope"},
+	} {
+		files[register] = strings.Replace(source, tc.old, tc.new, 1)
+		scope := selectScope(before, fixture(t, files), []string{register})
+		if !strings.Contains(strings.Join(scope.Blocked, "\n"), tc.blocker) {
+			t.Errorf("%s: missing blocker %q: %+v", tc.new, tc.blocker, scope)
+		}
+	}
+	files[register] = strings.Replace(source, `"Demo"`, `"Renamed"`, 1)
+	if scope := selectScope(after, fixture(t, files), []string{register}); len(scope.Blocked) == 0 {
+		t.Fatal("changing an existing product name requires review")
+	}
+}
+
 func TestRegistrationAndHelperSelectOnlyActualDataSource(t *testing.T) {
 	const dir = "alicloud/service/ecs/"
 	const register = dir + "register.go"

@@ -45,12 +45,19 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `vpc_endpoint_linked_vpcs` - A list of CR Vpc Endpoint Linked Vpcs. Each element contains the following attributes:
-  * `id` - The ID of the Vpc Endpoint Linked Vpc. It formats as `<instance_id>:<vpc_id>:<vswitch_id>:<module_name>`.
-  * `instance_id` - The ID of the instance.
-  * `vpc_id` - The ID of the VPC.
-  * `vswitch_id` - The ID of the vSwitch.
-  * `module_name` - The name of the module that you want to access.
-  * `ip` - IP address.
-  * `default_access` - Indicates whether the default policy is used to access the instance.
-  * `status` - The status of the Vpc Endpoint Linked Vpc.
+* `vpc_endpoint_linked_vpcs` - A list of CR Vpc Endpoint Linked Vpcs.
+
+---
+
+### `vpc_endpoint_linked_vpcs`
+
+The vpc_endpoint_linked_vpcs supports the following attributes:
+
+* `id` - The ID of the Vpc Endpoint Linked Vpc. It formats as `<instance_id>:<vpc_id>:<vswitch_id>:<module_name>`.
+* `instance_id` - The ID of the instance.
+* `vpc_id` - The ID of the VPC.
+* `vswitch_id` - The ID of the vSwitch.
+* `module_name` - The name of the module that you want to access.
+* `ip` - IP address.
+* `default_access` - Indicates whether the default policy is used to access the instance.
+* `status` - The status of the Vpc Endpoint Linked Vpc.

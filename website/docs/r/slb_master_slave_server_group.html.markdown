@@ -167,6 +167,8 @@ The following arguments are supported:
   -> **NOTE:** The parameter is immutable after resource creation. Changing any value in `servers`, including `description`, forces the master slave server group to be replaced (destroyed and recreated).
 * `delete_protection_validation` - (Optional, Available in 1.63.0+) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default to false.
 
+---
+
 ### `servers`
 
 The servers mapping supports the following:

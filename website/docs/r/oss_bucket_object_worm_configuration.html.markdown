@@ -71,11 +71,15 @@ The following arguments are supported:
 * `object_worm_enabled` - (Required) Specifies whether to enable the object-level compliance retention policy configuration.  
 * `rule` - (Optional, Set) Container that stores the list of retention policies.   See [`rule`](#rule) below.
 
+---
+
 ### `rule`
 
 The rule supports the following:
 
 * `default_retention` - (Optional, List) Container for the default retention policy.   See [`default_retention`](#rule-default_retention) below.
+
+---
 
 ### `rule-default_retention`
 

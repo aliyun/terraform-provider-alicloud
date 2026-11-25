@@ -107,6 +107,8 @@ The following arguments are supported:
 
   CPFS1.0 and CPFS2.0 are distinguished by the format of fsid: CPFS1.0 is cpfs-;CPFS2.0 is cpfs-.
 
+---
+
 ### `labels`
 
 The labels supports the following:

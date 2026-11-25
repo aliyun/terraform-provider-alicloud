@@ -46,13 +46,20 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Honey Pot IDs.
-* `pots` - A list of Honey Pot Entries. Each element contains the following attributes:
-  * `id` - Honeypot ID. The value is the same as `honeypot_id`.
-  * `honeypot_id` - Honeypot ID.
-  * `honeypot_image_id` - The image ID of the honeypot.
-  * `honeypot_image_name` - Honeypot mirror name.
-  * `honeypot_name` - Honeypot custom name.
-  * `node_id` - The ID of the honeypot management node.
-  * `preset_id` - The custom parameter ID of honeypot.
-  * `state` - Honeypot status.
-  * `status` - The status of the resource
+* `pots` - A list of Honey Pot Entries.
+
+---
+
+### `pots`
+
+The pots supports the following attributes:
+
+* `id` - Honeypot ID. The value is the same as `honeypot_id`.
+* `honeypot_id` - Honeypot ID.
+* `honeypot_image_id` - The image ID of the honeypot.
+* `honeypot_image_name` - Honeypot mirror name.
+* `honeypot_name` - Honeypot custom name.
+* `node_id` - The ID of the honeypot management node.
+* `preset_id` - The custom parameter ID of honeypot.
+* `state` - Honeypot status.
+* `status` - The status of the resource

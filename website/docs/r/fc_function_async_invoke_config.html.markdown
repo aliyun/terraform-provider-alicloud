@@ -154,6 +154,8 @@ resource "alicloud_fc_function_async_invoke_config" "default" {
 * `stateful_invocation` - (Optional) Function Compute async job configuration(also known as Task Mode). valid values true or false, default `false`
 * `qualifier` - (Optional, ForceNew) Function Compute Function published version, `LATEST`, or Function Compute Alias name. The default value is `LATEST`.
 
+---
+
 ### `destination_config`
 
 -> **NOTE:** At least one of `on_failure` or `on_success` must be configured when using this configuration block, otherwise remove it completely to prevent perpetual differences in Terraform runs.
@@ -163,11 +165,15 @@ The following arguments are optional:
 * `on_failure` - (Optional) Configuration block with destination configuration for failed asynchronous invocations. See [`on_failure`](#destination_config-on_failure) below.
 * `on_success` - (Optional) Configuration block with destination configuration for successful asynchronous invocations. See [`on_success`](#destination_config-on_success) below.
 
+---
+
 ### `destination_config-on_failure`
 
 The following arguments are required:
 
 * `destination` - (Required) Alicloud Resource Name (ARN) of the destination resource. See the [Developer Guide](https://www.alibabacloud.com/help/doc-detail/181866.htm) for acceptable resource types and associated RAM permissions.
+
+---
 
 ### `destination_config-on_success`
 

@@ -51,6 +51,7 @@ type declaration struct {
 	assertedTypes                       []string
 	privateTestFunc                     bool
 	sweeperAddress                      string
+	staticRegistration                  bool
 }
 
 type snapshot struct {
@@ -223,55 +224,60 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 
 // Read the static registration slices and leave other ServicePackage logic in
 // the declaration fingerprint so mixed edits cannot pass as mapping-only changes.
-func normalizeRegistration(fn *ast.FuncDecl) (map[string]string, string) {
+func normalizeRegistration(fn *ast.FuncDecl, imports map[string]string) (map[string]string, string, bool) {
 	if fn.Body == nil || len(fn.Body.List) != 1 {
-		return nil, "return expression"
+		return nil, "return expression", false
 	}
 	ret, ok := fn.Body.List[0].(*ast.ReturnStmt)
 	if !ok || len(ret.Results) != 1 {
-		return nil, "return expression"
+		return nil, "return expression", false
 	}
 	body, ok := ret.Results[0].(*ast.CompositeLit)
 	if !ok {
-		return nil, "return expression"
+		return nil, "return expression", false
 	}
 	mappings := map[string]string{}
 	var remaining []ast.Expr
+	literalName := false
 	for _, entry := range body.Elts {
 		field, ok := entry.(*ast.KeyValueExpr)
 		if !ok {
-			return nil, "return expression"
+			return nil, "return expression", false
 		}
 		kind := receiverName(field.Key)
 		switch kind {
 		case "Resources", "SDKResources", "DataSources", "SDKDataSources", "EphemeralResources", "Actions", "ListResources":
 		default:
+			if kind == "Name" {
+				lit, ok := field.Value.(*ast.BasicLit)
+				literalName = ok && lit.Kind == token.STRING
+			}
 			remaining = append(remaining, entry)
 			continue
 		}
 		list, ok := field.Value.(*ast.CompositeLit)
 		if !ok {
-			return nil, kind
+			return nil, kind, false
 		}
 		slice, ok := list.Type.(*ast.ArrayType)
 		if !ok || slice.Len != nil {
-			return nil, kind
+			return nil, kind, false
 		}
 		elem, ok := slice.Elt.(*ast.SelectorExpr)
 		owner, qualified := body.Type.(*ast.SelectorExpr)
 		if !ok || !qualified || owner.Sel.Name != "ServicePackage" || receiverName(elem.X) != receiverName(owner.X) || elem.Sel.Name != strings.TrimSuffix(kind, "s") {
-			return nil, kind
+			return nil, kind, false
 		}
 		for _, element := range list.Elts {
 			item, ok := element.(*ast.CompositeLit)
 			if !ok || item.Type != nil || len(item.Elts) != 2 {
-				return nil, kind
+				return nil, kind, false
 			}
 			var name, factory string
 			for _, attr := range item.Elts {
 				pair, ok := attr.(*ast.KeyValueExpr)
 				if !ok {
-					return nil, kind
+					return nil, kind, false
 				}
 				switch receiverName(pair.Key) {
 				case "TypeName":
@@ -286,13 +292,18 @@ func normalizeRegistration(fn *ast.FuncDecl) (map[string]string, string) {
 			}
 			key := kind + ":" + name
 			if name == "" || factory == "" || mappings[key] != "" {
-				return nil, kind
+				return nil, kind, false
 			}
 			mappings[key] = factory
 		}
 	}
 	body.Elts = remaining
-	return mappings, ""
+	// A new ServicePackage has no previous fingerprint. Admit it only when the
+	// factory mappings and a literal product name account for the entire body.
+	owner, ok := body.Type.(*ast.SelectorExpr)
+	static := len(mappings) > 0 && len(remaining) == 1 && literalName && ok &&
+		imports[receiverName(owner.X)] == module+"alicloud/provider/conns"
+	return mappings, "", static
 }
 
 // Match direct SDK assertions on literal addresses only. A match is a repair hint, never coverage.
@@ -459,7 +470,7 @@ func parseSource(s *snapshot, file string, data []byte) error {
 		}
 	}
 	initIndex := 0
-	add := func(name, receiver string, node ast.Node) {
+	add := func(name, receiver string, node ast.Node) *declaration {
 		key := name
 		if receiver != "" {
 			key = receiver + "." + name
@@ -650,6 +661,7 @@ func parseSource(s *snapshot, file string, data []byte) error {
 		bindings, _ := json.Marshal(usedImports)
 		d.hash = fmt.Sprintf("%x", sha256.Sum256([]byte(nodeText(fset, node)+directives+string(bindings))))
 		s.decls[d.id] = d
+		return d
 	}
 	for _, decl := range f.Decls {
 		switch x := decl.(type) {
@@ -658,12 +670,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			if x.Recv != nil {
 				receiver = receiverName(x.Recv.List[0].Type)
 			}
+			staticRegistration := false
 			if path.Base(file) == "register.go" && x.Name.Name == "ServicePackage" && receiver == "" {
-				if mappings, field := normalizeRegistration(x); mappings != nil {
+				if mappings, field, static := normalizeRegistration(x, imports); mappings != nil {
 					if s.registrations == nil {
 						s.registrations = map[string]map[string]string{}
 					}
 					s.registrations[file] = mappings
+					staticRegistration = static
 				} else {
 					if s.registrationIssues == nil {
 						s.registrationIssues = map[string]string{}
@@ -671,7 +685,7 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					s.registrationIssues[file] = field
 				}
 			}
-			add(x.Name.Name, receiver, x)
+			add(x.Name.Name, receiver, x).staticRegistration = staticRegistration
 		case *ast.GenDecl:
 			inherited := false
 			if x.Tok == token.CONST {
@@ -1395,6 +1409,9 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				expand(d.file, "cannot resolve service impact for "+reason)
 			}
 		} else if path.Base(d.file) == "register.go" {
+			if old == nil && current != nil && current.staticRegistration && after.hazards[d.file] == "" {
+				continue // Each new mapping was already checked and its factory's tests selected.
+			}
 			if field := after.registrationIssues[d.file]; field != "" {
 				reason += " (" + field + ")"
 			}

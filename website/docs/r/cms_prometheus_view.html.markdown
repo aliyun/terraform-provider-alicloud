@@ -76,6 +76,8 @@ The following arguments are supported:
 * `version` - (Required, ForceNew) The version. Valid values: `V1`, `V2`.
 * `workspace` - (Required, ForceNew) The workspace to which the environment belongs.
 
+---
+
 ### `prometheus_instances`
 
 The prometheus_instances supports the following:

@@ -82,10 +82,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of ARMS Env Custom Job names.
-* `jobs` - A list of ARMS Env Custom Jobs. Each element contains the following attributes:
-  * `id` - The ID of the custom job. It formats as `<environment_id>:<env_custom_job_name>`.
-  * `config_yaml` - The YAML configuration string.
-  * `env_custom_job_name` - The name of the custom job.
-  * `environment_id` - The ID of the environment instance.
-  * `region_id` - The region ID.
-  * `status` - The status of the custom job.
+* `jobs` - A list of ARMS Env Custom Jobs.
+
+---
+
+### `jobs`
+
+The jobs supports the following attributes:
+
+* `id` - The ID of the custom job. It formats as `<environment_id>:<env_custom_job_name>`.
+* `config_yaml` - The YAML configuration string.
+* `env_custom_job_name` - The name of the custom job.
+* `environment_id` - The ID of the environment instance.
+* `region_id` - The region ID.
+* `status` - The status of the custom job.

@@ -95,6 +95,8 @@ The following arguments are supported:
   - `custom_condition`: Custom transfer rule.
   - `associated_transfer`: Transfer rule for associated resources.
 
+---
+
 ### `rule_contents`
 
 The rule_contents supports the following:

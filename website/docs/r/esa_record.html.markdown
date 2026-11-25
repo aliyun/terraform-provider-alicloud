@@ -97,6 +97,8 @@ The following arguments are supported:
   - If you do not pass this parameter or if you leave its value empty, Domain is used by default.
 * `ttl` - (Optional, Int) The TTL of the record. Unit: seconds. If the value is 1, the TTL of the record is determined by the system.
 
+---
+
 ### `auth_conf`
 
 The auth_conf supports the following:
@@ -113,6 +115,8 @@ The auth_conf supports the following:
   - `v2`
   - `v4`
   - If you leave this parameter empty, the default value v4 is used.
+
+---
 
 ### `data`
 

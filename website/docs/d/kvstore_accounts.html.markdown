@@ -43,11 +43,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Account IDs.
 * `names` - A list of Account names.
-* `accounts` - A list of Kvstore Accounts. Each element contains the following attributes:
-  * `id` - The ID of the Account.
-  * `account_name` - The name of the account.
-  * `account_privilege` - The privilege of account access database.
-  * `account_type` - Privilege type of account.
-  * `description` - The description of account.
-  * `instance_id` - The Id of instance in which account belongs.
-  * `status` - The status of account.
+* `accounts` - A list of Kvstore Accounts.
+
+---
+
+### `accounts`
+
+The accounts supports the following attributes:
+
+* `id` - The ID of the Account.
+* `account_name` - The name of the account.
+* `account_privilege` - The privilege of account access database.
+* `account_type` - Privilege type of account.
+* `description` - The description of account.
+* `instance_id` - The Id of instance in which account belongs.
+* `status` - The status of account.

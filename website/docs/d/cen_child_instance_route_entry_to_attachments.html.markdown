@@ -40,11 +40,18 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 * `ids` - Limit search to a list of specific IDs.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
-* `attachments` - A list of Child Instance Route Entry To Attachment Entries. Each element contains the following attributes:
-  * `id` - The ID of the resource. The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
-  * `cen_id` - The ID of the CEN instance.
-  * `child_instance_route_table_id` - The first ID of the resource
-  * `destination_cidr_block` - DestinationCidrBlock
-  * `service_type` - ServiceType
-  * `status` - The status of the resource
-  * `transit_router_attachment_id` - TransitRouterAttachmentId
+* `attachments` - A list of Child Instance Route Entry To Attachment Entries.
+
+---
+
+### `attachments`
+
+The attachments supports the following attributes:
+
+* `id` - The ID of the resource. The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
+* `cen_id` - The ID of the CEN instance.
+* `child_instance_route_table_id` - The first ID of the resource
+* `destination_cidr_block` - DestinationCidrBlock
+* `service_type` - ServiceType
+* `status` - The status of the resource
+* `transit_router_attachment_id` - TransitRouterAttachmentId

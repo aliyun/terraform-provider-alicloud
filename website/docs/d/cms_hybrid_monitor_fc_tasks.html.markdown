@@ -38,10 +38,17 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `tasks` - A list of Cms Hybrid Monitor Fc Tasks. Each element contains the following attributes:
-  * `create_time` - Create the timestamp of the monitoring task. Unit: milliseconds.
-  * `hybrid_monitor_fc_task_id` - The ID of the monitoring task.
-  * `id` - The ID of the Hybrid Monitor Fc Task. The value formats as `<hybrid_monitor_fc_task_id>:<namespace>`.
-  * `namespace` - The index warehouse where the host belongs.
-  * `target_user_id` - The ID of the member account.
-  * `yarm_config` - The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.
+* `tasks` - A list of Cms Hybrid Monitor Fc Tasks.
+
+---
+
+### `tasks`
+
+The tasks supports the following attributes:
+
+* `create_time` - Create the timestamp of the monitoring task. Unit: milliseconds.
+* `hybrid_monitor_fc_task_id` - The ID of the monitoring task.
+* `id` - The ID of the Hybrid Monitor Fc Task. The value formats as `<hybrid_monitor_fc_task_id>:<namespace>`.
+* `namespace` - The index warehouse where the host belongs.
+* `target_user_id` - The ID of the member account.
+* `yarm_config` - The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.

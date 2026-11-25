@@ -82,6 +82,8 @@ The following arguments are supported:
 
 * `selected_checks` - (Optional) The check items selected in the policy. See [`selected_checks`](#selected_checks) below.
 
+---
+
 ### `selected_checks`
 
 The selected_checks supports the following:

@@ -127,6 +127,8 @@ The following arguments are supported:
 * `address` - (Required) The IP address of the destination to which traffic is allowed.
 * `port_ranges` - (Optional, Set) Port rangeSee the following. See [`port_ranges`](#port_ranges) below.
 
+---
+
 ### `port_ranges`
 
 The port_ranges supports the following:

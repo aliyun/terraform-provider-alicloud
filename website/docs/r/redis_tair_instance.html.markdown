@@ -192,6 +192,8 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew) The ID of the virtual private cloud (VPC).
 * `zone_id` - (Required, ForceNew) Zone ID
 
+---
+
 ### `additional_bandwidth`
 
 The `additional_bandwidth` block supports the following:

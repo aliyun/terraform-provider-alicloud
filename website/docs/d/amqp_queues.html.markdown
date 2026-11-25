@@ -53,13 +53,20 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Queue names.
-* `queues` - A list of Amqp Queues. Each element contains the following attributes:
-  * `attributes` - The attributes for the Queue.
-  * `auto_delete_state` - Specifies whether the Auto Delete attribute is configured.
-  * `create_time` - CreateTime.
-  * `exclusive_state` - Specifies whether the queue is an exclusive queue.
-  * `id` - The ID of the Queue. Its value is same as Queue Name.
-  * `instance_id` - The ID of the instance.
-  * `last_consume_time` - The last consume time.
-  * `queue_name` - The queue name.
-  * `virtual_host_name` - The name of the virtual host.
+* `queues` - A list of Amqp Queues.
+
+---
+
+### `queues`
+
+The queues supports the following attributes:
+
+* `attributes` - The attributes for the Queue.
+* `auto_delete_state` - Specifies whether the Auto Delete attribute is configured.
+* `create_time` - CreateTime.
+* `exclusive_state` - Specifies whether the queue is an exclusive queue.
+* `id` - The ID of the Queue. Its value is same as Queue Name.
+* `instance_id` - The ID of the instance.
+* `last_consume_time` - The last consume time.
+* `queue_name` - The queue name.
+* `virtual_host_name` - The name of the virtual host.

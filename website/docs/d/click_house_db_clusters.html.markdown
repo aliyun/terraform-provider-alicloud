@@ -55,6 +55,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `clusters` - A list of Click House DBClusters. Each element contains the following attributes:
 
+---
+
 ### `clusters`
 
 * `ali_uid` - Alibaba Cloud account Id.
@@ -97,10 +99,14 @@ The following attributes are exported in addition to the arguments listed above:
 * `status` - The status of the DBCluster. Valid values: `Running`,`Creating`,`Deleting`,`Restarting`,`Preparing`.
 * `db_cluster_access_white_list` - The db cluster access white list.
 
+---
+
 ### `clusters.scale_out_status`
 
 * `progress` - Process.
 * `ratio` - Efficiency.
+
+---
 
 ### `clusters.db_cluster_access_white_list`
 

@@ -53,14 +53,21 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Vpc Endpoint Service names.
-* `services` - A list of Vpc Endpoint Services. Each element contains the following attributes:
-  * `id` - The ID of the Vpc Endpoint Service.
-  * `service_id` - The ID of the endpoint service.
-  * `vpc_endpoint_service_name` - The name of the endpoint service.
-  * `service_description` - The description of the endpoint service.
-  * `service_domain` - The domain name of the endpoint service.
-  * `connect_bandwidth` - The default maximum bandwidth of the endpoint connection.
-  * `auto_accept_connection` - Indicates whether endpoint connection requests are automatically accepted.
-  * `service_business_status` - The service state of the endpoint service.
-  * `status` - The state of the endpoint service.
-  * `tags` - The tags added to the resource.
+* `services` - A list of Vpc Endpoint Services.
+
+---
+
+### `services`
+
+The services supports the following attributes:
+
+* `id` - The ID of the Vpc Endpoint Service.
+* `service_id` - The ID of the endpoint service.
+* `vpc_endpoint_service_name` - The name of the endpoint service.
+* `service_description` - The description of the endpoint service.
+* `service_domain` - The domain name of the endpoint service.
+* `connect_bandwidth` - The default maximum bandwidth of the endpoint connection.
+* `auto_accept_connection` - Indicates whether endpoint connection requests are automatically accepted.
+* `service_business_status` - The service state of the endpoint service.
+* `status` - The state of the endpoint service.
+* `tags` - The tags added to the resource.

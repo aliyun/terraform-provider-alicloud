@@ -43,10 +43,17 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ips` - A list of Global Accelerator Basic Accelerate IPs. Each element contains the following attributes:
-  * `id` - The id of the Basic Accelerate IP.
-  * `accelerate_ip_id` - The id of the Basic Accelerate IP.
-  * `accelerate_ip_address` - The address of the Basic Accelerate IP.
-  * `accelerator_id` - The id of the Global Accelerator Basic Accelerator instance.
-  * `ip_set_id` - The ID of the Basic Ip Set.
-  * `status` - The status of the Basic Accelerate IP instance.
+* `ips` - A list of Global Accelerator Basic Accelerate IPs.
+
+---
+
+### `ips`
+
+The ips supports the following attributes:
+
+* `id` - The id of the Basic Accelerate IP.
+* `accelerate_ip_id` - The id of the Basic Accelerate IP.
+* `accelerate_ip_address` - The address of the Basic Accelerate IP.
+* `accelerator_id` - The id of the Global Accelerator Basic Accelerator instance.
+* `ip_set_id` - The ID of the Basic Ip Set.
+* `status` - The status of the Basic Accelerate IP instance.

@@ -52,7 +52,14 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Product names.
-* `products` - A list of Mhub Products. Each element contains the following attributes:
-  * `id` - The ID of the Product.
-  * `product_id` - The ID of the Product.
-  * `product_name` - The name of the Product.
+* `products` - A list of Mhub Products.
+
+---
+
+### `products`
+
+The products supports the following attributes:
+
+* `id` - The ID of the Product.
+* `product_id` - The ID of the Product.
+* `product_name` - The name of the Product.

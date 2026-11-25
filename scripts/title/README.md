@@ -42,9 +42,22 @@ source (`…_associations`). An empty suffix uses the prefix unchanged.
 Use `{,}` when both kinds have exactly the same registered name. Additional
 entities still need their own declarations.
 
-Both Code and GitHub CI invoke `title_check.go` and restore the checker from the
-exact PR base. Merge this policy change first, then update the original MR to
-include the new base before using a compact title. A PR cannot grant itself a
-title exemption by changing its own checker.
+When two or more distinct existing entities require more than 128 characters
+for their mandatory title markers alone, use `provider: <change summary>`.
+For example:
+
+```text
+provider: migrate legacy ECS, NAS, CMS and SLS RPC calls to shared request signing
+```
+
+CI determines eligibility from the diff, counts resources and data sources
+separately, and lists their services and registered names in the job summary.
+Repeated changes to one entity count once. At 128 characters or fewer the
+existing rules apply. Mixed changes must still explicitly declare new entities
+after the summary, e.g. `provider: fix shared signing; New Resource: alicloud_example`.
+
+A new Code MR Title run uses the current target branch checker against the MR
+commit. After a rule merges, edit the title and start a new run on the existing
+commit. The GitHub workflow uses the PR base checker.
 
 Run the regression suite with `go test ./scripts/title`.

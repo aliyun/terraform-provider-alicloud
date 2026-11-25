@@ -63,6 +63,8 @@ The following arguments are supported:
 * `strategy` - (Optional, ForceNew) The deployment strategy. Valid values: `percentage`. Default value: `percentage`.
 * `code_versions` - (Required, ForceNew) The list of code versions and their traffic percentages. At most two versions are supported, and the percentages must sum to 100. See [`code_versions`](#code_versions) below.
 
+---
+
 ### `code_versions`
 
 The `code_versions` supports the following:

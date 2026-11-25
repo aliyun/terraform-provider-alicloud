@@ -75,6 +75,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `clusters` - A list of SelectDB DBClusters. Each element contains the following attributes:
 
+---
+
 ### `clusters`
 
 The clusters supports the following:
@@ -98,6 +100,8 @@ The clusters supports the following:
 * `params` - The details about each parameter in DBCluster returned.
 * `param_change_logs` - The configuration change logs of parameters.
 
+---
+
 ### `clusters.params`
 
 The params supports the following:
@@ -110,6 +114,8 @@ The params supports the following:
 * `default_value` - The default value of the parameter.
 * `is_dynamic` - Indicates whether the parameter immediately takes effect without requiring a restart.
 * `is_user_modifiable` - Indicates whether the parameter is modifiable.
+
+---
 
 ### `clusters.param_change_logs`
 

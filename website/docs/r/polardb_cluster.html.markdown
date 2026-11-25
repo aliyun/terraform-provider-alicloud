@@ -352,6 +352,8 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to PostgreSQL.
 
+---
+
 ### `db_cluster_ip_array`
 
 The db_cluster_ip_array supports the following:
@@ -363,6 +365,8 @@ The db_cluster_ip_array supports the following:
 * `modify_mode` - (Optional) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
 
   -> **NOTE:** There does not recommend setting modify_mode to `Append` or `Delete` and it will bring a potential diff error.
+
+---
 
 ### `parameters`
 
@@ -390,11 +394,18 @@ The following attributes are exported:
 * `automatic_rotation` - (Available since v1.289.0) Indicates whether automatic rotation of the TDE encryption key is enabled.
 * `rotation_interval` - (Available since v1.289.0) The rotation interval of the TDE encryption key.
 
-* `db_revision_version_list` - (Available since v1.216.0) The db_revision_version_list supports the following:
-  * `release_type` - (Available since v1.216.0) Database version release status. Valid values are `Stable`, `Old`, `HighRisk`.
-  * `revision_version_code` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
-  * `revision_version_name` - (Available since v1.216.0) The revision version number of the database engine.
-  * `release_note` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
+* `db_revision_version_list` - (Available since v1.216.0) The db_revision_version_list.
+
+---
+
+### `db_revision_version_list`
+
+The db_revision_version_list supports the following attributes:
+
+* `release_type` - (Available since v1.216.0) Database version release status. Valid values are `Stable`, `Old`, `HighRisk`.
+* `revision_version_code` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
+* `revision_version_name` - (Available since v1.216.0) The revision version number of the database engine.
+* `release_note` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
 
 ## Timeouts
 
