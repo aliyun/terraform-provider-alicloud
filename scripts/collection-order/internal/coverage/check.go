@@ -202,32 +202,33 @@ func fields(expr ast.Expr) map[string]ast.Expr {
 }
 func falseOrAbsent(expr ast.Expr) bool { return expr == nil || ident(expr) == "false" }
 
-// importVerifyKind reports whether an ImportStateKind expression denotes a
-// plain import verification — the imported state is compared against the
-// expected state and, without ImportStatePersist, discarded afterwards.
-// Shared-state and import-block kinds hand state to other steps instead and do
-// not qualify. The symbol is matched only on the harness import alias, so
-// same-named identifiers from other packages or the same package stay out.
-func importVerifyKind(expr ast.Expr, sdk string) bool {
-	return selector(expr, sdk, "ImportStateKindVerify")
+// importCommandKind reports whether an ImportStateKind expression selects the
+// harness's CLI import (ImportCommandWithID). The other pinned kind,
+// ImportBlockWithID, routes the import through a config-driven import block
+// and does not qualify here. The symbol is matched only on the harness import
+// alias, so same-named identifiers from other packages or the same package
+// stay out.
+func importCommandKind(expr ast.Expr, sdk string) bool {
+	return selector(expr, sdk, "ImportCommandWithID")
 }
 
 // isNonPersistentImportStep reports whether a config-less step only performs a
-// non-persistent import verification. Such a step leaves the previously
-// applied configuration as the description of the remote world, so a following
+// non-persistent import. Such a step leaves the previously applied
+// configuration as the description of the remote world, so a following
 // convergent apply of a reordered config is still reorder coverage for the
-// earlier apply. Persistent imports, shared-state or import-block kinds, and
+// earlier apply. Persistent imports, import-block or other non-CLI kinds, and
 // any option that can change or assert state disqualify the step.
 func isNonPersistentImportStep(attrs map[string]ast.Expr, sdk string) bool {
 	kind := attrs["ImportStateKind"]
-	importing := ident(attrs["ImportState"]) == "true" || importVerifyKind(kind, sdk)
+	importing := ident(attrs["ImportState"]) == "true" || importCommandKind(kind, sdk)
 	if !importing {
 		return false
 	}
-	// A non-verify ImportStateKind hands the imported state to other steps
-	// (shared state, import block) even when ImportState is also set, so the
-	// previous apply no longer describes what later steps see.
-	if kind != nil && !importVerifyKind(kind, sdk) {
+	// An ImportStateKind other than the CLI import (import block, unknown
+	// kind) routes the imported state through other machinery, so the previous
+	// apply no longer describes what later steps see, even when ImportState is
+	// also set.
+	if kind != nil && !importCommandKind(kind, sdk) {
 		return false
 	}
 	return attrs["Config"] == nil &&
