@@ -142,26 +142,34 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 
 	response, err := routeMapAssociationRpcPost(ctx, r.Meta(), action, request, routeMapAssociationTimeout)
 	if err != nil {
+		// The write may already be in effect: the server can process the
+		// request before a transport failure, or report a duplicate with
+		// ResourceAlreadyExist. Reconcile so the association stays manageable
+		// instead of being orphaned with no id in state.
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: calling CreateRouteMapAssociation", routeMapAssociationTypeName),
-			errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapAssociationTypeName, action, errs.AlibabaCloudSdkGoERROR).Error(),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, routeMapAssociationTypeName, action, errs.AlibabaCloudSdkGoERROR).Error()+r.reconcileUnknownCreate(ctx, resp, ecrId, routeMapId),
 		)
 		return
 	}
 
 	rawAssociationId, err := jsonpath.Get("$.AssociationId", response)
 	if err != nil {
+		// A 2xx response means the write is in effect even though the body
+		// cannot be parsed; reconcile to keep the id.
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: reading $.AssociationId", routeMapAssociationTypeName),
-			errs.WrapErrorf(err, errs.FailedGetAttributeMsg, routeMapAssociationTypeName, "$.AssociationId", response).Error(),
+			errs.WrapErrorf(err, errs.FailedGetAttributeMsg, routeMapAssociationTypeName, "$.AssociationId", response).Error()+r.reconcileUnknownCreate(ctx, resp, ecrId, routeMapId),
 		)
 		return
 	}
 	associationId, ok := rawAssociationId.(string)
 	if !ok || associationId == "" {
+		// A 2xx response means the write is in effect even though the id could
+		// not be read; reconcile to keep a manageable id.
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: reading $.AssociationId", routeMapAssociationTypeName),
-			fmt.Sprintf("CreateRouteMapAssociation returned a non-string or empty AssociationId: %T %v", rawAssociationId, rawAssociationId),
+			fmt.Sprintf("CreateRouteMapAssociation returned a non-string or empty AssociationId: %T %v", rawAssociationId, rawAssociationId)+r.reconcileUnknownCreate(ctx, resp, ecrId, routeMapId),
 		)
 		return
 	}
@@ -198,6 +206,27 @@ func (r *routeMapAssociationResource) Create(ctx context.Context, req resource.C
 	}
 	routeMapAssociationPreserveEmptySet(&model, plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+// reconcileUnknownCreate keeps identity for a create whose outcome is unknown
+// (Q06): when the remote write is in effect but the response cannot identify
+// it, the association uniquely matching the create request's EcrId and
+// RouteMapId is written to state so the next plan replaces it instead of
+// failing permanently on ResourceAlreadyExist. The returned hint is appended
+// to the reported error: a reconciliation that fails, finds nothing, or is
+// ambiguous still leaves the create result unknown, and the user is told how
+// to recover a possibly orphaned association instead of re-applying blindly.
+func (r *routeMapAssociationResource) reconcileUnknownCreate(ctx context.Context, resp *resource.CreateResponse, ecrId, routeMapId string) string {
+	id, found, err := NewService(r.Meta()).ReconcileRouteMapAssociationByRouteMap(ctx, ecrId, routeMapId)
+	switch {
+	case err != nil:
+		return "; the create outcome is unknown and the association could not be reconciled (ListRouteMapAssociations failed), so an orphaned association may remain: if the next apply reports ResourceAlreadyExist, recover it with `terraform import` using the \"<ecr_id>:<association_id>\" shown in the console or clean it up out of band"
+	case !found:
+		return "; the create outcome is unknown and no association uniquely matching this create request was found, but the remote write may still be in effect: if the next apply reports ResourceAlreadyExist, recover the association with `terraform import` using the \"<ecr_id>:<association_id>\" shown in the console or clean it up out of band"
+	default:
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), types.StringValue(id))...)
+		return fmt.Sprintf("; the created association was reconciled as %q and saved to state, so the next apply replaces or destroys it instead of failing on ResourceAlreadyExist", id)
+	}
 }
 
 func (r *routeMapAssociationResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {

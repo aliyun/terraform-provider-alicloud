@@ -1930,6 +1930,166 @@ func TestUnitRouteMapAssociationNonStringIdentityRejected(t *testing.T) {
 // first create reaches the service but its response is lost behind a retryable
 // error, the retry must resend the same ClientToken and request body so Cbn
 // deduplicates the call instead of leaving a second route map behind.
+// TestUnitRouteMapAssociationReconcileByRouteMap verifies the service-side
+// reconciliation used when a create's outcome is unknown: the association is
+// located by the create request's EcrId and RouteMapId.
+func TestUnitRouteMapAssociationReconcileByRouteMap(t *testing.T) {
+	t.Run("foundReturnsCompositeId", func(t *testing.T) {
+		apiClient, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			if action != "ListRouteMapAssociations" {
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+				routeMapAssociationItem("ecr-other", "rma-other", "rm-1", "ACTIVE", nil),
+				routeMapAssociationItem("ecr-1", "rma-live", "rm-1", "ACTIVE", nil),
+			}}
+		})
+		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap("ecr-1", "rm-1")
+		if err != nil || !found || id != "ecr-1:rma-live" {
+			t.Fatalf("reconcile = (%q, %v, %v), want (\"ecr-1:rma-live\", true, nil)", id, found, err)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("reconcile List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("absentReturnsNotFound", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+		})
+		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap("ecr-1", "rm-1")
+		if err != nil || found || id != "" {
+			t.Fatalf("reconcile = (%q, %v, %v), want (\"\", false, nil)", id, found, err)
+		}
+	})
+
+	t.Run("ambiguousMatchIsNotReturned", func(t *testing.T) {
+		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+				routeMapAssociationItem("ecr-1", "rma-live", "rm-1", "ACTIVE", nil),
+				routeMapAssociationItem("ecr-1", "rma-other", "rm-1", "ACTIVE", nil),
+			}}
+		})
+		// Two associations match the create request's EcrId and RouteMapId, so
+		// saving either one would risk binding someone else's resource.
+		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap("ecr-1", "rm-1")
+		if err != nil || found || id != "" {
+			t.Fatalf("reconcile = (%q, %v, %v), want (\"\", false, nil)", id, found, err)
+		}
+	})
+}
+
+// TestUnitRouteMapAssociationCreateKeepsIdentityOnUnknownOutcome verifies the
+// Q06 identity rule: when the remote write may already be in effect but the
+// create outcome is unknown (duplicate response or an unreadable 2xx body),
+// the reconciled id is saved so the association is not orphaned.
+func TestUnitRouteMapAssociationCreateKeepsIdentityOnUnknownOutcome(t *testing.T) {
+	reconciledList := func() (int, interface{}) {
+		return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+			routeMapAssociationItem("ecr-1", "rma-live", "rm-1", "ACTIVE", nil),
+		}}
+	}
+
+	for name, createResponse := range map[string](func() (int, interface{})){
+		"alreadyExistSavesReconciledId": func() (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"Code": "ResourceAlreadyExist.AssociationId"}
+		},
+		"nonStringAssociationIdSavesReconciledId": func() (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"AssociationId": 12345}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+				switch action {
+				case "CreateRouteMapAssociation":
+					return createResponse()
+				case "ListRouteMapAssociations":
+					return reconciledList()
+				default:
+					t.Fatalf("unexpected action %q", action)
+					return http.StatusBadRequest, nil
+				}
+			})
+			r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+			objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+			raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+			for attributeName, attrType := range objectType.AttributeTypes {
+				raw[attributeName] = tftypes.NewValue(attrType, nil)
+			}
+			raw["ecr_id"] = tftypes.NewValue(tftypes.String, "ecr-1")
+			raw["route_map_id"] = tftypes.NewValue(tftypes.String, "rm-1")
+			resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+			r.Create(context.Background(), frameworkresource.CreateRequest{
+				Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+			}, resp)
+			if !resp.Diagnostics.HasError() {
+				t.Fatal("an unknown create outcome must still report the create error")
+			}
+			var model routeMapAssociationWireStateModel
+			if diags := resp.State.Get(context.Background(), &model); diags.HasError() {
+				t.Fatalf("decoding create state: %+v", diags)
+			}
+			if got := model.Id.ValueString(); got != "ecr-1:rma-live" {
+				t.Fatalf("reconciled id = %q, want ecr-1:rma-live", got)
+			}
+			if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+				t.Fatalf("reconcile List calls = %d, want 1", got)
+			}
+		})
+	}
+
+	t.Run("noMatchLeavesIdUnset", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "CreateRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{"Code": "ResourceAlreadyExist.AssociationId"}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+		for attributeName, attrType := range objectType.AttributeTypes {
+			raw[attributeName] = tftypes.NewValue(attrType, nil)
+		}
+		raw["ecr_id"] = tftypes.NewValue(tftypes.String, "ecr-1")
+		raw["route_map_id"] = tftypes.NewValue(tftypes.String, "rm-1")
+		resp := &frameworkresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+		r.Create(context.Background(), frameworkresource.CreateRequest{
+			Plan: tfsdk.Plan{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("a failed create must report the create error")
+		}
+		var model routeMapAssociationWireStateModel
+		if diags := resp.State.Get(context.Background(), &model); diags.HasError() {
+			t.Fatalf("decoding create state: %+v", diags)
+		}
+		if !model.Id.IsNull() {
+			t.Fatalf("id = %v, want unset when reconciliation finds nothing", model.Id)
+		}
+		// The reported error must tell the user the create outcome is unknown
+		// and how to recover a possibly orphaned association.
+		mentionsImport := false
+		for _, d := range resp.Diagnostics {
+			if strings.Contains(d.Detail(), "terraform import") {
+				mentionsImport = true
+			}
+		}
+		if !mentionsImport {
+			t.Fatalf("diagnostics must mention the terraform import recovery: %+v", resp.Diagnostics)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("reconcile List calls = %d, want 1", got)
+		}
+	})
+}
+
 func TestUnitRouteMapAssociationFixtureCreateReusesClientToken(t *testing.T) {
 	var creates int32
 	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {

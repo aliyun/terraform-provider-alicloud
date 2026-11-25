@@ -226,6 +226,53 @@ func (s *Service) RouteMapAssociationStateRefreshFunc(ctx context.Context, id st
 	}
 }
 
+// ReconcileRouteMapAssociationByRouteMap resolves the association id for a
+// create whose outcome is unknown: the remote write may already be in effect
+// after a transport failure, a ResourceAlreadyExist response, or a 2xx
+// response whose AssociationId could not be read. Listing with the create
+// request's EcrId and RouteMapId returns the association so the caller keeps a
+// manageable id instead of orphaning it. Only a unique match is reported: an
+// ambiguous result is returned as not found rather than guessing an identity,
+// because binding the wrong association would manage someone else's resource.
+func (s *Service) ReconcileRouteMapAssociationByRouteMap(ctx context.Context, ecrId, routeMapId string) (id string, found bool, err error) {
+	request := map[string]interface{}{
+		"EcrId":       ecrId,
+		"RouteMapId":  routeMapId,
+		"MaxResults":  helper.PageSizeLarge,
+		"ClientToken": helper.BuildClientToken(routeMapAssociationsAction),
+	}
+	items, err := routeMapAssociationsCollectPages(routeMapAssociationsMaxPages, func(nextToken string) ([]map[string]interface{}, string, error) {
+		pageRequest := make(map[string]interface{}, len(request)+1)
+		for k, v := range request {
+			pageRequest[k] = v
+		}
+		if nextToken != "" {
+			pageRequest["NextToken"] = nextToken
+		}
+		return routeMapAssociationsFetchPage(ctx, s.client, pageRequest)
+	})
+	if err != nil {
+		return "", false, err
+	}
+	for _, item := range items {
+		if routeMapAssociationsString(item, "EcrId") != ecrId || routeMapAssociationsString(item, "RouteMapId") != routeMapId {
+			continue
+		}
+		associationId := routeMapAssociationsString(item, "AssociationId")
+		if associationId == "" {
+			continue
+		}
+		if found {
+			// A second match makes the identity ambiguous; report not found
+			// instead of saving an arbitrary one.
+			return "", false, nil
+		}
+		id = fmt.Sprintf("%s:%s", ecrId, associationId)
+		found = true
+	}
+	return id, found, nil
+}
+
 // DeleteRouteMapAssociation issues the delete call for the
 // association identified by the composite id "EcrId:AssociationId". A
 // confirmed ResourceNotFound.AssociationId, or a ResourceNotFound.EcrId for a
