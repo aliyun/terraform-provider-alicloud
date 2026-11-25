@@ -207,15 +207,9 @@ func falseOrAbsent(expr ast.Expr) bool { return expr == nil || ident(expr) == "f
 // expected state and, without ImportStatePersist, discarded afterwards.
 // Shared-state and import-block kinds hand state to other steps instead and do
 // not qualify. The symbol is matched only on the harness import alias, so
-// same-named fields from other packages stay out.
+// same-named identifiers from other packages or the same package stay out.
 func importVerifyKind(expr ast.Expr, sdk string) bool {
-	switch e := expr.(type) {
-	case *ast.SelectorExpr:
-		return selector(e, sdk, "ImportStateKindVerify")
-	case *ast.Ident:
-		return e.Name == "ImportStateKindVerify"
-	}
-	return false
+	return selector(expr, sdk, "ImportStateKindVerify")
 }
 
 // isNonPersistentImportStep reports whether a config-less step only performs a
@@ -240,11 +234,14 @@ func isNonPersistentImportStep(attrs map[string]ast.Expr, sdk string) bool {
 		falseOrAbsent(attrs["ImportStatePersist"]) &&
 		falseOrAbsent(attrs["Destroy"]) &&
 		falseOrAbsent(attrs["RefreshState"]) &&
+		falseOrAbsent(attrs["ExpectNonEmptyPlan"]) &&
 		attrs["Taint"] == nil &&
 		attrs["PreConfig"] == nil &&
 		attrs["PostConfig"] == nil &&
 		attrs["SkipFunc"] == nil &&
-		attrs["ExpectError"] == nil
+		attrs["ExpectError"] == nil &&
+		attrs["ErrorMatch"] == nil &&
+		attrs["Check"] == nil
 }
 
 type builder struct {

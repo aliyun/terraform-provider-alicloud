@@ -5,7 +5,24 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
+
+// The fixtures below reference the harness's import-state identifiers as
+// source text, which by itself cannot prove those identifiers exist in the
+// terraform-plugin-testing version this repository pins. These compile-time
+// references pin the real surface: if upstream renames a field or constant
+// the checker matches on, this package stops compiling instead of silently
+// widening or narrowing the matching.
+var _ = []resource.TestStep{
+	{ImportStateKind: resource.ImportCommandWithID},
+	{ImportStateKind: resource.ImportBlockWithID},
+	{ImportStateKind: resource.ImportStateKindVerify},
+	{ImportStateKind: resource.ImportStateKindSharedState},
+	{ImportState: true, ImportStateVerify: true, ImportStatePersist: false},
+	{Destroy: false, RefreshState: false, ExpectNonEmptyPlan: false, ExpectError: ""},
+	{PreConfig: nil, Check: nil},
+}
 
 func fixture(steps string) string {
 	return `package alicloud
@@ -65,6 +82,7 @@ func TestListReorderCoverage(t *testing.T) {
 		{"import kind shared state breaks chain", fixture(apply + plan + `{ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
 		{"import kind shared state with import state breaks chain", fixture(apply + plan + `{ImportState:true,ImportStateKind:resource.ImportStateKindSharedState},` + reorderedApply), false},
 		{"import kind from another package is not an import", fixture(apply + plan + `{ImportState:true,ImportStateKind:other.ImportStateKindVerify},` + reorderedApply), false},
+		{"import kind bare identifier is not an import", fixture(apply + plan + `{ImportState:true,ImportStateKind:ImportStateKindVerify},` + reorderedApply), false},
 		{"configured import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,Config:"override"},` + reorderedApply), false},
 		{"plannable import", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStateKind:resource.ImportBlockWithID},` + reorderedApply), false},
 		{"import with destroy breaks chain", fixture(apply + plan + `{ImportState:true,Destroy:true},` + reorderedApply), false},
@@ -75,6 +93,9 @@ func TestListReorderCoverage(t *testing.T) {
 		{"import with post config breaks chain", fixture(apply + plan + `{ImportState:true,PostConfig:func(){}},` + reorderedApply), false},
 		{"import with skip func breaks chain", fixture(apply + plan + `{ImportState:true,SkipFunc:skip},` + reorderedApply), false},
 		{"import with expect error breaks chain", fixture(apply + plan + `{ImportState:true,ExpectError:err},` + reorderedApply), false},
+		{"import with expect non-empty plan breaks chain", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ExpectNonEmptyPlan:true},` + reorderedApply), false},
+		{"import with check breaks chain", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,Check:makeCheck},` + reorderedApply), false},
+		{"import with error match breaks chain", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ErrorMatch:"conflict"},` + reorderedApply), false},
 		{"import with unknown persist", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStatePersist:persist},` + reorderedApply), false},
 		{"import step is not coverage itself", fixture(apply + plan + `{ImportState:true},`), false},
 		{"apply is plan only", fixture(apply + plan + strings.Replace(reorderedApply, "{Config:", "{PlanOnly:true,Config:", 1)), false},
