@@ -31,21 +31,21 @@ output "alicloud_cloud_firewall_vpc_firewall_control_policies_id_1" {
 
 The following arguments are supported:
 
-* `acl_action` - (Optional, ForceNew) The action that Cloud Firewall performs on the traffic. Valid values: `accept`, `drop`, `log`.
-* `acl_uuid` - (Optional, ForceNew) Access control over VPC firewalls strategy unique identifier.
-* `description` - (Optional, ForceNew) Access control over VPC firewalls description of the strategy information.
-* `destination` - (Optional, ForceNew) Access control over VPC firewalls strategy the destination address in.
-* `lang` - (Optional, ForceNew) The language of the content within the request and response. Valid values: `zh`, `en`.
-* `member_uid` - (Optional, ForceNew) The UID of the member account of the current Alibaba cloud account.
-* `proto` - (Optional, ForceNew) Access control over VPC firewalls strategy access traffic of the protocol type.
-* `release` - (Optional, ForceNew) The enabled status of the access control policy. The policy is enabled by default after it is created. Value:
+* `acl_action` - (Optional) The action that Cloud Firewall performs on the traffic. Valid values: `accept`, `drop`, `log`.
+* `acl_uuid` - (Optional) Access control over VPC firewalls strategy unique identifier.
+* `description` - (Optional) Access control over VPC firewalls description of the strategy information.
+* `destination` - (Optional) Access control over VPC firewalls strategy the destination address in.
+* `lang` - (Optional) The language of the content within the request and response. Valid values: `zh`, `en`.
+* `member_uid` - (Optional) The UID of the member account of the current Alibaba cloud account.
+* `proto` - (Optional) Access control over VPC firewalls strategy access traffic of the protocol type.
+* `release` - (Optional) The enabled status of the access control policy. The policy is enabled by default after it is created. Value:
   - **true**: Enable access control policies
   - **false**: does not enable access control policies.
-* `source` - (Optional, ForceNew) Access control over VPC firewalls strategy in the source address.
-* `vpc_firewall_id` - (Required, ForceNew) The ID of the VPC firewall instance. Value:
+* `source` - (Optional) Access control over VPC firewalls strategy in the source address.
+* `vpc_firewall_id` - (Required) The ID of the VPC firewall instance. Value:
   - When the VPC firewall protects traffic between two VPCs connected through the cloud enterprise network, the policy group ID uses the cloud enterprise network instance ID.
   - When the VPC firewall protects traffic between two VPCs connected through the express connection, the policy group ID uses the ID of the VPC firewall instance.
-* `ids` - (Optional, ForceNew, Computed)  A list of Vpc Firewall Control Policy IDs.
+* `ids` - (Optional, Computed)  A list of Vpc Firewall Control Policy IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

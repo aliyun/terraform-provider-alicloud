@@ -51,10 +51,10 @@ output "cms_dataset_id_1" {
 
 The following arguments are supported:
 
-* `dataset_name_regex` - (Optional, ForceNew) A regex string to filter results by Dataset name.
-* `ids` - (Optional, ForceNew, Computed) A list of Dataset IDs. Its element value is formatted as `<workspace>:<dataset_name>`.
+* `dataset_name_regex` - (Optional) A regex string to filter results by Dataset name.
+* `ids` - (Optional, Computed) A list of Dataset IDs. Its element value is formatted as `<workspace>:<dataset_name>`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `workspace` - (Required, ForceNew) The name of the workspace to which the datasets belong.
+* `workspace` - (Required) The name of the workspace to which the datasets belong.
 
 ## Attributes Reference
 

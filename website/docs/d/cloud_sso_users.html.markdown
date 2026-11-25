@@ -60,13 +60,13 @@ output "cloud_sso_user_id_4" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew) The ID of the Directory.
+* `directory_id` - (Required) The ID of the Directory.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of User IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by User name.
+* `ids` - (Optional, Computed)  A list of User IDs.
+* `name_regex` - (Optional) A regex string to filter results by User name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `provision_type` - (Optional, ForceNew) ProvisionType. Valid values: `Manual`, `Synchronized`.
-* `status` - (Optional, ForceNew) The status of user. Valid values: `Disabled`, `Enabled`.
+* `provision_type` - (Optional) ProvisionType. Valid values: `Manual`, `Synchronized`.
+* `status` - (Optional) The status of user. Valid values: `Disabled`, `Enabled`.
 
 ## Attributes Reference
 

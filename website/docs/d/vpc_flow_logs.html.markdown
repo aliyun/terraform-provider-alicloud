@@ -32,17 +32,17 @@ output "first_vpc_flow_log_id" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The Description of flow log.
-* `flow_log_name` - (Optional, ForceNew) The flow log name.
-* `ids` - (Optional, ForceNew, Computed)  A list of Flow Log IDs.
-* `log_store_name` - (Optional, ForceNew) The log store name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Flow Log name.
+* `description` - (Optional) The Description of flow log.
+* `flow_log_name` - (Optional) The flow log name.
+* `ids` - (Optional, Computed)  A list of Flow Log IDs.
+* `log_store_name` - (Optional) The log store name.
+* `name_regex` - (Optional) A regex string to filter results by Flow Log name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `project_name` - (Optional, ForceNew) The project name.
-* `resource_id` - (Optional, ForceNew) The resource id.
-* `resource_type` - (Optional, ForceNew) The resource type. Valid values: `NetworkInterface`, `VPC`, `VSwitch`.
-* `status` - (Optional, ForceNew) The status of  flow log. Valid values: `Active`, `Inactive`.
-* `traffic_type` - (Optional, ForceNew) The traffic type. Valid values: `All`, `Allow`, `Drop`.
+* `project_name` - (Optional) The project name.
+* `resource_id` - (Optional) The resource id.
+* `resource_type` - (Optional) The resource type. Valid values: `NetworkInterface`, `VPC`, `VSwitch`.
+* `status` - (Optional) The status of  flow log. Valid values: `Active`, `Inactive`.
+* `traffic_type` - (Optional) The traffic type. Valid values: `All`, `Allow`, `Drop`.
 
 ## Attributes Reference
 

@@ -72,10 +72,10 @@ output "alicloud_fcv3_trigger_example_id" {
 
 The following arguments are supported:
 
-* `function_name` - (Required, ForceNew) Function Name
-* `ids` - (Optional, ForceNew, Computed) A list of Trigger IDs. The value is formulated as `<function_name>:<trigger_name>`.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `function_name` - (Required) Function Name
+* `ids` - (Optional, Computed) A list of Trigger IDs. The value is formulated as `<function_name>:<trigger_name>`.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

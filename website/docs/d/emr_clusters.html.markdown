@@ -167,20 +167,20 @@ output "emr_cluster_id_2" {
 
 The following arguments are supported:
 
-* `cluster_name` - (Optional, ForceNew) The cluster name.
-* `cluster_type_list` - (Optional, ForceNew) The cluster type list.
-* `create_type` - (Optional, ForceNew) How to create a cluster. Valid values: `ON-DEMAND`, `MANUAL`.
-* `default_status` - (Optional, ForceNew) The default status.
-* `deposit_type` - (Optional, ForceNew) The hosting type of the cluster. Valid values: `HALF_MANAGED`, `MANAGED`.
+* `cluster_name` - (Optional) The cluster name.
+* `cluster_type_list` - (Optional) The cluster type list.
+* `create_type` - (Optional) How to create a cluster. Valid values: `ON-DEMAND`, `MANUAL`.
+* `default_status` - (Optional) The default status.
+* `deposit_type` - (Optional) The hosting type of the cluster. Valid values: `HALF_MANAGED`, `MANAGED`.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Cluster IDs.
-* `is_desc` - (Optional, ForceNew) The is desc.
-* `machine_type` - (Optional, ForceNew) The host type of the cluster. The default is ECS. Valid values: `DOCKER`, `ECS`, `PYHSICAL_MACHINE`, `ECS_FROM_ECM_HOSTPOOL`.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Cluster name.
+* `ids` - (Optional, Computed)  A list of Cluster IDs.
+* `is_desc` - (Optional) The is desc.
+* `machine_type` - (Optional) The host type of the cluster. The default is ECS. Valid values: `DOCKER`, `ECS`, `PYHSICAL_MACHINE`, `ECS_FROM_ECM_HOSTPOOL`.
+* `name_regex` - (Optional) A regex string to filter results by Cluster name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The Resource Group ID.
-* `status_list` - (Optional, ForceNew) The status list. Valid values: `ABNORMAL`, `CREATE_FAILED`, `CREATING`, `IDLE`, `RELEASED`, `RELEASE_FAILED`, `RELEASING`, `RUNNING`, `WAIT_FOR_PAY`.
-* `vpc_id` - (Optional, ForceNew) The VPC ID.
+* `resource_group_id` - (Optional) The Resource Group ID.
+* `status_list` - (Optional) The status list. Valid values: `ABNORMAL`, `CREATE_FAILED`, `CREATING`, `IDLE`, `RELEASED`, `RELEASE_FAILED`, `RELEASING`, `RUNNING`, `WAIT_FOR_PAY`.
+* `vpc_id` - (Optional) The VPC ID.
 
 ## Attributes Reference
 

@@ -31,8 +31,8 @@ output "first_key_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of KMS aliases IDs. The value is same as KMS alias_name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter the results by the KMS alias name.
+* `ids` - (Optional) A list of KMS aliases IDs. The value is same as KMS alias_name.
+* `name_regex` - (Optional) A regex string to filter the results by the KMS alias name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -31,18 +31,18 @@ output "first_eci_container_group_id" {
 
 The following arguments are supported:
 
-* `container_group_name` - (Optional, ForceNew) The name of ContainerGroup.
+* `container_group_name` - (Optional) The name of ContainerGroup.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed) A list of Container Group IDs.
-* `limit` - (Optional, ForceNew) The maximum number of resources returned in the response. Default value is `20`. Maximum value: `20`. The number of returned results is no greater than the specified number.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Container Group name.
+* `ids` - (Optional, Computed) A list of Container Group IDs.
+* `limit` - (Optional) The maximum number of resources returned in the response. Default value: `20`. Maximum value: `20`. The number of returned results is no greater than the specified number.
+* `name_regex` - (Optional) A regex string to filter results by Container Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group to which the container group belongs. If you have not specified a resource group for the container group, it is added to the default resource group.
-* `status` - (Optional, ForceNew) The status list. For more information, see the description of ContainerGroup arrays.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
-* `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch. Currently, container groups can only be deployed in VPC networks.
-* `with_event` - (Optional, ForceNew) Whether to return container group events.
-* `zone_id` - (Optional, ForceNew) The ID of the zone where you want to deploy the container group. If no value is specified, the system assigns a zone to the container group. By default, no value is specified.
+* `resource_group_id` - (Optional) The ID of the resource group to which the container group belongs. If you have not specified a resource group for the container group, it is added to the default resource group.
+* `status` - (Optional) The status list. For more information, see the description of ContainerGroup arrays.
+* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `vswitch_id` - (Optional) The ID of the vSwitch. Currently, container groups can only be deployed in VPC networks.
+* `with_event` - (Optional) Whether to return container group events.
+* `zone_id` - (Optional) The ID of the zone where you want to deploy the container group. If no value is specified, the system assigns a zone to the container group. By default, no value is specified.
 
 ## Attributes Reference
 
@@ -127,6 +127,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `intranet_ip` - The internal IP address of the container group.
   * `ipv6_address` - The IPv6 address.
   * `memory` - The amount of memory resources allocated to the container group.
+  * `discount` - The discount of the container group.
   * `ram_role_name` - The RAM role that the container group assumes. ECI and ECS share the same RAM role.
   * `resource_group_id` - The ID of the resource group to which the container group belongs. If you have not specified a resource group for the container group, it is added to the default resource group.
   * `restart_policy` - The restart policy of the container group.
@@ -134,8 +135,6 @@ The following attributes are exported in addition to the arguments listed above:
   * `status` - The status of container.
   * `succeeded_time` - The time when all containers in the container group completed running the specified tasks. The timestamp follows the UTC and RFC 3339 formats. For example, 2018-08-02T15:00:00Z.
   * `tags` - The tags attached to the container group. Each tag is a key-value pair. You can attach up to 20 tags to a container group.
-    * `tag_key` - The key of the tag.
-    * `tag_value` - The value of the tag.
   * `volumes` - The information about the mounted volume. You can mount up to 20 volumes.
     * `disk_volume_disk_id` - The ID of DiskVolume.
     * `disk_volume_fs_type` - The type of DiskVolume.

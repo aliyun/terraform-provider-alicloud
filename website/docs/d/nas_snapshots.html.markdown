@@ -35,12 +35,12 @@ output "nas_snapshot_id_2" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Optional, ForceNew) The ID of the file system.
-* `ids` - (Optional, ForceNew, Computed)  A list of Snapshot IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Snapshot name.
+* `file_system_id` - (Optional) The ID of the file system.
+* `ids` - (Optional, Computed)  A list of Snapshot IDs.
+* `name_regex` - (Optional) A regex string to filter results by Snapshot name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `snapshot_name` - (Optional, ForceNew) The name of the snapshot.
-* `status` - (Optional, ForceNew) Status. Valid values: `accomplished`, `failed`, `progressing`.
+* `snapshot_name` - (Optional) The name of the snapshot.
+* `status` - (Optional) Status. Valid values: `accomplished`, `failed`, `progressing`.
 
 ## Attributes Reference
 

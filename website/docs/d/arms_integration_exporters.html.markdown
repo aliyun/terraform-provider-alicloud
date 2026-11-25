@@ -33,9 +33,9 @@ output "arms_integration_exporters_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Integration Exporter IDs.
-* `cluster_id` - (Required, ForceNew) The ID of the Prometheus instance.
-* `integration_type` - (Required, ForceNew) The type of prometheus integration.
+* `ids` - (Optional, Computed) A list of Integration Exporter IDs.
+* `cluster_id` - (Required) The ID of the Prometheus instance.
+* `integration_type` - (Required) The type of prometheus integration.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

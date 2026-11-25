@@ -46,18 +46,18 @@ data "alicloud_nat_gateways" "foo" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of NAT gateways IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter nat gateways by name.
-* `vpc_id` - (Optional, ForceNew) The ID of the VPC.
+* `ids` - (Optional) A list of NAT gateways IDs.
+* `name_regex` - (Optional) A regex string to filter nat gateways by name.
+* `vpc_id` - (Optional) The ID of the VPC.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `dry_run` - (Optional, ForceNew, Available in 1.121.0+) Specifies whether to only precheck the request.
-* `nat_gateway_name` - (Optional, ForceNew, Available in 1.121.0+) The name of NAT gateway.
-* `nat_type` - (Optional, ForceNew, Available in 1.121.0+) The nat type of NAT gateway. Valid values `Enhanced` and `Normal`.
-* `payment_type` - (Optional, ForceNew, Available in 1.121.0+) The payment type of NAT gateway. Valid values `PayAsYouGo` and `Subscription`.
-* `resource_group_id` - (Optional, ForceNew, Available in 1.121.0+) The resource group id of NAT gateway.
-* `specification` - (Optional, ForceNew, Available in 1.121.0+) The specification of NAT gateway. Valid values `Middle`, `Large`, `Small` and `XLarge.1`. Default value is `Small`.
-* `status` - (Optional, ForceNew, Available in 1.121.0+) The status of NAT gateway. Valid values `Available`, `Converting`, `Creating`, `Deleting` and `Modifying`.
-* `tags` - (Optional, ForceNew, Available in 1.121.0+) The tags of NAT gateway.
+* `dry_run` - (Optional, Available in 1.121.0+) Specifies whether to only precheck the request.
+* `nat_gateway_name` - (Optional, Available in 1.121.0+) The name of NAT gateway.
+* `nat_type` - (Optional, Available in 1.121.0+) The nat type of NAT gateway. Valid values `Enhanced` and `Normal`.
+* `payment_type` - (Optional, Available in 1.121.0+) The payment type of NAT gateway. Valid values `PayAsYouGo` and `Subscription`.
+* `resource_group_id` - (Optional, Available in 1.121.0+) The resource group id of NAT gateway.
+* `specification` - (Optional, Available in 1.121.0+) The specification of NAT gateway. Valid values `Middle`, `Large`, `Small` and `XLarge.1`. Default value is `Small`.
+* `status` - (Optional, Available in 1.121.0+) The status of NAT gateway. Valid values `Available`, `Converting`, `Creating`, `Deleting` and `Modifying`.
+* `tags` - (Optional, Available in 1.121.0+) The tags of NAT gateway.
 * `enable_details` - (Optional, Available in 1.121.0+) Default to `false`. Set it to `true` can output more details about resource attributes.
 
 ## Attributes Reference

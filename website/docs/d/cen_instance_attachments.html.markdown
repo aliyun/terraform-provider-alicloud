@@ -29,10 +29,10 @@ output "the_first_attachmented_instance_id" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the CEN instance.
-* `child_instance_region_id` - (Optional, ForceNew) The region to which the network to be queried belongs.
-* `child_instance_type` - (Optional, ForceNew) The type of the associated network. Valid values: `VPC`, `VBR` and `CCN`.
-* `status` - (Optional, ForceNew) The status of the Cen Child Instance Attachment. Valid value: `Attaching`, `Attached` and `Aetaching`.
+* `instance_id` - (Required) The ID of the CEN instance.
+* `child_instance_region_id` - (Optional) The region to which the network to be queried belongs.
+* `child_instance_type` - (Optional) The type of the associated network. Valid values: `VPC`, `VBR` and `CCN`.
+* `status` - (Optional) The status of the Cen Child Instance Attachment. Valid value: `Attaching`, `Attached` and `Aetaching`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

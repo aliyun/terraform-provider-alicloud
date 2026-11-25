@@ -105,11 +105,11 @@ output "vpn_gateway_vco_route_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Vco Route IDs.
-* `vpn_connection_id` - (Required, ForceNew) The id of the vpn connection.
+* `ids` - (Optional, Computed) A list of Vco Route IDs.
+* `vpn_connection_id` - (Required) The id of the vpn connection.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `route_entry_type` - (Optional, ForceNew) The Routing input type. Valid values: `custom`, `bgp`.
-* `status` - (Optional, ForceNew) The status of the vpn route entry. Valid values: `normal`, `published`.
+* `route_entry_type` - (Optional) The Routing input type. Valid values: `custom`, `bgp`.
+* `status` - (Optional) The status of the vpn route entry. Valid values: `normal`, `published`.
 
 ## Attributes Reference
 

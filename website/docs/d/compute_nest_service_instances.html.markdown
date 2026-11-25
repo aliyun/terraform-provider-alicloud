@@ -7,7 +7,7 @@ description: |-
   Provides a list of Compute Nest Service Instances to the user.
 ---
 
-# alicloud\_compute\_nest\_service\_instances
+# alicloud_compute_nest_service_instances
 
 This data source provides the Compute Nest Service Instances of the current Alibaba Cloud user.
 
@@ -39,10 +39,10 @@ output "arms_prometheis_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Service Instance IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Service Instance name.
-* `status` - (Optional, ForceNew) The status of the Service Instance. Valid Values: `Created`, `Deploying`, `DeployedFailed`, `Deployed`, `Upgrading`, `Deleting`, `Deleted`, `DeletedFailed`.
-* `filter` - (Optional, ForceNew) The conditions that are used to filter. See [`filter`](#filter) below.
+* `ids` - (Optional, Computed) A list of Service Instance IDs.
+* `name_regex` - (Optional) A regex string to filter results by Service Instance name.
+* `status` - (Optional) The status of the Service Instance. Valid Values: `Created`, `Deploying`, `DeployedFailed`, `Deployed`, `Upgrading`, `Deleting`, `Deleted`, `DeletedFailed`.
+* `filter` - (Optional) The conditions that are used to filter. See [`filter`](#filter) below.
 * `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
@@ -50,8 +50,8 @@ The following arguments are supported:
 
 The filter supports the following:
 
-* `name` - (Optional, ForceNew) The name of the filter. Valid Values: `Name`, `ServiceInstanceName`, `ServiceInstanceId`, `ServiceId`, `Version`, `Status`, `DeployType`, `ServiceType`, `OperationStartTimeBefore`, `OperationStartTimeAfter`, `OperationEndTimeBefore`, `OperationEndTimeAfter`, `OperatedServiceInstanceId`, `OperationServiceInstanceId`, `EnableInstanceOps`.
-* `value` - (Optional, ForceNew) Set of values that are accepted for the given field.
+* `name` - (Optional) The name of the filter. Valid Values: `Name`, `ServiceInstanceName`, `ServiceInstanceId`, `ServiceId`, `Version`, `Status`, `DeployType`, `ServiceType`, `OperationStartTimeBefore`, `OperationStartTimeAfter`, `OperationEndTimeBefore`, `OperationEndTimeAfter`, `OperatedServiceInstanceId`, `OperationServiceInstanceId`, `EnableInstanceOps`.
+* `value` - (Optional) Set of values that are accepted for the given field.
 
 ## Attributes Reference
 

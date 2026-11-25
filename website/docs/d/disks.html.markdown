@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_disks
 
--> **DEPRECATED:** This datasource has been renamed to [alicloud_ecs_disks](https://www.terraform.io/docs/providers/alicloud/d/ecs_disks) from version 1.122.0.
+-> **DEPRECATED:** This datasource has been renamed to [alicloud_ecs_disks](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/ecs_disks) from version 1.122.0.
 
 This data source provides the disks of the current Alibaba Cloud user.
 

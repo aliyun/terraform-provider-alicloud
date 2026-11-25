@@ -20,7 +20,7 @@ Manages an asynchronous invocation configuration for a FC Function or Alias.
 
 ### Destination Configuration
 
--> **NOTE** Ensure the FC Function RAM Role has necessary permissions for the destination, such as `mns:SendMessage`, `mns:PublishMessage` or `fc:InvokeFunction`, otherwise the API will return a generic error.
+-> **NOTE:** Ensure the FC Function RAM Role has necessary permissions for the destination, such as `mns:SendMessage`, `mns:PublishMessage` or `fc:InvokeFunction`, otherwise the API will return a generic error.
 
 ```terraform
 provider "alicloud" {

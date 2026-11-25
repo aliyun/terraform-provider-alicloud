@@ -32,10 +32,10 @@ output "first_ddoscoo_port_id" {
 
 The following arguments are supported:
 
-* `frontend_port` - (Optional, ForceNew) The forwarding port.
-* `frontend_protocol` - (Optional, ForceNew) The forwarding protocol. Valid values `tcp` and `udp`.
-* `ids` - (Optional, ForceNew, Computed)  A list of Port IDs.
-* `instance_id` - (Required, ForceNew) The DdosCoo instance ID.
+* `frontend_port` - (Optional) The forwarding port.
+* `frontend_protocol` - (Optional) The forwarding protocol. Valid values `tcp` and `udp`.
+* `ids` - (Optional, Computed)  A list of Port IDs.
+* `instance_id` - (Required) The DdosCoo instance ID.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

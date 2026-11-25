@@ -31,16 +31,16 @@ output "alicloud_gpdb_data_backup_example_id" {
 
 The following arguments are supported:
 
-* `backup_mode` - (ForceNew, Optional) Backup mode.Full Backup Value Description:-**Automated**: The system is automatically backed up.-**Manual**: Manual backup.Recovery point value description:-**Automated**: The recovery point after a full backup.-**Manual**: The recovery point triggered manually by the user.-**Period**: The recovery point triggered periodically because of the backup policy.
-* `db_instance_id` - (Required, ForceNew) The instance ID.
-* `data_backup_id` - (ForceNew, Optional) The first ID of the resource
-* `data_type` - (ForceNew, Optional) The backup type. Value Description:-**DATA**: Full backup.-**RESTOREPOI**: Recoverable point.
-* `end_time` - (Optional, ForceNew) The query end time, which must be greater than the query start time. Format: yyyy-MM-ddTHH:mmZ(UTC time).
-* `page_number` - (ForceNew, Optional) Current page number.
-* `page_size` - (ForceNew, Optional) Number of records per page.
-* `start_time` - (Optional, ForceNew) The query start time. Format: yyyy-MM-ddTHH:mmZ(UTC time).
-* `status` - (ForceNew, Optional) Backup set status. Value Description:-Success: The backup has been completed.-Failed: Backup Failed.If not, return all.
-* `ids` - (Optional, ForceNew, Computed) A list of Databackup IDs.
+* `backup_mode` - (Optional) Backup mode.Full Backup Value Description:-**Automated**: The system is automatically backed up.-**Manual**: Manual backup.Recovery point value description:-**Automated**: The recovery point after a full backup.-**Manual**: The recovery point triggered manually by the user.-**Period**: The recovery point triggered periodically because of the backup policy.
+* `db_instance_id` - (Required) The instance ID.
+* `data_backup_id` - (Optional) The first ID of the resource
+* `data_type` - (Optional) The backup type. Value Description:-**DATA**: Full backup.-**RESTOREPOI**: Recoverable point.
+* `end_time` - (Optional) The query end time, which must be greater than the query start time. Format: yyyy-MM-ddTHH:mmZ(UTC time).
+* `page_number` - (Optional) Current page number.
+* `page_size` - (Optional) Number of records per page.
+* `start_time` - (Optional) The query start time. Format: yyyy-MM-ddTHH:mmZ(UTC time).
+* `status` - (Optional) Backup set status. Value Description:-Success: The backup has been completed.-Failed: Backup Failed.If not, return all.
+* `ids` - (Optional, Computed) A list of Databackup IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

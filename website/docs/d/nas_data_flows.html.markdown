@@ -40,10 +40,10 @@ output "nas_data_flow_id_2" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `ids` - (Optional, ForceNew, Computed)  A list of Data Flow IDs.
+* `file_system_id` - (Required) The ID of the file system.
+* `ids` - (Optional, Computed)  A list of Data Flow IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the Data flow. Including: `Starting`, `Running`, `Updating`, `Deleting`, `Stopping`, `Stopped`, `Misconfigured`.
+* `status` - (Optional) The status of the Data flow. Including: `Starting`, `Running`, `Updating`, `Deleting`, `Stopping`, `Stopped`, `Misconfigured`.
 
 ## Attributes Reference
 

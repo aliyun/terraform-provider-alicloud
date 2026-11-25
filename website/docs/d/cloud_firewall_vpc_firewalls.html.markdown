@@ -32,15 +32,15 @@ output "alicloud_cfw_vpc_firewall_example_id" {
 
 The following arguments are supported:
 
-* `lang` - (ForceNew, Optional) The language type of the requested and received messages. Value:-**zh** (default): Chinese.-**en**: English.
-* `member_uid` - (ForceNew, Optional) The UID of the Alibaba Cloud member account.
+* `lang` - (Optional) The language type of the requested and received messages. Value:-**zh** (default): Chinese.-**en**: English.
+* `member_uid` - (Optional) The UID of the Alibaba Cloud member account.
 * `region_no` - (Optional) The region ID.
-* `status` - (ForceNew, Optional) The status of the resource
-* `vpc_firewall_id` - (ForceNew, Optional) The ID of the VPC firewall instance.
-* `vpc_firewall_name` - (ForceNew, Optional) The name of the VPC firewall instance.
+* `status` - (Optional) The status of the resource
+* `vpc_firewall_id` - (Optional) The ID of the VPC firewall instance.
+* `vpc_firewall_name` - (Optional) The name of the VPC firewall instance.
 * `vpc_id` - (Optional) The ID of the VPC instance.
-* `ids` - (Optional, ForceNew, Computed) A list of Vpc Firewall IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
+* `ids` - (Optional, Computed) A list of Vpc Firewall IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

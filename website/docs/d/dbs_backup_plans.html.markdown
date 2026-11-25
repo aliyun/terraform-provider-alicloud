@@ -35,12 +35,12 @@ output "dbs_backup_plan_id_2" {
 
 The following arguments are supported:
 
-* `backup_plan_name` - (Optional, ForceNew) The name of the resource.
+* `backup_plan_name` - (Optional) The name of the resource.
 * `enable_details` - (Optional) Default to `true`. Set it to `false` can hide the `payment_type` to output.
-* `ids` - (Optional, ForceNew, Computed) A list of Backup Plan IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Backup Plan name.
+* `ids` - (Optional, Computed) A list of Backup Plan IDs.
+* `name_regex` - (Optional) A regex string to filter results by Backup Plan name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `check_pass`, `init`, `locked`, `pause`, `running`, `stop`, `wait`.
+* `status` - (Optional) The status of the resource. Valid values: `check_pass`, `init`, `locked`, `pause`, `running`, `stop`, `wait`.
 
 ## Attributes Reference
 

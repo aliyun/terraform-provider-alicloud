@@ -234,7 +234,7 @@ The following attributes are exported in addition to the arguments listed above:
     * `metric` - Metric name (type=UMODEL_METRICSET_QUERY).
     * `metric_set` - Metric set name (type=UMODEL_METRICSET_QUERY).
     * `namespace` - CloudMonitor namespace (cloud service name, type=CLOUD_MONITORING_QUERY).
-    * `prom_ql` - [Deprecated] Legacy PromQL field.
+    * `prom_ql` - Legacy PromQL field.
     * `relation_type` - Resource association type (type=CLOUD_MONITORING_QUERY).
     * `service_id_list` - Application Service ID List (type=APM_MULTI_QUERY).
     * `type` - Query type.

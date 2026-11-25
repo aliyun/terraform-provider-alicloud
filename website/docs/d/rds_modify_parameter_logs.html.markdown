@@ -29,10 +29,10 @@ data "alicloud_rds_modify_parameter_logs" "example" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The db instance id.
-* `end_time` - (Required, ForceNew) The end time.
+* `db_instance_id` - (Required) The db instance id.
+* `end_time` - (Required) The end time.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `start_time` - (Required, ForceNew) The start time.
+* `start_time` - (Required) The start time.
 
 ## Attributes Reference
 

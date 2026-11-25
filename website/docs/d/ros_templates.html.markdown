@@ -33,11 +33,11 @@ output "first_ros_template_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Template IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Template name.
+* `ids` - (Optional, Computed)  A list of Template IDs.
+* `name_regex` - (Optional) A regex string to filter results by Template name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `share_type` - (Optional, ForceNew) Share Type. Valid Values: `Private`, `Shared`
-* `template_name` - (Optional, ForceNew) The name of the template.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
+* `share_type` - (Optional) Share Type. Valid Values: `Private`, `Shared`
+* `template_name` - (Optional) The name of the template.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
 * `tags` - (Optional) Query the resource bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.
 
 ## Attributes Reference

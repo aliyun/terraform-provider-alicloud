@@ -240,7 +240,9 @@ The extra_configuration supports the following:
 The load_balancer supports the following:
 
 * `api_server_public_eip` - (Optional, ForceNew) Indicates whether to use the IP address of a public network exposed API Server
-* `pilot_public_eip` - (Optional, ForceNew) Indicates whether to use the IP address of a public network exposure Istio Pilot. **Note**: This field has been deprecated and is readonly as of 1.232.0. Use pilot_public_eip_id instead.
+* `pilot_public_eip` - (Optional, ForceNew) Indicates whether to use the IP address of a public network exposure Istio Pilot.
+
+  -> **NOTE:** : This field has been deprecated and is readonly as of 1.232.0. Use pilot_public_eip_id instead.
 * `pilot_public_eip_id` - (Optional, Available since v1.232.0) the EIP instance id of Pilot load balancer.
 
 ### `mesh_config`
@@ -410,7 +412,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Service Mesh.
 * `delete` - (Defaults to 20 mins) Used when delete the Service Mesh.

@@ -37,8 +37,8 @@ output "alicloud_dms_proxy_acceses_example_id" {
 
 The following arguments are supported:
 
-* `proxy_id` - (Required, ForceNew) The ID of the security agent.
-* `ids` - (Optional, ForceNew, Computed) A list of Proxy Access IDs.
+* `proxy_id` - (Required) The ID of the security agent.
+* `ids` - (Optional, Computed) A list of Proxy Access IDs.
 * `enable_details` - (Optional) Whether to retrieve the access details.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

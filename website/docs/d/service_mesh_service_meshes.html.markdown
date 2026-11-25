@@ -71,9 +71,9 @@ output "service_mesh_service_mesh_id_3" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List)  A list of Service Mesh IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Service Mesh name.
-* `status` - (Optional, ForceNew) The status of the Service Mesh. Valid values: `running`, `initial`.
+* `ids` - (Optional, List)  A list of Service Mesh IDs.
+* `name_regex` - (Optional) A regex string to filter results by Service Mesh name.
+* `status` - (Optional) The status of the Service Mesh. Valid values: `running`, `initial`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
@@ -91,25 +91,45 @@ The following attributes are exported in addition to the arguments listed above:
   * `version` - The version of the Service Mesh instance.
   * `status` - The status of the Service Mesh instance.
   * `create_time` - The created time of the Service Mesh instance.
-  * `istio_operator_version` - (Available since v1.170.0) The Istio Operator Version. **Note:** `istio_operator_version` takes effect only if `enable_details` is set to `true`.
-  * `sidecar_version` - (Available since v1.170.0) The SideCar Version. **Note:** `sidecar_version` takes effect only if `enable_details` is set to `true`.
-  * `kube_config` - The content of Kube config. **Note:** `kube_config` takes effect only if `enable_details` is set to `true`.
-  * `edition` - Grid instance version type. **Note:** `edition` takes effect only if `enable_details` is set to `true`.
-  * `endpoints` - The endpoint details. **Note:** `endpoints` takes effect only if `enable_details` is set to `true`.
+  * `istio_operator_version` - (Available since v1.170.0) The Istio Operator Version.
+
+    -> **NOTE:** `istio_operator_version` takes effect only if `enable_details` is set to `true`.
+  * `sidecar_version` - (Available since v1.170.0) The SideCar Version.
+
+    -> **NOTE:** `sidecar_version` takes effect only if `enable_details` is set to `true`.
+  * `kube_config` - The content of Kube config.
+
+    -> **NOTE:** `kube_config` takes effect only if `enable_details` is set to `true`.
+  * `edition` - Grid instance version type.
+
+    -> **NOTE:** `edition` takes effect only if `enable_details` is set to `true`.
+  * `endpoints` - The endpoint details.
+
+    -> **NOTE:** `endpoints` takes effect only if `enable_details` is set to `true`.
+
     * `intranet_api_server_endpoint` - The internal address of the API Server.
     * `intranet_pilot_endpoint` - The internal address of the Istio Pilot.
     * `public_api_server_endpoint` - The public address of the API Server.
     * `public_pilot_endpoint` - The public address of the Istio Pilot.
-  * `load_balancer` - The configuration of the Load Balancer. **Note:** `load_balancer` takes effect only if `enable_details` is set to `true`.
+  * `load_balancer` - The configuration of the Load Balancer.
+
+    -> **NOTE:** `load_balancer` takes effect only if `enable_details` is set to `true`.
+
     * `api_server_loadbalancer_id` - The IP address of a public network exposed API Server corresponding to the Load Balance.
     * `api_server_public_eip` - Whether to use the IP address of a public network exposed the API Server.
     * `pilot_public_eip` - Whether to use the IP address of a public network exposure the Istio Pilot.
     * `pilot_public_loadbalancer_id` - The IP address of a public network exposure Istio Pilot corresponds to the Load Balance.
-  * `network` - The configuration of the Service grid network. **Note:** `network` takes effect only if `enable_details` is set to `true`.
+  * `network` - The configuration of the Service grid network.
+
+    -> **NOTE:** `network` takes effect only if `enable_details` is set to `true`.
+
     * `vpc_id` - The ID of the VPC.
     * `vswitche_list` - The list of Virtual Switch.
     * `security_group_id` - The ID of the Security group
-  * `mesh_config` - The configuration of the Service grid. **Note:** `mesh_config` takes effect only if `enable_details` is set to `true`.
+  * `mesh_config` - The configuration of the Service grid.
+
+    -> **NOTE:** `mesh_config` takes effect only if `enable_details` is set to `true`.
+
     * `telemetry` - Whether to enable acquisition Prometheus metrics.
     * `customized_zipkin` - Whether or not to enable the use of a custom zipkin.
     * `enable_locality_lb` - Whether to enable service can access the service through the nearest node access.

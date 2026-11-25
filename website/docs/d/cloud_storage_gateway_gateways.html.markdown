@@ -35,11 +35,11 @@ output "cloud_storage_gateway_gateway_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Gateway IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Gateway name.
+* `ids` - (Optional, Computed)  A list of Gateway IDs.
+* `name_regex` - (Optional) A regex string to filter results by Gateway name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) gateway status.
-* `storage_bundle_id` - (Required, ForceNew) storage bundle id.
+* `status` - (Optional) gateway status.
+* `storage_bundle_id` - (Required) storage bundle id.
 
 ## Attributes Reference
 

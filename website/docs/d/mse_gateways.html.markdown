@@ -45,12 +45,12 @@ output "mse_gateway_id_3" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `gateway_name` - (Optional, ForceNew) The name of the Gateway.
-* `ids` - (Optional, ForceNew, Computed)  A list of Gateway IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Gateway name.
+* `gateway_name` - (Optional) The name of the Gateway.
+* `ids` - (Optional, Computed)  A list of Gateway IDs.
+* `name_regex` - (Optional) A regex string to filter results by Gateway name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the gateway. Valid values: `0`, `1`, `2`, `3`, `4`, `6`, `8`, `9`, `10`, `11`, `12`, `13`.
-* `vpc_id` - (Optional, ForceNew) The ID of the VPC.
+* `status` - (Optional) The status of the gateway. Valid values: `0`, `1`, `2`, `3`, `4`, `6`, `8`, `9`, `10`, `11`, `12`, `13`.
+* `vpc_id` - (Optional) The ID of the VPC.
 
 ## Attributes Reference
 

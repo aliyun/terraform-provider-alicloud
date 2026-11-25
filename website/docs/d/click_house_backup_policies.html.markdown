@@ -31,7 +31,7 @@ output "click_house_backup_policy_id_1" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The db cluster id.
+* `db_cluster_id` - (Required) The db cluster id.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

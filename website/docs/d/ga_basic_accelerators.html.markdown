@@ -31,14 +31,14 @@ output "ga_basic_accelerator_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Global Accelerator Basic Accelerator IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Global Accelerator Basic Accelerator name.
-* `accelerator_id` - (Optional, ForceNew) The ID of the Global Accelerator Basic Accelerator instance.
-* `bandwidth_billing_type` - (Optional, ForceNew, Available since v1.243.0) The bandwidth billing method. Valid values:
+* `ids` - (Optional, Computed) A list of Global Accelerator Basic Accelerator IDs.
+* `name_regex` - (Optional) A regex string to filter results by Global Accelerator Basic Accelerator name.
+* `accelerator_id` - (Optional) The ID of the Global Accelerator Basic Accelerator instance.
+* `bandwidth_billing_type` - (Optional, Available since v1.243.0) The bandwidth billing method. Valid values:
   - `BandwidthPackage`: billed based on bandwidth plans.
   - `CDT`: billed through Cloud Data Transfer (CDT) and based on data transfer.
   - `CDT95`: billed through CDT and based on the 95th percentile bandwidth. This bandwidth billing method is available only for users that are included in the whitelist.
-* `status` - (Optional, ForceNew) The status of the Global Accelerator Basic Accelerator instance. Valid Value: `init`, `active`, `configuring`, `binding`, `unbinding`, `deleting`, `finacialLocked`.
+* `status` - (Optional) The status of the Global Accelerator Basic Accelerator instance. Valid Value: `init`, `active`, `configuring`, `binding`, `unbinding`, `deleting`, `finacialLocked`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -63,6 +63,9 @@ The following attributes are exported in addition to the arguments listed above:
     * `instance_id` - The ID of the basic bandwidth plan.
     * `bandwidth` - The bandwidth value of the basic bandwidth plan. Unit: Mbit/s.
     * `bandwidth_type` - The type of the bandwidth that is provided by the basic bandwidth plan.
-  * `cross_domain_bandwidth_package` - The details about the cross-region acceleration bandwidth plan that is associated with the Global Accelerator Basic Accelerator instance. **NOTE:** This array is returned only for Global Accelerator Basic Accelerator instances that are created on the International site.
+  * `cross_domain_bandwidth_package` - The details about the cross-region acceleration bandwidth plan that is associated with the Global Accelerator Basic Accelerator instance.
+
+    -> **NOTE:** This array is returned only for Global Accelerator Basic Accelerator instances that are created on the International site.
+
     * `instance_id` - The ID of the cross-region acceleration bandwidth plan.
     * `bandwidth` - The bandwidth value of the cross-region acceleration bandwidth plan. Unit: Mbit/s.

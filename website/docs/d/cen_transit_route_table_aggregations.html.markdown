@@ -41,11 +41,11 @@ output "cen_transit_router_multicast_domain_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Transit Route Table Aggregation IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Transit Route Table Aggregation name.
-* `transit_route_table_id` - (Required, ForceNew) The ID of the route table of the Enterprise Edition transit router.
-* `transit_route_table_aggregation_cidr` - (Optional, ForceNew) The destination CIDR block of the aggregate route.
-* `status` - (Optional, ForceNew) The status of Transit Route Table Aggregation. Valid Values: `AllConfigured`, `Configuring`, `ConfigFailed`, `PartialConfigured`, `Deleting`.
+* `ids` - (Optional, Computed)  A list of Transit Route Table Aggregation IDs.
+* `name_regex` - (Optional) A regex string to filter results by Transit Route Table Aggregation name.
+* `transit_route_table_id` - (Required) The ID of the route table of the Enterprise Edition transit router.
+* `transit_route_table_aggregation_cidr` - (Optional) The destination CIDR block of the aggregate route.
+* `status` - (Optional) The status of Transit Route Table Aggregation. Valid Values: `AllConfigured`, `Configuring`, `ConfigFailed`, `PartialConfigured`, `Deleting`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -33,13 +33,13 @@ output "first_ros_stack_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Stack IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Stack name.
+* `ids` - (Optional, Computed)  A list of Stack IDs.
+* `name_regex` - (Optional) A regex string to filter results by Stack name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `parent_stack_id` - (Optional, ForceNew) ParentStackId.
-* `show_nested_stack` - (Optional, ForceNew) The show nested stack.
-* `stack_name` - (Optional, ForceNew) StackName.
-* `status` - (Optional, ForceNew) The status of Stack. Valid Values: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `DELETE_COMPLETE`, `DELETE_FAILED`, `DELETE_IN_PROGRESS`, `ROLLBACK_COMPLETE`, `ROLLBACK_FAILED`, `ROLLBACK_IN_PROGRESS`.
+* `parent_stack_id` - (Optional) ParentStackId.
+* `show_nested_stack` - (Optional) The show nested stack.
+* `stack_name` - (Optional) StackName.
+* `status` - (Optional) The status of Stack. Valid Values: `CREATE_COMPLETE`, `CREATE_FAILED`, `CREATE_IN_PROGRESS`, `DELETE_COMPLETE`, `DELETE_FAILED`, `DELETE_IN_PROGRESS`, `ROLLBACK_COMPLETE`, `ROLLBACK_FAILED`, `ROLLBACK_IN_PROGRESS`.
 * `tags` - (Optional) Query the instance bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.
 
 ## Attributes Reference

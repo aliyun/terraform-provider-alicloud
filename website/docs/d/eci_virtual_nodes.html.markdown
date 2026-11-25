@@ -37,15 +37,15 @@ output "eci_virtual_node_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Virtual Node IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Virtual Node name.
+* `ids` - (Optional, Computed)  A list of Virtual Node IDs.
+* `name_regex` - (Optional) A regex string to filter results by Virtual Node name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The resource group ID. If when you create a GPU does not specify a resource group instance will automatically add the account's default resource group.
-* `security_group_id` - (Optional, ForceNew) VNode itself and by VNode created (ECI) the security group used by.
-* `status` - (Optional, ForceNew) The Status of the virtual node. Valid values: `Cleaned`, `Failed`, `Pending`, `Ready`.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
-* `virtual_node_name` - (Optional, ForceNew) The name of the virtual node.
-* `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch.
+* `resource_group_id` - (Optional) The resource group ID. If when you create a GPU does not specify a resource group instance will automatically add the account's default resource group.
+* `security_group_id` - (Optional) VNode itself and by VNode created (ECI) the security group used by.
+* `status` - (Optional) The Status of the virtual node. Valid values: `Cleaned`, `Failed`, `Pending`, `Ready`.
+* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `virtual_node_name` - (Optional) The name of the virtual node.
+* `vswitch_id` - (Optional) The ID of the vSwitch.
 
 ## Attributes Reference
 

@@ -54,12 +54,12 @@ output "vpc_ipv6_gateway_id_4" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ipv6 Gateway IDs.
-* `ipv6_gateway_name` - (Optional, ForceNew) The name of the IPv6 gateway.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Ipv6 Gateway name.
+* `ids` - (Optional, Computed)  A list of Ipv6 Gateway IDs.
+* `ipv6_gateway_name` - (Optional) The name of the IPv6 gateway.
+* `name_regex` - (Optional) A regex string to filter results by Ipv6 Gateway name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Available`, `Deleting`, `Pending`.
-* `vpc_id` - (Optional, ForceNew) The ID of the virtual private cloud (VPC) to which the IPv6 gateway belongs.
+* `status` - (Optional) The status of the resource. Valid values: `Available`, `Deleting`, `Pending`.
+* `vpc_id` - (Optional) The ID of the virtual private cloud (VPC) to which the IPv6 gateway belongs.
 
 ## Attributes Reference
 

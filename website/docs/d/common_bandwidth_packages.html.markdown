@@ -35,11 +35,11 @@ The following arguments are supported:
 * `ids` - (Optional) A list of Common Bandwidth Packages IDs.
 * `name_regex` - (Optional) A regex string to filter results by name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew, Available in 1.58.0+) The Id of resource group which the common bandwidth package belongs.
-* `bandwidth_package_name` - (Optional, ForceNew, Available in 1.120.0+) The name of bandwidth package.
-* `dry_run` - (Optional, ForceNew, Available in 1.120.0+) Specifies whether to precheck only the request.
-* `include_reservation_data` - (Optional, ForceNew, Available in 1.120.0+) Specifies whether to return data of orders that have not taken effect.
-* `status` - (Optional, ForceNew, Available in 1.120.0+) The status of bandwidth package. Valid values: `Available` and `Pending`.
+* `resource_group_id` - (Optional, Available in 1.58.0+) The Id of resource group which the common bandwidth package belongs.
+* `bandwidth_package_name` - (Optional, Available in 1.120.0+) The name of bandwidth package.
+* `dry_run` - (Optional, Available in 1.120.0+) Specifies whether to precheck only the request.
+* `include_reservation_data` - (Optional, Available in 1.120.0+) Specifies whether to return data of orders that have not taken effect.
+* `status` - (Optional, Available in 1.120.0+) The status of bandwidth package. Valid values: `Available` and `Pending`.
 
 ## Attributes Reference
 

@@ -41,11 +41,11 @@ output "cloud_sso_group_id_2" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew)  The ID of the Directory.
-* `ids` - (Optional, ForceNew, Computed)  A list of Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group name.
+* `directory_id` - (Required)  The ID of the Directory.
+* `ids` - (Optional, Computed)  A list of Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `provision_type` - (Optional, ForceNew) The ProvisionType of the Group. Valid values: `Manual`, `Synchronized`.
+* `provision_type` - (Optional) The ProvisionType of the Group. Valid values: `Manual`, `Synchronized`.
 
 ## Attributes Reference
 

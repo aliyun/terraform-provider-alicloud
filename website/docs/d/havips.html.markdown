@@ -32,10 +32,10 @@ output "first_havip_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ha Vip IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Ha Vip name.
+* `ids` - (Optional, Computed)  A list of Ha Vip IDs.
+* `name_regex` - (Optional) A regex string to filter results by Ha Vip name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of HaVip instance. Valid value: `Available`, `InUse` and `Pending`.
+* `status` - (Optional) The status of HaVip instance. Valid value: `Available`, `InUse` and `Pending`.
 
 ## Attributes Reference
 

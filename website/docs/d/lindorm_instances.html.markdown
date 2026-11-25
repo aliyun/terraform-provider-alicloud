@@ -37,12 +37,12 @@ output "lindorm_instance_id_2" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Instance IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Instance name.
+* `ids` - (Optional, Computed)  A list of Instance IDs.
+* `name_regex` - (Optional) A regex string to filter results by Instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `query_str` - (Optional, ForceNew) The query str, which can use `instance_name` keyword for fuzzy search.
-* `status` - (Optional, ForceNew) Instance status, Valid values: `ACTIVATION`, `DELETED`, `CREATING`, `CLASS_CHANGING`, `LOCKED`, `INSTANCE_LEVEL_MODIFY`, `NET_MODIFYING`, `RESIZING`, `RESTARTING`, `MINOR_VERSION_TRANSING`.
-* `support_engine` - (Optional, ForceNew) The support engine. Valid values: `1` to `7`.
+* `query_str` - (Optional) The query str, which can use `instance_name` keyword for fuzzy search.
+* `status` - (Optional) Instance status, Valid values: `ACTIVATION`, `DELETED`, `CREATING`, `CLASS_CHANGING`, `LOCKED`, `INSTANCE_LEVEL_MODIFY`, `NET_MODIFYING`, `RESIZING`, `RESTARTING`, `MINOR_VERSION_TRANSING`.
+* `support_engine` - (Optional) The support engine. Valid values: `1` to `7`.
 
 ## Attributes Reference
 

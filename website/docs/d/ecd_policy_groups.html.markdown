@@ -56,10 +56,10 @@ output "ecd_policy_group_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Policy Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Policy Group name.
+* `ids` - (Optional, Computed)  A list of Policy Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Policy Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of policy.
+* `status` - (Optional) The status of policy.
 
 ## Attributes Reference
 

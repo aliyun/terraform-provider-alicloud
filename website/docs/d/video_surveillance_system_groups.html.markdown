@@ -37,12 +37,12 @@ output "vs_group" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Group IDs.
-* `in_protocol` - (Optional, ForceNew) The use of the access protocol support gb28181, Real Time Messaging Protocol (rtmp). Valid values: `gb28181`, `rtmp`.
-* `name` - (Optional, ForceNew) The name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group name.
+* `ids` - (Optional, Computed)  A list of Group IDs.
+* `in_protocol` - (Optional) The use of the access protocol support gb28181, Real Time Messaging Protocol (rtmp). Valid values: `gb28181`, `rtmp`.
+* `name` - (Optional) The name.
+* `name_regex` - (Optional) A regex string to filter results by Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status. Valid values: `on`,`off`.
+* `status` - (Optional) The status. Valid values: `on`,`off`.
 
 ## Attributes Reference
 
@@ -55,8 +55,12 @@ The following attributes are exported in addition to the arguments listed above:
   * `create_time` - The creation time of the Group.
   * `description` - The description of the Group.
   * `enabled` - Whether to open Group.
-  * `gb_id` - Space of national standard ID. **NOTE:** Available only in the national standard access space.
-  * `gb_ip` - Space of national standard signaling server address. **NOTE:** Available only in the national standard access space.
+  * `gb_id` - Space of national standard ID.
+
+    -> **NOTE:** Available only in the national standard access space.
+  * `gb_ip` - Space of national standard signaling server address.
+
+    -> **NOTE:** Available only in the national standard access space.
   * `group_id` - The ID of Group.
   * `group_name` - The name of Group.
   * `id` - The ID of the Group.

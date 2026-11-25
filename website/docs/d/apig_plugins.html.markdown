@@ -83,9 +83,9 @@ output "alicloud_apig_plugin_example_id" {
 
 The following arguments are supported:
 
-* `gateway_id` - (ForceNew, Optional) The filter parameter for the gateway instance ID.
-* `plugin_class_id` - (ForceNew, Optional) The plugin class ID.
-* `plugin_class_name` - (ForceNew, Optional) The filter parameter for the plugin class name.
+* `gateway_id` - (Optional) The filter parameter for the gateway instance ID.
+* `plugin_class_id` - (Optional) The plugin class ID.
+* `plugin_class_name` - (Optional) The filter parameter for the plugin class name.
 * `ids` - (Optional, Computed) A list of Plugin IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

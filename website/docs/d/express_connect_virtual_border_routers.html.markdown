@@ -50,11 +50,11 @@ output "express_connect_virtual_border_router_id_3" {
 
 The following arguments are supported:
 
-* `filter` - (Optional, ForceNew) Custom filter block as described below. See [`filter`](#filter) below.
-* `ids` - (Optional, ForceNew, Computed)  A list of Virtual Border Router IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Virtual Border Router name.
+* `filter` - (Optional) Custom filter block as described below. See [`filter`](#filter) below.
+* `ids` - (Optional, Computed)  A list of Virtual Border Router IDs.
+* `name_regex` - (Optional) A regex string to filter results by Virtual Border Router name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The instance state with. Valid values: `active`, `deleting`, `recovering`, `terminated`, `terminating`, `unconfirmed`.
+* `status` - (Optional) The instance state with. Valid values: `active`, `deleting`, `recovering`, `terminated`, `terminating`, `unconfirmed`.
 * `tags` - (Optional) A map of tags to filter Virtual Border Routers that match the given tags.
 
 ### `filter`

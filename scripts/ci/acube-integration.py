@@ -21,6 +21,8 @@ import urllib.request
 from acube_diagnostics import (REUSE_SCAN_LIMIT, acc_execution_counts, publish_acc_summary, publish_planning_failure, publish_report, redact,
                                report_directory, terminal_report)
 import doc_examples
+import acctest_verdict
+import integration_receipts
 
 REPOSITORY = 'code.alibaba-inc.com/opensource-tools/terraform-provider-alicloud'
 BASE_URL = 'https://pre-acube.aliyun-inc.com'
@@ -164,6 +166,12 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise ValueError('ACube redirects are not allowed')
 
 
+class ReuseMatches(dict):
+    def __init__(self, matches, reason='complete'):
+        super().__init__(matches)
+        self.reason = reason
+
+
 class ReuseScanLimitReached(ValueError):
     def __init__(self):
         super().__init__(f'ACube reuse skipped after {REUSE_SCAN_LIMIT} history candidates; no reusable evidence confirmed')
@@ -180,8 +188,9 @@ class Client:
         payload = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(BASE_URL + '/api/v1/provider_runs' + path, data=payload, method=method,
             headers={'X-Provider-Run-Token': self.token, 'Content-Type': 'application/json'})
-        # POST replay is safe only for source import or a server-fenced submission.
-        safe = method == 'GET' or path in ('/sources/import', '/acctest/reusable-cases') or body and body.get('idempotencyKey')
+        # Replay only read-only queries, immutable receipt writes, or server-fenced submissions.
+        safe = method == 'GET' or path in ('/sources/import', '/acctest/reusable-cases',
+                                         '/integration-checks/reusable', '/integration-checks/results') or body and body.get('idempotencyKey')
         # Each call starts a new window, so a later outage gets the full window again.
         deadline = time.monotonic() + UNAVAILABLE_WINDOW_SECONDS
         for attempt in itertools.count():
@@ -190,15 +199,32 @@ class Client:
                     reuse_proof = response.headers.get('X-AccTest-Reuse-Query')
                     reuse_limit = response.headers.get('X-AccTest-Reuse-Scan-Limit')
                     value = json.load(response)
-                if not isinstance(value, dict) or value.get('code') != 'SUCCESS' or not isinstance(value.get('data'), dict):
+                if not isinstance(value, dict) or value.get('code') != 'SUCCESS':
+                    raise ValueError('Invalid ACube response')
+                data = value.get('data')
+                if path == '/integration-checks/environment':
+                    valid = isinstance(data, str) and re.fullmatch(r'[0-9a-f]{64}', data)
+                elif path == '/integration-checks/results':
+                    valid = data is True
+                else:
+                    valid = isinstance(data, dict)
+                if not valid:
                     raise ValueError('Invalid ACube response')
                 if path == '/acctest/reusable-cases':
                     if reuse_proof == 'skipped-scan-limit-v1':
                         if value['data'] or reuse_limit != str(REUSE_SCAN_LIMIT):
                             raise ValueError('Invalid ACube reuse scan-limit response')
                         raise ReuseScanLimitReached()
+                    partial = {'partial-time-budget-v1': 'time-budget',
+                               'partial-scan-limit-v1': 'scan-limit',
+                               'skipped-time-budget-v1': 'time-budget'}
+                    if reuse_proof in partial:
+                        if (reuse_proof == 'skipped-time-budget-v1' and data
+                                or reuse_proof == 'partial-scan-limit-v1' and reuse_limit != str(REUSE_SCAN_LIMIT)):
+                            raise ValueError('Invalid ACube partial reuse response')
+                        return ReuseMatches(data, partial[reuse_proof])
                     if reuse_proof != 'complete-v1':
-                        raise ValueError('ACube reuse query has no completion proof; no missing-case submission is authorized')
+                        raise ValueError('ACube reuse query returned an unrecognized completion status; no missing-case submission is authorized')
                 return value['data']
             except urllib.error.HTTPError as error:
                 error.close()
@@ -223,12 +249,13 @@ def validate_result(status, request, *, require_pass=False):
         raise ValueError('Invalid ACube result')
     if task_status == 'failed' and (
             result.get('error') != 'Command or acceptance checks failed'
-            or result.get('exitCode') != 0 or result.get('timedOut') is True
+            or result.get('exitCode') not in (0, 1) or result.get('timedOut') is True
             or result.get('infrastructureFailure') or result.get('finalizationErrors')):
         raise ValueError('ACube task did not succeed')
     for key in ('sourceId', 'checkBaseSourceId', 'commitSha', 'baseCommitSha', 'mode'):
         if result.get(key) != request[key]: raise ValueError('Result identity mismatch: ' + key)
-    if type(result.get('exitCode')) not in (int, float) or result['exitCode'] != 0 or result.get('timedOut') is True:
+    case_failure = task_status == 'failed' and result.get('exitCode') in (0, 1)
+    if type(result.get('exitCode')) not in (int, float) or (result['exitCode'] != 0 and not case_failure) or result.get('timedOut') is True:
         raise ValueError('Invalid successful result')
     if request['mode'] == 'acctest':
         tests = result.get('tests') or {}
@@ -241,14 +268,33 @@ def validate_result(status, request, *, require_pass=False):
         skipped = None
         for case in cases:
             outcome = case.get('result')
-            if outcome not in ('PASS', 'SKIP'):
+            if outcome not in ('PASS', 'SKIP', 'FAIL'):
                 raise ValueError(f"AccTest returned a failed or invalid case result: {case['name']}")
             if outcome == 'SKIP' and skipped is None:
                 skipped = case['name']
+        failed = [case['name'] for case in cases if case['result'] == 'FAIL']
+        if failed:
+            cleanup = result.get('workspaceCleanup') or {}
+            statistics_cleanup = result.get('cleanup')
+            if statistics_cleanup is not None and not isinstance(statistics_cleanup, dict):
+                raise ValueError('AccTest returned invalid cleanup metadata')
+            skipped_count = sum(case['result'] == 'SKIP' for case in cases)
+            if (not case_failure or result.get('timedOut') is not False or result.get('signal')
+                    or result.get('stage') != 'complete' or not result.get('endedAt')
+                    or result.get('executionStatus') != 'failed' or result.get('status') != 'failed'
+                    or not isinstance(cleanup, dict)
+                    or cleanup.get('rootAbsent') is not True
+                    or cleanup.get('status') not in ('removed', 'already-absent')
+                    or tests.get('missing') != 0 or tests.get('failed') != len(failed)
+                    or tests.get('passed') != len(cases) - len(failed) - skipped_count
+                    or tests.get('skipped') != skipped_count or (require_pass and skipped_count)
+                    or (statistics_cleanup or {}).get('statisticsError')):
+                raise ValueError('AccTest returned a failed or invalid case result: ' + ', '.join(failed))
+            raise acctest_verdict.CaseFailures(failed)
         if task_status == 'failed':
             # The runner also emits this failure when any selected case skips.
             workspace_cleanup = result.get('workspaceCleanup', {'status': 'not-created'})
-            if (skipped is None or result.get('signal')
+            if (skipped is None or result['exitCode'] != 0 or result.get('signal')
                     or not isinstance(workspace_cleanup, dict)
                     or workspace_cleanup.get('status') not in ('removed', 'already-absent', 'not-created')):
                 raise ValueError('ACube task did not succeed')
@@ -265,7 +311,7 @@ def reusable_cases(client, request):
             or any(type(task) not in (str, int) or not re.fullmatch(r'[1-9][0-9]{0,18}', str(task))
                    for task in value.values())):
         raise ValueError('Invalid ACube case reuse receipt')
-    return {name: str(task) for name, task in value.items()}
+    return ReuseMatches({name: str(task) for name, task in value.items()}, getattr(value, 'reason', 'complete'))
 
 
 def acc_batches(packages):
@@ -342,10 +388,12 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
     sources = [client.call('POST', '/sources/import', {'repository': REPOSITORY, 'commitSha': frozen[key]}) for key in ('head','base')]
     if any(not re.fullmatch('[a-f0-9]{64}', s.get('sourceId', '')) for s in sources): raise ValueError('Invalid source import')
     failures = []
+    review_batches = []
     pending = []
     reuse_plans = []
     acc_rows = {name: dict(name=name, total=len(cases), reused=None, toRun=None,
-                          reuseValidation='unconfirmed', originalTaskIds=[])
+                          reuseValidation='unconfirmed', originalTaskIds=[], stage='reuse-query',
+                          executed=0, passed=0, failed=0, skipped=0, unknown=len(cases))
                 for name, _, cases in items} if kind == 'acctest' else {}
     for name, package, value in items:
         request = {'sourceId': sources[0]['sourceId'], 'checkBaseSourceId': sources[1]['sourceId'],
@@ -361,6 +409,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
         try:
             reused_cases = {}
             reuse_skip_reason = None
+            reuse_query_status = 'complete'
             candidate = copy.deepcopy(request)
             saved = json.loads(item_file.read_text()) if item_file.exists() else None
             if saved is not None:
@@ -368,6 +417,9 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                     raise ValueError('Saved submission identity differs; retain original evidence and use a new output directory')
                 reused_cases = saved.get('reusedCases', {})
                 reuse_skip_reason = saved.get('reuseSkipReason')
+                reuse_query_status = saved.get('reuseQueryStatus', 'complete')
+                if reuse_query_status not in ('complete', 'time-budget', 'scan-limit'):
+                    raise ValueError('Invalid saved reuse query status')
                 if (reuse_skip_reason not in (None, REUSE_SCAN_SKIP_REASON)
                         or reuse_skip_reason is not None and reused_cases):
                     raise ValueError('Invalid saved reuse skip reason; reconcile the original record')
@@ -379,6 +431,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                     or capabilities.get('accTestContentReuse') == 'whole-source-and-comments-v1'):
                 try:
                     reused_cases = reusable_cases(client, candidate)
+                    reuse_query_status = reused_cases.reason
                 except ReuseScanLimitReached:
                     reuse_skip_reason = REUSE_SCAN_SKIP_REASON
             if kind == 'acctest':
@@ -395,11 +448,18 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 record['reuseSkipReason'] = reuse_skip_reason
                 print(f'ACC 复用已跳过：{name}，扫描达到 {REUSE_SCAN_LIMIT} 条上限，本计划全部执行', flush=True)
             if kind == 'acctest':
-                acc_rows[name].update(reused=0 if not reused_cases else None, toRun=len(request['testCases']),
-                    reuseValidation='pending' if reused_cases else 'skipped-limit' if reuse_skip_reason else 'not-needed',
+                record['reuseQueryStatus'] = reuse_query_status
+                acc_rows[name].update(stage='execution', reuseQueryStatus=reuse_query_status,
+                    reused=0 if not reused_cases else None, toRun=len(request['testCases']),
+                    reuseValidation='pending' if reused_cases else 'skipped-limit' if reuse_skip_reason
+                    else 'query-limited' if reuse_query_status != 'complete' else 'not-needed',
                     originalTaskIds=sorted(set(reused_cases.values())))
                 acc_rows[name].update(executed=None, passed=None, failed=None, skipped=None,
                                       unknown=len(request['testCases']))
+                if reuse_query_status != 'complete':
+                    print('ACC 复用查询达到' + ('时间预算' if reuse_query_status == 'time-budget' else '扫描上限')
+                          + '：保留已核验命中 ' + str(len(reused_cases)) + ' 项，仅补跑剩余 '
+                          + str(len(request['testCases'])) + ' 项', flush=True)
                 if not request['testCases']:
                     acc_rows[name].update(executed=0, passed=0, failed=0, skipped=0)
                 print('ACC 用例分配：' + name + '，总数=' + str(len(value)) + '，复用候选='
@@ -427,6 +487,8 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
             print(json.dumps({'name': name, 'taskId': task_id, 'sourceId': request['sourceId'],
                               'reused': receipt.get('reused')}), flush=True)
         except ValueError as error:
+            if kind == 'acctest':
+                acc_rows[name]['error'] = redact(error)
             failures.append({'name': name, 'error': str(error)})
 
     # FC admits each batch according to its capacity. Observe every receipt
@@ -450,9 +512,13 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 item_file.write_text(json.dumps({**record, 'status': status, 'logs': logs}, indent=2))
                 item_file.chmod(0o600)
                 validation_error = None
+                failed_cases = []
                 try:
                     request = record['request']
                     validate_result(status, request, require_pass=request.get('variables', {}).get('TEST') in full_packages)
+                except acctest_verdict.CaseFailures as error:
+                    validation_error = str(error)
+                    failed_cases = error.names
                 except ValueError as error:
                     validation_error = str(error)
                 report = terminal_report(record['name'], task_id, status, record['request'], validation_error, logs)
@@ -469,16 +535,29 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                 if validation_error:
                     failures.append({'name': record['name'], 'taskId': task_id,
                                      'error': report.get('failureSummary') or report.get('error') or validation_error})
+                    if failed_cases and report.get('logExcerpt'):
+                        review_batches.append(dict(package=request['variables']['TEST'], taskId=task_id,
+                                                   failedCases=failed_cases, logExcerpt=report['logExcerpt'],
+                                                   caseErrors=report.get('caseErrors', {}),
+                                                   executedCases={c['name']: c['result'] for c in status['result']['tests']['cases']},
+                                                   reusedCases=record['reusedCases']))
             except ValueError as error:
                 failures.append({'name': record['name'], 'taskId': task_id, 'error': redact(error)})
         pending = running
         if pending:
             poll(30)
     for item_file, candidate, initial in reuse_plans:
+        validation_status = 'unconfirmed'
         try:
             # The service rechecks runner epochs, newer failures and independent PASS invocations.
-            current = reusable_cases(client, candidate)
+            validation_request = copy.deepcopy(candidate)
+            validation_request['testCases'] = sorted(initial)
+            current = reusable_cases(client, validation_request)
+            validation_status = current.reason
             if not set(initial) <= set(current):
+                if current.reason != 'complete':
+                    raise ValueError('Reused AccTest evidence revalidation incomplete (' + current.reason
+                                     + '); original references retained, validity unconfirmed')
                 raise ValueError('Reused AccTest evidence was revoked/invalidated; original references retained')
             record = json.loads(item_file.read_text())
             record['currentReusedCases'] = {name:current[name] for name in initial}
@@ -494,14 +573,22 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
             print('ACC reuse verified: ' + json.dumps(report), flush=True)
         except ValueError as error:
             record = json.loads(item_file.read_text())
-            record.update(reuseValidation='invalid', reuseValidationError=str(error))
+            record.update(reuseValidation='invalid' if validation_status == 'complete' else 'unconfirmed',
+                          reuseRevalidationStatus=validation_status, reuseValidationError=str(error))
             acc_rows[record['name']].update(reused=None, reuseValidation='unconfirmed')
             item_file.write_text(json.dumps(record, indent=2))
             (output/'diagnostics'/('reuse-'+item_file.name)).write_text(json.dumps(
                 dict(status='blocked', candidateCommitSha=candidate['commitSha'],
                      initialReusedCases=initial, error=str(error)), indent=2))
             failures.append(dict(reusedCases=initial, error=str(error)))
-    if kind == 'acctest': publish_acc_summary(output, frozen['head'], list(acc_rows.values()), bool(failures))
+    if kind == 'acctest':
+        rows = list(acc_rows.values())
+        if (review_batches and len(review_batches) == len(failures) and frozen.get('mergeRequestId')
+                and not unverified_coverage and all(row.get('unknown') == 0 for row in rows)
+                and any(row['passed'] or row['reused'] for row in rows)):
+            if acctest_verdict.review(client, frozen, run_id, rows, review_batches, output, poll):
+                failures.clear()
+        publish_acc_summary(output, frozen['head'], rows, bool(failures))
     if failures: raise ValueError(json.dumps(failures))
 
 
@@ -531,8 +618,8 @@ def main():
     frozen['mergeRequestId'] = None if mr_id in ('','null') else numeric_id(mr_id)
     if args.plan_only:
         print(json.dumps(frozen, indent=2)); return
-    execute(Client(os.environ.get('ACUBE_PROVIDER_RUN_TOKEN')), frozen, args.kind,
-            numeric_id(os.environ.get('ACUBE_CI_RUN_ID','')), Path(args.output))
+    integration_receipts.run(Client(os.environ.get('ACUBE_PROVIDER_RUN_TOKEN')), frozen, args.kind,
+            numeric_id(os.environ.get('ACUBE_CI_RUN_ID','')), Path(args.output), execute)
 
 if __name__ == '__main__':
     try: main()

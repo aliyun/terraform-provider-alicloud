@@ -32,10 +32,10 @@ output "desktop_access_type" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Simple Office Site IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Simple Office Site name.
+* `ids` - (Optional, Computed)  A list of Simple Office Site IDs.
+* `name_regex` - (Optional) A regex string to filter results by Simple Office Site name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) Workspace State. Valid values: `REGISTERED`,`REGISTERING`.
+* `status` - (Optional) Workspace State. Valid values: `REGISTERED`,`REGISTERING`.
 
 ## Attributes Reference
 
