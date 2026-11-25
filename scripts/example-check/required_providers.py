@@ -52,13 +52,15 @@ STRUCT_RE = re.compile(r'[A-Za-z_][A-Za-z0-9_-]*|"[^"\n]*"|[{}]|=')
 def _scan_quoted(text, start):
     """Return the index of the closing quote of the string at ``start``.
 
-    Interpolations ``${ ... }`` may contain nested quotes, braces and
-    newlines, so they are tracked with a depth counter instead of ending
-    the string early: the expression inside an open interpolation may
-    legally span several lines, and object literals or for-expressions
-    inside it contribute their own balanced ``{ ... }`` pairs to that
-    depth. Outside an interpolation a raw newline ends the scan (HCL
-    quoted strings cannot span lines; heredocs are handled elsewhere).
+    Interpolations ``${ ... }`` and template directives ``%{ ... }`` may
+    contain nested quotes, braces and newlines, so they are tracked with
+    a depth counter instead of ending the string early: the expression
+    inside an open interpolation may legally span several lines, and
+    object literals or for-expressions inside it contribute their own
+    balanced ``{ ... }`` pairs to that depth. Escaped introducers
+    (``$${`` and ``%%{``) are literal text and open nothing. Outside an
+    interpolation a raw newline ends the scan (HCL quoted strings cannot
+    span lines; heredocs are handled elsewhere).
     """
     i = start + 1
     n = len(text)
@@ -75,10 +77,18 @@ def _scan_quoted(text, start):
             return i
         if ch == "\n" and not interp:
             return i
-        if ch == "$" and text[i:i + 2] == "${":
-            interp += 1
-            i += 2
-            continue
+        if ch in "$%":
+            triple = text[i:i + 3]
+            if triple in ("$${", "%%{"):
+                # Escaped template introducer: literal "${" or "%{".
+                i += 3
+                continue
+            if text[i:i + 2] in ("${", "%{"):
+                # An interpolation or template directive opens an
+                # expression context that may legally span lines.
+                interp += 1
+                i += 2
+                continue
         if ch == "{" and interp:
             # A bare object literal or for-expression inside the open
             # interpolation: its braces must balance, otherwise the

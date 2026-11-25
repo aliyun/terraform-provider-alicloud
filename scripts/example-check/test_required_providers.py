@@ -200,6 +200,30 @@ resource "alicloud_vpc" "example" {
 }
 """
 
+# AI 260951912: a template directive %{ ... } opens an expression context
+# just like ${ ... } and may legally span lines.
+MULTILINE_DIRECTIVE_IN_TERRAFORM_BLOCK = """terraform {
+  backend "oss" {
+    config = "%{
+      if var.public
+    }public%{ else
+    }private%{ endif
+    }"
+  }
+
+  required_providers {
+    alicloud = {
+      source  = "registry.terraform.io/aliyun/alicloud"
+      version = "~> 1.220"
+    }
+  }
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name = "example"
+}
+"""
+
 # Same string shape outside the terraform block: legal cross-line
 # interpolation in a locals block before the declaration.
 MULTILINE_INTERP_IN_LOCALS = """locals {
@@ -389,6 +413,31 @@ class PreparationDecisionTest(unittest.TestCase):
             example.main_tf(), MULTILINE_INTERP_FOR_OBJECT_IN_TERRAFORM_BLOCK
         )
 
+    def test_multiline_directive_is_declared(self):
+        # AI 260951912: a template directive %{ ... } opens an expression
+        # context like ${ ... } and may span lines; it must not hide the
+        # declaration either.
+        example = ExampleDir(MULTILINE_DIRECTIVE_IN_TERRAFORM_BLOCK)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(example.main_tf(), MULTILINE_DIRECTIVE_IN_TERRAFORM_BLOCK)
+
+    def test_escaped_introducers_stay_literal_text(self):
+        # $${ and %%{ are escaped template introducers (literal "${" and
+        # "%{"): they open no expression context. An unterminated string
+        # holding them still ends the scan at the next newline, and a
+        # closed one ends at its own closing quote even with a stray
+        # brace in between.
+        text = '  note = "cost $${5 and %%{flag\n'
+        start = text.index('"')
+        end = rp._scan_quoted(text, start)
+        self.assertEqual(text[end], "\n")
+        text2 = '  note = "a $${ x } b"\n}\n'
+        start2 = text2.index('"')
+        end2 = rp._scan_quoted(text2, start2)
+        self.assertEqual(text2[end2], '"')
+
     def test_multiline_interpolation_object_literal_other_providers_completed(self):
         # A-shape interpolation before an other-providers-only block: the
         # block must still be found and completed in place, no second
@@ -562,6 +611,22 @@ class CompletionParsingTest(unittest.TestCase):
         self.assertNotIn("upper", masked)
         self.assertEqual(masked.replace(" ", "").replace("\n", ""), 'tags=""}')
 
+    def test_scan_quoted_spans_multiline_directive(self):
+        # AI 260951912: a template directive %{ ... } keeps the scan inside
+        # the string exactly like an interpolation.
+        text = '  cfg = "%{ if var.public\n}public%{ else\n}private%{ endif\n}"\n}\n'
+        start = text.index('"')
+        end = rp._scan_quoted(text, start)
+        self.assertEqual(text[end], '"')
+        self.assertEqual(
+            text[start + 1:end],
+            '%{ if var.public\n}public%{ else\n}private%{ endif\n}',
+        )
+        masked = rp.mask_hcl(text)
+        self.assertEqual(masked.count("\n"), text.count("\n"))
+        self.assertNotIn("endif", masked)
+        self.assertEqual(masked.replace(" ", "").replace("\n", ""), 'cfg=""}')
+
 
 @unittest.skipUnless(has_terraform(), "terraform binary not available")
 class TerraformValidationTest(unittest.TestCase):
@@ -677,6 +742,17 @@ class TerraformValidationTest(unittest.TestCase):
         # QA-R3-1 (C-shape, end-to-end): same guarantee for a for-object
         # expression inside the multi-line interpolation.
         example = ExampleDir(MULTILINE_INTERP_FOR_OBJECT_IN_TERRAFORM_BLOCK)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+
+    def test_multiline_directive_validates(self):
+        # AI 260951912 (end-to-end): a cross-line template directive must
+        # not hide the declaration; the prepared module loads without the
+        # duplicate error.
+        example = ExampleDir(MULTILINE_DIRECTIVE_IN_TERRAFORM_BLOCK)
         self.addCleanup(example.close)
         self.assertEqual(example.prepare(), "declared")
         self.assertIsNone(example.terraform_tf())
