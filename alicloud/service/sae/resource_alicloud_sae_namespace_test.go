@@ -254,8 +254,9 @@ func TestAccAliCloudSAENamespace_basic1(t *testing.T) {
 				),
 			},
 			{
-				ResourceName: resourceId,
-				ImportState:  true,
+				ResourceName:  resourceId,
+				ImportState:   true,
+				ImportStateId: fmt.Sprintf("tftest%d", rand),
 				ImportStateCheck: func(states []*terraform.InstanceState) error {
 					if len(states) != 1 {
 						return fmt.Errorf("expected one imported namespace, got %d", len(states))
