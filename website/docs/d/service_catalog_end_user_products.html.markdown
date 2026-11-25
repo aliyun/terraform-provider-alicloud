@@ -29,10 +29,10 @@ output "alicloud_service_catalog_end_user_product_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of End User Product IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by product name.
-* `sort_by` - (Optional, ForceNew) The field that is used to sort the queried data. The value is fixed as CreateTime, which specifies the creation time of products.
-* `sort_order` - (Optional, ForceNew) The order in which you want to sort the queried data. Valid values: `Asc`, `Desc`.
+* `ids` - (Optional, Computed) A list of End User Product IDs.
+* `name_regex` - (Optional) A regex string to filter results by product name.
+* `sort_by` - (Optional) The field that is used to sort the queried data. The value is fixed as CreateTime, which specifies the creation time of products.
+* `sort_order` - (Optional) The order in which you want to sort the queried data. Valid values: `Asc`, `Desc`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

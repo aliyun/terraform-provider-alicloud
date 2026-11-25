@@ -13,7 +13,7 @@ Provides a MNS topic subscription resource.
 
 -> **NOTE:** Terraform will auto build a mns topic subscription  while it uses `alicloud_mns_topic_subscription` to build a mns topic subscription resource.
 
--> **DEPRECATED:**  This resource has been deprecated from version `1.188.0`. Please use new resource [message_service_subscription](https://www.terraform.io/docs/providers/alicloud/r/message_service_subscription).
+-> **DEPRECATED:**  This resource has been deprecated from version `1.188.0`. Please use new resource [message_service_subscription](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/message_service_subscription).
 
 ## Example Usage
 
@@ -48,7 +48,7 @@ The following arguments are supported:
 * `notify_content_format` - (Optional, ForceNew) The NotifyContentFormat attribute of Subscription. This attribute specifies the content format of the messages pushed to users. The valid values: `SIMPLIFIED`, `XML` and `JSON`. Default to `SIMPLIFIED`.
 * `endpoint` - (Required, ForceNew) The endpoint has three format. Available values format:
 
-* `HTTP Format`: http://xxx.com/xxx
+* `HTTP Format`: `http://xxx.com/xxx`
 * `Queue Format`: acs:mns:{REGION}:{AccountID}:queues/{QueueName}
 * `Email Format`: mail:directmail:{MailAddress}
 

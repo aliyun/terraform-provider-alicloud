@@ -32,10 +32,10 @@ output "first_ga_ip_set_id" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator (GA) instance.
-* `ids` - (Optional, ForceNew, Computed)  A list of Ip Set IDs.
+* `accelerator_id` - (Required) The ID of the Global Accelerator (GA) instance.
+* `ids` - (Optional, Computed)  A list of Ip Set IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew)  The status of the acceleration region. Valid values: `active`, `deleting`, `init`, `updating`.
+* `status` - (Optional)  The status of the acceleration region. Valid values: `active`, `deleting`, `init`, `updating`.
 
 ## Attributes Reference
 

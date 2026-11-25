@@ -70,7 +70,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Attack Path Whitelist IDs.
 * `whitelists` - A list of Attack Path Whitelist Entries. Each element contains the following attributes:
-  * `attack_path_asset_list` - **NOTE:** This field is only available when `enable_details` is `true`. The list of attack path cloud product assets.
+  * `attack_path_asset_list` - The list of attack path cloud product assets.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
     * `asset_sub_type` - The subtype of the cloud product asset.
     * `asset_type` - The type of the cloud product asset.
     * `instance_id` - The instance ID of the cloud product asset.

@@ -30,12 +30,12 @@ output "first_config_rule_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of Config Rule IDs.
-* `status` - (Optional, ForceNew, Available since v1.124.1) The status of the config rule, valid values: `ACTIVE`, `DELETING`, `EVALUATING` and `INACTIVE`.
-* `rule_name` - (Optional, ForceNew, Available since v1.124.1) The name of config rule.
-* `risk_level` - (Optional, ForceNew) The risk level of Config Rule. Valid values: `1`: Critical ,`2`: Warning , `3`: Info.
+* `ids` - (Optional) A list of Config Rule IDs.
+* `status` - (Optional, Available since v1.124.1) The status of the config rule, valid values: `ACTIVE`, `DELETING`, `EVALUATING` and `INACTIVE`.
+* `rule_name` - (Optional, Available since v1.124.1) The name of config rule.
+* `risk_level` - (Optional) The risk level of Config Rule. Valid values: `1`: Critical ,`2`: Warning , `3`: Info.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by rule name.
+* `name_regex` - (Optional) A regex string to filter results by rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `config_rule_state` - (Optional, ForceNew, Deprecated) Field `config_rule_state` has been deprecated from provider version 1.124.1. New field `status` instead.
 

@@ -34,8 +34,8 @@ The following arguments are supported:
 
 * `sort_by` - (Optional) The field that is used to sort the queried data.
 * `sort_order` - (Optional) The sorting method. Valid values: `Asc`, `Desc`.
-* `ids` - (Optional, ForceNew, Computed) A list of Product As End User IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by product name.
+* `ids` - (Optional, Computed) A list of Product As End User IDs.
+* `name_regex` - (Optional) A regex string to filter results by product name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

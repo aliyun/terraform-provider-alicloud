@@ -39,11 +39,11 @@ output "eais_instance_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Instance IDs.
-* `instance_type` - (Optional, ForceNew) EAIS instance type. Valid values: `eais.ei-a6.4xlarge`, `eais.ei-a6.2xlarge`, `eais.ei-a6.xlarge`, `eais.ei-a6.large`, `eais.ei-a6.medium`.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Instance name.
+* `ids` - (Optional, Computed)  A list of Instance IDs.
+* `instance_type` - (Optional) EAIS instance type. Valid values: `eais.ei-a6.4xlarge`, `eais.ei-a6.2xlarge`, `eais.ei-a6.xlarge`, `eais.ei-a6.large`, `eais.ei-a6.medium`.
+* `name_regex` - (Optional) A regex string to filter results by Instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Attaching`, `Available`, `Detaching`, `InUse`, `Starting`, `Unavailable`.
+* `status` - (Optional) The status of the resource. Valid values: `Attaching`, `Available`, `Detaching`, `InUse`, `Starting`, `Unavailable`.
 
 ## Attributes Reference
 

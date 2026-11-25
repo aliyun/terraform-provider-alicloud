@@ -108,19 +108,19 @@ output "alb_load_balancers_id_0" {
 
 The following arguments are supported:
 
-* `address_type` - (Optional, ForceNew) The type of IP address that the ALB instance uses to provide services. Valid values: `Intranet`, `Internet`.
+* `address_type` - (Optional) The type of IP address that the ALB instance uses to provide services. Valid values: `Intranet`, `Internet`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
-* `ids` - (Optional, ForceNew, List)  A list of Load Balancer IDs.
-* `load_balancer_business_status` - (Optional, ForceNew, Available since v1.142.0) Load Balancing of the Service Status. Valid Values: `Abnormal`and `Normal`.
-* `load_balancer_ids` - (Optional, ForceNew) The load balancer ids.
-* `load_balancer_name` - (Optional, ForceNew) The name of the resource.
-* `status` - (Optional, ForceNew) The load balancer status. Valid values: `Active`, `Configuring`, `CreateFailed`, `Inactive` and `Provisioning`.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Load Balancer name.
+* `ids` - (Optional, List)  A list of Load Balancer IDs.
+* `load_balancer_business_status` - (Optional, Available since v1.142.0) Load Balancing of the Service Status. Valid Values: `Abnormal`and `Normal`.
+* `load_balancer_ids` - (Optional) The load balancer ids.
+* `load_balancer_name` - (Optional) The name of the resource.
+* `status` - (Optional) The load balancer status. Valid values: `Active`, `Configuring`, `CreateFailed`, `Inactive` and `Provisioning`.
+* `name_regex` - (Optional) A regex string to filter results by Load Balancer name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `vpc_id` - (Optional, ForceNew) The ID of the virtual private cloud (VPC) where the ALB instance is deployed.
-* `vpc_ids` - (Optional, ForceNew) The vpc ids.
-* `zone_id` - (Optional, ForceNew) The zone ID of the resource.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `vpc_id` - (Optional) The ID of the virtual private cloud (VPC) where the ALB instance is deployed.
+* `vpc_ids` - (Optional) The vpc ids.
+* `zone_id` - (Optional) The zone ID of the resource.
 * `load_balancer_bussiness_status` - (Deprecated since v1.142.0) Field `load_balancer_bussiness_status` has been deprecated from provider version 1.142.0. New field `load_balancer_business_status` instead.
 * `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
 

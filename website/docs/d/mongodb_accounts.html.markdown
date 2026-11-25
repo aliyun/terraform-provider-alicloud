@@ -32,7 +32,7 @@ output "mongodb_account_id_1" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the instance.
+* `instance_id` - (Required) The ID of the instance.
 * `account_name` - (Optional) The name of the account. Valid values: `root`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

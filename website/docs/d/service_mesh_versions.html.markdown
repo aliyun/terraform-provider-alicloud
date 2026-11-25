@@ -30,8 +30,8 @@ output "service_mesh_version" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) The ASM versions available for the ASM instance of the current edition. Its element formats as `<edition>:<version>`.
-* `edition` - (Optional, ForceNew) The edition of the ASM instance. Valid values:
+* `ids` - (Optional, Computed) The ASM versions available for the ASM instance of the current edition. Its element formats as `<edition>:<version>`.
+* `edition` - (Optional) The edition of the ASM instance. Valid values:
   - Default: Standard Edition
   - Pro: Professional Edition
 

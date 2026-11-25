@@ -35,10 +35,10 @@ output "ecd_ad_connector_office_site_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ad Connector Office Site IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Ad Connector Office Site name.
+* `ids` - (Optional, Computed)  A list of Ad Connector Office Site IDs.
+* `name_regex` - (Optional) A regex string to filter results by Ad Connector Office Site name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The workspace status. Valid values:
+* `status` - (Optional) The workspace status. Valid values:
   - `REGISTERING`: The workspace is being registered.
   - `REGISTERED`: The workspace is registered.
   - `DEREGISTERING`: The workspace is being deregistered.

@@ -50,4 +50,4 @@ The following attributes are exported in addition to the arguments listed above:
   * `resource_group_id` - The resource group Id of CA certificate.
   * `tags` - (Available in v1.66.0+) A mapping of tags to assign to the resource.
   * `ca_certificate_id` - (Available in v1.123.1+) CA certificate ID.
-  * `name` - (Deprecated from v1.123.1) Deprecated and replace by `ca_certificate_name`.
+  * `name` - The name of the CA certificate. It is the same as `ca_certificate_name`.

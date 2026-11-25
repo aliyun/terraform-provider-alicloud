@@ -98,10 +98,10 @@ resource "alicloud_rocketmq_instance" "default" {
 The following arguments are supported:
 
 * `acl_info` - (Optional, Set, Available since v1.245.0) The access control list for the instance. See [`acl_info`](#acl_info) below.
-* `auto_renew` - (Optional, ForceNew) Whether to enable auto-renewal. This parameter is only applicable when the payment type for the instance is Subscription (prepaid).
+* `auto_renew` - (Optional) Whether to enable auto-renewal. This parameter is only applicable when the payment type for the instance is Subscription (prepaid).
   - true: Enable auto-renewal
   - false: Disable auto-renewal
-* `auto_renew_period` - (Optional, ForceNew, Int) Auto-renewal period. This parameter is only valid when auto-renewal is enabled. Unit: months.
+* `auto_renew_period` - (Optional, Int) Auto-renewal period. This parameter is only valid when auto-renewal is enabled. Unit: months.
 
   The values can be as follows:
   - Monthly renewal: 1, 2, 3, 6, 12
@@ -160,7 +160,8 @@ The following arguments are supported:
   - cluster_ha: Cluster High Availability Edition
   - single_node: Single Node Testing Edition
   - serverless：Serverless instance
- **NOTE:** From version 1.245.0, `sub_series_code` can be set to `serverless`.
+
+  -> **NOTE:** From version 1.245.0, `sub_series_code` can be set to `serverless`.
   When selecting the primary series as ultimate (Platinum Edition), the sub-series can only be chosen as cluster_ha (Cluster High Availability Edition).
 * `tags` - (Optional, Map) The resource label.
 
@@ -249,7 +250,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 35 mins) Used when create the Instance.
 * `delete` - (Defaults to 35 mins) Used when delete the Instance.

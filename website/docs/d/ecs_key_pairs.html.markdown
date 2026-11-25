@@ -48,10 +48,10 @@ output "ecs_key_pair_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List)  A list of Key Pair IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Key Pair name.
-* `finger_print` - (Optional, ForceNew) The fingerprint of the key pair.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
+* `ids` - (Optional, List)  A list of Key Pair IDs.
+* `name_regex` - (Optional) A regex string to filter results by Key Pair name.
+* `finger_print` - (Optional) The fingerprint of the key pair.
+* `resource_group_id` - (Optional) The ID of the resource group.
 * `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

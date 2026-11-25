@@ -49,14 +49,14 @@ output "vod_domain" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Domain name.
-* `ids` - (Optional, ForceNew, Computed)  A list of Domain IDs. Its element value is same as Domain Name.
-* `domain_search_type` - (Optional, ForceNew) The search method. Valid values:
+* `name_regex` - (Optional) A regex string to filter results by Domain name.
+* `ids` - (Optional, Computed)  A list of Domain IDs. Its element value is same as Domain Name.
+* `domain_search_type` - (Optional) The search method. Valid values:
   * `fuzzy_match`: fuzzy match. This is the default value.
   * `pre_match`: prefix match.
   * `suf_match`: suffix match.
   * `full_match`: exact match
-* `status` - (Optional, ForceNew) The status of the domain name. The value of this parameter is used as a condition to filter domain names.
+* `status` - (Optional) The status of the domain name. The value of this parameter is used as a condition to filter domain names.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
   * `Key`: It can be up to 64 characters in length. It cannot be a null string.
   * `Value`: It can be up to 128 characters in length. It can be a null string.

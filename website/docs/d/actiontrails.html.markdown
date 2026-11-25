@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_actiontrails
 
--> **DEPRECATED:**  This datasource has been renamed to [alicloud_actiontrail_trails](https://www.terraform.io/docs/providers/alicloud/d/actiontrail_trails) from version 1.95.0.
+-> **DEPRECATED:**  This datasource has been renamed to [alicloud_actiontrail_trails](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/actiontrail_trails) from version 1.95.0.
 
 This data source provides a list of ActionTrail Trails in an Alibaba Cloud account according to the specified filters.
 

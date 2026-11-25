@@ -32,16 +32,16 @@ output "first_cms_monitor_group_id" {
 
 The following arguments are supported:
 
-* `dynamic_tag_rule_id` - (Optional, ForceNew) The ID of the tag rule.
-* `ids` - (Optional, ForceNew, Computed)  A list of Monitor Group IDs.
-* `include_template_history` - (Optional, ForceNew) The include template history.
-* `keyword` - (Optional, ForceNew) The keyword to be matched.
-* `monitor_group_name` - (Optional, ForceNew) The name of the application group.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Monitor Group name.
+* `dynamic_tag_rule_id` - (Optional) The ID of the tag rule.
+* `ids` - (Optional, Computed)  A list of Monitor Group IDs.
+* `include_template_history` - (Optional) The include template history.
+* `keyword` - (Optional) The keyword to be matched.
+* `monitor_group_name` - (Optional) The name of the application group.
+* `name_regex` - (Optional) A regex string to filter results by Monitor Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `select_contact_groups` - (Optional, ForceNew) The select contact groups.
+* `select_contact_groups` - (Optional) The select contact groups.
 * `tags` - (Optional) A mapping of tags to filter the Cms Monitor Group.
-* `type` - (Optional, ForceNew) The type of the application group. Valid values: `custom`, `ehpc_cluster`, `kubernetes`.
+* `type` - (Optional) The type of the application group. Valid values: `custom`, `ehpc_cluster`, `kubernetes`.
 
 ## Attributes Reference
 

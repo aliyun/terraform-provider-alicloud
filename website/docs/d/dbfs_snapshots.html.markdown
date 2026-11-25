@@ -46,10 +46,10 @@ output "dbfs_snapshot_id_3" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Snapshot IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Snapshot name.
+* `ids` - (Optional, Computed)  A list of Snapshot IDs.
+* `name_regex` - (Optional) A regex string to filter results by Snapshot name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the snapshot. Valid values: `accomplished`, `failed`, `progressing`.
+* `status` - (Optional) The status of the snapshot. Valid values: `accomplished`, `failed`, `progressing`.
 
 ## Attributes Reference
 

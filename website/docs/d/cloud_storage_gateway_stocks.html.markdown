@@ -30,7 +30,7 @@ output "zone_id" {
 
 The following arguments are supported:
 
-* `gateway_class` - (Optional, ForceNew) The gateway class. Valid values: `Basic`, `Standard`,`Enhanced`,`Advanced`.
+* `gateway_class` - (Optional) The gateway class. Valid values: `Basic`, `Standard`,`Enhanced`,`Advanced`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -9,9 +9,9 @@ description: |-
 
 # alicloud_eflo_vpds
 
-This data source provides Eflo Vpd available to the user.[What is Vpd](https://help.aliyun.com/document_detail/604976.html)
+This data source provides Eflo Vpd available to the user.[What is Vpd](https://next.api.alibabacloud.com/document/eflo/2022-05-30/CreateVpd)
 
--> **NOTE:** Available in 1.201.0+
+-> **NOTE:** Available since v1.201.0.
 
 ## Example Usage
 
@@ -30,15 +30,14 @@ output "alicloud_eflo_vpd_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `resource_group_id` - (ForceNew,Optional) The Resource group id
-* `status` - (ForceNew,Optional) The Vpd status. Valid values: `Available`, `Not Available`, `Executing`, `Deleting`,
-* `vpd_id` - (ForceNew,Optional) The id of the vpd.
-* `vpd_name` - (ForceNew,Optional) The Name of the VPD.
-* `ids` - (Optional, ForceNew, Computed) A list of Vpd IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
-* `enable_details` - (Optional, ForceNew) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `resource_group_id` - (Optional) The Resource group id
+* `status` - (Optional) The Vpd status. Valid values: `Available`, `Not Available`, `Executing`, `Deleting`,
+* `vpd_id` - (Optional) The id of the vpd.
+* `vpd_name` - (Optional) The Name of the VPD.
+* `ids` - (Optional, Computed) A list of Vpd IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
+* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-
 
 ## Attributes Reference
 

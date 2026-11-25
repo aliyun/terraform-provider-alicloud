@@ -7,13 +7,15 @@ description: |-
     Provides a list of SSL-VPN client certificates which owned by an Alicloud account.
 ---
 
-# alicloud\_ssl_vpn_client_certs
+# alicloud_ssl_vpn_client_certs
 
 The SSL-VPN client certificates data source lists lots of SSL-VPN client certificates resource information owned by an Alicloud account.
 
+-> **NOTE:** Available since v1.39.0+.
+
 ## Example Usage
 
-```
+```terraform
 data "alicloud_ssl_vpn_client_certs" "foo" {
   ids               = ["fake-cert-id"]
   ssl_vpn_server_id = "fake-server-id"

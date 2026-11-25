@@ -31,8 +31,8 @@ output "quick_bi_user_id_1" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of User IDs.
-* `keyword` - (Optional, ForceNew) The keywords of the nicknames or usernames of the members of the organization.
+* `ids` - (Optional, Computed)  A list of User IDs.
+* `keyword` - (Optional) The keywords of the nicknames or usernames of the members of the organization.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -31,7 +31,7 @@ output "alicloud_threat_detection_vul_whitelist_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Threat Detection Vul Whitelist IDs.
+* `ids` - (Optional, Computed) A list of Threat Detection Vul Whitelist IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -44,4 +44,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `whitelist` - Information about the vulnerability to be added to the whitelist.
   * `target_info` - Set the effective range of the whitelist.
   * `reason` - Reason for adding whitelist.
-

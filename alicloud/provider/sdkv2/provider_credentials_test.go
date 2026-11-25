@@ -280,6 +280,55 @@ func TestProviderConfigure(t *testing.T) {
 	}
 }
 
+func TestProviderDefaultV4RequiresSigningRegion(t *testing.T) {
+	clearCredentialEnv(t)
+	t.Setenv("ALICLOUD_REGION", "")
+	t.Setenv("ALIBABA_CLOUD_REGION", "")
+	for _, region := range []string{"", "  "} {
+		raw := map[string]interface{}{
+			"access_key": "test-ak", "secret_key": "test-secret",
+			"sign_version": []interface{}{map[string]interface{}{"default": "v4"}},
+		}
+		if region != "" {
+			raw["region"] = region
+		}
+		p, d := providerResourceData(t, raw)
+		_, diags := providerConfigure(context.Background(), d, p)
+		if !diags.HasError() || !strings.Contains(diags[0].Summary, "requires a physical signing region") {
+			t.Fatalf("region %q: expected signing region diagnostic, got %v", region, diags)
+		}
+	}
+}
+
+func TestProviderDefaultSignatureEOEndpoint(t *testing.T) {
+	const host = "ecs.ap-jakarta-idpt-2.idptcloud02api.alibaba"
+	var requests atomic.Int32
+	proxy := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests.Add(1)
+		auth := r.Header.Get("Authorization")
+		if r.Host != host || !strings.HasPrefix(auth, "ACS4-HMAC-SHA256 Credential=test-ak/") ||
+			!strings.Contains(auth, "/ap-jakarta-idpt-2/ecs/aliyun_v4_request,") {
+			t.Error("expected an ECS V4 request for the configured EO hostname and signing region")
+		}
+		w.Header().Set("Content-Type", "application/json")
+		fmt.Fprint(w, `{"RequestId":"local-verification"}`)
+	}))
+	defer proxy.Close()
+	t.Setenv("HTTP_PROXY", proxy.URL)
+	t.Setenv("NO_PROXY", "")
+	t.Setenv("no_proxy", "")
+	c := configureProvider(t, map[string]interface{}{
+		"access_key": "test-ak", "secret_key": "test-secret", "protocol": "HTTP",
+		"account_type": "International", "region": "ap-jakarta-idpt-2", "skip_region_validation": true,
+		"sign_version": []interface{}{map[string]interface{}{"default": "v4"}},
+		"endpoints":    []interface{}{map[string]interface{}{"ecs": host}},
+	})
+	got, err := c.RpcPost("Ecs", "2014-05-26", "DescribeInstances", nil, nil, false)
+	if err != nil || got["RequestId"] != "local-verification" || requests.Load() != 1 {
+		t.Fatalf("EO request via local test proxy: result=%v requests=%d err=%v", got, requests.Load(), err)
+	}
+}
+
 func TestProviderConfigureCredentialErrors(t *testing.T) {
 	for _, testCase := range []struct {
 		name        string

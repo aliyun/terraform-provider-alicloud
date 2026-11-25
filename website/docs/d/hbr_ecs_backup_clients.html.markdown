@@ -37,9 +37,9 @@ output "hbr_ecs_backup_client_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ecs Backup Client IDs.
-* `instance_ids` - (Optional, ForceNew) A list of ECS Instance IDs.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `REGISTERED`, `STOPPED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `UNKNOWN`, `UPGRADE_FAILED`, `UPGRADING`.
+* `ids` - (Optional, Computed)  A list of Ecs Backup Client IDs.
+* `instance_ids` - (Optional) A list of ECS Instance IDs.
+* `status` - (Optional) The status of the resource. Valid values: `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `REGISTERED`, `STOPPED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `UNKNOWN`, `UPGRADE_FAILED`, `UPGRADING`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

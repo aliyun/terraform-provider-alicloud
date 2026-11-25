@@ -61,6 +61,17 @@ class AcubeUnavailableTest(unittest.TestCase):
             code = ci.main()
         return code, out.getvalue().splitlines(), opener.open.call_count
 
+    def test_fresh_and_reused_malformed_attribution_fail_even_with_success_receipt(self):
+        report = dict(self.REPORT, gatePolicy=ci.FORMAL_INCREMENTAL, conclusion='success')
+        receipt = dict(report, reused=True, ciHeadSha=self.HEAD, mr=7, reusePolicy='review-content-v1')
+        for responses in ([{'taskId': self.TID}, report], [receipt]):
+            with self.subTest(reused=len(responses) == 1):
+                payloads = iter(responses)
+                code, lines, calls = self.run_check(lambda *args, **kwargs: answer(next(payloads)), FakeClock())
+                self.assertEqual(1, code)
+                self.assertEqual(len(responses), calls)
+                self.assertIn('ACUBE_REVIEW_RESULT kind=MALFORMED_REPORT', lines[-1])
+
     def test_outages_shorter_than_the_window_are_waited_out(self):
         answers = [{'taskId': self.TID}, dict(self.REPORT, conclusion='pending', dispositions={'F-01': {'state': 'verifying'}}),
                    dict(self.REPORT, conclusion='pending', dispositions={'F-01': {'state': 'verifying'}}),
@@ -140,10 +151,72 @@ class AcubeUnavailableTest(unittest.TestCase):
 
 
 class ReviewCiTest(unittest.TestCase):
+    def test_incremental_gate_keeps_stock_results_visible(self):
+        report = {'status': 'completed', 'conclusion': 'success', 'gatePolicy': 'formal-introduced-v1',
+                  'findings': [{'findingId': fid, 'severity': level, 'prRelation': 'preexisting'}
+                               for fid, level in [('F-01', 'p0'), ('F-02', ' P1 '), ('F-03', 'p1')]],
+                  'dispositions': {'F-01': {'state': 'queued'}, 'F-02': {'state': 'ignored',
+                                   'verdict': 'REPRODUCED', 'stockVerification': 'confirmed', 'workItemId': 123},
+                                   'F-03': {'state': 'ignored', 'stockVerification': 'pending', 'trackingState': 'awaiting_source'}}}
+        result = ci.apply_ci_gate(report)
+        self.assertEqual('PASSED', result['resultKind'])
+        output = ci.render(result, 'https://acube/', '形式化评审', 'a' * 40)
+        for value in ('等待后台实测', '已确认', '待核实', '内部研发单 123', '等待确认来源工作项'):
+            self.assertIn(value, output)
+        report['findings'].append({'findingId': 'F-04', 'severity': 'p1', 'prRelation': 'introduced'})
+        report['dispositions']['F-04'] = {'state': 'verifying'}
+        report['conclusion'] = 'pending'
+        self.assertEqual('VERIFYING', ci.apply_ci_gate(report)['resultKind'])
+        report['dispositions']['F-04'] = {'state': 'adopted'}
+        report['conclusion'] = 'failure'
+        result = ci.apply_ci_gate(report)
+        self.assertEqual('FINDINGS_BLOCKED', result['resultKind'])
+        self.assertIn('纳入门禁的 P0/P1：1 项 · 存量 P0/P1：3 项', ci.render(result, '', '', 'a' * 40))
+        findings = ci.result_lines(result, result['resultKind'])
+        self.assertEqual(2, len(findings))
+        self.assertIn('id=F-04', findings[0])
+
+    def test_incremental_high_severity_requires_valid_attribution(self):
+        for fields in ({}, {'prRelation': None}, {'prRelation': ''}, {'prRelation': 'Introduced'},
+                       {'prRelation': ['introduced']}, {'carriedFrom': ''}):
+            with self.subTest(fields=fields), self.assertRaisesRegex(ci.MalformedReport, 'F-01'):
+                ci.apply_ci_gate({'gatePolicy': ci.FORMAL_INCREMENTAL, 'status': 'completed', 'conclusion': 'success',
+                                  'findings': [dict(fields, findingId='F-01', severity='p1')],
+                                  'dispositions': {'F-01': {'state': 'ignored'}}})
+
+    def test_carried_findings_and_other_attributions_have_separate_counts(self):
+        findings = [{'severity': 'p1', 'prRelation': relation} for relation in ('changed', 'expanded', 'unknown')]
+        findings += [{'severity': 'p0', 'carriedFrom': 'previous / F-01'},
+                     {'severity': 'p1', 'carriedFrom': 'previous / F-02', 'prRelation': 'preexisting'}]
+        report = ci.apply_ci_gate({'gatePolicy': ci.FORMAL_INCREMENTAL, 'status': 'completed', 'conclusion': 'success',
+                                   'findings': findings})
+        self.assertEqual('FINDINGS_BLOCKED', report['resultKind'])
+        self.assertEqual([4, 5], [index for index, _ in ci.blocking_findings(report)])
+        self.assertIn('纳入门禁的 P0/P1：2 项 · 存量 P0/P1：0 项 · 其他归因 P0/P1：3 项',
+                      ci.render(report, '', '', 'a' * 40))
+
+    def test_only_stock_high_severity_shows_tracking_and_valid_work_item_links(self):
+        mark = {'stockVerification': 'confirmed', 'trackingState': 'awaiting_source', 'workItemId': '123'}
+        report = {'gatePolicy': ci.FORMAL_INCREMENTAL, 'status': 'completed',
+                  'findings': [{'severity': 'p2', 'prRelation': 'preexisting'},
+                               {'severity': 'p3', 'prRelation': 'preexisting'}],
+                  'dispositions': {'F-01': mark, 'F-02': mark}}
+        md = ci.render(report, '', '', 'a' * 40)
+        self.assertIn('P2 1 / P3 1', md)
+        for label in ('本 MR 不阻断', '存量实测', '存量跟进', '内部研发单'):
+            self.assertNotIn(label, md)
+        report['findings'][0]['severity'] = 'p0'
+        self.assertIn('(https://aone.alibaba-inc.com/req/123)', ci.render(report, '', '', 'a' * 40))
+        for invalid in ('１２３', '²', 0, '01', '123/4', None):
+            with self.subTest(invalid=invalid):
+                mark['workItemId'] = invalid
+                self.assertNotIn('https://aone.alibaba-inc.com/req/', ci.render(report, '', '', 'a' * 40))
+
     def test_report_contains_findings_and_annotation_link(self):
         md = ci.render({'status':'completed','conclusion':'failure','summary':'risk', 'findings':[
             {'severity':'p0','title':'<script>x</script> [bad](https://bad)', 'description':'impact','difference':'delta'}]}, 'https://pre-acube.aliyun-inc.com', 'Formal', 'a'*40)
-        self.assertIn('打开 ACube', md)
+        self.assertIn('ACube 评审报告 ↗', md)
+        self.assertIn('在 ACube 查看本条 ↗', md)
         self.assertIn('P0 1 / P1 0 / P2 0', md)
         self.assertIn('impact', md)
         self.assertNotIn('<script>', md)
@@ -170,8 +243,29 @@ class ReviewCiTest(unittest.TestCase):
         self.assertEqual('success', gated['conclusion'])
         self.assertEqual('failure', gated['ciConclusion'])
         md = ci.render(gated, 'https://example.com', 'Formal', 'a'*40)
-        for expected in ('每个 P0/P1', 'P1 1 项', '处理指引', '新提交', '拒绝或忽略', 'ACube 原始结论'):
+        for expected in ('每个 P0/P1', 'P1 1 项', '处理指引', '新提交', '驳回 理由', '忽略 理由', '重试', 'ACube 原始结论'):
             self.assertIn(expected, md)
+
+    def test_summary_leads_with_code_replies_and_keeps_acube_secondary(self):
+        report = ci.apply_ci_gate({'status': 'completed', 'conclusion': 'failure',
+            'findings': [{'findingId': 'F-01', 'severity': 'p1', 'title': 'apply 失败'}],
+            'dispositions': {'F-01': {'state': 'needs_human', 'commentId': 99}}})
+        md = ci.render(report, 'https://example.com', 'Formal', 'a'*40)
+        self.assertEqual('## ' + ci.REPLY_GUIDE, md.split('\n\n')[1], 'the first instruction is the Code reply')
+        for command in ('`采纳`', '`驳回 理由`', '`忽略 理由`', '`重试`', '`/sonus`'):
+            self.assertIn(command, ci.REPLY_GUIDE)
+        # Anyone who can comment on the MR, the author included, may send every command.
+        self.assertIn('能在 MR 上评论的人（含 MR 作者）都可以回复', md)
+        self.assertIn('须写理由', md)
+        for restriction in ('评审人', '维护者', 'MR 作者不行'):
+            self.assertNotIn(restriction, md)
+            self.assertNotIn(restriction, report['gateMessage'])
+        self.assertLess(md.index(ci.REPLY_GUIDE), md.index('次要入口：'))
+        self.assertIn('待真人处置 · 已发到 MR 评论', md)
+        # People are no longer sent to ACube to dispose of a finding and rerun the check.
+        for stale in ('打开 ACube 评审报告并处置', '在 ACube 拒绝', '拒绝或忽略后重跑', '发起 Agent 实测 ↗', '已拒绝'):
+            self.assertNotIn(stale, md)
+        self.assertNotIn('ACube 拒绝', report['gateMessage'])
 
     def test_only_rejected_or_ignored_findings_stop_blocking(self):
         def gate(state, conclusion='success', severity='p1'):
@@ -288,7 +382,7 @@ class ReviewCiTest(unittest.TestCase):
                                       'evidenceUrl': 'https://evil.example/x'}}})
         md = ci.render(report, 'https://example.com', 'Formal', 'a'*40)
         self.assertEqual('success', report['ciConclusion'])
-        self.assertIn('已拒绝 · Agent 实测 · 实测未复现', md)
+        self.assertIn('已驳回 · Agent 实测 · 实测未复现', md)
         self.assertIn('href="' + jarvis + '"', md)
         self.assertIn('已忽略 · 辰羿', md)
         self.assertNotIn('evil.example', md)
@@ -354,32 +448,124 @@ class ReviewCiTest(unittest.TestCase):
     def test_generated_templates_wire_expected_environment(self):
         import runpy
         runpy.run_path(str(Path(__file__).with_name('build_review_ci_templates.py')))
+        headers = {}
         for kind in ('formal', 'ai'):
-            template = (Path(__file__).resolve().parents[2] / 'ci/templates' / ('acube-' + kind + '-review.yaml')).read_text()
-            self.assertIn('ACUBE_REVIEW_KIND: ' + kind, template)
-            embedded = template.split("python3 - <<'ACUBE_REVIEW_PY'\n", 1)[1].rsplit('          ACUBE_REVIEW_PY', 1)[0]
-            script = '\n'.join(line[10:] for line in embedded.splitlines())
-            compile(script, kind, 'exec')
-            source = Path(ci.__file__) if kind == 'formal' else Path(__file__).with_name('review_ci_disabled.py')
-            self.assertEqual(source.read_text().rstrip(), script.rstrip())
-            if kind == 'ai':
-                self.assertNotIn('ACUBE_PROVIDER_RUN_TOKEN', template)
-                self.assertNotIn('urllib', script)
-                self.assertNotIn('/ci-reviews/', script)
-                import os
-                import json
-                with tempfile.TemporaryDirectory() as directory:
-                    previous = os.getcwd()
-                    try:
-                        os.chdir(directory)
-                        with patch.dict(os.environ, {'AONE_CI_SUMMARY_MD': directory + '/summary.md'}, clear=True):
-                            scope = {'__name__': 'test_disabled'}
-                            exec(compile(script, kind, 'exec'), scope)
-                            self.assertEqual(scope['main'](), 0)
-                        report = json.loads(Path('review-report.json').read_text())
-                        self.assertEqual(report['status'], 'skipped')
-                        self.assertEqual(report['conclusion'], 'success')
-                        self.assertNotIn('taskId', report)
-                        self.assertIn('本次未执行', Path('summary.md').read_text())
-                    finally:
-                        os.chdir(previous)
+            with self.subTest(kind=kind):
+                template = (Path(__file__).resolve().parents[2] / 'ci/templates' / ('acube-' + kind + '-review.yaml')).read_text()
+                header, embedded = template.split("python3 - <<'ACUBE_REVIEW_PY'\n", 1)
+                headers[kind] = header
+                self.assertIn('ACUBE_REVIEW_KIND: ' + kind, header)
+                self.assertIn('    timeout: 8h\n', header)
+                self.assertIn("ACUBE_PROVIDER_RUN_TOKEN: '${{secrets.ACUBE_PROVIDER_RUN_TOKEN}}'", header)
+                self.assertNotIn('ACUBE_PROVIDER_RUN_TOKEN', header.split('- uses: setup-env')[0],
+                                 'the release return exemption never sees the credential')
+                self.assertRegex(header, r'运行评审并生成报告\n\s+when: .*VERIFIED_RELEASE_RETURN !=')
+                script = '\n'.join(line[10:] for line in embedded.rsplit('          ACUBE_REVIEW_PY', 1)[0].splitlines())
+                compile(script, kind, 'exec')
+                self.assertEqual(Path(ci.__file__).read_text().rstrip(), script.rstrip())
+        # AI review runs the formal review's bridge with the same timeout, polling, release return
+        # exemption and credential; only its kind and names differ.
+        renamed = (headers['formal'].replace('ACube 形式化评审', 'ACube AI评审')
+                   .replace('Skipped ACube formal review', 'Skipped ACube AI review')
+                   .replace('ACUBE_REVIEW_KIND: formal', 'ACUBE_REVIEW_KIND: ai'))
+        self.assertEqual(renamed, headers['ai'])
+
+
+class AiReviewOnDemandTest(unittest.TestCase):
+    """AI review runs on every MR update; ACube decides whether Sonus runs and the bridge waits for it."""
+    TID, HEAD = 'review_' + 'c' * 32, 'a' * 40
+    TASK = {'taskId': TID, 'headSha': HEAD, 'mr': 7}
+
+    def run_ai(self, answers):
+        """Run the AI check against ACube answers; return exit code, log lines, rendered summaries and mocks."""
+        env = {'ACUBE_REVIEW_KIND': 'ai', 'ACUBE_MR': '7', 'ACUBE_HEAD': self.HEAD, 'ACUBE_CI_RUN': '123',
+               'ACUBE_PROVIDER_RUN_TOKEN': 'x' * 32}
+        summaries, out = [], io.StringIO()
+        with patch.dict(ci.os.environ, env), patch.object(ci, 'request', side_effect=answers) as request, \
+                patch.object(ci, 'publish', side_effect=lambda *args: summaries.append(ci.render(*args))), \
+                patch.object(ci.time, 'sleep') as sleep, redirect_stdout(out), redirect_stderr(io.StringIO()):
+            code = ci.main()
+        return code, out.getvalue().splitlines(), summaries, request, sleep
+
+    def test_skip_shows_the_reason_acube_gives(self):
+        receipt = {'status': 'skipped', 'conclusion': 'success', 'headSha': self.HEAD, 'mr': 7, 'findings': [],
+                   'summary': '数字人判断无需 Sonus：\nHIGHLIGHT__[ERROR] 本次只调整文档示例。'}
+        code, lines, summaries, request, _ = self.run_ai([receipt])
+        self.assertEqual(0, code)
+        self.assertEqual(1, request.call_count, 'a skip starts no task and polls nothing')
+        self.assertEqual('/api/v1/provider_runs/ci-reviews/ai', request.call_args[0][0])
+        self.assertEqual({'mr': 7, 'headSha': self.HEAD, 'runId': '123', 'contentReuseVersion': 'review-content-v1'},
+                         request.call_args[0][2])
+        # ACube's text stays on one line, so it can never start a failure or result line.
+        self.assertEqual(['数字人判断无需 Sonus： HIGHLIGHT__[ERROR] 本次只调整文档示例。', 'ACUBE_REVIEW_RESULT kind=SKIPPED'], lines)
+        md = summaries[-1]
+        self.assertIn('## 跳过原因\n\n数字人判断无需 Sonus：', md)
+        self.assertEqual(1, md.count('数字人判断无需 Sonus'), 'the reason is not repeated as the report summary')
+        self.assertIn('`/sonus`', md)
+        self.assertIn('- CI 结论：success', md)
+        self.assertIn('- 任务：未创建', md)
+        self.assertNotIn('评审发现', md, 'a skip is not a clean review')
+
+    def test_skip_while_a_reused_report_is_verified_ends_the_check(self):
+        reused = {'reused': True, 'status': 'completed', 'conclusion': 'pending', 'mr': 7, 'ciHeadSha': self.HEAD,
+                  'headSha': 'b' * 40, 'taskId': 'review_' + 'd' * 32, 'reusePolicy': 'review-content-v1',
+                  'findings': [{'findingId': 'F-01', 'severity': 'p1'}], 'dispositions': {'F-01': {'state': 'verifying'}}}
+        skipped = {'status': 'skipped', 'conclusion': 'success', 'headSha': self.HEAD, 'mr': 7, 'summary': '抽检未选中本次提交。'}
+        code, lines, _, request, _ = self.run_ai([reused, skipped])
+        self.assertEqual(0, code)
+        self.assertEqual(request.call_args_list[0], request.call_args_list[1], 'the same run asks again')
+        self.assertEqual(['抽检未选中本次提交。', 'ACUBE_REVIEW_RESULT kind=SKIPPED'], lines[-2:])
+
+    def test_skip_reason_falls_back_to_reason_code_or_a_note(self):
+        self.assertEqual('sampled-out', ci.apply_ci_gate(
+            {'status': 'skipped', 'conclusion': 'success', 'summary': ' ', 'reason': 'sampled-out'})['gateMessage'])
+        self.assertEqual('ACube 未说明跳过原因。', ci.apply_ci_gate({'status': 'skipped', 'conclusion': 'success'})['gateMessage'])
+
+    def test_waits_while_acube_decides_then_passes_on_a_skip(self):
+        # Pending while ACube waits for the formal review and for the judgment; ACube then skips Sonus.
+        stages = [{'status': 'waiting_formal', 'summary': '等待形式化评审结束'},
+                  {'status': 'judging', 'summary': '数字人判断是否需要 Sonus'}, {'status': 'pending'}]
+        polls = [dict(self.TASK, conclusion='pending', **stage) for stage in stages]
+        skipped = dict(self.TASK, status='skipped', conclusion='success', summary='数字人判断无需 Sonus：只改了只读字段。')
+        code, lines, summaries, request, sleep = self.run_ai([self.TASK] + polls + [skipped])
+        self.assertEqual(0, code)
+        self.assertEqual(len(polls) + 2, request.call_count)
+        for call in request.call_args_list[1:]:
+            self.assertEqual('/api/v1/provider_runs/ci-reviews/ai/' + self.TID + '?mr=7&headSha=' + self.HEAD, call[0][0])
+        self.assertEqual([ci.POLL_SECONDS] * len(polls), [call[0][0] for call in sleep.call_args_list])
+        self.assertEqual(['数字人判断无需 Sonus：只改了只读字段。', 'Review status=skipped conclusion=success',
+                          'ACUBE_REVIEW_RESULT kind=SKIPPED'], lines[-3:])
+        self.assertTrue(any('等待形式化评审结束' in md for md in summaries), 'pending stages show as ACube reports them')
+        self.assertIn('## 跳过原因', summaries[-1])
+
+    def test_sonus_findings_go_through_agent_verification_like_formal_review(self):
+        base = dict(self.TASK, status='completed', summary='Sonus 发现 1 个 P1',
+                    findings=[{'findingId': 'F-01', 'severity': 'p1', 'title': '删除后未等待'},
+                              {'findingId': 'F-02', 'severity': 'p2'}])
+        polls = [dict(self.TASK, status='running', conclusion='pending', summary='Sonus 评审中'),
+                 dict(base, conclusion='pending', dispositions={'F-01': {'state': 'verifying'}}),
+                 dict(base, conclusion='failure', dispositions={'F-01': {
+                     'state': 'adopted', 'actorType': 'AGENT', 'verdict': 'REPRODUCED', 'commentId': 99}})]
+        code, lines, summaries, _, _ = self.run_ai([self.TASK] + polls)
+        self.assertEqual(1, code)
+        self.assertIn('等待 Agent 实测结论：F-01。未复现会自动驳回，已复现会自动采纳并发到 MR 评论。', lines)
+        self.assertEqual(['HIGHLIGHT__[ERROR] ACUBE_FINDING id=F-01 severity=P1 state=adopted actor=AGENT verdict=REPRODUCED comment=99',
+                          'HIGHLIGHT__[ERROR] ACUBE_REVIEW_RESULT kind=FINDINGS_BLOCKED'], lines[-2:])
+        blocked = next(line for line in lines if line.startswith('评审阻断：'))
+        self.assertIn('在该问题的 MR 评论下回复 `驳回 理由`', blocked)
+        self.assertNotIn('在 ACube', blocked)
+        self.assertIn('已采纳 · Agent 实测 · 实测已复现 · 已发到 MR 评论', summaries[-1])
+
+    def test_skip_without_acube_success_fails_closed(self):
+        cases = [
+            ('poll says failure', [self.TASK, dict(self.TASK, status='skipped', conclusion='failure', summary='x')]),
+            ('poll has no conclusion', [self.TASK, dict(self.TASK, status='skipped')]),
+            ('poll for another head', [self.TASK, dict(self.TASK, headSha='b' * 40, status='skipped', conclusion='success')]),
+            ('receipt still pending', [{'status': 'skipped', 'conclusion': 'pending', 'headSha': self.HEAD, 'mr': 7}]),
+            ('receipt for another MR', [{'status': 'skipped', 'conclusion': 'success', 'headSha': self.HEAD, 'mr': 8}])]
+        for name, answers in cases:
+            with self.subTest(name):
+                code, lines, _, _, _ = self.run_ai(answers)
+                self.assertEqual(1, code)
+                self.assertTrue(lines[-1].startswith('HIGHLIGHT__[ERROR] ACUBE_REVIEW_RESULT kind=SERVICE_ERROR'), lines[-1])
+                self.assertNotIn('ACUBE_REVIEW_RESULT kind=SKIPPED', lines)

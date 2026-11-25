@@ -29,10 +29,10 @@ output "alicloud_threat_detection_honeypot_node_example_id" {
 
 The following arguments are supported:
 
-* `node_id` - (ForceNew, Optional) Honeypot management node id.
-* `name_regex` - (ForceNew, Optional)  A regex string to filter results by Honeypot Node name.
-* `node_name` - (ForceNew, Optional) The name of the management node.
-* `ids` - (Optional, ForceNew, Computed) A list of Honeypot Node IDs.
+* `node_id` - (Optional) Honeypot management node id.
+* `name_regex` - (Optional)  A regex string to filter results by Honeypot Node name.
+* `node_name` - (Optional) The name of the management node.
+* `ids` - (Optional, Computed) A list of Honeypot Node IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
