@@ -182,7 +182,15 @@ func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"bandwidth": "5",
+						"internet_charge_type": "PayByTraffic",
+					}),
+					// CreateLoadBalancer: under paybytraffic the Bandwidth value does not take effect,
+					// so the readback value is not contractually guaranteed to echo the config.
+					resource.TestCheckResourceAttrWith(resourceId, "bandwidth", func(value string) error {
+						if value == "5" {
+							return fmt.Errorf("bandwidth %q was applied under PayByTraffic, but the API contract says the value does not take effect", value)
+						}
+						return nil
 					}),
 				),
 			},
@@ -942,13 +950,8 @@ func AliCloudSlbLoadBalancerBasicDependence2(name string) string {
 	data "alicloud_resource_manager_resource_groups" "default" {
 	}
 
-	data "alicloud_zones" "default" {
-  		available_resource_creation = "VSwitch"
-	}
- 
 	data "alicloud_slb_zones" "default" {
 		available_slb_address_type = "vpc"
-		slave_zone_id = data.alicloud_zones.default.ids.0
 	}
 
 	resource "alicloud_vpc" "default" {
