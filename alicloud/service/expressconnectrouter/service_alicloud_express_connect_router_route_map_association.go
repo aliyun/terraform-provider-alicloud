@@ -15,7 +15,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
-const routeMapAssociationReadTimeout = 1 * time.Minute
+const (
+	routeMapAssociationReadTimeout   = 1 * time.Minute
+	routeMapAssociationStatusDeleted = "DELETED"
+)
 
 // routeMapAssociationTransientErrors are the codes that report a concurrent
 // operation on the same ECR/RouteMap rather than a settled failure. Reads,
@@ -161,6 +164,9 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 		}
 	}
 	if matched != nil {
+		if status, _ := matched["Status"].(string); status == routeMapAssociationStatusDeleted {
+			return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, matched)
+		}
 		return matched, nil
 	}
 	return object, errs.WrapErrorf(errs.NotFoundErr("RouteMapAssociation", id), errs.NotFoundMsg, responses)

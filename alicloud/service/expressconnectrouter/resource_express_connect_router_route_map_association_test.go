@@ -1524,6 +1524,7 @@ func TestUnitRouteMapFixtureRejectsNotFoundTextCollision(t *testing.T) {
 func TestUnitRouteMapAssociationDescribeIdentity(t *testing.T) {
 	target := routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "ACTIVE", nil)
 	decoy := routeMapAssociationItem("ecr-1", "rma-decoy", "rm-2", "ACTIVE", nil)
+	deletedTarget := routeMapAssociationItem("ecr-1", "rma-target", "rm-1", "DELETED", nil)
 	cases := map[string]struct {
 		list         []interface{}
 		wantId       string
@@ -1532,6 +1533,7 @@ func TestUnitRouteMapAssociationDescribeIdentity(t *testing.T) {
 		"decoyFirstTargetSecond": {list: []interface{}{decoy, target}, wantId: "rma-target"},
 		"targetFirstDecoySecond": {list: []interface{}{target, decoy}, wantId: "rma-target"},
 		"emptyList":              {list: []interface{}{}, wantNotFound: true},
+		"deletedTarget":          {list: []interface{}{deletedTarget}, wantNotFound: true},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -1563,6 +1565,55 @@ func TestUnitRouteMapAssociationDescribeIdentity(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestUnitRouteMapAssociationDeletedStatusIsAbsent(t *testing.T) {
+	t.Run("readRemovesState", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+				routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "DELETED", nil),
+			}}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Read(context.Background(), frameworkresource.ReadRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Read with DELETED status failed: %+v", resp.Diagnostics)
+		}
+		if !resp.State.Raw.IsNull() {
+			t.Fatal("Read kept a DELETED association in state")
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("Read List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("checkDestroyAcceptsDeleted", func(t *testing.T) {
+		client, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+				routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "DELETED", nil),
+			}}
+		})
+		state := &terraform.State{Modules: []*terraform.ModuleState{{
+			Path: []string{"root"},
+			Resources: map[string]*terraform.ResourceState{
+				"alicloud_express_connect_router_route_map_association.default": {
+					Type:    "alicloud_express_connect_router_route_map_association",
+					Primary: &terraform.InstanceState{ID: "ecr-1:rma-1"},
+				},
+			},
+		}}}
+		if err := checkRouteMapAssociationDestroyed(state, func(id string) error {
+			_, err := expressconnectrouter.NewService(client).DescribeRouteMapAssociation(id)
+			return err
+		}); err != nil {
+			t.Fatalf("CheckDestroy rejected a DELETED association: %v", err)
+		}
+	})
 }
 
 // TestUnitRouteMapAssociationNotFoundClassification
@@ -2983,6 +3034,38 @@ func TestUnitRouteMapAssociationDeleteBodyCodeClassification(t *testing.T) {
 		}
 		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
 			t.Fatalf("NotFound Delete wait List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("deletedStatusDuringWaitSucceeds", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			switch action {
+			case "DeleteRouteMapAssociation":
+				return http.StatusOK, map[string]interface{}{}
+			case "ListRouteMapAssociations":
+				return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+					routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "DELETED", nil),
+				}}
+			default:
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.DeleteResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Delete(context.Background(), frameworkresource.DeleteRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Delete with DELETED status during wait failed: %+v", resp.Diagnostics)
+		}
+		if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 1 {
+			t.Fatalf("Delete calls = %d, want 1", got)
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("DELETED Delete wait List calls = %d, want 1", got)
 		}
 	})
 }
