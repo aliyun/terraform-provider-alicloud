@@ -251,10 +251,9 @@ func parseNameStatus(out string) []titleFile {
 	return files
 }
 
-// classify mirrors the classification order of the previous title gates:
-// test files first, then docs, service sources and flat sources.
+// Only tests in the provider tree contribute to a testcase-only title.
 func classify(name string) (testcase, docs, service, flat bool) {
-	if strings.HasSuffix(name, "_test.go") {
+	if strings.HasPrefix(name, "alicloud/") && strings.HasSuffix(name, "_test.go") {
 		return true, false, false, false
 	}
 	if strings.HasPrefix(name, "website/docs") {

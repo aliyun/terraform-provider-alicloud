@@ -266,6 +266,7 @@ func TestCheckTitleServiceSourcesWithoutEntitiesImposeNoRequirement(t *testing.T
 func TestCheckTitleWithSharedProviderSource(t *testing.T) {
 	const docs = "M\twebsite/docs/index.html.markdown\n"
 	const tests = "M\talicloud/connectivity/client_test.go\n"
+	const tooling = "M\tscripts/ci/accscope/main.go\nM\tscripts/ci/accscope/main_test.go\n"
 
 	for _, tc := range []struct {
 		name, diff, title string
@@ -278,6 +279,10 @@ func TestCheckTitleWithSharedProviderSource(t *testing.T) {
 		{"docs prefix", docs + tests, "docs: update endpoint documentation", true},
 		{"tests only", tests, "update endpoint tests", false},
 		{"testcase prefix", tests, "testcase: update endpoint tests", true},
+		{"CI tool and its tests", tooling, "fix(ci): bound acceptance test selection to affected resources", true},
+		{"title checker tests only", "M\tscripts/title/title_check_test.go\n", "fix(ci): check title classification", true},
+		{"tooling with resource tests", tooling + "M\talicloud/service/polardb/resource_cluster_test.go\n", "fix(ci): update tests", false},
+		{"tooling with provider docs", tooling + docs, "fix(ci): update docs", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := checkTitle(tc.title, parseNameStatus(tc.diff)); got != tc.want {
