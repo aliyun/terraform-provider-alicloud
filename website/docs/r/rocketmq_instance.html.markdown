@@ -160,7 +160,8 @@ The following arguments are supported:
   - cluster_ha: Cluster High Availability Edition
   - single_node: Single Node Testing Edition
   - serverless：Serverless instance
- **NOTE:** From version 1.245.0, `sub_series_code` can be set to `serverless`.
+
+  -> **NOTE:** From version 1.245.0, `sub_series_code` can be set to `serverless`.
   When selecting the primary series as ultimate (Platinum Edition), the sub-series can only be chosen as cluster_ha (Cluster High Availability Edition).
 * `tags` - (Optional, Map) The resource label.
 
@@ -249,7 +250,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 35 mins) Used when create the Instance.
 * `delete` - (Defaults to 35 mins) Used when delete the Instance.

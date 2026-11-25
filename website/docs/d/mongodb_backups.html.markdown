@@ -95,7 +95,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `backup_download_url` - Backup Download URL.
   * `backup_id` - Backup Id.
   * `backup_intranet_download_url` - Backup Intranet DownloadURL.
-  * `backup_job_id` - **NOTE:** This field is only available when `enable_details` is `true`. The backup task ID.
+  * `backup_job_id` - The backup task ID.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `backup_method` - Backup Method.
   * `backup_mode` - Backup Mode.
   * `backup_size` - Backup Size.

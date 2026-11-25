@@ -204,7 +204,7 @@ provider "alicloud" {
 If provided with a role ARN and a token from a service account OpenID Connect (OIDC),
 the Alibaba Cloud Provider will attempt to assume this role using the supplied credentials.
 
-**NOTE:** Assuming-Role-With-OIDC is a no-AK auth type, and there is no need setting access_key and secret_key while using it.
+-> **NOTE:** Assuming-Role-With-OIDC is a no-AK auth type, and there is no need setting access_key and secret_key while using it.
 
 Usage:
 
@@ -432,13 +432,13 @@ The `sign_version` configuration block overrides the signature version used by t
 
 * `oss` - (Optional) The signature version used by the OSS SDK client. Valid values: `v1`, `v4`. Starting from v1.278.0, the default value is changed from `v1` to `v4`; in earlier versions the default was `v1`. Set this field to `v1` explicitly if you need to keep using the legacy signature.
 
- ->**NOTE:** `v2` is no longer accepted starting from v1.278.0; the value will be treated as the default and the client will fall back to `v4`.
+  -> **NOTE:** `v2` is no longer accepted starting from v1.278.0; the value will be treated as the default and the client will fall back to `v4`.
 
 * `sls` - (Optional) The signature version used by the SLS (Log Service) SDK client. Valid values: `v1`, `v4`. Defaults to `v1`. Full v4 signature support across all `alicloud_sls_*` / `alicloud_log_*` resources is available since v1.276.0.
 
 ### `features`
 
-The `features` configuration block groups the arguments that change how a resource behaves, as opposed to which account, region or endpoint the provider talks to. Every argument in it is optional, so leaving the block out keeps the provider's default behaviour. The arguments of this block have no environment variable equivalent, and can only be set in the `provider` block.
+The `features` configuration block groups the arguments that change how a resource behaves, as opposed to which account, region or endpoint the provider talks to. Every argument in it is optional, so leaving the block out keeps the provider's default behavior. The arguments of this block have no environment variable equivalent, and can only be set in the `provider` block.
 
 ```terraform
 provider "alicloud" {
@@ -468,7 +468,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 ### `endpoints`
 
-**NOTE:** Due to certain API restrictions, the endpoints pointing to the area should be consistent with the `region_id`.
+-> **NOTE:** Due to certain API restrictions, the endpoints pointing to the area should be consistent with the `region_id`.
 
 * `ecs` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ECS endpoints.
 

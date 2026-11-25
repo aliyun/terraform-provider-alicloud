@@ -56,13 +56,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Parameter Group names.
 * `groups` - A list of PolarDB Parameter Groups. Each element contains the following attributes:
-	* `id` - The ID of the Parameter Group.
-	* `parameter_group_id` - The ID of the Parameter Group.
-	* `parameter_group_name` - The name of the parameter template.
-	* `db_type` - The type of the database engine.
-	* `db_version` - The version number of the database engine.
-	* `parameter_group_desc` - The description of the parameter template.
-	* `parameter_group_type` - The type of the parameter template.  
-	* `parameter_counts` - The number of parameters in the parameter template.
-	* `force_restart` - Indicates whether to restart the cluster when this parameter template is applied.
-	* `create_time` - The time when the parameter template was created. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
+  * `id` - The ID of the Parameter Group.
+  * `parameter_group_id` - The ID of the Parameter Group.
+  * `parameter_group_name` - The name of the parameter template.
+  * `db_type` - The type of the database engine.
+  * `db_version` - The version number of the database engine.
+  * `parameter_group_desc` - The description of the parameter template.
+  * `parameter_group_type` - The type of the parameter template.
+  * `parameter_counts` - The number of parameters in the parameter template.
+  * `force_restart` - Indicates whether to restart the cluster when this parameter template is applied.
+  * `create_time` - The time when the parameter template was created. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.

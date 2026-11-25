@@ -54,7 +54,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `endpoint_name` - The name of the resource.
   * `id` - The ID of the Endpoint.
   * `ip_configs` - The Ip Configs. Each element contains the following attributes:
-    * `ip` - The IP address within the parameter range of the subnet mask. **NOTE:** It is recommended to use the IP address assigned by the system.
+    * `ip` - The IP address within the parameter range of the subnet mask.
+
+      -> **NOTE:** It is recommended to use the IP address assigned by the system.
     * `vswitch_id` - The Vswitch id.
     * `zone_id` - The Zone ID.
     * `cidr_block` - The Subnet mask.

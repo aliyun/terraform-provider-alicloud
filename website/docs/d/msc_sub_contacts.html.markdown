@@ -47,7 +47,9 @@ The following attributes are exported in addition to the arguments listed above:
 * `contacts` - A list of Msc Sub Contacts. Each element contains the following attributes:
   * `account_uid` - UID.
   * `contact_id` - The first ID of the resource.
-  * `contact_name` - The User's Contact Name. **Note:** The name must be 2 to 12 characters in length, and can contain uppercase and lowercase letters.
+  * `contact_name` - The User's Contact Name.
+
+    -> **NOTE:** The name must be 2 to 12 characters in length, and can contain uppercase and lowercase letters.
   * `email` - The User's Contact Email Address.
   * `id` - The ID of the Contact.
   * `is_account` - Indicates Whether the BGP Group Is the Account Itself.

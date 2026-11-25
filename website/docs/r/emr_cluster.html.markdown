@@ -639,7 +639,7 @@ The configs mapping supports the following:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 20 mins) Used when creating the cluster (until it reaches the initial `IDLE` status).
 * `delete` - (Defaults to 10 mins) Used when terminating the instance.

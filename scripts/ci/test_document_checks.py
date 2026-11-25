@@ -45,6 +45,15 @@ class DocumentChecksTest(unittest.TestCase):
                 directory, '[✖] https://example.invalid/ -> Status: 0 ECONNRESET')
         self.assertEqual((status, attempts), (1, 3))
 
+    def test_whole_run_retry_uses_the_same_transport_vocabulary(self):
+        # The outer retry classifies the global sweep; it has to share the
+        # per-page vocabulary, or a word added there is silently ignored here.
+        with tempfile.TemporaryDirectory() as directory:
+            status, attempts, _, _ = self.run_link_failure(
+                directory, '[✖] https://example.invalid/ -> Status: 0 Error: socket hang up',
+                recover=True)
+        self.assertEqual((status, attempts), (0, 3))
+
     def test_http_failure_is_not_retried_even_with_a_second_network_failure(self):
         with tempfile.TemporaryDirectory() as directory:
             status, attempts, _, delays = self.run_link_failure(
@@ -170,6 +179,86 @@ class DocumentToolDirectoryTest(unittest.TestCase):
                                          [str(expected / tool) for tool in ('misspell', 'terrafmt')])
             finally:
                 os.chdir(previous)
+
+
+class LinkRetryTest(unittest.TestCase):
+    """A transport failure must not throw away the pages already checked."""
+
+    def run_retry(self, message, succeed_on=None, padding=0):
+        with tempfile.TemporaryDirectory() as directory:
+            counter = Path(directory) / 'attempts'
+            stub = Path(directory) / 'stub.sh'
+            stub.write_text('#!/bin/bash\n'
+                            'count=$(( $(cat ' + shlex.quote(str(counter)) + ' 2>/dev/null || echo 0) + 1 ))\n'
+                            'echo "$count" > ' + shlex.quote(str(counter)) + '\n' +
+                            ('if [ "$count" -ge ' + str(succeed_on) + ' ]; then exit 0; fi\n'
+                             if succeed_on else '') +
+                            'echo ' + shlex.quote(message) + '\n' +
+                            ('yes padding-padding-padding-padding | head -c ' + str(padding) + '\n'
+                             if padding else '') +
+                            'exit 1\n')
+            result = subprocess.run(
+                ['bash', '-e', '-o', 'pipefail', '-c',
+                 checks.link_retry('bash ' + shlex.quote(str(stub)), delay=0)],
+                capture_output=True, text=True)
+            attempts = int(counter.read_text()) if counter.exists() else 0
+            return result.returncode, attempts, result.stdout + result.stderr
+
+    def test_transient_failure_retries_only_the_failing_file(self):
+        code, attempts, output = self.run_retry(
+            '[✖] https://example.invalid/ -> Status: 0 ETIMEDOUT', succeed_on=2)
+        self.assertEqual((code, attempts), (0, 2))
+        self.assertIn('Network failure, retrying', output)
+
+    def test_socket_hang_up_is_treated_as_transient(self):
+        code, attempts, _ = self.run_retry(
+            "[✖] https://example.invalid/ -> Status: 0 Error: socket hang up\n  code: 'ECONNRESET'",
+            succeed_on=3)
+        self.assertEqual((code, attempts), (0, 3))
+
+    def test_persistent_transport_failure_still_fails_after_three_attempts(self):
+        code, attempts, _ = self.run_retry(
+            '[✖] https://example.invalid/ -> Status: 0 ECONNRESET')
+        self.assertEqual((code, attempts), (1, 3))
+
+    def test_dead_link_fails_on_the_first_attempt(self):
+        code, attempts, _ = self.run_retry(
+            '[✖] https://example.invalid/missing -> Status: 404')
+        self.assertEqual((code, attempts), (1, 1))
+
+    def test_tool_error_without_a_link_status_is_not_retried(self):
+        code, attempts, _ = self.run_retry('npm error ETIMEDOUT')
+        self.assertEqual((code, attempts), (1, 1))
+
+    def test_dead_link_alongside_a_transport_failure_is_not_retried(self):
+        # The page is doomed either way; retrying only delays the verdict.
+        code, attempts, _ = self.run_retry(
+            '[✖] https://example.invalid/a -> Status: 0 ETIMEDOUT\n'
+            '[✖] https://example.invalid/missing -> Status: 404')
+        self.assertEqual((code, attempts), (1, 1))
+
+    def test_large_output_does_not_disable_the_retry(self):
+        # A pipe lets grep -q exit on the first match, which kills the writer
+        # with SIGPIPE; under pipefail that reads as a mismatch and the retry
+        # is skipped, so the verdict must not depend on the output size.
+        code, attempts, output = self.run_retry(
+            '[✖] https://example.invalid/ -> Status: 0 ECONNRESET', succeed_on=2, padding=200000)
+        self.assertEqual((code, attempts), (0, 2))
+        self.assertIn('Network failure, retrying', output)
+
+    def test_changed_pages_are_checked_through_the_retry(self):
+        with tempfile.TemporaryDirectory() as directory:
+            doc = Path(directory) / 'website/docs/r/demo.html.markdown'
+            doc.parent.mkdir(parents=True)
+            doc.write_text('# Example\n')
+            previous = Path.cwd()
+            os.chdir(directory)
+            try:
+                command = checks.scoped_commands(['website/docs/r/demo.html.markdown'])['markdown-link']
+            finally:
+                os.chdir(previous)
+        self.assertIn('Network failure, retrying', command)
+        self.assertIn('markdown-link-check@3.14.2', command)
 
 
 class DocumentFullScopeTest(unittest.TestCase):

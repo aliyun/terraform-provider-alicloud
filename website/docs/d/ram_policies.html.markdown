@@ -85,8 +85,14 @@ The following attributes are exported in addition to the arguments listed above:
   * `tags` - (Available since v1.262.1) The tags of the Policy.
   * `default_version` - The default version of the policy.
   * `attachment_count` - The number of references to the policy.
-  * `policy_document` - (Available since v1.114.0) The document of the policy. **Note:** `policy_document` takes effect only if `enable_details` is set to `true`.
-  * `document` - The document of the policy. **Note:** `document` takes effect only if `enable_details` is set to `true`.
-  * `version_id` - (Available since v1.114.0) The ID of the default policy version. **Note:** `version_id` takes effect only if `enable_details` is set to `true`.
+  * `policy_document` - (Available since v1.114.0) The document of the policy.
+
+    -> **NOTE:** `policy_document` takes effect only if `enable_details` is set to `true`.
+  * `document` - The document of the policy.
+
+    -> **NOTE:** `document` takes effect only if `enable_details` is set to `true`.
+  * `version_id` - (Available since v1.114.0) The ID of the default policy version.
+
+    -> **NOTE:** `version_id` takes effect only if `enable_details` is set to `true`.
   * `create_date` - The time when the policy was created.
   * `update_date` - The time when the policy was updated.

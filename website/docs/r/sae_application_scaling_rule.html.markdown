@@ -158,9 +158,15 @@ The scaling_rule_timer supports the following:
 The schedules supports the following:
 
 * `at_time` - (Optional) Trigger point in time. When supporting format: minutes, for example: `08:00`.
-* `target_replicas` - (Optional) This parameter can specify the number of instances to be applied or the minimum number of surviving instances per deployment. value range [1,50]. -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `timing`.
-* `max_replicas` - (Optional) Maximum number of instances applied. -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `mix`.
-* `min_replicas` - (Optional) Minimum number of instances applied. -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `mix`.
+* `target_replicas` - (Optional) This parameter can specify the number of instances to be applied or the minimum number of surviving instances per deployment. value range [1,50]. ->
+
+  -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `timing`.
+* `max_replicas` - (Optional) Maximum number of instances applied. ->
+
+  -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `mix`.
+* `min_replicas` - (Optional) Minimum number of instances applied. ->
+
+  -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `mix`.
 
 ### `scaling_rule_metric`
 
@@ -203,7 +209,8 @@ The metrics supports the following:
   - SLB_RT: The average response time of public network SLB within 15 seconds.
   - INTRANET_SLB_QPS: The average private network SLB QPS of a single instance within 15 seconds.
   - INTRANET_SLB_RT: The average response time of private network SLB within 15 seconds.
-**NOTE:** From version 1.206.0, `metric_type` can be set to `QPS`, `RT`, `INTRANET_SLB_QPS`, `INTRANET_SLB_RT`.
+
+  -> **NOTE:** From version 1.206.0, `metric_type` can be set to `QPS`, `RT`, `INTRANET_SLB_QPS`, `INTRANET_SLB_RT`.
 * `slb_id` - (Optional, Available in 1.206.0+) SLB ID.
 * `slb_project` - (Optional, Available in 1.206.0+) The project of the Log Service.
 * `slb_log_store` - (Optional, Available in 1.206.0+) The log store of the Log Service.

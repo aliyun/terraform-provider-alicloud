@@ -83,13 +83,31 @@ The following attributes are exported in addition to the arguments listed above:
   * `sub_clusters_json` - The child instance json string of the globalView instance.
   * `grafana_instance_id` - The ID of the Grafana workspace.
   * `resource_group_id` - The ID of the resource group.
-  * `remote_read_intra_url` - (Available since v1.214.0) The internal URL for remote read. **Note:** `remote_read_intra_url` takes effect only if `enable_details` is set to `true`.
-  * `remote_read_inter_url` - (Available since v1.214.0) The public URL for remote read. **Note:** `remote_read_inter_url` takes effect only if `enable_details` is set to `true`.
-  * `remote_write_intra_url` - (Available since v1.214.0) The internal URL for remote write. **Note:** `remote_write_intra_url` takes effect only if `enable_details` is set to `true`.
-  * `remote_write_inter_url` - (Available since v1.214.0) The public URL for remote write. **Note:** `remote_write_inter_url` takes effect only if `enable_details` is set to `true`.
-  * `push_gate_way_intra_url` - (Available since v1.214.0) The internal URL for Pushgateway. **Note:** `push_gate_way_intra_url` takes effect only if `enable_details` is set to `true`.
-  * `push_gate_way_inter_url` - (Available since v1.214.0) The public URL for Pushgateway. **Note:** `push_gate_way_inter_url` takes effect only if `enable_details` is set to `true`.
-  * `http_api_intra_url` - (Available since v1.214.0) The internal URL for the HTTP API. **Note:** `http_api_intra_url` takes effect only if `enable_details` is set to `true`.
-  * `http_api_inter_url` - (Available since v1.214.0) The public URL for the HTTP API. **Note:** `http_api_inter_url` takes effect only if `enable_details` is set to `true`.
-  * `auth_token` - (Available since v1.214.0) The authorization token. **Note:** `auth_token` takes effect only if `enable_details` is set to `true`.
+  * `remote_read_intra_url` - (Available since v1.214.0) The internal URL for remote read.
+
+    -> **NOTE:** `remote_read_intra_url` takes effect only if `enable_details` is set to `true`.
+  * `remote_read_inter_url` - (Available since v1.214.0) The public URL for remote read.
+
+    -> **NOTE:** `remote_read_inter_url` takes effect only if `enable_details` is set to `true`.
+  * `remote_write_intra_url` - (Available since v1.214.0) The internal URL for remote write.
+
+    -> **NOTE:** `remote_write_intra_url` takes effect only if `enable_details` is set to `true`.
+  * `remote_write_inter_url` - (Available since v1.214.0) The public URL for remote write.
+
+    -> **NOTE:** `remote_write_inter_url` takes effect only if `enable_details` is set to `true`.
+  * `push_gate_way_intra_url` - (Available since v1.214.0) The internal URL for Pushgateway.
+
+    -> **NOTE:** `push_gate_way_intra_url` takes effect only if `enable_details` is set to `true`.
+  * `push_gate_way_inter_url` - (Available since v1.214.0) The public URL for Pushgateway.
+
+    -> **NOTE:** `push_gate_way_inter_url` takes effect only if `enable_details` is set to `true`.
+  * `http_api_intra_url` - (Available since v1.214.0) The internal URL for the HTTP API.
+
+    -> **NOTE:** `http_api_intra_url` takes effect only if `enable_details` is set to `true`.
+  * `http_api_inter_url` - (Available since v1.214.0) The public URL for the HTTP API.
+
+    -> **NOTE:** `http_api_inter_url` takes effect only if `enable_details` is set to `true`.
+  * `auth_token` - (Available since v1.214.0) The authorization token.
+
+    -> **NOTE:** `auth_token` takes effect only if `enable_details` is set to `true`.
   * `tags` - The tag of the Prometheus.

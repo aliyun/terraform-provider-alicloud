@@ -63,6 +63,9 @@ The following attributes are exported in addition to the arguments listed above:
     * `instance_id` - The ID of the basic bandwidth plan.
     * `bandwidth` - The bandwidth value of the basic bandwidth plan. Unit: Mbit/s.
     * `bandwidth_type` - The type of the bandwidth that is provided by the basic bandwidth plan.
-  * `cross_domain_bandwidth_package` - The details about the cross-region acceleration bandwidth plan that is associated with the Global Accelerator Basic Accelerator instance. **NOTE:** This array is returned only for Global Accelerator Basic Accelerator instances that are created on the International site.
+  * `cross_domain_bandwidth_package` - The details about the cross-region acceleration bandwidth plan that is associated with the Global Accelerator Basic Accelerator instance.
+
+    -> **NOTE:** This array is returned only for Global Accelerator Basic Accelerator instances that are created on the International site.
+
     * `instance_id` - The ID of the cross-region acceleration bandwidth plan.
     * `bandwidth` - The bandwidth value of the cross-region acceleration bandwidth plan. Unit: Mbit/s.

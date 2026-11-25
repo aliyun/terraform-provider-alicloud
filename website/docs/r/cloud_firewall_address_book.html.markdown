@@ -47,7 +47,8 @@ The following arguments are supported:
 
 * `group_name` - (Required) The name of the Address Book.
 * `group_type` - (Required, ForceNew) The type of the Address Book. Valid values: `ip`, `ipv6`, `domain`, `port`, `tag`, `asset`, `assetIpv6`.
-**NOTE:** From version 1.213.1, `group_type` can be set to `ipv6`, `domain`, `port`. From version 1.286.0, `group_type` can be set to `asset`, `assetIpv6`.
+
+  -> **NOTE:** From version 1.213.1, `group_type` can be set to `ipv6`, `domain`, `port`. From version 1.286.0, `group_type` can be set to `asset`, `assetIpv6`.
 * `description` - (Required) The description of the Address Book.
 * `auto_add_tag_ecs` - (Optional, Int) Whether you want to automatically add new matching tags of the ECS IP address to the Address Book. Valid values: `0`, `1`.
 * `tag_relation` - (Optional) The logical relation among the ECS tags that to be matched. Default value: `and`. Valid values:
@@ -70,7 +71,9 @@ The ecs_tags supports the following:
 
 The asset_region_resource_types supports the following:
 
-* `asset_region_id` - (Optional) The region ID of the assets. Set the value to `all` to specify all the regions. **NOTE:** `asset_region_id` cannot be modified after the Address Book is created.
+* `asset_region_id` - (Optional) The region ID of the assets. Set the value to `all` to specify all the regions.
+
+  -> **NOTE:** `asset_region_id` cannot be modified after the Address Book is created.
 * `resource_type` - (Optional, List) The types of the assets. See [`resource_type`](#asset_region_resource_types-resource_type) below.
 
 ### `asset_region_resource_types-resource_type`

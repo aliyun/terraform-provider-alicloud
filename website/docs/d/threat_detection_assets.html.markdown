@@ -27,7 +27,9 @@ output "alicloud_threat_detection_asset_example_id" {
 
 The following arguments are supported:
 
-* `criteria` - (ForceNew, Optional) Set the conditions for searching assets. This parameter is in JSON format. Note the case when you enter the parameter. **NOTE:** You can search for assets by using conditions such as the instance ID, instance name, VPC ID, region, and public IP address of the asset.
+* `criteria` - (ForceNew, Optional) Set the conditions for searching assets. This parameter is in JSON format. Note the case when you enter the parameter.
+
+  -> **NOTE:** You can search for assets by using conditions such as the instance ID, instance name, VPC ID, region, and public IP address of the asset.
 * `importance` - (ForceNew, Optional) Set asset importance. Value:
   - **2**: Significant assets
   - **1**: General assets

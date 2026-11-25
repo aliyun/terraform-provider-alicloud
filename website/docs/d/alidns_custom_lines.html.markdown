@@ -44,11 +44,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Custom Line names.
 * `lines` - A list of Alidns Custom Lines. Each element contains the following attributes:
-    * `code` - The Custom line Code.
-    * `custom_line_id` - The first ID of the resource.
-    * `custom_line_name` - Line name.
-    * `domain_name` - The Domain name.
-    * `id` - The ID of the Custom Line.
-    * `ip_segment_list` - The IP segment list.
-      * `start_ip` - The start IP address of the CIDR block.
-      * `end_ip` - The end IP address of the CIDR block.
+  * `code` - The Custom line Code.
+  * `custom_line_id` - The first ID of the resource.
+  * `custom_line_name` - Line name.
+  * `domain_name` - The Domain name.
+  * `id` - The ID of the Custom Line.
+  * `ip_segment_list` - The IP segment list.
+    * `start_ip` - The start IP address of the CIDR block.
+    * `end_ip` - The end IP address of the CIDR block.

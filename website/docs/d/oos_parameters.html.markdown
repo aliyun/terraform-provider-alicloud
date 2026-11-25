@@ -82,8 +82,12 @@ The following attributes are exported in addition to the arguments listed above:
   * `resource_group_id` - The ID of the Resource Group.
   * `description` - The description of the common parameter.
   * `tags` - The tags added to the common parameter.
-  * `constraints` - The constraints of the common parameter. **Note:** `constraints` takes effect only if `enable_details` is set to `true`.
-  * `value` - (Available since v1.231.0) The value of the common parameter. **Note:** `value` takes effect only if `enable_details` is set to `true`.
+  * `constraints` - The constraints of the common parameter.
+
+    -> **NOTE:** `constraints` takes effect only if `enable_details` is set to `true`.
+  * `value` - (Available since v1.231.0) The value of the common parameter.
+
+    -> **NOTE:** `value` takes effect only if `enable_details` is set to `true`.
   * `created_by` - The user who created the common parameter.
   * `create_time` - The time when the common parameter was created.
   * `updated_by` - The user who updated the common parameter.
