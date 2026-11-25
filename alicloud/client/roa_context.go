@@ -114,9 +114,10 @@ func doRoaRequestWithContext(ctx context.Context, client *roa.Client, version st
 	stringToSign := roautil.GetStringToSign(request)
 	request.Headers["authorization"] = tea.String("acs " + tea.StringValue(accessKeyId) + ":" + tea.StringValue(roautil.GetSignature(stringToSign, accessKeySecret)))
 
-	runtimeObject := tea.NewRuntimeObject(map[string]interface{}{
+	readTimeout := tea.IntValue(client.ReadTimeout)
+	runtime := map[string]interface{}{
 		"timeouted":      "retry",
-		"readTimeout":    tea.IntValue(client.ReadTimeout),
+		"readTimeout":    readTimeout,
 		"connectTimeout": tea.IntValue(client.ConnectTimeout),
 		"httpProxy":      tea.StringValue(client.HttpProxy),
 		"httpsProxy":     tea.StringValue(client.HttpsProxy),
@@ -130,10 +131,10 @@ func doRoaRequestWithContext(ctx context.Context, client *roa.Client, version st
 			"policy": "no",
 			"period": 0,
 		},
-		"ignoreSSL": false,
-	})
-	runtimeObject.HttpClient = contextHTTPClient{ctx: ctx, budget: time.Duration(tea.IntValue(runtimeObject.ReadTimeout)) * time.Millisecond}
-	response, err := tea.DoAction(request, runtimeObject)
+		"ignoreSSL":  false,
+		"httpClient": contextHTTPClient{ctx: ctx, budget: time.Duration(readTimeout) * time.Millisecond},
+	}
+	response, err := tea.DoRequest(request, runtime)
 	if err != nil {
 		return nil, err
 	}
@@ -147,15 +148,12 @@ func doRoaRequestWithContext(ctx context.Context, client *roa.Client, version st
 		return nil, err
 	}
 	if tea.BoolValue(util.Is4xx(response.StatusCode)) || tea.BoolValue(util.Is5xx(response.StatusCode)) {
-		errorPayload, err := util.AssertAsMap(payload)
-		if err != nil {
-			return nil, err
-		}
+		errorPayload := util.AssertAsMap(payload)
 		errorPayload["_headers"] = response.Headers
 		return nil, tea.NewSDKError(map[string]interface{}{
-			"code":       tea.ToString(DefaultAny(errorPayload["Code"], errorPayload["code"])),
+			"code":       tea.ToString(roa.DefaultAny(errorPayload["Code"], errorPayload["code"])),
 			"statusCode": tea.IntValue(response.StatusCode),
-			"message":    "code: " + tea.ToString(tea.IntValue(response.StatusCode)) + ", " + tea.ToString(DefaultAny(errorPayload["Message"], errorPayload["message"])) + " request id: " + tea.ToString(DefaultAny(errorPayload["RequestId"], errorPayload["requestId"])),
+			"message":    "code: " + tea.ToString(tea.IntValue(response.StatusCode)) + ", " + tea.ToString(roa.DefaultAny(errorPayload["Message"], errorPayload["message"])) + " request id: " + tea.ToString(roa.DefaultAny(errorPayload["RequestId"], errorPayload["requestId"])),
 			"data":       errorPayload,
 		})
 	}
