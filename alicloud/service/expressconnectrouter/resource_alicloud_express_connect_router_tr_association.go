@@ -362,6 +362,15 @@ func trAssociationMatches(association map[string]interface{}, parts []string) (b
 	return true, nil
 }
 
+func trAssociationEmptyBusinessObject(response map[string]interface{}) bool {
+	for key := range response {
+		if key != "_headers" {
+			return false
+		}
+	}
+	return true
+}
+
 // describeTRAssociation reads one association through the cancellable RPC path
 // instead of the shared Service describe, whose retry.Retry loop and context-free
 // client.RpcPost cannot be bounded by the caller's deadline. NotFound
@@ -396,7 +405,7 @@ func describeTRAssociation(ctx context.Context, client *connectivity.AliyunClien
 			}
 			return nil, errs.WrapError(err)
 		}
-		if len(response) == 0 {
+		if trAssociationEmptyBusinessObject(response) {
 			return nil, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
 		items, ok := response["AssociationList"].([]interface{})

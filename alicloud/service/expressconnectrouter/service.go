@@ -688,8 +688,10 @@ func (s *Service) DescribeExpressConnectRouterExpressConnectRouterTrAssociation(
 		if helper.InArray(fmt.Sprint(code), []string{"ResourceNotFound.EcrId"}) {
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
-
-		if len(response) == 0 {
+		if err != nil {
+			return object, errs.WrapError(err)
+		}
+		if trAssociationEmptyBusinessObject(response) {
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
 		result, ok := response["AssociationList"].([]interface{})
