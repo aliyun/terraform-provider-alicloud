@@ -689,6 +689,9 @@ func (s *Service) DescribeExpressConnectRouterExpressConnectRouterTrAssociation(
 			return object, errs.WrapErrorf(errs.NotFoundErr("ExpressConnectRouterTrAssociation", id), errs.NotFoundMsg, response)
 		}
 		if err != nil {
+			if code != nil && strings.TrimSpace(fmt.Sprint(code)) == "" {
+				return object, fmt.Errorf("%s returned an empty business Code: %w", action, err)
+			}
 			return object, errs.WrapError(err)
 		}
 		if trAssociationEmptyBusinessObject(response) {

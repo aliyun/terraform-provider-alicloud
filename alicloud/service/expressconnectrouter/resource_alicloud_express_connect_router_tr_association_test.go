@@ -802,6 +802,7 @@ func TestUnitTRAssociationSharedDescribePropagatesTransportFailure(t *testing.T)
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		atomic.AddInt32(&requests, 1)
 		w.WriteHeader(http.StatusBadRequest)
+		_, _ = w.Write([]byte(`{`))
 	}))
 	t.Cleanup(server.Close)
 	service := expressconnectrouter.NewService(unitTestClient(t, server.URL))
