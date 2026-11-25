@@ -323,8 +323,8 @@ func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
 					testAccCheck(map[string]string{
 						"tags.%":       "1",
 						"tags.Created": "TF-update",
+						"tags.For":     NOSET,
 					}),
-					resource.TestCheckNoResourceAttr(resourceId, "tags.For"),
 				),
 			},
 			{
@@ -338,10 +338,10 @@ func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"tags.%": "0",
+						"tags.%":       "0",
+						"tags.Created": NOSET,
+						"tags.For":     NOSET,
 					}),
-					resource.TestCheckNoResourceAttr(resourceId, "tags.Created"),
-					resource.TestCheckNoResourceAttr(resourceId, "tags.For"),
 				),
 			},
 			{
