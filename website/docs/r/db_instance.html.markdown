@@ -861,12 +861,16 @@ The following arguments are supported:
 
 * `db_param_group_id` - (Optional, Available since v1.222.0) Parameter template ID. Only MySQL and PostgreSQL support this parameter. If this parameter is not specified, the default parameter template is used. You can also customize a parameter template and use it here.
 
+---
+
 ### `parameters`
 
 The parameters mapping supports the following:
 
 * `name` - (Required) The parameter name.
 * `value` - (Required) The parameter value.
+
+---
 
 ### `pg_hba_conf`
 
@@ -886,6 +890,8 @@ The pg_hba_conf mapping supports the following:
 * `method` - (Required) The authentication method of Lightweight Directory Access Protocol (LDAP). Valid values: `trust`, `reject`, `scram-sha-256`, `md5`, `password`, `gss`, `sspi`, `ldap`, `radius`, `cert`, `pam`.
 * `option` - (Optional) Optional. The value of this parameter is based on the value of the HbaItem.N.Method parameter. In this topic, LDAP is used as an example. You must configure this parameter. For more information, see [Authentication Methods](https://www.postgresql.org/docs/11/auth-methods.html).
 
+---
+
 ### `babelfish_config`
 
 The babelfish_config mapping supports the following:
@@ -894,6 +900,8 @@ The babelfish_config mapping supports the following:
 * `migration_mode` - (Required, ForceNew) The migration mode of the instance. Valid values: **single-db** and **multi-db**.
 * `master_username` - (Required, ForceNew) The name of the administrator account. The name can contain lowercase letters, digits, and underscores (_). It must start with a letter and end with a letter or digit. It can be up to 63 characters in length and cannot start with pg.
 * `master_user_password` - (Required, ForceNew) The password of the administrator account. The password must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. It must be 8 to 32 characters in length. The password can contain any of the following characters:! @ # $ % ^ & * () _ + - =
+
+---
 
 ### `serverless_config`
 

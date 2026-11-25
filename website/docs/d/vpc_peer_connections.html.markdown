@@ -47,15 +47,22 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of PeerConnection names.
-* `connections` - A list of Vpc Peer Connections. Each element contains the following attributes:
-  * `accepting_ali_uid` - The ID of the Alibaba Cloud account (primary account) of the receiving end of the VPC peering connection to be created.
-  * `accepting_region_id` - The region ID of the recipient of the VPC peering connection to be created.
-  * `accepting_vpc_id` - The VPC ID of the receiving end of the VPC peer connection.
-  * `bandwidth` - The bandwidth of the VPC peering connection to be modified. Unit: Mbps.
-  * `create_time` - The creation time of the resource.
-  * `description` - The description of the VPC peer connection to be created.
-  * `id` - The ID of the PeerConnection.
-  * `peer_connection_id` - The first ID of the resource.
-  * `peer_connection_name` - The name of the resource.
-  * `status` - The status of the resource.
-  * `vpc_id` - The ID of the requester VPC.
+* `connections` - A list of Vpc Peer Connections.
+
+---
+
+### `connections`
+
+The connections supports the following attributes:
+
+* `accepting_ali_uid` - The ID of the Alibaba Cloud account (primary account) of the receiving end of the VPC peering connection to be created.
+* `accepting_region_id` - The region ID of the recipient of the VPC peering connection to be created.
+* `accepting_vpc_id` - The VPC ID of the receiving end of the VPC peer connection.
+* `bandwidth` - The bandwidth of the VPC peering connection to be modified. Unit: Mbps.
+* `create_time` - The creation time of the resource.
+* `description` - The description of the VPC peer connection to be created.
+* `id` - The ID of the PeerConnection.
+* `peer_connection_id` - The first ID of the resource.
+* `peer_connection_name` - The name of the resource.
+* `status` - The status of the resource.
+* `vpc_id` - The ID of the requester VPC.

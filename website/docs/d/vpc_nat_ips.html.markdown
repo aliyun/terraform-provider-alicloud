@@ -91,13 +91,20 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Nat Ip IDs.
 * `names` - A list of Nat Ip names.
-* `ips` - A list of Vpc Nat Ips. Each element contains the following attributes:
-  * `id` - The ID of the Nat Ip.
-  * `is_default` - Indicates whether the BGP Group is the default NAT IP ADDRESS. Valid values: `true`: is the default NAT IP ADDRESS. `false`: it is not the default NAT IP ADDRESS.
-  * `nat_gateway_id` - The ID of the Virtual Private Cloud (VPC) NAT gateway to which the NAT IP address belongs.
-  * `nat_ip` - The NAT IP address that is queried.
-  * `nat_ip_cidr` - The CIDR block to which the NAT IP address belongs.
-  * `nat_ip_description` - The description of the NAT IP address.
-  * `nat_ip_id` - The ID of the NAT IP address.
-  * `nat_ip_name` - The name of the NAT IP address.
-  * `status` - The status of the NAT IP address. Valid values: `Available`, `Deleting` and `Creating`.
+* `ips` - A list of Vpc Nat Ips.
+
+---
+
+### `ips`
+
+The ips supports the following attributes:
+
+* `id` - The ID of the Nat Ip.
+* `is_default` - Indicates whether the BGP Group is the default NAT IP ADDRESS. Valid values: `true`: is the default NAT IP ADDRESS. `false`: it is not the default NAT IP ADDRESS.
+* `nat_gateway_id` - The ID of the Virtual Private Cloud (VPC) NAT gateway to which the NAT IP address belongs.
+* `nat_ip` - The NAT IP address that is queried.
+* `nat_ip_cidr` - The CIDR block to which the NAT IP address belongs.
+* `nat_ip_description` - The description of the NAT IP address.
+* `nat_ip_id` - The ID of the NAT IP address.
+* `nat_ip_name` - The name of the NAT IP address.
+* `status` - The status of the NAT IP address. Valid values: `Available`, `Deleting` and `Creating`.

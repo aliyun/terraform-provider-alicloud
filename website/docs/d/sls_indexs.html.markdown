@@ -117,16 +117,30 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Index IDs.
-* `indexs` - A list of Index Entries. Each element contains the following attributes:
-  * `keys` - Field index
-  * `line` - Full-text index
-    * `case_sensitive` - Is case sensitive.
-    * `chn` - Does it include Chinese.
-    * `exclude_keys` - List of excluded fields.
-    * `include_keys` - Include field list.
-    * `token` - Delimiter.
-  * `log_reduce_black_list` - The blacklist of the cluster fields of log clustering is filtered only when log clustering is enabled.
-  * `log_reduce_white_list` - The whitelist of the cluster fields for log clustering. This filter is valid only when log clustering is enabled.
-  * `max_text_len` - Maximum length of statistical field
-  * `ttl` - Log index storage time
-  * `id` - The ID of the resource supplied above.
+* `indexs` - A list of Index Entries.
+
+---
+
+### `indexs`
+
+The indexs supports the following attributes:
+
+* `keys` - Field index
+* `line` - Full-text index
+* `log_reduce_black_list` - The blacklist of the cluster fields of log clustering is filtered only when log clustering is enabled.
+* `log_reduce_white_list` - The whitelist of the cluster fields for log clustering. This filter is valid only when log clustering is enabled.
+* `max_text_len` - Maximum length of statistical field
+* `ttl` - Log index storage time
+* `id` - The ID of the resource supplied above.
+
+---
+
+### `indexs.line`
+
+The line supports the following attributes:
+
+* `case_sensitive` - Is case sensitive.
+* `chn` - Does it include Chinese.
+* `exclude_keys` - List of excluded fields.
+* `include_keys` - Include field list.
+* `token` - Delimiter.

@@ -51,9 +51,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Account names.
-* `accounts` - A list of Gpdb Accounts. Each element contains the following attributes:
-  * `account_description` - The description of the account.
-  * `account_name` - The name of the account.
-  * `db_instance_id` - The ID of the instance.
-  * `id` - The ID of the Account. Its value is same as Queue Name.
-  * `status` - The status of the account. Valid values: `Active`, `Creating` and `Deleting`.
+* `accounts` - A list of Gpdb Accounts.
+
+---
+
+### `accounts`
+
+The accounts supports the following attributes:
+
+* `account_description` - The description of the account.
+* `account_name` - The name of the account.
+* `db_instance_id` - The ID of the instance.
+* `id` - The ID of the Account. Its value is same as Queue Name.
+* `status` - The status of the account. Valid values: `Active`, `Creating` and `Deleting`.

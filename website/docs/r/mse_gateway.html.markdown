@@ -83,14 +83,21 @@ The following attributes are exported:
 * `id` - The resource ID in terraform of Gateway.
 * `status` - The status of the gateway.
 * `slb_list` - A list of gateway Slb.
-  * `associate_id` - The associate id.
-  * `slb_id` - The ID of the gateway slb.
-  * `slb_ip` - The ip of the gateway slb.
-  * `slb_port` - The port of the gateway slb.
-  * `type` - The type of the gateway slb.
-  * `gmt_create` - The creation time of the gateway slb.
-  * `gateway_slb_mode` - The Mode of the gateway slb.
-  * `gateway_slb_status` - The Status of the gateway slb.
+
+---
+
+### `slb_list`
+
+The slb_list supports the following attributes:
+
+* `associate_id` - The associate id.
+* `slb_id` - The ID of the gateway slb.
+* `slb_ip` - The ip of the gateway slb.
+* `slb_port` - The port of the gateway slb.
+* `type` - The type of the gateway slb.
+* `gmt_create` - The creation time of the gateway slb.
+* `gateway_slb_mode` - The Mode of the gateway slb.
+* `gateway_slb_status` - The Status of the gateway slb.
 
 ## Timeouts
 

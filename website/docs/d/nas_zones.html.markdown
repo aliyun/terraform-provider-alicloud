@@ -35,7 +35,21 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `zones` - A list of availability zone information collection.
-  * `zone_id` - String to filter results by zone id.
-  * `instance_types` - A list of instance type information collection
-    * `storage_type` - The storage type of the nas zones. Valid values: `Performance`, `Capacity`, `Standard`, `Advance`, `advance_100` and `advance_200`.
-    * `protocol_type` - File transfer protocol type. Valid values: `NFS`, `SMB` and `cpfs`.
+
+---
+
+### `zones`
+
+The zones supports the following attributes:
+
+* `zone_id` - String to filter results by zone id.
+* `instance_types` - A list of instance type information collection
+
+---
+
+### `zones.instance_types`
+
+The instance_types supports the following attributes:
+
+* `storage_type` - The storage type of the nas zones. Valid values: `Performance`, `Capacity`, `Standard`, `Advance`, `advance_100` and `advance_200`.
+* `protocol_type` - File transfer protocol type. Valid values: `NFS`, `SMB` and `cpfs`.

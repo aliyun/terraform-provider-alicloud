@@ -41,14 +41,21 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `groups` - A list of Iot Device Groups. Each element contains the following attributes:
-  * `create_time` - The Group CreateTime.
-  * `device_active` - The Group Number of activated devices.
-  * `device_count` - The Group Total number of devices.
-  * `device_online` - The Group Number of online devices.
-  * `error_message` - The Error_Message of the device group.
-  * `group_desc` - The GroupDesc of the device group.
-  * `group_id` - The GroupId of the device group.
-  * `group_name` - The GroupName of the device group.
-  * `id` - The ID of the device group.
-  * `success` - Whether the call is successful.
+* `groups` - A list of Iot Device Groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `create_time` - The Group CreateTime.
+* `device_active` - The Group Number of activated devices.
+* `device_count` - The Group Total number of devices.
+* `device_online` - The Group Number of online devices.
+* `error_message` - The Error_Message of the device group.
+* `group_desc` - The GroupDesc of the device group.
+* `group_id` - The GroupId of the device group.
+* `group_name` - The GroupName of the device group.
+* `id` - The ID of the device group.
+* `success` - Whether the call is successful.

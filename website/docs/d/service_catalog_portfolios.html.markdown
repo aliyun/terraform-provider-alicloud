@@ -44,11 +44,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Portfolio IDs.
 * `names` - A list of name of Portfolios.
-* `portfolios` - A list of Portfolio Entries. Each element contains the following attributes:
-  * `create_time` - The creation time of the portfolio
-  * `description` - The description of the portfolio
-  * `portfolio_arn` - The ARN of the portfolio
-  * `id` - The ID of the portfolio
-  * `portfolio_id` - The ID of the portfolio
-  * `portfolio_name` - The name of the portfolio
-  * `provider_name` - The provider name of the portfolio
+* `portfolios` - A list of Portfolio Entries.
+
+---
+
+### `portfolios`
+
+The portfolios supports the following attributes:
+
+* `create_time` - The creation time of the portfolio
+* `description` - The description of the portfolio
+* `portfolio_arn` - The ARN of the portfolio
+* `id` - The ID of the portfolio
+* `portfolio_id` - The ID of the portfolio
+* `portfolio_name` - The name of the portfolio
+* `provider_name` - The provider name of the portfolio

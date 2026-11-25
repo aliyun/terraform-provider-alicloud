@@ -24,6 +24,13 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of group names.
-* `groups` - A list of groups. Each element contains the following attributes:
-  * `group_id` - The ID of the group.
-  * `group_name` - The name of the group.
+* `groups` - A list of groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `group_id` - The ID of the group.
+* `group_name` - The name of the group.

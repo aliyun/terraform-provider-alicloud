@@ -126,6 +126,8 @@ The following arguments are supported:
 * `end_user_apply_admin_coordinate` - (Optional, Computed, Available in 2.2.0+) Whether to allow end users to apply for administrator assistance. Valid values: `off`, `on`.
 * `end_user_group_coordinate` - (Optional, Computed, Available in 2.2.0+) Whether to allow end users to join user groups. Valid values: `off`, `on`.
 
+---
+
 ### `client_types`
 
 The client_types supports the following:
@@ -134,6 +136,8 @@ The client_types supports the following:
 * `status` - (Optional) Whether to allow the client type to access. Valid values: `off`, `on`.
 
   -> **NOTE:** `client_types` manages only the client types listed in the configuration; types that are not listed are not sent to the API and are left to the service. `DescribePolicyGroups` returns every client type, but unconfigured entries are not written back to state, and entries that omit `status` are not read back either, so out-of-band changes to those values are not detected. `terraform import` does not populate `client_types`; apply the configuration again to manage the client types. Removing all `client_types` blocks calls `ModifyPolicyGroup` without client-type parameters, which the API treats as allowing every client type.
+
+---
 
 ### `domain_resolve_rule`
 
@@ -144,6 +148,8 @@ The domain_resolve_rule supports the following:
 * `description` - (Optional) The description of the rule.
 
   -> **NOTE:** `domain_resolve_rule` is effective only when `domain_resolve_rule_type` is `on`, and at least one rule block is required while the switch is `on`. An `on` switch without rule blocks, rule blocks together with `off`, rule blocks without the switch, and a rule block with an empty `domain` are all rejected at plan time. To remove the domain access control configuration, set `domain_resolve_rule_type` to `off` and drop the rule blocks in the same apply; `ModifyPolicyGroup` keeps omitted parameters, so dropping the blocks without disabling the switch does not clear the rules already stored on the server.
+
+---
 
 ### `authorize_security_policy_rules`
 
@@ -156,6 +162,8 @@ The authorize_security_policy_rules supports the following:
 * `port_range` - (Optional) The port range of security rules.
 * `priority` - (Optional) The priority of security rules.
 * `type` - (Optional) The type of security rules.
+
+---
 
 ### `authorize_access_policy_rules`
 

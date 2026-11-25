@@ -38,9 +38,16 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `whitelists` - A list of Vul Whitelist Entries. Each element contains the following attributes:
-  * `id` - The ID of the Vul Whitelist.
-  * `vul_whitelist_id` - The ID of the Vul Whitelist.
-  * `whitelist` - Information about the vulnerability to be added to the whitelist.
-  * `target_info` - Set the effective range of the whitelist.
-  * `reason` - Reason for adding whitelist.
+* `whitelists` - A list of Vul Whitelist Entries.
+
+---
+
+### `whitelists`
+
+The whitelists supports the following attributes:
+
+* `id` - The ID of the Vul Whitelist.
+* `vul_whitelist_id` - The ID of the Vul Whitelist.
+* `whitelist` - Information about the vulnerability to be added to the whitelist.
+* `target_info` - Set the effective range of the whitelist.
+* `reason` - Reason for adding whitelist.

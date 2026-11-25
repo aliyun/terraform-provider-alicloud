@@ -36,9 +36,16 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `limits` - A list of CEN Bandwidth Limits. Each element contains the following attributes:
-  * `instance_id` - ID of the CEN instance.
-  * `local_region_id` - ID of local region.
-  * `opposite_region_id` - ID of opposite region.
-  * `status` - Status of the CEN Bandwidth Limit, including "Active" and "Modifying".
-  * `bandwidth_limit` - The bandwidth limit configured for the interconnected regions communication.
+* `limits` - A list of CEN Bandwidth Limits.
+
+---
+
+### `limits`
+
+The limits supports the following attributes:
+
+* `instance_id` - ID of the CEN instance.
+* `local_region_id` - ID of local region.
+* `opposite_region_id` - ID of opposite region.
+* `status` - Status of the CEN Bandwidth Limit, including "Active" and "Modifying".
+* `bandwidth_limit` - The bandwidth limit configured for the interconnected regions communication.

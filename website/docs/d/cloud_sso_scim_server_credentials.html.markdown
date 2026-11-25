@@ -42,12 +42,19 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `credentials` - A list of Cloud Sso Scim Server Credentials. Each element contains the following attributes:
-  * `create_time` - The CreateTime of the resource.
-  * `credential_id` - The CredentialId of the resource.
-  * `credential_secret` - The CredentialSecret of the resource.
-  * `credential_type` - The CredentialType of the resource.
-  * `directory_id` - The ID of the Directory.
-  * `expire_time` - The ExpireTime of the resource.
-  * `id` - The ID of the SCIM Server Credential.
-  * `status` - The Status of the resource. Valid values: `Disabled`, `Enabled`.
+* `credentials` - A list of Cloud Sso Scim Server Credentials.
+
+---
+
+### `credentials`
+
+The credentials supports the following attributes:
+
+* `create_time` - The CreateTime of the resource.
+* `credential_id` - The CredentialId of the resource.
+* `credential_secret` - The CredentialSecret of the resource.
+* `credential_type` - The CredentialType of the resource.
+* `directory_id` - The ID of the Directory.
+* `expire_time` - The ExpireTime of the resource.
+* `id` - The ID of the SCIM Server Credential.
+* `status` - The Status of the resource. Valid values: `Disabled`, `Enabled`.

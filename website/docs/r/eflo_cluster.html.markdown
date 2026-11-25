@@ -149,12 +149,16 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, Computed) The ID of the resource group
 * `tags` - (Optional, Map) tag
 
+---
+
 ### `components`
 
 The components supports the following:
 
 * `component_config` - (Optional, List) Component Configuration See [`component_config`](#components-component_config) below.
 * `component_type` - (Optional) Component Type
+
+---
 
 ### `components-component_config`
 
@@ -163,6 +167,8 @@ The components-component_config supports the following:
 * `basic_args` - (Optional) Component Basic Parameters
 * `node_units` - (Optional, List) Node pool configuration, and is used to establish the corresponding relationship between node groups and node pools. When
 ComponentType = "ACKEdge" is required. Other values are empty.
+
+---
 
 ### `networks`
 
@@ -177,6 +183,8 @@ The networks supports the following:
 * `vpc_id` - (Optional) VPC ID
 * `vpd_info` - (Optional, List) Multiplexing VPD information See [`vpd_info`](#networks-vpd_info) below.
 
+---
+
 ### `networks-ip_allocation_policy`
 
 The networks-ip_allocation_policy supports the following:
@@ -184,6 +192,8 @@ The networks-ip_allocation_policy supports the following:
 * `bond_policy` - (Optional, List) Bond policy See [`bond_policy`](#networks-ip_allocation_policy-bond_policy) below.
 * `machine_type_policy` - (Optional, List) Model Assignment Policy See [`machine_type_policy`](#networks-ip_allocation_policy-machine_type_policy) below.
 * `node_policy` - (Optional, List) Node allocation policy See [`node_policy`](#networks-ip_allocation_policy-node_policy) below.
+
+---
 
 ### `networks-new_vpd_info`
 
@@ -197,12 +207,16 @@ The networks-new_vpd_info supports the following:
 * `vpd_cidr` - (Optional) Cluster network segment
 * `vpd_subnets` - (Optional, List) Cluster Subnet See [`vpd_subnets`](#networks-new_vpd_info-vpd_subnets) below.
 
+---
+
 ### `networks-vpd_info`
 
 The networks-vpd_info supports the following:
 
 * `vpd_id` - (Optional) VPC ID
 * `vpd_subnets` - (Optional, List) List of cluster subnet ID
+
+---
 
 ### `networks-new_vpd_info-vpd_subnets`
 
@@ -212,12 +226,16 @@ The networks-new_vpd_info-vpd_subnets supports the following:
 * `subnet_type` - (Optional) Subnet Type
 * `zone_id` - (Optional) Zone ID
 
+---
+
 ### `networks-ip_allocation_policy-bond_policy`
 
 The networks-ip_allocation_policy-bond_policy supports the following:
 
 * `bond_default_subnet` - (Optional) Default bond cluster subnet
 * `bonds` - (Optional, List) Bond information See [`bonds`](#networks-ip_allocation_policy-bond_policy-bonds) below.
+
+---
 
 ### `networks-ip_allocation_policy-machine_type_policy`
 
@@ -226,12 +244,16 @@ The networks-ip_allocation_policy-machine_type_policy supports the following:
 * `bonds` - (Optional, List) Bond information See [`bonds`](#networks-ip_allocation_policy-machine_type_policy-bonds) below.
 * `machine_type` - (Optional) Model
 
+---
+
 ### `networks-ip_allocation_policy-node_policy`
 
 The networks-ip_allocation_policy-node_policy supports the following:
 
 * `bonds` - (Optional, List) Bond information See [`bonds`](#networks-ip_allocation_policy-node_policy-bonds) below.
 * `node_id` - (Optional) Node ID
+
+---
 
 ### `networks-ip_allocation_policy-node_policy-bonds`
 
@@ -240,6 +262,8 @@ The networks-ip_allocation_policy-node_policy-bonds supports the following:
 * `name` - (Optional) The bond name
 * `subnet` - (Optional) IP source cluster subnet
 
+---
+
 ### `networks-ip_allocation_policy-machine_type_policy-bonds`
 
 The networks-ip_allocation_policy-machine_type_policy-bonds supports the following:
@@ -247,12 +271,16 @@ The networks-ip_allocation_policy-machine_type_policy-bonds supports the followi
 * `name` - (Optional) The bond name
 * `subnet` - (Optional) IP source cluster subnet
 
+---
+
 ### `networks-ip_allocation_policy-bond_policy-bonds`
 
 The networks-ip_allocation_policy-bond_policy-bonds supports the following:
 
 * `name` - (Optional) The bond name
 * `subnet` - (Optional) IP source cluster subnet
+
+---
 
 ### `node_groups`
 
@@ -265,6 +293,8 @@ The node_groups supports the following:
 * `nodes` - (Optional, List) Node List See [`nodes`](#node_groups-nodes) below.
 * `user_data` - (Optional) Instance custom data. It needs to be encoded in Base64 mode, and the original data is at most 16KB.
 * `zone_id` - (Optional) Zone ID
+
+---
 
 ### `node_groups-nodes`
 

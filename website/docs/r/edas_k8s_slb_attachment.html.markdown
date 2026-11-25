@@ -116,6 +116,8 @@ The following arguments are supported:
 * `app_id` - (Required, ForceNew) The ID of the EDAS k8s application to which you want to bind SLB instances.
 * `slb_configs` - (Optional) The configurations of SLB attachment, which is supported for multiple configurations. See [`slb_configs`](#slb_configs) below.
 
+---
+
 ### `slb_configs`
 
 * `type` - (Required) The type of SLB instance, values can be 'internet' or 'intranet'.
@@ -125,11 +127,15 @@ The following arguments are supported:
 * `slb_id` - (Optional) The ID of your SLB instance, if value is empty which means EDAS will purchase an SLB instance with 'specification' field.
 * `port_mappings` - (Required) The port configuration for SLB instance, which is supported for multiple configurations. See [`port_mappings`](#slb_configs-port_mappings) below.
 
+---
+
 ### `slb_configs-port_mappings`
 
 * `cert_id` - (Optional) The ID of your tls certification, this is used for 'HTTPS' protocol only.
 * `loadbalancer_protocol` - (Required) The protocol of SLB instance configuration, values can be 'TCP', 'HTTP' or 'HTTPS'.
 * `service_port` - (Required) The backend k8s service configuration for SLB instance, which is supported for multiple configurations. See [`service_port`](#slb_configs-port_mappings-service_port) below.
+
+---
 
 ### `slb_configs-port_mappings-service_port`
 

@@ -58,7 +58,14 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Organization names.
-* `organizations` - A list of Rdc Organizations. Each element contains the following attributes:
-  * `id` - The ID of the Organization.
-  * `organization_id` - The first ID of the resource.
-  * `organization_name` - Company name.
+* `organizations` - A list of Rdc Organizations.
+
+---
+
+### `organizations`
+
+The organizations supports the following attributes:
+
+* `id` - The ID of the Organization.
+* `organization_id` - The first ID of the resource.
+* `organization_name` - Company name.

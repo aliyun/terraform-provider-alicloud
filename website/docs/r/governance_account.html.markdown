@@ -90,6 +90,8 @@ The following arguments are supported:
 
 * `default_domain_name` - (Optional, Available since v1.231.0) The domain name is used to qualify the login name of RAM users and RAM roles.
 
+---
+
 ### `account_tags`
 
 The account_tags supports the following:

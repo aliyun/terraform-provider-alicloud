@@ -166,6 +166,10 @@ jobs:
       - uses: checkout
         inputs:
           fetch-depth: '32'
+      # The checker is code: its parsing regressions must fail before the run,
+      # otherwise a broken parser silently reports PASS for every entity.
+      - name: Consistency checker unit tests
+        run: go test ./scripts/consistency/
       - name: Attribute Consistency Check
         run: |
           set -euo pipefail

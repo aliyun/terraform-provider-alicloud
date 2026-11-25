@@ -48,9 +48,30 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `classes` - A list of PolarDB node classes. Each element contains the following attributes:
-  * `zone_id` - The Zone to launch the PolarDB cluster.
-  * `supported_engines` - A list of PolarDB node classes in the zone.
-    * `engine` - In the zone, the database type supports classes in the following available_resources.
-    * `available_resources` - A list of PolarDB node available classes.
-      * `db_node_class` - PolarDB node available class.
+* `classes` - A list of PolarDB node classes.
+
+---
+
+### `classes`
+
+The classes supports the following attributes:
+
+* `zone_id` - The Zone to launch the PolarDB cluster.
+* `supported_engines` - A list of PolarDB node classes in the zone.
+
+---
+
+### `classes.supported_engines`
+
+The supported_engines supports the following attributes:
+
+* `engine` - In the zone, the database type supports classes in the following available_resources.
+* `available_resources` - A list of PolarDB node available classes.
+
+---
+
+### `classes.supported_engines.available_resources`
+
+The available_resources supports the following attributes:
+
+* `db_node_class` - PolarDB node available class.

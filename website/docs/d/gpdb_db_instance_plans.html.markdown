@@ -52,32 +52,74 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of DB Instance Plan names.
-* `plans` - A list of Gpdb Db Instance Plans. Each element contains the following attributes:
-  * `id` - The ID of the resource. The value formats as `<db_instance_id>:<plan_id>`.
-  * `db_instance_plan_name` - The name of the Plan.
-  * `plan_id` - The ID of DB Instance Plan.
-  * `plan_desc` - The description of the Plan.
-  * `plan_config` - Plan configuration information.
-    * `scale_out` - Scale out instance plan config.
-      * `execute_time` - The executed time of the Plan.
-      * `plan_cron_time` - The Cron Time of the plan.
-      * `plan_task_status` - The Status of the plan Task.
-      * `segment_node_num` - The segment Node Num of the Plan.
-    * `pause` - Pause instance plan config.
-      * `execute_time` - The executed time of the Plan.
-      * `plan_cron_time` - The Cron Time of the plan.
-      * `plan_task_status` - The Status of the plan Task.
-    * `resume` - Resume instance plan config.
-      * `plan_cron_time` - The Cron Time of the plan.
-      * `plan_task_status` - The Status of the plan Task.
-      * `execute_time` - The executed time of the Plan.
-    * `scale_in` - Scale In instance plan config.
-      * `plan_task_status` - The Status of the plan Task.
-      * `segment_node_num` - The segment Node Num of the Plan.
-      * `execute_time` - The executed time of the Plan.
-      * `plan_cron_time` - The Cron Time of the plan.
-  * `plan_schedule_type` - Plan scheduling type. Valid values: `Postpone`, `Regular`.
-  * `plan_type` - The type of the Plan. Valid values: `PauseResume`, `Resize`.
-  * `plan_end_date` - The end time of the Plan.
-  * `plan_start_date` - The start time of the Plan.
-  * `status` - The Status of the Plan.
+* `plans` - A list of Gpdb Db Instance Plans.
+
+---
+
+### `plans`
+
+The plans supports the following attributes:
+
+* `id` - The ID of the resource. The value formats as `<db_instance_id>:<plan_id>`.
+* `db_instance_plan_name` - The name of the Plan.
+* `plan_id` - The ID of DB Instance Plan.
+* `plan_desc` - The description of the Plan.
+* `plan_config` - Plan configuration information.
+* `plan_schedule_type` - Plan scheduling type. Valid values: `Postpone`, `Regular`.
+* `plan_type` - The type of the Plan. Valid values: `PauseResume`, `Resize`.
+* `plan_end_date` - The end time of the Plan.
+* `plan_start_date` - The start time of the Plan.
+* `status` - The Status of the Plan.
+
+---
+
+### `plans.plan_config`
+
+The plan_config supports the following attributes:
+
+* `scale_out` - Scale out instance plan config.
+* `pause` - Pause instance plan config.
+* `resume` - Resume instance plan config.
+* `scale_in` - Scale In instance plan config.
+
+---
+
+### `plans.plan_config.scale_out`
+
+The scale_out supports the following attributes:
+
+* `execute_time` - The executed time of the Plan.
+* `plan_cron_time` - The Cron Time of the plan.
+* `plan_task_status` - The Status of the plan Task.
+* `segment_node_num` - The segment Node Num of the Plan.
+
+---
+
+### `plans.plan_config.pause`
+
+The pause supports the following attributes:
+
+* `execute_time` - The executed time of the Plan.
+* `plan_cron_time` - The Cron Time of the plan.
+* `plan_task_status` - The Status of the plan Task.
+
+---
+
+### `plans.plan_config.resume`
+
+The resume supports the following attributes:
+
+* `plan_cron_time` - The Cron Time of the plan.
+* `plan_task_status` - The Status of the plan Task.
+* `execute_time` - The executed time of the Plan.
+
+---
+
+### `plans.plan_config.scale_in`
+
+The scale_in supports the following attributes:
+
+* `plan_task_status` - The Status of the plan Task.
+* `segment_node_num` - The segment Node Num of the Plan.
+* `execute_time` - The executed time of the Plan.
+* `plan_cron_time` - The Cron Time of the plan.

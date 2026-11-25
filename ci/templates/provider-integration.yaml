@@ -46,7 +46,8 @@ jobs:
     outputs:
       checker_changed: ${{ steps.scope.outputs.checker_changed }}
       checker: ${{ steps.pin.outputs.sha }}
-      applicable: ${{ steps.scope.outputs.applicable }}
+      acctest: ${{ steps.scope.outputs.acctest }}
+      examples: ${{ steps.scope.outputs.examples }}
     steps:
       - name: Record release return exemption
         when: ${{ envs.VERIFIED_RELEASE_RETURN == 'yes' }}
@@ -82,49 +83,34 @@ jobs:
         run: |
           set -euo pipefail
           checker_changed=no
-          if [[ "$VERIFIED_RELEASE_RETURN" == yes ]]; then
-            applicable=no
-          elif [[ -z "$CODE_MR_ID" ]]; then
-            applicable=yes
-            checker_changed=yes
-          else
+          acctest=no
+          examples=no
+          if [[ "$VERIFIED_RELEASE_RETURN" != yes ]]; then
             range_script=$(mktemp)
+            trap 'rm -f "$range_script"' EXIT
             git show "$CHECKER_SHA:scripts/ci/aone-range.py" > "$range_script"
             range=$(python3 -I "$range_script")
             eval "$range"
-            status=0
-            git diff --quiet "$DIFF_BASE" "$DIFF_HEAD" -- scripts/ci scripts/internal/splitlayout scripts/title ci/templates/provider-integration.yaml || status=$?
-            case "$status" in
-              0) ;;
-              1) checker_changed=yes ;;
-              *) exit "$status" ;;
-            esac
-            result=0
-            git diff --quiet --no-ext-diff "$DIFF_BASE" "$DIFF_HEAD" -- \
-              'ci/templates/provider-integration.yaml' ':(glob)scripts/title/**' \
-              ':(glob)scripts/ci/**' \
-              ':(glob)scripts/release/**' \
-              ':(glob)scripts/internal/**' \
-              ':(glob).aoneci/**' \
-              ':(glob)go.mod' \
-              ':(glob)go.sum' \
-              ':(glob)website/docs/**' \
-              ':(glob)ci/assets/document-examples/**' \
-              ':(glob)ci/assets/open-service/**' \
-              ':(glob)examples/**' \
-              ':(glob)**/*.tf' \
-              ':(glob)**/*.hcl' \
-              ':(glob)alicloud/*.go' \
-              ':(glob)alicloud/**' || result=$?
-            case "$result" in
-              0) applicable=no
-                 echo "No integration-related files changed. AccTest and DocsExampleTest are unnecessary for this MR." ;;
-              1) applicable=yes ;;
-              *) exit "$result" ;;
-            esac
+            changed() {
+              local status=0
+              git diff --quiet --no-renames --no-ext-diff "$DIFF_BASE" "$DIFF_HEAD" -- "$@" || status=$?
+              case "$status" in
+                0) echo no ;;
+                1) echo yes ;;
+                *) return "$status" ;;
+              esac
+            }
+            checker_changed=$(changed scripts/ci scripts/release scripts/internal scripts/title .aoneci ci/templates/provider-integration.yaml)
+            acctest=$(changed alicloud go.mod go.sum)
+            examples=$acctest
+            if [[ "$examples" == no ]]; then
+              examples=$(changed website/docs ci/assets/document-examples ci/assets/open-service examples ':(glob)**/*.tf' ':(glob)**/*.hcl')
+            fi
           fi
+          echo "Integration scope: checker_changed=$checker_changed acctest=$acctest examples=$examples"
           printf '%s' "$checker_changed" > "$AONE_CI_OUTPUTS/checker_changed"
-          printf '%s' "$applicable" > "$AONE_CI_OUTPUTS/applicable"
+          printf '%s' "$acctest" > "$AONE_CI_OUTPUTS/acctest"
+          printf '%s' "$examples" > "$AONE_CI_OUTPUTS/examples"
   CandidateCheckerRegression:
     needs: CheckScope
     when: ${{ jobs.CheckScope.outputs.checker_changed == 'yes' }}
@@ -164,7 +150,7 @@ jobs:
           test "$status" -le 1
   IntegrationTest:
     needs: CheckScope
-    when: ${{ envs.VERIFIED_RELEASE_RETURN != 'yes' && jobs.CheckScope.outputs.applicable == 'yes' }}
+    when: ${{ envs.VERIFIED_RELEASE_RETURN != 'yes' && jobs.CheckScope.outputs.acctest == 'yes' }}
     timeout: 9h
     steps:
       - name: Setup Go
@@ -205,7 +191,7 @@ jobs:
           if-no-files-found: error
   DocsExampleTest:
     needs: CheckScope
-    when: ${{ envs.VERIFIED_RELEASE_RETURN != 'yes' && jobs.CheckScope.outputs.applicable == 'yes' }}
+    when: ${{ envs.VERIFIED_RELEASE_RETURN != 'yes' && jobs.CheckScope.outputs.examples == 'yes' }}
     timeout: 9h
     steps:
       - name: Setup Go

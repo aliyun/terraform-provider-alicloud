@@ -200,6 +200,8 @@ Must be consistent with the parent resource cluster engine attributes.
 * `vswitch_id` - (Required, ForceNew) The ID of the virtual switch.
 * `vpc_id` - (Required, ForceNew) VPCID of the VPC.
 
+---
+
 ### `ecs_class_list`
 
 The ecs_class_list supports the following:

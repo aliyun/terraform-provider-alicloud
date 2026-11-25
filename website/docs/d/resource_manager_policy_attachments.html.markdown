@@ -40,12 +40,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Resource Manager Policy Attachment IDs.
-* `attachments` - A list of Resource Manager Policy Attachment. Each element contains the following attributes:
-  * `id` - The ID of the Resource Manager Policy Attachment.
-  * `policy_name`- The name of the policy.
-  * `policy_type`- The type of the policy.
-  * `principal_name`- The name of the object to which the policy is attached.
-  * `principal_type`- The type of the object to which the policy is attached.
-  * `description` - The description of the policy.
-  * `attach_date` - The time when the policy was attached.
-  * `resource_group_id` - The ID of the resource group or the ID of the Alibaba Cloud account to which the resource group belongs.
+* `attachments` - A list of Resource Manager Policy Attachment.
+
+---
+
+### `attachments`
+
+The attachments supports the following attributes:
+
+* `id` - The ID of the Resource Manager Policy Attachment.
+* `policy_name`- The name of the policy.
+* `policy_type`- The type of the policy.
+* `principal_name`- The name of the object to which the policy is attached.
+* `principal_type`- The type of the object to which the policy is attached.
+* `description` - The description of the policy.
+* `attach_date` - The time when the policy was attached.
+* `resource_group_id` - The ID of the resource group or the ID of the Alibaba Cloud account to which the resource group belongs.

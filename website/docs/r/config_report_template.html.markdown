@@ -81,6 +81,8 @@ Among them:
 
 -> **NOTE:**  It can only be triggered according to the cron expression time as much as possible. The cron expression limits the same template to trigger at most one notification per day.
 
+---
+
 ### `report_scope`
 
 The report_scope supports the following:

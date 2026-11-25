@@ -61,6 +61,8 @@ The following arguments are supported:
 * `vpc_id` - (Optional, ForceNew, Available since v1.171.0) ID of the VPC.
 * `zone_id` - (Optional, ForceNew, Available since v1.171.0) The zone ID of the resource.
 
+---
+
 ### `db_instance_ip_array`
 
 The db_instance_ip_array supports the following:

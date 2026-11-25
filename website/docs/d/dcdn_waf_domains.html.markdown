@@ -37,10 +37,24 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `domains` - A list of Dcdn Waf Domains. Each element contains the following attributes:
-  * `defense_scenes` - Protection policy type.
-    * `defense_scene` - The type of protection policy.
-    * `policy_id` - The protection policy ID.
-  * `domain_name` - The accelerated domain name.
-  * `client_ip_tag` - The client ip tag.
-  * `id` - The ID of the Waf Domain.
+* `domains` - A list of Dcdn Waf Domains.
+
+---
+
+### `domains`
+
+The domains supports the following attributes:
+
+* `defense_scenes` - Protection policy type.
+* `domain_name` - The accelerated domain name.
+* `client_ip_tag` - The client ip tag.
+* `id` - The ID of the Waf Domain.
+
+---
+
+### `domains.defense_scenes`
+
+The defense_scenes supports the following attributes:
+
+* `defense_scene` - The type of protection policy.
+* `policy_id` - The protection policy ID.

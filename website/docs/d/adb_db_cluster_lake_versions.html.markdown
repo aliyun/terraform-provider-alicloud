@@ -66,25 +66,32 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `versions` - A list of Adb Db Clusters. Each element contains the following attributes:
-  * `id` - The ID of the DBCluster.
-  * `db_cluster_id` - The ID of the DBCluster.
-  * `commodity_code` - The name of the service.
-  * `compute_resource` - The specifications of computing resources in elastic mode. The increase of resources can speed up queries.
-  * `connection_string` - The endpoint of the cluster.
-  * `create_time` - The CreateTime of the ADB cluster.
-  * `db_cluster_version` - The db cluster version.
-  * `engine` - The engine of the database.
-  * `engine_version` - The engine version of the database.
-  * `expire_time` - The time when the cluster expires.
-  * `expired` - Indicates whether the cluster has expired.
-  * `lock_mode` - The lock mode of the cluster.
-  * `lock_reason` - The reason why the cluster is locked.
-  * `payment_type` - The payment type of the resource.
-  * `port` - The port that is used to access the cluster.
-  * `status` - The status of the resource.
-  * `storage_resource` - The specifications of storage resources in elastic mode. The resources are used for data read and write operations.
-  * `vpc_id` - The vpc id.
-  * `vswitch_id` - The vswitch id.
-  * `zone_id` - The zone ID  of the resource.
-  * `resource_group_id` - The ID of the resource group.
+* `versions` - A list of Adb Db Clusters.
+
+---
+
+### `versions`
+
+The versions supports the following attributes:
+
+* `id` - The ID of the DBCluster.
+* `db_cluster_id` - The ID of the DBCluster.
+* `commodity_code` - The name of the service.
+* `compute_resource` - The specifications of computing resources in elastic mode. The increase of resources can speed up queries.
+* `connection_string` - The endpoint of the cluster.
+* `create_time` - The CreateTime of the ADB cluster.
+* `db_cluster_version` - The db cluster version.
+* `engine` - The engine of the database.
+* `engine_version` - The engine version of the database.
+* `expire_time` - The time when the cluster expires.
+* `expired` - Indicates whether the cluster has expired.
+* `lock_mode` - The lock mode of the cluster.
+* `lock_reason` - The reason why the cluster is locked.
+* `payment_type` - The payment type of the resource.
+* `port` - The port that is used to access the cluster.
+* `status` - The status of the resource.
+* `storage_resource` - The specifications of storage resources in elastic mode. The resources are used for data read and write operations.
+* `vpc_id` - The vpc id.
+* `vswitch_id` - The vswitch id.
+* `zone_id` - The zone ID  of the resource.
+* `resource_group_id` - The ID of the resource group.

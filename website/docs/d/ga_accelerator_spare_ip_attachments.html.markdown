@@ -40,8 +40,15 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `attachments` - A list of Ga Accelerator Spare Ip Attachments. Each element contains the following attributes:
-  * `accelerator_id` - The ID of the global acceleration instance.
-  * `id` - The ID of the Accelerator Spare Ip Attachment.
-  * `spare_ip` - The standby IP address of CNAME. When the acceleration area is abnormal, the traffic is switched to the standby IP address.
-  * `status` - The status of the standby CNAME IP address. Valid values: `active`, `inuse`.
+* `attachments` - A list of Ga Accelerator Spare Ip Attachments.
+
+---
+
+### `attachments`
+
+The attachments supports the following attributes:
+
+* `accelerator_id` - The ID of the global acceleration instance.
+* `id` - The ID of the Accelerator Spare Ip Attachment.
+* `spare_ip` - The standby IP address of CNAME. When the acceleration area is abnormal, the traffic is switched to the standby IP address.
+* `status` - The status of the standby CNAME IP address. Valid values: `active`, `inuse`.

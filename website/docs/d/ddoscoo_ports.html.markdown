@@ -42,10 +42,17 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ports` - A list of DdosCoo Ports. Each element contains the following attributes:
-  * `backend_port` - The source station port.
-  * `frontend_port` - The forwarding port.
-  * `frontend_protocol` - The forwarding protocol.
-  * `instance_id` - The Ddoscoo instance ID.
-  * `id` - The ID of the Port.
-  * `real_servers` - List of source IP addresses.
+* `ports` - A list of DdosCoo Ports.
+
+---
+
+### `ports`
+
+The ports supports the following attributes:
+
+* `backend_port` - The source station port.
+* `frontend_port` - The forwarding port.
+* `frontend_protocol` - The forwarding protocol.
+* `instance_id` - The Ddoscoo instance ID.
+* `id` - The ID of the Port.
+* `real_servers` - List of source IP addresses.

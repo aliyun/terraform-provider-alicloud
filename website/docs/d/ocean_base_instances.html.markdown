@@ -50,18 +50,25 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Instance names.
-* `instances` - A list of Ocean Base Instances. Each element contains the following attributes:
-  * `commodity_code` - The product code of the OceanBase cluster.
-  * `cpu` - The number of CPU cores of the cluster.
-  * `node_num` - The number of nodes in the cluster.
-  * `create_time` - The creation time of the resource.
-  * `disk_size` - The size of the storage space, in GB.
-  * `id` - The ID of the Instance.
-  * `instance_class` - Cluster specification information.
-  * `instance_id` - OceanBase cluster ID.
-  * `instance_name` - OceanBase cluster name.
-  * `payment_type` - The payment method of the instance.
-  * `resource_group_id` - The ID of the enterprise resource group to which the instance resides.
-  * `series` - Series of OceanBase clusters.
-  * `status` - The status of the resource.
-  * `zones` - Information about the zone where the cluster is deployed.
+* `instances` - A list of Ocean Base Instances.
+
+---
+
+### `instances`
+
+The instances supports the following attributes:
+
+* `commodity_code` - The product code of the OceanBase cluster.
+* `cpu` - The number of CPU cores of the cluster.
+* `node_num` - The number of nodes in the cluster.
+* `create_time` - The creation time of the resource.
+* `disk_size` - The size of the storage space, in GB.
+* `id` - The ID of the Instance.
+* `instance_class` - Cluster specification information.
+* `instance_id` - OceanBase cluster ID.
+* `instance_name` - OceanBase cluster name.
+* `payment_type` - The payment method of the instance.
+* `resource_group_id` - The ID of the enterprise resource group to which the instance resides.
+* `series` - Series of OceanBase clusters.
+* `status` - The status of the resource.
+* `zones` - Information about the zone where the cluster is deployed.

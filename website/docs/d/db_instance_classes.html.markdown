@@ -65,13 +65,34 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - (Available in 1.60.0+) A list of Rds instance class codes.
-* `instance_classes` - A list of Rds available resource. Each element contains the following attributes:
-  * `zone_ids` - A list of Zone to launch the DB instance.
-    * `id` - The Zone to launch the DB instance
-    * `sub_zone_ids` - A list of sub zone ids which in the id - e.g If `id` is `cn-beijing-MAZ5(a,b)`, `sub_zone_ids` will be `["cn-beijing-a", "cn-beijing-b"]`.
-  * `instance_class` - DB Instance available class.
-  * `price` - Unit price of instance specifications.
-  * `storage_range` - A list of DB Instance available storage range.
-    * `min` - DB Instance available storage min value.
-    * `max` - DB Instance available storage max value.
-    * `step` - DB Instance available storage increase step.
+* `instance_classes` - A list of Rds available resource.
+
+---
+
+### `instance_classes`
+
+The instance_classes supports the following attributes:
+
+* `zone_ids` - A list of Zone to launch the DB instance.
+* `instance_class` - DB Instance available class.
+* `price` - Unit price of instance specifications.
+* `storage_range` - A list of DB Instance available storage range.
+
+---
+
+### `instance_classes.zone_ids`
+
+The zone_ids supports the following attributes:
+
+* `id` - The Zone to launch the DB instance
+* `sub_zone_ids` - A list of sub zone ids which in the id - e.g If `id` is `cn-beijing-MAZ5(a,b)`, `sub_zone_ids` will be `["cn-beijing-a", "cn-beijing-b"]`.
+
+---
+
+### `instance_classes.storage_range`
+
+The storage_range supports the following attributes:
+
+* `min` - DB Instance available storage min value.
+* `max` - DB Instance available storage max value.
+* `step` - DB Instance available storage increase step.

@@ -111,6 +111,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Logtail Config IDs.
 * `names` - A list of name of Logtail Configs.
-* `configs` - A list of Logtail Config Entries. Each element contains the following attributes:
-  * `logtail_config_name` - The name of the resource
-  * `id` - The ID of the resource supplied above.
+* `configs` - A list of Logtail Config Entries.
+
+---
+
+### `configs`
+
+The configs supports the following attributes:
+
+* `logtail_config_name` - The name of the resource
+* `id` - The ID of the resource supplied above.

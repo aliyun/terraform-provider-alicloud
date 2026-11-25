@@ -56,12 +56,16 @@ The following arguments are supported:
   - A maximum of 24 time points can be selected.
   - The format is  an JSON array of ["0", "1", … "23"] and the time points are separated by commas (,).
 
+---
+
 ### `copy_encryption_configuration`
 
 The copy_encryption_configuration supports the following:
 
 * `encrypted` - (Optional) Whether to encrypt the snapshot.
 * `kms_key_id` - (Optional) The KMS key ID used for encryption.
+
+---
 
 ### `target_tags`
 

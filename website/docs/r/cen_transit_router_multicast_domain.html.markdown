@@ -61,6 +61,8 @@ The following arguments are supported:
 * `transit_router_multicast_domain_description` - (Optional) The description of the multicast domain.
 * `transit_router_multicast_domain_name` - (Optional) The name of the multicast domain.
 
+---
+
 ### `options`
 
 The options supports the following:

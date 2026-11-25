@@ -68,6 +68,8 @@ The following arguments are supported:
   - WhiteListLabel: Equity quota.
   - FlowControl:API rate quota.
 
+---
+
 ### `dimensions`
 
 The Dimensions supports the following:

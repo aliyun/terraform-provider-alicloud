@@ -38,12 +38,19 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `entries` - A list of VPN Pbr Route Entries. Each element contains the following attributes:
-  * `create_time` - The creation time of the VPN Pbr Route Entry.
-  * `id` - The id of the vpn pbr route entry. The value formats as `<vpn_gateway_id>:<next_hop>:<route_source>:<route_dest>`.
-  * `vpn_gateway_id` - The ID of the vpn gateway.
-  * `next_hop` - The next hop of the policy-based route.
-  * `route_source` - The source CIDR block of the policy-based route.
-  * `route_dest` - The destination CIDR block of the policy-based route.
-  * `weight` - The weight of the policy-based route. Valid values: 0 and 100.
-  * `status` - The status of the VPN Pbr Route Entry.
+* `entries` - A list of VPN Pbr Route Entries.
+
+---
+
+### `entries`
+
+The entries supports the following attributes:
+
+* `create_time` - The creation time of the VPN Pbr Route Entry.
+* `id` - The id of the vpn pbr route entry. The value formats as `<vpn_gateway_id>:<next_hop>:<route_source>:<route_dest>`.
+* `vpn_gateway_id` - The ID of the vpn gateway.
+* `next_hop` - The next hop of the policy-based route.
+* `route_source` - The source CIDR block of the policy-based route.
+* `route_dest` - The destination CIDR block of the policy-based route.
+* `weight` - The weight of the policy-based route. Valid values: 0 and 100.
+* `status` - The status of the VPN Pbr Route Entry.

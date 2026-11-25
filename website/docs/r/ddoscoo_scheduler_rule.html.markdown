@@ -66,6 +66,8 @@ The following arguments are supported:
     `6`: Cloud product interaction.
 * `rules` - (Required) The information about the scheduling rules. See [`rules`](#rules) below.
 
+---
+
 ### `rules`
 
 The rules supports the following:

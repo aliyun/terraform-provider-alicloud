@@ -61,8 +61,15 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `cidrs` - A list of Ipam Pool Cidr Entries. Each element contains the following attributes:
-  * `cidr` - The CIDR address segment to be preset.> currently, only IPv4 address segments are supported.
-  * `ipam_pool_id` - The ID of the IPAM pool instance.
-  * `status` - The status of the resource
-  * `id` - The ID of the resource supplied above.
+* `cidrs` - A list of Ipam Pool Cidr Entries.
+
+---
+
+### `cidrs`
+
+The cidrs supports the following attributes:
+
+* `cidr` - The CIDR address segment to be preset.> currently, only IPv4 address segments are supported.
+* `ipam_pool_id` - The ID of the IPAM pool instance.
+* `status` - The status of the resource
+* `id` - The ID of the resource supplied above.

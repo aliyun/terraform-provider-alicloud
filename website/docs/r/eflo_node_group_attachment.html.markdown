@@ -63,6 +63,8 @@ The following arguments are supported:
 * `vswitch_id` - (Required, ForceNew) vswitch id
 * `vpc_id` - (Required, ForceNew) Vpc id
 
+---
+
 ### `data_disk`
 
 The data_disk supports the following:

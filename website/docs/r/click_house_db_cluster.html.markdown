@@ -110,12 +110,16 @@ corresponding vswitch IDs and zone IDs of multi-zone setup. if set, a multi-zone
 * `allocate_public_connection` - (Optional, Available since v1.245.0) Whether to enable public connection. Value options: `true`, `false`.
 * `cold_storage` - (Optional, Available since v1.245.0) Whether to use cold storage. Valid values: `ENABLE`, `DISABLE`, default to `DISABLE`. When it's set to `ENABLE`, cold storage will be used, and `cold_storage` cannot be set to `DISABLE` again.
 
+---
+
 ### `db_cluster_access_white_list`
 
 The db_cluster_access_white_list supports the following:
 
 * `db_cluster_ip_array_name` - (Optional) Whitelist group name.
 * `security_ip_list` - (Optional) The IP address list under the whitelist group.
+
+---
 
 ### `multi_zone_vswitch_list`
 

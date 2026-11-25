@@ -75,9 +75,16 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `resources` - A list of Resource Manager Shared Resources. Each element contains the following attributes:
-  * `id` - The ID of the Shared Resource. It formats as `<resource_id>:<resource_type>`.
-  * `resource_id` - The ID of the shared resource.
-  * `resource_type` - The type of shared resource.
-  * `resource_share_id` - The resource share ID of resource manager.
-  * `status` - The status of shared resource.
+* `resources` - A list of Resource Manager Shared Resources.
+
+---
+
+### `resources`
+
+The resources supports the following attributes:
+
+* `id` - The ID of the Shared Resource. It formats as `<resource_id>:<resource_type>`.
+* `resource_id` - The ID of the shared resource.
+* `resource_type` - The type of shared resource.
+* `resource_share_id` - The resource share ID of resource manager.
+* `status` - The status of shared resource.

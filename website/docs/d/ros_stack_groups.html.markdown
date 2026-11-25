@@ -45,6 +45,8 @@ The following attributes are exported in addition to the arguments listed above:
 * `names` - A list of Stack Group names.
 * `groups` - A list of Ros Stack Groups. Each element contains the following attributes. See [`groups`](#groups) below.
 
+---
+
 ### `groups`
 
 * `administration_role_name` - The name of the RAM administrator role assumed by ROS.
@@ -56,6 +58,8 @@ The following attributes are exported in addition to the arguments listed above:
 * `stack_group_name` - The name of the stack group..
 * `status` - The status of Stack Group.
 * `template_body` - The structure that contains the template body.
+
+---
 
 ### `groups-parameters`
 

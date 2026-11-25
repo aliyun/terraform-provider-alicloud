@@ -43,15 +43,22 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Hbr Hana Backup Plan names.
-* `plans` - A list of Hbr Hana Backup Plans. Each element contains the following attributes:
-  * `backup_prefix` - The backup prefix.
-  * `backup_type` - The backup type.
-  * `cluster_id` - The ID of the SAP HANA instance.
-  * `database_name` - The name of the database.
-  * `status` - The status of the resource.
-  * `id` - The ID of the resource.
-  * `page_total` - The total number of pages.
-  * `plan_id` - The ID of the backup plan.
-  * `plan_name` - The name of the backup plan.
-  * `schedule` - The backup policy.
-  * `vault_id` - The ID of the backup vault.
+* `plans` - A list of Hbr Hana Backup Plans.
+
+---
+
+### `plans`
+
+The plans supports the following attributes:
+
+* `backup_prefix` - The backup prefix.
+* `backup_type` - The backup type.
+* `cluster_id` - The ID of the SAP HANA instance.
+* `database_name` - The name of the database.
+* `status` - The status of the resource.
+* `id` - The ID of the resource.
+* `page_total` - The total number of pages.
+* `plan_id` - The ID of the backup plan.
+* `plan_name` - The name of the backup plan.
+* `schedule` - The backup policy.
+* `vault_id` - The ID of the backup vault.
