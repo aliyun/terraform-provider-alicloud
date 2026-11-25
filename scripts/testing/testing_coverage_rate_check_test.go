@@ -341,6 +341,256 @@ func TestUnitScannerIllegalConfigStillBlocked(t *testing.T) {
 	}
 }
 
+// PlanOnly modify-coverage semantics (Aone 88271295 residual defect): a
+// PlanOnly step only refreshes the plan, it never applies, so a field whose
+// value changes only inside a PlanOnly step must NOT enter testModifySet —
+// while real apply steps still count, PlanOnly: false stays a normal step,
+// and the plan-only values must not clobber the last applied value that
+// later apply steps are compared against.
+
+// onlyPlanNotCountedSrc — apply {a:1,b:1}; plan-only {a:9,b:1}; apply {a:1,b:1}.
+// "a" changes only inside the plan-only step and is reverted afterwards, so
+// nothing actually applied ever differs: the modify set must stay empty. The
+// plan-only step also proves adjacent Config segmentation still parses (its
+// non-empty Config is captured independently, no bracket/JSON error).
+var onlyPlanNotCountedSrc = fixtureTab(`func TestAccAliCloudOnlyPlanNotCounted_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "1",
+»»»}),
+»»»PlanOnly: true,
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyStepExcludedFromModifyCoverage(t *testing.T) {
+	ok, mustSet, modifySet := parseCoverageFixture(t, onlyPlanNotCountedSrc)
+	if !ok {
+		t.Fatalf("scanner should parse apply/plan-only/apply steps independently; got parse failure — steps likely merged")
+	}
+	// Plan-only steps still contribute attribute (must-set) coverage.
+	for _, attr := range []string{"a", "b"} {
+		if !mustSet.Contains(attr) {
+			t.Fatalf("expected %q captured including from the plan-only step; got %v", attr, mustSet.ToSlice())
+		}
+		if modifySet.Contains(attr) {
+			t.Fatalf("field %q changed only inside a PlanOnly step must not count as modification coverage; got modify set %v", attr, modifySet.ToSlice())
+		}
+	}
+	if modifySet.Cardinality() != 0 {
+		t.Fatalf("expected empty modify set (no actually-applied field changed); got %v", modifySet.ToSlice())
+	}
+}
+
+// realApplyStillCountedSrc — apply {a:1,b:1}; plan-only {a:9,b:1}; apply {a:3,b:1}.
+// "a" differs between the two real apply steps (1 -> 3) even though the
+// plan-only step also touched it: the modification must still be counted.
+var realApplyStillCountedSrc = fixtureTab(`func TestAccAliCloudRealApplyStillCounted_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "1",
+»»»}),
+»»»PlanOnly: true,
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "3",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerRealApplyStillCountedAcrossPlanOnly(t *testing.T) {
+	ok, _, modifySet := parseCoverageFixture(t, realApplyStillCountedSrc)
+	if !ok {
+		t.Fatalf("scanner should parse apply/plan-only/apply steps independently; got parse failure")
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("field 'a' changed between two real apply steps must still count as modification coverage; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Contains("b") {
+		t.Fatalf("field 'b' never changed in an applied step; got %v", modifySet.ToSlice())
+	}
+}
+
+// planOnlyFalseSrc — apply {a:1}; apply {a:2} with an explicit PlanOnly: false.
+// A false flag keeps the step a normal apply step, so the change still counts.
+var planOnlyFalseSrc = fixtureTab(`func TestAccAliCloudPlanOnlyFalse_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "2",
+»»»}),
+»»»PlanOnly: false,
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyFalseStepStillCounted(t *testing.T) {
+	ok, _, modifySet := parseCoverageFixture(t, planOnlyFalseSrc)
+	if !ok {
+		t.Fatalf("scanner should parse a PlanOnly:false step like a normal step; got parse failure")
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("explicit PlanOnly:false is a normal apply step; its field change must count as modification coverage; got %v", modifySet.ToSlice())
+	}
+}
+
+// planOnlyAfterSentinelSrc — apply {a:1,b:1}; {a:2,b:1} with ExpectNonEmptyPlan
+// closing the capture before the PlanOnly line (field order inside a TestStep
+// literal is free). The step is still plan-only: "a" changed only there must
+// not be counted.
+var planOnlyAfterSentinelSrc = fixtureTab(`func TestAccAliCloudPlanOnlyAfterSentinel_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "2",
+»»»»"b": "1",
+»»»}),
+»»»ExpectNonEmptyPlan: false,
+»»»PlanOnly: true,
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyAfterSentinelNotCounted(t *testing.T) {
+	ok, _, modifySet := parseCoverageFixture(t, planOnlyAfterSentinelSrc)
+	if !ok {
+		t.Fatalf("scanner should parse a step whose PlanOnly line follows an ExpectNonEmptyPlan sentinel; got parse failure")
+	}
+	if modifySet.Contains("a") {
+		t.Fatalf("field 'a' changed only in a plan-only step (PlanOnly written after another sentinel) must not count; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Cardinality() != 0 {
+		t.Fatalf("expected empty modify set; got %v", modifySet.ToSlice())
+	}
+}
+
+// planOnlyFirstStepSrc — plan-only {a:9,b:9}; apply {a:1,b:1}. The plan-only
+// step never applies and must not establish a value baseline either, so the
+// first real apply step is still the baseline: no field is a modification and
+// the plan-only values must not fake "first occurrence in a later step".
+var planOnlyFirstStepSrc = fixtureTab(`func TestAccAliCloudPlanOnlyFirstStep_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "9",
+»»»}),
+»»»PlanOnly: true,
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyFirstStepNotFalseBaseline(t *testing.T) {
+	ok, mustSet, modifySet := parseCoverageFixture(t, planOnlyFirstStepSrc)
+	if !ok {
+		t.Fatalf("scanner should parse a leading plan-only step independently; got parse failure")
+	}
+	for _, attr := range []string{"a", "b"} {
+		if !mustSet.Contains(attr) {
+			t.Fatalf("expected %q captured including from the leading plan-only step; got %v", attr, mustSet.ToSlice())
+		}
+		if modifySet.Contains(attr) {
+			t.Fatalf("field %q first set by the first real apply step after a leading plan-only step is a baseline, not a modification; got %v", attr, modifySet.ToSlice())
+		}
+	}
+	if modifySet.Cardinality() != 0 {
+		t.Fatalf("expected empty modify set (no apply step pair differs); got %v", modifySet.ToSlice())
+	}
+}
+
+// configlessPlanOnlySrc — apply {a:1}; a step holding only ResourceName and
+// PlanOnly (no Config, so nothing is captured for it); apply {a:3}. The
+// Config-less step must not spill its plan-only flag onto the next captured
+// step: "a" still changes between two real apply steps and must count.
+var configlessPlanOnlySrc = fixtureTab(`func TestAccAliCloudConfiglessPlanOnly_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»ResourceName: "alicloud_example_foo",
+»»»PlanOnly: true,
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "3",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerConfiglessPlanOnlyStepNotSpilledForward(t *testing.T) {
+	ok, _, modifySet := parseCoverageFixture(t, configlessPlanOnlySrc)
+	if !ok {
+		t.Fatalf("scanner should parse a step without Config fields; got parse failure")
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("a Config-less plan-only step must not spill its flag onto the next captured apply step; 'a' changed 1 -> 3 between real applies; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Cardinality() != 1 {
+		t.Fatalf("expected exactly 'a' in the modify set; got %v", modifySet.ToSlice())
+	}
+}
+
 func TestUnitHasCoverageRelevantTestChanges(t *testing.T) {
 	const path = "alicloud/service/example/resource_example_test.go"
 	testCases := []struct {
