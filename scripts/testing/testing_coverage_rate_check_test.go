@@ -651,10 +651,20 @@ func TestUnitNormalizeIgnoreSetKeepsOriginalAndStripped(t *testing.T) {
 			t.Errorf("normalized view should keep %q, got %v", want, normalized.ToSlice())
 		}
 	}
-	for _, notWant := range []string{"block", "block.0", "block.sibling", "block.0.sibling", "block.-1.leaf"} {
+	// Parent paths and sibling fields are never added: an entry for
+	// "block.0.leaf" contributes exactly "block.0.leaf" and "block.leaf",
+	// nothing else — the exemption is not widened.
+	for _, notWant := range []string{"block", "block.0", "block.sibling", "block.0.sibling"} {
 		if normalized.Contains(notWant) {
 			t.Errorf("normalized view must not add %q (exemption widening), got %v", notWant, normalized.ToSlice())
 		}
+	}
+	// The illegal entry itself stays verbatim (raw spellings are preserved so
+	// the gate fails on the flagged entry rather than silently dropping it),
+	// and it is never de-indexed: it is reported through the invalid list,
+	// where checkAttributeSet marks the ignore set illegal and fails.
+	if !normalized.Contains("block.-1.leaf") {
+		t.Errorf("normalized view keeps the raw illegal entry verbatim, missing %q, got %v", "block.-1.leaf", normalized.ToSlice())
 	}
 	if len(invalid) != 1 || invalid[0] != "block.-1.leaf" {
 		t.Errorf("expected [block.-1.leaf] reported invalid, got %v", invalid)
