@@ -7,11 +7,11 @@ description: |-
     Provides a list of instances available to the Alidns.
 ---
 
-# alicloud\_alidns\_instances
+# alicloud_alidns_instances
 
 This data source provides a list of Alidns instances in an Alibaba Cloud account according to the specified filters.
 
--> **NOTE:**  Available in 1.95.0+.
+-> **NOTE:** Available since v1.95.0.
 
 ## Example Usage
 
@@ -30,7 +30,7 @@ The following arguments are supported:
 
 * `ids` - (Optional) A list of instance IDs.
 * `lang` - (Optional) Language.
-* `user_client_ip` - (Optional) The IP address of the client. 
+* `user_client_ip` - (Optional) The IP address of the client.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `domain_type` - (Optional, Available in 1.124.1+) The type of domain.
 
@@ -38,7 +38,7 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of instance IDs. 
+* `ids` - A list of instance IDs.
 * `instances` - A list of instances. Each element contains the following attributes:
   * `id` - Id of the instance.
   * `domain_numbers` - Number of domain names bound.
