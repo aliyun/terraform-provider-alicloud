@@ -32,8 +32,8 @@ output "first_privatelink_vpc_endpoint_service_user_id" {
 The following arguments are supported:
 
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `service_id` - (Required, ForceNew) The Id of Vpc Endpoint Service.
-* `user_id` - (Optional, ForceNew) The Id of Ram User.
+* `service_id` - (Required) The Id of Vpc Endpoint Service.
+* `user_id` - (Optional) The Id of Ram User.
 
 ## Attributes Reference
 

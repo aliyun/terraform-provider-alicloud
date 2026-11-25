@@ -106,9 +106,9 @@ output "alicloud_cs_managed_kubernetes_example_api_server_internet" {
 
 The following arguments are supported:
 
-* `cluster_id` - (ForceNew, Optional) The cluster ID.
-* `cluster_name` - (ForceNew, Optional) Custom cluster name.
-* `cluster_spec` - (ForceNew, Optional) The specification of the clusters to query. Valid values:
+* `cluster_id` - (Optional) The cluster ID.
+* `cluster_name` - (Optional) Custom cluster name.
+* `cluster_spec` - (Optional) The specification of the clusters to query. Valid values:
   - `ack.standard`: ACK Basic clusters.
   - `ack.pro.small`: ACK Pro clusters.
   - `ack.pro.xlarge`: ACK Pro Provisioned Control Plane (Pro XL).
@@ -116,19 +116,19 @@ The following arguments are supported:
   - `ack.pro.4xlarge`: ACK Pro Provisioned Control Plane (Pro 4XL).
 
   ACK Pro Provisioned Control Plane (Pro XL/2XL/4XL) tiers pre-allocate and dedicate control plane resources to ensure consistently high API concurrency and pod scheduling performance, making them suitable for AI training/inference, ultra-large-scale clusters, and mission-critical workloads. For details, see [Cluster management fees](https://www.alibabacloud.com/help/en/ack/ack-managed-and-ack-dedicated/product-overview/cluster-management-fee) and [ACK Pro Provisioned Control Plane](https://www.alibabacloud.com/help/en/ack/ack-managed-and-ack-dedicated/user-guide/ack-pro-provisioned-control-plane).
-* `cluster_type` - (ForceNew, Optional) The type of the clusters to query. Valid values:
+* `cluster_type` - (Optional) The type of the clusters to query. Valid values:
   - `Kubernetes`: ACK dedicated clusters.
   - `ManagedKubernetes`: ACK managed clusters. ACK managed clusters include ACK Basic clusters, ACK Pro clusters, ACK Serverless Basic clusters, ACK Serverless Pro clusters, ACK Edge Basic clusters, ACK Edge Pro clusters, and ACK Lingjun Pro clusters.
   - `ExternalKubernetes`: registered clusters.
-* `profile` - (ForceNew, Optional) The subtype of the clusters to query. Valid values:
+* `profile` - (Optional) The subtype of the clusters to query. Valid values:
   - `Default`: ACK managed clusters. ACK managed clusters include ACK Basic clusters and ACK Pro clusters.
   - `Edge`: ACK Edge clusters. ACK Edge clusters include ACK Edge Basic clusters and ACK Edge Pro clusters.
   - `Serverless`: ACK Serverless clusters. ACK Serverless clusters include ACK Serverless Basic clusters and ACK Serverless Pro clusters.
   - `Lingjun`: ACK Lingjun Pro clusters.
-* `ids` - (Optional, ForceNew, Computed) A list of Cluster IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by cluster name.
-* `enable_details` - (Optional, ForceNew) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed) A list of Cluster IDs.
+* `name_regex` - (Optional) A regex string to filter results by cluster name.
+* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

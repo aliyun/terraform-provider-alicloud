@@ -56,14 +56,14 @@ output "oos_secret_parameter_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Parameter IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Parameter name.
-* `parameter_name` - (Optional, ForceNew) The name of the common parameter. You can enter a keyword to query parameter names in fuzzy match mode.
-* `type` - (Optional, ForceNew) The data type of the common parameter. Valid values: `String`, `StringList`.
-* `resource_group_id` - (Optional, ForceNew) The ID of the Resource Group.
+* `ids` - (Optional, List) A list of Parameter IDs.
+* `name_regex` - (Optional) A regex string to filter results by Parameter name.
+* `parameter_name` - (Optional) The name of the common parameter. You can enter a keyword to query parameter names in fuzzy match mode.
+* `type` - (Optional) The data type of the common parameter. Valid values: `String`, `StringList`.
+* `resource_group_id` - (Optional) The ID of the Resource Group.
 * `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
-* `sort_field` - (Optional, ForceNew) The field used to sort the query results. Valid values: `Name`, `CreatedDate`.
-* `sort_order` - (Optional, ForceNew) The order in which the entries are sorted. Default value: `Descending`. Valid values: `Ascending`, `Descending`.
+* `sort_field` - (Optional) The field used to sort the query results. Valid values: `Name`, `CreatedDate`.
+* `sort_order` - (Optional) The order in which the entries are sorted. Default value: `Descending`. Valid values: `Ascending`, `Descending`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

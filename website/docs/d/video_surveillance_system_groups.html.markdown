@@ -37,12 +37,12 @@ output "vs_group" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Group IDs.
-* `in_protocol` - (Optional, ForceNew) The use of the access protocol support gb28181, Real Time Messaging Protocol (rtmp). Valid values: `gb28181`, `rtmp`.
-* `name` - (Optional, ForceNew) The name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group name.
+* `ids` - (Optional, Computed)  A list of Group IDs.
+* `in_protocol` - (Optional) The use of the access protocol support gb28181, Real Time Messaging Protocol (rtmp). Valid values: `gb28181`, `rtmp`.
+* `name` - (Optional) The name.
+* `name_regex` - (Optional) A regex string to filter results by Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status. Valid values: `on`,`off`.
+* `status` - (Optional) The status. Valid values: `on`,`off`.
 
 ## Attributes Reference
 

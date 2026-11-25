@@ -30,9 +30,9 @@ output "cert" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Ssl Certificates IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Ssl Certificates name.
-* `keyword` - (Optional, ForceNew, Available since v1.232.0) The domain name that is bound or the ID of the resource. Fuzzy match is supported.
+* `ids` - (Optional, List) A list of Ssl Certificates IDs.
+* `name_regex` - (Optional) A regex string to filter results by Ssl Certificates name.
+* `keyword` - (Optional, Available since v1.232.0) The domain name that is bound or the ID of the resource. Fuzzy match is supported.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `lang` - (Optional, ForceNew, Deprecated since v1.232.0) The language of the content within the request and response.

@@ -30,7 +30,7 @@ output "alicloud_cen_transit_router_multicast_domain_source_example_id" {
 The following arguments are supported:
 
 * `ids` - (Optional)A list of the multicast domain IDs.
-* `transit_router_multicast_domain_id` - (Required, ForceNew) The ID of the multicast domain to which the multicast source belongs.
+* `transit_router_multicast_domain_id` - (Required) The ID of the multicast domain to which the multicast source belongs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

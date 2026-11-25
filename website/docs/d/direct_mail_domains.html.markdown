@@ -43,10 +43,10 @@ output "direct_mail_domains_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Domain IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Domain name.
-* `key_word` - (Optional, ForceNew) The domain name. It must be 1 to 50 characters in length and can contain digits, letters, periods (.), and hyphens (-).
-* `status` - (Optional, ForceNew) The status of the domain name. Valid values:
+* `ids` - (Optional, List) A list of Domain IDs.
+* `name_regex` - (Optional) A regex string to filter results by Domain name.
+* `key_word` - (Optional) The domain name. It must be 1 to 50 characters in length and can contain digits, letters, periods (.), and hyphens (-).
+* `status` - (Optional) The status of the domain name. Valid values:
   - `0`: Indicates that the domain name is verified and available.
   - `1`: Indicates that the domain name fails to be verified and is unavailable.
   - `2`: Indicates that the domain name is available, but not filed or configured with a CNAME record.

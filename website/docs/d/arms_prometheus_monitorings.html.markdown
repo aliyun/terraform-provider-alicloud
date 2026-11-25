@@ -41,11 +41,11 @@ output "arms_prometheus_monitorings_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Prometheus Monitoring IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Prometheus Monitoring name.
-* `cluster_id` - (Required, ForceNew) The ID of the Prometheus instance.
-* `type` - (Optional, ForceNew) The type of the monitoring configuration. Valid values: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.
-* `status` - (Optional, ForceNew) The status of the monitoring configuration. Valid values: `run`, `stop`.
+* `ids` - (Optional, List) A list of Prometheus Monitoring IDs.
+* `name_regex` - (Optional) A regex string to filter results by Prometheus Monitoring name.
+* `cluster_id` - (Required) The ID of the Prometheus instance.
+* `type` - (Optional) The type of the monitoring configuration. Valid values: `serviceMonitor`, `podMonitor`, `customJob`, `probe`.
+* `status` - (Optional) The status of the monitoring configuration. Valid values: `run`, `stop`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

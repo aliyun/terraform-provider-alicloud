@@ -30,10 +30,10 @@ output "alicloud_adb_resource_group_example_id" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) DBClusterId
-* `group_name` - (Optional, ForceNew) The name of the resource pool, which cannot exceed 64 bytes in length.
+* `db_cluster_id` - (Required) DBClusterId
+* `group_name` - (Optional) The name of the resource pool, which cannot exceed 64 bytes in length.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `ids` - (Optional, ForceNew, Computed)  A list of AnalyticDB for MySQL (ADB) Resource Group IDs.
+* `ids` - (Optional, Computed)  A list of AnalyticDB for MySQL (ADB) Resource Group IDs.
 
 ## Attributes Reference
 

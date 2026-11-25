@@ -46,10 +46,10 @@ output "mhub_app_id_2" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of App IDs. The value formats as `<product_id>:<app_key>`
+* `ids` - (Optional, Computed)  A list of App IDs. The value formats as `<product_id>:<app_key>`
 * `product_id` - (Required)  The ID of the Product.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by App name.
-* `os_type` - (Optional, ForceNew) The os type. Valid values: `Android` and `iOS`.
+* `name_regex` - (Optional) A regex string to filter results by App name.
+* `os_type` - (Optional) The os type. Valid values: `Android` and `iOS`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

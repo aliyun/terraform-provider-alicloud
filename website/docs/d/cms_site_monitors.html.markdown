@@ -67,9 +67,9 @@ output "alicloud_cms_site_monitor_example_id" {
 
 The following arguments are supported:
 
-* `task_id` - (ForceNew, Optional) Task ID.
-* `task_type` - (ForceNew, Optional) Task Type.
-* `ids` - (Optional, ForceNew, Computed) A list of Site Monitor IDs.
+* `task_id` - (Optional) Task ID.
+* `task_type` - (Optional) Task Type.
+* `ids` - (Optional, Computed) A list of Site Monitor IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -31,13 +31,13 @@ output "first_rds_backup_id" {
 
 The following arguments are supported:
 
-* `backup_mode` - (Optional, ForceNew) BackupMode. Valid values: `Automated` and `Manual`.
-* `db_instance_id` - (Required, ForceNew) The db instance id.
-* `end_time` - (Optional, ForceNew) The end time.
-* `ids` - (Optional, ForceNew, Computed)  A list of Backup IDs.
+* `backup_mode` - (Optional) BackupMode. Valid values: `Automated` and `Manual`.
+* `db_instance_id` - (Required) The db instance id.
+* `end_time` - (Optional) The end time.
+* `ids` - (Optional, Computed)  A list of Backup IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `start_time` - (Optional, ForceNew) The start time.
-* `backup_status` - (Optional, ForceNew) Backup task status. Valid values: `Automated` and `Manual`.
+* `start_time` - (Optional) The start time.
+* `backup_status` - (Optional) Backup task status. Valid values: `Automated` and `Manual`.
 
 ## Attributes Reference
 

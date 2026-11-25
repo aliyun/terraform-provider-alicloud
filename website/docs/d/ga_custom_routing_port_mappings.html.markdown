@@ -31,10 +31,10 @@ output "ga_custom_routing_port_mappings_accelerator_id_1" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the GA instance.
-* `listener_id` - (Optional, ForceNew) The ID of the listener.
-* `endpoint_group_id` - (Optional, ForceNew) The ID of the endpoint group.
-* `status` - (Optional, ForceNew) The access policy of traffic for the backend instance. Valid Values: `allow`, `deny`.
+* `accelerator_id` - (Required) The ID of the GA instance.
+* `listener_id` - (Optional) The ID of the listener.
+* `endpoint_group_id` - (Optional) The ID of the endpoint group.
+* `status` - (Optional) The access policy of traffic for the backend instance. Valid Values: `allow`, `deny`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

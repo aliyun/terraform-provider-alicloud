@@ -37,11 +37,11 @@ output "alicloud_fcv3_function_example_id" {
 
 The following arguments are supported:
 
-* `resource_group_id` - (ForceNew, Optional) Resource Group ID
-* `ids` - (Optional, ForceNew, Computed) A list of Function IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by function name.
-* `prefix` - (Optional, ForceNew) A prefix string to filter results by function name.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional) Resource Group ID
+* `ids` - (Optional, Computed) A list of Function IDs.
+* `name_regex` - (Optional) A regex string to filter results by function name.
+* `prefix` - (Optional) A prefix string to filter results by function name.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

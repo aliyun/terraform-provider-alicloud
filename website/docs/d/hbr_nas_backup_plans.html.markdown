@@ -31,10 +31,10 @@ output "hbr_nas_backup_plan_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of NasBackupPlan IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by NasBackupPlan name.
-* `file_system_id` - (Optional, ForceNew) The Nas fileSystem instance ID of the EcsBackupPlan used.
-* `vault_id` - (Optional, ForceNew) The backup vault ID of the NasBackupPlan used.
+* `ids` - (Optional, Computed)  A list of NasBackupPlan IDs.
+* `name_regex` - (Optional) A regex string to filter results by NasBackupPlan name.
+* `file_system_id` - (Optional) The Nas fileSystem instance ID of the EcsBackupPlan used.
+* `vault_id` - (Optional) The backup vault ID of the NasBackupPlan used.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

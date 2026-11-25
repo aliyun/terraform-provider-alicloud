@@ -26,9 +26,9 @@ data "alicloud_cr_artifact_subscription_rules" "example" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) Instance ID
-* `namespace_name` - (ForceNew, Optional) Namespace name
-* `repo_name` - (ForceNew, Optional) Repository name
+* `instance_id` - (Required) Instance ID
+* `namespace_name` - (Optional) Namespace name
+* `repo_name` - (Optional) Repository name
 * `ids` - (Optional, Computed) A list of Artifact Subscription Rule IDs. The value is formulated as `<instance_id>:<artifact_subscription_rule_id>`.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

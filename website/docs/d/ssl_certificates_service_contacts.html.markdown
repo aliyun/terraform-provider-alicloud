@@ -45,7 +45,7 @@ output "alicloud_ssl_certificates_service_contact_example_id" {
 
 The following arguments are supported:
 
-* `name` - (ForceNew, Optional) The name of the resource
+* `name` - (Optional) The name of the resource
 * `ids` - (Optional, Computed) A list of Contact IDs.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

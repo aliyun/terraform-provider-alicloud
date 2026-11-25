@@ -61,12 +61,12 @@ output "ram_policies_id_0" {
 
 The following arguments are supported:
 
-* `ids` (Optional, ForceNew, List, Available since v1.114.0) - A list of Policy IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Policy name.
-* `type` - (Optional, ForceNew) The type of the policy. Valid values: `System` and `Custom`.
-* `user_name` - (Optional, ForceNew) The name of the RAM user.
-* `group_name` - (Optional, ForceNew) The name of the user group.
-* `role_name` - (Optional, ForceNew) The name of the RAM role.
+* `ids` (Optional, List, Available since v1.114.0) - A list of Policy IDs.
+* `name_regex` - (Optional) A regex string to filter results by Policy name.
+* `type` - (Optional) The type of the policy. Valid values: `System` and `Custom`.
+* `user_name` - (Optional) The name of the RAM user.
+* `group_name` - (Optional) The name of the user group.
+* `role_name` - (Optional) The name of the RAM role.
 * `tags` - (Optional, ForceNew, Available since v1.262.1) A mapping of tags to assign to the resource.
 * `enable_details` -(Optional, Bool, Available since v1.114.0) Whether to query the detailed list of resource attributes. Default value: `true`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

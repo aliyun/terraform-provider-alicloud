@@ -52,14 +52,14 @@ output "alb_server_group_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Server Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Server Group name.
-* `server_group_name` - (Optional, ForceNew) The names of the Server Group.
-* `vpc_id` - (Optional, ForceNew) The ID of the virtual private cloud (VPC).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `status` - (Optional, ForceNew) The status of the Server Group. Valid values: `Available`, `Configuring`, `Provisioning`.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
-* `server_group_ids` - (Optional, ForceNew, List) The server group IDs.
+* `ids` - (Optional, List) A list of Server Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Server Group name.
+* `server_group_name` - (Optional) The names of the Server Group.
+* `vpc_id` - (Optional) The ID of the virtual private cloud (VPC).
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `status` - (Optional) The status of the Server Group. Valid values: `Available`, `Configuring`, `Provisioning`.
+* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `server_group_ids` - (Optional, List) The server group IDs.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

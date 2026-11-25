@@ -27,8 +27,8 @@ output "resource_manager_account_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Account IDs.
-* `status` - (Optional, ForceNew, Available since v1.114.0) The status of account. Valid values: `CreateCancelled`, `CreateExpired`, `CreateFailed`, `CreateSuccess`, `CreateVerifying`, `InviteSuccess`, `PromoteCancelled`, `PromoteExpired`, `PromoteFailed`, `PromoteSuccess`, `PromoteVerifying`.
+* `ids` - (Optional, List) A list of Account IDs.
+* `status` - (Optional, Available since v1.114.0) The status of account. Valid values: `CreateCancelled`, `CreateExpired`, `CreateFailed`, `CreateSuccess`, `CreateVerifying`, `InviteSuccess`, `PromoteCancelled`, `PromoteExpired`, `PromoteFailed`, `PromoteSuccess`, `PromoteVerifying`.
 * `tags` - (Optional, ForceNew, Available since v1.259.0) A mapping of tags to assign to the resource.
 * `enable_details` - (Optional, Bool, Available since v1.124.3) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

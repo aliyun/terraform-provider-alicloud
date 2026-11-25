@@ -94,9 +94,9 @@ output "alicloud_ram_role_policy_attachment_example_id" {
 
 The following arguments are supported:
 
-* `role_name` - (Required, ForceNew) The RAM role name.
-* `ids` - (Optional, ForceNew, Computed) A list of Role Policy Attachment IDs. The value is formulated as `role:<policy_name>:<policy_type>:<role_name>`.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `role_name` - (Required) The RAM role name.
+* `ids` - (Optional, Computed) A list of Role Policy Attachment IDs. The value is formulated as `role:<policy_name>:<policy_type>:<role_name>`.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

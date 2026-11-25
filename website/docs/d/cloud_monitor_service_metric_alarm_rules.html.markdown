@@ -78,34 +78,34 @@ output "cloud_monitor_service_metric_alarm_rules_id_0" {
 
 The following arguments are supported:
 
-* `dimensions` - (ForceNew, Optional) The monitoring dimensions for the specified resource.
+* `dimensions` - (Optional) The monitoring dimensions for the specified resource.
 Format: a set of key:value pairs, for example: `{"userId":"120886317861****"}` and `{"instanceId":"i-2ze2d6j5uhg20x47****"}`.
-* `metric_alarm_rule_id` - (ForceNew, Optional) The ID of the alarm rule.
+* `metric_alarm_rule_id` - (Optional) The ID of the alarm rule.
 
 You can specify a new alarm rule ID or use an existing alarm rule ID from CloudMonitor. For information about how to query alarm rule IDs, see [DescribeMetricRuleList](https://help.aliyun.com/document_detail/114941.html).
 
 -> **NOTE:**  Specifying a new alarm rule ID creates a threshold-based alarm rule.
 
-* `metric_name` - (ForceNew, Optional) The name of the metric. For information about how to query metric names, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
+* `metric_name` - (Optional) The name of the metric. For information about how to query metric names, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
   -> **NOTE:**  When you create a Prometheus alert rule for Enterprise Cloud Monitoring, this parameter specifies the metric store name. For information about how to obtain the metric store name, see [DescribeHybridMonitorNamespaceList](https://help.aliyun.com/document_detail/428880.html).
 
-* `namespace` - (ForceNew, Optional) The namespace of the cloud service metric data. For information about how to query the namespace of a cloud service, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
+* `namespace` - (Optional) The namespace of the cloud service metric data. For information about how to query the namespace of a cloud service, see [Cloud Service Metrics](https://help.aliyun.com/document_detail/163515.html).
 
   -> **NOTE:**  When you create a Prometheus alert rule for Enterprise Cloud Monitoring, this parameter must be set to `acs_prometheus`.
 
-* `rule_name` - (ForceNew, Optional) Alert rule name.
+* `rule_name` - (Optional) Alert rule name.
 
 You can enter a new alert rule name or use an existing alert rule name in CloudMonitor. For information about how to query alert rule names, see [DescribeMetricRuleList](https://help.aliyun.com/document_detail/114941.html).
 
 -> **NOTE:**  Entering a new alert rule name creates a threshold-based alert rule.
 
-* `status` - (ForceNew, Optional) The enabled status of the alarm rule. Valid values:
+* `status` - (Optional) The enabled status of the alarm rule. Valid values:
   - true: enabled.
   - false: disabled.
-* `ids` - (Optional, ForceNew, Computed) A list of Metric Alarm Rule IDs.
-* `enable_details` - (Optional, ForceNew) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed) A list of Metric Alarm Rule IDs.
+* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

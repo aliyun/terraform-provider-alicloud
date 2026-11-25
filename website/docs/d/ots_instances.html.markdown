@@ -29,8 +29,8 @@ output "first_instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of instance IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by instance name.
+* `ids` - (Optional) A list of instance IDs.
+* `name_regex` - (Optional) A regex string to filter results by instance name.
 * `tags` - (Optional) A map of tags assigned to the instance. It must be in the format:
 
   ```terraform

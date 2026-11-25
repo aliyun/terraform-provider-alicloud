@@ -66,8 +66,8 @@ resource "alicloud_ecp_instance" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ecp Instances IDs.
-* `names` - (Optional, ForceNew, Computed)  A list of Ecp Instances ames.
+* `ids` - (Optional, Computed)  A list of Ecp Instances IDs.
+* `names` - (Optional, Computed)  A list of Ecp Instances ames.
 * `image_id` - (Optional) The ID Of The Image.
 * `payment_type` - (Optional) The payment type.Valid values: `PayAsYouGo`,`Subscription`
 * `instance_name` - (Optional) The name of the instance. It must be 2 to 128 characters in length and must start with an
@@ -76,10 +76,10 @@ The following arguments are supported:
   the instance.
 * `instance_type` - (Optional) Instance Type.
 * `key_pair_name` - (Optional) The name of the key pair of the mobile phone instance.
-* `resolution` - (Optional, ForceNew) The selected resolution for the cloud mobile phone instance.
+* `resolution` - (Optional) The selected resolution for the cloud mobile phone instance.
 * `status` - (Optional, Computed) Instance status. Valid values: `Pending`, `Running`, `Starting`, `Stopped`, `Stopping`
   .
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by mobile phone name.
+* `name_regex` - (Optional) A regex string to filter results by mobile phone name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `zone_id` - (Optional) The zone ID of the ECP instance.
 * `enable_details` - (Optional) Specifies whether to fetch the VNC login address of the instance. Default value: `false`.

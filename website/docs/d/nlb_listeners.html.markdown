@@ -30,9 +30,9 @@ output "alicloud_nlb_listener_id_1" {
 
 The following arguments are supported:
 
-* `listener_protocol` - (Optional, ForceNew) The listening protocol. Valid values: `TCP`, `UDP`, or `TCPSSL`.
-* `load_balancer_ids` - (Optional, ForceNew) The ID of the NLB instance. You can specify at most 20 IDs.
-* `ids` - (Optional, ForceNew, Computed)  A list of Listener IDs.
+* `listener_protocol` - (Optional) The listening protocol. Valid values: `TCP`, `UDP`, or `TCPSSL`.
+* `load_balancer_ids` - (Optional) The ID of the NLB instance. You can specify at most 20 IDs.
+* `ids` - (Optional, Computed)  A list of Listener IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -38,8 +38,8 @@ output "msc_sub_webhook_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Webhook IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Webhook name.
+* `ids` - (Optional, Computed)  A list of Webhook IDs.
+* `name_regex` - (Optional) A regex string to filter results by Webhook name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

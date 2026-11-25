@@ -80,11 +80,11 @@ output "alicloud_vpn_gateway_enhanced_vpn_gateway_example_id" {
 
 The following arguments are supported:
 
-* `status` - (ForceNew, Optional) The status of the resource
-* `vpc_id` - (ForceNew, Optional) The ID of the VPC to which the VPN gateway belongs.
-* `vpn_instance_id` - (ForceNew, Optional) The ID of the VPN gateway.
-* `ids` - (Optional, ForceNew, Computed) A list of Enhanced Vpn Gateway IDs.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional) The status of the resource
+* `vpc_id` - (Optional) The ID of the VPC to which the VPN gateway belongs.
+* `vpn_instance_id` - (Optional) The ID of the VPN gateway.
+* `ids` - (Optional, Computed) A list of Enhanced Vpn Gateway IDs.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional) Default to `false`. Set it to `true` to query detailed attributes.
 
 ## Attributes Reference

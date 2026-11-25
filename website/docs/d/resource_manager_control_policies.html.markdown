@@ -33,11 +33,11 @@ output "first_resource_manager_control_policy_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Control Policy IDs.
-* `language` - (Optional, ForceNew) The language. Valid value `zh-CN`, `en`, and `ja`. Default value `zh-CN`.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Control Policy name.
+* `ids` - (Optional, Computed)  A list of Control Policy IDs.
+* `language` - (Optional) The language. Valid value `zh-CN`, `en`, and `ja`. Default value `zh-CN`.
+* `name_regex` - (Optional) A regex string to filter results by Control Policy name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `policy_type` - (Optional, ForceNew) The policy type of control policy. Valid values `System` and `Custom`.
+* `policy_type` - (Optional) The policy type of control policy. Valid values `System` and `Custom`.
 
 ## Attributes Reference
 

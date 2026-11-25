@@ -31,7 +31,7 @@ output "first_db_instance_class" {
 
 The following arguments are supported:
 
-* `commodity_code` - (Required, ForceNew) The commodity code of the instance. Valid values:
+* `commodity_code` - (Required) The commodity code of the instance. Valid values:
   * **bards**: The instance is a pay-as-you-go primary instance. This value is available on the China site (aliyun.com).
   * **rds**: The instance is a subscription primary instance. This value is available on the China site (aliyun.com).
   * **rords**: The instance is a pay-as-you-go read-only instance. This value is available on the China site (aliyun.com).
@@ -40,7 +40,7 @@ The following arguments are supported:
   * **rds_intl**: The instance is a subscription primary instance. This value is available on the International site (alibabacloud.com).
   * **rords_intl**: The instance is a pay-as-you-go read-only instance. This value is available on the International site (alibabacloud.com).
   * **rds_rordspre_public_intl**: The instance is a subscription read-only instance. This value is available on the International site (alibabacloud.com).
-* `order_type` - (Required, ForceNew) FThe type of order that you want to query. Valid values:
+* `order_type` - (Required) FThe type of order that you want to query. Valid values:
   * **BUY**: specifies the query orders that are used to purchase instances.
   * **UPGRADE**: specifies the query orders that are used to change the specifications of instances.
   * **RENEW**: specifies the query orders that are used to renew instances.

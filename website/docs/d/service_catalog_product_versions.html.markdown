@@ -30,9 +30,9 @@ output "alicloud_service_catalog_product_version_example_id" {
 
 The following arguments are supported:
 
-* `product_id` - (Required, ForceNew) Product ID
-* `ids` - (Optional, ForceNew, Computed) A list of Product Version IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
+* `product_id` - (Required) Product ID
+* `ids` - (Optional, Computed) A list of Product Version IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

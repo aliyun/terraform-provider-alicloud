@@ -34,10 +34,10 @@ output "first_brain_industrial_pid_organization_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Pid Organization IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Pid Organization name.
+* `ids` - (Optional, Computed)  A list of Pid Organization IDs.
+* `name_regex` - (Optional) A regex string to filter results by Pid Organization name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `parent_organization_id` - (Optional, ForceNew) The parent organization id.
+* `parent_organization_id` - (Optional) The parent organization id.
 
 ## Attributes Reference
 

@@ -46,11 +46,11 @@ output "alicloud_apig_domain_example_id" {
 
 The following arguments are supported:
 
-* `resource_group_id` - (ForceNew, Optional) The ID of the resource group
-* `ids` - (Optional, ForceNew, Computed) A list of Domain IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
-* `enable_details` - (Optional, ForceNew) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional) The ID of the resource group
+* `ids` - (Optional, Computed) A list of Domain IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
+* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

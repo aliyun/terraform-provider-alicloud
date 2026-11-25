@@ -76,12 +76,12 @@ data "alicloud_mse_nacos_configs" "example" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of MSE Engine Configs ids. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
+* `ids` - (Optional, Computed) A list of MSE Engine Configs ids. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
 * `accept_language` - (Optional) The language type of the returned information. Valid values: `zh`, `en`.
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `data_id` - (Optional, ForceNew) The ID of the data.
-* `namespace_id` - (Optional, ForceNew) The id of Namespace.
-* `group` - (Optional, ForceNew) The ID of the group.
+* `instance_id` - (Required) The ID of the instance.
+* `data_id` - (Optional) The ID of the data.
+* `namespace_id` - (Optional) The id of Namespace.
+* `group` - (Optional) The ID of the group.
 * `app_name` - (Optional) The name of the application.
 * `tags` - (Optional) The tags of the configuration.
 * `request_pars` - (Optional) The extended request parameters. The JSON format is supported.

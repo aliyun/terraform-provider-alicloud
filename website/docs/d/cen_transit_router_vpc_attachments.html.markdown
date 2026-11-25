@@ -78,13 +78,13 @@ output "cen_transit_router_vpc_attachments_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Transit Router VPC Attachment IDs.
-* `name_regex` - (Optional, ForceNew, Available since v1.224.0) A regex string to filter results by Transit Router VPC Attachment name.
-* `cen_id` - (Required, ForceNew) The ID of the CEN instance.
-* `vpc_id` - (Optional, ForceNew, Available since v1.224.0) The ID of the VPC.
-* `transit_router_id` - (Optional, ForceNew) The ID of the transit router.
-* `transit_router_attachment_id` - (Optional, ForceNew, Available since v1.224.0) The ID of the Transit Router VPC Attachment.
-* `status` - (Optional, ForceNew) The status of the Transit Router VPC Attachment. Valid Values: `Attached`, `Attaching`, `Detaching`.
+* `ids` - (Optional, List) A list of Transit Router VPC Attachment IDs.
+* `name_regex` - (Optional, Available since v1.224.0) A regex string to filter results by Transit Router VPC Attachment name.
+* `cen_id` - (Required) The ID of the CEN instance.
+* `vpc_id` - (Optional, Available since v1.224.0) The ID of the VPC.
+* `transit_router_id` - (Optional) The ID of the transit router.
+* `transit_router_attachment_id` - (Optional, Available since v1.224.0) The ID of the Transit Router VPC Attachment.
+* `status` - (Optional) The status of the Transit Router VPC Attachment. Valid Values: `Attached`, `Attaching`, `Detaching`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

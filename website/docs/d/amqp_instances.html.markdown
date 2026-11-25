@@ -48,9 +48,9 @@ output "amqp_instance_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Instance IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Instance name.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `DEPLOYING`, `SERVING`, `EXPIRED`, `RELEASED`.
+* `ids` - (Optional, List) A list of Instance IDs.
+* `name_regex` - (Optional) A regex string to filter results by Instance name.
+* `status` - (Optional) The status of the resource. Valid values: `DEPLOYING`, `SERVING`, `EXPIRED`, `RELEASED`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

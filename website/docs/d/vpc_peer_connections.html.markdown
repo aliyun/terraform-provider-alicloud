@@ -35,12 +35,12 @@ output "vpc_peer_connection_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of PeerConnection IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by PeerConnection name.
+* `ids` - (Optional, Computed)  A list of PeerConnection IDs.
+* `name_regex` - (Optional) A regex string to filter results by PeerConnection name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `peer_connection_name` - (Optional, ForceNew) The name of the resource.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Accepting`, `Activated`, `Creating`, `Deleted`, `Deleting`, `Expired`, `Rejected`, `Updating`.
-* `vpc_id` - (Optional, ForceNew) The ID of the requester VPC.
+* `peer_connection_name` - (Optional) The name of the resource.
+* `status` - (Optional) The status of the resource. Valid values: `Accepting`, `Activated`, `Creating`, `Deleted`, `Deleting`, `Expired`, `Rejected`, `Updating`.
+* `vpc_id` - (Optional) The ID of the requester VPC.
 
 ## Attributes Reference
 

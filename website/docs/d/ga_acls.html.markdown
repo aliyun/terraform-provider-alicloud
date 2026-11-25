@@ -35,12 +35,12 @@ output "ga_acl_id_2" {
 
 The following arguments are supported:
 
-* `acl_name` - (Optional, ForceNew) The name of the acl.
+* `acl_name` - (Optional) The name of the acl.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Acl IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Acl name.
+* `ids` - (Optional, Computed)  A list of Acl IDs.
+* `name_regex` - (Optional) A regex string to filter results by Acl name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `active`, `configuring`, `deleting`, `init`.
+* `status` - (Optional) The status of the resource. Valid values: `active`, `configuring`, `deleting`, `init`.
 
 ## Attributes Reference
 

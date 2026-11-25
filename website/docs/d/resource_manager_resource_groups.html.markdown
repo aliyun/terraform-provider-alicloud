@@ -31,9 +31,9 @@ output "first_resource_group_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of resource group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by resource group identifier.
-* `status` - (Optional, ForceNew) The status of the resource group. Valid values: `Creating`, `Deleted`, `Deleting`, `OK` and `PendingDelete`.
+* `ids` - (Optional, List) A list of resource group IDs.
+* `name_regex` - (Optional) A regex string to filter results by resource group identifier.
+* `status` - (Optional) The status of the resource group. Valid values: `Creating`, `Deleted`, `Deleting`, `OK` and `PendingDelete`.
 
   -> **NOTE:** From version 1.114.0, `status` can be set to `Deleting`.
 * `enable_details` - (Optional, Available since v1.114.0) Set it to true can output more details. Default value: `false`.

@@ -28,10 +28,10 @@ output "alidns_gtm_instance_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Gtm Instance IDs.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
-* `lang` - (Optional, ForceNew) The lang.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
+* `ids` - (Optional, Computed)  A list of Gtm Instance IDs.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `lang` - (Optional) The lang.
+* `resource_group_id` - (Optional) The ID of the resource group.
 
 ## Attributes Reference
 

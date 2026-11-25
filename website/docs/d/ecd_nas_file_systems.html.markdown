@@ -50,11 +50,11 @@ output "ecd_nas_file_system_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Nas File System IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Nas File System name.
-* `office_site_id` - (Optional, ForceNew) The ID of office site.
+* `ids` - (Optional, Computed)  A list of Nas File System IDs.
+* `name_regex` - (Optional) A regex string to filter results by Nas File System name.
+* `office_site_id` - (Optional) The ID of office site.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of nas file system. Valid values: `Pending`, `Running`, `Stopped`,`Deleting`, `Deleted`, `Invalid`.
+* `status` - (Optional) The status of nas file system. Valid values: `Pending`, `Running`, `Stopped`,`Deleting`, `Deleted`, `Invalid`.
 
 ## Attributes Reference
 

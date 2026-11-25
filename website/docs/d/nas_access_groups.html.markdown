@@ -31,13 +31,13 @@ output "alicloud_nas_access_groups_id" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional, ForceNew) A regex string to filter AccessGroups by name.
+* `name_regex` - (Optional) A regex string to filter AccessGroups by name.
 * `type` - (Optional, ForceNew, Deprecated in v1.95.0+) Field `type` has been deprecated from version 1.95.0. Use `access_group_type` instead.
-* `access_group_type` - (Optional, ForceNew, Available in 1.95.0+) Filter results by a specific AccessGroupType.
-* `description` - (Optional, ForceNew) Filter results by a specific Description.
-* `access_group_name` - (Optional, ForceNew, Available in 1.95.0+) The name of access group.
-* `file_system_type` - (Optional, ForceNew, Available in 1.95.0+) The type of file system. Valid values: `standard`, `extreme` and `cpfs`. Default to `standard`.
-* `useutc_date_time` - (Optional, ForceNew, Available in 1.95.0+) Specifies whether the time to return is in UTC. Valid values: true and false.
+* `access_group_type` - (Optional, Available in 1.95.0+) Filter results by a specific AccessGroupType.
+* `description` - (Optional) Filter results by a specific Description.
+* `access_group_name` - (Optional, Available in 1.95.0+) The name of access group.
+* `file_system_type` - (Optional, Available in 1.95.0+) The type of file system. Valid values: `standard`, `extreme` and `cpfs`. Default to `standard`.
+* `useutc_date_time` - (Optional, Available in 1.95.0+) Specifies whether the time to return is in UTC. Valid values: true and false.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

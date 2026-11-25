@@ -31,8 +31,8 @@ output "first_cms_monitor_group_instances_id" {
 
 The following arguments are supported:
 
-* `ids` - (Required, ForceNew) A list of Monitor Group Instances IDs.
-* `keyword` - (Optional, ForceNew) The keyword.
+* `ids` - (Required) A list of Monitor Group Instances IDs.
+* `keyword` - (Optional) The keyword.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

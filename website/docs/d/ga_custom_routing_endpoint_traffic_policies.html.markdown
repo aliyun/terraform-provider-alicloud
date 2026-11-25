@@ -32,12 +32,12 @@ output "ga_custom_routing_endpoint_traffic_policies_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Custom Routing Endpoint Traffic Policy IDs.
-* `accelerator_id` - (Required, ForceNew) The ID of the GA instance to which the traffic policies belong.
-* `listener_id` - (Optional, ForceNew) The ID of the listener to which the traffic policies belong.
-* `endpoint_group_id` - (Optional, ForceNew) The ID of the endpoint group to which the traffic policies belong.
-* `endpoint_id` - (Optional, ForceNew) The ID of the endpoint to which the traffic policies belong.
-* `address` - (Optional, ForceNew) The IP addresses of the traffic policies.
+* `ids` - (Optional, Computed) A list of Custom Routing Endpoint Traffic Policy IDs.
+* `accelerator_id` - (Required) The ID of the GA instance to which the traffic policies belong.
+* `listener_id` - (Optional) The ID of the listener to which the traffic policies belong.
+* `endpoint_group_id` - (Optional) The ID of the endpoint group to which the traffic policies belong.
+* `endpoint_id` - (Optional) The ID of the endpoint to which the traffic policies belong.
+* `address` - (Optional) The IP addresses of the traffic policies.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

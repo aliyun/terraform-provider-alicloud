@@ -40,9 +40,9 @@ output "cloud_storage_gateway_gateway_file_share_id_2" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The ID of the gateway.
-* `ids` - (Optional, ForceNew, Computed)  A list of Gateway File Share IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Gateway File Share name.
+* `gateway_id` - (Required) The ID of the gateway.
+* `ids` - (Optional, Computed)  A list of Gateway File Share IDs.
+* `name_regex` - (Optional) A regex string to filter results by Gateway File Share name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

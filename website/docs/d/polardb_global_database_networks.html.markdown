@@ -70,11 +70,11 @@ output "polardb_global_database_network_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Global Database Network IDs.
-* `gdn_id` - (Optional, ForceNew)  The ID of the Global Database Network.
-* `db_cluster_id` - (Optional, ForceNew) The ID of the cluster.
-* `description` - (Optional, ForceNew, Computed) The description of the Global Database Network.
-* `status` - (Optional, ForceNew) The status of the Global Database Network. Valid values:
+* `ids` - (Optional, Computed)  A list of Global Database Network IDs.
+* `gdn_id` - (Optional)  The ID of the Global Database Network.
+* `db_cluster_id` - (Optional) The ID of the cluster.
+* `description` - (Optional, Computed) The description of the Global Database Network.
+* `status` - (Optional) The status of the Global Database Network. Valid values:
   - `creating`: The Global Database Network is being created.
   - `active`: The Global Database Network is running.
   - `deleting`: The Global Database Network is being deleted.

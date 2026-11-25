@@ -32,10 +32,10 @@ output "dfs_mount_point_id_1" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Required, ForceNew) The ID of the File System.
-* `ids` - (Optional, ForceNew, Computed)  A list of Mount Point IDs.
+* `file_system_id` - (Required) The ID of the File System.
+* `ids` - (Optional, Computed)  A list of Mount Point IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the Mount Point. Valid values: `Active`, `Inactive`.
+* `status` - (Optional) The status of the Mount Point. Valid values: `Active`, `Inactive`.
 
 ## Attributes Reference
 

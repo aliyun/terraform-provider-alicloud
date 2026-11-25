@@ -32,16 +32,16 @@ output "first_cms_group_metric_rule_id" {
 
 The following arguments are supported:
 
-* `dimensions` - (Optional, ForceNew) The dimensions that specify the resources to be associated with the alert rule.
-* `enable_state` - (Optional, ForceNew) EnableState.
-* `group_id` - (Optional, ForceNew) The ID of the application group.
-* `group_metric_rule_name` - (Optional, ForceNew) The name of the alert rule.
-* `ids` - (Optional, ForceNew, Computed)  A list of Group Metric Rule IDs.
-* `metric_name` - (Optional, ForceNew) The name of the metric.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
-* `namespace` - (Optional, ForceNew) The namespace of the service.
+* `dimensions` - (Optional) The dimensions that specify the resources to be associated with the alert rule.
+* `enable_state` - (Optional) EnableState.
+* `group_id` - (Optional) The ID of the application group.
+* `group_metric_rule_name` - (Optional) The name of the alert rule.
+* `ids` - (Optional, Computed)  A list of Group Metric Rule IDs.
+* `metric_name` - (Optional) The name of the metric.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
+* `namespace` - (Optional) The namespace of the service.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of Group Metric Rule.
+* `status` - (Optional) The status of Group Metric Rule.
 
 ## Attributes Reference
 

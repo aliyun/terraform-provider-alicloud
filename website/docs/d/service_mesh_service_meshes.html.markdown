@@ -71,9 +71,9 @@ output "service_mesh_service_mesh_id_3" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List)  A list of Service Mesh IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Service Mesh name.
-* `status` - (Optional, ForceNew) The status of the Service Mesh. Valid values: `running`, `initial`.
+* `ids` - (Optional, List)  A list of Service Mesh IDs.
+* `name_regex` - (Optional) A regex string to filter results by Service Mesh name.
+* `status` - (Optional) The status of the Service Mesh. Valid values: `running`, `initial`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

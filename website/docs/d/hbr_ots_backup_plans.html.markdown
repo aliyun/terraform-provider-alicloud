@@ -30,10 +30,10 @@ output "hbr_ots_backup_plan_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of OtsBackupPlan IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by OtsBackupPlan name.
-* `plan_id` - (Optional, ForceNew) The ID of the backup plan.
-* `plan_name` - (Optional, ForceNew) The ID of the backup plan.
+* `ids` - (Optional, Computed)  A list of OtsBackupPlan IDs.
+* `name_regex` - (Optional) A regex string to filter results by OtsBackupPlan name.
+* `plan_id` - (Optional) The ID of the backup plan.
+* `plan_name` - (Optional) The ID of the backup plan.
 * `vault_id` - (Optional) The ID of backup vault the OtsBackupPlan used.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

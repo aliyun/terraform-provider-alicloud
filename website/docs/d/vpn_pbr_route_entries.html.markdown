@@ -30,9 +30,9 @@ output "vpn_ipsec_server_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of VPN Pbr Route Entries IDs.
+* `ids` - (Optional, Computed)  A list of VPN Pbr Route Entries IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `vpn_gateway_id` - (Required, ForceNew) The ID of the VPN gateway.
+* `vpn_gateway_id` - (Required) The ID of the VPN gateway.
 
 ## Attributes Reference
 

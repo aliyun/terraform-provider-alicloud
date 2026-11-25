@@ -30,8 +30,8 @@ output "resource_manager_delegated_administrator_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Delegated Administrator IDs.
-* `service_principal` - (Optional, ForceNew) The identification of the trusted service.
+* `ids` - (Optional, Computed) A list of Delegated Administrator IDs.
+* `service_principal` - (Optional) The identification of the trusted service.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

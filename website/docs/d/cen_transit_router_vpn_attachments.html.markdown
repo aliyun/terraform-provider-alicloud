@@ -40,7 +40,6 @@ resource "alicloud_cen_transit_router_cidr" "default" {
 resource "alicloud_vpn_customer_gateway" "default" {
   ip_address            = "1.1.1.8"
   customer_gateway_name = var.name
-  depends_on            = [alicloud_cen_transit_router_cidr.default]
 }
 
 resource "alicloud_vpn_gateway_vpn_attachment" "default" {
@@ -130,15 +129,14 @@ output "cen_transit_router_vpn_attachment_id_0" {
 ## Argument Reference
 
 The following arguments are supported:
-* `cen_id` - (Optional, ForceNew) The ID of the Cloud Enterprise Network (CEN) instance.
-* `status` - (Optional, ForceNew) The Status of Transit Router Vpn Attachment. Valid values: `Attached`, `Attaching`, `Detaching`.
+* `cen_id` - (Optional) The ID of the Cloud Enterprise Network (CEN) instance.
+* `status` - (Optional) The Status of Transit Router Vpn Attachment. Valid values: `Attached`, `Attaching`, `Detaching`.
 * `tags` - (Optional, ForceNew, Available since v1.245.0) The tag of the resource.
-* `transit_router_attachment_id` - (Optional, ForceNew, Available since v1.245.0) The ID of the VPN attachment.
-* `transit_router_id` - (Optional, ForceNew) The ID of the transit router.
-* `ids` - (Optional, ForceNew, List) A list of Transit Router Vpn Attachment IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Transit Router Vpn Attachment name.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
-
+* `transit_router_attachment_id` - (Optional, Available since v1.245.0) The ID of the VPN attachment.
+* `transit_router_id` - (Optional) The ID of the transit router.
+* `ids` - (Optional, List) A list of Transit Router Vpn Attachment IDs.
+* `name_regex` - (Optional) A regex string to filter results by Transit Router Vpn Attachment name.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

@@ -28,7 +28,7 @@ output "first_handshake_id" {
 The following arguments are supported:
 
 * `ids` - (Optional) A list of Resource Manager Handshake IDs.
-* `status` - (Optional, ForceNew, Available in v1.114.0+) The status of handshake, valid values: `Accepted`, `Cancelled`, `Declined`, `Deleted`, `Expired` and `Pending`.
+* `status` - (Optional, Available in v1.114.0+) The status of handshake, valid values: `Accepted`, `Cancelled`, `Declined`, `Deleted`, `Expired` and `Pending`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` -(Optional, Available in v1.114.0+) Default to `false`. Set it to true can output more details.
 

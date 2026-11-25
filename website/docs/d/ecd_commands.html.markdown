@@ -72,12 +72,12 @@ output "ecd_command_id_1" {
 
 The following arguments are supported:
 
-* `command_type` - (Optional, ForceNew) The Script Type. Valid values: `RunBatScript`, `RunPowerShellScript`.
-* `content_encoding` - (Optional, ForceNew) That Returns the Data Encoding Method. Valid values: `Base64`, `PlainText`.
-* `ids` - (Optional, ForceNew, Computed)  A list of Command IDs.
+* `command_type` - (Optional) The Script Type. Valid values: `RunBatScript`, `RunPowerShellScript`.
+* `content_encoding` - (Optional) That Returns the Data Encoding Method. Valid values: `Base64`, `PlainText`.
+* `ids` - (Optional, Computed)  A list of Command IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `desktop_id` - (Optional, ForceNew) The desktop id of the Desktop.
-* `status` - (Optional, ForceNew) Script Is Executed in the Overall Implementation of the State. Valid values: `Pending`, `Failed`, `PartialFailed`, `Running`, `Stopped`, `Stopping`, `Finished`, `Success`.
+* `desktop_id` - (Optional) The desktop id of the Desktop.
+* `status` - (Optional) Script Is Executed in the Overall Implementation of the State. Valid values: `Pending`, `Failed`, `PartialFailed`, `Running`, `Stopped`, `Stopping`, `Finished`, `Success`.
 
 ## Attributes Reference
 

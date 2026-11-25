@@ -39,11 +39,11 @@ output "cloud_storage_gateway_gateway_block_volume_id_2" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The Gateway ID.
-* `ids` - (Optional, ForceNew, Computed)  A list of Gateway Block Volume IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Gateway Block Volume name.
+* `gateway_id` - (Required) The Gateway ID.
+* `ids` - (Optional, Computed)  A list of Gateway Block Volume IDs.
+* `name_regex` - (Optional) A regex string to filter results by Gateway Block Volume name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of volume. Valid values:
+* `status` - (Optional) The status of volume. Valid values:
   - `0`: Normal condition.
   - `1`: Failed to create volume.
   - `2`: Failed to delete volume.

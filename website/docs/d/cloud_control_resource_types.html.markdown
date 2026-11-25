@@ -34,9 +34,9 @@ data "alicloud_cloud_control_resource_types" "default" {
 
 The following arguments are supported:
 
-* `product` - (Required, ForceNew) Product Code.
-* `ids` - (Optional, ForceNew, Computed) A list of Resource Type IDs.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `product` - (Required) Product Code.
+* `ids` - (Optional, Computed) A list of Resource Type IDs.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

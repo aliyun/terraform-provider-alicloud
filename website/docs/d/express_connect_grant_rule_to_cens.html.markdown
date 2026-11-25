@@ -32,8 +32,8 @@ output "express_connect_grant_rule_to_cen_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Grant Rule To Cen IDs.
-* `instance_id` - (Required, ForceNew) The ID of the VBR.
+* `ids` - (Optional, Computed)  A list of Grant Rule To Cen IDs.
+* `instance_id` - (Required) The ID of the VBR.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

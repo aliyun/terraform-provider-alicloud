@@ -32,7 +32,7 @@ output "instance" {
 The following arguments are supported:
 
 * `description_regex` - (Optional) A regex string to filter results by the instance description.
-* `ids` - (Optional, ForceNew) Matched instance IDs to filter data source result.
+* `ids` - (Optional) Matched instance IDs to filter data source result.
 * `output_file` - (Optional) File name to persist data source output.
 * `descriptions` - (Optional) Descriptions to filter data source result.
 * `tags` - (Optional) A map of tags assigned to the bastionhost instance.

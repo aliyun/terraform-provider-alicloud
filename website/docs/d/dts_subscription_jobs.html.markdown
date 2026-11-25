@@ -28,9 +28,9 @@ output "dts_subscription_job_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Subscription Job IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by subscription job name.
-* `status` - (Optional, ForceNew) The status of the task. Valid values: `Abnormal`, `Downgrade`, `Locked`, `Normal`, `NotStarted`, `NotStarted`, `PreCheckPass`, `PrecheckFailed`, `Prechecking`, `Retrying`, `Starting`, `Upgrade`.
+* `ids` - (Optional, Computed)  A list of Subscription Job IDs.
+* `name_regex` - (Optional) A regex string to filter results by subscription job name.
+* `status` - (Optional) The status of the task. Valid values: `Abnormal`, `Downgrade`, `Locked`, `Normal`, `NotStarted`, `NotStarted`, `PreCheckPass`, `PrecheckFailed`, `Prechecking`, `Retrying`, `Starting`, `Upgrade`.
 * `tags` - (Optional) A mapping of tags to filter results.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional) Default to `false`. Set it to `true` to fetch detailed attributes for each subscription job, including `source_endpoint_owner_id`, `source_endpoint_role`, `subscription_data_type_ddl` and `subscription_data_type_dml`.

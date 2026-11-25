@@ -34,7 +34,7 @@ output "first_provider_id" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The ID of the AI gateway instance. The target instance must exist, belong to the current account, and be of the AI gateway type.
+* `gateway_id` - (Required) The ID of the AI gateway instance. The target instance must exist, belong to the current account, and be of the AI gateway type.
 * `ids` - (Optional, Computed) A list of Ai Model Provider IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

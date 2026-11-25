@@ -28,12 +28,12 @@ output "first_attachment_id" {
 The following arguments are supported:
 
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `policy_name` - (Optional, ForceNew) The name of the policy. The name must be 1 to 128 characters in length and can contain letters, digits, and hyphens (-).
-* `policy_type` - (Optional, ForceNew) The type of the policy. Valid values: `Custom` and `System`.
-* `principal_name` - (Optional, ForceNew) The name of the object to which the policy is attached.
-* `principal_type` - (Optional, ForceNew) The type of the object to which the policy is attached. If you do not specify this parameter, the system lists all types of objects. Valid values: `IMSUser`: RAM user, `IMSGroup`: RAM user group, `ServiceRole`: RAM role.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group or the ID of the Alibaba Cloud account to which the resource group belongs. If you do not specify this parameter, the system lists all policy attachment records under the current account.
-* `language` - (Optional, ForceNew) The language that is used to return the description of the system policy. Valid values:`en`: English, `zh-CN`: Chinese, `ja`: Japanese.
+* `policy_name` - (Optional) The name of the policy. The name must be 1 to 128 characters in length and can contain letters, digits, and hyphens (-).
+* `policy_type` - (Optional) The type of the policy. Valid values: `Custom` and `System`.
+* `principal_name` - (Optional) The name of the object to which the policy is attached.
+* `principal_type` - (Optional) The type of the object to which the policy is attached. If you do not specify this parameter, the system lists all types of objects. Valid values: `IMSUser`: RAM user, `IMSGroup`: RAM user group, `ServiceRole`: RAM role.
+* `resource_group_id` - (Optional) The ID of the resource group or the ID of the Alibaba Cloud account to which the resource group belongs. If you do not specify this parameter, the system lists all policy attachment records under the current account.
+* `language` - (Optional) The language that is used to return the description of the system policy. Valid values:`en`: English, `zh-CN`: Chinese, `ja`: Japanese.
 
 ## Attributes Reference
 

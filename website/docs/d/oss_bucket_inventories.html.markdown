@@ -64,9 +64,9 @@ output "alicloud_oss_bucket_inventory_example_id" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket.
-* `ids` - (Optional, ForceNew, Computed) A list of Bucket Inventory IDs. The value is formulated as `<bucket>:<inventory_id>`.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `bucket` - (Required) The name of the bucket.
+* `ids` - (Optional, Computed) A list of Bucket Inventory IDs. The value is formulated as `<bucket>:<inventory_id>`.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

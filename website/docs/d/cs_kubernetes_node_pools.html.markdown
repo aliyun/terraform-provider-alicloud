@@ -98,10 +98,10 @@ output "alicloud_cs_kubernetes_node_pool_example_id" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The id of kubernetes cluster.
-* `node_pool_name` - (ForceNew, Optional) The name of node pool.
-* `ids` - (Optional, ForceNew, Computed) A list of Nodepool IDs.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `cluster_id` - (Required) The id of kubernetes cluster.
+* `node_pool_name` - (Optional) The name of node pool.
+* `ids` - (Optional, Computed) A list of Nodepool IDs.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

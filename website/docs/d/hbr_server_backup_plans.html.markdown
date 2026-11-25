@@ -39,8 +39,8 @@ output "hbr_server_backup_plan_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Server Backup Plan IDs.
-* `filters` - (Optional, ForceNew) The filters. See [`filters`](#filters) below.
+* `ids` - (Optional, Computed)  A list of Server Backup Plan IDs.
+* `filters` - (Optional) The filters. See [`filters`](#filters) below.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ### `filters`

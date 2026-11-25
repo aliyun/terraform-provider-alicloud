@@ -44,10 +44,10 @@ output "polardb_parameter_group_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Parameter Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Parameter Group name.
-* `db_type` - (Optional, ForceNew) The type of the database engine. Only `MySQL` is supported.
-* `db_version` - (Optional, ForceNew) The version number of the database engine. Valid values: `5.6`, `5.7`, `8.0`.
+* `ids` - (Optional, Computed)  A list of Parameter Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Parameter Group name.
+* `db_type` - (Optional) The type of the database engine. Only `MySQL` is supported.
+* `db_version` - (Optional) The version number of the database engine. Valid values: `5.6`, `5.7`, `8.0`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

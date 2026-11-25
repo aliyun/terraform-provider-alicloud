@@ -33,11 +33,11 @@ output "alicloud_alb_ascript_example_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed) A list of AScript IDs.
-* `ascript_name` - (ForceNew, Optional) Script name.
-* `listener_id` - (ForceNew, Optional) Listener ID of script attribution
-* `names` - (Optional, ForceNew) The name of the AScript. You can specify at most 10 names.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
+* `ids` - (Optional, Computed) A list of AScript IDs.
+* `ascript_name` - (Optional) Script name.
+* `listener_id` - (Optional) Listener ID of script attribution
+* `names` - (Optional) The name of the AScript. You can specify at most 10 names.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

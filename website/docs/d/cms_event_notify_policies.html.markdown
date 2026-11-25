@@ -87,10 +87,10 @@ output "alicloud_cms_event_notify_policy_example_id" {
 
 The following arguments are supported:
 
-* `name` - (ForceNew, Optional) Filters results by fuzzy matching on the policy name.
-* `order_by` - (ForceNew, Optional) The sorting field. Supported values include createTime, updateTime, and name.
-* `order_desc` - (ForceNew, Optional) Specifies whether to sort in descending order. A value of true indicates descending order, and a value of false indicates ascending order.
-* `workspace` - (Required, ForceNew) The workspace ID, which is used to isolate notification policy resources for different business workspaces. Example: `default-cms-xxxx-cn-hangzhou`.
+* `name` - (Optional) Filters results by fuzzy matching on the policy name.
+* `order_by` - (Optional) The sorting field. Supported values include createTime, updateTime, and name.
+* `order_desc` - (Optional) Specifies whether to sort in descending order. A value of true indicates descending order, and a value of false indicates ascending order.
+* `workspace` - (Required) The workspace ID, which is used to isolate notification policy resources for different business workspaces. Example: `default-cms-xxxx-cn-hangzhou`.
 * `ids` - (Optional, Computed) A list of Event Notify Policy IDs. The value is formulated as `<uuid>:<workspace>`.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

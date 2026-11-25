@@ -56,15 +56,15 @@ output "oos_secret_parameter_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Secret Parameter IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Secret Parameter name.
-* `secret_parameter_name` - (Optional, ForceNew) The name of the Secret Parameter.
-* `resource_group_id` - (Optional, ForceNew) The ID of the Resource Group.
+* `ids` - (Optional, List) A list of Secret Parameter IDs.
+* `name_regex` - (Optional) A regex string to filter results by Secret Parameter name.
+* `secret_parameter_name` - (Optional) The name of the Secret Parameter.
+* `resource_group_id` - (Optional) The ID of the Resource Group.
 * `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
-* `sort_field` - (Optional, ForceNew) The field used to sort the query results. Valid values: `Name`, `CreatedDate`.
-* `sort_order` - (Optional, ForceNew) The order in which the entries are sorted. Default value: `Descending`. Valid values: `Ascending`, `Descending`.
+* `sort_field` - (Optional) The field used to sort the query results. Valid values: `Name`, `CreatedDate`.
+* `sort_order` - (Optional) The order in which the entries are sorted. Default value: `Descending`. Valid values: `Ascending`, `Descending`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
-* `with_decryption` - (Optional, ForceNew, Bool, Available since v1.231.0) Specifies whether to decrypt the parameter value. Default value: `false`.
+* `with_decryption` - (Optional, Bool, Available since v1.231.0) Specifies whether to decrypt the parameter value. Default value: `false`.
 
   -> **NOTE:** `with_decryption` takes effect only if `enable_details` is set to `true`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

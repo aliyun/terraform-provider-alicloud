@@ -28,8 +28,8 @@ output "alicloud_amqp_static_account_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `ids` - (Optional, ForceNew, Computed)  The `key` of the resource supplied above.The value is formulated as `<instance_id>:<access_key>`.
-* `instance_id` - (ForceNew, Optional) InstanceId
+* `ids` - (Optional, Computed)  The `key` of the resource supplied above.The value is formulated as `<instance_id>:<access_key>`.
+* `instance_id` - (Optional) InstanceId
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

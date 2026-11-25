@@ -32,10 +32,10 @@ output "alidns_custom_line_id_1" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Custom Line IDs.
-* `domain_name` - (Required, ForceNew)  The Domain name.
-* `lang` - (Optional, ForceNew) The lang.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Custom Line name.
+* `ids` - (Optional, Computed)  A list of Custom Line IDs.
+* `domain_name` - (Required)  The Domain name.
+* `lang` - (Optional) The lang.
+* `name_regex` - (Optional) A regex string to filter results by Custom Line name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

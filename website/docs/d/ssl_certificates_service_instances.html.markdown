@@ -54,17 +54,17 @@ output "alicloud_ssl_certificates_service_instance_example_id" {
 
 The following arguments are supported:
 
-* `brand` - (ForceNew, Optional) The certificate brand. Valid values: WoSign, CFCA, DigiCert, GeoTrust, GlobalSign, vTrus, and Alibaba.
-* `certificate_status` - (ForceNew, Optional) The status of the certificate.
+* `brand` - (Optional) The certificate brand. Valid values: WoSign, CFCA, DigiCert, GeoTrust, GlobalSign, vTrus, and Alibaba.
+* `certificate_status` - (Optional) The status of the certificate.
   - `issued`: Issued
   - `revoked`: Revoked
   - `willExpire`: Expiring Soon
   - `expired`: Expired
-* `certificate_type` - (ForceNew, Optional) The type of the certificate. Valid values: DV, OV, and EV.
-* `instance_type` - (ForceNew, Optional) The instance type. Valid values: BUY: official certificate; TEST: test certificate.
-* `keyword` - (ForceNew, Optional) Fuzzy search that matches domain names, instance names, or corresponding resource IDs.
-* `resource_group_id` - (ForceNew, Optional) The ID of the resource group.
-* `status` - (ForceNew, Optional) The instance status.
+* `certificate_type` - (Optional) The type of the certificate. Valid values: DV, OV, and EV.
+* `instance_type` - (Optional) The instance type. Valid values: BUY: official certificate; TEST: test certificate.
+* `keyword` - (Optional) Fuzzy search that matches domain names, instance names, or corresponding resource IDs.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `status` - (Optional) The instance status.
   - `inactive`: Pending use
   - `pending`: Under review. The latest certificate has been submitted for review.
   - `willExpire`: The instance is about to expire.

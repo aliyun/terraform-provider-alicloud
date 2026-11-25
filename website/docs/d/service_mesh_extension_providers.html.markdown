@@ -43,10 +43,10 @@ output "service_mesh_extension_providers_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Service Mesh Extension Provider IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Service Mesh Extension Provider name.
-* `service_mesh_id` - (Required, ForceNew) The ID of the Service Mesh.
-* `type` - (Required, ForceNew) The type of the Service Mesh Extension Provider. Valid values: `httpextauth`, `grpcextauth`.
+* `ids` - (Optional, Computed)  A list of Service Mesh Extension Provider IDs.
+* `name_regex` - (Optional) A regex string to filter results by Service Mesh Extension Provider name.
+* `service_mesh_id` - (Required) The ID of the Service Mesh.
+* `type` - (Required) The type of the Service Mesh Extension Provider. Valid values: `httpextauth`, `grpcextauth`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

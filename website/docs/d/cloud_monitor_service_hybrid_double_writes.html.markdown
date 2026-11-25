@@ -48,11 +48,11 @@ output "cloud_monitor_service_hybrid_double_writes_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Hybrid Double Write IDs.
-* `source_namespace` - (Optional, ForceNew) Source Namespace.
-* `source_user_id` - (Optional, ForceNew) Source UserId.
-* `namespace` - (Optional, ForceNew) Target Namespace.
-* `user_id` - (Optional, ForceNew) Target UserId.
+* `ids` - (Optional, List) A list of Hybrid Double Write IDs.
+* `source_namespace` - (Optional) Source Namespace.
+* `source_user_id` - (Optional) Source UserId.
+* `namespace` - (Optional) Target Namespace.
+* `user_id` - (Optional) Target UserId.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

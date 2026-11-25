@@ -38,7 +38,7 @@ output "first_oss_bucket_name" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by bucket name.
+* `name_regex` - (Optional) A regex string to filter results by bucket name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -39,12 +39,12 @@ output "resource_manager_folder_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Folders IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Folder name.
-* `parent_folder_id` - (Optional, ForceNew) The ID of the parent folder.
+* `ids` - (Optional, List) A list of Folders IDs.
+* `name_regex` - (Optional) A regex string to filter results by Folder name.
+* `parent_folder_id` - (Optional) The ID of the parent folder.
 
   -> **NOTE:** If `parent_folder_id` is not set, the information of the first-level subfolders of the Root folder is queried.
-* `query_keyword` - (Optional, ForceNew, Available since v1.114.0) The keyword used for the query, such as a folder name. Fuzzy match is supported.
+* `query_keyword` - (Optional, Available since v1.114.0) The keyword used for the query, such as a folder name. Fuzzy match is supported.
 * `enable_details` - (Optional, Bool, Available since v1.114.0) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

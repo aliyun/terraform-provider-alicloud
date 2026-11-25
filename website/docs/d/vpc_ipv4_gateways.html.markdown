@@ -35,12 +35,12 @@ output "vpc_ipv4_gateway_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ipv4 Gateway IDs.
-* `ipv4_gateway_name` - (Optional, ForceNew) The name of the IPv4 gateway.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Ipv4 Gateway name.
+* `ids` - (Optional, Computed)  A list of Ipv4 Gateway IDs.
+* `ipv4_gateway_name` - (Optional) The name of the IPv4 gateway.
+* `name_regex` - (Optional) A regex string to filter results by Ipv4 Gateway name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Creating`, `Created`, `Deleting`, `Pending`, `Deleted`.
-* `vpc_id` - (Optional, ForceNew) The ID of the VPC associated with the IPv4 Gateway.
+* `status` - (Optional) The status of the resource. Valid values: `Creating`, `Created`, `Deleting`, `Pending`, `Deleted`.
+* `vpc_id` - (Optional) The ID of the VPC associated with the IPv4 Gateway.
 
 ## Attributes Reference
 

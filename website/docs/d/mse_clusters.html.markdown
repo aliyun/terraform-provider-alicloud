@@ -64,10 +64,10 @@ output "instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew) A list of MSE Cluster ids. It is formatted to `<instance_id>`
+* `ids` - (Optional) A list of MSE Cluster ids. It is formatted to `<instance_id>`
 * `names` - (Optional)  A list of MSE Cluster names.
 * `name_regex` - (Optional) A regex string to filter the results by the cluster alias name.
-* `cluster_alias_name` - (Optional, ForceNew) The alias name of MSE Cluster.
+* `cluster_alias_name` - (Optional) The alias name of MSE Cluster.
 * `status` - (Optional) The status of MSE Cluster. Valid: `DESTROY_FAILED`, `DESTROY_ING`, `DESTROY_SUCCESS`, `INIT_FAILED`, `INIT_ING`, `INIT_SUCCESS`, `INIT_TIME_OUT`, `RESTART_FAILED`, `RESTART_ING`, `RESTART_SUCCESS`, `SCALE_FAILED`, `SCALE_ING`, `SCALE_SUCCESS`
 * `request_pars` - (Optional) The extended request parameters. The JSON format is supported.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.

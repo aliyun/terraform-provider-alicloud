@@ -39,10 +39,10 @@ output "pvtz_endpoint_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Endpoint IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Endpoint name.
+* `ids` - (Optional, Computed)  A list of Endpoint IDs.
+* `name_regex` - (Optional) A regex string to filter results by Endpoint name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `CHANGE_FAILED`, `CHANGE_INIT`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
+* `status` - (Optional) The status of the resource. Valid values: `CHANGE_FAILED`, `CHANGE_INIT`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
 
 ## Attributes Reference
 

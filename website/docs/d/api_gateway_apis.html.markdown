@@ -73,10 +73,10 @@ output "api_gateway_apis_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List, Available since v1.52.2) A list of API IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by API name.
-* `group_id` - (Optional, ForceNew) The ID of the API group.
-* `api_id` - (Optional, ForceNew) The ID of the API.
+* `ids` - (Optional, List, Available since v1.52.2) A list of API IDs.
+* `name_regex` - (Optional) A regex string to filter results by API name.
+* `group_id` - (Optional) The ID of the API group.
+* `api_id` - (Optional) The ID of the API.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
