@@ -175,7 +175,9 @@ func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"bandwidth": `5`,
+					"payment_type": "PayAsYouGo",
+					"period":       "2",
+					"bandwidth":    `5`,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
