@@ -65,6 +65,7 @@ func TestUnitRoaGetWithContextErrorBodyShape(t *testing.T) {
 		{name: "json null preserves client error", status: http.StatusBadRequest, body: "null", errContain: "400"},
 		{name: "json object preserves business error", status: http.StatusBadRequest, body: `{"Code":"InvalidRequest","Message":"bad request"}`, errContain: "InvalidRequest"},
 		{name: "json array preserves client error", status: http.StatusBadRequest, body: "[]", errContain: "instead of a JSON object"},
+		{name: "json string preserves client error", status: http.StatusBadRequest, body: `"bad"`, errContain: "instead of a JSON object"},
 		{name: "empty body preserves retry classification", status: http.StatusInternalServerError, body: "", errContain: "500"},
 		{name: "json null preserves retry classification", status: http.StatusInternalServerError, body: "null", errContain: "500"},
 		{name: "json object preserves retry classification", status: http.StatusInternalServerError, body: `{"Code":"ServiceUnavailable","Message":"try later"}`, errContain: "ServiceUnavailable"},
