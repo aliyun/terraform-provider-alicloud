@@ -115,9 +115,13 @@ def link_retry(command, attempts=3, delay=2):
 def content_command(files):
     if not files:
         return 'echo "No resource or data source documentation files changed."'
+    # One checker process takes every page: it builds the registration
+    # index once and reports each failing page, while a per-document loop
+    # under bash -e would stop at the first failing page and leave the
+    # documents behind it unchecked.
     return ('checker="$RUNNER_TEMP/document-check"\n'
-            'go build -o "$checker" scripts/document/document_check.go\n' +
-            file_loop(files, '"$checker" "$doc"'))
+            'go build -o "$checker" scripts/document/document_check.go\n'
+            '"$checker" ' + ' '.join(shlex.quote('./' + p) for p in files))
 
 
 def scoped_commands(paths, full=False):
