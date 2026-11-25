@@ -14,7 +14,7 @@ For information about Cloud Enterprise Network (CEN) Transit Router Ecr Attachme
 
 -> **NOTE:** Available since v1.235.0.
 
--> **NOTE:** `CreateExpressConnectRouterAssociation` is required before creating this attachment. Keep the association-to-attachment reference shown below so Terraform creates them in that order and destroys the attachment before the association. Destroying the association can also delete the TR-side attachment; do not manage the same ECR/transit router pair outside this ordered configuration.
+-> **NOTE:** `CreateExpressConnectRouterAssociation` is required before creating this attachment. Keep the association-to-attachment reference shown below so Terraform creates them in that order and destroys this independently managed attachment before the association. Only an association configured with `create_attachment = true` may delete its owned TR-side attachment together with the association; independently managed or unknown-ownership attachments are not automatically deleted.
 
 ## Example Usage
 

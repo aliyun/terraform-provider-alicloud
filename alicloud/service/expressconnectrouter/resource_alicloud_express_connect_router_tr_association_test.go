@@ -1024,36 +1024,25 @@ func applyTRAssociationCreate(t *testing.T, serverURL string) (diags diag.Diagno
 	return applyTRAssociationCreateWithTimeout(t, serverURL, 5*time.Minute)
 }
 
-// TestUnitTRAssociationDeleteEscalation covers destroy from an imported state:
-// create_attachment is absent there, so the provider consults the TR-side ECR
-// attachment. The flag is set when that attachment exists, or retried when the
-// API explicitly reports it; generic status conflicts never widen the scope.
-func TestUnitTRAssociationDeleteEscalation(t *testing.T) {
+func TestUnitTRAssociationDeleteAttachmentPolicy(t *testing.T) {
 	fastTRAssociationWaits(t)
-	type deleteCall struct {
-		deleteAttachment string
-		clientToken      string
-	}
 	for _, tc := range []struct {
-		name            string
-		trAttachment    bool
-		errorCode       string
-		escalateAttempt int
-		wantCalls       int
-		firstEscalated  bool
-		wantEscalated   bool
+		name             string
+		createAttachment string
+		failWith         string
+		succeedAfter     int
+		wantCalls        int
+		wantFlag         string
+		wantError        string
 	}{
-		{name: "tr_attachment_detected_before_delete", trAttachment: true, wantCalls: 1, firstEscalated: true, wantEscalated: true},
-		{name: "explicit_attachment_error", errorCode: "OperationDenied.EcrAttachmentExisted", escalateAttempt: 2, wantCalls: 2, wantEscalated: true},
-		// Five calls mean four consecutive generic conflicts. The removed
-		// "third conflict escalates" behaviour would have set DeleteAttachment on
-		// the fourth call, so this case fails on that implementation.
-		{name: "non_attachment_conflict_never_escalates", errorCode: "IncorrectStatus.EcrAssociation", escalateAttempt: 5, wantCalls: 5, wantEscalated: false},
-		{name: "lock_conflict_never_escalates", errorCode: "Conflict.Lock", escalateAttempt: 2, wantCalls: 2, wantEscalated: false},
+		{name: "configured_true_may_delete_owned_attachment", createAttachment: "true", succeedAfter: 1, wantCalls: 1, wantFlag: "true"},
+		{name: "explicit_false_preserves_attachment", createAttachment: "false", failWith: "OperationDenied.EcrAttachmentExisted", succeedAfter: 1, wantCalls: 1, wantError: "OperationDenied.EcrAttachmentExisted"},
+		{name: "imported_unknown_preserves_attachment", failWith: "OperationDenied.EcrAttachmentExisted", succeedAfter: 1, wantCalls: 1, wantError: "OperationDenied.EcrAttachmentExisted"},
+		{name: "transient_conflict_retries_without_widening", createAttachment: "false", failWith: "Conflict.Lock", succeedAfter: 2, wantCalls: 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			var mu sync.Mutex
-			var deletes []deleteCall
+			var deleteFlags []string
+			var listCalls int32
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 				if err := r.ParseForm(); err != nil {
 					t.Errorf("parse request: %s", err)
@@ -1061,31 +1050,16 @@ func TestUnitTRAssociationDeleteEscalation(t *testing.T) {
 				w.Header().Set("Content-Type", "application/json")
 				switch action := r.Form.Get("Action"); action {
 				case "ListTransitRouterEcrAttachments":
-					if got := r.PostForm.Get("RegionId"); got != "cn-beijing" {
-						t.Errorf("attachment lookup must use the association region, got RegionId=%q", got)
-					}
-					if got := r.PostForm.Get("CenId"); got != "cen-unit" {
-						t.Errorf("attachment lookup CenId=%q, want cen-unit", got)
-					}
-					if got := r.PostForm.Get("TransitRouterId"); got != "tr-unit" {
-						t.Errorf("attachment lookup TransitRouterId=%q, want tr-unit", got)
-					}
-					if got := r.PostForm.Get("MaxResults"); got != "100" {
-						t.Errorf("attachment lookup MaxResults=%q, want 100", got)
-					}
-					if tc.trAttachment {
-						_, _ = w.Write([]byte(`{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":"Attached","CenId":"cen-unit","TransitRouterId":"tr-unit"}],"Success":true}`))
-						return
-					}
-					_, _ = w.Write([]byte(`{"TransitRouterAttachments":[],"Success":true}`))
+					atomic.AddInt32(&listCalls, 1)
+					t.Errorf("attachment ownership must not be inferred from a pre-delete lookup")
+					w.WriteHeader(http.StatusBadRequest)
+					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected lookup"}`))
 				case "DeleteExpressConnectRouterAssociation":
-					mu.Lock()
-					attempt := len(deletes) + 1
-					deletes = append(deletes, deleteCall{r.PostForm.Get("DeleteAttachment"), r.PostForm.Get("ClientToken")})
-					mu.Unlock()
-					if attempt < tc.escalateAttempt {
+					attempt := len(deleteFlags) + 1
+					deleteFlags = append(deleteFlags, r.PostForm.Get("DeleteAttachment"))
+					if tc.failWith != "" && attempt >= tc.succeedAfter {
 						w.WriteHeader(http.StatusBadRequest)
-						_, _ = w.Write([]byte(`{"Code":"` + tc.errorCode + `","Message":"delete fixture","RequestId":"test"}`))
+						_, _ = w.Write([]byte(`{"Code":"` + tc.failWith + `","Message":"delete fixture","RequestId":"test"}`))
 						return
 					}
 					_, _ = w.Write([]byte(`{"Success":true}`))
@@ -1100,176 +1074,38 @@ func TestUnitTRAssociationDeleteEscalation(t *testing.T) {
 			t.Cleanup(server.Close)
 
 			resourceSchema := expressconnectrouter.ResourceTRAssociation()
-			// Imported state: create_attachment is not returned by Describe, so it is absent.
-			state := &sdktf.InstanceState{
-				ID: "ecr-unit:assoc-unit:tr-unit",
-				Attributes: map[string]string{
-					"id":                    "ecr-unit:assoc-unit:tr-unit",
-					"ecr_id":                "ecr-unit",
-					"cen_id":                "cen-unit",
-					"association_id":        "assoc-unit",
-					"transit_router_id":     "tr-unit",
-					"association_region_id": "cn-beijing",
-				},
+			attributes := map[string]string{
+				"id":                    "ecr-unit:assoc-unit:tr-unit",
+				"ecr_id":                "ecr-unit",
+				"cen_id":                "cen-unit",
+				"association_id":        "assoc-unit",
+				"transit_router_id":     "tr-unit",
+				"association_region_id": "cn-beijing",
 			}
-			if err := resourceSchema.Delete(resourceSchema.Data(state), unitTestClient(t, server.URL)); err != nil {
+			if tc.createAttachment != "" {
+				attributes["create_attachment"] = tc.createAttachment
+			}
+			state := &sdktf.InstanceState{ID: "ecr-unit:assoc-unit:tr-unit", Attributes: attributes}
+			err := resourceSchema.Delete(resourceSchema.Data(state), unitTestClient(t, server.URL))
+			if tc.wantError != "" {
+				if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+					t.Fatalf("delete error = %v, want %s", err, tc.wantError)
+				}
+			} else if err != nil {
 				t.Fatalf("delete through the public resource entry failed: %s", err)
 			}
-
-			mu.Lock()
-			defer mu.Unlock()
-			if len(deletes) != tc.wantCalls {
-				t.Fatalf("delete called %d times, want %d", len(deletes), tc.wantCalls)
+			if len(deleteFlags) != tc.wantCalls {
+				t.Fatalf("delete called %d times, want %d", len(deleteFlags), tc.wantCalls)
 			}
-			if tc.firstEscalated {
-				for i, call := range deletes {
-					if call.deleteAttachment != "true" {
-						t.Fatalf("request %d must carry DeleteAttachment=true when the TR attachment exists, got %q", i+1, call.deleteAttachment)
-					}
-				}
-				return
-			}
-			for i := 0; i < tc.wantCalls-1; i++ {
-				if deletes[i].deleteAttachment != "" {
-					t.Fatalf("request %d must not carry DeleteAttachment before escalation, got %q", i+1, deletes[i].deleteAttachment)
+			for i, flag := range deleteFlags {
+				if flag != tc.wantFlag {
+					t.Fatalf("request %d DeleteAttachment = %q, want %q", i+1, flag, tc.wantFlag)
 				}
 			}
-			last := deletes[tc.wantCalls-1]
-			if tc.wantEscalated {
-				if last.deleteAttachment != "true" {
-					t.Fatalf("escalated request must set DeleteAttachment=true, got %q", last.deleteAttachment)
-				}
-				if last.clientToken == deletes[0].clientToken {
-					t.Fatalf("escalated request changed the body but kept the idempotency token")
-				}
-				return
-			}
-			if last.deleteAttachment != "" {
-				t.Fatalf("non-attachment conflicts must never set DeleteAttachment, got %q", last.deleteAttachment)
+			if got := atomic.LoadInt32(&listCalls); got != 0 {
+				t.Fatalf("pre-delete attachment lookups = %d, want 0", got)
 			}
 		})
-	}
-}
-
-// TestUnitTRAssociationDeleteFindsAttachmentOnLaterPage proves the TR-side
-// attachment lookup follows NextToken before deciding the delete scope.
-func TestUnitTRAssociationDeleteFindsAttachmentOnLaterPage(t *testing.T) {
-	fastTRAssociationWaits(t)
-	var mu sync.Mutex
-	listCalls := 0
-	deleteAttachment := ""
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Errorf("parse request: %s", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		switch action := r.Form.Get("Action"); action {
-		case "ListTransitRouterEcrAttachments":
-			mu.Lock()
-			listCalls++
-			call := listCalls
-			mu.Unlock()
-			if call == 1 {
-				_, _ = w.Write([]byte(`{"TransitRouterAttachments":[],"NextToken":"page-2","Success":true}`))
-				return
-			}
-			if r.PostForm.Get("NextToken") != "page-2" {
-				t.Errorf("second page request must carry NextToken, got %q", r.PostForm.Get("NextToken"))
-			}
-			_, _ = w.Write([]byte(`{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":"Attached"}],"Success":true}`))
-		case "DeleteExpressConnectRouterAssociation":
-			mu.Lock()
-			deleteAttachment = r.PostForm.Get("DeleteAttachment")
-			mu.Unlock()
-			_, _ = w.Write([]byte(`{"Success":true}`))
-		case "DescribeExpressConnectRouterAssociation":
-			_, _ = w.Write([]byte(`{"AssociationList":[],"Success":true}`))
-		default:
-			t.Errorf("unexpected action: %q", action)
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	resourceSchema := expressconnectrouter.ResourceTRAssociation()
-	state := &sdktf.InstanceState{
-		ID: "ecr-unit:assoc-unit:tr-unit",
-		Attributes: map[string]string{
-			"id":                    "ecr-unit:assoc-unit:tr-unit",
-			"ecr_id":                "ecr-unit",
-			"cen_id":                "cen-unit",
-			"association_id":        "assoc-unit",
-			"transit_router_id":     "tr-unit",
-			"association_region_id": "cn-beijing",
-		},
-	}
-	if err := resourceSchema.Delete(resourceSchema.Data(state), unitTestClient(t, server.URL)); err != nil {
-		t.Fatalf("delete through the public resource entry failed: %s", err)
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if listCalls != 2 {
-		t.Fatalf("attachment lookup called %d times, want 2 pages", listCalls)
-	}
-	if deleteAttachment != "true" {
-		t.Fatalf("delete must carry DeleteAttachment=true after the attachment is found, got %q", deleteAttachment)
-	}
-}
-
-// TestUnitTRAssociationDeletePaginationHasNoPageCap proves the attachment
-// lookup keeps following NextToken instead of treating an unfinished
-// enumeration as "no attachment". The target sits on page 12, far beyond the
-// removed ten-page guard.
-func TestUnitTRAssociationDeletePaginationHasNoPageCap(t *testing.T) {
-	fastTRAssociationWaits(t)
-	const wantPages = 12
-	var mu sync.Mutex
-	listCalls := 0
-	deleteAttachment := ""
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Errorf("parse request: %s", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		switch action := r.Form.Get("Action"); action {
-		case "ListTransitRouterEcrAttachments":
-			mu.Lock()
-			listCalls++
-			call := listCalls
-			mu.Unlock()
-			if call < wantPages {
-				_, _ = w.Write([]byte(fmt.Sprintf(`{"TransitRouterAttachments":[{"EcrId":"ecr-other-%d","Status":"Attached"}],"NextToken":"page-%d","Success":true}`, call, call+1)))
-				return
-			}
-			_, _ = w.Write([]byte(`{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":"Attached"}],"Success":true}`))
-		case "DeleteExpressConnectRouterAssociation":
-			mu.Lock()
-			deleteAttachment = r.PostForm.Get("DeleteAttachment")
-			mu.Unlock()
-			_, _ = w.Write([]byte(`{"Success":true}`))
-		case "DescribeExpressConnectRouterAssociation":
-			_, _ = w.Write([]byte(`{"AssociationList":[],"Success":true}`))
-		default:
-			t.Errorf("unexpected action: %q", action)
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	resourceSchema := expressconnectrouter.ResourceTRAssociation()
-	state := importedTRAssociationState()
-	if err := resourceSchema.Delete(resourceSchema.Data(state), unitTestClient(t, server.URL)); err != nil {
-		t.Fatalf("delete through the public resource entry failed: %s", err)
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if listCalls != wantPages {
-		t.Fatalf("attachment lookup stopped after %d pages, want %d", listCalls, wantPages)
-	}
-	if deleteAttachment != "true" {
-		t.Fatalf("delete must carry DeleteAttachment=true after finding the attachment on the last page, got %q", deleteAttachment)
 	}
 }
 
@@ -1333,81 +1169,6 @@ func TestUnitTRAssociationUpdateSharesOneDeadline(t *testing.T) {
 	}
 	if descriptionUpdates != 0 {
 		t.Fatalf("description update must not restart the update timeout, called %d times", descriptionUpdates)
-	}
-}
-
-func TestUnitTRAssociationDeleteReleasedTRRequiresConfirmedAbsence(t *testing.T) {
-	const target = `{"AssociationId":"assoc-unit","AssociationNodeType":"TR","EcrId":"ecr-unit","TransitRouterId":"tr-unit","Status":"ACTIVE"}`
-	for _, tc := range []struct {
-		name           string
-		precheckCode   string
-		describeStatus int
-		describeBody   string
-		wantError      string
-		wantDescribe   int32
-	}{
-		{name: "confirmed_absent", describeBody: `{"AssociationList":[],"Success":true}`, wantDescribe: 1},
-		{name: "target_still_present", describeBody: `{"AssociationList":[` + target + `],"Success":true}`, wantError: "IllegalParam.TransitRouterId", wantDescribe: 1},
-		{name: "describe_failed", describeStatus: http.StatusBadRequest, describeBody: `{"Code":"InvalidParameter","Message":"uncertain describe"}`, wantError: "InvalidParameter", wantDescribe: 1},
-		{name: "malformed_describe", describeBody: `{"AssociationList":{},"Success":true}`, wantError: "AssociationList", wantDescribe: 1},
-		{name: "malformed_identity", describeBody: `{"AssociationList":[{"AssociationId":"assoc-unit","EcrId":"ecr-unit"}],"Success":true}`, wantError: "TransitRouterId", wantDescribe: 1},
-		{name: "null_next_token", describeBody: `{"AssociationList":[],"NextToken":null,"Success":true}`, wantError: "NextToken", wantDescribe: 1},
-		{name: "unrelated_precheck_error", precheckCode: "InvalidParameter", wantError: "InvalidParameter"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			precheckCode := tc.precheckCode
-			if precheckCode == "" {
-				precheckCode = "IllegalParam.TransitRouterId"
-			}
-			var deleteCalls int32
-			var describeCalls int32
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if err := r.ParseForm(); err != nil {
-					t.Errorf("parse request: %s", err)
-				}
-				w.Header().Set("Content-Type", "application/json")
-				switch action := r.Form.Get("Action"); action {
-				case "ListTransitRouterEcrAttachments":
-					w.WriteHeader(http.StatusBadRequest)
-					_, _ = w.Write([]byte(`{"Code":"` + precheckCode + `","Message":"attachment lookup failed"}`))
-				case "DescribeExpressConnectRouterAssociation":
-					atomic.AddInt32(&describeCalls, 1)
-					if tc.describeStatus != 0 {
-						w.WriteHeader(tc.describeStatus)
-					}
-					_, _ = w.Write([]byte(tc.describeBody))
-				case "DeleteExpressConnectRouterAssociation":
-					atomic.AddInt32(&deleteCalls, 1)
-					_, _ = w.Write([]byte(`{"Success":true}`))
-				default:
-					t.Errorf("unexpected action: %q", action)
-					w.WriteHeader(http.StatusBadRequest)
-					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
-				}
-			}))
-			t.Cleanup(server.Close)
-
-			resourceSchema := expressconnectrouter.ResourceTRAssociation()
-			err := resourceSchema.Delete(resourceSchema.Data(importedTRAssociationState()), unitTestClient(t, server.URL))
-			if tc.wantError == "" {
-				if err != nil {
-					t.Fatalf("confirmed association absence must make delete idempotent: %s", err)
-				}
-			} else {
-				if err == nil {
-					t.Fatalf("delete must preserve the %s failure", tc.wantError)
-				}
-				if !strings.Contains(err.Error(), tc.wantError) {
-					t.Fatalf("delete error %q must contain %q", err, tc.wantError)
-				}
-			}
-			if got := atomic.LoadInt32(&describeCalls); got != tc.wantDescribe {
-				t.Fatalf("Describe called %d times, want %d", got, tc.wantDescribe)
-			}
-			if got := atomic.LoadInt32(&deleteCalls); got != 0 {
-				t.Fatalf("DeleteExpressConnectRouterAssociation called %d times, want 0", got)
-			}
-		})
 	}
 }
 
@@ -1524,154 +1285,6 @@ func TestUnitTRAssociationDeleteRejectsMalformedRefresh(t *testing.T) {
 	}
 }
 
-// TestUnitTRAssociationDeleteFailsWhenAttachmentLookupFails proves an API
-// failure in the precheck aborts the destroy instead of guessing that no
-// attachment exists.
-func TestUnitTRAssociationDeleteFailsWhenAttachmentLookupFails(t *testing.T) {
-	fastTRAssociationWaits(t)
-	var mu sync.Mutex
-	deleteCalls := 0
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Errorf("parse request: %s", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		switch action := r.Form.Get("Action"); action {
-		case "ListTransitRouterEcrAttachments":
-			w.WriteHeader(http.StatusInternalServerError)
-			_, _ = w.Write([]byte(`{"Code":"InternalError","Message":"list fixture"}`))
-		case "DeleteExpressConnectRouterAssociation":
-			mu.Lock()
-			deleteCalls++
-			mu.Unlock()
-			_, _ = w.Write([]byte(`{"Success":true}`))
-		case "DescribeExpressConnectRouterAssociation":
-			_, _ = w.Write([]byte(`{"AssociationList":[],"Success":true}`))
-		default:
-			t.Errorf("unexpected action: %q", action)
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	resourceSchema := expressconnectrouter.ResourceTRAssociation()
-	state := importedTRAssociationState()
-	if err := resourceSchema.Delete(resourceSchema.Data(state), unitTestClient(t, server.URL)); err == nil {
-		t.Fatal("delete must fail when the TR-side attachment lookup cannot complete")
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if deleteCalls != 0 {
-		t.Fatalf("delete must not run after a failed attachment lookup, called %d times", deleteCalls)
-	}
-}
-
-func TestUnitTRAssociationDeleteRejectsMalformedAttachmentPages(t *testing.T) {
-	for _, tc := range []struct {
-		name      string
-		body      string
-		wantError string
-	}{
-		{name: "missing_list", body: `{"Success":true}`, wantError: "TransitRouterAttachments"},
-		{name: "malformed_list", body: `{"TransitRouterAttachments":{},"Success":true}`, wantError: "TransitRouterAttachments"},
-		{name: "malformed_element", body: `{"TransitRouterAttachments":["unexpected"],"Success":true}`, wantError: "TransitRouterAttachments"},
-		{name: "empty_object", body: `{"TransitRouterAttachments":[{}],"Success":true}`, wantError: "EcrId"},
-		{name: "matching_ecr_missing_status", body: `{"TransitRouterAttachments":[{"EcrId":"ecr-unit"}],"Success":true}`, wantError: "Status"},
-		{name: "wrong_typed_ecr", body: `{"TransitRouterAttachments":[{"EcrId":42,"Status":"Attached"}],"Success":true}`, wantError: "EcrId"},
-		{name: "null_parent", body: `{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":"Attached","TransitRouterId":null}],"Success":true}`, wantError: "TransitRouterId"},
-		{name: "wrong_typed_status", body: `{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":42}],"Success":true}`, wantError: "Status"},
-		{name: "unrecognized_status", body: `{"TransitRouterAttachments":[{"EcrId":"ecr-unit","Status":"Unexpected"}],"Success":true}`, wantError: "Status"},
-		{name: "malformed_next_token", body: `{"TransitRouterAttachments":[],"NextToken":42,"Success":true}`, wantError: "NextToken"},
-		{name: "null_next_token", body: `{"TransitRouterAttachments":[],"NextToken":null,"Success":true}`, wantError: "NextToken"},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var deleteCalls int32
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if err := r.ParseForm(); err != nil {
-					t.Errorf("parse request: %s", err)
-				}
-				w.Header().Set("Content-Type", "application/json")
-				switch action := r.Form.Get("Action"); action {
-				case "ListTransitRouterEcrAttachments":
-					_, _ = w.Write([]byte(tc.body))
-				case "DeleteExpressConnectRouterAssociation":
-					atomic.AddInt32(&deleteCalls, 1)
-					_, _ = w.Write([]byte(`{"Success":true}`))
-				case "DescribeExpressConnectRouterAssociation":
-					_, _ = w.Write([]byte(`{"AssociationList":[],"Success":true}`))
-				default:
-					t.Errorf("unexpected action: %q", action)
-					w.WriteHeader(http.StatusBadRequest)
-					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
-				}
-			}))
-			t.Cleanup(server.Close)
-
-			resourceSchema := expressconnectrouter.ResourceTRAssociation()
-			err := resourceSchema.Delete(resourceSchema.Data(importedTRAssociationState()), unitTestClient(t, server.URL))
-			if err == nil {
-				t.Fatal("a malformed attachment page must fail delete instead of confirming no attachment")
-			}
-			if !strings.Contains(err.Error(), tc.wantError) {
-				t.Fatalf("delete error %q must contain %q", err, tc.wantError)
-			}
-			if got := atomic.LoadInt32(&deleteCalls); got != 0 {
-				t.Fatalf("DeleteExpressConnectRouterAssociation called %d times, want 0", got)
-			}
-		})
-	}
-}
-
-// TestUnitTRAssociationDeleteFailsWhenAttachmentLookupCannotFinish proves the
-// attachment lookup is bounded by the remaining delete timeout: an unfinished
-// enumeration fails the destroy instead of being reported as "no attachment".
-func TestUnitTRAssociationDeleteFailsWhenAttachmentLookupCannotFinish(t *testing.T) {
-	fastTRAssociationWaits(t)
-	var mu sync.Mutex
-	deleteCalls := 0
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Errorf("parse request: %s", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		switch action := r.Form.Get("Action"); action {
-		case "ListTransitRouterEcrAttachments":
-			time.Sleep(100 * time.Millisecond)
-			_, _ = w.Write([]byte(`{"TransitRouterAttachments":[{"EcrId":"ecr-other","Status":"Attached"}],"NextToken":"never-ends","Success":true}`))
-		case "DeleteExpressConnectRouterAssociation":
-			mu.Lock()
-			deleteCalls++
-			mu.Unlock()
-			_, _ = w.Write([]byte(`{"Success":true}`))
-		case "DescribeExpressConnectRouterAssociation":
-			_, _ = w.Write([]byte(`{"AssociationList":[],"Success":true}`))
-		default:
-			t.Errorf("unexpected action: %q", action)
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	resourceSchema := expressconnectrouter.ResourceTRAssociation()
-	state := importedTRAssociationState()
-	diff := &sdktf.InstanceDiff{
-		Destroy: true,
-		Meta: map[string]interface{}{
-			schema.TimeoutKey: map[string]interface{}{schema.TimeoutDelete: 400 * time.Millisecond},
-		},
-	}
-	if _, diags := resourceSchema.Apply(context.Background(), state, diff, unitTestClient(t, server.URL)); !diags.HasError() {
-		t.Fatal("an unfinished attachment lookup must fail the destroy")
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if deleteCalls != 0 {
-		t.Fatalf("delete must not run when the attachment lookup cannot finish, called %d times", deleteCalls)
-	}
-}
-
 // TestUnitTRAssociationDeleteTreatsNotFoundAsSuccess covers both idempotent
 // NotFound branches directly: one call, nil result and no follow-up wait.
 func TestUnitTRAssociationDeleteTreatsNotFoundAsSuccess(t *testing.T) {
@@ -1720,125 +1333,6 @@ func TestUnitTRAssociationDeleteTreatsNotFoundAsSuccess(t *testing.T) {
 			}
 			if describeCalls != 0 {
 				t.Fatalf("%s must return immediately without a state wait, describe called %d times", errorCode, describeCalls)
-			}
-		})
-	}
-}
-
-// TestUnitTRAssociationAttachmentLookupDiscriminatesObjects covers the
-// wrong-object and other-object cases for the collection read: an object that
-// is not this ECR, or that belongs to another transit router/CEN, never counts
-// as this association's attachment.
-func TestUnitTRAssociationAttachmentLookupDiscriminatesObjects(t *testing.T) {
-	fastTRAssociationWaits(t)
-	for _, tc := range []struct {
-		name           string
-		pages          []string
-		wantEscalation bool
-	}{
-		{
-			name:           "target_after_other_object",
-			pages:          []string{`[{"EcrId":"ecr-other","Status":"Attached"},{"EcrId":"ecr-unit","Status":"Attached"}]`},
-			wantEscalation: true,
-		},
-		{
-			name:           "only_other_objects",
-			pages:          []string{`[{"EcrId":"ecr-other","Status":"Attached"}]`, `[{"EcrId":"ecr-third","Status":"Attached"}]`},
-			wantEscalation: false,
-		},
-		{
-			name:           "foreign_ecr_needs_no_status",
-			pages:          []string{`[{"EcrId":"ecr-other"}]`},
-			wantEscalation: false,
-		},
-		{
-			name:           "other_objects_left_after_target_gone",
-			pages:          []string{`[{"EcrId":"ecr-other","Status":"Detaching"}]`},
-			wantEscalation: false,
-		},
-		{
-			name:           "target_detaching_is_not_present",
-			pages:          []string{`[{"EcrId":"ecr-unit","Status":"Detaching"}]`},
-			wantEscalation: false,
-		},
-		{
-			name:           "target_in_other_transit_router_is_foreign",
-			pages:          []string{`[{"EcrId":"ecr-unit","Status":"Attached","TransitRouterId":"tr-other"}]`},
-			wantEscalation: false,
-		},
-		{
-			name:           "target_in_other_cen_is_foreign",
-			pages:          []string{`[{"EcrId":"ecr-unit","Status":"Attached","CenId":"cen-other"}]`},
-			wantEscalation: false,
-		},
-		{
-			name:           "target_in_other_region_is_foreign",
-			pages:          []string{`[{"EcrId":"ecr-unit","Status":"Attached","TransitRouterRegionId":"cn-shanghai"}]`},
-			wantEscalation: false,
-		},
-		{
-			name:           "target_in_expected_region",
-			pages:          []string{`[{"EcrId":"ecr-unit","Status":"Attached","TransitRouterRegionId":"cn-beijing"}]`},
-			wantEscalation: true,
-		},
-		{
-			name:           "target_in_expected_parent_scope",
-			pages:          []string{`[{"EcrId":"ecr-unit","Status":"Attached","CenId":"cen-unit","TransitRouterId":"tr-unit"}]`},
-			wantEscalation: true,
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			var mu sync.Mutex
-			listCalls := 0
-			deleteAttachment := ""
-			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-				if err := r.ParseForm(); err != nil {
-					t.Errorf("parse request: %s", err)
-				}
-				w.Header().Set("Content-Type", "application/json")
-				switch action := r.Form.Get("Action"); action {
-				case "ListTransitRouterEcrAttachments":
-					mu.Lock()
-					listCalls++
-					call := listCalls
-					mu.Unlock()
-					if call > len(tc.pages) {
-						t.Errorf("attachment lookup called %d times for %d fixture pages", call, len(tc.pages))
-						_, _ = w.Write([]byte(`{"TransitRouterAttachments":[],"Success":true}`))
-						return
-					}
-					nextToken := ""
-					if call < len(tc.pages) {
-						nextToken = fmt.Sprintf(`,"NextToken":"page-%d"`, call+1)
-					}
-					_, _ = w.Write([]byte(`{"TransitRouterAttachments":` + tc.pages[call-1] + nextToken + `,"Success":true}`))
-				case "DeleteExpressConnectRouterAssociation":
-					mu.Lock()
-					deleteAttachment = r.PostForm.Get("DeleteAttachment")
-					mu.Unlock()
-					_, _ = w.Write([]byte(`{"Success":true}`))
-				case "DescribeExpressConnectRouterAssociation":
-					_, _ = w.Write([]byte(`{"AssociationList":[],"Success":true}`))
-				default:
-					t.Errorf("unexpected action: %q", action)
-					w.WriteHeader(http.StatusBadRequest)
-					_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
-				}
-			}))
-			t.Cleanup(server.Close)
-
-			resourceSchema := expressconnectrouter.ResourceTRAssociation()
-			state := importedTRAssociationState()
-			if err := resourceSchema.Delete(resourceSchema.Data(state), unitTestClient(t, server.URL)); err != nil {
-				t.Fatalf("delete through the public resource entry failed: %s", err)
-			}
-			mu.Lock()
-			defer mu.Unlock()
-			if tc.wantEscalation && deleteAttachment != "true" {
-				t.Fatalf("delete must set DeleteAttachment=true only for this association's attachment, got %q", deleteAttachment)
-			}
-			if !tc.wantEscalation && deleteAttachment != "" {
-				t.Fatalf("a foreign or detached object must not widen the delete, got DeleteAttachment=%q", deleteAttachment)
 			}
 		})
 	}
@@ -2139,66 +1633,6 @@ func TestUnitTRAssociationDeleteRefreshTreatsMissingParentAsNotFound(t *testing.
 	if describeCalls < 1 {
 		t.Fatal("refresh must execute so the missing parent is classified as NotFound")
 	}
-}
-
-// TestUnitTRAssociationDeletePrecheckStopsAtDeadline covers the TR-side lookup:
-// a blocked page must not turn into "no attachment" and the delete write must
-// not start after the deadline.
-func TestUnitTRAssociationDeletePrecheckStopsAtDeadline(t *testing.T) {
-	var mu sync.Mutex
-	deleteCalls := 0
-	var listTimes []time.Time
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Errorf("parse request: %s", err)
-		}
-		w.Header().Set("Content-Type", "application/json")
-		switch action := r.Form.Get("Action"); action {
-		case "ListTransitRouterEcrAttachments":
-			mu.Lock()
-			listTimes = append(listTimes, time.Now())
-			mu.Unlock()
-			time.Sleep(600 * time.Millisecond)
-			_, _ = w.Write([]byte(`{"TransitRouterAttachments":[],"Success":true}`))
-		case "DeleteExpressConnectRouterAssociation":
-			mu.Lock()
-			deleteCalls++
-			mu.Unlock()
-			_, _ = w.Write([]byte(`{"Success":true}`))
-		case "DescribeExpressConnectRouterAssociation":
-			_, _ = w.Write([]byte(`{"AssociationList":[],"Success":true}`))
-		default:
-			t.Errorf("unexpected action: %q", action)
-			w.WriteHeader(http.StatusBadRequest)
-			_, _ = w.Write([]byte(`{"Code":"InvalidParameter","Message":"unexpected action"}`))
-		}
-	}))
-	t.Cleanup(server.Close)
-
-	resourceSchema := expressconnectrouter.ResourceTRAssociation()
-	state := importedTRAssociationState()
-	diff := &sdktf.InstanceDiff{
-		Destroy: true,
-		Meta: map[string]interface{}{
-			schema.TimeoutKey: map[string]interface{}{schema.TimeoutDelete: 200 * time.Millisecond},
-		},
-	}
-	client := unitTestClient(t, server.URL)
-	start := time.Now()
-	_, diags := resourceSchema.Apply(context.Background(), state, diff, client)
-	assertDeadlineFailure(t, diags)
-	if elapsed := time.Since(start); elapsed > 2*time.Second {
-		t.Fatalf("the precheck must stop at the configured deadline, took %s", elapsed)
-	}
-	mu.Lock()
-	defer mu.Unlock()
-	if deleteCalls != 0 {
-		t.Fatalf("delete must not run after the blocked lookup, called %d times", deleteCalls)
-	}
-	if len(listTimes) != 1 {
-		t.Fatalf("exactly one blocked attachment lookup is expected, got %d", len(listTimes))
-	}
-	assertNoRequestAfter(t, listTimes, start.Add(200*time.Millisecond))
 }
 
 func prepareTRAssociationCreate(t *testing.T, serverURL string, timeout time.Duration) (*schema.Resource, *sdktf.InstanceDiff, *connectivity.AliyunClient) {

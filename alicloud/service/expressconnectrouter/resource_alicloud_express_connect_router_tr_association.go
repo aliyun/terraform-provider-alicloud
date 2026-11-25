@@ -575,44 +575,16 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 	request["EcrId"] = parts[0]
 	request["AssociationId"] = parts[1]
 
-	// One deadline bounds the attachment precheck, every delete attempt and the
-	// final wait of the same Terraform destroy operation.
+	// One deadline bounds every delete attempt and the final wait of the same
+	// Terraform destroy operation.
 	deleteDeadline := trAssociationNow().Add(d.Timeout(schema.TimeoutDelete))
 	ctx, cancel := context.WithDeadline(context.Background(), deleteDeadline)
 	defer cancel()
 
-	// When the association was created with create_attachment=true, a TR-side
-	// attachment is also created. DeleteAttachment=true tells the API to remove
-	// that attachment together with the association; otherwise the attachment
-	// blocks deletion with a status conflict.
-	deleteAttachmentRequested := false
+	// Only an attachment explicitly created by this association may be deleted
+	// with it. Imported or independently managed attachments are left untouched.
 	if d.Get("create_attachment").(bool) {
 		request["DeleteAttachment"] = true
-		deleteAttachmentRequested = true
-	} else {
-		// create_attachment is not returned by DescribeExpressConnectRouterAssociation,
-		// so an imported association cannot rely on state. The TR-side ECR attachment
-		// is the authoritative view and is checked before widening the delete.
-		exists, err := trSideAttachmentExists(ctx, client, deleteDeadline, d.Get("association_region_id").(string), d.Get("cen_id").(string), parts[2], parts[0])
-		if err != nil {
-			// A released TR can reject this precheck; only confirmed association absence is idempotent.
-			if trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"IllegalParam.TransitRouterId"}) {
-				_, describeErr := describeTRAssociation(ctx, client, d.Id())
-				if errs.IsProviderNotFound(describeErr) {
-					return nil
-				}
-				if describeErr != nil {
-					return errs.WrapErrorf(describeErr, errs.DefaultErrorMsg, d.Id(), "DescribeExpressConnectRouterAssociation", errs.AlibabaCloudSdkGoERROR)
-				}
-			}
-			// An unfinished or failed lookup must never be treated as "no attachment":
-			// deleting without DeleteAttachment could then time out on a live link.
-			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "ListTransitRouterEcrAttachments", errs.AlibabaCloudSdkGoERROR)
-		}
-		if exists {
-			request["DeleteAttachment"] = true
-			deleteAttachmentRequested = true
-		}
 	}
 
 	request["ClientToken"] = helper.BuildClientToken(action)
@@ -623,23 +595,12 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 	}
 	_, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		resp, callErr := trAssociationRpcPost(ctx, client, "ExpressConnectRouter", "2023-09-01", action, query, request)
-		if callErr != nil {
-			// create_attachment is not returned by DescribeExpressConnectRouterAssociation,
-			// so an imported state cannot tell whether a TR-side attachment exists.
-			// OperationDenied.EcrAttachmentExisted is the only contract signal that the
-			// ECR-TR link is still present; a generic status conflict is transient and
-			// must never widen the delete scope.
-			if !deleteAttachmentRequested && trAssociationBusinessCode(callErr) != "" && errs.IsExpectedErrors(callErr, []string{"OperationDenied.EcrAttachmentExisted"}) {
-				request["DeleteAttachment"] = true
-				deleteAttachmentRequested = true
-				request["ClientToken"] = helper.BuildClientToken(action)
-			}
-		} else {
+		if callErr == nil {
 			logs.AddDebug(action, resp, request)
 		}
 		return resp, callErr
 	}, stageTimeout, func(err error) bool {
-		return trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"OperationDenied.EcrAttachmentExisted", "Conflict.Lock", "IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "OperationDenied.ForceDeleting", "OperationFailed.CallingVpcYaochi"}) || helper.NeedRetry(err)
+		return trAssociationBusinessCode(err) != "" && errs.IsExpectedErrors(err, []string{"Conflict.Lock", "IncorrectStatus.Ecr", "IncorrectStatus.EcrAssociation", "OperationDenied.ForceDeleting", "OperationFailed.CallingVpcYaochi"}) || helper.NeedRetry(err)
 	})
 
 	if err != nil {
@@ -659,106 +620,4 @@ func resourceTRAssociationDelete(d *schema.ResourceData, meta interface{}) error
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 	}
 	return nil
-}
-
-// trSideAttachmentExists reports whether the transit router still holds an ECR
-// attachment for this ECR. DescribeExpressConnectRouterAssociation does not
-// return create_attachment, so this TR-side view is the reliable signal used to
-// decide whether deleting the association must also delete the attachment.
-//
-// Every page is fetched until NextToken is empty. The lookup is bounded by the
-// caller's delete deadline: when the budget runs out or the API call fails, an
-// error is returned so the caller never mistakes an unfinished enumeration for
-// "no attachment".
-func trSideAttachmentExists(ctx context.Context, client *connectivity.AliyunClient, deadline time.Time, regionId, cenId, transitRouterId, ecrId string) (bool, error) {
-	if cenId == "" || transitRouterId == "" || ecrId == "" {
-		return false, nil
-	}
-	request := map[string]interface{}{
-		"CenId":           cenId,
-		"TransitRouterId": transitRouterId,
-		"MaxResults":      100,
-	}
-	if regionId != "" {
-		request["RegionId"] = regionId
-	}
-	for {
-		if _, err := operationTimeoutRemaining(deadline, "delete"); err != nil {
-			return false, fmt.Errorf("cannot finish listing the TR-side ECR attachments for %s: %w", ecrId, err)
-		}
-		action := "ListTransitRouterEcrAttachments"
-		response, err := trAssociationRpcPost(ctx, client, "Cbn", "2017-09-12", action, map[string]interface{}{}, request)
-		if err != nil {
-			return false, fmt.Errorf("cannot list the TR-side ECR attachments for %s: %w", ecrId, err)
-		}
-		attachments, ok := response["TransitRouterAttachments"].([]interface{})
-		if !ok {
-			return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments to be an array, got %T", response["TransitRouterAttachments"]), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments", response)
-		}
-		for _, item := range attachments {
-			attachment, ok := item.(map[string]interface{})
-			if !ok {
-				return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item to be an object, got %T", item), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments", response)
-			}
-			attachmentEcrId, ok := attachment["EcrId"].(string)
-			if !ok || attachmentEcrId == "" {
-				return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item EcrId to be a nonempty string, got %T", attachment["EcrId"]), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments[*].EcrId", response)
-			}
-			if attachmentEcrId != ecrId {
-				continue
-			}
-			scopeFields := []struct {
-				name     string
-				expected string
-			}{
-				{"TransitRouterId", transitRouterId},
-				{"CenId", cenId},
-			}
-			if regionId != "" {
-				scopeFields = append(scopeFields, struct {
-					name     string
-					expected string
-				}{"TransitRouterRegionId", regionId})
-			}
-			foreign := false
-			for _, field := range scopeFields {
-				rawValue, present := attachment[field.name]
-				if !present {
-					continue
-				}
-				value, ok := rawValue.(string)
-				if !ok || value == "" {
-					return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item %s to be a nonempty string, got %T", field.name, rawValue), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments[*]."+field.name, response)
-				}
-				if value != field.expected {
-					foreign = true
-					break
-				}
-			}
-			if foreign {
-				continue
-			}
-			status, ok := attachment["Status"].(string)
-			if !ok || status == "" {
-				return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item Status to be a nonempty string, got %T", attachment["Status"]), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments[*].Status", response)
-			}
-			switch status {
-			case "Attached", "Attaching":
-				return true, nil
-			case "Detaching":
-				continue
-			default:
-				return false, errs.WrapErrorf(fmt.Errorf("expected TransitRouterAttachments item Status to be Attached, Attaching, or Detaching, got %q", status), errs.FailedGetAttributeMsg, action, "$.TransitRouterAttachments[*].Status", response)
-			}
-		}
-		rawNextToken, present := response["NextToken"]
-		nextToken, ok := rawNextToken.(string)
-		if present && !ok {
-			return false, errs.WrapErrorf(fmt.Errorf("expected NextToken to be a string, got %T", rawNextToken), errs.FailedGetAttributeMsg, action, "$.NextToken", response)
-		}
-		if nextToken == "" {
-			return false, nil
-		}
-		request["NextToken"] = nextToken
-	}
 }
