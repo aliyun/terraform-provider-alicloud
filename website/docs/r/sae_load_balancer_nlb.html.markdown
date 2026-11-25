@@ -30,6 +30,10 @@ terraform {
   }
 }
 
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
 variable "name" {
   default = "tfsaenlbdocres"
 }

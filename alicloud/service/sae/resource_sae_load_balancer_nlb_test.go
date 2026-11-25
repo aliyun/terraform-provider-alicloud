@@ -1288,6 +1288,57 @@ func TestUnitSaeLoadBalancerNlbUpdateUnbindsRemovedListener(t *testing.T) {
 }
 
 // lintignore: R001
+func TestUnitSaeLoadBalancerNlbUpdateWaitsForEntryUnbindingRemovedListeners(t *testing.T) {
+	describeCalls := 0
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		if method == http.MethodDelete {
+			return http.StatusOK, map[string]interface{}{"Success": true}
+		}
+		describeCalls++
+		instance := saeLoadBalancerNlbUnitInstance(nil)
+		listeners := instance["Listeners"].(map[string]interface{})
+		listeners["TCP:80"].(map[string]interface{})["Status"] = "Unbinding"
+		listeners["UDP:90"] = map[string]interface{}{"Port": float64(90), "Protocol": "UDP", "TargetPort": float64(9090), "Status": "Bounded"}
+		listeners["TCPSSL:443"] = map[string]interface{}{"Port": float64(443), "Protocol": "TCPSSL", "TargetPort": float64(8443), "CertIds": "cert-test", "Status": "Bounded"}
+		if describeCalls > 2 {
+			delete(listeners, "TCP:80")
+			delete(listeners, "UDP:90")
+		}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	tcp := saeLoadBalancerNlbUnitTCPListener()
+	udp := tcp
+	udp.Protocol = types.StringValue("UDP")
+	udp.Port = types.Int64Value(90)
+	udp.TargetPort = types.Int64Value(9090)
+	tcpssl := tcp
+	tcpssl.Protocol = types.StringValue("TCPSSL")
+	tcpssl.Port = types.Int64Value(443)
+	tcpssl.TargetPort = types.Int64Value(8443)
+	tcpssl.CertIds = types.StringValue("cert-test")
+	stateRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{tcp, udp, tcpssl}))
+	planRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{tcpssl}))
+	resp := fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}}
+	r.Update(context.Background(), fwresource.UpdateRequest{State: stateRaw, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planRaw}}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("updating with an entry Unbinding listener: %v", resp.Diagnostics)
+	}
+	if describeCalls != 4 {
+		t.Fatalf("Update returned before all removed listeners disappeared: describes=%d", describeCalls)
+	}
+	deleted := recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")
+	if len(deleted) != 1 || deleted[0].form.Get("Protocol") != "UDP" || deleted[0].form.Get("Port") != "90" {
+		t.Fatalf("stable listener Unbind calls = %v, want only UDP:90 once", deleted)
+	}
+	var listeners types.Set
+	resp.Diagnostics.Append(resp.State.GetAttribute(context.Background(), path.Root("listeners"), &listeners)...)
+	if resp.Diagnostics.HasError() || len(listeners.Elements()) != 1 {
+		t.Fatalf("unexpected final listeners: diagnostics=%v listeners=%v", resp.Diagnostics, listeners)
+	}
+}
+
+// lintignore: R001
 func TestUnitSaeLoadBalancerNlbProtocolUpdatePreservesLegacyIdentity(t *testing.T) {
 	deleted := false
 	client, _ := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
@@ -1766,6 +1817,71 @@ func TestUnitSaeLoadBalancerNlbDeleteWaitsForTransitionalListener(t *testing.T) 
 		t.Fatalf("deleting a transitional listener without TargetPort: %v", resp.Diagnostics)
 	}
 	if describeCalls != 3 || len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 1 {
+		t.Fatalf("unexpected request sequence: describes=%d requests=%v", describeCalls, recorder.requests)
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbDeleteWaitsForEntryUnbindingWithoutDelete(t *testing.T) {
+	describeCalls := 0
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		describeCalls++
+		instance := saeLoadBalancerNlbUnitInstance(nil)
+		listeners := instance["Listeners"].(map[string]interface{})
+		listeners["TCP:80"].(map[string]interface{})["Status"] = "Unbinding"
+		if describeCalls > 2 {
+			instance["Listeners"] = map[string]interface{}{}
+		}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, map[string]tftypes.Value{
+		"id":     tftypes.NewValue(tftypes.String, "app-test"),
+		"app_id": tftypes.NewValue(tftypes.String, "app-test"),
+		"nlb_id": tftypes.NewValue(tftypes.String, "nlb-test"),
+	})}
+	var resp fwresource.DeleteResponse
+	r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("deleting an entry Unbinding listener: %v", resp.Diagnostics)
+	}
+	if describeCalls != 3 {
+		t.Fatalf("Delete returned before the entry Unbinding listener disappeared: describes=%d", describeCalls)
+	}
+	if calls := len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")); calls != 0 {
+		t.Fatalf("UnbindNlb calls for an already-unbinding listener = %d, want 0", calls)
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbDeleteRetainsErrorWhenVerificationSeesUnbinding(t *testing.T) {
+	describeCalls := 0
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		if method == http.MethodDelete {
+			return http.StatusOK, map[string]interface{}{"Success": false, "Code": "InternalError", "Message": "unbind failed"}
+		}
+		describeCalls++
+		instance := saeLoadBalancerNlbUnitInstance(float64(8080))
+		if describeCalls == 2 {
+			listener := instance["Listeners"].(map[string]interface{})["TCP:80"].(map[string]interface{})
+			listener["Status"] = "Unbinding"
+			delete(listener, "TargetPort")
+		}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, map[string]tftypes.Value{
+		"id":     tftypes.NewValue(tftypes.String, "app-test"),
+		"app_id": tftypes.NewValue(tftypes.String, "app-test"),
+		"nlb_id": tftypes.NewValue(tftypes.String, "nlb-test"),
+	})}
+	var resp fwresource.DeleteResponse
+	r.Delete(context.Background(), fwresource.DeleteRequest{State: state}, &resp)
+	text := saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics)
+	if !resp.Diagnostics.HasError() || !strings.Contains(text, "InternalError") || !strings.Contains(text, "unbind failed") {
+		t.Fatalf("Unbind failure was not retained after an Unbinding verification read: %v", resp.Diagnostics)
+	}
+	if describeCalls != 2 || len(recorder.captured(http.MethodDelete, "/pop/v1/sam/app/nlb")) != 1 {
 		t.Fatalf("unexpected request sequence: describes=%d requests=%v", describeCalls, recorder.requests)
 	}
 }

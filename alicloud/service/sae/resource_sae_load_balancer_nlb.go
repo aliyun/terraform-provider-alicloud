@@ -412,6 +412,19 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 			removedKeys = append(removedKeys, key)
 		}
 	}
+	statuses, err := loadBalancerNlbListenerStatuses(instance)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: parsing the listener statuses of %s", loadBalancerNlbTypeName, appId),
+			err.Error(),
+		)
+		return
+	}
+	for key := range statuses {
+		if _, ok := current[key]; !ok {
+			removedKeys = append(removedKeys, key)
+		}
+	}
 	for key, listener := range desiredByKey {
 		existing, ok := current[key]
 		if !ok || !loadBalancerNlbListenerEqual(existing, listener) {
@@ -420,14 +433,20 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 	}
 	removedListeners := make([]loadBalancerNlbListenerModel, 0, len(removedKeys))
 	for _, key := range removedKeys {
-		removedListeners = append(removedListeners, current[key])
+		listener, ok := current[key]
+		if ok {
+			removedListeners = append(removedListeners, listener)
+		}
 	}
 	var addressType string
 	var zoneMappings []loadBalancerNlbZoneMappingModel
 
 	if len(removedKeys) > 0 {
 		for _, key := range removedKeys {
-			listener := current[key]
+			listener, ok := current[key]
+			if !ok {
+				continue
+			}
 			if err := r.unbind(ctx, appId, nlbId, listener); err != nil {
 				rollbackErr := r.rollbackUpdate(ctx, appId, nlbId, toBind, removedListeners, zoneMappings, addressType)
 				resp.Diagnostics.AddError(
@@ -604,14 +623,25 @@ func (r *loadBalancerNlbResource) Delete(ctx context.Context, req resource.Delet
 		return
 	}
 
+	statuses, err := loadBalancerNlbListenerStatuses(instance)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: parsing the listener statuses of %s", loadBalancerNlbTypeName, appId),
+			err.Error(),
+		)
+		return
+	}
 	var removedKeys []string
-	for key, listener := range current {
-		if err := r.unbind(ctx, appId, nlbId, listener); err != nil {
-			resp.Diagnostics.AddError(
-				fmt.Sprintf("Deleting %s: calling UnbindNlb", loadBalancerNlbTypeName),
-				errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "UnbindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
-			)
-			return
+	for key := range statuses {
+		listener, ok := current[key]
+		if ok {
+			if err := r.unbind(ctx, appId, nlbId, listener); err != nil {
+				resp.Diagnostics.AddError(
+					fmt.Sprintf("Deleting %s: calling UnbindNlb", loadBalancerNlbTypeName),
+					errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "UnbindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
+				)
+				return
+			}
 		}
 		removedKeys = append(removedKeys, key)
 	}
@@ -897,11 +927,11 @@ func loadBalancerNlbListenerGoneFromDescribe(instance map[string]interface{}, fo
 	if !found {
 		return true, nil
 	}
-	current, err := loadBalancerNlbListenersFromInstance(instance)
+	statuses, err := loadBalancerNlbListenerStatuses(instance)
 	if err != nil {
 		return false, err
 	}
-	_, ok := current[loadBalancerNlbListenerKey(listener)]
+	_, ok := statuses[loadBalancerNlbListenerKey(listener)]
 	return !ok, nil
 }
 
