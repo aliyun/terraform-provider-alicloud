@@ -563,6 +563,88 @@ func TestUnitRunDiffCheckFrameworkFlatFilePrefersRegistration(t *testing.T) {
 	}
 }
 
+// TestUnitRunDiffCheckDispatchFallbackOnlyForListResources pins the one pair
+// the single-registration fallback may substitute: a resource-kind arrival of
+// a name registered only as a list resource. Any other cross-kind
+// substitution is the wrong-entity comparison this gate exists to prevent —
+// a name the SDKv2 provider registers under the diff's kind must stay on the
+// SDKv2 path (alicloud_kms_secret is both an SDKv2 resource and a framework
+// ephemeral), and a docs page naming a kind nothing registered must fail
+// instead of silently checking some other entity's page.
+func TestUnitRunDiffCheckDispatchFallbackOnlyForListResources(t *testing.T) {
+	t.Run("cross-dialect same name stays SDKv2", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		// One register declaring the same name as an SDKv2 resource and as a
+		// framework ephemeral, the way service/kms declares alicloud_kms_secret.
+		serviceDir := filepath.Join("alicloud", "service", "gadget")
+		registerSrc := "package gadget\n\nfunc ServicePackage() conns.ServicePackage {\n	return conns.ServicePackage{\n		SDKResources: []conns.SDKResource{\n			{\n				TypeName: \"alicloud_gadget\",\n				Factory:  resourceGadget,\n			},\n		},\n		EphemeralResources: []conns.EphemeralResource{\n			{\n				TypeName: \"alicloud_gadget\",\n				Factory:  NewGadgetEphemeralResource,\n			},\n		},\n	}\n}\n"
+		files := map[string]string{
+			filepath.Join(serviceDir, "register.go"):                      registerSrc,
+			filepath.Join(serviceDir, "resource_gadget.go"):               "package gadget\n\nfunc resourceGadget() *schema.Resource { return nil }\n",
+			filepath.Join(serviceDir, "ephemeral_gadget.go"):              "package gadget\n\nfunc NewGadgetEphemeralResource() *entity { return nil }\n\nfunc schemaDecl() map[string]schema.Attribute {\n	return map[string]schema.Attribute{\n		\"payload\": schema.StringAttribute{Optional: true},\n	}\n}\n",
+			filepath.Join("website", "docs", "r", "gadget.html.markdown"): "# alicloud_gadget\n\n## Argument Reference\n\n* `name` - (Required) The name of the gadget.\n",
+		}
+		for path, src := range files {
+			if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		provider := &schema.Provider{
+			ResourcesMap: map[string]*schema.Resource{
+				"alicloud_gadget": {Schema: map[string]*schema.Schema{
+					"name": {Type: schema.TypeString, Required: true},
+				}},
+			},
+		}
+		frameworkNames := map[splitlayout.Kind]map[string]struct{}{
+			splitlayout.KindEphemeral: {"alicloud_gadget": {}},
+		}
+
+		report, exitCode := runDiffCheck(modifiedDiff("alicloud/service/gadget/resource_gadget.go"), frameworkNames, provider)
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (the SDKv2 resource is documented consistently)", exitCode)
+		}
+		if report.entities != 1 || report.compared != 1 || report.passed != 1 {
+			t.Errorf("entities=%d compared=%d passed=%d, want 1/1/1: the SDKv2 entity is checked once",
+				report.entities, report.compared, report.passed)
+		}
+		if report.frameworkChecked != 0 {
+			t.Errorf("frameworkChecked = %d, want 0: the ephemeral registration must not claim the SDKv2 resource's arrival",
+				report.frameworkChecked)
+		}
+		if len(report.failedNames) != 0 {
+			t.Errorf("failedNames = %v, want none", report.failedNames)
+		}
+	})
+	t.Run("docs page naming an unregistered kind fails", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeFrameworkKindTree(t, "gizmo", "resource_thing", splitlayout.KindResource,
+			"NewThingResource", "name", "r")
+		frameworkNames := map[splitlayout.Kind]map[string]struct{}{
+			splitlayout.KindResource: {"alicloud_gizmo_thing": {}},
+		}
+
+		// The d/ page names a data source that nothing registers; substituting
+		// the resource registration would check the untouched r/ page instead
+		// and let the dangling d/ page pass.
+		report, exitCode := runDiffCheck(modifiedDiff("website/docs/d/gizmo_thing.html.markdown"), frameworkNames, &schema.Provider{})
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (the d/ page documents no data source)", exitCode)
+		}
+		if report.unresolved != 1 {
+			t.Errorf("unresolved = %d, want 1: the name must reach the SDKv2 path and be reported missing", report.unresolved)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != "alicloud_gizmo_thing" {
+			t.Errorf("failedNames = %v, want [alicloud_gizmo_thing]", report.failedNames)
+		}
+	})
+}
+
 // writeFrameworkKindTree materializes one framework entity of a given kind:
 // its register entry, an implementation file declaring the factory and a
 // schema, and a docs page under the given docs directory.

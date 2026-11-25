@@ -172,12 +172,19 @@ func kindFromDocsDir(path string) (splitlayout.Kind, bool) {
 }
 
 // frameworkDispatch resolves the framework kind to check one name under. The
-// diff's own kind is the authority when the name is registered under it; a
-// name registered under exactly one other kind still dispatches to that
-// registration — a list resource documents its page under r/, where the
-// directory alone says "resource" — and only a name registered under several
-// kinds that the diff's kind does not match stays unclaimed, because picking
-// one arbitrarily is the wrong-entity comparison this gate exists to prevent.
+// diff's own kind is the authority when the name is registered under it, and
+// the one exception is the pair the docs directory cannot express: a list
+// resource documents its page under r/, where the directory alone says
+// "resource", so a resource-kind arrival of a name registered only as a list
+// resource still dispatches to that registration. Every other kind is named
+// by its own directory (d/, ephemeral-resources/, actions/) or by its split
+// registration, so any other single-registration fallback would compare the
+// diff's page against a different entity and leave the touched page
+// unchecked — most damagingly for a name the SDKv2 provider registers under
+// the diff's kind (alicloud_kms_secret is both an SDKv2 resource and a
+// framework ephemeral): the hijack would run the framework check on the
+// SDKv2 entity's arrival and its docs would never be compared. Such a name
+// stays unclaimed and falls to the SDKv2 path below.
 func frameworkDispatch(frameworkNames map[splitlayout.Kind]map[string]struct{}, kind splitlayout.Kind, name string) (splitlayout.Kind, bool) {
 	if _, ok := frameworkNames[kind][name]; ok {
 		return kind, true
@@ -188,7 +195,7 @@ func frameworkDispatch(frameworkNames map[splitlayout.Kind]map[string]struct{}, 
 			registered = append(registered, k)
 		}
 	}
-	if len(registered) == 1 {
+	if len(registered) == 1 && kind == splitlayout.KindResource && registered[0] == splitlayout.KindListResource {
 		return registered[0], true
 	}
 	return "", false
