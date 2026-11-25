@@ -1641,6 +1641,66 @@ func TestUnitRouteMapAssociationDeletedStatusIsAbsent(t *testing.T) {
 	})
 }
 
+// TestUnitRouteMapAssociationReadParentEcrMissing covers the read side of the
+// F-01 idempotent semantics: when the parent ECR was deleted out of band, the
+// List call reports ResourceNotFound.EcrId and the refresh must converge to
+// NotFound instead of failing terraform destroy's default refresh. A terminal
+// code carrying the parent's NotFound text stays an error.
+func TestUnitRouteMapAssociationReadParentEcrMissing(t *testing.T) {
+	t.Run("readRemovesState", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			if action != "ListRouteMapAssociations" {
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+			return http.StatusOK, map[string]interface{}{"Code": "ResourceNotFound.EcrId"}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Read(context.Background(), frameworkresource.ReadRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("Read with a missing parent ECR failed: %+v", resp.Diagnostics)
+		}
+		if !resp.State.Raw.IsNull() {
+			t.Fatal("Read kept an association in state whose parent ECR is gone")
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("Read List calls = %d, want 1", got)
+		}
+	})
+
+	t.Run("terminalCodeWithEcrIdNotFoundTextFails", func(t *testing.T) {
+		client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+			if action != "ListRouteMapAssociations" {
+				t.Fatalf("unexpected action %q", action)
+				return http.StatusBadRequest, nil
+			}
+			return http.StatusOK, map[string]interface{}{
+				"Code": "AccessDenied", "Message": "ResourceNotFound.EcrId", "RequestId": "read-collision-request",
+			}
+		})
+		r, resourceSchema := routeMapAssociationResourceSchemaForTest(t, client)
+		objectType := resourceSchema.Type().TerraformType(context.Background()).(tftypes.Object)
+		raw := routeMapAssociationBodyCodeRaw(objectType, true)
+		resp := &frameworkresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)}}
+		r.Read(context.Background(), frameworkresource.ReadRequest{
+			State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, raw)},
+		}, resp)
+		assertRouteMapAssociationBodyError(t, resp.Diagnostics, "AccessDenied", "ResourceNotFound.EcrId", "read-collision-request")
+		if !resp.State.Raw.IsNull() {
+			// The state must be untouched by the failed read, not removed.
+			t.Fatal("a failed read must not remove the resource from state")
+		}
+		if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 1 {
+			t.Fatalf("Read List calls = %d, want 1", got)
+		}
+	})
+}
+
 // TestUnitRouteMapAssociationNotFoundClassification
 // verifies that a malformed RouteMapAssociationList container is reported as
 // an error instead of being turned into NotFound, while a confirmed empty

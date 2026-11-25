@@ -246,6 +246,15 @@ func (r *routeMapAssociationResource) Read(ctx context.Context, req resource.Rea
 			resp.State.RemoveResource(ctx)
 			return
 		}
+		// A missing parent ECR (ResourceNotFound.EcrId) takes the association
+		// with it: converging the refresh to NotFound keeps the F-01 idempotent
+		// semantics closed on the read path too, so a default-refresh destroy of
+		// state whose ECR was already deleted out of band is not blocked by the
+		// parent's error.
+		if routeMapAssociationHasErrorCode(err, "ResourceNotFound.EcrId") {
+			resp.State.RemoveResource(ctx)
+			return
+		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling ListRouteMapAssociations", routeMapAssociationTypeName),
 			errs.WrapErrorf(err, errs.DefaultErrorMsg, id, "ListRouteMapAssociations", errs.AlibabaCloudSdkGoERROR).Error(),

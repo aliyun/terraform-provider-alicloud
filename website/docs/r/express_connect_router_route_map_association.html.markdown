@@ -18,6 +18,8 @@ For information about Express Connect Router Route Map Association and how to us
 
 -> **NOTE:** This resource does not offer user-configurable operation timeouts. The create, update and delete operations each wait up to 5 minutes for the association to reach the target state.
 
+-> **NOTE:** The association lives under its ECR, so deleting the ECR outside Terraform also removes the association. A refresh that reports the parent ECR as gone (`ResourceNotFound.EcrId`) is treated as the association being gone: the provider removes it from state and replans it, instead of failing the refresh.
+
 ## Example Usage
 
 Basic Usage
