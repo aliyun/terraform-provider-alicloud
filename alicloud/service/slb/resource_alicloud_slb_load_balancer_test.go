@@ -175,22 +175,11 @@ func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"internet_charge_type": "PayByTraffic",
-					"payment_type":         "PayAsYouGo",
-					"period":               "2",
-					"bandwidth":            `5`,
+					"bandwidth": `5`,
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"internet_charge_type": "PayByTraffic",
-					}),
-					// CreateLoadBalancer: under paybytraffic the Bandwidth value does not take effect,
-					// so the readback value is not contractually guaranteed to echo the config.
-					resource.TestCheckResourceAttrWith(resourceId, "bandwidth", func(value string) error {
-						if value == "5" {
-							return fmt.Errorf("bandwidth %q was applied under PayByTraffic, but the API contract says the value does not take effect", value)
-						}
-						return nil
+						"bandwidth": "5",
 					}),
 				),
 			},
@@ -309,6 +298,21 @@ func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
 						"tags.%":                         "2",
 						"tags.Created":                   "TF-update",
 						"tags.For":                       "Test-update",
+					}),
+				),
+			},
+			{
+				// ModifyLoadBalancerInternetSpec: changing the public billing mode takes effect at
+				// 00:00 the next day, so the readback keeps PayByBandwidth during this test and the
+				// pending switch is expected in the plan. Under PayByTraffic the Bandwidth value is
+				// not applied either (CreateLoadBalancer), so no exact value is asserted.
+				ExpectNonEmptyPlan: true,
+				Config: testAccConfig(map[string]interface{}{
+					"internet_charge_type": "PayByTraffic",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"bandwidth": CHECKSET,
 					}),
 				),
 			},
@@ -683,12 +687,12 @@ func TestAccAliCloudSLBLoadBalancer_basic2(t *testing.T) {
 					"specification":                  "slb.s1.small",
 					"vswitch_id":                     "${alicloud_vswitch.default.id}",
 					"address":                        "${cidrhost(alicloud_vswitch.default.cidr_block, 1)}",
-					"master_zone_id":                 "${data.alicloud_slb_zones.default.zones.0.master_zone_id}",
+					"master_zone_id":                 "${local.slb_master_zone}",
 					"modification_protection_status": "ConsoleProtection",
 					"modification_protection_reason": name,
 					"payment_type":                   "PayAsYouGo",
 					"resource_group_id":              "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
-					"slave_zone_id":                  "${data.alicloud_slb_zones.default.zones.0.slave_zone_id}",
+					"slave_zone_id":                  "${local.slb_slave_zone}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -795,9 +799,9 @@ func TestAccAliCloudSLBLoadBalancer_basic4(t *testing.T) {
 					"load_balancer_name":   name,
 					"vswitch_id":           "${alicloud_vswitch.default.id}",
 					"address":              "${cidrhost(alicloud_vswitch.default.cidr_block, 1)}",
-					"master_zone_id":       "${data.alicloud_slb_zones.default.zones.0.master_zone_id}",
+					"master_zone_id":       "${local.slb_master_zone}",
 					"resource_group_id":    "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
-					"slave_zone_id":        "${data.alicloud_slb_zones.default.zones.0.slave_zone_id}",
+					"slave_zone_id":        "${local.slb_slave_zone}",
 					"instance_charge_type": "PayByCLCU",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -954,6 +958,12 @@ func AliCloudSlbLoadBalancerBasicDependence2(name string) string {
 		available_slb_address_type = "vpc"
 	}
 
+	locals {
+		slb_zone_pairs  = sort([for z in data.alicloud_slb_zones.default.zones : "${z.master_zone_id}|${z.slave_zone_id}" if z.slave_zone_id != ""])
+		slb_master_zone = split("|", local.slb_zone_pairs[0])[0]
+		slb_slave_zone  = split("|", local.slb_zone_pairs[0])[1]
+	}
+
 	resource "alicloud_vpc" "default" {
   		vpc_name   = var.name
   		cidr_block = "192.168.0.0/16"
@@ -963,7 +973,7 @@ func AliCloudSlbLoadBalancerBasicDependence2(name string) string {
   		vswitch_name = var.name
   		vpc_id       = alicloud_vpc.default.id
   		cidr_block   = "192.168.192.0/24"
-  		zone_id      = data.alicloud_slb_zones.default.zones.0.id
+		zone_id      = local.slb_master_zone
 	}
 `, name)
 }
