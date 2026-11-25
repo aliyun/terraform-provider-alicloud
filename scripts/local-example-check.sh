@@ -541,20 +541,23 @@ for file_info in $FILES_WITH_EXAMPLES; do
       test_failed=false
       prep_failed=false
       error_log="$example_dir/error.log"
+      # Computed before the helper call: its output precedes the testing
+      # banner, so the preparation lines must carry the example name
+      # themselves to stay attributable in the log.
+      example_name=$(basename "$example_dir")
 
       if ! provider_requirement_status=$(python3 "$SCRIPT_DIR/example-check/required_providers.py" \
           --example-dir "$example_dir" 2> "$error_log"); then
-        echo -e "${RED} - provider requirement preparation failed.${NC}"
+        echo -e "${RED} - provider requirement preparation failed for ${example_name}.${NC}"
         echo -e "${YELLOW}Error details:${NC}"
         cat "$error_log" | tail -20
         test_failed=true
         prep_failed=true
       else
-        echo -e "${BLUE} - provider requirement: ${provider_requirement_status}${NC}"
+        echo -e "${BLUE} - provider requirement: ${provider_requirement_status} (${example_name})${NC}"
       fi
 
       # Run terraform operations
-      example_name=$(basename "$example_dir")
       echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"
       echo -e "${BLUE}▶ Testing: ${example_name}${NC}"
       echo -e "${BLUE}━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━${NC}"

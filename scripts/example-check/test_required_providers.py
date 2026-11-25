@@ -546,6 +546,28 @@ class CompletionParsingTest(unittest.TestCase):
         self.assertEqual(sorted(reparsed[0]["entries"]), ["alicloud", "random"])
         self.assertIn("\t  alicloud = {\n\t    source", completed)
 
+    def test_first_entry_sharing_brace_line_is_pushed_to_next_line(self):
+        # AI 260959162: a multi-line block whose first entry shares the
+        # opening-brace line (required_providers { random = {, source on the
+        # following lines) walks the defensive "entry += newline" branch: the
+        # inserted alicloud entry must land on its own line and the code
+        # sharing the brace line must be pushed after it, otherwise HCL sees
+        # two arguments separated only by whitespace. Re-parsing the
+        # completed text must yield both entries in one single block.
+        main = 'terraform {\n  required_providers { random = {\n    source = "hashicorp/random"\n  } }\n}\n'
+        blocks = rp.find_required_providers_blocks(main)
+        self.assertEqual(blocks[0]["entries"], ["random"])
+        completed = rp.complete_block(main, blocks[0])
+        self.assertEqual(completed.count("required_providers {"), 1)
+        # The inserted entry opens right after the brace on its own line and
+        # is newline-terminated before the pre-existing code.
+        self.assertIn('required_providers {\n    alicloud = {\n', completed)
+        self.assertIn('    }\n random = {\n', completed)
+        self.assertNotIn('required_providers { random', completed)
+        reparsed = rp.find_required_providers_blocks(completed)
+        self.assertEqual(len(reparsed), 1)
+        self.assertEqual(sorted(reparsed[0]["entries"]), ["alicloud", "random"])
+
     def test_completion_produces_single_block_with_both_providers(self):
         blocks = rp.find_required_providers_blocks(OTHER_PROVIDERS_ONLY)
         completed = rp.complete_block(OTHER_PROVIDERS_ONLY, blocks[0])
