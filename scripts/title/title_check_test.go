@@ -144,6 +144,28 @@ func TestCheckTitleCompactNewEntitiesFitCodeLimit(t *testing.T) {
 	}
 }
 
+func TestPairedResourceAndDataSourceTitle(t *testing.T) {
+	const name = "alicloud_express_connect_router_route_map_association"
+	const prefix = "New Resource/Data Source: " + name
+	files := []titleFile{svcEntities("expressconnectrouter", entity{typeName: name}, entity{typeName: name + "s", dataSource: true})}
+	if len(prefix+"{,s}") != 83 || !checkTitle(prefix+"{,s}", files) {
+		t.Fatal("real resource/data source pair must fit the Code title limit")
+	}
+	for _, suffix := range []string{"", "{s}", "{s,}", "{,s,x}", "{,*}", "{, s}", "{,s}{,x}"} {
+		if checkTitle(prefix+suffix, files) {
+			t.Errorf("accepted wrong pair %q", suffix)
+		}
+	}
+	files[0].entities = append(files[0].entities, entity{typeName: "alicloud_other"})
+	if checkTitle(prefix+"{,s}", files) {
+		t.Error("pair covered an undeclared resource")
+	}
+	sameName := []titleFile{svcEntities("demo", entity{typeName: name}, entity{typeName: name, dataSource: true})}
+	if !checkTitle(prefix+"{,}", sameName) {
+		t.Error("same registered name should be allowed across different kinds")
+	}
+}
+
 func TestNewDeclarationsRejectMalformedGroups(t *testing.T) {
 	for _, token := range []string{
 		"alicloud_demo{,_cache", "alicloud_demo,_cache}", "alicloud_demo{,_cache}{,_extra}",
