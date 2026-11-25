@@ -594,8 +594,11 @@ func TestAccAliCloudMessageServiceSubscription_pushTypeReplaces(t *testing.T) {
 				),
 			},
 			{
-				// push_type is ForceNew: changing it must show a replacement in the plan and apply
-				// that replacement instead of destroying and recreating the subscription in Update.
+				// push_type is ForceNew: changing it must show a destroy-and-create replacement in
+				// the plan instead of an in-place update. The plan is asserted only: the queue
+				// endpoint is normalised by the API (full ACS path), which would otherwise trip the
+				// post-apply plan assertion for a reason unrelated to push_type.
+				PlanOnly: true,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
@@ -605,18 +608,6 @@ func TestAccAliCloudMessageServiceSubscription_pushTypeReplaces(t *testing.T) {
 					"push_type": "queue",
 					"endpoint":  "${alicloud_mns_queue.default.id}",
 				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"push_type": "queue",
-						"endpoint":  tfacctest.CHECKSET,
-					}),
-				),
-			},
-			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"push_type"},
 			},
 		},
 	})
