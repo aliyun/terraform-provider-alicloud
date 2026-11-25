@@ -65,8 +65,10 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"sort"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/aliyun/terraform-provider-alicloud/scripts/internal/splitlayout"
 )
@@ -251,10 +253,9 @@ func parseNameStatus(out string) []titleFile {
 	return files
 }
 
-// classify mirrors the classification order of the previous title gates:
-// test files first, then docs, service sources and flat sources.
+// Only tests in the provider tree contribute to a testcase-only title.
 func classify(name string) (testcase, docs, service, flat bool) {
-	if strings.HasSuffix(name, "_test.go") {
+	if strings.HasPrefix(name, "alicloud/") && strings.HasSuffix(name, "_test.go") {
 		return true, false, false, false
 	}
 	if strings.HasPrefix(name, "website/docs") {
@@ -665,6 +666,63 @@ func newDeclarations(prTitle string) (map[string]bool, bool) {
 // existing migration — a docs-only change must start with the docs marker, a
 // testcase-only one must carry the testcase marker, and no title may
 // truncate with an ellipsis.
+const codeTitleLimit = 128
+
+func (e entity) modifiedMarker() string {
+	if e.dataSource {
+		return "data-source/" + e.typeName + ": "
+	}
+	return "resource/" + e.typeName + ": "
+}
+
+// Measure only the mandatory markers for distinct existing entities. Neither an
+// author's description nor new declarations can inflate the threshold.
+func titleImpact(files []titleFile) (resources, dataSources, width int, rows []string) {
+	seen := map[string]bool{}
+	for _, file := range files {
+		for _, e := range file.entities {
+			marker := e.modifiedMarker()
+			if seen[marker] {
+				continue
+			}
+			seen[marker] = true
+			status := "new"
+			if e.existing {
+				status = "modified"
+				width += utf8.RuneCountInString(marker)
+				if e.dataSource {
+					dataSources++
+				} else {
+					resources++
+				}
+			}
+			product := e.product
+			if product == "" {
+				product = "root"
+			}
+			rows = append(rows, fmt.Sprintf("- `%s` — `%s` (%s)", product, strings.TrimSuffix(marker, ": "), status))
+		}
+	}
+	sort.Strings(rows)
+	return
+}
+
+func publishTitleSummary(text string) {
+	fmt.Print(text)
+	for _, key := range []string{"AONE_CI_SUMMARY_MD", "GITHUB_STEP_SUMMARY"} {
+		if path := os.Getenv(key); path != "" {
+			f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+			if err == nil {
+				_, err = f.WriteString(text)
+				f.Close()
+			}
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Could not append MR Title summary to %s: %v\n", key, err)
+			}
+		}
+	}
+}
+
 func checkTitle(prTitle string, files []titleFile) bool {
 	failed := false
 	reportError := func(format string, args ...interface{}) {
@@ -676,6 +734,20 @@ func checkTitle(prTitle string, files []titleFile) bool {
 		reportError("The PR title should not omit important infos about added or modified files. xxx... is not recommended.")
 	}
 
+	resources, dataSources, width, rows := titleImpact(files)
+	overflow := resources+dataSources > 1 && width > codeTitleLimit
+	shortTitle := overflow && strings.HasPrefix(prTitle, "provider: ")
+	missingModified := false
+	if shortTitle {
+		purpose := strings.TrimPrefix(prTitle, "provider: ")
+		purpose, _, _ = strings.Cut(purpose, ";")
+		if i := newDeclarationRe.FindStringIndex(purpose); i != nil {
+			purpose = purpose[:i[0]]
+		}
+		if strings.TrimSpace(purpose) == "" || utf8.RuneCountInString(prTitle) > codeTitleLimit {
+			reportError("Use provider: <change summary> within 128 characters. List any new declarations after the summary.")
+		}
+	}
 	agg := parseAggregate(prTitle, files)
 	declared, validDeclarations := newDeclarations(prTitle)
 	if !validDeclarations {
@@ -706,20 +778,25 @@ func checkTitle(prTitle string, files []titleFile) bool {
 				}
 				continue
 			}
-			if agg.covers(e) {
+			if shortTitle || agg.covers(e) || strings.Contains(prTitle, e.modifiedMarker()) {
 				continue
 			}
-			titleStr := "resource/"
-			if e.dataSource {
-				titleStr = "data-source/"
-			}
-			titleStr += e.typeName + ": "
-			if !strings.Contains(prTitle, titleStr) {
-				reportError("The PR title should contains modified info like %sxxx", titleStr)
+			if overflow {
+				missingModified = true
+			} else {
+				reportError("The PR title should contains modified info like %sxxx", e.modifiedMarker())
 			}
 		}
 	}
 
+	if overflow {
+		info := fmt.Sprintf("Modified entities: %d resource(s), %d data source(s). Their title markers require %d characters (Code limit: %d).", resources, dataSources, width, codeTitleLimit)
+		hint := "Use `provider: <change summary>`. Keep explicit declarations for new entities."
+		if missingModified {
+			reportError("%s %s", info, hint)
+		}
+		publishTitleSummary("### MR Title impact\n\n" + info + " " + hint + "\n\n" + strings.Join(rows, "\n") + "\n")
+	}
 	if docsChanged && docsOnly {
 		if !strings.HasPrefix(prTitle, "docs: ") {
 			reportError("The PR title should contains docs modified info like docs: xxx")

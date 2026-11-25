@@ -83,12 +83,12 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/features"
-	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscredentials "github.com/aws/aws-sdk-go-v2/credentials"
 	awsdynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/denverdino/aliyungo/cdn"
 	"github.com/denverdino/aliyungo/cs"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
@@ -179,9 +179,20 @@ func NewClient(c *config.Config) (*AliyunClient, error) {
 
 // Client for AliyunClient
 func NewClientWithValidRegions(c *config.Config, validRegions []config.Region) (*AliyunClient, error) {
+	return NewClientWithValidRegionsContext(context.Background(), c, validRegions)
+}
+
+func NewClientWithValidRegionsContext(ctx context.Context, c *config.Config, validRegions []config.Region) (*AliyunClient, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	ctx = ProviderContext(ctx, c.TerraformTraceId, c.RegionId)
 	// Get the auth and region. This can fail if keys/regions were not
 	// specified and we're attempting to use the environment.
 	teaSdkConfig, teaRoaSdkConfig, teaRpcOpenapiConfig, teaRoaOpenapiConfig, err := c.Prepare(validRegions)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -206,10 +217,17 @@ func NewClientWithValidRegions(c *config.Config, validRegions []config.Region) (
 		Features:                     c.Features,
 	}
 	if c.AccountType == "" {
-		c.AccountType = client.getAccountType()
+		accountType, err := client.getAccountType(ctx)
+		if err != nil {
+			return nil, err
+		}
+		c.AccountType = accountType
 		client.config = c
 	}
-	log.Printf("[INFO] caller identity's account type is %s.", client.config.AccountType)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	tflog.Info(ctx, "Provider client initialized", map[string]interface{}{"account_type": client.config.AccountType})
 	return client, nil
 }
 
@@ -1771,9 +1789,12 @@ func (client *AliyunClient) AccountId() (string, error) {
 // Otherwise, it defaults the account type to "Domestic" and initializes a request to query available instances through the BssOpenApi API.
 // It then determines whether the account is domestic or international based on the API specific errors.
 // If there is a specific error, the account type should be updates, and meantime corrects the BssOpenApi endpoint.
-func (client *AliyunClient) getAccountType() string {
+func (client *AliyunClient) getAccountType(ctx context.Context) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	if client.config.AccountType != "" {
-		return client.config.AccountType
+		return client.config.AccountType, nil
 	}
 	// Default to Domestic
 	accountType := "Domestic"
@@ -1785,38 +1806,69 @@ func (client *AliyunClient) getAccountType() string {
 		"ProductType":      "vipcloudfw",
 		"SubscriptionType": "Subscription",
 	}
-	endpoint, err := client.loadApiEndpoint(productCode)
+	endpoint, err := client.loadApiEndpointWithContext(ctx, productCode)
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
 	if err != nil {
-		log.Printf("[WARN] getting BssOpenApi endpoint failed. Error: %v", err)
+		tflog.Warn(ctx, "Failed to resolve BssOpenApi endpoint", map[string]interface{}{"error": err.Error()})
 	} else if endpoint == config.BssOpenAPIEndpointInternational {
 		request["ProductCode"] = "cfw"
 		request["ProductType"] = "cfw_pre_intl"
 		accountType = "International"
 	}
-	wait := tfhelper.IncrementalWait(1*time.Second, 0*time.Second)
-	_ = retry.Retry(30*time.Second, func() *retry.RetryError {
-		_, err := client.RpcPost("BssOpenApi", "2017-12-14", "QueryAvailableInstances", nil, request, true)
-		log.Printf("[WARN] checking caller identity's account type by invoking BssOpenApi QueryAvailableInstances failed. Error: %v", err)
-		if err != nil {
-			if config.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+	err = retry.RetryContext(ctx, 30*time.Second, func() *retry.RetryError {
+		var response map[string]interface{}
+		var requestErr error
+		// 保留原 tea-rpc 的自动重试次数和分类，每次请求都使用当前 ctx。
+		autoRetry := map[string]interface{}{"retryable": true, "maxAttempts": 3}
+		for attempts := 0; tea.BoolValue(tea.AllowRetry(autoRetry, tea.Int(attempts))); attempts++ {
+			if err := ctx.Err(); err != nil {
+				return retry.NonRetryableError(err)
 			}
-			if errs.IsExpectedErrors(err, []string{"NotApplicable", "not found article by given param"}) {
-				if request["ProductType"] == "vipcloudfw" {
-					accountType = "International"
-					client.config.Endpoints.Store(productCode, config.BssOpenAPIEndpointInternational)
-				} else {
-					accountType = "Domestic"
-					client.config.Endpoints.Store(productCode, config.BssOpenAPIEndpointDomestic)
-				}
-			} else {
-				accountType = ""
+			response, requestErr = client.RpcPostWithContext(ctx, "BssOpenApi", "2017-12-14", "QueryAvailableInstances", nil, request)
+			if ctx.Err() != nil {
+				return retry.NonRetryableError(ctx.Err())
+			}
+			if response != nil || !tea.BoolValue(tea.Retryable(requestErr)) {
+				break
 			}
 		}
-		return nil
+		if requestErr == nil {
+			return nil
+		}
+		tflog.Warn(ctx, "Failed to determine account type", map[string]interface{}{"error": requestErr.Error()})
+		if config.NeedRetry(requestErr) {
+			timer := time.NewTimer(time.Second)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return retry.NonRetryableError(ctx.Err())
+			case <-timer.C:
+			}
+			return retry.RetryableError(requestErr)
+		}
+		return retry.NonRetryableError(requestErr)
 	})
-	return accountType
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+	var timeoutErr *retry.TimeoutError
+	if err == nil || config.NeedRetry(err) || errors.As(err, &timeoutErr) {
+		return accountType, nil
+	}
+	if errs.IsExpectedErrors(err, []string{"NotApplicable", "not found article by given param"}) {
+		if request["ProductType"] == "vipcloudfw" {
+			accountType = "International"
+			client.config.Endpoints.Store(productCode, config.BssOpenAPIEndpointInternational)
+		} else {
+			accountType = "Domestic"
+			client.config.Endpoints.Store(productCode, config.BssOpenAPIEndpointDomestic)
+		}
+	} else {
+		accountType = ""
+	}
+	return accountType, nil
 }
 func (client *AliyunClient) IsInternationalAccount() bool {
 	return client.config.AccountType == "International"
