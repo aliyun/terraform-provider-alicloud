@@ -7,7 +7,7 @@ description: |-
   Provides a list of Mhub Products to the user.
 ---
 
-# alicloud\_mhub\_products
+# alicloud_mhub_products
 
 This data source provides the Mhub Products of the current Alibaba Cloud user.
 
@@ -43,8 +43,8 @@ output "mhub_product_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Product IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Product name.
+* `ids` - (Optional, Computed)  A list of Product IDs.
+* `name_regex` - (Optional) A regex string to filter results by Product name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -90,7 +90,6 @@ The following arguments are supported:
 * `allow_dictionaries` - (Optional, Available since v1.163.0) The list of dictionaries to which you want to grant permissions. Separate dictionaries with commas (,).
 * `total_dictionaries` - (Optional, Deprecated since v1.223.1) The list of all dictionaries. Separate dictionaries with commas (,). Field 'total_dictionaries' has been deprecated from provider version 1.223.1.
 
-
 ## Attributes Reference
 
 The following attributes are exported:
@@ -102,7 +101,7 @@ The following attributes are exported:
 
 -> **NOTE:** Available since v1.163.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 mins) Used when create the Click House Account.
 * `update` - (Defaults to 1 mins) Used when update the Click House Account.

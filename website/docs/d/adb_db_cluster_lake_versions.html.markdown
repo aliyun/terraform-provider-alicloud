@@ -7,7 +7,7 @@ description: |-
   Provides a list of Adb DBCluster Lake Versions to the user.
 ---
 
-# alicloud\_adb\_db\_cluster\_lake\_versions
+# alicloud_adb_db_cluster_lake_versions
 
 This data source provides the Adb DBCluster Lake Versions of the current Alibaba Cloud user.
 
@@ -57,10 +57,10 @@ output "adb_db_cluster_lake_version_id_1" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of DBCluster IDs.
+* `ids` - (Optional, Computed)  A list of DBCluster IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Preparing`, `Creating`, `Restoring`, `Running`, `Deleting`, `ClassChanging`, `NetAddressCreating`, `NetAddressDeleting`.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `status` - (Optional) The status of the resource. Valid values: `Preparing`, `Creating`, `Restoring`, `Running`, `Deleting`, `ClassChanging`, `NetAddressCreating`, `NetAddressDeleting`.
 
 ## Attributes Reference
 

@@ -7,11 +7,11 @@ description: |-
     Provides a list of available DMS Enterprise User Tenants.
 ---
 
-# alicloud\_dms\_user\_tenants
+# alicloud_dms_user_tenants
 
 This data source provides a list of DMS User Tenants in an Alibaba Cloud account according to the specified filters.
 
--> **NOTE:** Available in 1.161.0+
+-> **NOTE:** Available since v1.161.0.
 
 ## Example Usage
 

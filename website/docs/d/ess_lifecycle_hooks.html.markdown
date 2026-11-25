@@ -9,13 +9,13 @@ description: |-
 
 # alicloud_ess_lifecycle_hooks
 
-This data source provides available lifecycle hook resources. 
+This data source provides available lifecycle hook resources.
 
--> **NOTE:** Available in 1.72.0+
+-> **NOTE:** Available since v1.72.0+.
 
 ## Example Usage
 
-```
+```terraform
 data "alicloud_ess_lifecycle_hooks" "ds" {
   scaling_group_id = "scaling_group_id"
   name_regex       = "lifecyclehook_name"
@@ -45,7 +45,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `id` - ID of the lifecycle hook.
   * `scaling_group_id` - ID of the scaling group.
   * `name` - Name of the lifecycle hook.
-  * `default_result` - Defines the action the Auto Scaling group should take when the lifecycle hook timeout elapses. 
+  * `default_result` - Defines the action the Auto Scaling group should take when the lifecycle hook timeout elapses.
   * `heartbeat_timeout` - Defines the amount of time, in seconds, that can elapse before the lifecycle hook times out. When the lifecycle hook times out, Auto Scaling performs the action defined in the default_result parameter.
   * `lifecycle_transition` - Type of Scaling activity attached to lifecycle hook.
   * `notification_arn` - The Arn of notification target.

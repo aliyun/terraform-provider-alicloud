@@ -7,7 +7,7 @@ description: |-
   Provides a list of Vpc Bgp Groups to the user.
 ---
 
-# alicloud\_vpc\_bgp\_groups
+# alicloud_vpc_bgp_groups
 
 This data source provides the Vpc Bgp Groups of the current Alibaba Cloud user.
 
@@ -38,11 +38,11 @@ output "vpc_bgp_group_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Bgp Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Bgp Group name.
+* `ids` - (Optional, Computed)  A list of Bgp Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Bgp Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `router_id` - (Optional, ForceNew) The ID of the virtual border router (VBR) that is associated with the BGP group.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Available`, `Deleting` and `Pending`.
+* `router_id` - (Optional) The ID of the virtual border router (VBR) that is associated with the BGP group.
+* `status` - (Optional) The status of the resource. Valid values: `Available`, `Deleting` and `Pending`.
 
 ## Attributes Reference
 

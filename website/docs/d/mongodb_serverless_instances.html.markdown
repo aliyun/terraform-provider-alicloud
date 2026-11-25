@@ -43,18 +43,18 @@ output "mongodb_serverless_instance_id_1" {
 
 The following arguments are supported:
 
-* `db_instance_class` - (Optional, ForceNew) The db instance class.
-* `db_instance_description` - (Optional, ForceNew) The db instance description.
+* `db_instance_class` - (Optional) The db instance class.
+* `db_instance_description` - (Optional) The db instance description.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Serverless Instance IDs.
-* `network_type` - (Optional, ForceNew) The network type of the instance. Valid values: `Classic` or `VPC`.
+* `ids` - (Optional, Computed)  A list of Serverless Instance IDs.
+* `network_type` - (Optional) The network type of the instance. Valid values: `Classic` or `VPC`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `status` - (Optional, ForceNew) The instance status. Valid values: `Creating`, `DBInstanceClassChanging`, `DBInstanceNetTypeChanging`, `Deleting`, `EngineVersionUpgrading`, `GuardSwitching`, `HASwitching`, `Importing`, `ImportingFromOthers`, `LinkSwitching`, `MinorVersionUpgrading`, `NodeCreating`, `NodeDeleting`, `Rebooting`, `Restoring`, `Running`, `SSLModifying`, `TDEModifying`, `TempDBInstanceCreating`, `Transing`, `TransingToOthers`, `released`.
-* `vpc_id` - (Optional, ForceNew) The ID of the VPC network.
-* `vswitch_id` - (Optional, ForceNew) The id of the vswitch.
-* `zone_id` - (Optional, ForceNew) The ID of the zone.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `status` - (Optional) The instance status. Valid values: `Creating`, `DBInstanceClassChanging`, `DBInstanceNetTypeChanging`, `Deleting`, `EngineVersionUpgrading`, `GuardSwitching`, `HASwitching`, `Importing`, `ImportingFromOthers`, `LinkSwitching`, `MinorVersionUpgrading`, `NodeCreating`, `NodeDeleting`, `Rebooting`, `Restoring`, `Running`, `SSLModifying`, `TDEModifying`, `TempDBInstanceCreating`, `Transing`, `TransingToOthers`, `released`.
+* `vpc_id` - (Optional) The ID of the VPC network.
+* `vswitch_id` - (Optional) The id of the vswitch.
+* `zone_id` - (Optional) The ID of the zone.
+* `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 

@@ -131,17 +131,18 @@ output "alicloud_vpn_gateway_vpn_attachment_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `page_number` - (ForceNew, Optional) Current page number.
-* `page_size` - (ForceNew, Optional) Number of records per page.
-* `ids` - (Optional, ForceNew, Computed) A list of Vpn Attachment IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `init`, `active`, `attaching`, `attached`, `detaching`, `financialLocked`, `provisioning`, `updating`, `upgrading`, `deleted`.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
 
+* `page_number` - (Optional) Current page number.
+* `page_size` - (Optional) Number of records per page.
+* `ids` - (Optional, Computed) A list of Vpn Attachment IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
+* `status` - (Optional) The status of the resource. Valid values: `init`, `active`, `attaching`, `attached`, `detaching`, `financialLocked`, `provisioning`, `updating`, `upgrading`, `deleted`.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Vpn Attachment IDs.
 * `names` - A list of name of Vpn Attachments.
 * `attachments` - A list of Vpn Attachment Entries. Each element contains the following attributes:

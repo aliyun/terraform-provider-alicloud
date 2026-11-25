@@ -9,11 +9,11 @@ description: |-
 
 # alicloud_dbfs_auto_snap_shot_policies
 
-~> **NOTE:** This data source has been deprecated since v1.279.0 and will be removed in the future. See: [DBFS](https://help.aliyun.com/en/dbfs/).
+~> **NOTE:** This data source has been deprecated since v1.279.0 and will be removed in the future. See: [DBFS](https://www.alibabacloud.com/help/en/dbfs/).
 
-This data source provides Dbfs Auto Snap Shot Policy available to the user.[What is Auto Snap Shot Policy](https://help.aliyun.com/document_detail/469597.html)
+This data source provides Dbfs Auto Snap Shot Policy available to the user.[What is Auto Snap Shot Policy](https://next.api.alibabacloud.com/document/DBFS/2020-04-18/CreateAutoSnapshotPolicy)
 
--> **NOTE:** Available in 1.202.0+
+-> **NOTE:** Available since v1.202.0.
 
 ## Example Usage
 
@@ -30,10 +30,9 @@ output "alicloud_dbfs_auto_snap_shot_policy_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `ids` - (Optional, ForceNew, Computed) A list of Auto Snap Shot Policy IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Auto Snap Shot Policy name.
+* `ids` - (Optional, Computed) A list of Auto Snap Shot Policy IDs.
+* `name_regex` - (Optional) A regex string to filter results by Auto Snap Shot Policy name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-
 
 ## Attributes Reference
 

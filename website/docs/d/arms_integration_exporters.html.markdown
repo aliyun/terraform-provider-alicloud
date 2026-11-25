@@ -7,11 +7,11 @@ description: |-
   Provides a list of Arms Integration Exporters to the user.
 ---
 
-# alicloud\_arms\_integration\_exporters
+# alicloud_arms_integration_exporters
 
 This data source provides the Arms Integration Exporters of the current Alibaba Cloud user.
 
--> **NOTE:** Available in v1.203.0+.
+-> **NOTE:** Available since v1.203.0+.
 
 ## Example Usage
 
@@ -33,9 +33,9 @@ output "arms_integration_exporters_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Integration Exporter IDs.
-* `cluster_id` - (Required, ForceNew) The ID of the Prometheus instance.
-* `integration_type` - (Required, ForceNew) The type of prometheus integration.
+* `ids` - (Optional, Computed) A list of Integration Exporter IDs.
+* `cluster_id` - (Required) The ID of the Prometheus instance.
+* `integration_type` - (Required) The type of prometheus integration.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

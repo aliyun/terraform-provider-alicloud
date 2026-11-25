@@ -28,6 +28,7 @@ output "first_source_id" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `gateway_id` - (Optional) The ID of the gateway instance.
 * `resource_group_id` - (Optional) The ID of the resource group.
 * `type` - (Optional) The type of the source. Valid values: `K8S`, `MSE_NACOS`.
@@ -39,13 +40,16 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Source IDs.
 * `names` - A list of name of Sources.
 * `sources` - A list of Source Entries. Each element contains the following attributes:
   * `association_reason` - The reason for the association status.
   * `association_status` - The association status of the source.
   * `create_time` - The creation timestamp of the source.
-  * `gateway_id` - **NOTE:** This field is only available when `enable_details` is `true`. The ID of the gateway instance.
+  * `gateway_id` - The ID of the gateway instance.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `k8s_source_info` - The ACK cluster source information.
     * `cluster_id` - The ID of the ACK cluster.
   * `nacos_source_info` - The MSE Nacos source information.
@@ -55,6 +59,8 @@ The following attributes are exported in addition to the arguments listed above:
   * `resource_group_id` - The ID of the resource group.
   * `source_id` - The ID of the source.
   * `source_name` - The name of the source.
-  * `type` - **NOTE:** This field is only available when `enable_details` is `true`. The type of the source.
+  * `type` - The type of the source.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `update_time` - The update timestamp of the source.
   * `id` - The ID of the resource supplied above.

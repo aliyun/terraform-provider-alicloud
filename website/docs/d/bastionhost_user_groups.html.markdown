@@ -7,7 +7,7 @@ description: |-
   Provides a list of Bastionhost User Groups to the user.
 ---
 
-# alicloud\_bastionhost\_user\_groups
+# alicloud_bastionhost_user_groups
 
 This data source provides the Bastionhost User Groups of the current Alibaba Cloud user.
 
@@ -40,11 +40,11 @@ output "bastionhost_user_group_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of User Group self IDs.
-* `instance_id` - (Required, ForceNew) Specify the New Group of the Bastion Host of Instance Id.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by User Group name.
+* `ids` - (Optional, Computed)  A list of User Group self IDs.
+* `instance_id` - (Required) Specify the New Group of the Bastion Host of Instance Id.
+* `name_regex` - (Optional) A regex string to filter results by User Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `user_group_name` - (Optional, ForceNew) Specify the New Group Name. Supports up to 128 Characters.
+* `user_group_name` - (Optional) Specify the New Group Name. Supports up to 128 Characters.
 
 ## Attributes Reference
 

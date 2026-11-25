@@ -132,16 +132,19 @@ The following arguments are supported:
 
 * `container_group_name` - (Required, ForceNew) The name of the container group.
 * `vswitch_id` - (Required, ForceNew) The ID of the VSwitch. Currently, container groups can only be deployed in VPC networks. The number of IP addresses in the VSwitch CIDR block determines the maximum number of container groups that can be created in the VSwitch. Before you can create an ECI instance, plan the CIDR block of the VSwitch.
-**NOTE:** From version 1.208.0, You can specify up to 10 `vswitch_id`. Separate multiple vSwitch IDs with commas (,), such as vsw-***,vsw-***.  attribute `vswitch_id` updating diff will be ignored when you set multiple vSwitchIds, there is only one valid `vswitch_id` exists in the set vSwitchIds.
+
+  -> **NOTE:** From version 1.208.0, You can specify up to 10 `vswitch_id`. Separate multiple vSwitch IDs with commas (,), such as vsw-***,vsw-***.  attribute `vswitch_id` updating diff will be ignored when you set multiple vSwitchIds, there is only one valid `vswitch_id` exists in the set vSwitchIds.
 * `security_group_id` - (Required, ForceNew) The ID of the security group to which the container group belongs. Container groups within the same security group can access each other.
 * `instance_type` - (Optional, ForceNew) The type of the ECS instance.
 * `zone_id` - (Optional, ForceNew) The ID of the zone where you want to deploy the container group. If no value is specified, the system assigns a zone to the container group. By default, no value is specified.
 * `cpu` - (Optional, ForceNew, Float) The amount of CPU resources allocated to the container group.
 * `memory` - (Optional, ForceNew, Float) The amount of memory resources allocated to the container group.
 * `ram_role_name` - (Optional, ForceNew) The RAM role that the container group assumes. ECI and ECS share the same RAM role.
-* `resource_group_id` - (Optional) The ID of the resource group. **NOTE:** From version 1.208.0, `resource_group_id` can be modified.
+* `resource_group_id` - (Optional) The ID of the resource group.
+
+  -> **NOTE:** From version 1.208.0, `resource_group_id` can be modified.
 * `restart_policy` - (Optional) The restart policy of the container group. Valid values: `Always`, `Never`, `OnFailure`.
-* `auto_match_image_cache` - (Optional, ForceNew, Bool, Available since v1.166.0) Specifies whether to automatically match the image cache. Default value: `false`. Valid values: `true` and `false`.
+* `auto_match_image_cache` - (Optional, Bool, Available since v1.166.0) Specifies whether to automatically match the image cache. Default value: `false`. Valid values: `true` and `false`.
 * `plain_http_registry` - (Optional, Available since v1.170.0) The address of the self-built mirror warehouse. When creating an image cache from an image in a self-built image repository using the HTTP protocol, you need to configure this parameter so that the ECI uses the HTTP protocol to pull the image to avoid image pull failure due to different protocols.
 * `insecure_registry` - (Optional, Available since v1.170.0) The address of the self-built mirror warehouse. When creating an image cache using an image in a self-built image repository with a self-signed certificate, you need to configure this parameter to skip certificate authentication to avoid image pull failure due to certificate authentication failure.
 * `auto_create_eip` - (Optional, Bool, Available since v1.170.0) Specifies whether to automatically create an EIP and bind the EIP to the elastic container instance.
@@ -156,11 +159,11 @@ The following arguments are supported:
 * `host_aliases` - (Optional, ForceNew, Set) HostAliases. See [`host_aliases`](#host_aliases) below.
 * `volumes` - (Optional, Set) The list of volumes. See [`volumes`](#volumes) below.
 * `image_registry_credential` - (Optional, Set, Available since v1.141.0) The image registry credential. See [`image_registry_credential`](#image_registry_credential) below.
-* `acr_registry_info` - (Optional, ForceNew, Set, Available since v1.189.0) The ACR enterprise edition example properties. See [`acr_registry_info`](#acr_registry_info) below.
+* `acr_registry_info` - (Optional, Set, Available since v1.189.0) The ACR enterprise edition example properties. See [`acr_registry_info`](#acr_registry_info) below.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
-* `termination_grace_period_seconds` - (Optional, ForceNew, Int, Available since v1.216.0) The buffer time during which the program handles operations before the program stops. Unit: seconds.
+* `termination_grace_period_seconds` - (Optional, Int, Available since v1.216.0) The buffer time during which the program handles operations before the program stops. Unit: seconds.
 * `spot_strategy` - (Optional, ForceNew, Available since v1.216.0) Filter the results by ECI spot type. Valid values: `NoSpot`, `SpotWithPriceLimit` and `SpotAsPriceGo`. Default to `NoSpot`.
 * `spot_price_limit` - (Optional, ForceNew, Available since v1.216.0) The maximum hourly price of the ECI spot instance.
 
@@ -175,7 +178,7 @@ The acr_registry_info supports the following:
 * `arn_service` - (Optional, ForceNew, Available since v2.3.0) The ARN of a RAM role in the account that owns the container group. ECI assumes this role to obtain the image pull credential. On its own, it restricts which role ECI uses to pull images from an ACR Personal Edition instance, or from an ACR Enterprise Edition instance through its default domain, in the same account. To pull from an ACR Enterprise Edition instance in another account, set it together with `arn_user`. The role must trust `eci.aliyuncs.com` and be granted `AliyunSTSAssumeRoleAccess`. The value can be built with the provider-defined function [`arn_build`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/functions/arn_build), for example `provider::alicloud::arn_build("ram", "", "<account-id>", "role/<role-name>")`.
 * `arn_user` - (Optional, ForceNew, Available since v2.3.0) The ARN of a RAM role in the account that owns the ACR Enterprise Edition instance, used for cross-account image pulling. It must be set together with `arn_service`. The role must trust the role specified by `arn_service` and be granted image pull permissions on the instance, for example `cr:GetAuthorizationToken` and `cr:PullRepository` (the official example grants `AliyunContainerRegistryFullAccess`). When the instance is accessed through a custom domain, `instance_id` is required.
 
--> **NOTE:** `arn_service` and `arn_user` are create-time inputs. They are retained in Terraform state after creation, but cannot be retrieved from an existing container group during import. Configuring them after import requires replacement of the container group. Review the plan before applying configuration to an imported group.
+  -> **NOTE:** `arn_service` and `arn_user` are create-time inputs. They are retained in Terraform state after creation, but cannot be retrieved from an existing container group during import. Configuring them after import requires replacement of the container group. Review the plan before applying configuration to an imported group.
 
 ### `image_registry_credential`
 
@@ -230,7 +233,6 @@ The sysctls supports the following:
 * `name` - (Optional, ForceNew) The name of the security context that the container group runs.
 * `value` - (Optional, ForceNew) The variable value of the security context that the container group runs.
 
-
 ### `dns_config`
 
 The dns_config supports the following:
@@ -259,19 +261,19 @@ The init_containers supports the following:
 * `working_dir` - (Optional) The working directory of the container.
 * `commands` - (Optional, List) The commands run by the init container.
 * `args` - (Optional, List) The arguments passed to the commands.
-* `ports` - (Optional, ForceNew, Set) The structure of port. See [`ports`](#init_containers-ports) below.
+* `ports` - (Optional, Set) The structure of port. See [`ports`](#init_containers-ports) below.
 * `environment_vars` - (Optional, Set) The structure of environmentVars. See [`environment_vars`](#init_containers-environment_vars) below.
 * `volume_mounts` - (Optional, Set) The structure of volumeMounts. See [`volume_mounts`](#init_containers-volume_mounts) below.
-* `ready` - (Optional, Available since v1.208.0) Indicates whether the container passed the readiness probe.
-* `restart_count` - (Optional, Available since v1.208.0) The number of times that the container restarted.
+* `ready` - (Computed, Available since v1.208.0) Indicates whether the container passed the readiness probe.
+* `restart_count` - (Computed, Available since v1.208.0) The number of times that the container restarted.
 * `security_context` - (Optional, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#init_containers-security_context) below.
 
 ### `init_containers-ports`
 
 The ports supports the following:
 
-* `port` - (Optional, ForceNew, Int) The port number. Valid values: `1` to `65535`.
-* `protocol` - (Optional, ForceNew) The type of the protocol. Valid values: `TCP` and `UDP`.
+* `port` - (Optional, Int) The port number. Valid values: `1` to `65535`.
+* `protocol` - (Optional) The type of the protocol. Valid values: `TCP` and `UDP`.
 
 ### `init_containers-environment_vars`
 
@@ -303,8 +305,8 @@ The security_context supports the following:
 ### `init_containers-security_context-capability`
 
 The capability supports the following:
-* `add` - (Optional, List, Available since v1.215.0) The permissions that you want to grant to the processes in the containers.
 
+* `add` - (Optional, List, Available since v1.215.0) The permissions that you want to grant to the processes in the containers.
 
 ### `containers`
 
@@ -319,13 +321,13 @@ The containers supports the following:
 * `working_dir` - (Optional) The working directory of the container.
 * `commands` - (Optional, List) The commands run by the init container.
 * `args` - (Optional, List) The arguments passed to the commands.
-* `ports` - (Optional, ForceNew, Set) The structure of port. See [`ports`](#containers-ports) below.
+* `ports` - (Optional, Set) The structure of port. See [`ports`](#containers-ports) below.
 * `environment_vars` - (Optional, Set) The structure of environmentVars. See [`environment_vars`](#containers-environment_vars) below.
 * `volume_mounts` - (Optional, Set) The structure of volumeMounts. See [`volume_mounts`](#containers-volume_mounts) below.
 * `liveness_probe` - (Optional, Set, Available since v1.189.0) The health check of the container. See [`liveness_probe`](#containers-liveness_probe) below.
 * `readiness_probe` - (Optional, Set, Available since v1.189.0) The health check of the container. See [`readiness_probe`](#containers-readiness_probe) below.
-* `ready` - (Optional, Available since v1.208.0) Indicates whether the container passed the readiness probe.
-* `restart_count` - (Optional, Available since v1.208.0) The number of times that the container restarted.
+* `ready` - (Computed, Available since v1.208.0) Indicates whether the container passed the readiness probe.
+* `restart_count` - (Computed, Available since v1.208.0) The number of times that the container restarted.
 * `security_context` - (Optional, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#containers-security_context) below.
 * `lifecycle_pre_stop_handler_exec` - (Optional, List, Available since v1.216.0) The commands to be executed in containers when you use the CLI to specify the preStop callback function.
 
@@ -333,8 +335,8 @@ The containers supports the following:
 
 The ports supports the following:
 
-* `port` - (Optional, ForceNew, Int) The port number. Valid values: `1` to `65535`.
-* `protocol` - (Optional, ForceNew) The type of the protocol. Valid values: `TCP` and `UDP`.
+* `port` - (Optional, Int) The port number. Valid values: `1` to `65535`.
+* `protocol` - (Optional) The type of the protocol. Valid values: `TCP` and `UDP`.
 
 ### `containers-environment_vars`
 
@@ -437,6 +439,7 @@ The security_context supports the following:
 ### `containers-security_context-capability`
 
 The capability supports the following:
+
 * `add` - (Optional, List, Available since v1.215.0) The permissions that you want to grant to the processes in the containers.
 
 ## Attributes Reference
@@ -450,7 +453,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 20 mins) Used when create the Container Group.
 * `update` - (Defaults to 20 mins) Used when update the Container Group.

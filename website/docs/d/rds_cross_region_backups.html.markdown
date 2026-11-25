@@ -7,7 +7,7 @@ description: |-
   Provides a list of Rds Cross Region Backups to the user.
 ---
 
-# alicloud\_rds\_cross\_region\_backups
+# alicloud_rds_cross_region_backups
 
 This data source provides the Rds Parameter Groups of the current Alibaba Cloud user.
 
@@ -33,17 +33,17 @@ output "first_rds_cross_region_backups" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The db instance id.
-* `cross_backup_region` - (Optional, ForceNew) The ID of the destination region where the cross-region data backup file is stored.
+* `db_instance_id` - (Required) The db instance id.
+* `cross_backup_region` - (Optional) The ID of the destination region where the cross-region data backup file is stored.
 
   -> **NOTE:** Note You must specify the `cross_backup_id` parameter. Alternatively, you must specify the `start_time` and `end_time` parameters.
 
-* `start_time` - (Optional, ForceNew) The beginning of the time range to query. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
-* `end_time` - (Optional, ForceNew) The end of the time range to query. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
-* `cross_backup_id` - (Optional, ForceNew) The ID of the cross-region data backup file.
-* `ids` - (Optional, ForceNew, Computed)  A list of Cross Region Backup IDs.
-* `backup_id` - (Optional, ForceNew) The ID of the cross-region data backup file.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
+* `start_time` - (Optional) The beginning of the time range to query. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
+* `end_time` - (Optional) The end of the time range to query. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
+* `cross_backup_id` - (Optional) The ID of the cross-region data backup file.
+* `ids` - (Optional, Computed)  A list of Cross Region Backup IDs.
+* `backup_id` - (Optional) The ID of the cross-region data backup file.
+* `resource_group_id` - (Optional) The ID of the resource group.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

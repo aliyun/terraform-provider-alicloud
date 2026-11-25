@@ -77,16 +77,16 @@ data "alicloud_vpn_gateways" "vpn_gateways" {
 
 The following arguments are supported:
 
-* `vpc_id` - (Optional, ForceNew) Use the VPC ID as the search key.
-* `ids` - (Optional, ForceNew) IDs of the VPN.
-* `status` - (Optional, ForceNew) Limit search to specific status - valid value is "Init", "Provisioning", "Active", "Updating", "Deleting".
-* `business_status` - (Optional, ForceNew) Limit search to specific business status - valid value is "Normal", "FinancialLocked".
-* `name_regex` - (Optional, ForceNew) A regex string of VPN name.
+* `vpc_id` - (Optional) Use the VPC ID as the search key.
+* `ids` - (Optional) IDs of the VPN.
+* `status` - (Optional) Limit search to specific status - valid value is "Init", "Provisioning", "Active", "Updating", "Deleting".
+* `business_status` - (Optional) Limit search to specific business status - valid value is "Normal", "FinancialLocked".
+* `name_regex` - (Optional) A regex string of VPN name.
 * `output_file` - (Optional) Save the result to the file.
 * `enable_ipsec` - (Deprecated, Optional, Available 1.161.0+, has been deprecated from provider version 1.193.0, it will be removed in the future version.) Indicates whether the IPsec-VPN feature is enabled.
-* `ssl_vpn` - (Optional, ForceNew, Available since v1.243.0) Indicates whether the SSL-VPN feature is enabled. Valid value is `enable`, `disable`.
-* `gateway_type` - (Optional, ForceNew, Available since v1.285.0) Limit search to specific gateway type. Valid values: `Traditional`, `Enhanced.SiteToSite`.
-* `include_reservation_data` - (Optional, ForceNew, Available 1.193.0+) Include ineffective ordering data.
+* `ssl_vpn` - (Optional, Available since v1.243.0) Indicates whether the SSL-VPN feature is enabled. Valid value is `enable`, `disable`.
+* `gateway_type` - (Optional, Available since v1.285.0) Limit search to specific gateway type. Valid values: `Traditional`, `Enhanced.SiteToSite`.
+* `include_reservation_data` - (Optional, Available 1.193.0+) Include ineffective ordering data.
 
 ## Attributes Reference
 

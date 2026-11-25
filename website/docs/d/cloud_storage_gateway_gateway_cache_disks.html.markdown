@@ -41,10 +41,10 @@ output "cloud_storage_gateway_gateway_cache_disk_id_2" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The ID of the gateway.
-* `ids` - (Optional, ForceNew, Computed)  A list of Gateway Cache Disk IDs.
+* `gateway_id` - (Required) The ID of the gateway.
+* `ids` - (Optional, Computed)  A list of Gateway Cache Disk IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `0`, `1`, `2`. `0`: Normal. `1`: Is about to expire. `2`: Has expired.
+* `status` - (Optional) The status of the resource. Valid values: `0`, `1`, `2`. `0`: Normal. `1`: Is about to expire. `2`: Has expired.
 
 ## Attributes Reference
 

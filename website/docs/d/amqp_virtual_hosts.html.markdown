@@ -7,7 +7,7 @@ description: |-
   Provides a list of Amqp Virtual Hosts to the user.
 ---
 
-# alicloud\_amqp\_virtual\_hosts
+# alicloud_amqp_virtual_hosts
 
 This data source provides the Amqp Virtual Hosts of the current Alibaba Cloud user.
 
@@ -40,9 +40,9 @@ output "amqp_virtual_host_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Virtual Host IDs. Its element value is same as Virtual Host Name.
-* `instance_id` - (Required, ForceNew) InstanceId.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Virtual Host name.
+* `ids` - (Optional, Computed)  A list of Virtual Host IDs. Its element value is same as Virtual Host Name.
+* `instance_id` - (Required) InstanceId.
+* `name_regex` - (Optional) A regex string to filter results by Virtual Host name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

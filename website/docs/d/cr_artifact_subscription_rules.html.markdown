@@ -25,17 +25,18 @@ data "alicloud_cr_artifact_subscription_rules" "example" {
 ## Argument Reference
 
 The following arguments are supported:
-* `instance_id` - (Required, ForceNew) Instance ID
-* `namespace_name` - (ForceNew, Optional) Namespace name
-* `repo_name` - (ForceNew, Optional) Repository name
+
+* `instance_id` - (Required) Instance ID
+* `namespace_name` - (Optional) Namespace name
+* `repo_name` - (Optional) Repository name
 * `ids` - (Optional, Computed) A list of Artifact Subscription Rule IDs. The value is formulated as `<instance_id>:<artifact_subscription_rule_id>`.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
-
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Artifact Subscription Rule IDs.
 * `rules` - A list of Artifact Subscription Rule Entries. Each element contains the following attributes:
   * `accelerate` - Whether to enable acceleration.
@@ -46,7 +47,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `namespace_name` - Namespace name.
   * `override` - Whether to override existing tags.
   * `platform` - Subscription platform list.
-  * `region_id` - **NOTE:** This field is only available when `enable_details` is `true`. The region ID of the resource.
+  * `region_id` - The region ID of the resource.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `repo_name` - Repository name.
   * `source_domain` - Source domain.
   * `source_namespace_name` - Source namespace name.

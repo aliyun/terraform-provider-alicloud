@@ -32,23 +32,25 @@ output "alicloud_cloud_firewall_vpc_firewall_cen_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `cen_id` - (ForceNew, Optional) The ID of the CEN instance.
-* `lang` - (ForceNew, Optional) The language type of the requested and received messages. Value:-**zh** (default): Chinese.-**en**: English.
-* `member_uid` - (ForceNew, Optional) The UID of the member account (other Alibaba Cloud account) of the current Alibaba cloud account.
-* `network_instance_id` - (ForceNew, Optional) The ID of the VPC instance that created the VPC firewall.
-* `status` - (ForceNew, Optional) Firewall switch status
+
+* `cen_id` - (Optional) The ID of the CEN instance.
+* `lang` - (Optional) The language type of the requested and received messages. Value:-**zh** (default): Chinese.-**en**: English.
+* `member_uid` - (Optional) The UID of the member account (other Alibaba Cloud account) of the current Alibaba cloud account.
+* `network_instance_id` - (Optional) The ID of the VPC instance that created the VPC firewall.
+* `status` - (Optional) Firewall switch status
   - `opened`: Enabled.
   - `closed`: closed.
-  - `notconfigured`: indicates that the VPC boundary firewall is not configured. 
+  - `notconfigured`: indicates that the VPC boundary firewall is not configured.
   - `configured`: indicates that the VPC boundary firewall is configured but not enabled.
-* `vpc_firewall_id` - (ForceNew, Optional) VPC firewall ID
-* `vpc_firewall_name` - (ForceNew, Optional) The name of the VPC firewall instance.
-* `ids` - (Optional, ForceNew, Computed) A list of Vpc Firewall Cen IDs.
+* `vpc_firewall_id` - (Optional) VPC firewall ID
+* `vpc_firewall_name` - (Optional) The name of the VPC firewall instance.
+* `ids` - (Optional, Computed) A list of Vpc Firewall Cen IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Vpc Firewall Cen IDs.
 * `cens` - A list of Vpc Firewall Cen Entries. Each element contains the following attributes:
   * `id` - The ID of the CEN instance.

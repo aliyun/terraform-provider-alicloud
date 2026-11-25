@@ -38,9 +38,9 @@ output "dfs_access_group_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Access Group IDs.
+* `ids` - (Optional, Computed)  A list of Access Group IDs.
 * `limit` - (Optional) The number of Access Groups to return.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Access Group name.
+* `name_regex` - (Optional) A regex string to filter results by Access Group name.
 * `order_by` - (Optional) The field that sorts the Access Groups. Valid values: `CreateTime`, `AccessGroupName`.
 * `order_type` - (Optional) The sort order. Valid values: `ASC`, `DESC`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

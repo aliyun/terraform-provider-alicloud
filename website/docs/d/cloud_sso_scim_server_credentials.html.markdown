@@ -15,7 +15,6 @@ This data source provides the Cloud Sso Scim Server Credentials of the current A
 
 -> **NOTE:** Cloud SSO Only Support `cn-shanghai` And `us-west-1` Region
 
-
 ## Example Usage
 
 Basic Usage
@@ -34,10 +33,10 @@ output "cloud_sso_scim_server_credential_id_1" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew) The ID of the Directory.
-* `ids` - (Optional, ForceNew, Computed)  A list of SCIM Server Credential IDs.
+* `directory_id` - (Required) The ID of the Directory.
+* `ids` - (Optional, Computed)  A list of SCIM Server Credential IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The Status of the resource. Valid values: `Disabled`, `Enabled`.
+* `status` - (Optional) The Status of the resource. Valid values: `Disabled`, `Enabled`.
 
 ## Attributes Reference
 

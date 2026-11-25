@@ -20,6 +20,7 @@ import (
 	rpc "github.com/alibabacloud-go/tea-rpc/client"
 	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/credentials-go/credentials"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 )
 
 // newLocalRpcClient points the SLB endpoint of a client at a local test server
@@ -38,7 +39,7 @@ func newLocalRpcClient(t *testing.T, endpoint string) *AliyunClient {
 	endpoints.Store("slb", endpoint)
 	return &AliyunClient{
 		RegionId: "cn-beijing",
-		config: &Config{
+		config: &config.Config{
 			RegionId:    "cn-beijing",
 			Protocol:    "HTTP",
 			Credential:  credential,
@@ -291,6 +292,72 @@ func TestUnitRpcMalformedEndpointIsRejected(t *testing.T) {
 	}
 }
 
+// TestUnitContextRpcTransportErrorRedactsSyntheticSTSAndSignature drives the real signing and
+// transport error outlet with synthetic STS credentials. Both the decoded credential values and
+// their URL-encoded forms must be absent from the diagnostic, while the url.Error chain survives.
+func TestUnitContextRpcTransportErrorRedactsSyntheticSTSAndSignature(t *testing.T) {
+	clearProxyEnv(t)
+	const (
+		accessKey = "LTAI-synthetic-unit-key"
+		secret    = "synthetic-unit-secret"
+		token     = "synthetic/token+value="
+	)
+	type signedValues struct {
+		accessKey string
+		token     string
+		signature string
+	}
+	captured := make(chan signedValues, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		captured <- signedValues{
+			accessKey: r.URL.Query().Get("AccessKeyId"),
+			token:     r.URL.Query().Get("SecurityToken"),
+			signature: r.URL.Query().Get("Signature"),
+		}
+		hijacker, ok := w.(http.Hijacker)
+		if !ok {
+			t.Errorf("the test server does not support hijacking")
+			return
+		}
+		conn, _, err := hijacker.Hijack()
+		if err != nil {
+			t.Errorf("hijacking the response: %s", err)
+			return
+		}
+		_ = conn.Close()
+	}))
+	defer server.Close()
+
+	client := newLocalRpcClient(t, strings.TrimPrefix(server.URL, "http://"))
+	credential, err := credentials.NewCredential(new(credentials.Config).
+		SetType("sts").
+		SetAccessKeyId(accessKey).
+		SetAccessKeySecret(secret).
+		SetSecurityToken(token))
+	if err != nil {
+		t.Fatalf("building the synthetic STS credential: %s", err)
+	}
+	client.config.Credential = credential
+	_, err = client.RpcPostWithContext(context.Background(), "Slb", "2014-05-15", "DescribeLoadBalancerHTTPListenerAttribute", nil, map[string]interface{}{"LoadBalancerId": "lb-unit-test"})
+	if err == nil {
+		t.Fatal("expected the closed connection to fail the request")
+	}
+	values := <-captured
+	if values.accessKey != accessKey || values.token != token || values.signature == "" {
+		t.Fatal("the test did not capture the expected synthetic signed query")
+	}
+	message := err.Error()
+	for _, value := range []string{accessKey, token, values.signature} {
+		if strings.Contains(message, value) || strings.Contains(message, url.QueryEscape(value)) {
+			t.Fatal("the transport error exposes synthetic credential material or its URL-encoded form")
+		}
+	}
+	var urlErr *url.Error
+	if !errors.As(err, &urlErr) {
+		t.Fatal("the sanitized transport error lost its url.Error classification")
+	}
+}
+
 // The context aware path is the credential-free transport boundary of this
 // change: a transport failure carries the signed request URL in the *url.Error,
 // so the returned error must keep its chain but not the credentials.
@@ -453,7 +520,7 @@ func newLocalHttpsRpcClient(t *testing.T, endpoint string) *AliyunClient {
 	endpoints.Store("slb", endpoint)
 	return &AliyunClient{
 		RegionId: "cn-beijing",
-		config: &Config{
+		config: &config.Config{
 			RegionId:    "cn-beijing",
 			Protocol:    "HTTPS",
 			Credential:  credential,

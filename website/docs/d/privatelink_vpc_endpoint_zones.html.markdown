@@ -31,9 +31,9 @@ output "first_privatelink_vpc_endpoint_zone_id" {
 
 The following arguments are supported:
 
-* `endpoint_id` - (Required, ForceNew) The ID of the Vpc Endpoint.
+* `endpoint_id` - (Required) The ID of the Vpc Endpoint.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The Status of Vpc Endpoint Zone. Valid Values: `Connected`, `Connecting`, `Creating`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting` and `Wait`.
+* `status` - (Optional) The Status of Vpc Endpoint Zone. Valid Values: `Connected`, `Connecting`, `Creating`, `Deleted`, `Deleting`, `Disconnected`, `Disconnecting` and `Wait`.
 
 ## Attributes Reference
 

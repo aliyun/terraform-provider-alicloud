@@ -53,20 +53,21 @@ output "alicloud_vpc_ipam_ipam_scope_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `ipam_id` - (ForceNew, Optional) The id of the Ipam instance.
-* `ipam_scope_id` - (ForceNew, Optional) The first ID of the resource.
-* `ipam_scope_name` - (ForceNew, Optional) The name of the resource.
-* `ipam_scope_type` - (ForceNew, Optional) IPAM scope of action type:**private**.> Currently, only the role scope of the private network is supported.
-* `resource_group_id` - (ForceNew, Optional) The ID of the resource group.
-* `tags` - (ForceNew, Optional) The tag of the resource.
-* `ids` - (Optional, ForceNew, Computed) A list of Ipam Scope IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
 
+* `ipam_id` - (Optional) The id of the Ipam instance.
+* `ipam_scope_id` - (Optional) The first ID of the resource.
+* `ipam_scope_name` - (Optional) The name of the resource.
+* `ipam_scope_type` - (Optional) IPAM scope of action type:**private**.> Currently, only the role scope of the private network is supported.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `tags` - (Optional) The tag of the resource.
+* `ids` - (Optional, Computed) A list of Ipam Scope IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Ipam Scope IDs.
 * `names` - A list of name of Ipam Scopes.
 * `scopes` - A list of Ipam Scope Entries. Each element contains the following attributes:

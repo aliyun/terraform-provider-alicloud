@@ -121,7 +121,9 @@ The following arguments are supported:
 
 The network_parameters supports the following:
 
-* `network_type` - (Required) The network type. Valid values: `PublicNetwork`, `PrivateNetwork`. **NOTE:** If you set `network_type` to `PrivateNetwork`, you must configure `vpc_id`, `vswitche_id`, and `security_group_id`.
+* `network_type` - (Required) The network type. Valid values: `PublicNetwork`, `PrivateNetwork`.
+
+  -> **NOTE:** If you set `network_type` to `PrivateNetwork`, you must configure `vpc_id`, `vswitche_id`, and `security_group_id`.
 * `vpc_id` - (Optional) The ID of the VPC.
 * `vswitche_id` - (Optional) The ID of the VSwitch.
 * `security_group_id` - (Optional) The ID of the security group.
@@ -165,7 +167,6 @@ The client_parameters supports the following:
 * `client_id` - (Optional) The ID of the client.
 * `client_secret` - (Optional) The AccessKey secret of the client.
 
-
 ### `auth_parameters-oauth_parameters-oauth_http_parameters`
 
 The oauth_http_parameters supports the following:
@@ -207,7 +208,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Connection.
 * `update` - (Defaults to 5 mins) Used when update the Connection.

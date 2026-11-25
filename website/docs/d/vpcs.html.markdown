@@ -39,11 +39,11 @@ The following arguments are supported:
 * `tags` - (Optional, Available in v1.55.3+) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `ids` - (Optional, Available in 1.52.0+) A list of VPC IDs.
-* `resource_group_id` - (Optional, ForceNew, Available in 1.60.0+) The Id of resource group which VPC belongs.
-* `dhcp_options_set_id` - (Optional, ForceNew, Available in v1.119.0+) The ID of dhcp options set.
-* `dry_run` - (Optional, ForceNew, Available in v1.119.0+) Indicates whether to check this request only. Valid values: `true` and `false`.
-* `vpc_name` - (Optional, ForceNew, Available in v1.119.0+) The name of the VPC.
-* `vpc_owner_id` - (Optional, ForceNew, Available in v1.119.0+) The owner ID of VPC.
+* `resource_group_id` - (Optional, Available in 1.60.0+) The Id of resource group which VPC belongs.
+* `dhcp_options_set_id` - (Optional, Available in v1.119.0+) The ID of dhcp options set.
+* `dry_run` - (Optional, Available in v1.119.0+) Indicates whether to check this request only. Valid values: `true` and `false`.
+* `vpc_name` - (Optional, Available in v1.119.0+) The name of the VPC.
+* `vpc_owner_id` - (Optional, Available in v1.119.0+) The owner ID of VPC.
 * `enable_details` -(Optional, Available in v1.119.0+) Default to `true`. Set it to true can output the `route_table_id`.
 
 ## Attributes Reference
@@ -74,4 +74,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `secondary_cidr_blocks` - A list of secondary IPv4 CIDR blocks of the VPC.
   * `user_cidrs` - A list of user CIDRs.
   * `vpc_id` - ID of the VPC.
-  

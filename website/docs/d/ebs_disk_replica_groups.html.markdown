@@ -7,7 +7,7 @@ description: |-
   Provides a list of Ebs Disk Replica Groups to the user.
 ---
 
-# alicloud\_ebs\_disk\_replica\_groups
+# alicloud_ebs_disk_replica_groups
 
 This data source provides the Ebs Disk Replica Groups of the current Alibaba Cloud user.
 
@@ -31,7 +31,7 @@ output "ebs_disk_replica_group_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Disk Replica Group IDs.
+* `ids` - (Optional, Computed)  A list of Disk Replica Group IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

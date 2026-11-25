@@ -39,10 +39,10 @@ output "dcdn_ipa_domain_id_2" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `domain_name` - (Optional, ForceNew) The name of the Domain.
-* `ids` - (Optional, ForceNew, Computed)  A list of Ipa Domain IDs.
+* `domain_name` - (Optional) The name of the Domain.
+* `ids` - (Optional, Computed)  A list of Ipa Domain IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the accelerated domain name. Valid values: `check_failed`, `checking`, `configure_failed`, `configuring`, `offline`, `online`.
+* `status` - (Optional) The status of the accelerated domain name. Valid values: `check_failed`, `checking`, `configure_failed`, `configuring`, `offline`, `online`.
 
 ## Attributes Reference
 

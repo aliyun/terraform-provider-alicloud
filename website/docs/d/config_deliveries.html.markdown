@@ -30,10 +30,10 @@ output "config_delivery_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Delivery IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by delivery channel name.
+* `ids` - (Optional, Computed)  A list of Delivery IDs.
+* `name_regex` - (Optional) A regex string to filter results by delivery channel name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the delivery method. Valid values: `0`: The delivery method is disabled. `1`: The delivery destination is enabled.
+* `status` - (Optional) The status of the delivery method. Valid values: `0`: The delivery method is disabled. `1`: The delivery destination is enabled.
 
 ## Attributes Reference
 

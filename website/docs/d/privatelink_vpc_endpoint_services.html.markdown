@@ -39,12 +39,12 @@ output "privatelink_vpc_endpoint_services_id_0" {
 
 The following arguments are supported:
 
-* `ids` (Optional, ForceNew, List)  A list of Vpc Endpoint Service IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Vpc Endpoint Service name.
-* `vpc_endpoint_service_name` - (Optional, ForceNew) The name of the endpoint service.
-* `auto_accept_connection` - (Optional, ForceNew, Bool) Specifies whether to automatically accept endpoint connection requests. Valid values: : `true`, `false`.
-* `service_business_status` - (Optional, ForceNew) The service state of the endpoint service. Default value: `Normal`. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
-* `status` - (Optional, ForceNew) The state of the endpoint service. Valid values: `Active`, `Creating`, `Deleted`, `Deleting` and `Pending`.
+* `ids` (Optional, List)  A list of Vpc Endpoint Service IDs.
+* `name_regex` - (Optional) A regex string to filter results by Vpc Endpoint Service name.
+* `vpc_endpoint_service_name` - (Optional) The name of the endpoint service.
+* `auto_accept_connection` - (Optional, Bool) Specifies whether to automatically accept endpoint connection requests. Valid values: : `true`, `false`.
+* `service_business_status` - (Optional) The service state of the endpoint service. Default value: `Normal`. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
+* `status` - (Optional) The state of the endpoint service. Valid values: `Active`, `Creating`, `Deleted`, `Deleting` and `Pending`.
 * `tags` - (Optional, ForceNew,  Available since v1.232.0)  A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

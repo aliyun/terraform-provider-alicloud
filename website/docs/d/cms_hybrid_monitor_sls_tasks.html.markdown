@@ -7,7 +7,7 @@ description: |-
   Provides a list of Cms Hybrid Monitor Sls Tasks to the user.
 ---
 
-# alicloud\_cms\_hybrid\_monitor\_sls\_tasks
+# alicloud_cms_hybrid_monitor_sls_tasks
 
 This data source provides the Cms Hybrid Monitor Sls Tasks of the current Alibaba Cloud user.
 
@@ -30,9 +30,9 @@ output "cms_hybrid_monitor_sls_task_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Hybrid Monitor Sls Task IDs.
-* `keyword` - (Optional, ForceNew) The keyword that is used to search for metric import tasks.
-* `namespace` - (Optional, ForceNew) The name of the namespace.
+* `ids` - (Optional, Computed)  A list of Hybrid Monitor Sls Task IDs.
+* `keyword` - (Optional) The keyword that is used to search for metric import tasks.
+* `namespace` - (Optional) The name of the namespace.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

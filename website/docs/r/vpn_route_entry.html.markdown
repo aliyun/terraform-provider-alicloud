@@ -17,7 +17,6 @@ Provides a VPN Route Entry resource.
 
 For information about VPN Route Entry and how to use it, see [What is VPN Route Entry](https://www.alibabacloud.com/help/en/doc-detail/127250.html).
 
-
 ## Example Usage
 
 Basic Usage
@@ -157,7 +156,7 @@ The following attributes are exported:
 
 -> **NOTE:** Available since v1.161.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the vpn route entry.
 * `update` - (Defaults to 5 mins) Used when update the vpn route entry.

@@ -7,7 +7,7 @@ description: |-
   Provides a list of Cddc Dedicated Hosts to the user.
 ---
 
-# alicloud\_cddc\_dedicated\_hosts
+# alicloud_cddc_dedicated_hosts
 
 This data source provides the Cddc Dedicated Hosts of the current Alibaba Cloud user.
 
@@ -68,24 +68,24 @@ output "cddc_dedicated_host_id_5" {
 
 The following arguments are supported:
 
-* `allocation_status` - (Optional, ForceNew) Specifies whether instances can be created on the host. Valid values: `Allocatable` or `Suspended`. `Allocatable`: Instances can be created on the host. `Suspended`: Instances cannot be created on the host.
-* `dedicated_host_group_id` - (Required, ForceNew) The ID of the dedicated cluster.
+* `allocation_status` - (Optional) Specifies whether instances can be created on the host. Valid values: `Allocatable` or `Suspended`. `Allocatable`: Instances can be created on the host. `Suspended`: Instances cannot be created on the host.
+* `dedicated_host_group_id` - (Required) The ID of the dedicated cluster.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `host_type` - (Optional, ForceNew) The storage type of the host. Valid values: `dhg_local_ssd` or `dhg_cloud_ssd`. `dhg_local_ssd`: specifies that the host uses local SSDs. `dhg_cloud_ssd`: specifies that the host uses enhanced SSDs (ESSDs).
-* `ids` - (Optional, ForceNew, Computed)  A list of Dedicated Host IDs.
-* `order_id` - (Optional, ForceNew) The ID of the order.
+* `host_type` - (Optional) The storage type of the host. Valid values: `dhg_local_ssd` or `dhg_cloud_ssd`. `dhg_local_ssd`: specifies that the host uses local SSDs. `dhg_cloud_ssd`: specifies that the host uses enhanced SSDs (ESSDs).
+* `ids` - (Optional, Computed)  A list of Dedicated Host IDs.
+* `order_id` - (Optional) The ID of the order.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The state of the host. Valid values: 
-  * `0:` The host is being created. 
-  * `1`: The host is running. 
-  * `2`: The host is faulty. 
-  * `3`: The host is ready for deactivation. 
-  * `4`: The host is being maintained. 
-  * `5`: The host is deactivated. 
-  * `6`: The host is restarting. 
+* `status` - (Optional) The state of the host. Valid values:
+  * `0:` The host is being created.
+  * `1`: The host is running.
+  * `2`: The host is faulty.
+  * `3`: The host is ready for deactivation.
+  * `4`: The host is being maintained.
+  * `5`: The host is deactivated.
+  * `6`: The host is restarting.
   * `7`: The host is locked.
-* `zone_id` - (Optional, ForceNew) The ID of the zone.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
+* `zone_id` - (Optional) The ID of the zone.
+* `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 

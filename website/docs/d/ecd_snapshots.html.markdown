@@ -28,10 +28,10 @@ output "ecd_snapshot_id_1" {
 
 The following arguments are supported:
 
-* `desktop_id` - (Optional, ForceNew) The ID of the Desktop.
-* `snapshot_id` - (Optional, ForceNew) The ID of the Snapshot.
-* `ids` - (Optional, ForceNew, Computed)  A list of Snapshot IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Snapshot name.
+* `desktop_id` - (Optional) The ID of the Desktop.
+* `snapshot_id` - (Optional) The ID of the Snapshot.
+* `ids` - (Optional, Computed)  A list of Snapshot IDs.
+* `name_regex` - (Optional) A regex string to filter results by Snapshot name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -30,11 +30,11 @@ output "direct_mail_mail_address_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Mail Address IDs.
-* `key_word` - (Optional, ForceNew) The key word about account email address.
+* `ids` - (Optional, Computed)  A list of Mail Address IDs.
+* `key_word` - (Optional) The key word about account email address.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `sendtype` - (Optional, ForceNew) Account type. Valid values: `batch`, `trigger`.
-* `status` - (Optional, ForceNew) Account Status. Valid values: `0`, `1`. Freeze: 1, normal: 0.
+* `sendtype` - (Optional) Account type. Valid values: `batch`, `trigger`.
+* `status` - (Optional) Account Status. Valid values: `0`, `1`. Freeze: 1, normal: 0.
 
 ## Attributes Reference
 

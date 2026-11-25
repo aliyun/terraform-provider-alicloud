@@ -17,7 +17,6 @@ For information about ECD Desktop and how to use it, see [What is Desktop](https
 
 ## Example Usage
 
-
 Basic Usage
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
@@ -131,7 +130,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mines) Used when create the Desktop.
 * `delete` - (Defaults to 10 mines) Used when delete the Desktop.

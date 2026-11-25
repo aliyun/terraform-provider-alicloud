@@ -9,13 +9,13 @@ description: |-
 
 # alicloud_ess_alarms
 
-This data source provides available alarm resources. 
+This data source provides available alarm resources.
 
--> **NOTE** Available in 1.72.0+
+-> **NOTE:** Available since v1.72.0+.
 
 ## Example Usage
 
-```
+```terraform
 data "alicloud_ess_alarm" "alarm_ds" {
   scaling_group_id = "scaling_group_id"
   ids              = ["alarm_id1", "alarm_id2"]
@@ -50,14 +50,13 @@ The following attributes are exported in addition to the arguments listed above:
   * `enable` - Whether to enable specific ess alarm.
   * `alarm_actions` - The list of actions to execute when this alarm transition into an ALARM state. Each action is specified as ess scaling rule ari.
   * `scaling_group_id` -  The scaling group associated with this alarm.
-  * `metric_type` -  The type for the alarm's associated metric. 
+  * `metric_type` -  The type for the alarm's associated metric.
   * `metric_name` -  The name for the alarm's associated metric.
   * `period` -  The period in seconds over which the specified statistic is applied.
-  * `statistics` -  The statistic to apply to the alarm's associated metric. 
+  * `statistics` -  The statistic to apply to the alarm's associated metric.
   * `threshold` -  The value against which the specified statistics is compared.
-  * `comparison_operator` -  The arithmetic operation to use when comparing the specified Statistic and Threshold. The specified Statistic value is used as the first operand. 
-  * `evaluation_count` -  The number of times that needs to satisfies comparison condition before transition into ALARM state. 
+  * `comparison_operator` -  The arithmetic operation to use when comparing the specified Statistic and Threshold. The specified Statistic value is used as the first operand.
+  * `evaluation_count` -  The number of times that needs to satisfies comparison condition before transition into ALARM state.
   * `cloud_monitor_group_id` -  Defines the application group id defined by CMS which is assigned when you upload custom metric to CMS, only available for custom metirc.
-  * `dimensions` -  The dimension map for the alarm's associated metric. 
-  * `state` -  The state of alarm task. 
-  
+  * `dimensions` -  The dimension map for the alarm's associated metric.
+  * `state` -  The state of alarm task.

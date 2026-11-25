@@ -7,17 +7,17 @@ description: |-
   Provides a list of Container Registry repositories.
 ---
 
-# alicloud\_cr\_repos
+# alicloud_cr_repos
 
 -> **DEPRECATION NOTICE:** This data source is deprecated and will be removed in a future release.
 
 This data source provides a list Container Registry repositories on Alibaba Cloud.
 
--> **NOTE:** Available in v1.35.0+
+-> **NOTE:** Available since v1.35.0.
 
 ## Example Usage
 
-```
+```terraform
 # Declare the data source
 data "alicloud_cr_repos" "my_repos" {
   name_regex  = "my-repos"
@@ -53,15 +53,11 @@ The following attributes are exported in addition to the arguments listed above:
     * `public` - Domain of public endpoint.
     * `internal` - Domain of internal endpoint, only in some regions.
     * `vpc` - Domain of vpc endpoint.
-  * `tags` - A list of image tags belong to this repository. Each contains several attributes, see `Block Tag`.
-
-### Block Tag
-
-* `tag` - Tag of this image.
-* `image_id` - Id of this image.
-* `digest` - Digest of this image.
-* `status` - Status of this image.
-* `image_size` - Status of this image, in bytes.
-* `image_update` - Last update time of this image, unix time in nanoseconds.
-* `image_create` - Create time of this image, unix time in nanoseconds.
-
+  * `tags` - A list of image tags belong to this repository. Each contains several attributes:
+    * `tag` - Tag of this image.
+    * `image_id` - Id of this image.
+    * `digest` - Digest of this image.
+    * `status` - Status of this image.
+    * `image_size` - Status of this image, in bytes.
+    * `image_update` - Last update time of this image, unix time in nanoseconds.
+    * `image_create` - Create time of this image, unix time in nanoseconds.

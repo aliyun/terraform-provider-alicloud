@@ -10,8 +10,6 @@ description: |-
 
 Provides a Ocean Base Instance resource.
 
-
-
 For information about Ocean Base Instance and how to use it, see [What is Instance](https://www.alibabacloud.com/help/en/apsaradb-for-oceanbase/latest/what-is-oceanbase-database).
 
 -> **NOTE:** Available since v1.203.0.
@@ -63,6 +61,7 @@ resource "alicloud_ocean_base_instance" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `auto_renew` - (Optional) Whether to automatically renew.
 
   It takes effect when the parameter ChargeType is PrePaid. Value range:
@@ -77,7 +76,6 @@ The following arguments are supported:
   - receive_last: Keep the last backup set.
 
   -> **NOTE:**   The default value is delete_all.
-* `cpu` - (Optional, ForceNew, Computed, Int, Available since v1.230.0) The number of CPU cores of the cluster.
 * `cpu_arch` - (Optional, ForceNew, Available since v1.230.0) Cpu architecture, x86, arm. If no, the default value is x86
 
 * `disk_size` - (Required, Int) The size of the storage space, in GB.
@@ -127,7 +125,7 @@ The following arguments are supported:
 * `node_num` - (Optional, Computed) The number of nodes in the cluster. If the deployment mode is n-n-n, the number of nodes is n * 3
 * `ob_version` - (Optional, ForceNew, Computed) The OceanBase Server version number.
 * `payment_type` - (Required, ForceNew) The payment method of the instance. Value range:
-  - Subscription: Package year and month. When you select this type of payment method, you must make sure that your account supports balance payment or credit payment. Otherwise, an InvalidPayMethod error message will be returned. 
+  - Subscription: Package year and month. When you select this type of payment method, you must make sure that your account supports balance payment or credit payment. Otherwise, an InvalidPayMethod error message will be returned.
   - PayAsYouGo (default): Pay-as-you-go (default hourly billing).
 * `period` - (Optional, Int) The duration of the resource purchase. The unit is specified by the PeriodUnit. The parameter InstanceChargeType takes effect only when the value is PrePaid and is required. Once the DedicatedHostId is specified, the value cannot exceed the subscription duration of the dedicated host. When PeriodUnit = Week, Period values: {"1", "2", "3", "4"}. When PeriodUnit = Month, Period values: {"1", "2", "3", "4", "5", "6", "7", "8", "9", "12", "24", "36", "48", "60"}.
 * `period_unit` - (Optional) The duration of the purchase of resources.
@@ -147,14 +145,17 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 * `commodity_code` - The product code of the OceanBase cluster._oceanbasepre_public_cn: Domestic station cloud database package Year-to-month package._oceanbasepost_public_cn: The domestic station cloud database is paid by the hour._obpre_public_intl: International Station Cloud Database Package Monthly Package.
 * `create_time` - The creation time of the resource
 * `status` - The status of the resource
+* `cpu` - (Computed, Int, Available since v1.230.0) The number of CPU cores of the cluster.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 60 mins) Used when create the Instance.
 * `delete` - (Defaults to 10 mins) Used when delete the Instance.
 * `update` - (Defaults to 80 mins) Used when update the Instance.

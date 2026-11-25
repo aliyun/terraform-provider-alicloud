@@ -7,7 +7,7 @@ description: |-
   Provides a list of Sae GreyTagRoutes to the user.
 ---
 
-# alicloud\_sae\_grey\_tag\_routes
+# alicloud_sae_grey_tag_routes
 
 This data source provides the Sae GreyTagRoutes of the current Alibaba Cloud user.
 
@@ -31,9 +31,9 @@ output "sae_grey_tag_routes_id" {
 
 The following arguments are supported:
 
-* `app_id` - (Required, ForceNew) The ID  of the SAE Application.
-* `ids` - (Optional, ForceNew, Computed)  A list of GreyTagRoute IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by GreyTagRoute name.
+* `app_id` - (Required) The ID  of the SAE Application.
+* `ids` - (Optional, Computed)  A list of GreyTagRoute IDs.
+* `name_regex` - (Optional) A regex string to filter results by GreyTagRoute name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

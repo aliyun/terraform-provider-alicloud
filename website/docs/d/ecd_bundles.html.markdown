@@ -29,10 +29,10 @@ data "alicloud_ecd_bundles" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Bundle IDs.
+* `ids` - (Optional, Computed)  A list of Bundle IDs.
 * `bundle_id` - (Optional, Computed) A list of bundle IDs used to filter the results.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Bundle name.
-* `bundle_type` - (Optional, ForceNew) The bundle type of  the bundle. Valid values: `SYSTEM`,`CUSTOM`.
+* `name_regex` - (Optional) A regex string to filter results by Bundle name.
+* `bundle_type` - (Optional) The bundle type of  the bundle. Valid values: `SYSTEM`,`CUSTOM`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -57,4 +57,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `image_id` - The image id attribute of the bundle.
   * `os_type` - The os type attribute of the bundle.
   * `bundle_name` - The name of the bundle.
-   

@@ -7,7 +7,7 @@ description: |-
     Provides a list of alikafka topics available to the user.
 ---
 
-# alicloud\_alikafka\_topics
+# alicloud_alikafka_topics
 
 This data source provides a list of ALIKAFKA Topics in an Alibaba Cloud account according to the specified filters.
 
@@ -31,7 +31,7 @@ output "first_topic_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of ALIKAFKA Topics IDs, It is formatted to `<instance_id>:<topic>`.
+* `ids` - (Optional, Computed)  A list of ALIKAFKA Topics IDs, It is formatted to `<instance_id>:<topic>`.
 * `instance_id` - (Required) ID of the instance.
 * `name_regex` - (Optional) A regex string to filter results by the topic name.
 * `topic` - (Optional) A topic to filter results by the topic name.  
@@ -54,7 +54,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `compact_topic` - whether the current topic is kafka compact topic or not.
   * `partition_num` - Partition number of the topic.
   * `remark` - Remark of the topic.
-  * `status` - The current status code of the topic. There are three values to describe the topic status: 0 stands for the topic is in service, 1 stands for freezing and 2 stands for pause. 
+  * `status` - The current status code of the topic. There are three values to describe the topic status: 0 stands for the topic is in service, 1 stands for freezing and 2 stands for pause.
   * `status_name` - The status_name of the topic.
   * `instance_id` - The instance_id of the instance.
   * `tags` - A mapping of tags to assign to the topic.

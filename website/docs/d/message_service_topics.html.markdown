@@ -7,11 +7,11 @@ description: |-
   Provides a list of Message Notification Service Topics to the user.
 ---
 
-# alicloud\_message\_service\_topics
+# alicloud_message_service_topics
 
 This data source provides the Message Notification Service Topics of the current Alibaba Cloud user.
 
--> **NOTE:** Available in v1.188.0+.
+-> **NOTE:** Available since v1.188.0+.
 
 ## Example Usage
 
@@ -37,9 +37,9 @@ output "topic_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Topic IDs. Its element value is same as Topic Name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Topic name.
-* `topic_name` - (Optional, ForceNew) The name of the topic.
+* `ids` - (Optional, Computed) A list of Topic IDs. Its element value is same as Topic Name.
+* `name_regex` - (Optional) A regex string to filter results by Topic name.
+* `topic_name` - (Optional) The name of the topic.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

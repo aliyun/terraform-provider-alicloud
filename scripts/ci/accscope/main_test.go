@@ -70,11 +70,11 @@ func TestAccScopeUnusedPrivateTestFunction(t *testing.T) {
 		{"removed", base + helper, base, false, false},
 		{"old caller", strings.Replace(base, "{}", "{ privateHelper() }", 1) + helper, base, true, false},
 		{"function value caller", base + helper, strings.Replace(base, "{}", "{ use(privateHelper) }", 1) + helper, true, false},
-		{"reference without a test", base, base + helper + "\nvar callback = privateHelper", false, true},
-		{"method", base, base + "\ntype mock struct{}\nfunc (mock) privateHelper() {}", false, true},
-		{"initializer", base, base + "\nvar config = loadConfig()", false, true},
+		{"reference without a test", base, base + helper + "\nvar callback = privateHelper", true, false},
+		{"method", base, base + "\ntype mock struct{}\nfunc (mock) privateHelper() {}", true, false},
+		{"initializer", base, base + "\nvar config = loadConfig()", true, false},
 		{"directive", base, base + "\n  //go:noinline" + helper, true, true},
-		{"unresolved receiver", base, base + "\ntype mock struct{}\nfunc (mock) call() {}\nfunc TestAccMock(t *testing.T) { makeMock().call() }", false, true},
+		{"unresolved receiver", base, base + "\ntype mock struct{}\nfunc (mock) call() {}\nfunc TestAccMock(t *testing.T) { makeMock().call() }", true, false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			result := selectScope(fixture(t, map[string]string{file: tc.before}),
@@ -159,6 +159,9 @@ func TestAccScopeDoesNotWaiveUnresolvedOrDeletedCoverage(t *testing.T) {
 			if len(result.Blocked) == 0 {
 				t.Fatalf("unresolved change silently waived: %+v", result)
 			}
+			if tc.name == "removed test" && !reflect.DeepEqual(result.AccOnlyBlockers, result.Blocked) {
+				t.Fatalf("removed AccTest should only block acceptance: %+v", result)
+			}
 		})
 	}
 }
@@ -179,7 +182,282 @@ func TestAccB(t *testing.T) { use(configB) }`
 	}
 }
 
-func TestAccScopeUnknownReceiverIsBlocked(t *testing.T) {
+func TestAccScopeSAEFrameworkAndRecorder(t *testing.T) {
+	const file = "alicloud/service/sae/resource_demo_test.go"
+	const source = `package sae_test
+import (
+ "testing"
+ state "github.com/hashicorp/terraform-plugin-testing/terraform"
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ res "github.com/hashicorp/terraform-plugin-framework/resource"
+ server "github.com/hashicorp/terraform-plugin-framework/providerserver"
+)
+type recorder struct{}
+type client struct{}
+func setup() (*client, *recorder) { return nil, nil }
+func (r *recorder) captured() { recordOld() }
+type provider struct{}
+func (*provider) Configure(ctx Context, req fw.ConfigureRequest, resp *fw.ConfigureResponse) { providerOld() }
+func (*provider) Resources(ctx Context) []Factory { resourcesOld(); return nil }
+type resource struct{}
+func (*resource) Configure(ctx Context, req res.ConfigureRequest, resp *res.ConfigureResponse) { resourceOld() }
+func TestUnitProtocol(t *testing.T) { server.NewProtocol5(&provider{})() }
+func TestAccRecorder(t *testing.T) { _, r := setup(); r.captured() }
+func TestAccState(t *testing.T) { var s *state.State; root := s.RootModule(); use(root.Resources["x"]) }
+func TestAccResource(t *testing.T) { r, ok := fromFactory().(res.ResourceWithConfigure); if ok { r.Configure(ctx, res.ConfigureRequest{}, nil) } }
+`
+	for _, tc := range []struct {
+		change string
+		want   []string
+	}{
+		{"recordOld()", []string{"TestAccRecorder"}},
+		{"providerOld()", nil},
+		{"resourcesOld()", nil},
+		{"resourceOld()", []string{"TestAccResource"}},
+	} {
+		t.Run(tc.change, func(t *testing.T) {
+			before := fixture(t, map[string]string{file: source})
+			after := fixture(t, map[string]string{file: strings.Replace(source, tc.change, "updated()", 1)})
+			scope := selectScope(before, after, []string{file})
+			if len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 || !reflect.DeepEqual(scope.Packages["alicloud/service/sae"], tc.want) {
+				t.Fatalf("incorrect framework/recorder impact: %+v", scope)
+			}
+		})
+	}
+}
+
+func TestProtocolOptionalCallbacksReachAcceptanceTests(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const template = `package demo_test
+import (
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ server "github.com/hashicorp/terraform-plugin-framework/providerserver"
+)
+type probe struct{ fw.Provider }
+type other struct{ fw.Provider }
+func (*probe) CALLBACK() { original() }
+func TestUnitDirect(t *testing.T) { p := &probe{}; p.CALLBACK() }
+func TestAccRegistered(t *testing.T) { server.CONSTRUCTOR(&probe{})() }
+func TestAccUnrelated(t *testing.T) { server.CONSTRUCTOR(&other{})() }`
+	for _, ctor := range []string{"NewProtocol5", "NewProtocol6", "NewProtocol5WithError", "NewProtocol6WithError"} {
+		for _, method := range []string{"Functions", "EphemeralResources", "ListResources", "Actions", "StateStores", "MetaSchema", "ConfigValidators", "ValidateConfig"} {
+			t.Run(ctor+"/"+method, func(t *testing.T) {
+				source := strings.NewReplacer("CALLBACK", method, "CONSTRUCTOR", ctor).Replace(template)
+				before := fixture(t, map[string]string{file: source})
+				after := fixture(t, map[string]string{file: strings.Replace(source, "original()", "changed()", 1)})
+				s := selectScope(before, after, []string{file})
+				if len(s.Blocked) != 0 || len(s.FullPackages) != 0 || !reflect.DeepEqual(s.Packages[dir], []string{"TestAccRegistered"}) {
+					t.Fatalf("optional callback lost or matched an unrelated provider: %+v", s)
+				}
+			})
+		}
+	}
+}
+
+func TestOptionalCallbackViaEmbeddedProviderOrFactory(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo_test
+import (
+ "context"
+ "testing"
+ "github.com/hashicorp/terraform-plugin-framework/function"
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ server "github.com/hashicorp/terraform-plugin-framework/providerserver"
+)
+type probe struct{ fw.Provider }
+func (*probe) Functions(context.Context) []func() function.Function { return nil }
+type wrapper struct{ *probe }
+func factory() fw.Provider { return &probe{} }
+func TestUnitDirect(t *testing.T) { p := &probe{}; p.Functions(context.Background()) }
+func TestAccRegistered(t *testing.T) { server.NewProtocol6(ARG)() }
+func TestAccSibling(t *testing.T) {}`
+	for _, arg := range []string{"&wrapper{}", "factory()"} {
+		t.Run(arg, func(t *testing.T) {
+			old := strings.Replace(source, "ARG", arg, 1)
+			newSource := strings.Replace(old, "return nil", "return []func() function.Function{}", 1)
+			scope := selectScope(fixture(t, map[string]string{file: old}), fixture(t, map[string]string{file: newSource}), []string{file})
+			if len(scope.Blocked) != 0 || len(scope.FullPackages[dir]) == 0 ||
+				!reflect.DeepEqual(scope.Packages[dir], []string{"TestAccRegistered", "TestAccSibling"}) {
+				t.Fatalf("unresolved provider must include the entire candidate suite: %+v", scope)
+			}
+		})
+	}
+}
+
+func TestChainedFrameworkRPCSelectsTheFailingAcceptanceCase(t *testing.T) {
+	const dir = "alicloud/service/probe"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package probe_test
+import (
+ "context"
+ "testing"
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ "github.com/hashicorp/terraform-plugin-framework/function"
+ "github.com/hashicorp/terraform-plugin-framework/providerserver"
+ "github.com/hashicorp/terraform-plugin-go/tfprotov5"
+)
+type probe struct { fw.Provider; called bool }
+func (*probe) Metadata(ctx context.Context, req fw.MetadataRequest, resp *fw.MetadataResponse) { resp.TypeName = "probe" }
+func (p *probe) Functions(context.Context) []func() function.Function { p.called = true; return nil }
+func TestUnitDirect(t *testing.T) {
+ p := &probe{}
+ if len(p.Functions(context.Background())) != 0 { t.Fatal("unexpected function") }
+}
+func TestAccProtocol(t *testing.T) {
+ p := &probe{}
+ _, err := providerserver.NewProtocol5(p)().GetFunctions(context.Background(), &tfprotov5.GetFunctionsRequest{})
+ if err != nil || !p.called { t.Fatal("callback not observed", err) }
+}`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "p.called = true", "p.called = false", 1)})
+	scope := selectScope(before, after, []string{file})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages[dir], []string{"TestAccProtocol"}) {
+		t.Fatalf("chained RPC lost its provider callback: %+v", scope)
+	}
+}
+
+func TestUnitHelperSelectionUsesRunnableGoEntrypoints(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo
+import "testing"
+type T = testing.T
+type testArg = *testing.T
+type probe struct{}
+func (probe) check() { old() }
+func TESTNAME(t ARG) { probe{}.check() }
+func TestAccSibling(t *testing.T) {}`
+	for _, tc := range []struct {
+		name, arg string
+		unit      bool
+	}{
+		{"TestUnitAlias", "*T", true},
+		{"TestUnitQualified", "*testing.T", true},
+		{"TestUnitInvalid", "testArg", false},
+		{"Testhelper", "*T", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			old := strings.NewReplacer("TESTNAME", tc.name, "ARG", tc.arg).Replace(source)
+			changed := strings.Replace(old, "old()", "changed()", 1)
+			scope := selectScope(fixture(t, map[string]string{file: old}), fixture(t, map[string]string{file: changed}), []string{file})
+			if len(scope.Blocked) != 0 || (len(scope.FullPackages[dir]) == 0) != tc.unit {
+				t.Fatalf("incorrect unit-only classification: %+v", scope)
+			}
+		})
+	}
+}
+
+func TestFactoryReturningExternalInterfaceKeepsMethodConsumers(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo_test
+import (
+ "context"
+ "testing"
+ res "github.com/hashicorp/terraform-plugin-framework/resource"
+)
+type probe struct{ res.Resource }
+func (*probe) Metadata(ctx context.Context, req res.MetadataRequest, resp *res.MetadataResponse) { resp.TypeName = "old" }
+func newThing() (int, res.Resource) { return 1, &probe{} }
+func TestUnitDirect(t *testing.T) { p := &probe{}; p.Metadata(context.Background(), res.MetadataRequest{}, &res.MetadataResponse{}) }
+func TestAccViaInterface(t *testing.T) { _, r := newThing(); r.Metadata(context.Background(), res.MetadataRequest{}, &res.MetadataResponse{}) }
+func TestAccSibling(t *testing.T) {}`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, `"old"`, `"new"`, 1)})
+	scope := selectScope(before, after, []string{file})
+	if len(scope.Blocked) != 0 || len(scope.FullPackages[dir]) == 0 ||
+		!reflect.DeepEqual(scope.Packages[dir], []string{"TestAccSibling", "TestAccViaInterface"}) {
+		t.Fatalf("external interface result silently lost its consumers: %+v", scope)
+	}
+}
+
+func TestExternalFactoryDoesNotConflateSchemaFieldsAndMethodContracts(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo_test
+import (
+ "context"
+ "testing"
+ fw "github.com/hashicorp/terraform-plugin-framework/provider"
+ ds "github.com/hashicorp/terraform-plugin-framework/datasource"
+ sdk "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
+type probe struct{ fw.Provider }
+func (*probe) Schema(ctx context.Context, req fw.SchemaRequest, resp *fw.SchemaResponse) { old() }
+func TestUnitProvider(t *testing.T) { p := &probe{}; p.Schema(context.Background(), fw.SchemaRequest{}, &fw.SchemaResponse{}) }
+func sdkResource() *sdk.Resource { return &sdk.Resource{} }
+func dataSource() ds.DataSource { return nil }
+func TestAccSDKField(t *testing.T) { _ = sdkResource().Schema }
+func TestAccDataSource(t *testing.T) { dataSource().Schema(context.Background(), ds.SchemaRequest{}, &ds.SchemaResponse{}) }`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "old()", "changed()", 1)})
+	scope := selectScope(before, after, []string{file})
+	if len(scope.Blocked) != 0 || len(scope.Packages) != 0 {
+		t.Fatalf("unrelated Schema contracts selected: %+v", scope)
+	}
+}
+
+func TestRepeatedAmbiguityProducesOnePackageReason(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	a, b := dir+"/service_a.go", dir+"/service_b.go"
+	files := map[string]string{
+		a:                     "package demo; type A struct{}; func (A) Probe() int {return 1}",
+		b:                     "package demo; type B struct{}; func (B) Probe() int {return 1}",
+		dir + "/case_test.go": "package demo; func pick() interface{Probe() int} {return A{}}; func TestAccDemo(t *testing.T) {_ = pick().Probe()}",
+	}
+	before := fixture(t, files)
+	for _, f := range []string{a, b} {
+		files[f] = strings.Replace(files[f], "return 1", "return 2", 1)
+	}
+	scope := selectScope(before, fixture(t, files), []string{a, b})
+	if reasons := scope.FullPackages[dir]; len(reasons) != 1 || !strings.Contains(reasons[0], "Probe") {
+		t.Fatalf("expected one shared ambiguity: %v", reasons)
+	}
+}
+
+func TestExpandedTestPackageKeepsDeletedCaseBlocked(t *testing.T) {
+	const file = "alicloud/service/one/resource_demo_test.go"
+	files := map[string]string{
+		file:                                 "package one; func TestAccRemoved(t *testing.T) {}; func TestAccRemaining(t *testing.T) {}",
+		"alicloud/service/two/other_test.go": `package two; import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/one"; func TestAccUnrelated(t *testing.T) {}`,
+	}
+	before := fixture(t, files)
+	files[file] = "package one; type helper struct{}; func (helper) Unknown() {}; func TestAccRemaining(t *testing.T) {}"
+	s := selectScope(before, fixture(t, files), []string{file})
+	if len(s.Blocked) != 1 || !strings.Contains(s.Blocked[0], "removed/renamed AccTest") ||
+		len(s.FullPackages) != 1 || !reflect.DeepEqual(s.Packages, map[string][]string{"alicloud/service/one": {"TestAccRemaining"}}) {
+		t.Fatalf("incorrect test-only fallback: %+v", s)
+	}
+}
+
+func TestFallbackRetainsOldImportersAndStopsAtTestBinaries(t *testing.T) {
+	const source = "alicloud/service/product/service.go"
+	const bridge = "alicloud/service/bridge/imports.go"
+	files := map[string]string{
+		source:                              "package product; type Public struct{}; func Changed() int { return 1 }",
+		bridge:                              `package bridge; import p "github.com/aliyun/terraform-provider-alicloud/alicloud/service/product"; type Public = p.Public`,
+		"alicloud/service/client/client.go": "package client; type Public struct{}",
+		"alicloud/service/client/client_test.go": `package client_test
+import ("testing"; b "github.com/aliyun/terraform-provider-alicloud/alicloud/service/bridge")
+type testArg = *testing.T
+func TestAccClient(t testArg) { _ = b.Public{} }`,
+		"alicloud/service/unrelated/demo_test.go": `package unrelated; import ("testing"; c "github.com/aliyun/terraform-provider-alicloud/alicloud/service/client"); func TestAccUnrelated(t *testing.T) { _ = c.Public{} }`,
+	}
+	before := fixture(t, files)
+	files[source] = "package product; type Public struct{}; func Changed() int { return 2 }"
+	files[bridge] = "package bridge; type Public struct{}"
+	after := fixture(t, files)
+	scope := selectScope(before, after, []string{source, bridge})
+	want := map[string][]string{"alicloud/service/client": {"TestAccClient"}}
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, want) ||
+		!strings.Contains(strings.Join(scope.FullPackages["alicloud/service/client"], " "), "service.go:Changed") {
+		t.Fatalf("lost old importer or followed a test-only import transitively: %+v", scope)
+	}
+}
+
+func TestAccScopeUnknownReceiverExpandsToEveryPotentialConsumer(t *testing.T) {
 	files := map[string]string{
 		"alicloud/service/demo/service.go": `package demo
 type Service struct{}
@@ -187,17 +465,55 @@ func (s *Service) Describe() string { return "old" }`,
 		"alicloud/service/demo/resource_demo.go": `package demo
 func resourceDemo() { svc := factory(); svc.Describe() }`,
 		"alicloud/service/demo/resource_demo_test.go": `package demo_test
-func TestAccDemo(t *testing.T) {}`,
+func TestAccDemo(t *testing.T) {}
+func TestAccOtherInPackage(t *testing.T) {}`,
+		"alicloud/service/wrapper/service.go":     `package wrapper; import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"`,
+		"alicloud/service/consumer/demo_test.go":  `package consumer; import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/wrapper"; func TestAccConsumer(t *testing.T) {}`,
+		"alicloud/service/unrelated/demo_test.go": `package unrelated; func TestAccUnrelated(t *testing.T) {}`,
 	}
 	before := fixture(t, files)
 	file := "alicloud/service/demo/service.go"
 	files[file] = strings.Replace(files[file], `"old"`, `"new"`, 1)
 	result := selectScope(before, fixture(t, files), []string{file})
-	message := strings.Join(result.Blocked, "\n")
-	if !strings.Contains(message, "resource_demo.go:2") ||
+	want := map[string][]string{"alicloud/service/demo": {"TestAccDemo", "TestAccOtherInPackage"}, "alicloud/service/consumer": {"TestAccConsumer"}}
+	message := strings.Join(result.FullPackages["alicloud/service/demo"], "\n")
+	if len(result.Blocked) != 0 || !reflect.DeepEqual(result.Packages, want) ||
+		len(result.FullPackages["alicloud/service/consumer"]) == 0 || !strings.Contains(message, "resource_demo.go:2") ||
 		!strings.Contains(message, "receiver type could not be resolved") ||
 		!strings.Contains(message, "Service.Describe (alicloud/service/demo/service.go)") {
 		t.Fatalf("unknown receiver incorrectly treated as proven: %+v", result)
+	}
+}
+
+func TestAccScopeResolvesNamedPointerAssertion(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo
+import (
+	"sync"
+	"testing"
+)
+type fixtureManager struct{}
+func (*fixtureManager) cleanup() int { return 1 }
+type otherManager struct{}
+func (*otherManager) cleanup() int { return 2 }
+var fixtures sync.Map
+func TestAccDemo(t *testing.T) {
+	if value, ok := fixtures.Load(t); ok {
+		_ = value.(*fixtureManager).cleanup()
+	}
+}
+func TestAccOther(t *testing.T) {
+	if value, ok := fixtures.Load(t); ok {
+		_ = value.(*otherManager).cleanup()
+	}
+}`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "return 1", "return 3", 1)})
+	result := selectScope(before, after, []string{file})
+	if len(result.Blocked) != 0 || len(result.FullPackages) != 0 ||
+		!reflect.DeepEqual(result.Packages[dir], []string{"TestAccDemo"}) {
+		t.Fatalf("pointer assertion did not isolate the affected test: %+v", result)
 	}
 }
 
@@ -466,7 +782,7 @@ func TestAccDemo(t *testing.T) {}
 	// Compare two snapshots with the shadow in place to avoid passing via the old edge.
 	prior := strings.ReplaceAll(source, "servers.NewServer(f)", "servers := otherFactory(); servers.NewServer(f)")
 	result = selectScope(fixture(t, map[string]string{file: prior}), fixture(t, map[string]string{file: shadowed}), []string{file})
-	if len(result.Blocked) == 0 {
+	if len(result.Blocked) != 0 || len(result.FullPackages["alicloud/service/demo"]) == 0 {
 		t.Fatalf("shadowed alias established handler coverage: %+v", result)
 	}
 }
@@ -495,5 +811,43 @@ func TestAccScopeReportsIndirectCoverageGapWithoutBlockingOtherCases(t *testing.
 	if len(direct.Blocked) != 1 || len(direct.CoverageBlockers) != 1 || len(direct.UnverifiedCoverage) != 0 ||
 		!strings.Contains(direct.Blocked[0], legacy) {
 		t.Fatalf("expected missing coverage on directly modified legacy resource to block, got %+v", direct)
+	}
+}
+
+func TestFirstStaticListAndCompanionRepair(t *testing.T) {
+	const dir = "alicloud/service/demo/"
+	const register = dir + "register.go"
+	const impl = dir + "data_source_things.go"
+	const misplaced = dir + "resource_thing_test.go"
+	const companion = dir + "data_source_things_test.go"
+	const list = `DataSources: []conns.DataSource{{TypeName:"alicloud_things",Factory: NewThings}},`
+	files := map[string]string{
+		register:  `package demo; func ServicePackage() conns.ServicePackage { return conns.ServicePackage{Name:"Demo"} }`,
+		impl:      `package demo; import "example.invalid/datasource"; func NewThings() datasource.DataSource { return nil }`,
+		misplaced: `package demo_test; import "github.com/hashicorp/terraform-plugin-testing/helper/resource"; func TestAccThings(t *testing.T) { resource.TestCheckResourceAttr("data.alicloud_things.default","id","1") }`,
+	}
+	before := fixture(t, files)
+	original := files[register]
+	files[register] = strings.Replace(original, "Name:", list+"Name:", 1)
+	scope := selectScope(before, fixture(t, files), []string{register})
+	if len(scope.Blocked) != 1 || !strings.Contains(scope.Blocked[0], companion) || !strings.Contains(scope.Blocked[0], misplaced+":TestAccThings") || !strings.Contains(scope.Blocked[0], "data.alicloud_things") {
+		t.Fatalf("missing actionable coverage diagnostic: %+v", scope)
+	}
+	files[companion] = files[misplaced]
+	delete(files, misplaced)
+	scope = selectScope(before, fixture(t, files), []string{register})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages["alicloud/service/demo"], []string{"TestAccThings"}) {
+		t.Fatalf("companion repair: %+v", scope)
+	}
+	files[register] = strings.Replace(original, "Name:", "DataSources: dynamic(), Name:", 1)
+	scope = selectScope(before, fixture(t, files), []string{register})
+	if len(scope.Blocked) == 0 || !strings.Contains(strings.Join(scope.Blocked, " "), "ServicePackage (DataSources)") {
+		t.Fatalf("dynamic field: %+v", scope)
+	}
+	files[register] = strings.Replace(original, "Name:", list+"Name:", 1)
+	files[register] = strings.Replace(files[register], `"Demo"`, `"other"`, 1)
+	scope = selectScope(before, fixture(t, files), []string{register})
+	if len(scope.Blocked) == 0 {
+		t.Fatalf("mixed edit was not blocked: %+v", scope)
 	}
 }

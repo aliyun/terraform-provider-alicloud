@@ -7,11 +7,11 @@ description: |-
   Provides a list of Hybrid Backup Recovery (HBR) Hana Backup Clients to the user.
 ---
 
-# alicloud\_hbr\_hana\_backup\_clients
+# alicloud_hbr_hana_backup_clients
 
 This data source provides the Hybrid Backup Recovery (HBR) Hana Backup Clients of the current Alibaba Cloud user.
 
--> **NOTE:** Available in 1.198.0+
+-> **NOTE:** Available since v1.198.0.
 
 ## Example Usage
 
@@ -32,11 +32,11 @@ output "hbr_hana_backup_clients_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Hana Backup Client IDs.
-* `vault_id` - (Required, ForceNew) The ID of the backup vault.
-* `client_id` - (Optional, ForceNew) The ID of the backup client.
-* `cluster_id` - (Optional, ForceNew) The ID of the SAP HANA instance.
-* `status` - (Optional, ForceNew) The status of the Hana Backup Client. Valid Values: `REGISTERED`, `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `UPGRADING`, `UPGRADE_FAILED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `STOPPED`, `UNKNOWN`.
+* `ids` - (Optional, Computed) A list of Hana Backup Client IDs.
+* `vault_id` - (Required) The ID of the backup vault.
+* `client_id` - (Optional) The ID of the backup client.
+* `cluster_id` - (Optional) The ID of the SAP HANA instance.
+* `status` - (Optional) The status of the Hana Backup Client. Valid Values: `REGISTERED`, `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `UPGRADING`, `UPGRADE_FAILED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `STOPPED`, `UNKNOWN`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -43,30 +43,32 @@ resource "alicloud_dms_enterprise_proxy_access" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `indep_account` - (ForceNew, Optional) Database account.
 * `indep_password` - (ForceNew, Optional) Database password.
-* `proxy_id` - (Required, ForceNew) The ID of the security agent. 
+* `proxy_id` - (Required, ForceNew) The ID of the security agent.
 * `user_id` - (Required, ForceNew) The user ID.
-
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The `key` of the proxy access resource.
 * `access_id` - The authorized account of the security agent.
 * `access_secret` - Secure access agent authorization password.
-* `gmt_create` - The authorization time of the security access agent permission.
+* `create_time` - The authorization time of the security access agent permission.
 * `instance_id` - The ID of the instance.
 * `origin_info` - The source information of the security access agent permission is enabled, and the return value is as follows:
   * **Owner Authorization**: The UID of the owner in parentheses.
   * **Work Order Authorization**: The ticket number in parentheses is the number of the user to apply for permission.
-* `proxy_access_id` - Security Protection authorization ID. After the target user is authorized by the security protection agent, the system automatically generates a security protection authorization ID, which is globally unique.
+* `proxy_access_id` - (Optional) Security Protection authorization ID. After the target user is authorized by the security protection agent, the system automatically generates a security protection authorization ID, which is globally unique.
 * `user_name` - User nickname.
 * `user_uid` - User UID.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Proxy Access.
 * `delete` - (Defaults to 5 mins) Used when delete the Proxy Access.
 

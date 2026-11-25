@@ -7,11 +7,11 @@ description: |-
   Provides a list of Cen Transit Route Table Aggregations to the user.
 ---
 
-# alicloud\_cen\_transit\_route\_table\_aggregations
+# alicloud_cen_transit_route_table_aggregations
 
 This data source provides the Cen Transit Route Table Aggregations of the current Alibaba Cloud user.
 
--> **NOTE:** Available in v1.202.0+.
+-> **NOTE:** Available since v1.202.0+.
 
 ## Example Usage
 
@@ -41,11 +41,11 @@ output "cen_transit_router_multicast_domain_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Transit Route Table Aggregation IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Transit Route Table Aggregation name.
-* `transit_route_table_id` - (Required, ForceNew) The ID of the route table of the Enterprise Edition transit router.
-* `transit_route_table_aggregation_cidr` - (Optional, ForceNew) The destination CIDR block of the aggregate route.
-* `status` - (Optional, ForceNew) The status of Transit Route Table Aggregation. Valid Values: `AllConfigured`, `Configuring`, `ConfigFailed`, `PartialConfigured`, `Deleting`.
+* `ids` - (Optional, Computed)  A list of Transit Route Table Aggregation IDs.
+* `name_regex` - (Optional) A regex string to filter results by Transit Route Table Aggregation name.
+* `transit_route_table_id` - (Required) The ID of the route table of the Enterprise Edition transit router.
+* `transit_route_table_aggregation_cidr` - (Optional) The destination CIDR block of the aggregate route.
+* `status` - (Optional) The status of Transit Route Table Aggregation. Valid Values: `AllConfigured`, `Configuring`, `ConfigFailed`, `PartialConfigured`, `Deleting`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -62,4 +62,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `transit_route_table_aggregation_name` - The name of the aggregate route.
   * `transit_route_table_aggregation_description` - The description of the aggregate route.
   * `status` - The status of the Transit Route Table Aggregation.
-  

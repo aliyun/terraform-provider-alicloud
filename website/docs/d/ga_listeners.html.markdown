@@ -33,11 +33,11 @@ output "first_ga_listener_id" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The accelerator id.
-* `ids` - (Optional, ForceNew, Computed)  A list of Listener IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Listener name.
+* `accelerator_id` - (Required) The accelerator id.
+* `ids` - (Optional, Computed)  A list of Listener IDs.
+* `name_regex` - (Optional) A regex string to filter results by Listener name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the listener. Valid values: `active`, `configuring`, `creating`.
+* `status` - (Optional) The status of the listener. Valid values: `active`, `configuring`, `creating`.
 
 ## Attributes Reference
 

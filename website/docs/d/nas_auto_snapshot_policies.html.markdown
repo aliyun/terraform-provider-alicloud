@@ -7,11 +7,11 @@ description: |-
   Provides a list of Auto Snapshot Policies owned by an Alibaba Cloud account.
 ---
 
-# alicloud\_nas_file_systems
+# alicloud_nas_auto_snapshot_policies
 
 This data source provides Auto Snapshot Policies available to the user.
 
--> **NOTE**: Available in v1.153.0+.
+-> **NOTE:** Available since v1.153.0+.
 
 ## Example Usage
 
@@ -23,13 +23,14 @@ output "nas_auto_snapshot_policies_id_1" {
   value = "${data.alicloud_nas_auto_snapshot_policies.ids.policies.0.id}"
 }
 ```
+
 ## Argument Reference
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Auto Snapshot Policies IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Auto Snapshot Policy name.
-* `status` - (Optional, ForceNew) The status of the automatic snapshot policy. Valid values: `Creating`, `Available`.
+* `ids` - (Optional, Computed)  A list of Auto Snapshot Policies IDs.
+* `name_regex` - (Optional) A regex string to filter results by Auto Snapshot Policy name.
+* `status` - (Optional) The status of the automatic snapshot policy. Valid values: `Creating`, `Available`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

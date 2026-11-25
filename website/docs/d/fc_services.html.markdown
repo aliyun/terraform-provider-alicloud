@@ -7,13 +7,15 @@ description: |-
     Provides a list of FC services to the user.
 ---
 
-# alicloud\_fc_services
+# alicloud_fc_services
 
 This data source provides the Function Compute services of the current Alibaba Cloud user.
 
+-> **NOTE:** Available since v1.17.0+.
+
 ## Example Usage
 
-```
+```terraform
 data "alicloud_fc_services" "fc_services_ds" {
   name_regex = "sample_fc_service"
 }
