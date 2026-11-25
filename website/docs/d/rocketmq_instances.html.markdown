@@ -137,7 +137,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `start_time` - (String) The time when the instance was started.
   * `expire_time` - (String) The time when the instance expires.
   * `release_time` - (String) The time when the instance was released.
-  * `tags` - (List) A list of tags assigned to the instance. Each element contains `key` and `value`.
+  * `tags` - (List) A list of tags assigned to the instance. Each element contains the following attributes:
+    * `key` - (String) The key of the tag.
+    * `value` - (String) The value of the tag.
   * `product_info` - (List) A list with one element that contains the product information of the instance. Each element contains the following attributes:
     * `trace_on` - (Bool) Whether the message trace feature is enabled.
     * `capacity_type` - (String) The capacity mode of the instance. Valid values: `provisioned` (reserved capacity plus elastic capacity) and `ondemand` (pay-as-you-go).

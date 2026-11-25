@@ -5,6 +5,11 @@ and its registrations. New entities use `New Resource: <full-name>` or
 `New Data Source: <full-name>`. Resource and data source names are checked
 separately, including when they share the same name.
 
+The `testcase: ` title rule counts Go test files under `alicloud/`. Tests for
+CI tools such as `scripts/ci/accscope` and `scripts/title` can use a title
+describing the tooling change. When a change also touches provider tests or
+documentation, their existing title rules still apply.
+
 Code MR titles have a 128-character limit. When several new entity names share a
 prefix, one explicit suffix group can preserve all names within that limit:
 

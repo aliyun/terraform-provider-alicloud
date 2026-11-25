@@ -9,10 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 
 	providerregistry "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/registry"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
+	"github.com/aliyun/terraform-provider-alicloud/scripts/internal/frameworkschema"
 	"github.com/aliyun/terraform-provider-alicloud/scripts/internal/splitlayout"
 	set "github.com/deckarep/golang-set"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -68,6 +70,44 @@ var (
 	attrModifierGroupRe = regexp.MustCompile(`\(\s*(?:Optional|Required|ForceNew|Deprecated)(?:\s*,\s*(?:Optional|Required|ForceNew|Deprecated))*\s*\)`)
 )
 
+// checkReport aggregates the per-entity outcome. A diff can touch more than a
+// thousand docs pages, so the run must end with one line that says how much was
+// actually scanned: "failed" alone cannot tell a gate that checked two entries
+// apart from one that checked all of them.
+type checkReport struct {
+	entities         int
+	compared         int
+	passed           int
+	docsUnreadable   int
+	schemaUnreadable int
+	unresolved       int
+	frameworkChecked int
+	duplicates       int
+	failedNames      []string
+}
+
+func (r *checkReport) fail(resourceName string) {
+	for _, name := range r.failedNames {
+		if name == resourceName {
+			return
+		}
+	}
+	r.failedNames = append(r.failedNames, resourceName)
+}
+
+func (r *checkReport) print() {
+	failed := len(r.failedNames)
+	log.Infof("================ Consistency summary ================")
+	log.Infof("entities=%d compared=%d passed=%d failed=%d framework=%d docs_unreadable=%d schema_unreadable=%d unresolved=%d duplicates=%d",
+		r.entities, r.compared, r.passed, failed, r.frameworkChecked, r.docsUnreadable, r.schemaUnreadable, r.unresolved, r.duplicates)
+	if r.duplicates > 0 {
+		log.Warnf("%d attribute(s) are documented in both the `## Argument Reference` and the `## Attributes Reference`; remove them from the latter", r.duplicates)
+	}
+	if failed > 0 {
+		log.Errorf("failed entities: %s", strings.Join(r.failedNames, ", "))
+	}
+}
+
 type ResourceAttribute struct {
 	Name        string
 	Type        string
@@ -89,23 +129,120 @@ func main() {
 		return
 	}
 
-	byt, _ := ioutil.ReadFile(*fileNames)
-	diff, _ := diffparser.Parse(string(byt))
+	byt, err := ioutil.ReadFile(*fileNames)
+	if err != nil {
+		log.Errorf("fail to read the diff file %s: %s", *fileNames, err)
+		os.Exit(1)
+	}
+	diff, err := diffparser.Parse(string(byt))
+	// A discarded parse error used to leave an empty file list behind and the
+	// gate passed without comparing anything.
+	if err != nil {
+		log.Errorf("fail to parse the diff file %s: %s", *fileNames, err)
+		os.Exit(1)
+	}
+	report := &checkReport{}
 	fileRegex := regexp.MustCompile("alicloud/(resource|data_source)[0-9a-zA-Z_]*.go")
 	fileTestRegex := regexp.MustCompile("alicloud/(resource|data_source)[0-9a-zA-Z_]*_test.go")
 	fileDocsRegex := regexp.MustCompile("website/docs/(r|d|ephemeral-resources|actions)/[0-9a-zA-Z_]*.html.markdown")
 	frameworkNames := frameworkRegisteredNames()
 	resourceNameMap := make(map[string]struct{})
+	// frameworkDocsDir maps a registration kind to the docs directory that
+	// documents it. The repo has no list-resource directory, so a list resource
+	// falls back to the resource directory and its page is reported missing when
+	// it has none.
+	frameworkDocsDir := func(kind splitlayout.Kind) string {
+		switch kind {
+		case splitlayout.KindDataSource:
+			return "website/docs/d/"
+		case splitlayout.KindEphemeral:
+			return "website/docs/ephemeral-resources/"
+		case splitlayout.KindAction:
+			return "website/docs/actions/"
+		default:
+			return "website/docs/r/"
+		}
+	}
+	// finish records the outcome of one comparison. Both schema dialects end
+	// here so their counts cannot drift apart.
+	finish := func(resourceName string, consistent bool) {
+		report.compared++
+		if consistent {
+			log.Infof("--- PASS!\n\n")
+			report.passed++
+			return
+		}
+		log.Errorf("--- Failed!\n\n")
+		report.fail(resourceName)
+		exitCode = 1
+	}
+	// checkFrameworkName checks a framework-native entity. Its schema lives
+	// outside the SDKv2 runtime maps, so it is parsed from the declaration in
+	// the implementation file; a docs-only diff carries no source path and the
+	// implementation is reverse-resolved from the registration. The check is no
+	// weaker than the SDKv2 one — the same parse feeds the same comparison — and
+	// an entity whose schema cannot be located fails the gate instead of passing
+	// unexamined.
+	checkFrameworkName := func(resourceName, sourcePath string) {
+		resolved := splitlayout.FrameworkFindByTypeName(resourceName)
+		kind := splitlayout.KindResource
+		if resolved != nil {
+			kind = resolved.Kind
+			if sourcePath == "" {
+				sourcePath = resolved.ImplPath
+			}
+		}
+		report.frameworkChecked++
+		log.Infof("==> Checking framework-native %s (%s) attributes consistency...", resourceName, kind)
+		if sourcePath == "" {
+			log.Errorf("cannot locate the implementation of the framework entity %s, so its docs cannot be compared", resourceName)
+			report.unresolved++
+			report.fail(resourceName)
+			exitCode = 1
+			return
+		}
+		source, err := os.ReadFile(sourcePath)
+		if err != nil {
+			log.Errorf("reading the framework entity %s implementation %s failed: %s", resourceName, sourcePath, err)
+			report.schemaUnreadable++
+			report.fail(resourceName)
+			exitCode = 1
+			return
+		}
+		parsed := frameworkschema.Parse(string(source))
+		if len(parsed) == 0 {
+			log.Errorf("%s declares no framework schema attribute in %s: the declaration is absent or not a static map, so its docs cannot be compared", resourceName, sourcePath)
+			report.schemaUnreadable++
+			report.fail(resourceName)
+			exitCode = 1
+			return
+		}
+		schemaAttributes := frameworkSchemaAttributes(parsed)
+		docsAttributes := make(map[string]ResourceAttribute)
+		if duplicates, err := parseResourceDocs(resourceName, frameworkDocsDir(kind), kind == splitlayout.KindResource, docsAttributes, rootSchemaKeys(schemaAttributes)); err != nil {
+			log.Errorf("parsing the resource %s docs failed: %s", resourceName, err)
+			report.docsUnreadable++
+			report.fail(resourceName)
+			exitCode = 1
+			return
+		} else {
+			report.duplicates += len(duplicates)
+		}
+		finish(resourceName, consistencyCheckAttributes(resourceName, docsAttributes, schemaAttributes))
+	}
 	// checkName deduplicates and runs the consistency pipeline for one
-	// resource or data source touched by the diff.
-	checkName := func(resourceName string) {
+	// resource or data source touched by the diff. sourcePath carries the
+	// implementation file when the diff includes it; a docs-only diff leaves it
+	// empty.
+	checkName := func(resourceName, sourcePath string) {
 		if _, ok := resourceNameMap[resourceName]; ok {
 			return
 		}
 		resourceNameMap[resourceName] = struct{}{}
+		report.entities++
 
 		if _, ok := frameworkNames[resourceName]; ok {
-			log.Infof("==> %s is registered framework-native, skipping the SDKv2 schema consistency check\n\n", resourceName)
+			checkFrameworkName(resourceName, sourcePath)
 			return
 		}
 
@@ -118,6 +255,8 @@ func main() {
 			resource, ok = sdkv2.Provider().DataSourcesMap[name]
 			if !ok || resource == nil {
 				log.Errorf("resource %s is not found in the provider ResourceMap\n\n", resourceName)
+				report.unresolved++
+				report.fail(resourceName)
 				exitCode = 1
 				return
 			}
@@ -127,17 +266,22 @@ func main() {
 		}
 		resourceSchema := resource.Schema
 		resourceSchemaFromDocs := make(map[string]ResourceAttribute)
-		if err := parseResourceDocs(resourceName, docsPath, isResource, resourceSchemaFromDocs); err != nil {
-			log.Errorf("parsing the resource %s docs failed. error: %s", resourceName, err)
+		// A docs page the parser cannot read or parse leaves the entity entirely
+		// unchecked. That used to be logged and then skipped with a green exit,
+		// which turned every unreadable page into an invisible coverage hole; a
+		// missing page or a malformed list is a documentation defect of its own
+		// and must fail the gate.
+		if duplicates, err := parseResourceDocs(resourceName, docsPath, isResource, resourceSchemaFromDocs, schemaKeySet(resourceSchema)); err != nil {
+			log.Errorf("parsing the resource %s docs failed: %s", resourceName, err)
+			report.docsUnreadable++
+			report.fail(resourceName)
+			exitCode = 1
 			return
+		} else {
+			report.duplicates += len(duplicates)
 		}
 
-		if consistencyCheck(resourceName, resourceSchemaFromDocs, resourceSchema) {
-			log.Infof("--- PASS!\n\n")
-			return
-		}
-		log.Errorf("--- Failed!\n\n")
-		exitCode = 1
+		finish(resourceName, consistencyCheck(resourceName, resourceSchemaFromDocs, resourceSchema))
 	}
 	// One split stem resolves once: the implementation and its test share it.
 	splitSeen := make(map[string]bool)
@@ -146,9 +290,9 @@ func main() {
 			if fileTestRegex.MatchString(file.NewName) {
 				continue
 			}
-			checkName(strings.TrimPrefix(strings.TrimSuffix(strings.Split(file.NewName, "/")[1], ".go"), "resource_"))
+			checkName(strings.TrimPrefix(strings.TrimSuffix(strings.Split(file.NewName, "/")[1], ".go"), "resource_"), file.NewName)
 		} else if fileDocsRegex.MatchString(file.NewName) {
-			checkName("alicloud_" + strings.TrimSuffix(strings.Split(file.NewName, "/")[3], ".html.markdown"))
+			checkName("alicloud_"+strings.TrimSuffix(strings.Split(file.NewName, "/")[3], ".html.markdown"), "")
 		} else if product, stem, _, ok := splitlayout.IsSplitSource(file.NewName); ok {
 			// The implementation and its test share the stem; the first of
 			// the pair to appear in the diff carries both paths.
@@ -164,26 +308,70 @@ func main() {
 			// One file can register more than one resource, so check every
 			// matched registration.
 			for _, r := range resolved {
-				checkName(r.TypeName)
+				checkName(r.TypeName, r.ImplPath)
 			}
 			// Framework-native registrations — managed resources, data
 			// sources, ephemerals, list resources and actions — live outside
-			// the provider's SDKv2 maps, so their schema cannot be compared
-			// against the docs through this gate; said so per registration
-			// instead of passing silently.
+			// the provider's SDKv2 maps, so their schema is parsed from the
+			// implementation file rather than from the runtime map.
 			fwResolved, err := splitlayout.FrameworkResolve(product, stem)
 			if err != nil {
 				log.Warnf("fail to resolve framework registrations of %s. Error: %s", file.NewName, err)
 				continue
 			}
 			for _, r := range fwResolved {
-				log.Infof("==> %s is registered framework-native (%s): the SDKv2 schema consistency check does not apply", r.TypeName, r.Kind)
+				checkName(r.TypeName, r.ImplPath)
 			}
 			if len(resolved) == 0 && len(fwResolved) == 0 {
 				log.Warnf("==> %s registers no resource, data source, ephemeral, action or list resource", file.NewName)
 			}
 		}
 	}
+	// A removed file keeps only OrigName: diffparser leaves NewName empty for a
+	// DELETED file, so the loop above never sees the deletion. Without this pass a
+	// docs page can disappear while the entity it documents stays registered, and
+	// the gate used to stay green. Only the zero NewName is trusted as a deletion
+	// marker: DELETED is iota zero, so the mode alone cannot distinguish an unset
+	// field from a real removal.
+	//
+	// The boundary is deliberate: entity removal in the split layout is expressed
+	// by dropping a registration entry, not by deleting a file, so a registration
+	// removal that leaves its page behind is not visible here. This pass covers
+	// the direction that does surface in a diff — the page going away first.
+	registered := func(entity string) bool {
+		if _, ok := frameworkNames[entity]; ok {
+			return true
+		}
+		if resource, ok := sdkv2.Provider().ResourcesMap[entity]; ok && resource != nil {
+			return true
+		}
+		if dataSource, ok := sdkv2.Provider().DataSourcesMap[entity]; ok && dataSource != nil {
+			return true
+		}
+		return false
+	}
+	deletedPages := make(map[string]struct{})
+	for _, file := range diff.Files {
+		if file.Mode != diffparser.DELETED || file.NewName != "" {
+			continue
+		}
+		if !fileDocsRegex.MatchString(file.OrigName) {
+			continue
+		}
+		entity := entityFromDocsPage(file.OrigName)
+		if _, ok := deletedPages[entity]; ok {
+			continue
+		}
+		deletedPages[entity] = struct{}{}
+		if !registered(entity) {
+			log.Infof("==> %s and its docs page %s are both removed, nothing to compare", entity, file.OrigName)
+			continue
+		}
+		log.Errorf("docs page %s is deleted but %s is still registered", file.OrigName, entity)
+		report.fail(entity)
+		exitCode = 1
+	}
+	report.print()
 	if exitCode > 0 {
 		os.Exit(exitCode)
 	}
@@ -215,11 +403,68 @@ func frameworkRegisteredNames() map[string]struct{} {
 	return names
 }
 
-func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceAttributes map[string]ResourceAttribute) error {
+// entityFromDocsPage derives the entity a docs page documents. The page name is
+// the only link the gate has from a removed markdown file back to a resource or
+// data source.
+func entityFromDocsPage(path string) string {
+	return "alicloud_" + strings.TrimSuffix(filepath.Base(path), ".html.markdown")
+}
+
+func schemaKeySet(resourceSchema map[string]*schema.Schema) map[string]struct{} {
+	flattened := make(map[string]ResourceAttribute)
+	getResourceAttributes("", flattened, resourceSchema, "")
+	keys := make(map[string]struct{}, len(flattened))
+	for key := range flattened {
+		keys[key] = struct{}{}
+	}
+	return keys
+}
+
+// headingOwnsScope reports whether a `### `name“ heading names a schema
+// attribute (or an attribute path prefix) and therefore prefixes the bullets
+// below it. Documentation-only grouping headings — a per-protocol section on a
+// resource whose schema is flat, for example — must leave the prefix empty,
+// otherwise every field under the heading is looked up as `group.field` and
+// reported missing. A nil key set means the schema is unknown (the parser is
+// being unit tested in isolation), where the historical assumption that every
+// documented block heading is an attribute is kept.
+func headingOwnsScope(name string, schemaKeys map[string]struct{}) bool {
+	if schemaKeys == nil {
+		return true
+	}
+	if name == "" {
+		return false
+	}
+	if _, ok := schemaKeys[name]; ok {
+		return true
+	}
+	prefix := name + "."
+	for key := range schemaKeys {
+		if strings.HasPrefix(key, prefix) {
+			return true
+		}
+	}
+	return false
+}
+
+// attributeNameRe is the attribute-name contract shared by both reference
+// sections. A bullet whose backticked text carries anything else — a space, a
+// slash, a dot — is a documentation grouping/see-also line, not an attribute
+// entry, and must stay out of the docs map in BOTH comparison directions.
+var attributeNameRe = regexp.MustCompile(`^[a-zA-Z_0-9]+$`)
+
+// parseResourceDocs reads one docs page into resourceAttributes. It returns the
+// attributes documented in both reference sections: those are reported as
+// warnings, not failures, because a repo-wide census on the current tree finds a
+// handful of long-standing pages that list an input again as an output, and
+// failing the gate on them would block every unrelated change to those pages.
+// Returning them keeps the warning out of the silent "logged an error, exited 0"
+// bucket: the summary carries the count.
+func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceAttributes map[string]ResourceAttribute, schemaKeys map[string]struct{}) ([]string, error) {
 	splitRes := strings.Split(resourceName, "alicloud_")
 	if len(splitRes) < 2 {
 		log.Errorf("parsing resource name %s failed.", resourceName)
-		return fmt.Errorf("parsing resource name %s failed", resourceName)
+		return nil, fmt.Errorf("parsing resource name %s failed", resourceName)
 	}
 
 	filePath := strings.Join([]string{docsPath, splitRes[1], ".html.markdown"}, "")
@@ -227,15 +472,18 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 	file, err := os.Open(filePath)
 	if err != nil {
 		log.Errorf("open resource %s docs failed. Error: %s", filePath, err)
-		return err
+		return nil, err
 	}
 	defer file.Close()
 
 	argsRegex := regexp.MustCompile("## Argument Reference")
 	attribRegex := regexp.MustCompile("## Attributes Reference")
 	secondLevelRegex := regexp.MustCompile("^### `([a-zA-Z_\\.0-9-]*)`")
-	argumentsFieldRegex := regexp.MustCompile("^\\* `([a-zA-Z_0-9]*)`[ ]*-? ?(\\(.*\\)) ?(.*)")
-	attributeFieldRegex := regexp.MustCompile("^\\s*\\* `([a-zA-Z_0-9]*)`[ ]*-?(.*)")
+	// The name capture is deliberately wider than the attribute-name contract so
+	// that a see-also/grouping bullet is recognized here and rejected by
+	// parseMatchLine, instead of silently falling through both regexes.
+	argumentsFieldRegex := regexp.MustCompile("^\\* `([^`]*)`[ ]*-? ?(\\(.*\\)) ?(.*)")
+	attributeFieldRegex := regexp.MustCompile("^\\s*\\* `([^`]*)`[ ]*-?(.*)")
 
 	name := filepath.Base(filePath)
 	re := regexp.MustCompile("[a-z0-9A-Z_]*")
@@ -275,7 +523,16 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 		if secondLevelRegex.MatchString(strings.TrimSpace(text)) {
 			record = true
 			parts := strings.Split(strings.TrimSpace(text), " ")
-			subAttributeName = strings.Replace(strings.Trim(parts[len(parts)-1], "`"), "-", ".", -1)
+			block := strings.Replace(strings.Trim(parts[len(parts)-1], "`"), "-", ".", -1)
+			// Only a heading that names a schema attribute opens a nested path
+			// scope. This is what fixes the false positives: a block heading that is
+			// not in the schema is a documentation grouping and must not prefix the
+			// bullets below it.
+			if headingOwnsScope(block, schemaKeys) {
+				subAttributeName = block
+			} else {
+				subAttributeName = ""
+			}
 			// A `### `block`` heading opens a fresh attribute scope. The
 			// indentation context of the previous list (depth, current field
 			// and detected step) must not bleed into the new scope, otherwise
@@ -313,11 +570,11 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 							// content, not a nested attribute list. MD007
 							// separately enforces the project's indent style.
 							if diff < 2 || diff > 5 {
-								return fmt.Errorf("resource %s docs %s: indentation delta %d is not a nested attribute list", resourceName, docsPath, diff)
+								return nil, fmt.Errorf("resource %s docs %s: indentation delta %d is not a nested attribute list", resourceName, docsPath, diff)
 							}
 							indentStep = diff
 						} else if diff != indentStep {
-							return fmt.Errorf("resource %s docs %s have not been formatted: inconsistent indentation step", resourceName, docsPath)
+							return nil, fmt.Errorf("resource %s docs %s have not been formatted: inconsistent indentation step", resourceName, docsPath)
 						}
 						if subAttributeName != "" {
 							subAttributeName += "." + rootName
@@ -334,7 +591,7 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 						// number of levels to pop is delta / step, which works
 						// for both two-space and four-space indentation.
 						if indentStep == 0 || backIndex%indentStep != 0 {
-							return fmt.Errorf("resource %s docs %s have not been formatted: indent step %d does not divide indent delta %d", resourceName, docsPath, indentStep, backIndex)
+							return nil, fmt.Errorf("resource %s docs %s have not been formatted: indent step %d does not divide indent delta %d", resourceName, docsPath, indentStep, backIndex)
 						}
 						backIndex /= indentStep
 						if len(parts) > 0 {
@@ -359,9 +616,16 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 					continue
 				}
 				attribute.DocsLineNum = line
+				// A repeat is only the Argument/Attributes conflict this check
+				// exists for when it happens in the Attributes Reference. A field
+				// may legitimately be listed once per grouping section inside the
+				// Argument Reference — a per-protocol block on a resource whose
+				// schema is flat repeats frontend_port, health_check and friends
+				// in every protocol section — and that is not an output being
+				// re-documented as a configuration argument.
 				if _, ok := resourceAttributes[attribute.Name]; !ok {
 					resourceAttributes[attribute.Name] = *attribute
-				} else if isResource {
+				} else if isResource && phase == "Attribute" {
 					extraResourceAttribute[attribute.Name] = struct{}{}
 				}
 				if phase == "Attribute" {
@@ -375,15 +639,30 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 		}
 	}
 
+	// A duplicate is counted, not failed: the run must stay green so an unrelated
+	// edit to one of the long-standing pages still passes. Logging it at error
+	// level contradicted that — the job exited 0 while the log said ERRO — so it
+	// is a warning, matching the summary line below.
 	for key := range extraResourceAttribute {
-		log.Errorf("'%v' has been set in the `## Argument Reference` and it should be removed from `## Attributes Reference`", key)
-
+		log.Warnf("'%v' has been set in the `## Argument Reference` and it should be removed from `## Attributes Reference`", key)
 	}
+	duplicates := make([]string, 0, len(extraResourceAttribute))
+	for key := range extraResourceAttribute {
+		duplicates = append(duplicates, key)
+	}
+	sort.Strings(duplicates)
 
-	return nil
+	return duplicates, nil
 }
 
 func parseMatchLine(words []string, phase, rootName string) *ResourceAttribute {
+	// A backticked bullet that does not name an attribute — "HTTP Listener",
+	// "foo.bar", a path — is a documentation grouping or see-also line. Keeping
+	// it out of the docs map makes both comparison directions agree: it is not
+	// reported as a missing schema field, and it cannot mask a real attribute.
+	if len(words) < 2 || !attributeNameRe.MatchString(words[1]) {
+		return nil
+	}
 	result := ResourceAttribute{}
 	if phase == "Argument" && len(words) >= 4 {
 		if rootName != "" {
@@ -444,6 +723,17 @@ func parseMatchLine(words []string, phase, rootName string) *ResourceAttribute {
 }
 
 func consistencyCheck(resourceName string, resourceAttributeFromDocs map[string]ResourceAttribute, resourceSchemaDefined map[string]*schema.Schema) bool {
+	// the number of the schema field + 1(id) should equal to the number defined in document
+	resourceAttributes := make(map[string]ResourceAttribute)
+	getResourceAttributes("", resourceAttributes, resourceSchemaDefined, "")
+	return consistencyCheckAttributes(resourceName, resourceAttributeFromDocs, resourceAttributes)
+}
+
+// consistencyCheckAttributes compares one flattened schema against the docs.
+// It takes the flattened form rather than *schema.Schema so that the framework
+// dialect — whose schema never enters the SDKv2 runtime maps — runs this same
+// comparison instead of a parallel reimplementation.
+func consistencyCheckAttributes(resourceName string, resourceAttributeFromDocs, resourceAttributes map[string]ResourceAttribute) bool {
 	isConsistent := true
 	filteredList := set.NewSet()
 	if val, ok := filterList[resourceName]; ok {
@@ -452,12 +742,25 @@ func consistencyCheck(resourceName string, resourceAttributeFromDocs map[string]
 		}
 	}
 
-	// the number of the schema field + 1(id) should equal to the number defined in document
-	resourceAttributes := make(map[string]ResourceAttribute)
-	getResourceAttributes("", resourceAttributes, resourceSchemaDefined, "")
-
 	for attributeKey, attributeValue := range resourceAttributes {
 		if _, ok := skippedSchemaKeys[attributeKey]; ok {
+			continue
+		}
+		// `id` is implicit in both dialects and optional in the docs: the
+		// reverse loop below tolerates a documented id that no schema declares,
+		// and this direction must tolerate an undeclared-in-docs id for the same
+		// reason. Only a framework entity ever reaches here with one, because an
+		// SDKv2 schema never declares id.
+		if attributeKey == "id" {
+			continue
+		}
+		// The `## Timeouts` block is a standard docs section, not an attribute
+		// reference, and the parser reads only the two reference sections. An
+		// SDKv2 resource keeps timeouts outside its Schema map so it never
+		// reached this loop; a framework resource declares them as a plain
+		// attribute, and comparing that against a section the parser does not
+		// read would report every such resource as undocumented.
+		if attributeKey == "timeouts" || strings.HasPrefix(attributeKey, "timeouts.") {
 			continue
 		}
 		attributeDocsValue, ok := resourceAttributeFromDocs[attributeKey]
@@ -542,4 +845,48 @@ func getResourceAttributes(rootName string, resourceAttributeMap map[string]Reso
 			}
 		}
 	}
+}
+
+// frameworkSchemaAttributes flattens a parsed framework declaration into the
+// same shape getResourceAttributes produces from an SDKv2 schema. Optional and
+// Required default to "false" because consistencyCheckAttributes compares
+// their string form against what the docs parser extracted, and an unset
+// framework field means neither.
+func frameworkSchemaAttributes(parsed map[string]map[string]interface{}) map[string]ResourceAttribute {
+	attributes := make(map[string]ResourceAttribute, len(parsed))
+	for path, props := range parsed {
+		attribute := ResourceAttribute{Name: path, Optional: "false", Required: "false"}
+		if value, ok := props["Type"].(string); ok {
+			attribute.Type = value
+		}
+		if value, ok := props["Optional"].(bool); ok {
+			attribute.Optional = fmt.Sprint(value)
+		}
+		if value, ok := props["Required"].(bool); ok {
+			attribute.Required = fmt.Sprint(value)
+		}
+		if value, ok := props["ForceNew"].(bool); ok {
+			attribute.ForceNew = value
+		}
+		if value, ok := props["Deprecated"].(string); ok {
+			attribute.Deprecated = value
+		}
+		attributes[path] = attribute
+	}
+	return attributes
+}
+
+// rootSchemaKeys returns the top-level attribute names of a flattened schema,
+// which is what a `### `block“ heading can name. It mirrors schemaKeySet, the
+// equivalent for the SDKv2 runtime schema.
+func rootSchemaKeys(attributes map[string]ResourceAttribute) map[string]struct{} {
+	keys := make(map[string]struct{}, len(attributes))
+	for name := range attributes {
+		if i := strings.Index(name, "."); i >= 0 {
+			keys[name[:i]] = struct{}{}
+		} else {
+			keys[name] = struct{}{}
+		}
+	}
+	return keys
 }
