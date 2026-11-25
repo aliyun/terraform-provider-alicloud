@@ -41,10 +41,10 @@ output "vpc_traffic_mirror_filter_egress_rule_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Traffic Mirror Filter Egress Rule IDs.
+* `ids` - (Optional, Computed)  A list of Traffic Mirror Filter Egress Rule IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values:`Creating`, `Created`, `Modifying` and `Deleting`.
-* `traffic_mirror_filter_id` - (Required, ForceNew) The ID of the Traffic Mirror Filter.
+* `status` - (Optional) The status of the resource. Valid values:`Creating`, `Created`, `Modifying` and `Deleting`.
+* `traffic_mirror_filter_id` - (Required) The ID of the Traffic Mirror Filter.
 
 ## Attributes Reference
 

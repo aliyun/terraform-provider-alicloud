@@ -7,9 +7,9 @@ description: |-
   Deprecated alias of alicloud_image_copy. Copies a custom image from one region to another.
 ---
 
-# alicloud\_copy_image
+# alicloud_copy_image
 
--> **DEPRECATED:** `alicloud_copy_image` is a deprecated alias of [alicloud_image_copy](https://www.terraform.io/docs/providers/alicloud/r/image_copy). Use `alicloud_image_copy` instead. The two resources share the same schema and backend `CopyImage` API; this page is retained only for backward compatibility and will be removed in a future release.
+-> **DEPRECATED:** `alicloud_copy_image` is a deprecated alias of [alicloud_image_copy](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/image_copy). Use `alicloud_image_copy` instead. The two resources share the same schema and backend `CopyImage` API; this page is retained only for backward compatibility and will be removed in a future release.
 
 Copies a custom image from one region to another. You can use copied images to perform operations in the target region, such as creating instances (RunInstances) and replacing system disks (ReplaceSystemDisk).
 
@@ -54,9 +54,7 @@ resource "alicloud_copy_image" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_copy_image&spm=docs.r.copy_image.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
@@ -75,11 +73,12 @@ The following arguments are supported:
 * `delete_auto_snapshot` - (Optional) Not the public attribute and it used to automatically delete dependence snapshots while deleting the image.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
+
 * `name` - (Optional, Deprecated) Attribute 'name' has been deprecated, please use `image_name` instead.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when copying the image (until it reaches the initial `Available` status).
 * `delete` - (Defaults to 10 mins) Used when terminating the image.

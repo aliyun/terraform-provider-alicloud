@@ -31,20 +31,21 @@ output "alicloud_threat_detection_honeypot_preset_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `current_page` - (Optional) The current page number.
-* `honeypot_image_name` - (ForceNew, Optional) Honeypot mirror name
+* `honeypot_image_name` - (Optional) Honeypot mirror name
 * `lang` - (Optional) The language.
-* `node_id` - (ForceNew, Optional) Unique id of management node
+* `node_id` - (Optional) Unique id of management node
 * `node_name` - (Optional) The name of the management node.
-* `preset_name` - (ForceNew, Optional) Honeypot template custom name
-* `ids` - (Optional, ForceNew, Computed) A list of Honeypot Preset IDs.
+* `preset_name` - (Optional) Honeypot template custom name
+* `ids` - (Optional, Computed) A list of Honeypot Preset IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Honeypot Preset IDs.
 * `presets` - A list of Honeypot Preset Entries. Each element contains the following attributes:
   * `honeypot_image_name` - Honeypot mirror name.

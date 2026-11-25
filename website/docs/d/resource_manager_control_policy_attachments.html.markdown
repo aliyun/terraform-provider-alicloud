@@ -7,7 +7,7 @@ description: |-
   Provides a list of Resource Manager Control Policy Attachments to the user.
 ---
 
-# alicloud\_resource\_manager\_control\_policy\_attachments
+# alicloud_resource_manager_control_policy_attachments
 
 This data source provides the Resource Manager Control Policy Attachments of the current Alibaba Cloud user.
 
@@ -31,10 +31,10 @@ output "first_resource_manager_control_policy_attachment_id" {
 
 The following arguments are supported:
 
-* `language` - (Optional, ForceNew) The language. Valid value `zh-CN`, `en`, and `ja`. Default value `zh-CN`
+* `language` - (Optional) The language. Valid value `zh-CN`, `en`, and `ja`. Default value `zh-CN`
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `target_id` - (Required, ForceNew) The Id of target.
-* `policy_type` - (Optional, ForceNew) The policy type of control policy. Valid values: `Custom` and `System`.
+* `target_id` - (Required) The Id of target.
+* `policy_type` - (Optional) The policy type of control policy. Valid values: `Custom` and `System`.
 
 ## Attributes Reference
 

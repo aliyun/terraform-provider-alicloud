@@ -7,11 +7,11 @@ description: |-
     Provides a list of available DMS Enterprise Users.
 ---
 
-# alicloud\_dms\_enterprise\_users
+# alicloud_dms_enterprise_users
 
 This data source provides a list of DMS Enterprise Users in an Alibaba Cloud account according to the specified filters.
 
--> **NOTE:** Available in 1.90.0+
+-> **NOTE:** Available since v1.90.0.
 
 ## Example Usage
 
@@ -55,4 +55,5 @@ The following attributes are exported in addition to the arguments listed above:
   * `role_names` - The list names of the role that he user plays.
   * `status` - The status of the user.
   * `id` - The Alibaba Cloud unique ID (UID) of the user.
+  * `uid` - The UID of the user.
   * `user_id` - The ID of the user.

@@ -76,6 +76,7 @@ output "alicloud_mongodb_backup_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `backup_id` - (Optional) Backup Id.
 * `db_instance_id` - (Required) The ID of the MongoDB instance.
 * `end_time` - (Optional) The end time of the backup query range, format: `yyyy-MM-ddTHH:mmZ` (UTC time).
@@ -84,17 +85,19 @@ The following arguments are supported:
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
-
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+
 * `ids` - A list of Backup IDs.
 * `backups` - A list of Backup Entries. Each element contains the following attributes:
   * `backup_db_names` - Backup DB Names.
   * `backup_download_url` - Backup Download URL.
   * `backup_id` - Backup Id.
   * `backup_intranet_download_url` - Backup Intranet DownloadURL.
-  * `backup_job_id` - **NOTE:** This field is only available when `enable_details` is `true`. The backup task ID.
+  * `backup_job_id` - The backup task ID.
+
+    -> **NOTE:** This field is only available when `enable_details` is `true`.
   * `backup_method` - Backup Method.
   * `backup_mode` - Backup Mode.
   * `backup_size` - Backup Size.

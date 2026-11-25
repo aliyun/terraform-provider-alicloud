@@ -62,9 +62,7 @@ resource "alicloud_alidns_cloud_gtm_monitor_template" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_alidns_cloud_gtm_monitor_template&spm=docs.r.alidns_cloud_gtm_monitor_template.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
@@ -119,7 +117,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when creating the Cloud Gtm Monitor Template.
 * `update` - (Defaults to 5 mins) Used when updating the Cloud Gtm Monitor Template.

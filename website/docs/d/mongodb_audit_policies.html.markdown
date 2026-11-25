@@ -31,7 +31,7 @@ output "mongodb_audit_policy_id_1" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The id of the db instance.
+* `db_instance_id` - (Required) The id of the db instance.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

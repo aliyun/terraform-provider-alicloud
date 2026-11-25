@@ -7,11 +7,11 @@ description: |-
   Provides a list of mns topic subscriptions available to the user.
 ---
 
-# alicloud\_mns\_topic_subscriptions
+# alicloud_mns_topic_subscriptions
 
 This data source provides a list of MNS topic subscriptions in an Alibaba Cloud account according to the specified parameters.
 
--> **DEPRECATED:**  This datasource has been deprecated from version `1.188.0`. Please use new datasource [message_service_subscriptions](https://www.terraform.io/docs/providers/alicloud/d/message_service_subscriptions).
+-> **DEPRECATED:**  This datasource has been deprecated from version `1.188.0`. Please use new datasource [message_service_subscriptions](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/message_service_subscriptions).
 
 ## Example Usage
 

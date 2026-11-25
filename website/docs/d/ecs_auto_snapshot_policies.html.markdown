@@ -32,10 +32,10 @@ output "first_ecs_auto_snapshot_policy_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Auto Snapshot Policy IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Auto Snapshot Policy name.
+* `ids` - (Optional, Computed)  A list of Auto Snapshot Policy IDs.
+* `name_regex` - (Optional) A regex string to filter results by Auto Snapshot Policy name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of Auto Snapshot Policy. Valid Values: `Expire`, `Normal`.
+* `status` - (Optional) The status of Auto Snapshot Policy. Valid Values: `Expire`, `Normal`.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ## Attributes Reference

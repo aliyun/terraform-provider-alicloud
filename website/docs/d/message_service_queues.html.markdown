@@ -7,11 +7,11 @@ description: |-
   Provides a list of Message Notification Service Queues to the user.
 ---
 
-# alicloud\_message\_service\_queues
+# alicloud_message_service_queues
 
 This data source provides the Message Notification Service Queues of the current Alibaba Cloud user.
 
--> **NOTE:** Available in v1.188.0+.
+-> **NOTE:** Available since v1.188.0+.
 
 ## Example Usage
 
@@ -37,16 +37,16 @@ output "queue_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Queue IDs. Its element value is same as Queue Name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Queue name.
-* `queue_name` - (Optional, ForceNew) The name of the queue.
+* `ids` - (Optional, Computed) A list of Queue IDs. Its element value is same as Queue Name.
+* `name_regex` - (Optional) A regex string to filter results by Queue name.
+* `queue_name` - (Optional) The name of the queue.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Queue names. 
+* `names` - A list of Queue names.
 * `queues` - A list of Queues. Each element contains the following attributes:
   * `id` - The ID of the Queue. Its value is same as Queue Name.
   * `queue_name` - The name of the queue.

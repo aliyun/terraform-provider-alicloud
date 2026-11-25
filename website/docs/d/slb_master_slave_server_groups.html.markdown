@@ -139,4 +139,4 @@ The following attributes are exported in addition to the arguments listed above:
     * `weight` - Weight associated to the ECS instance.
     * `port` - The port used by the master slave server group.
     * `server_type` - The server type of the attached ECS instance.
-    * `description` - (String) The description of the backend server. Available since v2.3.0.
+    * `description` - (String) The description of the backend server. Available since v2.4.0.

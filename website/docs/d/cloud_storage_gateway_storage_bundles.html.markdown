@@ -32,12 +32,12 @@ output "storage_bundle_id" {
 
 The following arguments are supported:
 
-* `backend_bucket_region_id` - (Required, ForceNew) The region id of the backend bucket.
-* `ids` - (Optional, ForceNew, Computed) A list of Storage Bundle IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Storage Bundle name.
+* `backend_bucket_region_id` - (Required) The region id of the backend bucket.
+* `ids` - (Optional, Computed) A list of Storage Bundle IDs.
+* `name_regex` - (Optional) A regex string to filter results by Storage Bundle name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `page_number` - (Optional, ForceNew) Page number.
-* `page_size` - (Optional, ForceNew) Page size. Default to 50.
+* `page_number` - (Optional) Page number.
+* `page_size` - (Optional) Page size. Default to 50.
 
 ## Attributes Reference
 

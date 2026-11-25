@@ -37,11 +37,11 @@ output "smartag_flow_log_id_2" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The description of the flow log.
-* `ids` - (Optional, ForceNew, Computed)  A list of Flow Log IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Flow Log name.
+* `description` - (Optional) The description of the flow log.
+* `ids` - (Optional, Computed)  A list of Flow Log IDs.
+* `name_regex` - (Optional) A regex string to filter results by Flow Log name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the flow log. Valid values:  `Active`: The flow log is enabled. `Inactive`: The flow log is disabled.
+* `status` - (Optional) The status of the flow log. Valid values:  `Active`: The flow log is enabled. `Inactive`: The flow log is disabled.
 
 ## Attributes Reference
 

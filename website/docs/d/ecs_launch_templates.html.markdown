@@ -126,10 +126,10 @@ output "ecs_launch_template_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List)  A list of Launch Template IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Launch Template name.
-* `launch_template_name` - (Optional, ForceNew) The name of the launch template.
-* `template_resource_group_id` - (Optional, ForceNew) The ID of the Resource Group.
+* `ids` - (Optional, List)  A list of Launch Template IDs.
+* `name_regex` - (Optional) A regex string to filter results by Launch Template name.
+* `launch_template_name` - (Optional) The name of the launch template.
+* `template_resource_group_id` - (Optional) The ID of the Resource Group.
 * `template_tags` - (Optional) The tags of the launch template.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

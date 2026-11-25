@@ -7,7 +7,7 @@ description: |-
   Provides a list of Express Connect Virtual Border Routers to the user.
 ---
 
-# alicloud\_express\_connect\_virtual\_border\_routers
+# alicloud_express_connect_virtual_border_routers
 
 This data source provides the Express Connect Virtual Border Routers of the current Alibaba Cloud user.
 
@@ -50,17 +50,18 @@ output "express_connect_virtual_border_router_id_3" {
 
 The following arguments are supported:
 
-* `filter` - (Optional, ForceNew) Custom filter block as described below. See [`filter`](#filter) below.
-* `ids` - (Optional, ForceNew, Computed)  A list of Virtual Border Router IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Virtual Border Router name.
+* `filter` - (Optional) Custom filter block as described below. See [`filter`](#filter) below.
+* `ids` - (Optional, Computed)  A list of Virtual Border Router IDs.
+* `name_regex` - (Optional) A regex string to filter results by Virtual Border Router name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The instance state with. Valid values: `active`, `deleting`, `recovering`, `terminated`, `terminating`, `unconfirmed`.
+* `status` - (Optional) The instance state with. Valid values: `active`, `deleting`, `recovering`, `terminated`, `terminating`, `unconfirmed`.
 * `tags` - (Optional) A map of tags to filter Virtual Border Routers that match the given tags.
 
 ### `filter`
 
 More complex filters can be expressed using one or more `filter` sub-blocks,
 which take the following arguments:
+
 * `key` - (Optional) The key of the field to filter by, as defined by
   [Alibaba Cloud API](https://www.alibabacloud.com/help/en/doc-detail/124791.htm).
 * `values` - (Optional) Set of values that are accepted for the given field.

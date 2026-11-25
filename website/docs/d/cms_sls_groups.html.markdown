@@ -7,7 +7,7 @@ description: |-
   Provides a list of Cms Sls Groups to the user.
 ---
 
-# alicloud\_cms\_sls\_groups
+# alicloud_cms_sls_groups
 
 This data source provides the Cms Sls Groups of the current Alibaba Cloud user.
 
@@ -37,9 +37,9 @@ output "cms_sls_group_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Sls Group IDs. Its element value is same as Sls Group Name.
-* `keyword` - (Optional, ForceNew)  The keywords of the `sls_group_name` or `sls_group_description` of the Sls Group.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Sls Group name.
+* `ids` - (Optional, Computed)  A list of Sls Group IDs. Its element value is same as Sls Group Name.
+* `keyword` - (Optional)  The keywords of the `sls_group_name` or `sls_group_description` of the Sls Group.
+* `name_regex` - (Optional) A regex string to filter results by Sls Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

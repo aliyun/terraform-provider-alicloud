@@ -31,7 +31,7 @@ output "imm_project_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Project IDs.
+* `ids` - (Optional, Computed)  A list of Project IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -47,5 +47,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `project` -The name of project.
   * `service_role` - The service role authorized to the Intelligent Media Management service to access other cloud resources.
   * `endpoint` - The service address of project.
-  * `billing_type` - The billing type. **Note:** This parameter is deprecated from 2021-04-01.
-  * `compute_unit` - The maximum number of requests that can be processed per second. **Note:** This parameter is deprecated from 2021-04-01.
+  * `billing_type` - The billing type.
+
+    -> **NOTE:** This parameter is deprecated from 2021-04-01.
+  * `compute_unit` - The maximum number of requests that can be processed per second.
+
+    -> **NOTE:** This parameter is deprecated from 2021-04-01.

@@ -92,6 +92,7 @@ resource "alicloud_ots_secondary_index" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `instance_name` - (Required, ForceNew) The name of the OTS instance in which table will located.
 * `table_name` - (Required, ForceNew) The name of the OTS table. If changed, a new table would be created.
 * `index_name` - (Required, ForceNew) The index name of the OTS Table. If changed, a new index would be created.
@@ -108,7 +109,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 2 mins) Used when create the OTS secondary index.
 * `delete` - (Defaults to 2 mins) Used when delete the OTS secondary index.

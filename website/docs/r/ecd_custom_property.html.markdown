@@ -51,7 +51,7 @@ The following arguments are supported:
 
 ### `property_values`
 
-The property_values supports the following: 
+The property_values supports the following:
 
 * `property_value` - (Optional) The value of an attribute.
 * `property_value_id` - (Computed) The value of an attribute id.
@@ -64,13 +64,11 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 mins) Used when create the Custom Property.
 * `delete` - (Defaults to 1 mins) Used when delete the Custom Property.
 * `update` - (Defaults to 1 mins) Used when update the Custom Property.
-
-
 
 ## Import
 

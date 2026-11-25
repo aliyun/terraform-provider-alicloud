@@ -32,17 +32,17 @@ output "first_eipanycast_anycast_eip_address_id" {
 
 The following arguments are supported:
 
-* `anycast_eip_address_name` - (Optional, ForceNew) Anycast EIP instance name.
-* `bind_instance_ids` - (Optional, ForceNew) The bind instance ids.
-* `business_status` - (Optional, ForceNew) The business status of the Anycast EIP instance. -`Normal`: Normal state. -`FinancialLocked`: The status of arrears locked.
-* `ids` - (Optional, ForceNew, Computed)  A list of Anycast Eip Address IDs.
-* `internet_charge_type` - (Optional, ForceNew) The billing method of Anycast EIP instance. `PayByBandwidth`: refers to the method of billing based on traffic.
-* `ip_address` - (Optional, ForceNew)  Anycast EIP instance IP address.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Anycast Eip Address name.
+* `anycast_eip_address_name` - (Optional) Anycast EIP instance name.
+* `bind_instance_ids` - (Optional) The bind instance ids.
+* `business_status` - (Optional) The business status of the Anycast EIP instance. -`Normal`: Normal state. -`FinancialLocked`: The status of arrears locked.
+* `ids` - (Optional, Computed)  A list of Anycast Eip Address IDs.
+* `internet_charge_type` - (Optional) The billing method of Anycast EIP instance. `PayByBandwidth`: refers to the method of billing based on traffic.
+* `ip_address` - (Optional)  Anycast EIP instance IP address.
+* `name_regex` - (Optional) A regex string to filter results by Anycast Eip Address name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `payment_type` - (Optional, ForceNew) The payment model of Anycast EIP instance. `PayAsYouGo`: Refers to the post-paid mode. Default value is `PayAsYouGo`.
-* `service_location` - (Optional, ForceNew) Anycast EIP instance access area. `international`: Refers to areas outside of Mainland China.
-* `status` - (Optional, ForceNew) IP status。- `Associating`, `Unassociating`, `Allocated`, `Associated`, `Modifying`, `Releasing`, `Released`. Valid values: `Allocated`, `Associated`.
+* `payment_type` - (Optional) The payment model of Anycast EIP instance. `PayAsYouGo`: Refers to the post-paid mode. Default value is `PayAsYouGo`.
+* `service_location` - (Optional) Anycast EIP instance access area. `international`: Refers to areas outside of Mainland China.
+* `status` - (Optional) IP status。- `Associating`, `Unassociating`, `Allocated`, `Associated`, `Modifying`, `Releasing`, `Released`. Valid values: `Allocated`, `Associated`.
 
 ## Attributes Reference
 

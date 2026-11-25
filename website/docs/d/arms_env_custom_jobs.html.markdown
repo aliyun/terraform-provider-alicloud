@@ -72,9 +72,9 @@ output "arms_env_custom_jobs_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of ARMS Env Custom Job IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by ARMS Env Custom Job name.
-* `environment_id` - (Required, ForceNew) The ID of the environment instance.
+* `ids` - (Optional, List) A list of ARMS Env Custom Job IDs.
+* `name_regex` - (Optional) A regex string to filter results by ARMS Env Custom Job name.
+* `environment_id` - (Required) The ID of the environment instance.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

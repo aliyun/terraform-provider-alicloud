@@ -7,11 +7,11 @@ description: |-
     Provides a list of available DMS Enterprise Instances.
 ---
 
-# alicloud\_dms\_enterprise\_instances
+# alicloud_dms_enterprise_instances
 
 This data source provides a list of DMS Enterprise Instances in an Alibaba Cloud account according to the specified filters.
 
--> **NOTE:** Available in 1.88.0+
+-> **NOTE:** Available since v1.88.0.
 
 ## Example Usage
 
@@ -34,14 +34,14 @@ output "first_database_instance_id" {
 
 The following arguments are supported:
 
-* `status` - (Optional) Filter the results by status of the DMS Enterprise Instances. Valid values: `NORMAL`, `UNAVAILABLE`, `UNKNOWN`, `DELETED`, `DISABLE`.
+* `status` - (Optional) Filter the results by status of the DMS Enterprise Instances. Valid values: `NORMAL`, `UNAVAILABLE`, `DELETED`, `DISABLE`.
 * `env_type` - (Optional) The type of the environment to which the database instance belongs.
 * `instance_source` - (Optional) The source of the database instance.
-* `instance_state` - (Optional) The status of the database instance.
+* `instance_type` - (Optional) The type of the database instance.
 * `net_type` - (Optional) The network type of the database instance. Valid values: CLASSIC and VPC. For more information about the valid values, see the description of the RegisterInstance operation.
 * `search_key` - (Optional) The keyword used to query database instances.
 * `tid` - (Optional) The ID of the tenant in Data Management (DMS) Enterprise.
-* `name_regex` - (Optional, Available in v1.100.0+) A regex string to filter the results by the DMS Enterprise Instance instance_alias.
+* `name_regex` - (Optional, Available since v1.100.0) A regex string to filter the results by the DMS Enterprise Instance instance_alias.
 * `instance_alias_regex` - (Optional) A regex string to filter the results by the DMS Enterprise Instance instance_alias.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
@@ -51,6 +51,7 @@ The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of DMS Enterprise IDs (Each of them consists of host:port).
 * `names` - A list of DMS Enterprise names.
 * `instances` - A list of KMS keys. Each element contains the following attributes:
+  * `id` - The ID of the DMS Enterprise Instance.
   * `data_link_name` - The name of the data link for the database instance.
   * `database_password` - The logon password of the database instance.
   * `database_user` - The logon username of the database instance.
@@ -64,6 +65,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `host` - The endpoint of the database instance.
   * `instance_alias` - The alias of the database instance.
   * `instance_id` - The ID of the database instance.
+  * `instance_name` - The name of the database instance.
   * `instance_source` - The ID of the database instance.
   * `instance_type` - The ID of the database instance.
   * `port` - The connection port of the database instance.

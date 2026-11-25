@@ -848,6 +848,81 @@ func TestParseFrameworkSchemaFromAST(t *testing.T) {
 	}
 }
 
+func TestSDKSchemaCompatibilityUsesNestedFieldPaths(t *testing.T) {
+	const source = `package example
+
+var fields = map[string]*schema.Schema{
+	"datasource_config": {
+		Type: schema.TypeList, Optional: true,
+		Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+			"product_category": {Type: schema.TypeString, Optional: true, %s},
+		}},
+	},
+	%s
+}
+`
+	const observeResource = `
+	"observe_resource_config": {
+		Type: schema.TypeList, Optional: true,
+		Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+			"product_category": {Type: schema.TypeString, Optional: true, %s},
+		}},
+	},
+`
+	oldAttrs := ParseSchemaFromAST(fmt.Sprintf(source, "", ""))
+	tests := []struct {
+		name          string
+		datasource    string
+		observe       string
+		wantsBreaking bool
+	}{
+		{name: "same name on a new path", observe: "ForceNew: true"},
+		{name: "ForceNew added on an existing path", datasource: "ForceNew: true", wantsBreaking: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newAttrs := ParseSchemaFromAST(fmt.Sprintf(source, tt.datasource, fmt.Sprintf(observeResource, tt.observe)))
+			if got := IsBreakingChange(oldAttrs, newAttrs); got != tt.wantsBreaking {
+				t.Errorf("IsBreakingChange = %v, want %v", got, tt.wantsBreaking)
+			}
+		})
+	}
+}
+
+func TestFrameworkSchemaUsesNestedAttributeAndBlockPaths(t *testing.T) {
+	const source = `package example
+
+var resourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datasource_config": fw.SingleNestedAttribute{
+			Attributes: map[string]fw.Attribute{
+				"product_category": fw.StringAttribute{Optional: true},
+			},
+		},
+	},
+	Blocks: map[string]fw.Block{
+		"observe_resource_config": fw.ListNestedBlock{
+			NestedObject: fw.NestedBlockObject{
+				Attributes: map[string]fw.Attribute{
+					"product_category": fw.StringAttribute{Optional: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}},
+				},
+			},
+		},
+	},
+}
+`
+	attrs := ParseFrameworkSchemaFromAST(source)
+	if attr, ok := attrs["datasource_config.product_category"]; !ok || attr["Type"] != "TypeString" || attr["ForceNew"] != nil {
+		t.Errorf("datasource_config.product_category = %v, want TypeString without ForceNew", attr)
+	}
+	if attr, ok := attrs["observe_resource_config.product_category"]; !ok || attr["Type"] != "TypeString" || attr["ForceNew"] != true {
+		t.Errorf("observe_resource_config.product_category = %v, want TypeString with ForceNew", attr)
+	}
+	if _, ok := attrs["product_category"]; ok {
+		t.Error("nested product_category stored without its path")
+	}
+}
+
 func TestParseSchemasMergesSDKv2AndFramework(t *testing.T) {
 	src := `package mixed
 

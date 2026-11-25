@@ -28,24 +28,24 @@ output "first_instance_name" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional, ForceNew) A regex string to apply to the instance name.
-* `ids` - (Optional, ForceNew, Available since v1.52.2) A list of KVStore DBInstance IDs.
-* `instance_type` - (Optional, ForceNew) The engine type of the KVStore DBInstance. Options are `Memcache`, and `Redis`. If no value is specified, all types are returned.
-* `status` - (Optional, ForceNew) The status of the KVStore DBInstance. Valid values: `Changing`, `CleaningUpExpiredData`, `Creating`, `Flushing`, `HASwitching`, `Inactive`, `MajorVersionUpgrading`, `Migrating`, `NetworkModifying`, `Normal`, `Rebooting`, `SSLModifying`, `Transforming`, `ZoneMigrating`.
-* `instance_class`- (Optional, ForceNew) Type of the applied Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance. For more information, see [Instance type table](https://help.aliyun.com/zh/redis/developer-reference/instance-types).
-* `vpc_id` - (Optional, ForceNew) Used to retrieve instances belong to specified VPC.
-* `vswitch_id` - (Optional, ForceNew) Used to retrieve instances belong to specified `vswitch` resources.
+* `name_regex` - (Optional) A regex string to apply to the instance name.
+* `ids` - (Optional, Available since v1.52.2) A list of KVStore DBInstance IDs.
+* `instance_type` - (Optional) The engine type of the KVStore DBInstance. Options are `Memcache`, and `Redis`. If no value is specified, all types are returned.
+* `status` - (Optional) The status of the KVStore DBInstance. Valid values: `Changing`, `CleaningUpExpiredData`, `Creating`, `Flushing`, `HASwitching`, `Inactive`, `MajorVersionUpgrading`, `Migrating`, `NetworkModifying`, `Normal`, `Rebooting`, `SSLModifying`, `Transforming`, `ZoneMigrating`.
+* `instance_class` - (Optional) Type of the applied Tair (Redis OSS-Compatible) And Memcache (KVStore) Classic Instance. For more information, see [Instance type table](https://help.aliyun.com/zh/redis/developer-reference/instance-types).
+* `vpc_id` - (Optional) Used to retrieve instances belong to specified VPC.
+* `vswitch_id` - (Optional) Used to retrieve instances belong to specified `vswitch` resources.
 * `tags` - (Optional) Query the instance bound to the tag. The format of the incoming value is `json` string, including `TagKey` and `TagValue`. `TagKey` cannot be null, and `TagValue` can be empty. Format example `{"key1":"value1"}`.
-* `architecture_type` - (Optional, ForceNew, Available since v1.101.0) The type of the architecture. Valid values: `cluster`, `standard` and `SplitRW`.
-* `edition_type` - (Optional, ForceNew, Available since v1.101.0) Used to retrieve instances belong to specified `vswitch` resources.  Valid values: `Enterprise`, `Community`.
-* `engine_version` - (Optional, ForceNew, Available since v1.101.0) The engine version. Valid values: `2.8`, `4.0`, `5.0`, `6.0`, `7.0`.
-* `expired` - (Optional, ForceNew, Available since v1.101.0) The expiration status of the instance.
-* `global_instance` - (Optional, ForceNew, Available since v1.101.0) Whether to create a distributed cache.
-* `network_type` - (Optional, ForceNew, Available since v1.101.0) The type of the network. Valid values: `CLASSIC`, `VPC`.
-* `payment_type` - (Optional, ForceNew, Available since v1.101.0) The payment type. Valid values: `PostPaid`, `PrePaid`.
-* `resource_group_id` - (Optional, ForceNew, Available since v1.101.0) The ID of the resource group.
-* `search_key` - (Optional, ForceNew, Available since v1.101.0) The name of the instance.
-* `zone_id` - (Optional, ForceNew, Available since v1.101.0) The ID of the zone.
+* `architecture_type` - (Optional, Available since v1.101.0) The type of the architecture. Valid values: `cluster`, `standard` and `SplitRW`.
+* `edition_type` - (Optional, Available since v1.101.0) Used to retrieve instances belong to specified `vswitch` resources.  Valid values: `Enterprise`, `Community`.
+* `engine_version` - (Optional, Available since v1.101.0) The engine version. Valid values: `2.8`, `4.0`, `5.0`, `6.0`, `7.0`.
+* `expired` - (Optional, Available since v1.101.0) The expiration status of the instance.
+* `global_instance` - (Optional, Available since v1.101.0) Whether to create a distributed cache.
+* `network_type` - (Optional, Available since v1.101.0) The type of the network. Valid values: `CLASSIC`, `VPC`.
+* `payment_type` - (Optional, Available since v1.101.0) The payment type. Valid values: `PostPaid`, `PrePaid`.
+* `resource_group_id` - (Optional, Available since v1.101.0) The ID of the resource group.
+* `search_key` - (Optional, Available since v1.101.0) The name of the instance.
+* `zone_id` - (Optional, Available since v1.101.0) The ID of the zone.
 * `enable_details` - (Optional, Available since v1.101.0) Default to `false`. Set it to true can output more details.
 * `output_file` - (Optional) The name of file that can save the collection of instances after running `terraform plan`.
 
@@ -109,4 +109,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `architecture_type` - The architecture type of the instance.
   * `search_key` - The keyword used for fuzzy search. The keyword can be based on an instance name or an instance ID.
   * `tags` - A mapping of tags to assign to the resource.
-  

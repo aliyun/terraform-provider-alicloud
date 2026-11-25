@@ -12,7 +12,7 @@ description: |-
 The `alicloud_adb_clusters` data source provides a collection of ADB clusters available in Alibaba Cloud account.
 Filters support regular expression for the cluster description, searches by tags, and other filters which are listed below.
 
--> **DEPRECATED:** This data source has been deprecated from version `1.121.0`. Please use new datasource [alicloud_adb_db_clusters](https://www.terraform.io/docs/providers/alicloud/d/adb_db_clusters).
+-> **DEPRECATED:** This data source has been deprecated from version `1.121.0`. Please use new datasource [alicloud_adb_db_clusters](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/adb_db_clusters).
 
 ## Example Usage
 
@@ -32,13 +32,13 @@ output "first_adb_cluster_id" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The description of DBCluster.
-* `description_regex` - (Optional, ForceNew) A regex string to filter results by DBCluster description.
+* `description` - (Optional) The description of DBCluster.
+* `description_regex` - (Optional) A regex string to filter results by DBCluster description.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of DBCluster IDs.
+* `ids` - (Optional, Computed)  A list of DBCluster IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
-* `status` - (Optional, ForceNew) The status of the resource.
+* `resource_group_id` - (Optional) The ID of the resource group.
+* `status` - (Optional) The status of the resource.
 * `tags` - (Optional) A map of tags assigned to the cluster.
 
 ## Attributes Reference

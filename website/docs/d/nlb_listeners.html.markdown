@@ -30,9 +30,9 @@ output "alicloud_nlb_listener_id_1" {
 
 The following arguments are supported:
 
-* `listener_protocol` - (Optional, ForceNew) The listening protocol. Valid values: `TCP`, `UDP`, or `TCPSSL`.
-* `load_balancer_ids` - (Optional, ForceNew) The ID of the NLB instance. You can specify at most 20 IDs.
-* `ids` - (Optional, ForceNew, Computed)  A list of Listener IDs.
+* `listener_protocol` - (Optional) The listening protocol. Valid values: `TCP`, `UDP`, or `TCPSSL`.
+* `load_balancer_ids` - (Optional) The ID of the NLB instance. You can specify at most 20 IDs.
+* `ids` - (Optional, Computed)  A list of Listener IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -42,7 +42,9 @@ The following attributes are exported in addition to the arguments listed above:
 * `listeners` - A list of Nlb Listeners. Each element contains the following attributes:
   * `alpn_enabled` - ndicates whether Application-Layer Protocol Negotiation (ALPN) is enabled.
   * `alpn_policy` - The ALPN policy.
-  * `ca_certificate_ids` - CA certificate list information. Currently, only one CA certificate can be added. **NOTE:** This parameter only takes effect for `TCPSSL` listeners.
+  * `ca_certificate_ids` - CA certificate list information. Currently, only one CA certificate can be added.
+
+    -> **NOTE:** This parameter only takes effect for `TCPSSL` listeners.
   * `ca_enabled` - Whether to start two-way authentication.
   * `certificate_ids` - Server certificate list information. Currently, only one server certificate can be added. This parameter only takes effect for `TCPSSL` listeners.
   * `cps` - The new connection speed limit for a network-based load balancing instance per second. Valid values: `0` ~ `1000000`. `0` indicates unlimited speed.
@@ -56,7 +58,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `mss` - The maximum segment size of the TCP message. Unit: Bytes. Valid values: `0` ~ `1500`. `0` indicates that the MSS value of the TCP message is not modified. only `TCP` and `TCPSSL` listeners support this field value.
   * `proxy_protocol_enabled` - Whether to enable the Proxy Protocol to carry the source address of the client to the backend server.
   * `sec_sensor_enabled` - Indicates whether fine-grained monitoring is enabled.
-  * `security_policy_id` - Security policy ID. Support system security policies and custom security policies. Valid values: `tls_cipher_policy_1_0`, `tls_cipher_policy_1_1`, `tls_cipher_policy_1_2`, `tls_cipher_policy_1_2_strict`, or `tls_cipher_policy_1_2_strict_with_1_3`. **Note:** This parameter only takes effect for `TCPSSL` listeners.
+  * `security_policy_id` - Security policy ID. Support system security policies and custom security policies. Valid values: `tls_cipher_policy_1_0`, `tls_cipher_policy_1_1`, `tls_cipher_policy_1_2`, `tls_cipher_policy_1_2_strict`, or `tls_cipher_policy_1_2_strict_with_1_3`.
+
+    -> **NOTE:** This parameter only takes effect for `TCPSSL` listeners.
   * `server_group_id` - The ID of the server group.
   * `start_port` - Full Port listens to the starting port. Valid values: `0` ~ `65535`.
   * `status` - The status of the resource.

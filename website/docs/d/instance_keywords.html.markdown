@@ -7,15 +7,15 @@ description: |-
   Operation to query the reserved keywords of an ApsaraDB RDS instance. The reserved keywords cannot be used for the usernames of accounts or the names of databases.
 ---
 
-# alicloud\_instance\_keywords
+# alicloud_instance_keywords
 
 Operation to query the reserved keywords of an ApsaraDB RDS instance. The reserved keywords cannot be used for the usernames of accounts or the names of databases.
 
--> **NOTE:** Available in v1.196.0+
+-> **NOTE:** Available since v1.196.0+
 
 ## Example Usage
 
-```
+```terraform
 data "alicloud_instance_keywords" "resources" {
   key         = "account"
   output_file = "./classes.txt"
@@ -30,7 +30,7 @@ output "account_keywords" {
 
 The following arguments are supported:
 
-* `key` - (Required, ForceNew) The type of reserved keyword to query. Valid values: `account`, `database`.
+* `key` - (Required) The type of reserved keyword to query. Valid values: `account`, `database`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform apply`).
 
 ## Attributes Reference

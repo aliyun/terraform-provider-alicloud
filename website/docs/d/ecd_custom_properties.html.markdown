@@ -30,7 +30,7 @@ output "ecd_custom_property_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Custom Property IDs.
+* `ids` - (Optional, Computed)  A list of Custom Property IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

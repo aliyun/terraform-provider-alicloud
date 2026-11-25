@@ -29,7 +29,7 @@ output "cloud_firewall_instance_id_1" {
 
 The following arguments are supported:
 
-* `payment_type` - (Optional, ForceNew) The payment type of the cloud firewall instance. Valid values: `PayAsYouGo`,`Subscription`.
+* `payment_type` - (Optional) The payment type of the cloud firewall instance. Valid values: `PayAsYouGo`,`Subscription`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -45,4 +45,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `create_time` - The Creation time of the resource.
   * `renewal_duration_unit` - Automatic renewal period unit. Valid values: `Month`,`Year`.
   * `payment_type` - The payment type of the resource. Valid values: `Subscription`.
-    

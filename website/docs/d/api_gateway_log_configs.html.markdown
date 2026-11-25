@@ -7,7 +7,7 @@ description: |-
   Provides a list of Api Gateway Log Configs to the user.
 ---
 
-# alicloud\_api\_gateway\_log\_configs
+# alicloud_api_gateway_log_configs
 
 This data source provides the Api Gateway Log Configs of the current Alibaba Cloud user.
 
@@ -39,8 +39,8 @@ output "api_gateway_log_config_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Log Config IDs.
-* `log_type` - (Optional, ForceNew) The type the of log. Valid values: `PROVIDER`.
+* `ids` - (Optional, Computed)  A list of Log Config IDs.
+* `log_type` - (Optional) The type the of log. Valid values: `PROVIDER`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

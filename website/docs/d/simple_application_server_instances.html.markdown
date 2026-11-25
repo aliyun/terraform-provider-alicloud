@@ -7,7 +7,7 @@ description: |-
   Provides a list of Simple Application Server Instances to the user.
 ---
 
-# alicloud\_simple\_application\_server\_instances
+# alicloud_simple_application_server_instances
 
 This data source provides the Simple Application Server Instances of the current Alibaba Cloud user.
 
@@ -38,11 +38,11 @@ output "simple_application_server_instance_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Instance IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Instance name.
+* `ids` - (Optional, Computed)  A list of Instance IDs.
+* `name_regex` - (Optional) A regex string to filter results by Instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `payment_type` - (Optional, ForceNew) The paymen type of the resource. Valid values: `Subscription`.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Resetting`, `Running`, `Stopped`, `Upgrading`.
+* `payment_type` - (Optional) The paymen type of the resource. Valid values: `Subscription`.
+* `status` - (Optional) The status of the resource. Valid values: `Resetting`, `Running`, `Stopped`, `Upgrading`.
 
 ## Attributes Reference
 

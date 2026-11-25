@@ -7,7 +7,7 @@ description: |-
   Provides a list of Hbr Server Backup Plans to the user.
 ---
 
-# alicloud\_hbr\_server\_backup\_plans
+# alicloud_hbr_server_backup_plans
 
 This data source provides the Hbr Server Backup Plans of the current Alibaba Cloud user.
 
@@ -39,14 +39,15 @@ output "hbr_server_backup_plan_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Server Backup Plan IDs.
-* `filters` - (Optional, ForceNew) The filters. See [`filters`](#filters) below.
+* `ids` - (Optional, Computed)  A list of Server Backup Plan IDs.
+* `filters` - (Optional) The filters. See [`filters`](#filters) below.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ### `filters`
 
 More complex filters can be expressed using one or more `filter` sub-blocks,
 which take the following arguments:
+
 * `key` - (Optional) The key of the field to filter. Valid values: `planId`, `instanceId`, `planName`.
 * `values` - (Optional) Set of values that are accepted for the given field.
 
@@ -70,8 +71,12 @@ The following attributes are exported in addition to the arguments listed above:
     * `timeout_in_seconds` - Only the Linux system is valid, and the IO freeze timeout period. The default is 30 seconds.
     * `disk_id_list` - The list of cloud disks to be backed up in the ECS instance. When not specified, a snapshot is executed for all the disks on the ECS instance.
     * `do_copy` - Whether replicate to another region. Valid values: `true`, `false`.
-    * `destination_region_id` - Only vaild when DoCopy is true. The destination region ID when replicating to another region. **Note:** Once you set a value of this property, you cannot set it to an empty string anymore.
-    * `destination_retention` - Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently. **Note:** Once you set a value of this property, you cannot set it to an empty string anymore.
+    * `destination_region_id` - Only vaild when DoCopy is true. The destination region ID when replicating to another region.
+
+      -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
+    * `destination_retention` - Only vaild when DoCopy is true. The retention days of the destination backup. When not specified, the destination backup will be saved permanently.
+
+      -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
 
   * `create_time` - The creation time of backup plan.
   * `disabled` - Whether to disable the backup task. Valid values: `true`, `false`.

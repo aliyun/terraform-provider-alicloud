@@ -96,13 +96,13 @@ resource "alicloud_instance" "instance" {
 The Alicloud provider accepts several ways to enter credentials for authentication.
 The following methods are supported, in this order, and explained below:
 
-- Static credentials
-- Environment variables
-- Shared credentials/configuration file  
-- ECS Instance Role
-- Assuming A RAM Role
-- Assuming A RAM Role With OIDC
-- Sidecar Credentials
+* Static credentials
+* Environment variables
+* Shared credentials/configuration file
+* ECS Instance Role
+* Assuming A RAM Role
+* Assuming A RAM Role With OIDC
+* Sidecar Credentials
 
 ### Static credentials
 
@@ -139,10 +139,10 @@ $ terraform plan
 
 ### Shared Credentials File
 
-You can use an [Alibaba Cloud credentials or configuration file](https://www.alibabacloud.com/help/doc-detail/110341.htm) to specify your credentials. 
-The default location is `$HOME/.aliyun/config.json` on Linux and macOS, or `"%USERPROFILE%\.aliyun/config.json"` on Windows. 
-You can optionally specify a different location in the Terraform configuration by providing the `shared_credentials_file` argument 
-or using the `ALIBABA_CLOUD_CREDENTIALS_FILE` environment variable. 
+You can use an [Alibaba Cloud credentials or configuration file](https://www.alibabacloud.com/help/doc-detail/110341.htm) to specify your credentials.
+The default location is `$HOME/.aliyun/config.json` on Linux and macOS, or `"%USERPROFILE%\.aliyun/config.json"` on Windows.
+You can optionally specify a different location in the Terraform configuration by providing the `shared_credentials_file` argument
+or using the `ALIBABA_CLOUD_CREDENTIALS_FILE` environment variable.
 This method also supports a `profile` configuration and matching `ALIBABA_CLOUD_PROFILE` environment variable:
 
 Usage:
@@ -180,8 +180,8 @@ provider "alicloud" {
 
 ### Assuming A RAM Role
 
-If provided with a role ARN, Terraform will attempt to assume this role using the supplied credentials. 
-The role arn can be set using the `ALIBABA_CLOUD_ROLE_ARN` environment variables, 
+If provided with a role ARN, Terraform will attempt to assume this role using the supplied credentials.
+The role arn can be set using the `ALIBABA_CLOUD_ROLE_ARN` environment variables,
 and the role session name using the `ALIBABA_CLOUD_ROLE_SESSION_NAME` environment variables.
 
 Usage:
@@ -204,7 +204,7 @@ provider "alicloud" {
 If provided with a role ARN and a token from a service account OpenID Connect (OIDC),
 the Alibaba Cloud Provider will attempt to assume this role using the supplied credentials.
 
-**NOTE:** Assuming-Role-With-OIDC is a no-AK auth type, and there is no need setting access_key and secret_key while using it.
+-> **NOTE:** Assuming-Role-With-OIDC is a no-AK auth type, and there is no need setting access_key and secret_key while using it.
 
 Usage:
 
@@ -221,9 +221,9 @@ provider "alicloud" {
 
 ### Sidecar Credentials
 
-You can deploy a sidecar to storage alibaba cloud credentials. 
-Then, you can optionally specify a credentials URI in the Terraform configuration by providing the `credentials_uri` argument 
-or using the `ALIBABA_CLOUD_CREDENTIALS_URI` environment variable to get the credentials automatically. 
+You can deploy a sidecar to storage alibaba cloud credentials.
+Then, you can optionally specify a credentials URI in the Terraform configuration by providing the `credentials_uri` argument
+or using the `ALIBABA_CLOUD_CREDENTIALS_URI` environment variable to get the credentials automatically.
 The Sidecar Credentials is available since v1.141.0.
 
 Usage:
@@ -237,7 +237,7 @@ provider "alicloud" {
 
 ### Using an External Credentials Process
 
-To use an external process to source credentials, the process must be configured in a named profile, including the default profile. 
+To use an external process to source credentials, the process must be configured in a named profile, including the default profile.
 The profile is configured in a shared configuration file. For information on how to configure external access credentials, please refer to the [Alibaba Cloud CLI documentation](https://www.alibabacloud.com/help/en/cli/configure-credentials).
 
 Usage:
@@ -252,7 +252,7 @@ provider "alicloud" {
 
 ### Custom User-Agent Information
 
-By default, the underlying AlibabaCloud client used by the Terraform AliCloud Provider creates requests with User-Agent headers including information about Terraform and AlibabaCloud Go SDK versions. 
+By default, the underlying AlibabaCloud client used by the Terraform AliCloud Provider creates requests with User-Agent headers including information about Terraform and AlibabaCloud Go SDK versions.
 To provide additional information in the User-Agent headers, the provider variable `configuration_source` or `TF_APPEND_USER_AGENT` environment variable can be set and its value will be directly added to HTTP requests.
 
 Usage:
@@ -272,7 +272,7 @@ $ export TF_APPEND_USER_AGENT="ArgoAgent/argo-12345678 NodeID/1234 (Optional Ext
 
 ### Custom Product Sign Version
 
-Some Alibaba Cloud products support more than one API signature version. The provider lets you override the signature version per product through the [`sign_version`](#sign_version) block. Currently `oss` and `sls` are supported. Note that the OSS SDK client defaults to signature `v4` since v1.278.0 (it was `v1` in earlier versions); set `oss = "v1"` explicitly if you still need the legacy signature.
+Use the [`sign_version`](#sign_version) block to configure request signing for a provider instance. Set `default = "v4"` for an EO provider instance with the station's product endpoints and physical signing region. A separate public cloud provider instance can keep its existing signing behavior by omitting this setting. Product-specific values take precedence.
 
 Usage:
 
@@ -311,8 +311,8 @@ In addition to [generic `provider` arguments](https://developer.hashicorp.com/te
  `provider` block:
 
 * `access_key` - Alibaba Cloud access key. Required when using static credentials.
-  Can also be set with the `ALIBABA_CLOUD_ACCESS_KEY_ID` environment variable since v1.228.0, 
-  or via a shared credentials file if profile is specified. See also `secret_key`. 
+  Can also be set with the `ALIBABA_CLOUD_ACCESS_KEY_ID` environment variable since v1.228.0,
+  or via a shared credentials file if profile is specified. See also `secret_key`.
   Environment variable `ALICLOUD_ACCESS_KEY` and `ALIBABACLOUD_ACCESS_KEY_ID` have been deprecated since v1.228.0.
 
 * `secret_key` - Alibaba Cloud secret key. Required when using static credentials.
@@ -365,7 +365,7 @@ In addition to [generic `provider` arguments](https://developer.hashicorp.com/te
 
 * `endpoints` - (Optional) An [`endpoints`](#endpoints) block to support custom endpoints.
 
-* `sign_version` - (Optional, Available since v1.215.0) A [`sign_version`](#sign_version) block to specify the signature version used for the API requests of certain cloud products (currently `oss` and `sls`). Only one `sign_version` block may be in the configuration.
+* `sign_version` - (Optional, Available since v1.215.0) A [`sign_version`](#sign_version) block to specify default and product-specific request signing. Only one block may be configured per provider instance.
 
 * `skip_region_validation` - (Optional, Available since v1.52.0) Skip static validation of region ID. Used by users of alternative AlibabaCloud-like APIs or users w/ access to regions that are not public (yet).
   Can also be set with the `ALICLOUD_SKIP_REGION_VALIDATION` environment variable since v1.287.0.
@@ -404,7 +404,7 @@ The length should not more than 1024(Before 1.283.0, it should not more than 128
 * `session_expiration` - (Optional) The time after which the established session for assuming role expires. Valid value range: [900-43200] seconds. Default to 3600 (in this case Alicloud use own default value). It supports environment variable `ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION`.
 
 * `external_id` - (Optional, Available since v1.207.1) The external ID of the RAM role.
-  This parameter is provided by an external party and is used to prevent the confused deputy problem. 
+  This parameter is provided by an external party and is used to prevent the confused deputy problem.
   The value must be 2 to 1,224 characters in length and can contain letters, digits, and the following special characters:`= , . @ : / - _`.
 
 ### `assume_role_with_oidc`
@@ -428,17 +428,19 @@ The `assume_role_with_oidc` configuration block supports the following arguments
 
 ### `sign_version`
 
-The `sign_version` configuration block overrides the signature version used by the SDK client of specific cloud products. See [Custom Product Sign Version](#custom-product-sign-version) for an example. The following arguments are supported:
+The `sign_version` configuration block applies to one provider instance. See [Custom Product Sign Version](#custom-product-sign-version) for an example.
+
+* `default` - (Optional) Set to `v4` to sign supported API requests with V4 using the configured physical region. Set the product endpoints for your EO station. For regions outside the built-in region list, use `skip_region_validation = true`. Omitting this setting preserves existing signing behavior. Explicit `oss` and `sls` settings override the default for their respective products. Legacy clients without V4 support report an error when selected.
 
 * `oss` - (Optional) The signature version used by the OSS SDK client. Valid values: `v1`, `v4`. Starting from v1.278.0, the default value is changed from `v1` to `v4`; in earlier versions the default was `v1`. Set this field to `v1` explicitly if you need to keep using the legacy signature.
 
- ->**NOTE:** `v2` is no longer accepted starting from v1.278.0; the value will be treated as the default and the client will fall back to `v4`.
+  -> **NOTE:** `v2` is no longer accepted starting from v1.278.0; the value will be treated as the default and the client will fall back to `v4`.
 
 * `sls` - (Optional) The signature version used by the SLS (Log Service) SDK client. Valid values: `v1`, `v4`. Defaults to `v1`. Full v4 signature support across all `alicloud_sls_*` / `alicloud_log_*` resources is available since v1.276.0.
 
 ### `features`
 
-The `features` configuration block groups the arguments that change how a resource behaves, as opposed to which account, region or endpoint the provider talks to. Every argument in it is optional, so leaving the block out keeps the provider's default behaviour. The arguments of this block have no environment variable equivalent, and can only be set in the `provider` block.
+The `features` configuration block groups the arguments that change how a resource behaves, as opposed to which account, region or endpoint the provider talks to. Every argument in it is optional, so leaving the block out keeps the provider's default behavior. The arguments of this block have no environment variable equivalent, and can only be set in the `provider` block.
 
 ```terraform
 provider "alicloud" {
@@ -468,7 +470,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 ### `endpoints`
 
-**NOTE:** Due to certain API restrictions, the endpoints pointing to the area should be consistent with the `region_id`.
+-> **NOTE:** Due to certain API restrictions, the endpoints pointing to the area should be consistent with the `region_id`.
 
 * `ecs` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ECS endpoints.
 

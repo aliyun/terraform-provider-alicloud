@@ -7,7 +7,7 @@ description: |-
   Provides a list of Api Gateway Models to the user.
 ---
 
-# alicloud\_api\_gateway\_models
+# alicloud_api_gateway_models
 
 This data source provides the Api Gateway Models of the current Alibaba Cloud user.
 
@@ -40,10 +40,10 @@ output "api_gateway_model_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Model IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Model name.
-* `group_id` - (Required, ForceNew) The ID of the api group.
-* `model_name` - (Optional, ForceNew) The name of the Model.
+* `ids` - (Optional, Computed)  A list of Model IDs.
+* `name_regex` - (Optional) A regex string to filter results by Model name.
+* `group_id` - (Required) The ID of the api group.
+* `model_name` - (Optional) The name of the Model.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -33,10 +33,10 @@ output "first_config_compliance_pack_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Compliance Pack IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Compliance Pack name.
+* `ids` - (Optional, Computed)  A list of Compliance Pack IDs.
+* `name_regex` - (Optional) A regex string to filter results by Compliance Pack name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values `ACTIVE`, `CREATING`.
+* `status` - (Optional) The status of the resource. Valid values `ACTIVE`, `CREATING`.
 
 ## Attributes Reference
 

@@ -33,10 +33,10 @@ output "first_ros_stack_group_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Stack Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Stack Group name.
+* `ids` - (Optional, Computed)  A list of Stack Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Stack Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of Stack Group. Valid Values: `ACTIVE`, `DELETED`.
+* `status` - (Optional) The status of Stack Group. Valid Values: `ACTIVE`, `DELETED`.
 
 ## Attributes Reference
 

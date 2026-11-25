@@ -7,7 +7,7 @@ description: |-
   Provides a list of Event Bridge Event Sources to the user.
 ---
 
-# alicloud\_event\_bridge\_event\_sources
+# alicloud_event_bridge_event_sources
 
 This data source provides the Event Bridge Event Sources of the current Alibaba Cloud user.
 
@@ -32,8 +32,8 @@ output "first_event_bridge_event_source_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Event Source IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Event Source name.
+* `ids` - (Optional, Computed)  A list of Event Source IDs.
+* `name_regex` - (Optional) A regex string to filter results by Event Source name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

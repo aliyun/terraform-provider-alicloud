@@ -133,12 +133,12 @@ output "alb_rule_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List)  A list of Rule IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Rule name.
-* `load_balancer_ids` - (Optional, ForceNew, List) The load balancer ids.
-* `listener_ids` - (Optional, ForceNew, List) The listener ids.
-* `rule_ids` - (Optional, ForceNew, List) The rule ids.
-* `status` - (Optional, ForceNew) The status of the forwarding rule. Valid values: `Provisioning`, `Configuring`, `Available`.
+* `ids` - (Optional, List)  A list of Rule IDs.
+* `name_regex` - (Optional) A regex string to filter results by Rule name.
+* `load_balancer_ids` - (Optional, List) The load balancer ids.
+* `listener_ids` - (Optional, List) The listener ids.
+* `rule_ids` - (Optional, List) The rule ids.
+* `status` - (Optional) The status of the forwarding rule. Valid values: `Provisioning`, `Configuring`, `Available`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
