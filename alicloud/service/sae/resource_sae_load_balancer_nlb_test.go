@@ -1320,7 +1320,7 @@ func TestUnitSaeLoadBalancerNlbUpdateWaitsForEntryUnbindingRemovedListeners(t *t
 	stateRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{tcp, udp, tcpssl}))
 	planRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{tcpssl}))
 	resp := fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}}
-	r.Update(context.Background(), fwresource.UpdateRequest{State: stateRaw, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planRaw}}, &resp)
+	r.Update(context.Background(), fwresource.UpdateRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planRaw}}, &resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("updating with an entry Unbinding listener: %v", resp.Diagnostics)
 	}
