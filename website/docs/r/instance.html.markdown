@@ -240,8 +240,8 @@ The following arguments are supported:
   - Deactive: Disable security enhancement strategy, it works on all images.
 
   -> **NOTE:** The ECS API does not return `security_enhancement_strategy`, so the provider cannot read it back into the state. For an imported instance (or an instance created without this field), the state value is empty; in this case, configuring or changing `security_enhancement_strategy` is ignored and will not force the instance to be recreated.
-* `data_disks` - (Optional, ForceNew, Available since v1.23.1) The list of data disks created with instance. **Note: The parameter is immutable after resource creation.** This resource only configures these disks during instance creation; it does not update or refresh the inline disk settings. See [`data_disks`](#data_disks) below.
-* `network_interfaces` - (Optional, ForceNew, Available since v1.212.0) The list of network interfaces created with instance. **Note: The parameter is immutable after resource creation.** See [`network_interfaces`](#network_interfaces) below.
+* `data_disks` - (Optional, Available since v1.23.1) The list of data disks created with instance. **Note: The parameter is immutable after resource creation.** This resource only configures these disks during instance creation; it does not update or refresh the inline disk settings. See [`data_disks`](#data_disks) below.
+* `network_interfaces` - (Optional, Available since v1.212.0) The list of network interfaces created with instance. **Note: The parameter is immutable after resource creation.** See [`network_interfaces`](#network_interfaces) below.
 * `status` - (Optional 1.85.0) The instance status. Valid values: ["Running", "Stopped"]. You can control the instance start and stop through this parameter. Default to `Running`.
 * `hpc_cluster_id` - (Optional, ForceNew, Available since v1.144.0) The ID of the Elastic High Performance Computing (E-HPC) cluster to which to assign the instance.
 * `secondary_private_ips` - (Optional, Available since v1.144.0) A list of Secondary private IP addresses which is selected from within the CIDR block of the vSwitch.
@@ -371,7 +371,7 @@ The data_disks supports the following:
   - `elastic_ephemeral_disk_premium` (Available since v1.274.0) : The premium elastic ephemeral disk.
   - `cloud_essd_xc0` (Available since v2.2.0) : The ESSD XC0 disk, only supported in government cloud (政务云) regions.
   - `cloud_essd_xc1` (Available since v2.2.0) : The ESSD XC1 disk, only supported in government cloud (政务云) regions.
-* `performance_level` - (Optional, ForceNew) The performance level of the ESSD used as data disk:
+* `performance_level` - (Optional) The performance level of the ESSD used as data disk:
   - `PL0`: A single ESSD can deliver up to 10,000 random read/write IOPS.
   - `PL1`: A single ESSD can deliver up to 50,000 random read/write IOPS.
   - `PL2`: A single ESSD can deliver up to 100,000 random read/write IOPS.

@@ -297,7 +297,7 @@ The following arguments are supported:
 * `no_data_severity` - (Optional, Available in 1.161.0+) when no data happens, the severity of new alert.
 * `send_resolved` - (Optional, Available in 1.161.0+) when new alert is resolved, whether to notify, default is false.
 * `auto_annotation` - (Optional, Available in 1.164.0+) whether to add automatic annotation, default is false.
-* `query_list` - (Optional, Required before 1.203.0) Multiple conditions for configured alarm query. See [`query_list`](#query_list) below.
+* `query_list` - (Optional) Multiple conditions for configured alarm query. This attribute is required before v1.203.0. See [`query_list`](#query_list) below.
 * `notification_list` - (Optional, Deprecated) Alarm information notification list, Deprecated from 1.161.0+. See [`notification_list`](#notification_list) below.
 * `labels` - (Optional, Available in 1.161.0+) Labels for new alert. See [`labels`](#labels) below.
 * `annotations` - (Optional, Available in 1.161.0+) Annotations for new alert. See [`annotations`](#annotations) below.

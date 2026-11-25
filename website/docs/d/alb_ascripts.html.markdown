@@ -36,7 +36,6 @@ The following arguments are supported:
 * `ids` - (Optional, Computed) A list of AScript IDs.
 * `ascript_name` - (Optional) Script name.
 * `listener_id` - (Optional) Listener ID of script attribution
-* `names` - (Optional) The name of the AScript. You can specify at most 10 names.
 * `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

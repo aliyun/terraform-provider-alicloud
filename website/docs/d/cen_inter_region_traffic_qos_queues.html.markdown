@@ -33,7 +33,6 @@ The following arguments are supported:
 
 * `traffic_qos_policy_id` - (Required) The ID of the traffic scheduling policy.
 * `ids` - (Optional, Computed) A list of Inter Region Traffic Qos Queue IDs.
-* `names` - (Optional) The name of inter Region Traffic Qos Queue. You can specify at most 10 names.
 * `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

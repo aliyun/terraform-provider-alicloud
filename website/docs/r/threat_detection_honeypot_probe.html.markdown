@@ -67,18 +67,18 @@ The following arguments are supported:
 
 The HoneypotBindList supports the following:
 
-* `bind_port_list` - (ForceNew, Optional) List of listening ports.See the following [`bind_port_list`](#honeypot_bind_list-bind_port_list) below.
-* `honeypot_id` - (ForceNew, Optional) Honeypot ID.
+* `bind_port_list` - (Optional) List of listening ports.See the following [`bind_port_list`](#honeypot_bind_list-bind_port_list) below.
+* `honeypot_id` - (Optional) Honeypot ID.
 
 ### `honeypot_bind_list-bind_port_list`
 
 The BindPortList supports the following:
 
-* `bind_port` - (ForceNew, Optional) Whether to bind the port.
-* `end_port` - (ForceNew, Optional) End port.
-* `fixed` - (ForceNew, Optional) Whether the port is fixed.
-* `start_port` - (ForceNew, Optional) Start port.
-* `target_port` - (ForceNew, Optional) Destination port.
+* `bind_port` - (Optional) Whether to bind the port.
+* `end_port` - (Optional) End port.
+* `fixed` - (Optional) Whether the port is fixed.
+* `start_port` - (Optional) Start port.
+* `target_port` - (Optional) Destination port.
 
 ## Attributes Reference
 

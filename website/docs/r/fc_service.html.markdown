@@ -307,7 +307,7 @@ The log_config supports the following:
 
 The vpc_config supports the following:
 
-* `vpc_id` - (Optional) A vpc ID associated with the Function Compute Service.
+* `vpc_id` - (Computed) A vpc ID associated with the Function Compute Service.
 * `vswitch_ids` - (Required) A list of vswitch IDs associated with the Function Compute Service.
 * `security_group_id` - (Required) A security group ID associated with the Function Compute Service.
 

@@ -312,7 +312,7 @@ The acl_config supports the following:
 The acl_relations supports the following:
 
 * `acl_id` - (Optional, Available since v1.136.0) Snooping Binding of the Access Policy Group ID List.
-* `status` - (Optional) The status of the ACL relation.
+* `status` - (Computed) The status of the ACL relation.
 
 ## Attributes Reference
 

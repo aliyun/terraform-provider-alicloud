@@ -144,7 +144,7 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.208.0, `resource_group_id` can be modified.
 * `restart_policy` - (Optional) The restart policy of the container group. Valid values: `Always`, `Never`, `OnFailure`.
-* `auto_match_image_cache` - (Optional, ForceNew, Bool, Available since v1.166.0) Specifies whether to automatically match the image cache. Default value: `false`. Valid values: `true` and `false`.
+* `auto_match_image_cache` - (Optional, Bool, Available since v1.166.0) Specifies whether to automatically match the image cache. Default value: `false`. Valid values: `true` and `false`.
 * `plain_http_registry` - (Optional, Available since v1.170.0) The address of the self-built mirror warehouse. When creating an image cache from an image in a self-built image repository using the HTTP protocol, you need to configure this parameter so that the ECI uses the HTTP protocol to pull the image to avoid image pull failure due to different protocols.
 * `insecure_registry` - (Optional, Available since v1.170.0) The address of the self-built mirror warehouse. When creating an image cache using an image in a self-built image repository with a self-signed certificate, you need to configure this parameter to skip certificate authentication to avoid image pull failure due to certificate authentication failure.
 * `auto_create_eip` - (Optional, Bool, Available since v1.170.0) Specifies whether to automatically create an EIP and bind the EIP to the elastic container instance.
@@ -159,11 +159,11 @@ The following arguments are supported:
 * `host_aliases` - (Optional, ForceNew, Set) HostAliases. See [`host_aliases`](#host_aliases) below.
 * `volumes` - (Optional, Set) The list of volumes. See [`volumes`](#volumes) below.
 * `image_registry_credential` - (Optional, Set, Available since v1.141.0) The image registry credential. See [`image_registry_credential`](#image_registry_credential) below.
-* `acr_registry_info` - (Optional, ForceNew, Set, Available since v1.189.0) The ACR enterprise edition example properties. See [`acr_registry_info`](#acr_registry_info) below.
+* `acr_registry_info` - (Optional, Set, Available since v1.189.0) The ACR enterprise edition example properties. See [`acr_registry_info`](#acr_registry_info) below.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
-* `termination_grace_period_seconds` - (Optional, ForceNew, Int, Available since v1.216.0) The buffer time during which the program handles operations before the program stops. Unit: seconds.
+* `termination_grace_period_seconds` - (Optional, Int, Available since v1.216.0) The buffer time during which the program handles operations before the program stops. Unit: seconds.
 * `spot_strategy` - (Optional, ForceNew, Available since v1.216.0) Filter the results by ECI spot type. Valid values: `NoSpot`, `SpotWithPriceLimit` and `SpotAsPriceGo`. Default to `NoSpot`.
 * `spot_price_limit` - (Optional, ForceNew, Available since v1.216.0) The maximum hourly price of the ECI spot instance.
 
@@ -264,8 +264,8 @@ The init_containers supports the following:
 * `ports` - (Optional, Set) The structure of port. See [`ports`](#init_containers-ports) below.
 * `environment_vars` - (Optional, Set) The structure of environmentVars. See [`environment_vars`](#init_containers-environment_vars) below.
 * `volume_mounts` - (Optional, Set) The structure of volumeMounts. See [`volume_mounts`](#init_containers-volume_mounts) below.
-* `ready` - (Optional, Available since v1.208.0) Indicates whether the container passed the readiness probe.
-* `restart_count` - (Optional, Available since v1.208.0) The number of times that the container restarted.
+* `ready` - (Computed, Available since v1.208.0) Indicates whether the container passed the readiness probe.
+* `restart_count` - (Computed, Available since v1.208.0) The number of times that the container restarted.
 * `security_context` - (Optional, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#init_containers-security_context) below.
 
 ### `init_containers-ports`
@@ -326,8 +326,8 @@ The containers supports the following:
 * `volume_mounts` - (Optional, Set) The structure of volumeMounts. See [`volume_mounts`](#containers-volume_mounts) below.
 * `liveness_probe` - (Optional, Set, Available since v1.189.0) The health check of the container. See [`liveness_probe`](#containers-liveness_probe) below.
 * `readiness_probe` - (Optional, Set, Available since v1.189.0) The health check of the container. See [`readiness_probe`](#containers-readiness_probe) below.
-* `ready` - (Optional, Available since v1.208.0) Indicates whether the container passed the readiness probe.
-* `restart_count` - (Optional, Available since v1.208.0) The number of times that the container restarted.
+* `ready` - (Computed, Available since v1.208.0) Indicates whether the container passed the readiness probe.
+* `restart_count` - (Computed, Available since v1.208.0) The number of times that the container restarted.
 * `security_context` - (Optional, Set, Available since v1.215.0) The security context of the container. See [`security_context`](#containers-security_context) below.
 * `lifecycle_pre_stop_handler_exec` - (Optional, List, Available since v1.216.0) The commands to be executed in containers when you use the CLI to specify the preStop callback function.
 

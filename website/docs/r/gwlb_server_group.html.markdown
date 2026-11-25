@@ -251,7 +251,7 @@ The servers supports the following:
   - `Eni`: elastic network interface (ENI)
   - `Eci`: elastic container instance
   - `Ip`: IP address
-* `port` - (Optional, Computed, Int) The port that is used by the backend server.
+* `port` - (Computed, Int) The port that is used by the backend server.
 * `server_group_id` - (Computed) The server group ID.
 * `status` - (Computed) Indicates the status of the backend server. Valid values:
 

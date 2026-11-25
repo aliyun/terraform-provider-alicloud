@@ -55,7 +55,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `create_time` - The creation time of the function.
   * `custom_container_config` - The configuration of the custom container runtime. After the configuration is successful, the function can use the custom container image to execute the function. code and customContainerConfig.
     * `acceleration_info` - Image Acceleration Information (Obsolete).
-      * `status` - Image Acceleration Status (Deprecated).
+      * `status` - Image Acceleration Status.
     * `acceleration_type` - Whether to enable Image acceleration. Default: The Default value, indicating that image acceleration is enabled. None: indicates that image acceleration is disabled. (Obsolete).
     * `acr_instance_id` - ACR Enterprise version Image Repository ID, which must be entered when using ACR Enterprise version image. (Obsolete).
     * `command` - Container startup parameters.

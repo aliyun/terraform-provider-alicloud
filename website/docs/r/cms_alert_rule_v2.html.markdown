@@ -94,7 +94,6 @@ resource "alicloud_cms_alert_rule_v2" "default" {
 The following arguments are supported:
 
 * `action_integration_config` - (Optional, Set) Action integration configuration. See [`action_integration_config`](#action_integration_config) below.
-* `alert_rule_v2_id` - (Computed) The unique identifier of the alert rule, mapped to a UUID (system-generated).
 * `annotations` - (Optional, Map) Annotations.
 * `arms_integration_config` - (Optional, Set) ARMS integration configuration. See [`arms_integration_config`](#arms_integration_config) below.
 * `condition_config` - (Optional, Set) Unified alert condition configuration. See [`condition_config`](#condition_config) below.
@@ -337,6 +336,7 @@ The following attributes are exported:
 * `severity_levels` - The severity levels covered by this rule, separated by commas (read-only derived).
 * `status` - Alert status (read-only).
 * `updated_at` - The update time (read-only), in ISO 8601 format.
+* `alert_rule_v2_id` - (Computed) The unique identifier of the alert rule, mapped to a UUID (system-generated).
 
 ## Timeouts
 

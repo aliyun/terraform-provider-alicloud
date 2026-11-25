@@ -49,7 +49,7 @@ The following attributes are exported in addition to the arguments listed above:
 * `groups` - A list of AccessGroups. Each element contains the following attributes:
   * `id` - This ID of this AccessGroup. It is formatted to ``<access_group_id>:<file_system_type>``. Before version 1.95.0, the value is `access_group_name`.
   * `rule_count` - RuleCount of the AccessGroup.
-  * `type` - (Deprecated in v1.95.0+) AccessGroupType of the AccessGroup. The Field replace by `access_group_type` after version 1.95.0.
+  * `type` - AccessGroupType of the AccessGroup. It is the same as `access_group_type` since version 1.95.0.
   * `mount_target_count` - MountTargetCount block of the AccessGroup
   * `description` - Description of the AccessGroup.
   * `access_group_name` - (Available in 1.95.0+) The name of the AccessGroup.

@@ -76,7 +76,6 @@ The following arguments are supported:
   - receive_last: Keep the last backup set.
 
   -> **NOTE:**   The default value is delete_all.
-* `cpu` - (Optional, ForceNew, Computed, Int, Available since v1.230.0) The number of CPU cores of the cluster.
 * `cpu_arch` - (Optional, ForceNew, Available since v1.230.0) Cpu architecture, x86, arm. If no, the default value is x86
 
 * `disk_size` - (Required, Int) The size of the storage space, in GB.
@@ -151,6 +150,7 @@ The following attributes are exported:
 * `commodity_code` - The product code of the OceanBase cluster._oceanbasepre_public_cn: Domestic station cloud database package Year-to-month package._oceanbasepost_public_cn: The domestic station cloud database is paid by the hour._obpre_public_intl: International Station Cloud Database Package Monthly Package.
 * `create_time` - The creation time of the resource
 * `status` - The status of the resource
+* `cpu` - (Computed, Int, Available since v1.230.0) The number of CPU cores of the cluster.
 
 ## Timeouts
 

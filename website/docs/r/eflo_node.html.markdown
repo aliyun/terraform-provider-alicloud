@@ -214,7 +214,7 @@ The ip_allocation_policy supports the following:
 
 The ip_allocation_policy-bond_policy supports the following:
 
-* `bond_default_subnet` - (Optional, ForceNew, Available since v1.265.0) Default bond cluster subnet
+* `bond_default_subnet` - (Optional, Available since v1.265.0) Default bond cluster subnet
 * `bonds` - (Optional, List, Available since v1.265.0) Bond information See [`bonds`](#ip_allocation_policy-bond_policy-bonds) below.
 
 ### `ip_allocation_policy-machine_type_policy`

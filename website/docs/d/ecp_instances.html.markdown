@@ -67,7 +67,6 @@ resource "alicloud_ecp_instance" "default" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed)  A list of Ecp Instances IDs.
-* `names` - (Optional, Computed)  A list of Ecp Instances ames.
 * `image_id` - (Optional) The ID Of The Image.
 * `payment_type` - (Optional) The payment type.Valid values: `PayAsYouGo`,`Subscription`
 * `instance_name` - (Optional) The name of the instance. It must be 2 to 128 characters in length and must start with an

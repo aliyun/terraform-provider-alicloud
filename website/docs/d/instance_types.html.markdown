@@ -130,7 +130,7 @@ The following attributes are exported in addition to the arguments listed above:
   * `burstable_instance` - A list of the burstable instance attribution.
     * `initial_credit` - The initial CPU credit of a burstable instance.
     * `baseline_credit` - The compute performance benchmark CPU credit of a burstable instance.
-  * `eni_amount` - (Deprecated since v1.239.0) The maximum number of ENIs per instance. It sames as `eni_quantity`.
+  * `eni_amount` - The maximum number of ENIs per instance. It sames as `eni_quantity`.
   * `eni_quantity` - (Available since v1.239.0) The maximum number of ENIs per instance.
   * `primary_eni_queue_number` - (Available since v1.239.0) The default number of queues per primary ENI.
   * `secondary_eni_queue_number` - (Available since v1.239.0) The default number of queues per secondary ENI.

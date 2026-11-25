@@ -54,7 +54,7 @@ The acl_entries supports the following:
 
 * `description` - (Optional) The description of the ACL entry. The description must be `1` to `256` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.),and underscores (_). It can also contain Chinese characters.
 * `entry` - (Optional) The IP address for the ACL entry.
-* `status` - (Optional) The status of the ACL entry. Valid values:
+* `status` - (Computed) The status of the ACL entry. Valid values:
   - `Adding`: The ACL entry is being added.
   - `Available`: The ACL entry is added and available.
   - `Removing`: The ACL entry is being removed.

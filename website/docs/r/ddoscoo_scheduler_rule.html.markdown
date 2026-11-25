@@ -83,7 +83,7 @@ The rules supports the following:
 * `region_id` - (Optional) The region where the interaction resource that is used in the scheduling rule is deployed.
 
   -> **NOTE:** This parameter is returned only if the RuleType parameter is set to 2.
-* `status` - (Optional) The status of the scheduling rule.
+* `status` - (Computed) The status of the scheduling rule.
 
 ## Attributes Reference
 

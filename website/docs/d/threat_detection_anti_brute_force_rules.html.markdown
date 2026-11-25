@@ -44,7 +44,6 @@ output "alicloud_threat_detection_anti_brute_force_rule_example_id" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed) A list of Anti-Brute Force Rule IDs.
-* `names` - (Optional) The name of the Anti-Brute Force Rule. You can specify at most 10 names.
 * `name_regex` - (Optional) A regex string to filter results by the name of the defense rule.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
