@@ -1584,6 +1584,28 @@ func TestUnitSaeLoadBalancerNlbDescribeCancelsInFlightRead(t *testing.T) {
 }
 
 // lintignore: R001
+func TestUnitSaeLoadBalancerNlbReadToleratesUnbindingMissingTargetPort(t *testing.T) {
+	instance := saeLoadBalancerNlbUnitInstance(nil)
+	listener := instance["Listeners"].(map[string]interface{})["TCP:80"].(map[string]interface{})
+	listener["Status"] = "Unbinding"
+	client, _ := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	state := tfsdk.State{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))}
+	resp := fwresource.ReadResponse{State: state}
+	r.Read(context.Background(), fwresource.ReadRequest{State: state}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("reading an Unbinding listener without TargetPort: %v", resp.Diagnostics)
+	}
+	var listeners types.Set
+	resp.Diagnostics.Append(resp.State.GetAttribute(context.Background(), path.Root("listeners"), &listeners)...)
+	if resp.Diagnostics.HasError() || len(listeners.Elements()) != 0 {
+		t.Fatalf("unexpected listeners after refresh: diagnostics=%v listeners=%v", resp.Diagnostics, listeners)
+	}
+}
+
+// lintignore: R001
 func TestUnitSaeLoadBalancerNlbRejectsMalformedData(t *testing.T) {
 	handler := func(method, path string, form url.Values) (int, interface{}) {
 		if method == http.MethodPost && path == "/pop/v1/sam/app/nlb" {

@@ -1033,6 +1033,9 @@ func loadBalancerNlbListenersFromInstance(instance map[string]interface{}) (map[
 		protocol := loadBalancerNlbStringValue(listener["Protocol"]).ValueString()
 		targetPort, ok := loadBalancerNlbListenerPort(listener["TargetPort"])
 		if !ok {
+			if loadBalancerNlbListenerMissingTargetPortUnbinding(listener) {
+				continue
+			}
 			return nil, fmt.Errorf("listener %s has no valid TargetPort: %v", key, listener["TargetPort"])
 		}
 		result[loadBalancerNlbListenerKeyValues(protocol, port)] = loadBalancerNlbListenerModel{
@@ -1045,6 +1048,10 @@ func loadBalancerNlbListenersFromInstance(instance map[string]interface{}) (map[
 		}
 	}
 	return result, nil
+}
+
+func loadBalancerNlbListenerMissingTargetPortUnbinding(listener map[string]interface{}) bool {
+	return listener["TargetPort"] == nil && loadBalancerNlbStringValue(listener["Status"]).ValueString() == "Unbinding"
 }
 
 func loadBalancerNlbListenerStatuses(instance map[string]interface{}) (map[string]string, error) {

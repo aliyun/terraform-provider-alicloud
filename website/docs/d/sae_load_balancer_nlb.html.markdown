@@ -25,7 +25,7 @@ terraform {
 }
 
 variable "name" {
-  default = "tfsaenlbdoc"
+  default = "tfsaenlbdocds"
 }
 
 data "alicloud_regions" "default" {

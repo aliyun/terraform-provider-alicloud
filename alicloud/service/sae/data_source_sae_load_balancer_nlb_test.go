@@ -270,6 +270,20 @@ func TestUnitSaeLoadBalancerNlbDataSourceResponseValidation(t *testing.T) {
 		})
 	}
 
+	t.Run("unbinding missing target port", func(t *testing.T) {
+		instance := saeLoadBalancerNlbUnitInstance(nil)
+		listener := instance["Listeners"].(map[string]interface{})["TCP:80"].(map[string]interface{})
+		listener["Status"] = "Unbinding"
+		resp, _ := saeLoadBalancerNlbUnitReadDataSource(t, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance}))
+		if resp.Diagnostics.HasError() {
+			t.Fatalf("reading an Unbinding listener without TargetPort: %v", resp.Diagnostics)
+		}
+		instances := saeLoadBalancerNlbUnitDataSourceInstances(t, &resp)
+		if len(instances) != 1 || len(instances[0].Listeners) != 0 {
+			t.Fatalf("unexpected instances: %v", instances)
+		}
+	})
+
 	for _, test := range []struct {
 		name     string
 		body     interface{}

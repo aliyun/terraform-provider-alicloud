@@ -199,6 +199,9 @@ func loadBalancerNlbDataSourceListeners(instance map[string]interface{}) ([]load
 		}
 		targetPort, ok := loadBalancerNlbListenerPort(listener["TargetPort"])
 		if !ok {
+			if loadBalancerNlbListenerMissingTargetPortUnbinding(listener) {
+				continue
+			}
 			return nil, fmt.Errorf("listener %s has no valid TargetPort: %v", key, listener["TargetPort"])
 		}
 		listeners = append(listeners, loadBalancerNlbDataSourceListenerModel{
