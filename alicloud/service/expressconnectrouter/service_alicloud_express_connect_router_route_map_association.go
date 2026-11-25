@@ -125,8 +125,19 @@ func (s *Service) DescribeRouteMapAssociationContext(ctx context.Context, id str
 			responses = append(responses, response)
 		}
 		if err != nil && routeMapAssociationHasErrorCode(err, "ResourceNotFound.AssociationId") {
-			if _, parseErr := routeMapAssociationsItems(response); parseErr != nil {
+			pageItems, parseErr := routeMapAssociationsItems(response)
+			if parseErr != nil {
 				return nil, "", parseErr
+			}
+			for _, item := range pageItems {
+				itemAssociationId, ok := item["AssociationId"].(string)
+				if !ok || itemAssociationId == "" {
+					return nil, "", fmt.Errorf("RouteMapAssociationList item has a non-string or empty AssociationId: %T %v", item["AssociationId"], item["AssociationId"])
+				}
+				itemEcrId, ok := item["EcrId"].(string)
+				if !ok || itemEcrId == "" {
+					return nil, "", fmt.Errorf("RouteMapAssociationList item has a non-string or empty EcrId: %T %v", item["EcrId"], item["EcrId"])
+				}
 			}
 			if _, parseErr := routeMapAssociationsNextToken(response); parseErr != nil {
 				return nil, "", parseErr
