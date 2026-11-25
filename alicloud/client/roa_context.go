@@ -59,7 +59,11 @@ func (client *AliyunClient) roaRequestWithContext(ctx context.Context, method st
 	}
 	response, err := doRoaRequestWithContext(ctx, conn, apiVersion, method, pathName, query, headers, body)
 	if respBody, isExist := response["body"]; isExist && respBody != nil {
-		response = respBody.(map[string]interface{})
+		responseBody, ok := respBody.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("unexpected ROA response body of type %T instead of a JSON object", respBody)
+		}
+		response = responseBody
 	}
 	return response, formatError(response, err)
 }
@@ -148,7 +152,14 @@ func doRoaRequestWithContext(ctx context.Context, client *roa.Client, version st
 		return nil, err
 	}
 	if tea.BoolValue(util.Is4xx(response.StatusCode)) || tea.BoolValue(util.Is5xx(response.StatusCode)) {
-		errorPayload := util.AssertAsMap(payload)
+		errorPayload := make(map[string]interface{})
+		if payload != nil {
+			var ok bool
+			errorPayload, ok = payload.(map[string]interface{})
+			if !ok {
+				return nil, fmt.Errorf("ROA request failed with status %d: unexpected JSON payload of type %T instead of a JSON object", tea.IntValue(response.StatusCode), payload)
+			}
+		}
 		errorPayload["_headers"] = response.Headers
 		return nil, tea.NewSDKError(map[string]interface{}{
 			"code":       tea.ToString(roa.DefaultAny(errorPayload["Code"], errorPayload["code"])),
