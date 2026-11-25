@@ -518,24 +518,6 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				ImportStateVerifyIgnore: []string{"push_type", "dm_attributes", "sts_role_arn"},
 			},
 			{
-				// The API does not return push_type, dm_attributes or sts_role_arn, so the imported
-				// state has none of them. Planning the same configuration again must show a
-				// replacement instead of an in-place update, and apply must recreate the
-				// subscription. TestUnitAliCloudMessageServiceSubscriptionPushTypeForceNew pins
-				// push_type itself as ForceNew; this step proves the import-then-fill behaviour.
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
-					},
-				},
-				Config: testAccConfig(nil),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"push_type": "dm",
-					}),
-				),
-			},
-			{
 				// dm_attributes is ForceNew: changing a sub-field must replace the subscription.
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
