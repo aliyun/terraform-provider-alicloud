@@ -482,6 +482,38 @@ func TestAccOtherInPackage(t *testing.T) {}`,
 	}
 }
 
+func TestAccScopeResolvesNamedPointerAssertion(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo
+import (
+	"sync"
+	"testing"
+)
+type fixtureManager struct{}
+func (*fixtureManager) cleanup() int { return 1 }
+type otherManager struct{}
+func (*otherManager) cleanup() int { return 2 }
+var fixtures sync.Map
+func TestAccDemo(t *testing.T) {
+	if value, ok := fixtures.Load(t); ok {
+		_ = value.(*fixtureManager).cleanup()
+	}
+}
+func TestAccOther(t *testing.T) {
+	if value, ok := fixtures.Load(t); ok {
+		_ = value.(*otherManager).cleanup()
+	}
+}`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "return 1", "return 3", 1)})
+	result := selectScope(before, after, []string{file})
+	if len(result.Blocked) != 0 || len(result.FullPackages) != 0 ||
+		!reflect.DeepEqual(result.Packages[dir], []string{"TestAccDemo"}) {
+		t.Fatalf("pointer assertion did not isolate the affected test: %+v", result)
+	}
+}
+
 func TestAccScopeTestOnlyTypesCannotBeCalledByOtherPackageTests(t *testing.T) {
 	files := map[string]string{
 		"alicloud/service/demo/resource_demo_test.go": `package demo_test
