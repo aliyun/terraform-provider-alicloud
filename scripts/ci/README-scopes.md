@@ -72,18 +72,26 @@ and private `.acube-ci/` evidence; the same CI Run/plan/item key returns the ori
 receipt after lost responses or process restarts. A new CI Run is an explicit new
 attempt. Do not rerun until the original cloud execution/cleanup is reconciled.
 
-ACC additionally requires `accTestReuseQuery=complete-v1` and a per-response
-`X-AccTest-Reuse-Query: complete-v1` header. A confirmed empty result can authorize
-missing cases; a timeout, HTTP failure or response without completion proof cannot.
-Content reuse scans at most 1024 filtered history candidates in eight pages of 128.
-If unresolved cases remain at the limit, the service discards all tentative hits
-and returns an empty map with `X-AccTest-Reuse-Query: skipped-scan-limit-v1` and
-`X-AccTest-Reuse-Scan-Limit: 1024`. This explicit policy outcome authorizes a fresh
-plan to run every selected ACC case, records `reuseSkipReason=scan-limit-1024`,
-and appears as “超限不复用” in the CI Summary. It is not full-history completion.
-The 12-second query budget and storage/runner failures still fail closed.
-An existing plan with reused receipts must retain them; a skipped completion
-recheck cannot validate those receipts or silently submit replacement tasks.
+ACC requires `accTestReuseQuery=complete-v1`. Each response declares its outcome:
+`complete-v1` means the lookup completed; `partial-time-budget-v1` or
+`partial-scan-limit-v1` means the lookup stopped but its returned case/task pairs
+have already passed source, runner, result and newer-failure validation. CI retains
+those pairs and submits only the remaining cases, recording `reuseQueryStatus`.
+A partial result is not proof that the remaining cases have no history.
+The scan cap remains 1024 filtered candidates; scan-limit responses also carry
+`X-AccTest-Reuse-Scan-Limit: 1024`. The configurable query budget defaults to 60
+seconds, with a work cutoff at two thirds of that budget. Both soft and hard
+budget cutoffs preserve only fully verified pairs; in-flight candidates are excluded.
+Legacy `skipped-scan-limit-v1` and empty `skipped-time-budget-v1` remain supported.
+Unknown response markers, malformed receipts and storage/runner failures fail closed.
+Before delivery CI revalidates only the originally reused cases. It retains the
+original task references and never silently reruns revoked or unconfirmed evidence.
+A query-stage failure is reported as not submitted, with the planned case count
+and concrete cause, rather than an unexplained row of unknown execution counts.
+Server fingerprint caching uses bounded local memory, optional environment-scoped
+Redis entries with a seven-day TTL, and verified immutable OSS indexes. Redis reads
+wait at most 300 ms and writes are asynchronous; cache failures fall back to OSS.
+PASS/FAIL verdicts, revocation and runner identity are still verified live.
 Safe lookups and fenced submissions retry transient 429/502/503/504 failures,
 refused or dropped connections, timeouts, invalid HTTP status lines, and truncated
 response bodies until ACube has been unavailable for five minutes in a row

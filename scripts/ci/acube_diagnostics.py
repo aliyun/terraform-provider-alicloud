@@ -236,16 +236,26 @@ def publish_acc_summary(output, commit, packages, failed=False):
               + '，失败=' + count(report['failed']) + '，跳过=' + count(report['skipped'])
               + '，结果未确认=' + count(report['unknown']))
     print('ACC 用例统计：' + totals + '，状态=' + report['status'], flush=True)
+    query_blocked = [row for row in packages if row.get('stage') == 'reuse-query']
+    if query_blocked:
+        details = '\n'.join('- ' + row['name'] + '：' + ' '.join(str(row.get('error') or '复用查询未完成').split()) for row in query_blocked)
+        notice = ('\n### ⚠️ ACC 复用查询阶段阻塞\n\n'
+                  '以下批次尚未提交补跑；执行数为 0 不代表检查通过。复用和补跑数量尚未确定。\n\n'
+                  + details + '\n\n')
+        print(notice, flush=True)
+    else:
+        notice = ''
     heading = report['status']
     known_failures = sum(row.get('failed') or 0 for row in packages)
     if known_failures:
         qualifier = '至少 ' if report['failed'] is None else ''
         warning = f'⚠️ {qualifier}{known_failures} 条用例执行失败'
         heading = warning + ('（门禁阻塞）' if failed else '（复核放行）')
-    block = '\n### ACC 用例统计 · ' + heading + '\n\n' + totals + '\n\n'
+    block = '\n### ACC 用例统计 · ' + heading + '\n\n' + totals + '\n\n' + notice
     block += '| 包 | 总数 | 已确认复用 | 需执行（补跑） | 本次执行 | 本次通过 | 失败 | 跳过 | 结果未确认 | 复用核验 | 原任务 | 执行任务 |\n'
     block += '| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- | --- |\n'
     labels = {'verified': '已通过', 'not-needed': '无需复用', 'pending': '待复核', 'unconfirmed': '未确认',
+              'query-limited': '查询提前结束，未确认命中',
               'skipped-limit': f'超限不复用（{REUSE_SCAN_LIMIT} 条）'}
     for row in packages:
         cells = [redact(row['name']).replace('|', '\\|').replace('\n', ' '), str(row['total']),
@@ -255,6 +265,13 @@ def publish_acc_summary(output, commit, packages, failed=False):
     block += ('\n复用数须完成资格复核；需执行为本轮分配数，不等于通过数。'
               '本次执行按已返回 PASS/FAIL/SKIP 的不同用例计数，包含跳过；复用不计入本次通过。'
               '结果未确认包括未返回或冲突的用例结果；接口错误不等于用例失败，也不能视为零失败。\n')
+    for row in packages:
+        reason = row.get('reuseQueryStatus')
+        if reason in ('time-budget', 'scan-limit'):
+            block += ('\n- ' + row['name'] + '：复用查询达到'
+                      + ('时间预算' if reason == 'time-budget' else '扫描上限')
+                      + '，最终确认复用 ' + count(row['reused']) + ' 项，仅补跑 '
+                      + count(row['toRun']) + ' 项。未命中不代表没有历史结果。\n')
     append_summary(block, first=True)
 
 

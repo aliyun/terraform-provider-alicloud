@@ -194,9 +194,29 @@ class IntegrationTest(unittest.TestCase):
                 if proof:
                     self.assertEqual(m.reusable_cases(client, self.request()), {})
                 else:
-                    with self.assertRaisesRegex(ValueError, 'completion proof'):
+                    with self.assertRaisesRegex(ValueError, 'unrecognized completion status'):
                         m.reusable_cases(client, self.request())
                 self.assertEqual(opened.call_count, 1)
+
+    def test_partial_query_transport_keeps_verified_cases_and_reason(self):
+        for proof, reason in [('partial-time-budget-v1', 'time-budget'),
+                              ('partial-scan-limit-v1', 'scan-limit')]:
+            client = m.Client('test-token-' + 'x' * 32)
+            response = io.BytesIO(b'{"code":"SUCCESS","data":{"TestAccOne":42}}')
+            response.headers = {'X-AccTest-Reuse-Query': proof, 'X-AccTest-Reuse-Scan-Limit': '1024'}
+            with patch.object(client.opener, 'open', return_value=response):
+                result = m.reusable_cases(client, self.request())
+            self.assertEqual(result, {'TestAccOne': '42'})
+            self.assertEqual(result.reason, reason)
+
+    def test_partial_query_rejects_unknown_cases_and_invalid_receipts(self):
+        for data in [{'TestAccOther': 42}, {'TestAccOne': 0}, {'TestAccOne': True}]:
+            client = m.Client('test-token-' + 'x' * 32)
+            response = io.BytesIO(json.dumps({'code': 'SUCCESS', 'data': data}).encode())
+            response.headers = {'X-AccTest-Reuse-Query': 'partial-time-budget-v1'}
+            with patch.object(client.opener, 'open', return_value=response):
+                with self.assertRaisesRegex(ValueError, 'Invalid ACube case reuse receipt'):
+                    m.reusable_cases(client, self.request())
 
     def test_reuse_query_recovers_beyond_old_retry_window_and_never_posts_a_task(self):
         client = m.Client('test-token-' + 'x' * 32)
@@ -406,7 +426,7 @@ class IntegrationTest(unittest.TestCase):
                     return {'sourceId': request['sourceId'] if body['commitSha'] == request['commitSha']
                             else request['checkBaseSourceId']}
                 if path == '/acctest/reusable-cases':
-                    self.assertEqual(body['testCases'], ['TestAccOne', 'TestAccTwo'])
+                    self.assertEqual(body['testCases'], ['TestAccOne'] if submitted else ['TestAccOne', 'TestAccTwo'])
                     return {'TestAccOne': 42}
                 if path == '':
                     submitted.extend(body['testCases'])
