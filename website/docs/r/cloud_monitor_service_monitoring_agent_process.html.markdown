@@ -8,7 +8,7 @@ description: |-
 
 # alicloud_cloud_monitor_service_monitoring_agent_process
 
-Provides a Cloud Monitor Service Monitoring Agent Process resource. 
+Provides a Cloud Monitor Service Monitoring Agent Process resource.
 
 For information about Cloud Monitor Service Monitoring Agent Process and how to use it, see [What is Monitoring Agent Process](https://www.alibabacloud.com/help/en/cms/developer-reference/api-cms-2019-01-01-createmonitoragentprocess).
 
@@ -101,7 +101,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Monitoring Agent Process.
 * `delete` - (Defaults to 5 mins) Used when delete the Monitoring Agent Process.

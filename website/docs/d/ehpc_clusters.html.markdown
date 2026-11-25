@@ -38,10 +38,10 @@ output "ehpc_cluster_id_2" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Cluster IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Cluster name.
+* `ids` - (Optional, Computed)  A list of Cluster IDs.
+* `name_regex` - (Optional) A regex string to filter results by Cluster name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values:
+* `status` - (Optional) The status of the resource. Valid values:
   * `uninit`: The cluster is not initialized.
   * `creating`: The cluster is being created.
   * `init`: The cluster is being initialized.

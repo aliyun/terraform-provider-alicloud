@@ -43,15 +43,14 @@ output "app_groups" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of App Group IDs. Its element value is same as App Group Name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by App Group name.
-* `instance_id` - (Optional, ForceNew) Instance ID.
-* `resource_group_id` - (Optional, ForceNew) Resource Group Id.
-* `type` - (Optional, ForceNew) The Type of AppGroup. Valid values: `standard`,`enhanced`.
+* `ids` - (Optional, Computed)  A list of App Group IDs. Its element value is same as App Group Name.
+* `name_regex` - (Optional) A regex string to filter results by App Group name.
+* `instance_id` - (Optional) Instance ID.
+* `resource_group_id` - (Optional) Resource Group Id.
+* `type` - (Optional) The Type of AppGroup. Valid values: `standard`,`enhanced`.
 * `name` - (Optional) The name of AppGroup.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-
 
 ## Attributes Reference
 
@@ -85,7 +84,6 @@ The following attributes are exported in addition to the arguments listed above:
   * `status` - The status of the resource. Valid values: `producing`,`review_pending`,`config_pending`,`normal`,`frozen`.
   * `switched_time` - The Switched time.
   * `type` - Application type. Valid Values: `standard`, `enhanced`.
-
 
 ### `groups.quota`
 

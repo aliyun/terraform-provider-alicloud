@@ -122,6 +122,7 @@ The peer_route_entry_list supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The resource ID of the Vpc Firewall. The value formats as `vpc_firewall_id`.
 * `vpc_firewall_id` - The ID of the VPC firewall instance.
 * `connect_type` - The communication type of the VPC firewall.
@@ -140,7 +141,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 31 mins) Used when create the Vpc Firewall.
 * `update` - (Defaults to 31 mins) Used when update the Vpc Firewall.

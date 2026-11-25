@@ -65,10 +65,12 @@ output "ram_roles_id_0" {
 
 The following arguments are supported:
 
-* `ids` (Optional, ForceNew, List, Available since v1.42.0) - A list of Role IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Role name.
-* `policy_name` - (Optional, ForceNew) The name of the policy.
-* `policy_type` - (Optional, ForceNew) The type of the policy. Default value: `System`. Valid values: `System`, `Custom`. **Note:** `policy_type` takes effect only when `policy_name` is set.
+* `ids` (Optional, List, Available since v1.42.0) - A list of Role IDs.
+* `name_regex` - (Optional) A regex string to filter results by Role name.
+* `policy_name` - (Optional) The name of the policy.
+* `policy_type` - (Optional) The type of the policy. Default value: `System`. Valid values: `System`, `Custom`.
+
+  -> **NOTE:** `policy_type` takes effect only when `policy_name` is set.
 * `tags` - (Optional, ForceNew, Available since v1.262.1) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

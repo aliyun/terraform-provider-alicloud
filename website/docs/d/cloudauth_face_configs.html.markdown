@@ -7,11 +7,11 @@ description: |-
   Provides a list of Cloudauth Face Configs to the user.
 ---
 
-# alicloud\_cloudauth\_face\_configs
+# alicloud_cloudauth_face_configs
 
 This data source provides the Cloudauth Face Configs of the current Alibaba Cloud user.
 
--> **NOTE:** Available in v1.137.0+.
+-> **NOTE:** Available since v1.137.0+.
 
 ## Example Usage
 
@@ -38,15 +38,17 @@ output "face_config" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Face Config IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by biz_name.
+* `ids` - (Optional, Computed)  A list of Face Config IDs.
+* `name_regex` - (Optional) A regex string to filter results by biz_name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
-## Argument Reference
+## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
+* `names` - A list of Face Config names.
+
 * `configs` - A list of Cloudauth Face Configs. Each element contains the following attributes:
-	* `biz_name` - Scene name.
-	* `biz_type` - Scene type. **NOTE:** The biz_type cannot exceed 32 characters and can only use English letters, numbers and dashes (-).
-	* `gmt_updated` - The Update Time.
+  * `biz_name` - Scene name.
+  * `biz_type` - Scene type. **NOTE:** The biz_type cannot exceed 32 characters and can only use English letters, numbers and dashes (-).
+  * `gmt_updated` - The Update Time.

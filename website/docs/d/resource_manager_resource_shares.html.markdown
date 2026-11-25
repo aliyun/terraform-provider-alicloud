@@ -7,7 +7,7 @@ description: |-
   Provides a list of Resource Manager Resource Shares to the user.
 ---
 
-# alicloud\_resource\_manager\_resource\_shares
+# alicloud_resource_manager_resource_shares
 
 This data source provides the Resource Manager Resource Shares of the current Alibaba Cloud user.
 
@@ -33,12 +33,12 @@ output "first_resource_manager_resource_share_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Resource Share IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Resource Share name.
+* `ids` - (Optional, Computed)  A list of Resource Share IDs.
+* `name_regex` - (Optional) A regex string to filter results by Resource Share name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_share_name` - (Optional, ForceNew) The name of resource share.
-* `resource_share_owner` - (Required, ForceNew) The owner of resource share, Valid values: `Self` and `OtherAccounts`.
-* `status` - (Optional, ForceNew) The status of resource share. Valid values: `Active`,`Deleted` and `Deleting`.
+* `resource_share_name` - (Optional) The name of resource share.
+* `resource_share_owner` - (Required) The owner of resource share, Valid values: `Self` and `OtherAccounts`.
+* `status` - (Optional) The status of resource share. Valid values: `Active`,`Deleted` and `Deleting`.
 
 ## Attributes Reference
 

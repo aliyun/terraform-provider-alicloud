@@ -39,11 +39,11 @@ output "cloud_storage_gateway_gateway_block_volume_id_2" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The Gateway ID.
-* `ids` - (Optional, ForceNew, Computed)  A list of Gateway Block Volume IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Gateway Block Volume name.
+* `gateway_id` - (Required) The Gateway ID.
+* `ids` - (Optional, Computed)  A list of Gateway Block Volume IDs.
+* `name_regex` - (Optional) A regex string to filter results by Gateway Block Volume name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of volume. Valid values:
+* `status` - (Optional) The status of volume. Valid values:
   - `0`: Normal condition.
   - `1`: Failed to create volume.
   - `2`: Failed to delete volume.
@@ -54,7 +54,6 @@ The following arguments are supported:
   - `7`: Failed to disable cache.
   - `8`: System error.
 
-
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
@@ -64,7 +63,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `address` - The IP ADDRESS.
   * `cache_mode` - The Block volume set mode to cache mode. Valid values: `Cache`, `WriteThrough`.
   * `chap_enabled` - Whether to enable iSCSI access of CHAP authentication, which currently supports both CHAP inbound authentication.  Default value: `false`.
-  * `chap_in_user` - The Inbound CHAP user.**NOTE:** When the `chap_enabled` is  `true` is,The `chap_in_password` is valid.
+  * `chap_in_user` - The Inbound CHAP user.
+
+    -> **NOTE:** When the `chap_enabled` is  `true` is,The `chap_in_password` is valid.
   * `chunk_size` - The Block volume storage allocation unit.  Valid values: `8192`, `16384`, `32768`, `65536`, `131072`. Default value: `32768`. Unit: `Byte`.
   * `disk_id` - The cache disk ID.
   * `disk_type` - The cache disk type.
@@ -73,7 +74,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `gateway_id` - The Gateway ID.
   * `id` - The ID of the Gateway Block Volume. The value formats as `<gateway_id>:<index_id>`.
   * `index_id` - The ID of the index.
-  * `local_path` - CThe Cache disk to local path. **NOTE:**  When the `cache_mode` is  `Cache` is,The `chap_in_password` is valid.
+  * `local_path` - CThe Cache disk to local path.
+
+    -> **NOTE:** When the `cache_mode` is  `Cache` is,The `chap_in_password` is valid.
   * `lun_id` - The Lun identifier.
   * `oss_bucket_name` - The name of the OSS Bucket.
   * `oss_bucket_ssl` - Whether to enable SSL access your OSS Buckets. Default value: `true`.

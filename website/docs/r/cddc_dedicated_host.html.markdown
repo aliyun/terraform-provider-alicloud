@@ -15,7 +15,7 @@ For information about ApsaraDB for MyBase Dedicated Host and how to use it, see 
 
 -> **NOTE:** Available since v1.147.0.
 
--> **DEPRECATED:**  This resource has been [deprecated](https://www.alibabacloud.com/help/en/apsaradb-for-mybase/latest/notice-stop-selling-mybase-hosted-instances-from-august-31-2023) from version `1.225.1`. 
+-> **DEPRECATED:**  This resource has been [deprecated](https://www.alibabacloud.com/help/en/apsaradb-for-mybase/latest/notice-stop-selling-mybase-hosted-instances-from-august-31-2023) from version `1.225.1`.
 
 ## Example Usage
 
@@ -86,11 +86,13 @@ The following arguments are supported:
 * `host_class` - (Required) The instance type of the host. For more information about the supported instance types of hosts, see [Host specification details](https://www.alibabacloud.com/help/doc-detail/206343.htm).
 * `host_name` - (Optional) The name of the host. The name must be `1` to `64` characters in length and can contain letters, digits, underscores (_), and hyphens (-). The name must start with a letter.
 * `image_category` - (Optional) Host Image Category. Valid values: `WindowsWithMssqlEntAlwaysonLicense`, `WindowsWithMssqlStdLicense`, `WindowsWithMssqlEntLicense`, `WindowsWithMssqlWebLicense`, `AliLinux`.
-* `os_password` - (Optional) Host password. **NOTE:** The creation of a host password is supported only when the database type is `Tair-PMem`.
+* `os_password` - (Optional) Host password.
+
+  -> **NOTE:** The creation of a host password is supported only when the database type is `Tair-PMem`.
 * `payment_type` - (Required) The payment type of the resource. Valid values: `Subscription`.
 * `period` - (Optional) The unit of the subscription duration. Valid values: `Year`, `Month`, `Week`.
-* `used_time` - (Optional) The subscription duration of the host. Valid values: 
-  * If the Period parameter is set to `Year`, the value of the UsedTime parameter ranges from `1` to `5`. 
+* `used_time` - (Optional) The subscription duration of the host. Valid values:
+  * If the Period parameter is set to `Year`, the value of the UsedTime parameter ranges from `1` to `5`.
   * If the Period parameter is set to `Month`, the value of the UsedTime parameter ranges from `1` to `9`.
   * If the Period parameter is set to `Week`, the value of the UsedTime parameter ranges from `1`, `2` and `3`.
 * `vswitch_id` - (Required, ForceNew) The ID of the vSwitch to which the host is connected.
@@ -107,7 +109,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 20 mins) Used when create the Dedicated Host.
 * `update` - (Defaults to 20 mins) Used when update the Dedicated Host.

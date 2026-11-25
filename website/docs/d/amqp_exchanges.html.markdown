@@ -7,7 +7,7 @@ description: |-
   Provides a list of Amqp Exchanges to the user.
 ---
 
-# alicloud\_amqp\_exchanges
+# alicloud_amqp_exchanges
 
 This data source provides the Amqp Exchanges of the current Alibaba Cloud user.
 
@@ -42,11 +42,11 @@ output "amqp_exchange_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Exchange IDs. Its element value is same as Exchange Name.
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Exchange name.
+* `ids` - (Optional, Computed)  A list of Exchange IDs. Its element value is same as Exchange Name.
+* `instance_id` - (Required) The ID of the instance.
+* `name_regex` - (Optional) A regex string to filter results by Exchange name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `virtual_host_name` - (Required, ForceNew) The name of virtual host where an exchange resides.
+* `virtual_host_name` - (Required) The name of virtual host where an exchange resides.
 
 ## Attributes Reference
 

@@ -36,7 +36,7 @@ output "alicloud_dms_enterprise_logic_database_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Logic Database IDs.
+* `ids` - (Optional, Computed) A list of Logic Database IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

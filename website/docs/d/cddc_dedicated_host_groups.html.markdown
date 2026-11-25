@@ -7,7 +7,7 @@ description: |-
   Provides a list of Cddc Dedicated Host Groups to the user.
 ---
 
-# alicloud\_cddc\_dedicated\_host\_groups
+# alicloud_cddc_dedicated_host_groups
 
 This data source provides the Cddc Dedicated Host Groups of the current Alibaba Cloud user.
 
@@ -30,9 +30,9 @@ output "cddc_dedicated_host_group_id" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional, ForceNew, Available in 1.147.0+) A regex string to filter results by Dedicated Host Group name.
-* `engine` - (Optional, ForceNew) Database Engine Type. Valid values:`Redis`, `SQLServer`, `MySQL`, `PostgreSQL`, `MongoDB`
-* `ids` - (Optional, ForceNew, Computed)  A list of Dedicated Host Group IDs.
+* `name_regex` - (Optional, Available in 1.147.0+) A regex string to filter results by Dedicated Host Group name.
+* `engine` - (Optional) Database Engine Type. Valid values:`Redis`, `SQLServer`, `MySQL`, `PostgreSQL`, `MongoDB`
+* `ids` - (Optional, Computed)  A list of Dedicated Host Group IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

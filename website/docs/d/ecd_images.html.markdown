@@ -80,14 +80,13 @@ output "ecd_image_id_2" {
 
 The following arguments are supported:
 
-
-* `ids` - (Optional, ForceNew, Computed)  A list of Image IDs.
-* `image_type` - (Optional, ForceNew) The image type of the image. Valid values: `SYSTEM`, `CUSTOM`.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Image name.
+* `ids` - (Optional, Computed)  A list of Image IDs.
+* `image_type` - (Optional) The image type of the image. Valid values: `SYSTEM`, `CUSTOM`.
+* `name_regex` - (Optional) A regex string to filter results by Image name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the image. Valid values: `Creating`, `Available`, `CreateFailed`.
-* `os_type` - (Optional, ForceNew, Available in 1.170.0+) The operating system type of the image. Valid values: `Windows` and `Linux`.
-* `desktop_instance_type` - (Optional, ForceNew, Available in 1.170.0+) The desktop type of the image.
+* `status` - (Optional) The status of the image. Valid values: `Creating`, `Available`, `CreateFailed`.
+* `os_type` - (Optional, Available in 1.170.0+) The operating system type of the image. Valid values: `Windows` and `Linux`.
+* `desktop_instance_type` - (Optional, Available in 1.170.0+) The desktop type of the image.
 
 ## Attributes Reference
 

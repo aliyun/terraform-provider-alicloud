@@ -10,8 +10,6 @@ description: |-
 
 Provides a ECS Security Group resource.
 
-
-
 For information about ECS Security Group and how to use it, see [What is Security Group](https://www.alibabacloud.com/help/en/ecs/developer-reference/api-createsecuritygroup).
 
 -> **NOTE:** Available since v1.0.0.
@@ -60,17 +58,20 @@ resource "alicloud_security_group" "default" {
 
 ## Module Support
 
-You can use the existing [security-group module](https://registry.terraform.io/modules/alibaba/security-group/alicloud) 
+You can use the existing [security-group module](https://registry.terraform.io/modules/alibaba/security-group/alicloud)
 to create a security group and add several rules one-click.
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `description` - (Optional) The description of the security group. The description must be `2` to `256` characters in length. It cannot start with `http://` or `https://`.
 * `inner_access_policy` - (Optional, Available since v1.55.3) The internal access control policy of the security group. Valid values:
   - `Accept`: The internal interconnectivity policy.
   - `Drop`: The internal isolation policy.
-* `resource_group_id` - (Optional, Computed, Available since v1.58.0) The ID of the resource group to which the security group belongs. **NOTE:** From version 1.115.0, `resource_group_id` can be modified.
+* `resource_group_id` - (Optional, Computed, Available since v1.58.0) The ID of the resource group to which the security group belongs.
+
+  -> **NOTE:** From version 1.115.0, `resource_group_id` can be modified.
 * `security_group_name` - (Optional, Available since v1.239.0) The name of the security group. The name must be `2` to `128` characters in length. The name must start with a letter or a Chinese character and cannot start with `http://` or `https://`. The name can contain Unicode characters under the Decimal Number category and the categories whose names contain Letter. The name can also contain colons (:), underscores (\_), periods (.), and hyphens (-).
 * `security_group_type` - (Optional, ForceNew, Available since v1.58.0) The type of the security group. Default value: `normal`. Valid values:
   - `normal`: Basic security group.
@@ -91,7 +92,8 @@ The following attributes are exported:
 
 -> **NOTE:** Available since v1.214.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Security Group.
 * `delete` - (Defaults to 10 mins) Used when delete the Security Group.
 * `update` - (Defaults to 5 mins) Used when update the Security Group.

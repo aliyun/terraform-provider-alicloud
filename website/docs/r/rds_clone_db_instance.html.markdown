@@ -86,6 +86,7 @@ resource "alicloud_rds_clone_db_instance" "example" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `source_db_instance_id` - (Required, ForceNew) The source db instance id.
 * `db_instance_storage_type` - (Required) The type of storage media that is used for the new instance. Valid values:
   * **local_ssd**: local SSDs
@@ -172,7 +173,7 @@ The following arguments are supported:
   * **Classic**: Classic Network
   * **VPC**: VPC.
 * `maintain_time` - (Optional, Computed) The maintainable time period of the instance. Format: <I> HH:mm</I> Z-<I> HH:mm</I> Z(UTC time).
-* `password` - (Optional) The password of the certificate. 
+* `password` - (Optional) The password of the certificate.
 
   -> **NOTE:** This parameter is available only when the instance runs SQL Server 2019 SE or an Enterprise Edition of SQL Server.
 * `port` - (Optional, Computed) The port.
@@ -282,7 +283,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 300 mins) Used when create the Clone DB Instance.
 * `update` - (Defaults to 30 mins) Used when update the Clone DB Instance.

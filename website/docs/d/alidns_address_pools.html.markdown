@@ -7,11 +7,11 @@ description: |-
   Provides a list of Alidns Address Pools to the user.
 ---
 
-# alicloud\_alidns\_address\_pools
+# alicloud_alidns_address_pools
 
 This data source provides the Alidns Address Pools of the current Alibaba Cloud user.
 
--> **NOTE:** Available in v1.152.0+.
+-> **NOTE:** Available since v1.152.0+.
 
 ## Example Usage
 
@@ -40,13 +40,13 @@ output "alidns_address_pool_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Address Pool IDs.
-* `instance_id` - (Required, ForceNew) The id of the instance.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Address Pool name.
+* `ids` - (Optional, Computed)  A list of Address Pool IDs.
+* `instance_id` - (Required) The id of the instance.
+* `name_regex` - (Optional) A regex string to filter results by Address Pool name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 
-## Argument Reference
+## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 

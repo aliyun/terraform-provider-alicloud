@@ -41,10 +41,10 @@ output "cen_transit_router_cidr_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Cen Transit Router Cidr IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Transit Router Cidr name.
-* `transit_router_id` - (Required, ForceNew) The ID of the transit router.
-* `transit_router_cidr_id` - (Optional, ForceNew) The ID of the transit router cidr.
+* `ids` - (Optional, Computed) A list of Cen Transit Router Cidr IDs.
+* `name_regex` - (Optional) A regex string to filter results by Transit Router Cidr name.
+* `transit_router_id` - (Required) The ID of the transit router.
+* `transit_router_cidr_id` - (Optional) The ID of the transit router cidr.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -7,7 +7,7 @@ description: |-
   Provides a list of Hybrid Backup Recovery (HBR) OtsBackupPlans to the user.
 ---
 
-# alicloud\_hbr\_ots\_backup\_plans
+# alicloud_hbr_ots_backup_plans
 
 This data source provides the Hbr OtsBackupPlans of the current Alibaba Cloud user.
 
@@ -30,10 +30,10 @@ output "hbr_ots_backup_plan_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of OtsBackupPlan IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by OtsBackupPlan name.
-* `plan_id` - (Optional, ForceNew) The ID of the backup plan.
-* `plan_name` - (Optional, ForceNew) The ID of the backup plan.
+* `ids` - (Optional, Computed)  A list of OtsBackupPlan IDs.
+* `name_regex` - (Optional) A regex string to filter results by OtsBackupPlan name.
+* `plan_id` - (Optional) The ID of the backup plan.
+* `plan_name` - (Optional) The ID of the backup plan.
 * `vault_id` - (Optional) The ID of backup vault the OtsBackupPlan used.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
@@ -58,5 +58,3 @@ The following attributes are exported in addition to the arguments listed above:
   * `updated_time` - The update time of the backup plan. UNIX time in seconds.
   * `ots_detail` - The details about the Tablestore instance.
     * `table_names` - The names of the destination tables in the Tablestore instance.
-
-

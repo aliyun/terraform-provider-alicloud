@@ -7,7 +7,7 @@ description: |-
     Provides a collection of PolarDB endpoints according to the specified filters.
 ---
 
-# alicloud\_polardb\_endpoints
+# alicloud_polardb_endpoints
 
 The `alicloud_polardb_endpoints` data source provides a collection of PolarDB endpoints available in Alibaba Cloud account.
 Filters support regular expression for the cluster name, searches by clusterId, and other filters which are listed below.
@@ -64,7 +64,7 @@ output "endpoint" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) PolarDB cluster ID. 
+* `db_cluster_id` - (Required) PolarDB cluster ID.
 * `db_endpoint_id` - (Optional) endpoint of the cluster.
 
 ## Attributes Reference
@@ -79,9 +79,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `nodes` - A list of nodes that connect to the address configuration.
   * `read_write_mode` - Read-write mode:`ReadWrite`: readable and writable (automatic read-write separation).`ReadOnly`: ReadOnly.
   * `address_items` - A list of endpoint addresses. Each element contains the following attributes.
-      * `net_type` - IP network type:`Public` or `Private`.
-      * `connection_string` - Connection instance string.
-      * `port` - Intranet connection port.
-      * `vpc_id` - ID of the VPC the instance belongs to.
-      * `vswitch_id` - ID of the vSwitch the cluster belongs to.
-      * `ip_address` - The ip address of connection string.
+    * `net_type` - IP network type:`Public` or `Private`.
+    * `connection_string` - Connection instance string.
+    * `port` - Intranet connection port.
+    * `vpc_id` - ID of the VPC the instance belongs to.
+    * `vswitch_id` - ID of the vSwitch the cluster belongs to.
+    * `ip_address` - The ip address of connection string.

@@ -7,7 +7,7 @@ description: |-
   Provides a list of Ddoscoo Domain Resources to the user.
 ---
 
-# alicloud\_ddoscoo\_domain\_resources
+# alicloud_ddoscoo_domain_resources
 
 This data source provides the Ddoscoo Domain Resources of the current Alibaba Cloud user.
 
@@ -31,10 +31,10 @@ output "first_ddoscoo_domain_resource_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Domain Resource IDs.
-* `instance_ids` - (Optional, ForceNew) A ID list of Ddoscoo instance.
+* `ids` - (Optional, Computed)  A list of Domain Resource IDs.
+* `instance_ids` - (Optional) A ID list of Ddoscoo instance.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `query_domain_pattern` - (Optional, ForceNew) Match the pattern.
+* `query_domain_pattern` - (Optional) Match the pattern.
 
 ## Attributes Reference
 

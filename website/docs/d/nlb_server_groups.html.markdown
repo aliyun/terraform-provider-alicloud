@@ -7,7 +7,7 @@ description: |-
   Provides a list of Nlb Server Groups to the user.
 ---
 
-# alicloud\_nlb\_server\_groups
+# alicloud_nlb_server_groups
 
 This data source provides the Nlb Server Groups of the current Alibaba Cloud user.
 
@@ -35,13 +35,13 @@ output "nlb_server_group_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Server Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Server Group name.
+* `ids` - (Optional, Computed)  A list of Server Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Server Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group to which the security group belongs.
-* `server_group_names` - (Optional, ForceNew) The names of the server groups to be queried.
-* `server_group_type` - (Optional, ForceNew) The type of the server group. Valid values: `Instance`, `Ip`.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `Available`, `Configuring`, `Creating`.
+* `resource_group_id` - (Optional) The ID of the resource group to which the security group belongs.
+* `server_group_names` - (Optional) The names of the server groups to be queried.
+* `server_group_type` - (Optional) The type of the server group. Valid values: `Instance`, `Ip`.
+* `status` - (Optional) The status of the resource. Valid values: `Available`, `Configuring`, `Creating`.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
 ## Attributes Reference

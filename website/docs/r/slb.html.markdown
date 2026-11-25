@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_slb
 
--> **DEPRECATED:** This resource has been renamed to [alicloud_slb_load_balancer](https://www.terraform.io/docs/providers/alicloud/r/slb_load_balancer) from version 1.123.1.
+-> **DEPRECATED:** This resource has been renamed to [alicloud_slb_load_balancer](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/slb_load_balancer) from version 1.123.1.
 
 Provides an Application Load Balancer resource.
 
@@ -73,7 +73,7 @@ Terraform will autogenerate a name beginning with `tf-lb`.
 * `address_type` - (Optional, ForceNew, Available since v1.55.3) The network type of the SLB instance. Valid values: ["internet", "intranet"]. If load balancer launched in VPC, this value must be "intranet".
   - internet: After an Internet SLB instance is created, the system allocates a public IP address so that the instance can forward requests from the Internet.
   - intranet: After an intranet SLB instance is created, the system allocates an intranet IP address so that the instance can only forward intranet requests.
-* `internet_charge_type` - (Optional, ForceNew) Valid
+* `internet_charge_type` - (Optional) Valid
   values are `PayByBandwidth`, `PayByTraffic`. If this value is "PayByBandwidth", then argument "internet" must be "true". Default is "PayByTraffic". If load balancer launched in VPC, this value must be "PayByTraffic".
   Before version 1.10.1, the valid values are "paybybandwidth" and "paybytraffic".
 * `bandwidth` - (Optional) Valid
@@ -89,7 +89,7 @@ Terraform will autogenerate a name beginning with `tf-lb`.
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 * `master_zone_id` - (Optional, ForceNew, Available since v1.36.0) The primary zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the DescribeZone API.
 * `slave_zone_id` - (Optional, ForceNew, Available since v1.36.0) The standby zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the DescribeZone API.
-* `delete_protection` - (Optional, Available since v1.51.0) Whether enable the deletion protection or not. on: Enable deletion protection. off: Disable deletion protection. Default to off. Only postpaid instance support this function.   
+* `delete_protection` - (Optional, Available since v1.51.0) Whether enable the deletion protection or not. on: Enable deletion protection. off: Disable deletion protection. Default to off. Only postpaid instance support this function.
 * `address_ip_version` - (Optional, ForceNew, Available since v1.55.2) The IP version of the SLB instance to be created, which can be set to ipv4 or ipv6 . Default to "ipv4". Now, only internet instance support ipv6 address.
 * `address` - (Optional, ForceNew, Available since v1.55.2) Specify the IP address of the private network for the SLB instance, which must be in the destination CIDR block of the correspond ing switch.
 * `resource_group_id` - (Optional, ForceNew, Available since v1.55.3) The Id of resource group which the SLB belongs.

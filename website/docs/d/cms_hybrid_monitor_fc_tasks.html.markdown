@@ -7,7 +7,7 @@ description: |-
   Provides a list of Cms Hybrid Monitor Fc Tasks to the user.
 ---
 
-# alicloud\_cms\_hybrid\_monitor\_fc\_tasks
+# alicloud_cms_hybrid_monitor_fc_tasks
 
 This data source provides the Cms Hybrid Monitor Fc Tasks of the current Alibaba Cloud user.
 
@@ -30,8 +30,8 @@ output "cms_hybrid_monitor_fc_task_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Hybrid Monitor Fc Task IDs.
-* `namespace` - (Optional, ForceNew) The name of the namespace.
+* `ids` - (Optional, Computed)  A list of Hybrid Monitor Fc Task IDs.
+* `namespace` - (Optional) The name of the namespace.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

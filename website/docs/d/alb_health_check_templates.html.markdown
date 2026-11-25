@@ -38,10 +38,10 @@ output "alb_health_check_template_id_2" {
 
 The following arguments are supported:
 
-* `health_check_template_ids` - (Optional, ForceNew) The health check template ids.
-* `health_check_template_name` - (Optional, ForceNew) The name of the health check template.  The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). The name must start with a letter.
-* `ids` - (Optional, ForceNew, Computed)  A list of Health Check Template IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Health Check Template name.
+* `health_check_template_ids` - (Optional) The health check template ids.
+* `health_check_template_name` - (Optional) The name of the health check template.  The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). The name must start with a letter.
+* `ids` - (Optional, Computed)  A list of Health Check Template IDs.
+* `name_regex` - (Optional) A regex string to filter results by Health Check Template name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

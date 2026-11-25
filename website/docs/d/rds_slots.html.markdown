@@ -30,8 +30,8 @@ output "first_rds_slots_name" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The db instance id.
-* `resource_group_id` - (Optional, ForceNew) The resource group id.
+* `db_instance_id` - (Required) The db instance id.
+* `resource_group_id` - (Optional) The resource group id.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

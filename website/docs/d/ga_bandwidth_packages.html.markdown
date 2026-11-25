@@ -32,11 +32,11 @@ output "first_ga_bandwidth_package_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Bandwidth Package IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Bandwidth Package name.
+* `ids` - (Optional, Computed)  A list of Bandwidth Package IDs.
+* `name_regex` - (Optional) A regex string to filter results by Bandwidth Package name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the bandwidth plan. Valid values: `active`, `binded`, `binding`, `finacialLocked`, `init`, `unbinding`, `updating`.
-* `type` - (Optional, ForceNew) The type of the bandwidth plan. Valid values: `Basic`, `CrossDomain`.
+* `status` - (Optional) The status of the bandwidth plan. Valid values: `active`, `binded`, `binding`, `finacialLocked`, `init`, `unbinding`, `updating`.
+* `type` - (Optional) The type of the bandwidth plan. Valid values: `Basic`, `CrossDomain`.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 
 ## Attributes Reference

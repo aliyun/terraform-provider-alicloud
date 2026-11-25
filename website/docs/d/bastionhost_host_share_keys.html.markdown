@@ -7,7 +7,7 @@ description: |-
   Provides a list of Bastionhost Host Share Keys to the user.
 ---
 
-# alicloud\_bastionhost\_host\_share\_keys
+# alicloud_bastionhost_host_share_keys
 
 This data source provides the Bastionhost Host Share Keys of the current Alibaba Cloud user.
 
@@ -40,9 +40,9 @@ output "bastionhost_host_share_key_id_2" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Host Share Key IDs.
-* `instance_id` - (Required, ForceNew) The ID of the Bastion instance.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Host Share Key name.
+* `ids` - (Optional, Computed)  A list of Host Share Key IDs.
+* `instance_id` - (Required) The ID of the Bastion instance.
+* `name_regex` - (Optional) A regex string to filter results by Host Share Key name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -59,7 +59,7 @@ output "db_instance" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of DBInstance IDs.
+* `ids` - (Optional, Computed)  A list of DBInstance IDs.
 * `tags` - (Optional) A mapping of tags to assign to the resource. Used for instance searching.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.

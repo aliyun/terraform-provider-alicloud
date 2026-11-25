@@ -30,10 +30,10 @@ output "first_polardbx_instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of PolarDB-X Instance IDs.
-* `description_regex` - (Optional, ForceNew) A regex string to filter results by instance description.
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group used to filter instances.
-* `status` - (Optional, ForceNew) Filter results by instance status. Valid values: `Creating`, `Running`, `MinorVersionUpgrading`, `ClassChanging`, `NodeCreating`, `NodeDeleting`, `Deleting`.
+* `ids` - (Optional, Computed) A list of PolarDB-X Instance IDs.
+* `description_regex` - (Optional) A regex string to filter results by instance description.
+* `resource_group_id` - (Optional) The ID of the resource group used to filter instances.
+* `status` - (Optional) Filter results by instance status. Valid values: `Creating`, `Running`, `MinorVersionUpgrading`, `ClassChanging`, `NodeCreating`, `NodeDeleting`, `Deleting`.
 * `page_number` - (Optional) Number of the returned page. Valid values: 1 to `10000`. Default: `1`.
 * `page_size` - (Optional) Number of entries per page. Valid values: 1 to `1000`. Default: `100`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

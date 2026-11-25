@@ -7,7 +7,7 @@ description: |-
   Provides a list of DBFS Instances to the user.
 ---
 
-# alicloud\_dbfs\_instances
+# alicloud_dbfs_instances
 
 ~> **NOTE:** This data source has been deprecated since v1.279.0 and will be removed in the future. See: [DBFS](https://www.alibabacloud.com/help/en/dbfs/).
 
@@ -40,10 +40,10 @@ output "dbfs_instance_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Instance IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Instance name.
+* `ids` - (Optional, Computed)  A list of Instance IDs.
+* `name_regex` - (Optional) A regex string to filter results by Instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) Database file system state. Valid values: `attached`, `attaching`, `creating`, `deleted`, `deleting`, `detaching`, `resizing`, `snapshotting`, `unattached`, `upgrading`.
+* `status` - (Optional) Database file system state. Valid values: `attached`, `attaching`, `creating`, `deleted`, `deleting`, `detaching`, `resizing`, `snapshotting`, `unattached`, `upgrading`.
 
 ## Attributes Reference
 

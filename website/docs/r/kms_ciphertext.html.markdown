@@ -15,7 +15,7 @@ Encrypt a given plaintext with KMS. The produced ciphertext stays stable across 
 
 -> **NOTE:** The `plaintext_wo` and `plaintext_wo_version` arguments require Terraform v1.11.0 or later. When `plaintext_wo` is in use, `plaintext` is empty in the state and plan.
 
--> **NOTE**: Using this data provider will allow you to conceal secret data within your resource definitions but does not take care of protecting that data in all Terraform logging and state output. Please take care to secure your secret data beyond just the Terraform configuration.
+-> **NOTE:** Using this data provider will allow you to conceal secret data within your resource definitions but does not take care of protecting that data in all Terraform logging and state output. Please take care to secure your secret data beyond just the Terraform configuration.
 
 ## Example Usage
 
@@ -49,7 +49,6 @@ The following arguments are supported:
 * `plaintext_wo_version` - (Optional, ForceNew, Available since v2.0.0-beta5) The version of the write-only plaintext. The write-only plaintext is re-sent to the server only when this argument changes, so changing it recreates the resource with the new `plaintext_wo` value.
 * `key_id` - (Required, ForceNew) The globally unique ID of the CMK.
 * `encryption_context` - (Optional, ForceNew) The Encryption context. If you specify this parameter here, it is also required when you call the Decrypt API operation. For more information, see [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm).
-
 
 ## Attributes Reference
 

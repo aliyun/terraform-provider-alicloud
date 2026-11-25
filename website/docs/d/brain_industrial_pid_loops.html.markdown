@@ -7,7 +7,7 @@ description: |-
   Provides a list of Brain Industrial Pid Loops to the user.
 ---
 
-# alicloud\_brain\_industrial\_pid\_loops
+# alicloud_brain_industrial_pid_loops
 
 This data source provides the Brain Industrial Pid Loops of the current Alibaba Cloud user.
 
@@ -36,12 +36,12 @@ output "first_brain_industrial_pid_loop_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Whether to detail the Pid Loops. Default to `false`. When it is set to `true`, the data source will query the Pid Loop details by `GetLoop`.
-* `ids` - (Optional, ForceNew, Computed)  A list of Pid Loop IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Pid Loop name.
+* `ids` - (Optional, Computed)  A list of Pid Loop IDs.
+* `name_regex` - (Optional) A regex string to filter results by Pid Loop name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `pid_loop_name` - (Optional, ForceNew) The name of Pid Loop.
-* `pid_project_id` - (Required, ForceNew) The pid project id.
-* `status` - (Optional, ForceNew) The status of Pid Loop.
+* `pid_loop_name` - (Optional) The name of Pid Loop.
+* `pid_project_id` - (Required) The pid project id.
+* `status` - (Optional) The status of Pid Loop.
 
 ## Attributes Reference
 

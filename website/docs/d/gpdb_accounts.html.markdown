@@ -7,7 +7,7 @@ description: |-
   Provides a list of Gpdb Accounts to the user.
 ---
 
-# alicloud\_gpdb\_accounts
+# alicloud_gpdb_accounts
 
 This data source provides the Gpdb Accounts of the current Alibaba Cloud user.
 
@@ -40,11 +40,11 @@ output "gpdb_account_id_2" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The ID of the instance.
-* `ids` - (Optional, ForceNew, Computed)  A list of Account IDs. Its element value is same as Account Name.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Account name.
+* `db_instance_id` - (Required) The ID of the instance.
+* `ids` - (Optional, Computed)  A list of Account IDs. Its element value is same as Account Name.
+* `name_regex` - (Optional) A regex string to filter results by Account name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the account. Valid values: `Active`, `Creating` and `Deleting`.
+* `status` - (Optional) The status of the account. Valid values: `Active`, `Creating` and `Deleting`.
 
 ## Attributes Reference
 

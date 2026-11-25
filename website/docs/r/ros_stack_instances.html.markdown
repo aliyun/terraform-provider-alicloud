@@ -15,7 +15,7 @@ For information about ROS Stack Instances and how to use it, see [What is Stack 
 
 -> **NOTE:** Available since v1.279.0.
 
--> **Note:** Stack Groups and Stack Instances rely on asynchronous batch operations. Partial failures do not trigger automatic rollback. See the [Important Notes](#important-notes) section for operational guidance.
+-> **NOTE:** Stack Groups and Stack Instances rely on asynchronous batch operations. Partial failures do not trigger automatic rollback. See the [Important Notes](#important-notes) section for operational guidance.
 
 ## Example Usage
 
@@ -162,7 +162,7 @@ The `stack_instances` block exports the following:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 60 mins) Used when creating the Stack Instances.
 * `update` - (Defaults to 60 mins) Used when updating the Stack Instances.
