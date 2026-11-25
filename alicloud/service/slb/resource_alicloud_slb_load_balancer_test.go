@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -130,6 +131,41 @@ func testSweepSLBs(region string) error {
 		}
 	}
 	return nil
+}
+
+func TestUnitLoadBalancerCreateRetryable(t *testing.T) {
+	for _, code := range []string{
+		"OperationFailed.TokenIsProcessing",
+		"SystemBusy",
+		"SDK.ServerUnreachable",
+		"QueryOrderError",
+		"CreateOrderTimeout",
+		"TradeSyncCreateSubError",
+	} {
+		t.Run(code, func(t *testing.T) {
+			err := &tea.SDKError{
+				Code:    tea.String(code),
+				Message: tea.String("please try again later"),
+				Data:    tea.String(""),
+			}
+			if !slb.LoadBalancerCreateRetryableForTest(err) {
+				t.Fatalf("CreateLoadBalancer error %s was not classified as retryable", code)
+			}
+		})
+	}
+
+	throttling := &tea.SDKError{Code: tea.String("Throttling"), Message: tea.String("rate limit"), Data: tea.String("")}
+	if !slb.LoadBalancerCreateRetryableForTest(throttling) {
+		t.Fatal("the existing NeedRetry classification was not preserved")
+	}
+
+	terminal := &tea.SDKError{Code: tea.String("InvalidParameter"), Message: tea.String("invalid input"), Data: tea.String("")}
+	if slb.LoadBalancerCreateRetryableForTest(terminal) {
+		t.Fatal("InvalidParameter must keep failing fast")
+	}
+	if slb.LoadBalancerCreateRetryableForTest(nil) {
+		t.Fatal("nil must not be classified as retryable")
+	}
 }
 
 func TestAccAliCloudSLBLoadBalancer_basic0(t *testing.T) {
