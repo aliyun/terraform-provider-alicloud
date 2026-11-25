@@ -17,6 +17,7 @@ import (
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -34,41 +35,28 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAccSlbMasterSlaveServerGroupVpc%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceMasterSlaveServerGroupConfigDependence)
+	initialConfig := testAccConfig(map[string]interface{}{
+		"load_balancer_id":             "${alicloud_slb_load_balancer.default.id}",
+		"delete_protection_validation": false,
+		"name":                         "${var.name}",
+		"servers":                      masterSlaveServerGroupAccServers("tf-testAccMasterDesc", "tf-testAccSlaveDesc", true),
+	})
+	changedConfig := testAccConfig(map[string]interface{}{
+		"servers": masterSlaveServerGroupAccServers("tf-testAccMasterDescUpdated", "tf-testAccSlaveDescUpdated", true),
+	})
+	removedConfig := masterSlaveServerGroupConfigWithoutDescriptions(testAccConfig)
+	var initialID, changedID string
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
 
-		//module name
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
-				//Config: testAccSlbMasterSlaveServerGroupVpc,
-				Config: testAccConfig(map[string]interface{}{
-					"load_balancer_id":             "${alicloud_slb_load_balancer.default.id}",
-					"delete_protection_validation": false,
-					"name":                         "${var.name}",
-					"servers": []map[string]interface{}{
-						{
-							"server_id":   "${alicloud_instance.default.0.id}",
-							"port":        "100",
-							"weight":      "100",
-							"type":        "ecs",
-							"server_type": "Master",
-							"description": "tf-testAccMasterDesc",
-						},
-						{
-							"server_id":   "${alicloud_instance.default.1.id}",
-							"port":        "100",
-							"weight":      "100",
-							"type":        "ecs",
-							"server_type": "Slave",
-							"description": "tf-testAccSlaveDesc",
-						},
-					},
-				}),
+				Config: initialConfig,
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"name":      name,
@@ -81,6 +69,69 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
 						"server_type": "Slave",
 						"description": "tf-testAccSlaveDesc",
+					}),
+					captureMasterSlaveServerGroupID(resourceId, &initialID),
+					checkMasterSlaveServerGroupDescriptionRead(resourceId, map[string]string{
+						"Master": "tf-testAccMasterDesc",
+						"Slave":  "tf-testAccSlaveDesc",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+					},
+				},
+				Config: changedConfig,
+				Check: resource.ComposeTestCheckFunc(
+					checkMasterSlaveServerGroupReplaced(resourceId, initialID),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Master",
+						"description": "tf-testAccMasterDescUpdated",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Slave",
+						"description": "tf-testAccSlaveDescUpdated",
+					}),
+					checkMasterSlaveServerGroupDescriptionRead(resourceId, map[string]string{
+						"Master": "tf-testAccMasterDescUpdated",
+						"Slave":  "tf-testAccSlaveDescUpdated",
+					}),
+					captureMasterSlaveServerGroupID(resourceId, &changedID),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+					},
+				},
+				Config: removedConfig,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{"servers.#": "2"}),
+					checkMasterSlaveServerGroupReplaced(resourceId, changedID),
+					checkMasterSlaveServerGroupDescriptionRead(resourceId, map[string]string{
+						"Master": "",
+						"Slave":  "",
 					}),
 				),
 			},
@@ -108,41 +159,44 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAccSlbMasterSlaveServerGroupVpc%d", rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceMasterSlaveServerGroupConfigDependence)
+	initialConfig := testAccConfig(map[string]interface{}{
+		"count":                        "10",
+		"load_balancer_id":             "${alicloud_slb_load_balancer.default.id}",
+		"delete_protection_validation": false,
+		"name":                         "${var.name}",
+		"servers":                      masterSlaveServerGroupAccServers("tf-testAccMasterDesc", "tf-testAccSlaveDesc", true),
+	})
+	changedConfig := testAccConfig(map[string]interface{}{
+		"servers": masterSlaveServerGroupAccServers("tf-testAccMasterDescUpdated", "tf-testAccSlaveDescUpdated", true),
+	})
+	removedConfig := masterSlaveServerGroupConfigWithoutDescriptions(testAccConfig)
+	var initialID, changedID string
+	importStep := func() resource.TestStep {
+		return resource.TestStep{
+			ResourceName:            "alicloud_slb_master_slave_server_group.default[1]",
+			ImportState:             true,
+			ImportStateVerify:       true,
+			ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			ImportStateIdFunc: func(s *terraform.State) (string, error) {
+				rs, ok := s.RootModule().Resources["alicloud_slb_master_slave_server_group.default.1"]
+				if !ok {
+					return "", fmt.Errorf("master slave server group default.1 not found in state")
+				}
+				return rs.Primary.ID, nil
+			},
+		}
+	}
 
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
 		},
 
-		// module name
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccConfig(map[string]interface{}{
-					"count":                        "10",
-					"load_balancer_id":             "${alicloud_slb_load_balancer.default.id}",
-					"delete_protection_validation": false,
-					"name":                         "${var.name}",
-					"servers": []map[string]interface{}{
-						{
-							"server_id":   "${alicloud_instance.default.0.id}",
-							"port":        "100",
-							"weight":      "100",
-							"type":        "ecs",
-							"server_type": "Master",
-							"description": "tf-testAccMasterDesc",
-						},
-						{
-							"server_id":   "${alicloud_instance.default.1.id}",
-							"port":        "100",
-							"weight":      "100",
-							"type":        "ecs",
-							"server_type": "Slave",
-							"description": "tf-testAccSlaveDesc",
-						},
-					},
-				}),
+				Config: initialConfig,
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"name":      name,
@@ -156,21 +210,62 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 						"server_type": "Slave",
 						"description": "tf-testAccSlaveDesc",
 					}),
+					captureMasterSlaveServerGroupID(resourceId, &initialID),
+					checkMasterSlaveServerGroupDescriptionRead(resourceId, map[string]string{
+						"Master": "tf-testAccMasterDesc",
+						"Slave":  "tf-testAccSlaveDesc",
+					}),
 				),
 			},
+			importStep(),
 			{
-				ResourceName:            "alicloud_slb_master_slave_server_group.default[1]",
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
-				ImportStateIdFunc: func(s *terraform.State) (string, error) {
-					rs, ok := s.RootModule().Resources["alicloud_slb_master_slave_server_group.default.1"]
-					if !ok {
-						return "", fmt.Errorf("master slave server group default.1 not found in state")
-					}
-					return rs.Primary.ID, nil
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+					},
 				},
+				Config: changedConfig,
+				Check: resource.ComposeTestCheckFunc(
+					checkMasterSlaveServerGroupReplaced(resourceId, initialID),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Master",
+						"description": "tf-testAccMasterDescUpdated",
+					}),
+					resource.TestCheckTypeSetElemNestedAttrs(resourceId, "servers.*", map[string]string{
+						"server_type": "Slave",
+						"description": "tf-testAccSlaveDescUpdated",
+					}),
+					checkMasterSlaveServerGroupDescriptionRead(resourceId, map[string]string{
+						"Master": "tf-testAccMasterDescUpdated",
+						"Slave":  "tf-testAccSlaveDescUpdated",
+					}),
+					captureMasterSlaveServerGroupID(resourceId, &changedID),
+				),
 			},
+			importStep(),
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+					PostApplyPreRefresh: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+					},
+				},
+				Config: removedConfig,
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{"servers.#": "2"}),
+					checkMasterSlaveServerGroupReplaced(resourceId, changedID),
+					checkMasterSlaveServerGroupDescriptionRead(resourceId, map[string]string{
+						"Master": "",
+						"Slave":  "",
+					}),
+				),
+			},
+			importStep(),
 		},
 	})
 }
@@ -241,9 +336,118 @@ resource "alicloud_slb_load_balancer" "default" {
 `, name)
 }
 
+func masterSlaveServerGroupAccServers(masterDescription, slaveDescription string, includeDescriptions bool) []map[string]interface{} {
+	servers := []map[string]interface{}{
+		{
+			"server_id":   "${alicloud_instance.default.0.id}",
+			"port":        "100",
+			"weight":      "100",
+			"type":        "ecs",
+			"server_type": "Master",
+		},
+		{
+			"server_id":   "${alicloud_instance.default.1.id}",
+			"port":        "100",
+			"weight":      "100",
+			"type":        "ecs",
+			"server_type": "Slave",
+		},
+	}
+	if includeDescriptions {
+		servers[0]["description"] = masterDescription
+		servers[1]["description"] = slaveDescription
+	}
+	return servers
+}
+
+func masterSlaveServerGroupConfigWithoutDescriptions(config acctest.ResourceTestAccConfigFunc) string {
+	config(map[string]interface{}{"servers": acctest.REMOVEKEY})
+	return config(map[string]interface{}{
+		"servers": masterSlaveServerGroupAccServers("", "", false),
+	})
+}
+
+func captureMasterSlaveServerGroupID(resourceId string, id *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("master slave server group %s has no ID", resourceId)
+		}
+		*id = rs.Primary.ID
+		return nil
+	}
+}
+
+func checkMasterSlaveServerGroupReplaced(resourceId, previousID string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		if previousID == "" {
+			return fmt.Errorf("master slave server group %s has no previous ID", resourceId)
+		}
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("master slave server group %s has no current ID", resourceId)
+		}
+		if rs.Primary.ID == previousID {
+			return fmt.Errorf("master slave server group %s was not replaced: ID remains %s", resourceId, previousID)
+		}
+		return nil
+	}
+}
+
+func checkMasterSlaveServerGroupDescriptionRead(resourceId string, expected map[string]string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok || rs.Primary == nil || rs.Primary.ID == "" {
+			return fmt.Errorf("master slave server group %s has no ID for Describe", resourceId)
+		}
+		service := slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+		response, err := service.DescribeSlbMasterSlaveServerGroup(rs.Primary.ID)
+		if err != nil {
+			return err
+		}
+		if response == nil {
+			return fmt.Errorf("master slave server group %s returned an empty Describe response", rs.Primary.ID)
+		}
+		remaining := make(map[string]string, len(expected))
+		for role, description := range expected {
+			remaining[role] = description
+		}
+		for _, server := range response.MasterSlaveBackendServers.MasterSlaveBackendServer {
+			want, ok := remaining[server.ServerType]
+			if !ok {
+				return fmt.Errorf("Describe returned unexpected or duplicate server role %q", server.ServerType)
+			}
+			if server.Description != want {
+				return fmt.Errorf("Describe server %s role %s returned description %q, want %q", server.ServerId, server.ServerType, server.Description, want)
+			}
+			delete(remaining, server.ServerType)
+		}
+		if len(remaining) != 0 {
+			return fmt.Errorf("Describe response is missing server roles: %v", remaining)
+		}
+		return nil
+	}
+}
+
 var testAccSlbMasterSlaveServerGroupCheckMap = map[string]string{
 	"name":      CHECKSET,
 	"servers.#": "2",
+}
+
+func TestUnitAlicloudSLBMasterSlaveServerGroupDescriptionConfigRemoval(t *testing.T) {
+	config := acctest.ResourceTestAccConfig("alicloud_slb_master_slave_server_group.default", "test", func(string) string {
+		return ""
+	})
+	withDescriptions := config(map[string]interface{}{
+		"servers": masterSlaveServerGroupAccServers("master-a", "slave-a", true),
+	})
+	if !strings.Contains(withDescriptions, "description") {
+		t.Fatalf("initial configuration does not contain descriptions: %s", withDescriptions)
+	}
+	withoutDescriptions := masterSlaveServerGroupConfigWithoutDescriptions(config)
+	if strings.Contains(withoutDescriptions, "description") {
+		t.Fatalf("removed configuration still contains a description: %s", withoutDescriptions)
+	}
 }
 
 func TestUnitAlicloudSLBMasterSlaveServerGroupDescriptionValidation(t *testing.T) {
