@@ -127,6 +127,48 @@ resource "alicloud_vpc" "example" {
 }
 """
 
+# QA-R2-1 (AI 260937918): the interpolation expression legally spans lines
+# and sits before the required_providers block, inside the terraform block.
+MULTILINE_INTERP_IN_TERRAFORM_BLOCK = """terraform {
+  required_version = ">= 1.${
+    0
+  }"
+
+  required_providers {
+    alicloud = {
+      source  = "registry.terraform.io/aliyun/alicloud"
+      version = "~> 1.220"
+    }
+  }
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name = "example"
+}
+"""
+
+# Same string shape outside the terraform block: legal cross-line
+# interpolation in a locals block before the declaration.
+MULTILINE_INTERP_IN_LOCALS = """locals {
+  name = "prefix-${
+    "dev"
+  }-suffix"
+}
+
+terraform {
+  required_providers {
+    alicloud = {
+      source  = "registry.terraform.io/aliyun/alicloud"
+      version = "~> 1.220"
+    }
+  }
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name = local.name
+}
+"""
+
 
 class PreparationDecisionTest(unittest.TestCase):
     """Decision outcomes without requiring terraform on PATH."""
@@ -246,6 +288,67 @@ class PreparationDecisionTest(unittest.TestCase):
         self.assertIsNone(example.terraform_tf())
         self.assertEqual(example.main_tf(), main)
 
+    def test_multiline_interpolation_in_terraform_block_is_declared(self):
+        # QA-R2-1 (AI 260937918): a legal cross-line interpolation before
+        # the required_providers block used to end the string scan at the
+        # first newline, the unmasked interpolation body then corrupted
+        # the brace stack, the block went undetected and the helper
+        # wrongly injected terraform.tf (Duplicate required providers
+        # configuration recurred). The example's own declaration must be
+        # recognized and kept untouched.
+        example = ExampleDir(MULTILINE_INTERP_IN_TERRAFORM_BLOCK)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(example.main_tf(), MULTILINE_INTERP_IN_TERRAFORM_BLOCK)
+
+    def test_multiline_interpolation_in_locals_is_declared(self):
+        # The same cross-line interpolation outside the terraform block
+        # (legal HCL in a locals block) must not hide the declaration
+        # either.
+        example = ExampleDir(MULTILINE_INTERP_IN_LOCALS)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        self.assertEqual(example.main_tf(), MULTILINE_INTERP_IN_LOCALS)
+
+    def test_multiline_interpolation_with_other_providers_is_completed(self):
+        # Cross-line interpolation before an other-providers-only block:
+        # the block is still found and completed in place, no second
+        # block, no terraform.tf.
+        main = """terraform {
+  required_version = ">= 1.${
+    0
+  }"
+
+  required_providers {
+    random = {
+      source = "hashicorp/random"
+    }
+  }
+}
+"""
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "completed")
+        self.assertIsNone(example.terraform_tf())
+        completed = example.main_tf()
+        self.assertEqual(completed.count("required_providers {"), 1)
+        self.assertIn(
+            'alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }',
+            completed,
+        )
+
+    def test_multiline_interpolation_fake_block_is_not_detected(self):
+        # A cross-line interpolation whose nested string merely looks
+        # like a required_providers block stays string content: nothing
+        # is detected and terraform.tf is injected.
+        main = 'variable "note" {\n  default = "${\n    "terraform { required_providers { alicloud = {} } }"\n  }"\n}\n\nresource "alicloud_vpc" "example" {}\n'
+        example = ExampleDir(main)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "injected")
+        self.assertEqual(example.terraform_tf(), rp.INJECTED_TERRAFORM_TF)
+
 
 class CompletionParsingTest(unittest.TestCase):
     """Direct parser checks for the in-place completion path."""
@@ -300,6 +403,23 @@ class CompletionParsingTest(unittest.TestCase):
             'alicloud = {\n      source = "registry.terraform.io/aliyun/alicloud"\n    }',
             completed,
         )
+
+    def test_scan_quoted_spans_multiline_interpolation(self):
+        # QA-R2-1 (AI 260937918): while an interpolation is open the scan
+        # must not stop at the first newline; it ends at the string's real
+        # closing quote, so the whole template body gets masked.
+        text = '  name = "prefix-${\n    var.env\n  }-suffix"\n}\n'
+        start = text.index('"')
+        end = rp._scan_quoted(text, start)
+        self.assertEqual(text[end], '"')
+        self.assertEqual(text[start + 1:end], 'prefix-${\n    var.env\n  }-suffix')
+        masked = rp.mask_hcl(text)
+        # Newlines survive, the interpolation body (including its braces)
+        # is blanked.
+        self.assertEqual(masked.count("\n"), text.count("\n"))
+        self.assertNotIn("var.env", masked)
+        self.assertNotIn("prefix", masked)
+        self.assertEqual(masked.replace(" ", "").replace("\n", ""), 'name=""}')
 
 
 @unittest.skipUnless(has_terraform(), "terraform binary not available")
@@ -373,6 +493,29 @@ class TerraformValidationTest(unittest.TestCase):
         example = ExampleDir(main)
         self.addCleanup(example.close)
         self.assertEqual(example.prepare(), "injected")
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+
+    def test_multiline_interpolation_before_required_providers(self):
+        # QA-R2-1 (AI 260937918): a legal cross-line interpolation before
+        # the required_providers block made the helper inject terraform.tf
+        # and terraform then reported "Duplicate required providers
+        # configuration" (the original RL-11 failure). With the fix the
+        # example's own declaration is kept and the module loads without
+        # the duplicate error.
+        example = ExampleDir(MULTILINE_INTERP_IN_TERRAFORM_BLOCK)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
+        self.assertIsNone(example.terraform_tf())
+        result = example.validate()
+        self.assert_no_duplicate(result["diagnostics"])
+
+    def test_multiline_interpolation_in_locals_validates(self):
+        # The same cross-line interpolation shape in a locals block: the
+        # declaration is kept and the prepared module still loads.
+        example = ExampleDir(MULTILINE_INTERP_IN_LOCALS)
+        self.addCleanup(example.close)
+        self.assertEqual(example.prepare(), "declared")
         result = example.validate()
         self.assert_no_duplicate(result["diagnostics"])
 

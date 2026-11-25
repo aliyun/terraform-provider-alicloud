@@ -52,10 +52,12 @@ STRUCT_RE = re.compile(r'[A-Za-z_][A-Za-z0-9_-]*|"[^"\n]*"|[{}]|=')
 def _scan_quoted(text, start):
     """Return the index of the closing quote of the string at ``start``.
 
-    Interpolations ``${ ... }`` may contain nested quotes and braces, so
-    they are tracked with a depth counter instead of ending the string
-    early. An unterminated string ends at the newline (HCL strings cannot
-    span lines; heredocs are handled elsewhere).
+    Interpolations ``${ ... }`` may contain nested quotes, braces and
+    newlines, so they are tracked with a depth counter instead of ending
+    the string early: the expression inside an open interpolation may
+    legally span several lines. Outside an interpolation a raw newline
+    ends the scan (HCL quoted strings cannot span lines; heredocs are
+    handled elsewhere).
     """
     i = start + 1
     n = len(text)
@@ -70,7 +72,7 @@ def _scan_quoted(text, start):
                 i = _scan_quoted(text, i) + 1
                 continue
             return i
-        if ch == "\n":
+        if ch == "\n" and not interp:
             return i
         if ch == "$" and text[i:i + 2] == "${":
             interp += 1
