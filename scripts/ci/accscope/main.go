@@ -154,7 +154,7 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 		return typeReference(x.Type, pkg, imports)
 	case *ast.TypeAssertExpr:
 		typ := typeReference(x.Type, pkg, imports)
-		if configureInterface(typ) {
+		if (typ.pointer && typ.name != "") || configureInterface(typ) {
 			return typ
 		}
 	case *ast.UnaryExpr:
