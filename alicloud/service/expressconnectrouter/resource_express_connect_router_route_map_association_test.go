@@ -1945,7 +1945,7 @@ func TestUnitRouteMapAssociationReconcileByRouteMap(t *testing.T) {
 				routeMapAssociationItem("ecr-1", "rma-live", "rm-1", "ACTIVE", nil),
 			}}
 		})
-		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap("ecr-1", "rm-1")
+		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap(context.Background(), "ecr-1", "rm-1")
 		if err != nil || !found || id != "ecr-1:rma-live" {
 			t.Fatalf("reconcile = (%q, %v, %v), want (\"ecr-1:rma-live\", true, nil)", id, found, err)
 		}
@@ -1958,7 +1958,7 @@ func TestUnitRouteMapAssociationReconcileByRouteMap(t *testing.T) {
 		apiClient, _ := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
 			return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{}}
 		})
-		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap("ecr-1", "rm-1")
+		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap(context.Background(), "ecr-1", "rm-1")
 		if err != nil || found || id != "" {
 			t.Fatalf("reconcile = (%q, %v, %v), want (\"\", false, nil)", id, found, err)
 		}
@@ -1973,7 +1973,7 @@ func TestUnitRouteMapAssociationReconcileByRouteMap(t *testing.T) {
 		})
 		// Two associations match the create request's EcrId and RouteMapId, so
 		// saving either one would risk binding someone else's resource.
-		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap("ecr-1", "rm-1")
+		id, found, err := expressconnectrouter.NewService(apiClient).ReconcileRouteMapAssociationByRouteMap(context.Background(), "ecr-1", "rm-1")
 		if err != nil || found || id != "" {
 			t.Fatalf("reconcile = (%q, %v, %v), want (\"\", false, nil)", id, found, err)
 		}
