@@ -752,12 +752,7 @@ func (r *saeLoadBalancerNlbRequestRecorder) captured(method, path string) []saeL
 
 func saeLoadBalancerNlbTestClient(t *testing.T, handler func(method, path string, form url.Values) (int, interface{})) (*connectivity.AliyunClient, *saeLoadBalancerNlbRequestRecorder) {
 	t.Helper()
-	recorder := &saeLoadBalancerNlbRequestRecorder{}
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if err := r.ParseForm(); err != nil {
-			t.Error(err)
-		}
-		recorder.record(r.Method, r.URL.Path, r.Form)
+	return saeLoadBalancerNlbTestHTTPClient(t, func(w http.ResponseWriter, r *http.Request) {
 		status, body := handler(r.Method, r.URL.Path, r.Form)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(status)
@@ -766,6 +761,18 @@ func saeLoadBalancerNlbTestClient(t *testing.T, handler func(method, path string
 				t.Error(err)
 			}
 		}
+	})
+}
+
+func saeLoadBalancerNlbTestHTTPClient(t *testing.T, handler http.HandlerFunc) (*connectivity.AliyunClient, *saeLoadBalancerNlbRequestRecorder) {
+	t.Helper()
+	recorder := &saeLoadBalancerNlbRequestRecorder{}
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if err := r.ParseForm(); err != nil {
+			t.Error(err)
+		}
+		recorder.record(r.Method, r.URL.Path, r.Form)
+		handler(w, r)
 	}))
 	t.Cleanup(server.Close)
 
@@ -1492,6 +1499,87 @@ func TestUnitSaeLoadBalancerNlbCreateHonorsContextCancellation(t *testing.T) {
 	}
 	if len(recorder.requests) != 0 {
 		t.Fatalf("cancelled Create reached cloud requests: %v", recorder.requests)
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreateCancelsInFlightBind(t *testing.T) {
+	started := make(chan struct{})
+	handlerDone := make(chan struct{})
+	client, recorder := saeLoadBalancerNlbTestHTTPClient(t, func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-r.Context().Done()
+		close(handlerDone)
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))}
+	resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		r.Create(ctx, fwresource.CreateRequest{Plan: plan}, &resp)
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("BindNlb did not start")
+	}
+	cancel()
+	select {
+	case <-done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("Create did not return after cancellation")
+	}
+	select {
+	case <-handlerDone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("BindNlb transport did not observe cancellation")
+	}
+	if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "context canceled") {
+		t.Fatalf("unexpected cancellation diagnostics: %v", resp.Diagnostics)
+	}
+	if calls := len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")); calls != 1 {
+		t.Fatalf("BindNlb calls after cancellation = %d, want 1", calls)
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbDescribeCancelsInFlightRead(t *testing.T) {
+	started := make(chan struct{})
+	handlerDone := make(chan struct{})
+	client, recorder := saeLoadBalancerNlbTestHTTPClient(t, func(w http.ResponseWriter, r *http.Request) {
+		close(started)
+		<-r.Context().Done()
+		close(handlerDone)
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	errCh := make(chan error, 1)
+	go func() {
+		_, err := sae.NewService(client).DescribeApplicationNlbs(ctx, "app-test")
+		errCh <- err
+	}()
+	select {
+	case <-started:
+	case <-time.After(5 * time.Second):
+		t.Fatal("DescribeApplicationNlbs did not start")
+	}
+	cancel()
+	select {
+	case err := <-errCh:
+		if err == nil || !strings.Contains(err.Error(), "context canceled") {
+			t.Fatalf("unexpected DescribeApplicationNlbs error: %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("DescribeApplicationNlbs did not return after cancellation")
+	}
+	select {
+	case <-handlerDone:
+	case <-time.After(5 * time.Second):
+		t.Fatal("DescribeApplicationNlbs transport did not observe cancellation")
+	}
+	if calls := len(recorder.captured(http.MethodGet, "/pop/v1/sam/app/nlb")); calls != 1 {
+		t.Fatalf("DescribeApplicationNlbs calls after cancellation = %d, want 1", calls)
 	}
 }
 

@@ -27,7 +27,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
 const (
@@ -812,19 +811,10 @@ func (r *loadBalancerNlbResource) bind(ctx context.Context, appId, nlbId string,
 	}
 
 	action := "BindNlb"
-	var response map[string]interface{}
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.RetryContext(ctx, loadBalancerNlbTimeout, func() *retry.RetryError {
-		var callErr error
-		response, callErr = r.Meta().RoaPost("sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil, false)
-		if callErr != nil {
-			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"}) {
-				wait()
-				return retry.RetryableError(callErr)
-			}
-			return retry.NonRetryableError(callErr)
-		}
-		return nil
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		return r.Meta().RoaPostWithContext(ctx, "sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil)
+	}, loadBalancerNlbTimeout, func(callErr error) bool {
+		return helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"})
 	})
 	logs.AddDebug(action, response, loadBalancerNlbRequestForDebug(request))
 	if err != nil {
@@ -842,19 +832,10 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 	}
 
 	action := "UnbindNlb"
-	var response map[string]interface{}
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err := retry.RetryContext(ctx, loadBalancerNlbTimeout, func() *retry.RetryError {
-		var callErr error
-		response, callErr = r.Meta().RoaDelete("sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil, false)
-		if callErr != nil {
-			if helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"}) {
-				wait()
-				return retry.RetryableError(callErr)
-			}
-			return retry.NonRetryableError(callErr)
-		}
-		return nil
+	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+		return r.Meta().RoaDeleteWithContext(ctx, "sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil)
+	}, loadBalancerNlbTimeout, func(callErr error) bool {
+		return helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"})
 	})
 	logs.AddDebug(action, response, loadBalancerNlbRequestForDebug(request))
 	if err != nil {
