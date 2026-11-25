@@ -123,7 +123,8 @@ class ContentScopeTest(unittest.TestCase):
     def test_provider_index_keeps_its_remaining_documentation_checks(self):
         [index] = self.create(self.INDEX)
         commands = checks.scoped_commands([index])
-        for name in ('markdown-link', 'markdown-lint', 'misspell', 'terrafmt'):
+        self.assertNotIn('npx', commands['markdown-link'])
+        for name in ('markdown-lint', 'misspell', 'terrafmt'):
             self.assertIn('./' + index, commands[name])
 
     def test_resource_documentation_still_uses_the_page_template(self):

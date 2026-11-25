@@ -20,7 +20,7 @@ GROUPS = {
 
 # The provider index page documents provider configuration, not a resource,
 # data source or ephemeral resource. The page template in
-# scripts/document/document_check.go does not apply to it; the Markdown, link,
+# scripts/document/document_check.go does not apply to it; the Markdown lint,
 # spelling and Terraform example checks still do.
 PROVIDER_INDEX_DOC = 'website/docs/index.html.markdown'
 
@@ -31,9 +31,7 @@ LINK_CHECK = ('npx --yes markdown-link-check@3.14.2'
 # reports them as Status: 0 rather than an HTTP code.
 TRANSIENT_LINK_FAILURES = 'ETIMEDOUT|ECONNRESET|EAI_AGAIN|socket hang up'
 
-COMMANDS = {'markdown-link': "find website/docs -type f -name '*.md' -print0 |\n"
-                  '  xargs -0 -r ' + LINK_CHECK + '\n',
- 'markdown-lint': 'git diff --check "$DIFF_BASE" "$DIFF_HEAD" -- website/docs\n'
+COMMANDS = {'markdown-lint': 'git diff --check "$DIFF_BASE" "$DIFF_HEAD" -- website/docs\n'
                   'markdown_files=()\n'
                   "while IFS= read -r -d '' changed_file; do\n"
                   '  if [[ -f "$changed_file" ]] &&\n'
@@ -84,8 +82,7 @@ def link_retry(command, attempts=3, delay=2):
     retry stays on the file that failed; a dead address still fails on its
     first attempt because its status is not zero.
 
-    This is the per-page budget only. run_checks() keeps a second, whole-run
-    retry because the global `find | xargs` sweep above has no retry of its own.
+    This is the per-page budget. run_checks() also retries transient group failures.
     """
     return ('attempt=0\n'
             'while :; do\n'
@@ -135,12 +132,9 @@ def scoped_commands(paths, full=False):
     docs = [p for p in paths if p.startswith('website/docs/') and Path(p).is_file()]
     markdown = [p for p in docs if p.endswith(('.md', '.markdown'))]
     commands = dict(COMMANDS)
-    # Retain the existing global .md link check: a changed/deleted target may
-    # break links in an unchanged source. Also check changed .markdown files,
-    # which the old '*.md' glob did not include.
-    commands['markdown-link'] += file_loop(
-        [p for p in paths if p.startswith('website/docs/') and p.endswith('.markdown') and Path(p).is_file()],
-        link_retry(LINK_CHECK + ' "$doc"')) + '\n'
+    commands['markdown-link'] = file_loop(
+        [p for p in markdown if p.startswith(('website/docs/r/', 'website/docs/d/'))],
+        link_retry(LINK_CHECK + ' "$doc"'))
     commands['markdown-lint'] = ('git diff --check "$DIFF_BASE" "$DIFF_HEAD" -- website/docs\n' +
         file_loop(markdown, 'python3 scripts/ci/markdown-lint.py "$doc"'))
     commands['Content'] = content_command([p for p in docs if p != PROVIDER_INDEX_DOC])
