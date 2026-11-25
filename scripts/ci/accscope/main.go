@@ -50,6 +50,7 @@ type declaration struct {
 	acc, unit                           bool
 	assertedTypes                       []string
 	privateTestFunc                     bool
+	sweeperAddress                      string
 }
 
 type snapshot struct {
@@ -340,6 +341,66 @@ func methodSignature(fset *token.FileSet, fn *ast.FuncType) string {
 	return strings.Join(parts, "")
 }
 
+// A literal SDK sweeper registration only installs a callback for its named
+// resource. Other initializer side effects must keep package-wide coverage.
+func registeredSweeper(fn *ast.FuncDecl, imports map[string]string) string {
+	if fn.Body == nil || len(fn.Body.List) != 1 {
+		return ""
+	}
+	stmt, ok := fn.Body.List[0].(*ast.ExprStmt)
+	if !ok {
+		return ""
+	}
+	call, ok := stmt.X.(*ast.CallExpr)
+	if !ok || len(call.Args) != 2 {
+		return ""
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "AddTestSweepers" {
+		return ""
+	}
+	alias, ok := sel.X.(*ast.Ident)
+	if !ok || alias.Obj != nil || (imports[alias.Name] != "github.com/hashicorp/terraform-plugin-testing/helper/resource" &&
+		imports[alias.Name] != "github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource") {
+		return ""
+	}
+	name, ok := call.Args[0].(*ast.BasicLit)
+	if !ok || name.Kind != token.STRING {
+		return ""
+	}
+	address, _ := strconv.Unquote(name.Value)
+	ptr, ok := call.Args[1].(*ast.UnaryExpr)
+	if !ok || ptr.Op != token.AND {
+		return ""
+	}
+	spec, ok := ptr.X.(*ast.CompositeLit)
+	if !ok || len(spec.Elts) != 2 {
+		return ""
+	}
+	typ, ok := spec.Type.(*ast.SelectorExpr)
+	if !ok || receiverName(typ.X) != alias.Name || typ.Sel.Name != "Sweeper" {
+		return ""
+	}
+	hasName, hasCallback := false, false
+	for _, elt := range spec.Elts {
+		field, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			return ""
+		}
+		switch receiverName(field.Key) {
+		case "Name":
+			lit, ok := field.Value.(*ast.BasicLit)
+			hasName = ok && lit.Value == name.Value
+		case "F":
+			_, hasCallback = field.Value.(*ast.Ident)
+		}
+	}
+	if hasName && hasCallback {
+		return address
+	}
+	return ""
+}
+
 func parseSource(s *snapshot, file string, data []byte) error {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, file, data, 0)
@@ -397,19 +458,24 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			}
 		}
 	}
+	initIndex := 0
 	add := func(name, receiver string, node ast.Node) {
 		key := name
 		if receiver != "" {
 			key = receiver + "." + name
 		}
-		if name == "init" {
-			key += "@" + file
+		if name == "init" && receiver == "" {
+			key += "@" + strconv.Itoa(initIndex)
+			initIndex++
 		}
 		d := &declaration{id: pkg + ":" + key + "@" + file, pkg: pkg, name: name, receiver: receiver,
 			file: file, test: strings.HasSuffix(file, "_test.go")}
 		var factory *ast.FuncType
 		switch decl := node.(type) {
 		case *ast.FuncDecl:
+			if d.test && receiver == "" && name == "init" {
+				d.sweeperAddress = registeredSweeper(decl, imports)
+			}
 			if decl.Recv == nil {
 				factory = decl.Type
 			}
@@ -719,6 +785,11 @@ func reverseGraph(s *snapshot) map[string][]edge {
 	index := map[string][]string{}
 	methods := map[string]map[string]bool{}
 	for id, d := range s.decls {
+		// Go package initializers cannot be referenced by name. Keep their
+		// outgoing dependencies without creating edges between distinct inits.
+		if d.name == "init" && d.receiver == "" {
+			continue
+		}
 		key := d.pkg + ":" + d.name
 		if d.receiver != "" {
 			receiver := d.pkg + ":" + d.receiver
@@ -741,6 +812,11 @@ func reverseGraph(s *snapshot) map[string][]edge {
 			}
 		}
 		index[key] = append(index[key], id)
+		if d.test && d.receiver == "" && ast.IsExported(d.name) && !strings.HasSuffix(d.pkg, "_test") {
+			// go test makes exported internal-test declarations visible to
+			// the external test package in this directory only.
+			index["test-export:"+d.pkg+":"+d.name] = append(index["test-export:"+d.pkg+":"+d.name], id)
+		}
 		if d.receiver == "" && !d.test {
 			index[strings.Split(d.pkg, "#")[0]+":"+d.name] = append(index[strings.Split(d.pkg, "#")[0]+":"+d.name], id)
 		}
@@ -830,6 +906,9 @@ func reverseGraph(s *snapshot) map[string][]edge {
 				key = ref.pkg + ":*." + ref.name
 			}
 			matches := index[key]
+			if !ref.method && d.test && strings.HasSuffix(d.pkg, "_test") && ref.pkg == path.Dir(d.file) {
+				matches = append(append([]string{}, matches...), index["test-export:"+strings.TrimSuffix(d.pkg, "_test")+":"+ref.name]...)
+			}
 			unresolved, interfaceCall := false, false
 			if ref.method {
 				testDir := "*"
@@ -1032,19 +1111,22 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			result.Reasons[key] = append(result.Reasons[key], reason)
 		}
 	}
+	companion := func(file, testFile string) bool {
+		stem := strings.TrimSuffix(file, ".go")
+		return testFile == stem+"_test.go" || (strings.HasPrefix(testFile, stem+"_") &&
+			!after.files[strings.TrimSuffix(testFile, "_test.go")+".go"])
+	}
 	selectResource := func(file, reason string) {
 		if moved := movedFiles[file]; moved != "" {
 			file = moved
 		}
 		resources[file] = true
-		stem := strings.TrimSuffix(file, ".go")
 		found := false
 		for _, d := range after.decls {
 			if !d.test || !d.acc {
 				continue
 			}
-			if d.file == stem+"_test.go" || (strings.HasPrefix(d.file, stem+"_") &&
-				!after.files[strings.TrimSuffix(d.file, "_test.go")+".go"]) {
+			if companion(file, d.file) {
 				selectTest(d, reason)
 				found = true
 			}
@@ -1104,6 +1186,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			}
 		}
 	}
+	snapshots := []*snapshot{before, after}
 	graphs := []map[string][]edge{reverseGraph(before), reverseGraph(after)}
 	uncertain := map[string]map[string]bool{}
 	expand := func(file, reason string) {
@@ -1111,6 +1194,16 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			uncertain[file] = map[string]bool{}
 		}
 		uncertain[file][reason] = true
+	}
+	packageWide := map[string]bool{}
+	selectTestInit := func(d *declaration, reason string) {
+		owner := strings.TrimSuffix(d.file, "_test.go") + ".go"
+		if entryAddresses[owner][d.sweeperAddress] {
+			selectResource(owner, reason)
+			return
+		}
+		packageWide[path.Dir(d.file)] = true
+		expand(d.file, "test package initialization depends on "+reason)
 	}
 	hasLinkname := false
 	for _, snap := range []*snapshot{before, after} {
@@ -1137,6 +1230,44 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		}
 		return true
 	}
+	// Protocol servers invoke methods through interfaces. A private test
+	// receiver constructed exclusively by standalone unit tests cannot be
+	// delivered to an acceptance test. Type references in helpers, fixtures,
+	// initializers, or tests invoked by other functions keep normal analysis.
+	unitTestMethod := func(old, current *declaration) bool {
+		if hasLinkname {
+			return false
+		}
+		for i, d := range []*declaration{old, current} {
+			if d == nil {
+				continue
+			}
+			if !d.test || !strings.HasSuffix(d.pkg, "_test") || d.receiver == "" ||
+				ast.IsExported(d.receiver) || snapshots[i].hazards[d.file] != "" {
+				return false
+			}
+			// Only certify a receiver declared in the same test file.
+			typ := snapshots[i].decls[d.pkg+":"+d.receiver+"@"+d.file]
+			if typ == nil || typ.structFields == nil {
+				return false
+			}
+			found := false
+			for _, e := range graphs[i][typ.id] {
+				use := snapshots[i].decls[e.caller]
+				if use.receiver == d.receiver && use.pkg == d.pkg {
+					continue
+				}
+				if e.ambiguity != "" || !use.unit || len(graphs[i][use.id]) != 0 {
+					return false
+				}
+				found = true
+			}
+			if !found {
+				return false
+			}
+		}
+		return true
+	}
 	impact := func(seed, reason, sourceFile string) (bool, bool) {
 		seen := map[string]bool{}
 		queue := []string{seed}
@@ -1152,13 +1283,30 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				continue
 			}
 			seen[id] = true
+			d := after.decls[id]
+			if d == nil {
+				d = before.decls[id]
+			}
+			if d != nil && d.test && d.receiver != "" && unitTestMethod(before.decls[id], after.decls[id]) {
+				unit = true
+				continue
+			}
+			if d != nil && d.test && (d.name == "init" || d.name == "TestMain") && d.receiver == "" {
+				selectTestInit(d, reason)
+				covered = true
+				continue
+			}
+			// A removed test helper may have had only unit callers that
+			// were removed in the same change. That evidence applies to
+			// the deleted helper, never to surviving production code.
+			if d != nil && d.unit && (after.decls[id] != nil ||
+				(after.decls[seed] == nil && before.decls[seed] != nil && before.decls[seed].privateTestFunc)) {
+				unit = true
+			}
 			if d := after.decls[id]; d != nil {
 				if d.test && d.acc {
 					selectTest(d, reason)
 					covered = true
-				}
-				if d.test && d.unit {
-					unit = true
 				}
 				if resourceFile(d.file, registered) {
 					selectResource(d.file, reason)
@@ -1167,9 +1315,19 @@ func selectScope(before, after *snapshot, files []string) accScope {
 					continue
 				}
 			}
-			for _, graph := range graphs {
+			for i, graph := range graphs {
 				for _, e := range graph[id] {
 					if e.ambiguity != "" {
+						// A possible call from a unit test to a private test mock
+						// is bounded by that unit function. Keep walking in case
+						// an acceptance test explicitly invokes the unit function.
+						target := snapshots[i].decls[id]
+						caller := snapshots[i].decls[e.caller]
+						if target != nil && target.test && target.receiver != "" && !ast.IsExported(target.name) &&
+							caller.unit && caller.pkg == target.pkg {
+							queue = append(queue, e.caller)
+							continue
+						}
 						if sourceFile == "" {
 							// Asset seeds have no Go declaration to bound consumers.
 							blocked[e.ambiguity+"; manual impact review required"] = true
@@ -1210,7 +1368,14 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			}
 			if !d.test && d.name == "init" {
 				blockAcc("test-support package initialization changed: " + reason + "; manual importer impact review required")
-			} else if d.name == "TestMain" || d.name == "init" {
+			} else if d.name == "init" && d.receiver == "" {
+				for _, init := range []*declaration{old, current} {
+					if init != nil {
+						selectTestInit(init, reason)
+					}
+				}
+			} else if d.name == "TestMain" {
+				packageWide[dir] = true
 				for _, test := range after.decls {
 					if path.Dir(test.file) == path.Dir(d.file) {
 						selectTest(test, reason)
@@ -1265,8 +1430,57 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				cases[dir] = append(cases[dir], d)
 			}
 		}
+		// Capture proven resource scope before considering any fallback.
+		// An earlier speculative expansion must never validate a later one.
+		owners := map[string]int{}
+		unproven := map[string][]string{}
+		for file := range after.files {
+			if !resourceFile(file, registered) {
+				continue
+			}
+			dir := path.Dir(file)
+			for _, test := range cases[dir] {
+				if companion(file, test.file) {
+					owners[dir]++
+					if !resources[file] {
+						unproven[dir] = append(unproven[dir], file)
+					}
+					break
+				}
+			}
+		}
 		for file, reasons := range uncertain {
+			block := func(message string) {
+				if strings.HasSuffix(file, "_test.go") {
+					blockAcc(message)
+				} else {
+					blocked[message] = true
+				}
+			}
 			tests, production := possibleConsumers(before, after, file)
+			services := map[string]bool{}
+			for dir := range tests {
+				if strings.HasPrefix(dir, "alicloud/service/") && len(cases[dir]) != 0 {
+					services[dir] = true
+				}
+			}
+			if len(services) > 1 {
+				block(fmt.Sprintf("%s: unresolved impact would expand to %d service packages; resolve the caller or review the affected resources before dispatch: %s",
+					file, len(services), strings.Join(sortedKeys(reasons), "; ")))
+				continue
+			}
+			mixed := false
+			for dir := range tests {
+				if !packageWide[dir] && owners[dir] > 1 && len(unproven[dir]) != 0 {
+					sort.Strings(unproven[dir])
+					block(fmt.Sprintf("%s: unresolved impact would include unproven resource suites in %s; verify the consumers before dispatch (%d unproven, e.g. %s): %s",
+						file, dir, len(unproven[dir]), unproven[dir][0], strings.Join(sortedKeys(reasons), "; ")))
+					mixed = true
+				}
+			}
+			if mixed {
+				continue
+			}
 			found := false
 			for dir := range tests {
 				if len(cases[dir]) == 0 {
@@ -1285,11 +1499,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			}
 			if !found || hasLinkname {
 				for reason := range reasons {
-					if strings.HasSuffix(file, "_test.go") {
-						blockAcc(reason + "; manual impact review required")
-					} else {
-						blocked[reason+"; manual impact review required"] = true
-					}
+					block(reason + "; manual impact review required")
 				}
 			}
 			for f := range after.files {
