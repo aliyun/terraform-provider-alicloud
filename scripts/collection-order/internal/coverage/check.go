@@ -242,6 +242,7 @@ func isNonPersistentImportStep(attrs map[string]ast.Expr, sdk string) bool {
 		falseOrAbsent(attrs["RefreshState"]) &&
 		attrs["Taint"] == nil &&
 		attrs["PreConfig"] == nil &&
+		attrs["PostConfig"] == nil &&
 		attrs["SkipFunc"] == nil &&
 		attrs["ExpectError"] == nil
 }

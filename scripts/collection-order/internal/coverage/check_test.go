@@ -72,6 +72,7 @@ func TestListReorderCoverage(t *testing.T) {
 		{"import with taint breaks chain", fixture(apply + plan + `{ImportState:true,Taint:[]string{"alicloud_example.default"}},` + reorderedApply), false},
 		{"import with callback", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,PreConfig:prepare},` + reorderedApply), false},
 		{"import with pre config breaks chain", fixture(apply + plan + `{ImportState:true,PreConfig:func(){}},` + reorderedApply), false},
+		{"import with post config breaks chain", fixture(apply + plan + `{ImportState:true,PostConfig:func(){}},` + reorderedApply), false},
 		{"import with skip func breaks chain", fixture(apply + plan + `{ImportState:true,SkipFunc:skip},` + reorderedApply), false},
 		{"import with expect error breaks chain", fixture(apply + plan + `{ImportState:true,ExpectError:err},` + reorderedApply), false},
 		{"import with unknown persist", fixture(apply + plan + `{ImportState:true,ImportStateVerify:true,ImportStatePersist:persist},` + reorderedApply), false},
