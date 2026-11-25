@@ -598,7 +598,7 @@ func aggregateMarker(prTitle string) string {
 	return m[1]
 }
 
-var newDeclarationRe = regexp.MustCompile(`New (Resource|Data Source): `)
+var newDeclarationRe = regexp.MustCompile(`New (Resource/Data Source|Resource|Data Source): `)
 var newDeclarationTokenRe = regexp.MustCompile(`^[^\s;]+`)
 var newNamePrefixRe = regexp.MustCompile(`^alicloud_[a-z0-9_]+`)
 var compactNewNameRe = regexp.MustCompile(`^(alicloud_[a-z0-9_]+)\{([a-z0-9_,]*)\}$`)
@@ -618,6 +618,19 @@ func newDeclarations(prTitle string) (map[string]bool, bool) {
 		kind := prTitle[match[2]:match[3]]
 		token := strings.TrimSuffix(newDeclarationTokenRe.FindString(prTitle[match[1]:end]), ",")
 		key := "New " + kind + ": "
+		if kind == "Resource/Data Source" {
+			group := compactNewNameRe.FindStringSubmatch(token)
+			if group == nil {
+				return nil, false
+			}
+			suffixes := strings.Split(group[2], ",")
+			if len(suffixes) != 2 {
+				return nil, false
+			}
+			declared["New Resource: "+group[1]+suffixes[0]] = true
+			declared["New Data Source: "+group[1]+suffixes[1]] = true
+			continue
+		}
 		if !strings.ContainsAny(token, "{}") {
 			if name := newNamePrefixRe.FindString(token); name != "" {
 				declared[key+name] = true
@@ -666,7 +679,7 @@ func checkTitle(prTitle string, files []titleFile) bool {
 	agg := parseAggregate(prTitle, files)
 	declared, validDeclarations := newDeclarations(prTitle)
 	if !validDeclarations {
-		reportError("Invalid compact new-entity declaration; use one explicit suffix group, for example New Resource: alicloud_name{,_cache}.")
+		reportError("Invalid compact new-entity declaration; see scripts/title/README.md. For a resource and its data source use New Resource/Data Source: alicloud_name{,s} with exactly two ordered suffixes.")
 	}
 
 	docsOnly, testcaseOnly := true, true
@@ -686,10 +699,10 @@ func checkTitle(prTitle string, files []titleFile) bool {
 			if !e.existing {
 				if e.dataSource {
 					if !declared["New Data Source: "+e.typeName] {
-						reportError("The PR title should contains new datasource info New Data Source: %s; compact example: alicloud_name{,_cache} (scripts/title/README.md).", e.typeName)
+						reportError("Missing New Data Source: %s. A new resource and its data source can use New Resource/Data Source: alicloud_name{,s} (scripts/title/README.md).", e.typeName)
 					}
 				} else if !declared["New Resource: "+e.typeName] {
-					reportError("The PR title should contains new resource info New Resource: %s; compact example: alicloud_name{,_cache} (scripts/title/README.md).", e.typeName)
+					reportError("Missing New Resource: %s. A new resource and its data source can use New Resource/Data Source: alicloud_name{,s} (scripts/title/README.md).", e.typeName)
 				}
 				continue
 			}

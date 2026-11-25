@@ -57,6 +57,8 @@ def run(client, frozen, kind, run_id, output, execute):
     assets = {str(path.relative_to(scripts)): hashlib.sha256(path.read_bytes()).hexdigest()
               for path in sorted(scripts.rglob('*'))
               if path.is_file() and '__pycache__' not in path.parts and path.suffix in ('.py', '.go', '.json')}
+    if os.environ.get('PROVIDER_CHECKER_INPUTS'):
+        assets['provider-checker-inputs'] = os.environ['PROVIDER_CHECKER_INPUTS']
     environment = client.call('GET', '/integration-checks/environment')
     identity = {'environment': environment, 'plan': frozen, 'kind': kind, 'assets': assets,
                 'capabilities': capability}

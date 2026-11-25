@@ -138,6 +138,11 @@ class DocumentExamplesTest(unittest.TestCase):
         self.assertIn('Reference is outside this HCL fence: var.other', direct['blocked'][0])
         self.assertEqual([case['id'] for case in direct['examples']], ['example-2'])
 
+    def test_document_plan_keeps_shared_blockers(self):
+        scope = dict(blocked=['deleted test', 'unknown registration'], accOnlyBlockers=['deleted test'])
+        self.assertEqual(integration.scope_blockers(scope, 'examples'), ['unknown registration'])
+        self.assertEqual(integration.scope_blockers(scope, 'acctest'), scope['blocked'])
+
     def test_missing_acc_coverage_only_blocks_acc_job(self):
         issue = 'No AccTest cases for affected resource'
         scope = dict(packages={}, resourceFiles=[], blocked=[issue], coverageBlockers=[issue])

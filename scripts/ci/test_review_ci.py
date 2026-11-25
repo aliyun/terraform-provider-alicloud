@@ -151,6 +151,16 @@ class AcubeUnavailableTest(unittest.TestCase):
 
 
 class ReviewCiTest(unittest.TestCase):
+    def test_formal_queue_with_three_waiting_and_one_verifying(self):
+        states = {'F-01': 'queued', 'F-02': 'queued', 'F-03': 'queued', 'F-04': 'verifying'}
+        report = {'status': 'completed', 'conclusion': 'pending',
+                  'findings': [{'findingId': fid, 'severity': 'p1'} for fid in states],
+                  'dispositions': {fid: {'state': state} for fid, state in states.items()}}
+        self.assertEqual('VERIFYING', ci.apply_ci_gate(report)['resultKind'])
+        self.assertEqual('FINDINGS_BLOCKED', ci.apply_ci_gate(report, 'ai')['resultKind'])
+        report['conclusion'] = 'failure'
+        self.assertEqual('SERVICE_ERROR', ci.apply_ci_gate(report)['resultKind'])
+
     def test_incremental_gate_keeps_stock_results_visible(self):
         report = {'status': 'completed', 'conclusion': 'success', 'gatePolicy': 'formal-introduced-v1',
                   'findings': [{'findingId': fid, 'severity': level, 'prRelation': 'preexisting'}
@@ -295,7 +305,7 @@ class ReviewCiTest(unittest.TestCase):
     def test_running_verification_keeps_the_check_pending_until_disposed(self):
         tid, head = 'review_'+'b'*32, 'a'*40
         base = {'taskId': tid, 'headSha': head, 'status': 'completed', 'findings': [{'findingId': 'F-01', 'severity': 'p1'}]}
-        polls = [dict(base, conclusion='pending', dispositions={'F-01': {'state': 'verifying'}}),
+        polls = [dict(base, conclusion='pending', dispositions={'F-01': {'state': 'queued'}}),
                  dict(base, conclusion='pending', dispositions={'F-01': {'state': 'verifying'}}),
                  dict(base, conclusion='success', dispositions={'F-01': {'state': 'rejected', 'actorType': 'AGENT',
                       'verdict': 'NOT_REPRODUCED', 'evidenceUrl': 'https://jarivs.alibaba.net/Jarvis/tasks/' + '2'*8 + '-2222-2222-2222-' + '2'*12 + '/'}})]
@@ -315,8 +325,8 @@ class ReviewCiTest(unittest.TestCase):
         receipt = {'reused': True, 'status': 'completed', 'mr': 7, 'ciHeadSha': head, 'headSha': 'b'*40,
                    'taskId': 'review_'+'c'*32, 'reusePolicy': 'review-content-v1',
                    'findings': [{'findingId': 'F-01', 'severity': 'p1'}, {'findingId': 'F-02', 'severity': 'p1'}]}
-        waiting = dict(receipt, conclusion='pending', dispositions={'F-01': {'state': 'verifying'}, 'F-02': {'state': 'verifying'}})
-        decided = dict(receipt, conclusion='failure', dispositions={'F-01': {'state': 'rejected', 'actorType': 'AGENT'},
+        waiting = dict(receipt, conclusion='pending', dispositions={'F-01': {'state': 'queued'}, 'F-02': {'state': 'verifying'}})
+        decided = dict(receipt, conclusion='failure', dispositions={'F-01': {'state': 'queued'},
                        'F-02': {'state': 'adopted', 'actorType': 'AGENT', 'verdict': 'REPRODUCED', 'commentId': 99}})
         env = {'ACUBE_REVIEW_KIND': 'formal', 'ACUBE_MR': '7', 'ACUBE_HEAD': head, 'ACUBE_CI_RUN': '123', 'ACUBE_PROVIDER_RUN_TOKEN': 'x'*32}
         out = io.StringIO()
@@ -328,6 +338,7 @@ class ReviewCiTest(unittest.TestCase):
         self.assertIn('ACUBE_REVIEW_RESULT kind=FINDINGS_BLOCKED', log)
         self.assertIn('id=F-02 severity=P1 state=adopted actor=AGENT verdict=REPRODUCED comment=99', log)
         self.assertIn('（F-02）', log)
+        self.assertNotIn('ACUBE_FINDING id=F-01', log)
 
     def test_failure_lines_survive_the_jarvis_ci_failure_reader(self):
         jarvis = 'https://jarivs.alibaba.net/Jarvis/tasks/' + '2'*8 + '-2222-2222-2222-' + '2'*12 + '/'

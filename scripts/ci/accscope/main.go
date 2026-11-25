@@ -69,6 +69,7 @@ type accScope struct {
 	Reasons            map[string][]string `json:"reasons"`
 	Blocked            []string            `json:"blocked"`
 	UnverifiedCoverage []string            `json:"unverifiedCoverage,omitempty"`
+	AccOnlyBlockers    []string            `json:"accOnlyBlockers,omitempty"`
 	CoverageBlockers   []string            `json:"coverageBlockers"`
 	LayoutIssues       []layoutIssue       `json:"layoutIssues,omitempty"`
 	FullPackages       map[string][]string `json:"fullPackages,omitempty"`
@@ -965,6 +966,11 @@ func possibleConsumers(before, after *snapshot, file string) (tests, production 
 func selectScope(before, after *snapshot, files []string) accScope {
 	result := accScope{Packages: map[string][]string{}, ResourceFiles: []string{}, Reasons: map[string][]string{}, Blocked: []string{}}
 	selected, resources, blocked := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	accOnly := map[string]bool{}
+	blockAcc := func(reason string) {
+		accOnly[reason] = true
+		blocked[reason] = true
+	}
 	missingCoverage := map[string]map[string]bool{}
 	directResources := map[string]bool{}
 	// File moves do not remove a uniquely identified symbol. Preserve package,
@@ -1199,11 +1205,11 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		}
 		if d.test || strings.HasPrefix(d.file, "alicloud/acctest/") {
 			if d.acc && current == nil && relocated[id] == nil {
-				blocked["removed/renamed AccTest "+reason+"; confirm replacement coverage"] = true
+				blockAcc("removed/renamed AccTest " + reason + "; confirm replacement coverage")
 				continue
 			}
 			if !d.test && d.name == "init" {
-				blocked["test-support package initialization changed: "+reason+"; manual importer impact review required"] = true
+				blockAcc("test-support package initialization changed: " + reason + "; manual importer impact review required")
 			} else if d.name == "TestMain" || d.name == "init" {
 				for _, test := range after.decls {
 					if path.Dir(test.file) == path.Dir(d.file) {
@@ -1279,7 +1285,11 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			}
 			if !found || hasLinkname {
 				for reason := range reasons {
-					blocked[reason+"; manual impact review required"] = true
+					if strings.HasSuffix(file, "_test.go") {
+						blockAcc(reason + "; manual impact review required")
+					} else {
+						blocked[reason+"; manual impact review required"] = true
+					}
 				}
 			}
 			for f := range after.files {
@@ -1341,6 +1351,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		blocked[message] = true
 	}
 	result.UnverifiedCoverage = sortedKeys(unverifiedCoverage)
+	result.AccOnlyBlockers = sortedKeys(accOnly)
 	result.CoverageBlockers = sortedKeys(coverageBlockers)
 	result.ResourceFiles, result.Blocked = sortedKeys(resources), sortedKeys(blocked)
 	return result

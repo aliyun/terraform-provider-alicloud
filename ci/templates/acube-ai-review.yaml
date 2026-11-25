@@ -197,7 +197,7 @@ jobs:
               return 'ACube 未说明跳过原因。'
 
 
-          def apply_ci_gate(report):
+          def apply_ci_gate(report, review_kind='formal'):
               """Apply Provider policy to raw findings, including reused reports.
 
               A skip passes only with ACube's own success. ACube skips when no service code
@@ -236,9 +236,16 @@ jobs:
                       continue
                   counts[severity(f)] += 1
                   state = disposition(report, f, index).get('state')
-                  (dismissed if state in DISMISSED else waiting if state == 'verifying' else blocking).append(finding_id(f, index))
+                  fid = finding_id(f, index)
+                  if state in DISMISSED:
+                      dismissed.append(fid)
+                  elif state == 'verifying' or (review_kind == 'formal' and state == 'queued'):
+                      waiting.append(fid)
+                  else:
+                      blocking.append(fid)
               service = report.get('conclusion')
               if blocking:
+                  result['blockingFindingIds'] = blocking
                   result['ciConclusion'], result['resultKind'] = 'failure', 'FINDINGS_BLOCKED'
                   result['gateMessage'] = (
                       '评审阻断：P0 {p0} 项、P1 {p1} 项中有 {n} 项未驳回或忽略（{ids}）。'
@@ -391,7 +398,9 @@ jobs:
               findings = []
               for index, f in blocking_findings(report):
                   mark = disposition(report, f, index)
-                  if failed and (mark.get('state') in DISMISSED or kind == 'FINDINGS_BLOCKED' and mark.get('state') == 'verifying'):
+                  if failed and mark.get('state') in DISMISSED:
+                      continue
+                  if kind == 'FINDINGS_BLOCKED' and finding_id(f, index) not in report['blockingFindingIds']:
                       continue
                   fields = ['id=' + token(finding_id(f, index)), 'severity=' + token(str(f.get('severity')).strip().upper()),
                             'state=' + token(mark.get('state') or 'undecided')]
@@ -459,7 +468,7 @@ jobs:
                   while receipt.get('reused') is True:
                       if not valid_reuse(receipt, head, mr):
                           raise RuntimeError('Invalid content reuse receipt')
-                      report = apply_ci_gate(receipt)
+                      report = apply_ci_gate(receipt, kind)
                       publish(report, url, label, head)
                       message = announce(report, message)
                       print('Reused review task=' + receipt['taskId'] + ' originalHead=' + receipt['headSha']
@@ -475,7 +484,7 @@ jobs:
                       # ACube decided at once not to run the review and started no task, e.g. no service code changed.
                       if receipt.get('conclusion') != 'success' or receipt.get('headSha') != head or receipt.get('mr') != int(mr):
                           raise RuntimeError('Invalid skipped review receipt')
-                      report = apply_ci_gate(receipt)
+                      report = apply_ci_gate(receipt, kind)
                       publish(report, url, label, head)
                       announce(report, message)
                       print_result(report, 'SKIPPED')
@@ -489,7 +498,7 @@ jobs:
                                        deadline=deadline)
                       if report.get('taskId') != task_id or report.get('headSha') != head:
                           raise RuntimeError('Report identity mismatch')
-                      report = apply_ci_gate(report)
+                      report = apply_ci_gate(report, kind)
                       publish(report, url, label, head)
                       message = announce(report, message)
                       conclusion = report.get('ciConclusion')

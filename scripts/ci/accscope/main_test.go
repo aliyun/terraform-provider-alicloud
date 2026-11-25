@@ -159,6 +159,9 @@ func TestAccScopeDoesNotWaiveUnresolvedOrDeletedCoverage(t *testing.T) {
 			if len(result.Blocked) == 0 {
 				t.Fatalf("unresolved change silently waived: %+v", result)
 			}
+			if tc.name == "removed test" && !reflect.DeepEqual(result.AccOnlyBlockers, result.Blocked) {
+				t.Fatalf("removed AccTest should only block acceptance: %+v", result)
+			}
 		})
 	}
 }
