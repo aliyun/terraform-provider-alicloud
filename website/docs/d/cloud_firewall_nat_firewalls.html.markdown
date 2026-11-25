@@ -104,18 +104,18 @@ output "alicloud_cloud_firewall_nat_firewall_example_id" {
 
 The following arguments are supported:
 
-* `lang` - (ForceNew, Optional) Lang
-* `member_uid` - (ForceNew, Optional) Member Account ID
-* `nat_gateway_id` - (ForceNew, Optional) NAT gateway ID
-* `page_number` - (ForceNew, Optional) Page No
-* `page_size` - (ForceNew, Optional) Page Size
-* `proxy_id` - (ForceNew, Optional) NAT firewall ID
-* `proxy_name` - (ForceNew, Optional) NAT firewall name
-* `region_no` - (ForceNew, Optional) Region
-* `status` - (ForceNew, Optional) The status of the resource
-* `vpc_id` - (ForceNew, Optional) The ID of the VPC instance.
-* `ids` - (Optional, ForceNew, Computed) A list of Nat Firewall IDs.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `lang` - (Optional) Lang
+* `member_uid` - (Optional) Member Account ID
+* `nat_gateway_id` - (Optional) NAT gateway ID
+* `page_number` - (Optional) Page No
+* `page_size` - (Optional) Page Size
+* `proxy_id` - (Optional) NAT firewall ID
+* `proxy_name` - (Optional) NAT firewall name
+* `region_no` - (Optional) Region
+* `status` - (Optional) The status of the resource
+* `vpc_id` - (Optional) The ID of the VPC instance.
+* `ids` - (Optional, Computed) A list of Nat Firewall IDs.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

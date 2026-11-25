@@ -31,21 +31,21 @@ output "first_ecs_network_interface_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Network Interface IDs.
-* `instance_id` - (Optional, ForceNew) The instance id.
+* `ids` - (Optional, Computed)  A list of Network Interface IDs.
+* `instance_id` - (Optional) The instance id.
 * `name` - (Optional, ForceNew, Deprecated in v1.123.1+) Field `name` has been deprecated from provider version 1.123.1. New field `network_interface_name` instead
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Network Interface name.
-* `network_interface_name` - (Optional, ForceNew) The network interface name.
+* `name_regex` - (Optional) A regex string to filter results by Network Interface name.
+* `network_interface_name` - (Optional) The network interface name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `primary_ip_address` - (Optional, ForceNew) The primary private IP address of the ENI.
+* `primary_ip_address` - (Optional) The primary private IP address of the ENI.
 * `private_ip` - (Optional, ForceNew, Deprecated in v1.123.1+) Field `private_ip` has been deprecated from provider version 1.123.1. New field `primary_ip_address` instead
-* `resource_group_id` - (Optional, ForceNew) The resource group id.
-* `security_group_id` - (Optional, ForceNew) The security group id.
-* `service_managed` - (Optional, ForceNew) Whether the user of the elastic network card is a cloud product or a virtual vendor.
-* `status` - (Optional, ForceNew) The status of ENI. Valid Values: `Attaching`, `Available`, `CreateFailed`, `Creating`, `Deleting`, `Detaching`, `InUse`, `Linked`, `Linking`, `Unlinking`.
-* `type` - (Optional, ForceNew) The type of ENI. Valid Values: `Primary`, `Secondary`.
-* `vpc_id` - (Optional, ForceNew) The vpc id.
-* `vswitch_id` - (Optional, ForceNew) The vswitch id.
+* `resource_group_id` - (Optional) The resource group id.
+* `security_group_id` - (Optional) The security group id.
+* `service_managed` - (Optional) Whether the user of the elastic network card is a cloud product or a virtual vendor.
+* `status` - (Optional) The status of ENI. Valid Values: `Attaching`, `Available`, `CreateFailed`, `Creating`, `Deleting`, `Detaching`, `InUse`, `Linked`, `Linking`, `Unlinking`.
+* `type` - (Optional) The type of ENI. Valid Values: `Primary`, `Secondary`.
+* `vpc_id` - (Optional) The vpc id.
+* `vswitch_id` - (Optional) The vswitch id.
 * `tags` - (Optional) A map of tags assigned to ENIs.
 
 ## Attributes Reference
@@ -80,6 +80,6 @@ The following attributes are exported in addition to the arguments listed above:
   * `vpc_id` - The Vpc Id.
   * `vswitch_id` - The vswitch id.
   * `zone_id` - The zone id.
-  * `associated_public_ip` - The EIP associated with the secondary private IP address of the ENI.  **NOTE:** Available in v1.163.0+.
+  * `associated_public_ip` - (Available since v1.163.0) The EIP associated with the secondary private IP address of the ENI.
     * `public_ip_address` - The EIP of the ENI.
-  * `ipv6_sets` - A list of IPv6 addresses that is assigned to the ENI.  **NOTE:** Available since v1.228.0.
+  * `ipv6_sets` - (Available since v1.228.0) A list of IPv6 addresses that is assigned to the ENI.

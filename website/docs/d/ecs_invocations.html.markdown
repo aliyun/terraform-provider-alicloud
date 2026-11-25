@@ -48,7 +48,9 @@ The following attributes are exported in addition to the arguments listed above:
   * `invocation_id` - The ID of the Invocation.
   * `invocation_status` - The overall execution state of the command. The value of this parameter depends on the execution states on all the involved instances.
   * `command_type` - The type of the command.
-  * `invoke_status` - The overall execution state of the command. **Note:** We recommend that you ignore this parameter and check the value of the `invocation_status` response parameter for the overall execution state.
+  * `invoke_status` - The overall execution state of the command.
+
+    -> **NOTE:** We recommend that you ignore this parameter and check the value of the `invocation_status` response parameter for the overall execution state.
   * `command_content` - The Base64-encoded command content.
   * `command_name` - The name of the command.
   * `parameters` - The custom parameters in the command.
@@ -70,4 +72,6 @@ The following attributes are exported in addition to the arguments listed above:
     * `error_info` - Details about the reason why the command failed to be sent or run.
     * `timed` - Indicates whether the commands are to be automatically run.
     * `error_code` - The code that indicates why the command failed to be sent or run.
-    * `instance_invoke_status` - **Note:** We recommend that you ignore this parameter and check the value of the `invocation_status` response parameter for the overall execution state.
+    * `instance_invoke_status` - The execution state on a single instance.
+
+      -> **NOTE:** We recommend that you ignore this parameter and check the value of the `invocation_status` response parameter for the overall execution state.

@@ -53,11 +53,11 @@ output "cms_metric_rule_template_id_4" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Valid values: `true` or `false`. Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Metric Rule Template IDs.
-* `keyword` - (Optional, ForceNew) The name of the alert template. You can perform fuzzy search based on the template name.
-* `metric_rule_template_name` - (Optional, ForceNew) The name of the alert template.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Metric Rule Template name.
-* `template_id` - (Optional, ForceNew) The ID of the alert template.
+* `ids` - (Optional, Computed)  A list of Metric Rule Template IDs.
+* `keyword` - (Optional) The name of the alert template. You can perform fuzzy search based on the template name.
+* `metric_rule_template_name` - (Optional) The name of the alert template.
+* `name_regex` - (Optional) A regex string to filter results by Metric Rule Template name.
+* `template_id` - (Optional) The ID of the alert template.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

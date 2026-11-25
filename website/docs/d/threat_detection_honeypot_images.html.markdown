@@ -31,8 +31,8 @@ output "alicloud_threat_detection_honeypot_image_example_id" {
 The following arguments are supported:
 
 * `node_id` - (Optional) The id of the honeypot management node.
-* `ids` - (Optional, ForceNew, Computed) A list of Honeypot Image IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Honeypot mirror nam.
+* `ids` - (Optional, Computed) A list of Honeypot Image IDs.
+* `name_regex` - (Optional) A regex string to filter results by Honeypot mirror nam.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

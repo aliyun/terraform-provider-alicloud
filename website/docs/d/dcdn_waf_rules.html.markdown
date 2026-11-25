@@ -29,8 +29,8 @@ output "alicloud_dcdn_waf_rule_example_id" {
 
 The following arguments are supported:
 
-* `query_args` - (Optional, ForceNew) The query conditions. The value is a string in the JSON format.
-* `ids` - (Optional, ForceNew, Computed) A list of Waf Rule IDs.
+* `query_args` - (Optional) The query conditions. The value is a string in the JSON format.
+* `ids` - (Optional, Computed) A list of Waf Rule IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -30,8 +30,8 @@ output "security_center_groups" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group name.
+* `ids` - (Optional, Computed)  A list of Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

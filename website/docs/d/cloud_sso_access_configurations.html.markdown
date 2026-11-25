@@ -42,10 +42,10 @@ output "cloud_sso_access_configuration_id_2" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew) The ID of the Directory.
+* `directory_id` - (Required) The ID of the Directory.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Access Configuration IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Access Configuration name.
+* `ids` - (Optional, Computed)  A list of Access Configuration IDs.
+* `name_regex` - (Optional) A regex string to filter results by Access Configuration name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

@@ -34,6 +34,9 @@ func ResourceTRAssociation() *schema.Resource {
 			Update: schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
+		CustomizeDiff: func(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
+			return validateTRAssociationPrefixModeRawConfig(diff.GetRawConfig())
+		},
 		Schema: map[string]*schema.Schema{
 			"allowed_prefixes": {
 				Type:     schema.TypeList,
@@ -99,9 +102,27 @@ func ResourceTRAssociation() *schema.Resource {
 	}
 }
 
+func validateTRAssociationPrefixModeRawConfig(raw cty.Value) error {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() {
+		return nil
+	}
+	prefixes := raw.GetAttr("allowed_prefixes")
+	mode := raw.GetAttr("allowed_prefixes_mode")
+	if mode.IsNull() || !mode.IsKnown() || strings.TrimSpace(mode.AsString()) == "" || !prefixes.IsKnown() {
+		return nil
+	}
+	if prefixes.IsNull() || prefixes.LengthInt() == 0 {
+		return fmt.Errorf("`allowed_prefixes_mode` requires a non-empty `allowed_prefixes` list; configure at least one allowed prefix or remove `allowed_prefixes_mode`")
+	}
+	return nil
+}
+
 func resourceTRAssociationCreate(d *schema.ResourceData, meta interface{}) error {
 
 	client := meta.(*connectivity.AliyunClient)
+	if err := validateTRAssociationPrefixModeRawConfig(d.GetRawConfig()); err != nil {
+		return err
+	}
 
 	action := "CreateExpressConnectRouterAssociation"
 	var request map[string]interface{}
@@ -392,6 +413,9 @@ func trAssociationStateRefresh(ctx context.Context, client *connectivity.AliyunC
 
 func resourceTRAssociationUpdate(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
+	if err := validateTRAssociationPrefixModeRawConfig(d.GetRawConfig()); err != nil {
+		return err
+	}
 	var request map[string]interface{}
 	var query map[string]interface{}
 	update := false

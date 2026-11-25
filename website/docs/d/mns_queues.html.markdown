@@ -11,7 +11,7 @@ description: |-
 
 This data source provides a list of MNS queues in an Alibaba Cloud account according to the specified parameters.
 
--> **DEPRECATED:**  This datasource has been deprecated from version `1.188.0`. Please use new datasource [message_service_queues](https://www.terraform.io/docs/providers/alicloud/d/message_service_queues).
+-> **DEPRECATED:**  This datasource has been deprecated from version `1.188.0`. Please use new datasource [message_service_queues](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/message_service_queues).
 
 ## Example Usage
 

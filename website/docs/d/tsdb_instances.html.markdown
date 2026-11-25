@@ -31,14 +31,14 @@ output "first_tsdb_instance_id" {
 
 The following arguments are supported:
 
-* `app_key` - (Optional, ForceNew) The app key.
+* `app_key` - (Optional) The app key.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `engine_type` - (Optional, ForceNew) The engine type of instance. Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️.
-* `ids` - (Optional, ForceNew, Computed)  A list of Instance IDs.
+* `engine_type` - (Optional) The engine type of instance. Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️.
+* `ids` - (Optional, Computed)  A list of Instance IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `query_str` - (Optional, ForceNew) The query str.
-* `status` - (Optional, ForceNew) Instance status, enumerative: `ACTIVATION`, `DELETED`, `CREATING`, `CLASS_CHANGING`, `LOCKED`.
-* `status_list` - (Optional, ForceNew) The status list.
+* `query_str` - (Optional) The query str.
+* `status` - (Optional) Instance status, enumerative: `ACTIVATION`, `DELETED`, `CREATING`, `CLASS_CHANGING`, `LOCKED`.
+* `status_list` - (Optional) The status list.
 
 ## Attributes Reference
 

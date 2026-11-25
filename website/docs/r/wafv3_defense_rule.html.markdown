@@ -97,20 +97,20 @@ The following arguments are supported:
 
 When the protection rule type `DefenseType` is set to `template`, the value is as follows:
 
-  - `waf_base`: (Available since v1.269.0) indicates new web core protection.
-  - `ip_blacklist`: indicates the IP address blacklist.
-  - `custom_acl`: indicates a custom rule.
-  - `whitelist`: indicates the whitelist.
-  - `region_block`: indicates that the region is blocked.
-  - `cc`: indicates CC protection.
-  - `tamperproof`: Indicates that the web page is tamper-proof.
-  - `dlp`: Indicates information leakage protection.
-  - `spike_throttle`: indicates peak current limit.
+- `waf_base`: (Available since v1.269.0) indicates new web core protection.
+- `ip_blacklist`: indicates the IP address blacklist.
+- `custom_acl`: indicates a custom rule.
+- `whitelist`: indicates the whitelist.
+- `region_block`: indicates that the region is blocked.
+- `cc`: indicates CC protection.
+- `tamperproof`: Indicates that the web page is tamper-proof.
+- `dlp`: Indicates information leakage protection.
+- `spike_throttle`: indicates peak current limit.
 
 When the protection rule type `DefenseType` is set to `resource`, the value is as follows:
 
-  - `account_identifier`: indicates account extraction.
-  - `waf_codec`: indicates decode setting.
+- `account_identifier`: indicates account extraction.
+- `waf_codec`: indicates decode setting.
 
 * `defense_type` - (Required, ForceNew) The protection rule type. Value:
   - `template` (default): indicates the template protection rule.
@@ -398,7 +398,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Defense Rule.
 * `delete` - (Defaults to 5 mins) Used when delete the Defense Rule.

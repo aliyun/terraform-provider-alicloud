@@ -28,9 +28,9 @@ data "alicloud_amqp_bindings" "examples" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) Instance Id.
+* `instance_id` - (Required) Instance Id.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `virtual_host_name` - (Required, ForceNew) Virtualhost Name.
+* `virtual_host_name` - (Required) Virtualhost Name.
 
 ## Attributes Reference
 

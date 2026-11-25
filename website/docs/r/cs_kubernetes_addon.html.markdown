@@ -83,6 +83,7 @@ resource "alicloud_cs_kubernetes_addon" "logtail-ds" {
   )
 }
 ```
+
 **Installing of addon**
 When a cluster is created, some system addons and those specified at the time of cluster creation will be installed, so when an addon resource is applied:
 
@@ -113,7 +114,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when installing addon in the kubernetes cluster.
 * `update` - (Defaults to 10 mins) Used when upgrading addon in the kubernetes cluster.

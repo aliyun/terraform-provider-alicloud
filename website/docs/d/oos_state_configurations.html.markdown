@@ -28,9 +28,9 @@ output "oos_state_configuration_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of State Configuration IDs.
+* `ids` - (Optional, Computed)  A list of State Configuration IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
+* `resource_group_id` - (Optional) The ID of the resource group.
 * `tags` - (Optional, Computed) The tag of the resource.
 
 ## Attributes Reference

@@ -33,8 +33,8 @@ output "first_log_store_id" {
 The following arguments are supported:
 
 * `project` - (Required) The name of the log project.
-* `ids` - (Optional, ForceNew, Computed) A list of store IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by store name.
+* `ids` - (Optional, Computed) A list of store IDs.
+* `name_regex` - (Optional) A regex string to filter results by store name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

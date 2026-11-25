@@ -174,11 +174,11 @@ output "emrv2_cluster_instances_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew)  A list of Cluster IDs.
-* `cluster_id` - (Optional, ForceNew) The emr cluster ID.
-* `node_group_ids` - (Optional, ForceNew) The cluster node group ids.
-* `node_group_names` - (Optional, ForceNew) The cluster node group names.
-* `instance_states` - (Optional, ForceNew) The cluster ecs instance states.
+* `ids` - (Optional)  A list of Cluster IDs.
+* `cluster_id` - (Optional) The emr cluster ID.
+* `node_group_ids` - (Optional) The cluster node group ids.
+* `node_group_names` - (Optional) The cluster node group names.
+* `instance_states` - (Optional) The cluster ecs instance states.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `next_token` - (Optional) The next token is used to list emr cluster ecs instances for next page.

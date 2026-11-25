@@ -52,11 +52,11 @@ output "vpc_bgp_peer_id_4" {
 
 The following arguments are supported:
 
-* `bgp_group_id` - (Optional, ForceNew) The ID of the BGP group to which the BGP peer that you want to query belongs.
-* `ids` - (Optional, ForceNew, Computed)  A list of Bgp Peer IDs.
+* `bgp_group_id` - (Optional) The ID of the BGP group to which the BGP peer that you want to query belongs.
+* `ids` - (Optional, Computed)  A list of Bgp Peer IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `router_id` - (Optional, ForceNew) The ID of the virtual border router (VBR) that is associated with the BGP peer that you want to query.
-* `status` - (Optional, ForceNew) The status of the BGP peer. Valid values: `Available`, `Deleted`, `Deleting`, `Modifying`, `Pending`.
+* `router_id` - (Optional) The ID of the virtual border router (VBR) that is associated with the BGP peer that you want to query.
+* `status` - (Optional) The status of the BGP peer. Valid values: `Available`, `Deleted`, `Deleting`, `Modifying`, `Pending`.
 
 ## Attributes Reference
 

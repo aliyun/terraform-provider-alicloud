@@ -61,14 +61,17 @@ original blocker and add a stable code and repair steps in `scope.json`.
 | LAYOUT002 | New standalone unit/helper/supplemental test file | Merge into the named `*_test.go`, preserving TestUnit/TestAcc names. Keep the internal/external package exception only when both packages actually exist. |
 | LAYOUT003 | New entrypoint repeats `alicloud_` | Rename implementation and tests to a local name, check collisions and script references; preserve registrations and aliases. |
 | LAYOUT004 | New entry-shaped file has no unique registration | Register the real entity with a literal TypeName/Factory, or merge private helpers into their owner. Do not manufacture a registration. |
-| ACC001 | Affected entrypoint has no discovered AccTest | Restore/add real companion or supplemental TestAcc coverage. If the file is a helper, correct ownership; do not add empty/skip tests. |
+| ACC001 | Affected entrypoint has no discovered AccTest | Create or update the named companion test file. Move a matching existing TestAcc with its assertions, or split dedicated coverage when it tests multiple entrypoints. If the file is a helper, correct ownership; do not add empty/skip tests. |
 | ACC002 | Test helper/mock consumers cannot be resolved | Inspect receiver, interface and callers. Keep mocks with tests; provide explicit types where possible. Valid unsupported dispatch needs an analyzer regression and maintainer review. |
 | ACC003 | Registration impact is unresolved | Check literal mapping and unique factory declaration. Separate static registration changes from control-flow/initialization changes. Preserve aliases. |
 | ACC004 | Acceptance case removed or renamed | Preserve names on filename-only moves; review replacement assertions for actual case removals. Do not convert an ACC into a unit test to bypass the gate. |
 | ACC005 | Production helper/service/receiver impact is unresolved | Trace both old and new consumers. Retain coverage for every affected entity. Unknown is not unused. |
 | SCOPE001 | Other build, dependency, fixture or document blocker | Read the exact original blocker and README-scopes.md. Repair the stated ambiguity; do not treat parser failure as an empty scope. |
 
-The current checker has no blanket waiver flag. If valid code cannot be
+For bounded ACC002/ACC005 uncertainty, the integration plan records the
+affected packages in `scope.fullPackages` and requires a verified PASS for every
+case in those packages. See [ACC scope](README-scopes.md) for selection rules.
+If a blocker remains and valid code cannot be
 resolved, preserve the diagnostics and provide the maintainer with the exact
 base/head, symbol, receiver, caller chain and expected cases. Fix the analyzer
 with a regression before retrying; a prose approval alone does not unblock CI.

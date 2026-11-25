@@ -40,13 +40,13 @@ output "arms_prometheus_alert_rule_id_2" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The ID of the cluster.
-* `ids` - (Optional, ForceNew, Computed)  A list of Prometheus Alert Rule IDs.
+* `cluster_id` - (Required) The ID of the cluster.
+* `ids` - (Optional, Computed)  A list of Prometheus Alert Rule IDs.
 * `match_expressions` - (Optional) Match expressions used to filter Prometheus alert rules.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Prometheus Alert Rule name.
+* `name_regex` - (Optional) A regex string to filter results by Prometheus Alert Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `0`, `1`.
-* `type` - (Optional, ForceNew) The type of the alert rule.
+* `status` - (Optional) The status of the resource. Valid values: `0`, `1`.
+* `type` - (Optional) The type of the alert rule.
 
 ## Attributes Reference
 

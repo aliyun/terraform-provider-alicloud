@@ -31,10 +31,10 @@ output "ga_accelerator_spare_ip_attachment_id_1" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the global acceleration instance.
-* `ids` - (Optional, ForceNew, Computed)  A list of Accelerator Spare Ip Attachment IDs.
+* `accelerator_id` - (Required) The ID of the global acceleration instance.
+* `ids` - (Optional, Computed)  A list of Accelerator Spare Ip Attachment IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the standby CNAME IP address. Valid values: `active`, `inuse`.
+* `status` - (Optional) The status of the standby CNAME IP address. Valid values: `active`, `inuse`.
 
 ## Attributes Reference
 

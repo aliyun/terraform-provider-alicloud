@@ -35,7 +35,7 @@ output "abandon_able_checks_ids" {
 
 The following arguments are supported:
 
-* `account_id` - (Required, ForceNew) The ID of the member that you want to delete.
+* `account_id` - (Required) The ID of the member that you want to delete.
 
 ## Attributes Reference
 

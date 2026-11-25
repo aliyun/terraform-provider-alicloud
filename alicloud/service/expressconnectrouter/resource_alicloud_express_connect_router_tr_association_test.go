@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -501,6 +502,18 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 					"cen_id":                  "${alicloud_cen_instance.default418DC9.id}",
 					"transit_router_owner_id": "${data.alicloud_account.current.id}",
 					"transit_router_id":       "${alicloud_cen_transit_router.defaultRYcjsc.transit_router_id}",
+					"allowed_prefixes_mode":   "MatchMode",
+					"create_attachment":       false,
+				}),
+				ExpectError: regexp.MustCompile(`allowed_prefixes_mode.*non-empty.*allowed_prefixes`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"association_region_id":   acctest.DefaultRegionToTest,
+					"ecr_id":                  "${alicloud_express_connect_router_express_connect_router.defaultpX0KlC.id}",
+					"cen_id":                  "${alicloud_cen_instance.default418DC9.id}",
+					"transit_router_owner_id": "${data.alicloud_account.current.id}",
+					"transit_router_id":       "${alicloud_cen_transit_router.defaultRYcjsc.transit_router_id}",
 					"allowed_prefixes": []string{
 						"${var.alowprefix1}", "${var.allowprefix2}"},
 					"allowed_prefixes_mode": "MatchMode",
@@ -511,6 +524,32 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 						"allowed_prefixes.#":    "2",
 						"allowed_prefixes_mode": "MatchMode",
 						"create_attachment":     "false",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"create_attachment"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allowed_prefixes":      acctest.REMOVEKEY,
+					"allowed_prefixes_mode": "IncrementalMode",
+				}),
+				ExpectError: regexp.MustCompile(`allowed_prefixes_mode.*non-empty.*allowed_prefixes`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allowed_prefixes": []string{
+						"${var.alowprefix1}", "${var.allowprefix2}"},
+					"allowed_prefixes_mode": "MatchMode",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"allowed_prefixes.#":    "2",
+						"allowed_prefixes_mode": "MatchMode",
 					}),
 				),
 			},
@@ -537,6 +576,14 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_clearA
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"create_attachment"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"allowed_prefixes":      []string{},
+					"allowed_prefixes_mode": acctest.REMOVEKEY,
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -2173,7 +2220,6 @@ func TestUnitTRAssociationUpdateClearingPrefixesOmitsMode(t *testing.T) {
 	}{
 		{name: "explicit_empty_with_computed_mode", prefixes: cty.ListValEmpty(cty.String), configMode: cty.NullVal(cty.String)},
 		{name: "removed_with_computed_mode", prefixes: cty.NullVal(cty.List(cty.String)), configMode: cty.NullVal(cty.String)},
-		{name: "explicit_empty_with_configured_mode", prefixes: cty.ListValEmpty(cty.String), configMode: cty.StringVal("MatchMode")},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			fastTRAssociationWaits(t)
@@ -2211,6 +2257,65 @@ func TestUnitTRAssociationUpdateClearingPrefixesOmitsMode(t *testing.T) {
 			assertFormArray(t, forms[0], "AllowedPrefixes")
 			if got := updated.Attributes["allowed_prefixes.#"]; got != "0" {
 				t.Fatalf("updated prefix count = %q, want 0", got)
+			}
+		})
+	}
+}
+
+func TestUnitTRAssociationPrefixModeConfigValidation(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		prefixes  cty.Value
+		mode      cty.Value
+		existing  bool
+		wantError bool
+	}{
+		{name: "mode_with_prefix_is_valid", prefixes: cty.ListVal([]cty.Value{cty.StringVal("10.0.0.0/24")}), mode: cty.StringVal("MatchMode")},
+		{name: "create_mode_without_prefixes_is_rejected", prefixes: cty.NullVal(cty.List(cty.String)), mode: cty.StringVal("MatchMode"), wantError: true},
+		{name: "create_mode_with_empty_prefixes_is_rejected", prefixes: cty.ListValEmpty(cty.String), mode: cty.StringVal("MatchMode"), wantError: true},
+		{name: "empty_prefixes_without_mode_is_valid", prefixes: cty.ListValEmpty(cty.String), mode: cty.NullVal(cty.String)},
+		{name: "unknown_prefixes_defer_validation", prefixes: cty.UnknownVal(cty.List(cty.String)), mode: cty.StringVal("IncrementalMode")},
+		{name: "unknown_mode_defers_validation", prefixes: cty.NullVal(cty.List(cty.String)), mode: cty.UnknownVal(cty.String)},
+		{name: "update_mode_only_is_rejected", prefixes: cty.NullVal(cty.List(cty.String)), mode: cty.StringVal("IncrementalMode"), existing: true, wantError: true},
+		{name: "update_explicit_empty_with_mode_is_rejected", prefixes: cty.ListValEmpty(cty.String), mode: cty.StringVal("MatchMode"), existing: true, wantError: true},
+		{name: "update_clear_without_mode_is_valid", prefixes: cty.ListValEmpty(cty.String), mode: cty.NullVal(cty.String), existing: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			resourceSchema := expressconnectrouter.ResourceTRAssociation()
+			attrs := map[string]cty.Value{}
+			for name, attributeType := range resourceSchema.CoreConfigSchema().ImpliedType().AttributeTypes() {
+				attrs[name] = cty.NullVal(attributeType)
+			}
+			attrs["ecr_id"] = cty.StringVal("ecr-unit")
+			attrs["transit_router_id"] = cty.StringVal("tr-unit")
+			attrs["association_region_id"] = cty.StringVal("cn-beijing")
+			attrs["allowed_prefixes"] = tc.prefixes
+			attrs["allowed_prefixes_mode"] = tc.mode
+			rawConfig := cty.ObjectVal(attrs)
+			state := &sdktf.InstanceState{}
+			if tc.existing {
+				state.ID = "ecr-unit:assoc-unit:tr-unit"
+				state.Attributes = map[string]string{
+					"id":                    state.ID,
+					"ecr_id":                "ecr-unit",
+					"association_id":        "assoc-unit",
+					"transit_router_id":     "tr-unit",
+					"association_region_id": "cn-beijing",
+					"allowed_prefixes.#":    "1",
+					"allowed_prefixes.0":    "10.0.0.0/24",
+					"allowed_prefixes_mode": "MatchMode",
+				}
+			}
+			state.RawConfig = rawConfig
+			_, err := resourceSchema.Diff(context.Background(), state, sdktf.NewResourceConfigShimmed(rawConfig, resourceSchema.CoreConfigSchema()), nil)
+			if tc.wantError {
+				if err == nil || !strings.Contains(err.Error(), "allowed_prefixes_mode") || !strings.Contains(err.Error(), "non-empty") || !strings.Contains(err.Error(), "allowed_prefixes") {
+					t.Fatalf("validation error = %v, want the prefix combination error", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("unexpected validation error: %v", err)
 			}
 		})
 	}

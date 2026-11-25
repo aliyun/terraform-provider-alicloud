@@ -89,10 +89,10 @@ output "cen_transit_router_route_table_propagation_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of Transit Router Route Table Propagation IDs.
-* `transit_router_route_table_id` - (Required, ForceNew) The ID of the route table of the Enterprise Edition transit router.
-* `transit_router_attachment_id` - (Optional, ForceNew) The ID of the network instance connection.
-* `status` - (Optional, ForceNew) The status of the route learning correlation. Valid values: `Active`, `Enabling`, `Disabling`.
+* `ids` - (Optional, List) A list of Transit Router Route Table Propagation IDs.
+* `transit_router_route_table_id` - (Required) The ID of the route table of the Enterprise Edition transit router.
+* `transit_router_attachment_id` - (Optional) The ID of the network instance connection.
+* `status` - (Optional) The status of the route learning correlation. Valid values: `Active`, `Enabling`, `Disabling`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

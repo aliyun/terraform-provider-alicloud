@@ -182,10 +182,16 @@ The following arguments are supported:
 
 * `chain_name` - (Required) The name of delivery chain. The length of the name is 1-64 characters, lowercase English letters and numbers, and the separators "_", "-", "." can be used, noted that the separator cannot be at the first or last position.
 * `description` - (Optional) The description delivery chain.
-* `repo_name` - (Optional, ForceNew) The name of CR Enterprise Edition repository. **NOTE:** This parameter must specify a correct value, otherwise the created resource will be incorrect.
-* `repo_namespace_name` - (Optional, ForceNew) The name of CR Enterprise Edition namespace. **NOTE:** This parameter must specify the correct value, otherwise the created resource will be incorrect.
+* `repo_name` - (Optional, ForceNew) The name of CR Enterprise Edition repository.
+
+  -> **NOTE:** This parameter must specify a correct value, otherwise the created resource will be incorrect.
+* `repo_namespace_name` - (Optional, ForceNew) The name of CR Enterprise Edition namespace.
+
+  -> **NOTE:** This parameter must specify the correct value, otherwise the created resource will be incorrect.
 * `instance_id` - (Required, ForceNew) The ID of CR Enterprise Edition instance.
-* `chain_config` - (Optional) The configuration of delivery chain. See [`chain_config`](#chain_config) below. **NOTE:** This parameter must specify the correct value, otherwise the created resource will be incorrect.
+* `chain_config` - (Optional) The configuration of delivery chain. See [`chain_config`](#chain_config) below.
+
+  -> **NOTE:** This parameter must specify the correct value, otherwise the created resource will be incorrect.
 
 ### `chain_config`
 
@@ -227,7 +233,9 @@ The `nodes` block supports the following:
 
 The `node_config` block supports the following:
 
-* `deny_policy` - (Optional) Blocking rules for scanning nodes in delivery chain nodes. See [`deny_policy`](#chain_config-nodes-node_config-deny_policy) below. **Note:** When `node_name` is `VULNERABILITY_SCANNING`, the parameters in `deny_policy` need to be filled in.
+* `deny_policy` - (Optional) Blocking rules for scanning nodes in delivery chain nodes. See [`deny_policy`](#chain_config-nodes-node_config-deny_policy) below.
+
+  -> **NOTE:** When `node_name` is `VULNERABILITY_SCANNING`, the parameters in `deny_policy` need to be filled in.
 
 ### `chain_config-nodes-node_config-deny_policy`
 

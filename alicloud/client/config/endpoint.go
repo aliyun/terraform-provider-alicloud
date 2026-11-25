@@ -1,15 +1,18 @@
 package config
 
 import (
+	"context"
 	"encoding/xml"
 	"fmt"
 	"io/ioutil"
 	"log"
+	"net/http"
 	"os"
 	"regexp"
 	"strings"
 	"time"
 
+	"github.com/aliyun/alibaba-cloud-sdk-go/sdk"
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/location"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
@@ -98,7 +101,26 @@ func LoadEndpoint(region string, serviceCode ServiceCode) string {
 }
 
 // NOTE: The productCode must be lowed.
+// LoadEndpoint resolves a product endpoint without a caller context. It keeps
+// the historical entry points working and delegates to the context-aware
+// resolver.
 func (c *Config) LoadEndpoint(productCode string, regionID string) error {
+	return c.loadEndpoint(context.Background(), productCode, regionID, nil)
+}
+
+// LoadEndpointWithContext bounds Location discovery with the caller's context.
+func (c *Config) LoadEndpointWithContext(ctx context.Context, productCode string, regionID string, discoverFns ...func(context.Context, string, string) (string, error)) error {
+	var discover func(context.Context, string, string) (string, error)
+	if len(discoverFns) > 0 {
+		discover = discoverFns[0]
+	}
+	return c.loadEndpoint(ctx, productCode, regionID, discover)
+}
+
+func (c *Config) loadEndpoint(ctx context.Context, productCode string, regionID string, discover func(context.Context, string, string) (string, error)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	// Firstly, load endpoint from environment variables
 	endpoint := strings.TrimSpace(os.Getenv(fmt.Sprintf("ALIBABA_CLOUD_ENDPOINT_%s", strings.ToUpper(productCode))))
 	if endpoint == "" {
@@ -129,7 +151,13 @@ func (c *Config) LoadEndpoint(productCode string, regionID string) error {
 	}
 
 	// Thirdly, load endpoint from location
-	endpoint, err := c.describeEndpointForService(productCode, regionID)
+	if discover == nil {
+		discover = c.describeEndpointForServiceWithContext
+	}
+	endpoint, err := discover(ctx, productCode, regionID)
+	if ctxErr := ctx.Err(); ctxErr != nil {
+		return ctxErr
+	}
 	if err == nil {
 		if v, ok := regularProductEndpointForIntlAccount[productCode]; ok && c.isInternationalAccount() {
 			endpoint = v
@@ -186,7 +214,24 @@ func (c *Config) loadEndpointFromLocal() error {
 	return nil
 }
 
+// LoadAPIEndpoint resolves a product endpoint without a caller context.
 func (c *Config) LoadAPIEndpoint(productCode string, regionID string, accountID func() (string, error)) (string, error) {
+	return c.loadAPIEndpoint(context.Background(), productCode, regionID, accountID, nil)
+}
+
+// LoadAPIEndpointWithContext applies the configured endpoint rules with bounded discovery.
+func (c *Config) LoadAPIEndpointWithContext(ctx context.Context, productCode string, regionID string, accountID func() (string, error), discoverFns ...func(context.Context, string, string) (string, error)) (string, error) {
+	var discover func(context.Context, string, string) (string, error)
+	if len(discoverFns) > 0 {
+		discover = discoverFns[0]
+	}
+	return c.loadAPIEndpoint(ctx, productCode, regionID, accountID, discover)
+}
+
+func (c *Config) loadAPIEndpoint(ctx context.Context, productCode string, regionID string, accountID func() (string, error), discover func(context.Context, string, string) (string, error)) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	configEndpoints := productCodeToConfigEndpoints[productCode]
 	if configEndpoints == "" {
 		configEndpoints = productCode
@@ -203,11 +248,17 @@ func (c *Config) LoadAPIEndpoint(productCode string, regionID string, accountID 
 		if v, ok := c.Endpoints.Load(productCode); ok && v.(string) != "" {
 			return c.formatEndpointWithAccountID(productCode, v.(string), accountID)
 		}
-		if err := c.LoadEndpoint(productCode, regionID); err != nil {
-			return "", fmt.Errorf("[ERROR] loading %s endpoint got an error: %#v.", productCode, err)
+		if err := c.loadEndpoint(ctx, productCode, regionID, discover); err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return "", ctxErr
+			}
+			return "", fmt.Errorf("[ERROR] loading %s endpoint got an error: %w.", productCode, err)
 		}
 	} else {
 		return c.formatEndpointWithAccountID(productCode, v.(string), accountID)
+	}
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	if v, ok := c.Endpoints.Load(productCode); ok && v.(string) != "" {
 		return c.formatEndpointWithAccountID(productCode, v.(string), accountID)
@@ -229,7 +280,34 @@ func incrementalWait(firstDuration time.Duration, increaseDuration time.Duration
 	}
 }
 
+type locationContextTransport struct {
+	ctx  context.Context
+	base http.RoundTripper
+}
+
+func (t locationContextTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	if err := t.ctx.Err(); err != nil {
+		return nil, err
+	}
+	return t.base.RoundTrip(request.WithContext(t.ctx))
+}
+
+// LocationCodeForProduct returns the Location service code for a product.
+func LocationCodeForProduct(productCode string) string {
+	locationCode := productCodeToLocationCode[productCode]
+	if locationCode == "" {
+		return productCode
+	}
+	return locationCode
+}
+
+// describeEndpointForService keeps the historical probe entry point and
+// delegates to the context-aware resolver.
 func (c *Config) describeEndpointForService(productCode string, regionID string) (string, error) {
+	return c.describeEndpointForServiceWithContext(context.Background(), productCode, regionID)
+}
+
+func (c *Config) describeEndpointForServiceWithContext(ctx context.Context, productCode string, regionID string) (string, error) {
 	locationCode := productCodeToLocationCode[productCode]
 	if locationCode == "" {
 		locationCode = productCode
@@ -250,24 +328,66 @@ func (c *Config) describeEndpointForService(productCode string, regionID string)
 		return "", fmt.Errorf("unable to initialize the location client: %#v", err)
 
 	}
-	locationClient.SetReadTimeout(time.Duration(c.ClientReadTimeout) * time.Millisecond)
-	locationClient.SetConnectTimeout(time.Duration(c.ClientConnectTimeout) * time.Millisecond)
+	defer locationClient.Shutdown()
+	readTimeout := time.Duration(c.ClientReadTimeout) * time.Millisecond
+	connectTimeout := time.Duration(c.ClientConnectTimeout) * time.Millisecond
+	locationClient.SetReadTimeout(readTimeout)
+	locationClient.SetConnectTimeout(connectTimeout)
+	if deadline, ok := ctx.Deadline(); ok {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return "", ctx.Err()
+		}
+		if readTimeout <= 0 || remaining < readTimeout {
+			readTimeout = remaining
+			locationClient.SetReadTimeout(remaining)
+		}
+		if connectTimeout <= 0 || remaining < connectTimeout {
+			connectTimeout = remaining
+			locationClient.SetConnectTimeout(remaining)
+		}
+	}
 	locationClient.SourceIp = c.SourceIp
 	locationClient.SecureTransport = c.SecureTransport
-	defer locationClient.Shutdown()
+	if ctx.Done() != nil {
+		transport := c.getTransport()
+		transport.DialContext = sdk.Timeout(connectTimeout)
+		transport.Proxy = http.ProxyFromEnvironment
+		locationClient.SetTransport(locationContextTransport{ctx: ctx, base: transport})
+	}
 	wait := incrementalWait(3*time.Second, 5*time.Second)
+	waitRetry := func() error {
+		done := make(chan struct{})
+		go func() {
+			wait()
+			close(done)
+		}()
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-done:
+			return nil
+		}
+	}
 	var endpointResult string
-	err = retry.Retry(2*time.Minute, func() *retry.RetryError {
+	err = retry.RetryContext(ctx, 2*time.Minute, func() *retry.RetryError {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return retry.NonRetryableError(ctxErr)
+		}
 		endpointsResponse, err := locationClient.DescribeEndpoints(args)
 		if err != nil {
 			if e, ok := err.(*errors.ClientError); ok && e.ErrorCode() == errors.TimeoutErrorCode {
-				wait()
+				if waitErr := waitRetry(); waitErr != nil {
+					return retry.NonRetryableError(waitErr)
+				}
 				args.Domain = "location-readonly.aliyuncs.com"
 				return retry.RetryableError(err)
 			}
 			re := regexp.MustCompile("^Post [\"]*https://.*")
 			if err.Error() != "" && re.MatchString(err.Error()) {
-				wait()
+				if waitErr := waitRetry(); waitErr != nil {
+					return retry.NonRetryableError(waitErr)
+				}
 				args.Domain = "location-readonly.aliyuncs.com"
 				return retry.RetryableError(err)
 			}

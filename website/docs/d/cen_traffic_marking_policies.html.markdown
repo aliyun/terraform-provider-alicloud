@@ -39,12 +39,12 @@ output "cen_traffic_marking_policy_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Traffic Marking Policy IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Traffic Marking Policy name.
+* `ids` - (Optional, Computed)  A list of Traffic Marking Policy IDs.
+* `name_regex` - (Optional) A regex string to filter results by Traffic Marking Policy name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the resource.  Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
+* `status` - (Optional) The status of the resource.  Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
 * `description` - (Optional) The traffic marking policy description.
-* `transit_router_id` - (Required, ForceNew) The ID of the transit router.
+* `transit_router_id` - (Required) The ID of the transit router.
 
 ## Attributes Reference
 

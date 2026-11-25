@@ -54,10 +54,10 @@ output "alicloud_cloud_sso_user_provisioning_event_example_id" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew) Directory ID
-* `user_provisioning_id` - (ForceNew, Optional) The ID of the User Provisioning.
-* `ids` - (Optional, ForceNew, Computed) A list of User Provisioning Event IDs. The value is formulated as `<directory_id>:<event_id>`.
-* `output_file` - (Optional, ForceNew) File name where to save data source results (after running `terraform plan`).
+* `directory_id` - (Required) Directory ID
+* `user_provisioning_id` - (Optional) The ID of the User Provisioning.
+* `ids` - (Optional, Computed) A list of User Provisioning Event IDs. The value is formulated as `<directory_id>:<event_id>`.
+* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 

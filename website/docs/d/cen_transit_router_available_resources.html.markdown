@@ -34,7 +34,7 @@ output "slave_id" {
 
 The following arguments are supported:
 
-* `support_multicast` - (Optional, ForceNew, Bool, Available since v1.225.0) Specifies whether to query only the zones in which the multicast feature is supported.
+* `support_multicast` - (Optional, Bool, Available since v1.225.0) Specifies whether to query only the zones in which the multicast feature is supported.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

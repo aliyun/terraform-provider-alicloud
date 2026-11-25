@@ -29,9 +29,9 @@ output "dcdn_waf_domain_id_1" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, ForceNew, Computed)  A list of Waf Domain IDs.
+* `ids` - (Optional, Computed)  A list of Waf Domain IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `query_args` - (Optional, ForceNew) The query conditions. You can filter domain names by name. Fuzzy match is supported `QueryArgs={"DomainName":"Accelerated domain name"}`.
+* `query_args` - (Optional) The query conditions. You can filter domain names by name. Fuzzy match is supported `QueryArgs={"DomainName":"Accelerated domain name"}`.
 
 ## Attributes Reference
 

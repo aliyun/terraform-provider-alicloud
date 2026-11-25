@@ -44,10 +44,10 @@ output "wafv3_domains_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, List) A list of domain IDs.
-* `instance_id` - (Required, ForceNew) The WAF instance ID.
-* `domain` - (Optional, ForceNew) The name of the domain name to query.
-* `backend` - (Optional, ForceNew) The address type of the origin server. The address can be an IP address or a domain name. You can specify only one type of address.
+* `ids` - (Optional, List) A list of domain IDs.
+* `instance_id` - (Required) The WAF instance ID.
+* `domain` - (Optional) The name of the domain name to query.
+* `backend` - (Optional) The address type of the origin server. The address can be an IP address or a domain name. You can specify only one type of address.
 * `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

@@ -31,11 +31,11 @@ output "ddosbgp_ip_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Ip IDs.
-* `instance_id` - (Required, ForceNew) The ID of the native protection enterprise instance to be operated.
+* `ids` - (Optional, Computed)  A list of Ip IDs.
+* `instance_id` - (Required) The ID of the native protection enterprise instance to be operated.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `product_name` - (Optional, ForceNew) The product name. Valid Value:`ECS`, `SLB`, `EIP`, `WAF`.
-* `status` - (Optional, ForceNew) The current state of the IP address. Valid Value:
+* `product_name` - (Optional) The product name. Valid Value:`ECS`, `SLB`, `EIP`, `WAF`.
+* `status` - (Optional) The current state of the IP address. Valid Value:
   - normal: indicates normal (not attacked).
   - hole_begin: indicates that you are in a black hole state.
 

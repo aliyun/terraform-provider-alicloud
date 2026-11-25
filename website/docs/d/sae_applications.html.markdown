@@ -66,16 +66,16 @@ output "sae_application_id" {
 
 The following arguments are supported:
 
-* `app_name` - (Optional, ForceNew) Application Name. Combinations of numbers, letters, and dashes (-) are allowed. It must start with a letter and the maximum length is 36 characters.
+* `app_name` - (Optional) Application Name. Combinations of numbers, letters, and dashes (-) are allowed. It must start with a letter and the maximum length is 36 characters.
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `field_type` - (Optional, ForceNew) The field type. Valid values:`appName`, `appIds`, `slbIps`, `instanceIps`
-* `field_value` - (Optional, ForceNew) The field value.
-* `ids` - (Optional, ForceNew, Computed)  A list of Application IDs.
-* `namespace_id` - (Optional, ForceNew) SAE namespace ID. Only namespaces whose names are lowercase letters and dashes (-) are supported, and must start with a letter. The namespace can be obtained by calling the DescribeNamespaceList interface.
-* `order_by` - (Optional, ForceNew) The order by.Valid values:`running`,`instances`.
+* `field_type` - (Optional) The field type. Valid values:`appName`, `appIds`, `slbIps`, `instanceIps`
+* `field_value` - (Optional) The field value.
+* `ids` - (Optional, Computed)  A list of Application IDs.
+* `namespace_id` - (Optional) SAE namespace ID. Only namespaces whose names are lowercase letters and dashes (-) are supported, and must start with a letter. The namespace can be obtained by calling the DescribeNamespaceList interface.
+* `order_by` - (Optional) The order by.Valid values:`running`,`instances`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `reverse` - (Optional, ForceNew) The reverse.
-* `status` - (Optional, ForceNew) The status of the resource. Valid values: `RUNNING`, `STOPPED`,`UNKNOWN`.
+* `reverse` - (Optional) The reverse.
+* `status` - (Optional) The status of the resource. Valid values: `RUNNING`, `STOPPED`,`UNKNOWN`.
 
 ## Attributes Reference
 

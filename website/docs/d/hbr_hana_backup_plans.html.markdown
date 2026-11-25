@@ -31,11 +31,11 @@ output "hbr_hana_backup_plan_id_1" {
 
 The following arguments are supported:
 
-* `database_name` - (Optional, ForceNew) The name of the database.
-* `ids` - (Optional, ForceNew, Computed) A list of Hana Backup Plan IDs.
+* `database_name` - (Optional) The name of the database.
+* `ids` - (Optional, Computed) A list of Hana Backup Plan IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `vault_id` - (Optional, ForceNew) The id of the vault.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Hana Backup Plan name.
+* `vault_id` - (Optional) The id of the vault.
+* `name_regex` - (Optional) A regex string to filter results by Hana Backup Plan name.
 * `cluster_id` - (Required) The ID of the SAP HANA instance.
 
 ## Attributes Reference

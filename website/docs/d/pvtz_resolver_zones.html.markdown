@@ -32,7 +32,7 @@ output "first_zones_id" {
 The following arguments are supported:
 
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional, ForceNew) The status of the Zone. Valid values: `NORMAL`, `SOLD_OUT`.
+* `status` - (Optional) The status of the Zone. Valid values: `NORMAL`, `SOLD_OUT`.
 
 ## Attributes Reference
 

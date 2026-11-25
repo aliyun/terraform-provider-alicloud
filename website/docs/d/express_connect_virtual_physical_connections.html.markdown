@@ -33,21 +33,21 @@ output "alicloud_express_connect_virtual_physical_connection_example_id" {
 
 The following arguments are supported:
 
-* `business_status` - (ForceNew, Optional) The commercial status of the physical line. Value:
+* `business_status` - (Optional) The commercial status of the physical line. Value:
   - **Normal**: activated.
   - **Financialized**: Arrears locked.
   - **SecurityLocked**: locked for security reasons.
 * `is_confirmed` - (Optional) Whether the virtual physical connection is confirmed.
-* `parent_physical_connection_id` - (ForceNew, Optional) The ID of the instance of the physical connection.
-* `virtual_physical_connection_ids` - (ForceNew, Optional) The ID of the hosted connection. You can specify multiple hosted connection IDs.
-* `virtual_physical_connection_status` - (ForceNew, Optional) The business status of the shared line. Value:
+* `parent_physical_connection_id` - (Optional) The ID of the instance of the physical connection.
+* `virtual_physical_connection_ids` - (Optional) The ID of the hosted connection. You can specify multiple hosted connection IDs.
+* `virtual_physical_connection_status` - (Optional) The business status of the shared line. Value:
   - **Confirmed**: The shared line has been Confirmed to receive.
   - **UnConfirmed**: The shared line has not been confirmed to be received.
   - **Deleted**: The shared line has been Deleted.
-* `vlan_ids` - (ForceNew, Optional) The VLAN ID of the hosted connection. You can specify multiple VLAN IDs.
-* `vpconn_ali_uid` - (ForceNew, Optional) The ID of the Alibaba Cloud account (primary account) of the owner of the shared line.
-* `ids` - (Optional, ForceNew, Computed) A list of Virtual Physical Connection IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
+* `vlan_ids` - (Optional) The VLAN ID of the hosted connection. You can specify multiple VLAN IDs.
+* `vpconn_ali_uid` - (Optional) The ID of the Alibaba Cloud account (primary account) of the owner of the shared line.
+* `ids` - (Optional, Computed) A list of Virtual Physical Connection IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

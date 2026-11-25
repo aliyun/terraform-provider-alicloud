@@ -40,9 +40,9 @@ output "alidns_address_pool_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of Address Pool IDs.
-* `instance_id` - (Required, ForceNew) The id of the instance.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Address Pool name.
+* `ids` - (Optional, Computed)  A list of Address Pool IDs.
+* `instance_id` - (Required) The id of the instance.
+* `name_regex` - (Optional) A regex string to filter results by Address Pool name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
 
