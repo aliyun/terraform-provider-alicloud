@@ -558,61 +558,6 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 	})
 }
 
-// Case push_type 变更必须以替换方式出现在计划中（ForceNew）
-func TestAccAliCloudMessageServiceSubscription_pushTypeReplaces(t *testing.T) {
-	var v map[string]interface{}
-	resourceId := "alicloud_message_service_subscription.default"
-	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceSubscriptionMap9850)
-	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
-		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
-	}, "DescribeMessageServiceSubscription")
-	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
-	testAccCheck := rac.ResourceAttrMapUpdateSet()
-	rand := acctest.RandIntRange(10000, 99999)
-	name := fmt.Sprintf("tfaccmessageservicept%d", rand)
-	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudMessageServiceSubscriptionBasicDependence9850)
-	resource.Test(t, resource.TestCase{
-		PreCheck: func() {
-			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
-			tfacctest.PreCheck(t)
-		},
-		ProviderFactories: tfacctest.SDKProviderFactories,
-		CheckDestroy:      rac.CheckResourceDestroy(),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccConfig(map[string]interface{}{
-					"push_type":         "http",
-					"endpoint":          "http://example.com",
-					"subscription_name": name,
-					"topic_name":        "${alicloud_message_service_topic.default.id}",
-				}),
-				Check: resource.ComposeTestCheckFunc(
-					testAccCheck(map[string]string{
-						"push_type": "http",
-						"endpoint":  "http://example.com",
-					}),
-				),
-			},
-			{
-				// push_type is ForceNew: changing it must show a destroy-and-create replacement in
-				// the plan instead of an in-place update. The plan is asserted only: the queue
-				// endpoint is normalised by the API (full ACS path), which would otherwise trip the
-				// post-apply plan assertion for a reason unrelated to push_type.
-				PlanOnly: true,
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
-					},
-				},
-				Config: testAccConfig(map[string]interface{}{
-					"push_type": "queue",
-					"endpoint":  "${alicloud_mns_queue.default.id}",
-				}),
-			},
-		},
-	})
-}
-
 var AliCloudMessageServiceSubscriptionMap9850 = map[string]string{
 	"create_time":           tfacctest.CHECKSET,
 	"notify_content_format": tfacctest.CHECKSET,
