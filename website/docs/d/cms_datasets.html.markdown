@@ -60,11 +60,18 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `datasets` - A list of Cms Datasets. Each element contains the following attributes:
-  * `create_time` - The creation time of the resource.
-  * `dataset_name` - The name of the resource.
-  * `description` - The description of the dataset.
-  * `id` - The ID of the resource. It is formatted as `<workspace>:<dataset_name>`.
-  * `region_id` - The region ID of the resource.
-  * `update_time` - The last modified time of the resource.
-  * `workspace` - The name of the workspace to which the dataset belongs.
+* `datasets` - A list of Cms Datasets.
+
+---
+
+### `datasets`
+
+The datasets supports the following attributes:
+
+* `create_time` - The creation time of the resource.
+* `dataset_name` - The name of the resource.
+* `description` - The description of the dataset.
+* `id` - The ID of the resource. It is formatted as `<workspace>:<dataset_name>`.
+* `region_id` - The region ID of the resource.
+* `update_time` - The last modified time of the resource.
+* `workspace` - The name of the workspace to which the dataset belongs.

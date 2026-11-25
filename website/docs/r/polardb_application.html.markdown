@@ -113,6 +113,8 @@ The following arguments are supported:
 * `security_ip_array_name` - (Optional) The name of the IP whitelist group.
 * `modify_mode` - (Optional) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
 
+---
+
 ### `components`
 
 The `components` block supports the following:
@@ -120,6 +122,8 @@ The `components` block supports the following:
 * `component_type` - (Optional, ForceNew) The type of the component.
 * `component_class` - (Optional, ForceNew) The class/specification of the component.
 * `component_replica` - (Optional, ForceNew) The number of replicas for the component.
+
+---
 
 ### `parameters`
 

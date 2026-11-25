@@ -48,12 +48,19 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `plans` - A list of Simple Application Server Plans. Each element contains the following attributes:
-  * `bandwidth` - The peak bandwidth. Unit: Mbit/s.
-  * `core` - The number of CPU cores.
-  * `disk_size` - The size of the enhanced SSD (ESSD). Unit: GB.
-  * `flow` - The monthly data transfer quota. Unit: GB.
-  * `id` - The ID of the Instance Plan.
-  * `plan_id` - The ID of the Instance Plan.
-  * `memory` - The memory size. Unit: GB.
-  * `support_platform` - (Available in v1.161.0) The platform of Plan supported.
+* `plans` - A list of Simple Application Server Plans.
+
+---
+
+### `plans`
+
+The plans supports the following attributes:
+
+* `bandwidth` - The peak bandwidth. Unit: Mbit/s.
+* `core` - The number of CPU cores.
+* `disk_size` - The size of the enhanced SSD (ESSD). Unit: GB.
+* `flow` - The monthly data transfer quota. Unit: GB.
+* `id` - The ID of the Instance Plan.
+* `plan_id` - The ID of the Instance Plan.
+* `memory` - The memory size. Unit: GB.
+* `support_platform` - (Available in v1.161.0) The platform of Plan supported.

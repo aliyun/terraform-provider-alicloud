@@ -72,6 +72,8 @@ The following arguments are supported:
 
   -> **NOTE:** To disable SSE, you must set `enable_sse` to `false` and remove `sse_type`, `sse_algorithm`, and `kms_key_id` from the configuration at the same time. SSE takes effect only on the messages that are sent after SSE is enabled or disabled, and existing messages are not encrypted or decrypted again.
 
+---
+
 ### `dlq_policy`
 
 The dlq_policy supports the following:

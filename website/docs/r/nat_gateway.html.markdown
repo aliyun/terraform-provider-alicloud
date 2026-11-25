@@ -154,6 +154,8 @@ The following arguments are supported:
 
   -> **NOTE:** The `Normal` Nat Gateway has been offline and please using `Enhanced` Nat Gateway to get the better performance.
 
+---
+
 ### `access_mode`
 
 The access_mode supports the following:

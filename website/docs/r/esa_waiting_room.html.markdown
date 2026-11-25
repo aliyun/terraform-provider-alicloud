@@ -116,6 +116,8 @@ The following arguments are supported:
   - `default`: Indicates the default type.
   - `custom`: indicates a custom type.
 
+---
+
 ### `host_name_and_path`
 
 The host_name_and_path supports the following:

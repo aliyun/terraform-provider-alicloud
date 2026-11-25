@@ -46,6 +46,8 @@ The following attributes are exported:
 * `names` - A list of Security Group names.
 * `groups` - A list of Security Groups.
 
+---
+
 ### `groups`
 
 The groups supports the following attributes:
@@ -57,6 +59,8 @@ The groups supports the following attributes:
 * `permissions` - A collection of rules for a security group instance.
 * `security_group_id` - The ID of the Security Group.
 * `security_group_name` - Security group name.
+
+---
 
 ### `groups.permissions`
 

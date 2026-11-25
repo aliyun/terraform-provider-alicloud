@@ -88,6 +88,8 @@ The following arguments are supported:
 * `ingress` - (Optional) List of the ingress entries of the network acl. The order of the ingress entries determines the priority. See [`ingress`](#ingress) below.
 * `egress` - (Optional) List of the egress entries of the network acl. The order of the egress entries determines the priority. See [`egress`](#egress) below.
 
+---
+
 ### `ingress`
 
 The resources mapping supports the following:
@@ -99,6 +101,8 @@ The resources mapping supports the following:
 * `policy` - (Optional) The policy of the ingress entry. It must be `accept` or `drop`.
 * `port` - (Optional) The port of the ingress entry.
 * `protocol` - (Optional) The protocol of the ingress entry.
+
+---
 
 ### `egress`
 

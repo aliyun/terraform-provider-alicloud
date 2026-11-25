@@ -43,14 +43,21 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Desktop Type IDs.
-* `types` - A list of Ecd Desktop Types. Each element contains the following attributes:
-  * `cpu_count` - The CPU cores.
-  * `data_disk_size` - The size of the data disk. Unit: GiB.
-  * `desktop_type_id` - Specification ID.
-  * `gpu_count` - The GPU cores.
-  * `gpu_spec` - The GPU video memory.
-  * `id` - The ID of the Desktop Type.
-  * `instance_type_family` - The Specification family.
-  * `memory_size` - The Memory size. Unit: MiB.
-  * `status` - The status of the resource.
-  * `system_disk_size` - The size of the system disk. Unit: GiB.
+* `types` - A list of Ecd Desktop Types.
+
+---
+
+### `types`
+
+The types supports the following attributes:
+
+* `cpu_count` - The CPU cores.
+* `data_disk_size` - The size of the data disk. Unit: GiB.
+* `desktop_type_id` - Specification ID.
+* `gpu_count` - The GPU cores.
+* `gpu_spec` - The GPU video memory.
+* `id` - The ID of the Desktop Type.
+* `instance_type_family` - The Specification family.
+* `memory_size` - The Memory size. Unit: MiB.
+* `status` - The status of the resource.
+* `system_disk_size` - The size of the system disk. Unit: GiB.

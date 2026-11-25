@@ -57,6 +57,8 @@ The following arguments are supported:
 * `user_log_config` - (Optional, Available since v1.246.0) user_log_config defines the config of user log of the group. See [`user_log_config`](#user_log_config) below.
 * `vpc_intranet_enable` - (Optional, Available since v1.247.0) Whether to enable `vpc_domain`. Defaults to `false`.
 
+---
+
 ### `user_log_config`
 
 The user_log_config mapping supports the following:

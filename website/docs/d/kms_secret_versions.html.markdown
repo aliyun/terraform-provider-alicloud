@@ -43,9 +43,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` -  A list of Kms Secret Version ids.
-* `versions` - A list of KMS Secret Versions. Each element contains the following attributes:
-  * `secret_data` - The secret value. Secrets Manager decrypts the stored secret value in ciphertext and returns it. (Returned when `enable_details` is true).
-  * `secret_data_type` - The type of the secret value. (Returned when `enable_details` is true).
-  * `secret_name` - The name of the secret.
-  * `version_id` - The version number of the secret value.
-  * `version_stages` - Stage labels that mark the secret version.
+* `versions` - A list of KMS Secret Versions.
+
+---
+
+### `versions`
+
+The versions supports the following attributes:
+
+* `secret_data` - The secret value. Secrets Manager decrypts the stored secret value in ciphertext and returns it. (Returned when `enable_details` is true).
+* `secret_data_type` - The type of the secret value. (Returned when `enable_details` is true).
+* `secret_name` - The name of the secret.
+* `version_id` - The version number of the secret value.
+* `version_stages` - Stage labels that mark the secret version.

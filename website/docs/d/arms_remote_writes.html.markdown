@@ -53,8 +53,15 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Remote Write names.
-* `remote_writes` - A list of Remote Writes. Each element contains the following attributes:
-  * `id` - The ID of the Remote Write. It formats as `<cluster_id>:<remote_write_name>`.
-  * `cluster_id` - The ID of the Prometheus instance.
-  * `remote_write_name` - The name of the Remote Write configuration item.
-  * `remote_write_yaml` - The details of the Remote Write configuration item. The value is in the YAML format.
+* `remote_writes` - A list of Remote Writes.
+
+---
+
+### `remote_writes`
+
+The remote_writes supports the following attributes:
+
+* `id` - The ID of the Remote Write. It formats as `<cluster_id>:<remote_write_name>`.
+* `cluster_id` - The ID of the Prometheus instance.
+* `remote_write_name` - The name of the Remote Write configuration item.
+* `remote_write_yaml` - The details of the Remote Write configuration item. The value is in the YAML format.

@@ -103,9 +103,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Role Policy Attachment IDs.
-* `attachments` - A list of Role Policy Attachment Entries. Each element contains the following attributes:
-  * `attach_date` - The time when the role was attached to the policy.
-  * `description` - The policy description.
-  * `policy_name` - The name of the policy.
-  * `policy_type` - Policy type.- Custom: Custom policy.- System: System policy.
-  * `id` - The ID of the resource supplied above. The value is formulated as `role:<policy_name>:<policy_type>:<role_name>`.
+* `attachments` - A list of Role Policy Attachment Entries.
+
+---
+
+### `attachments`
+
+The attachments supports the following attributes:
+
+* `attach_date` - The time when the role was attached to the policy.
+* `description` - The policy description.
+* `policy_name` - The name of the policy.
+* `policy_type` - Policy type.- Custom: Custom policy.- System: System policy.
+* `id` - The ID of the resource supplied above. The value is formulated as `role:<policy_name>:<policy_type>:<role_name>`.

@@ -61,6 +61,8 @@ The following arguments are supported:
 * `node_id` - (Required, ForceNew) Unique id of management node
 * `preset_name` - (Required) Honeypot template custom name
 
+---
+
 ### `meta`
 
 The meta supports the following:

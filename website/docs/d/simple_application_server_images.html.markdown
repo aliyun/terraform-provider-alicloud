@@ -41,13 +41,20 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of  Image names.
-* `images` - A list of Simple Application Server Images. Each element contains the following attributes:
-  * `description` - The description of the image.
-  * `id` - The ID of the Instance Image.
-  * `image_id` - The ID of the image.
-  * `image_name` - The name of the resource.
-  * `platform` - (Available in v1.161.0) The platform of Plan supported.
-  * `image_type` - The type of the image. Valid values: `app`, `custom`, `system`.
-    - `system`: operating system (OS) image.
-    - `app`: application image.
-    - `custom`: custom image.
+* `images` - A list of Simple Application Server Images.
+
+---
+
+### `images`
+
+The images supports the following attributes:
+
+* `description` - The description of the image.
+* `id` - The ID of the Instance Image.
+* `image_id` - The ID of the image.
+* `image_name` - The name of the resource.
+* `platform` - (Available in v1.161.0) The platform of Plan supported.
+* `image_type` - The type of the image. Valid values: `app`, `custom`, `system`.
+  - `system`: operating system (OS) image.
+  - `app`: application image.
+  - `custom`: custom image.

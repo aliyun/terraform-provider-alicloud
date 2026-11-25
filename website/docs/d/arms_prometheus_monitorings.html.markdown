@@ -53,10 +53,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Prometheus Monitoring names.
-* `prometheus_monitorings` - A list of Prometheus Monitorings. Each element contains the following attributes:
-  * `id` - The ID of the Prometheus Monitoring. It formats as `<cluster_id>:<monitoring_name>:<type>`.
-  * `cluster_id` - The ID of the Prometheus instance.
-  * `monitoring_name` - The name of the monitoring configuration.
-  * `type` - The type of the monitoring configuration.
-  * `config_yaml` - The monitoring configuration. The value is a YAML string.
-  * `status` - The status of the monitoring configuration.
+* `prometheus_monitorings` - A list of Prometheus Monitorings.
+
+---
+
+### `prometheus_monitorings`
+
+The prometheus_monitorings supports the following attributes:
+
+* `id` - The ID of the Prometheus Monitoring. It formats as `<cluster_id>:<monitoring_name>:<type>`.
+* `cluster_id` - The ID of the Prometheus instance.
+* `monitoring_name` - The name of the monitoring configuration.
+* `type` - The type of the monitoring configuration.
+* `config_yaml` - The monitoring configuration. The value is a YAML string.
+* `status` - The status of the monitoring configuration.

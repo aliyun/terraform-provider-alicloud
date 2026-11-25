@@ -88,18 +88,25 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Instance names.
-* `instances` - A list of Ecp Instances. Each element contains the following attributes:
-  * `description` - Instance Description.
-  * `id` - The ID of the Instance.
-  * `image_id` - The ID Of The Image.
-  * `instance_id` - InstanceId.
-  * `instance_name` - Instance Name.
-  * `instance_type` - Instance Type.
-  * `key_pair_name` - The Key Name.
-  * `resolution` - Resolution.
-  * `security_group_id` - Security Group ID.
-  * `status` - Instance Status.
-  * `vnc_url` - VNC login address.
-  * `vswitch_id` - The vswitch id.
-  * `payment_type` - The payment type of the instance.
-  * `zone_id` - The zone ID of the instance.
+* `instances` - A list of Ecp Instances.
+
+---
+
+### `instances`
+
+The instances supports the following attributes:
+
+* `description` - Instance Description.
+* `id` - The ID of the Instance.
+* `image_id` - The ID Of The Image.
+* `instance_id` - InstanceId.
+* `instance_name` - Instance Name.
+* `instance_type` - Instance Type.
+* `key_pair_name` - The Key Name.
+* `resolution` - Resolution.
+* `security_group_id` - Security Group ID.
+* `status` - Instance Status.
+* `vnc_url` - VNC login address.
+* `vswitch_id` - The vswitch id.
+* `payment_type` - The payment type of the instance.
+* `zone_id` - The zone ID of the instance.

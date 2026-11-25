@@ -41,8 +41,15 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `resources` - A list of Cen Transit Router Available Resources. Each element contains the following attributes:
-  * `support_multicast` - (Available since v1.225.0) Indicates whether the zone supports the multicast feature.
-  * `master_zones` - The list of primary zones.
-  * `slave_zones` - The list of secondary zones.
-  * `available_zones` - (Available since v1.225.0) The list of available zones.
+* `resources` - A list of Cen Transit Router Available Resources.
+
+---
+
+### `resources`
+
+The resources supports the following attributes:
+
+* `support_multicast` - (Available since v1.225.0) Indicates whether the zone supports the multicast feature.
+* `master_zones` - The list of primary zones.
+* `slave_zones` - The list of secondary zones.
+* `available_zones` - (Available since v1.225.0) The list of available zones.

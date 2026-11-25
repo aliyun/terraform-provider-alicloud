@@ -57,6 +57,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `scratches` - A list of Ros Template Scratches. Each element contains the following attributes. See [`scratches`](#scratches) below.
 
+---
+
 ### `scratches`
 
 * `create_time` - The creation time of the resource.
@@ -72,25 +74,35 @@ The following attributes are exported in addition to the arguments listed above:
 * `template_scratch_id` - The ID of the Template Scratch.
 * `template_scratch_type` - The type of the Template Scratch.
 
+---
+
 ### `scratches-preference_parameters`
 
 * `parameter_key` - Priority parameter key.
 * `parameter_value` - Priority parameter value.
+
+---
 
 ### `scratches-source_tag`
 
 * `resource_tags` - Source label.
 * `resource_type_filter` - Source resource type filter list.
 
+---
+
 ### `scratches-source_resource_group`
 
 * `resource_type_filter` - Source resource type filter list.
 * `resource_group_id` - The ID of the Source Resource Group.
 
+---
+
 ### `scratches-source_resources`
 
 * `resource_id` - The ID of the Source Resource.
 * `resource_type` - The type of the Source resource.
+
+---
 
 ### `scratches-stacks`
 

@@ -174,6 +174,8 @@ The following arguments are supported:
 * `balance_mode` - (Optional, Available since v1.262.1) The zone balancing mode. This parameter takes effect only when zone balancing is enabled. Valid values: BalancedBestEffort, BalancedOnly.
 * `auto_rebalance` - (Optional, Available since v1.262.1) Specifies whether to enable automatic rebalancing for the scaling group. This parameter takes effect only when BalancedOnly is enabled for a zone-balanced scaling group. Valid values: false, true.
 
+---
+
 ### `alb_server_group`
 
 The AlbServerGroup mapping supports the following:
@@ -181,6 +183,8 @@ The AlbServerGroup mapping supports the following:
 * `alb_server_group_id` - (Optional) The ID of ALB server group.
 * `weight` - (Optional) The weight of the ECS instance as a backend server after Auto Scaling adds the ECS instance to ALB server group.
 * `port` - (Optional) The port number used by an ECS instance after Auto Scaling adds the ECS instance to ALB server group.
+
+---
 
 ### `launch_template_override`
 

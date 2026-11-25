@@ -110,6 +110,8 @@ The following arguments are supported:
 
 * `deployment_options` - (Optional, ForceNew) List of deployment options for service-managed permissions. Currently only supports `IgnoreExisting`, which skips existing stack instances during deployment. This parameter cannot be modified after creation. Example: `["IgnoreExisting"]`.
 
+---
+
 ### `deployment_targets`
 
 The `deployment_targets` block supports the following:
@@ -117,12 +119,16 @@ The `deployment_targets` block supports the following:
 * `account_ids` - (Optional) List of Alibaba Cloud account IDs for service-managed permissions. Maximum 50 accounts.
 * `rd_folder_ids` - (Optional) List of Resource Directory folder IDs. Maximum 20 folders.
 
+---
+
 ### `parameter_overrides`
 
 The `parameter_overrides` block supports the following:
 
 * `parameter_key` - (Required) The key of the parameter to override.
 * `parameter_value` - (Optional) The value of the parameter to override. This field is sensitive and will be masked in logs.
+
+---
 
 ### `operation_preferences`
 
@@ -143,6 +149,8 @@ The following attributes are exported:
 * `stack_instances` - A list of stack instances with their latest operation tracking information. See [`stack_instances`](#stack_instances) below.
 
   -> **NOTE:** The `stack_instances` attribute may be empty if the deployment targets contain no valid accounts or if all deployments failed.
+
+---
 
 ### `stack_instances`
 

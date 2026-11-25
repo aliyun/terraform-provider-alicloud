@@ -80,6 +80,8 @@ The following arguments are supported:
 * `description` - (Optional, ForceNew) The description of the entry. Only valid when `entry` is set. The description must be `1` to `256` characters in length.
 * `entries` - (Optional, Available since v1.292.0) One or more entry blocks. Exactly one of `entry` and `entries` must be specified. The order of the blocks is not significant. See [`entries`](#entries) below for details.
 
+---
+
 ### `entries`
 
 The entries supports the following:

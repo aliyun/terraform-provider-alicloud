@@ -50,11 +50,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Security Policy names.
-* `policies` - A list of Alb Security Policies. Each element contains the following attributes:
-  * `id` - The ID of the Security Policy.
-  * `resource_group_id` - The ID of the resource group.
-  * `security_policy_id` - The first ID of the resource.
-  * `security_policy_name` - The name of the resource. The name must be 2 to 128 characters in length and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
-  * `status` - The status of the resource.
-  * `tls_versions` - The TLS protocol versions that are supported. Valid values: TLSv1.0, TLSv1.1, TLSv1.2 and TLSv1.3.
-  * `ciphers` - The supported cipher suites, which are determined by the TLS protocol version.
+* `policies` - A list of Alb Security Policies.
+
+---
+
+### `policies`
+
+The policies supports the following attributes:
+
+* `id` - The ID of the Security Policy.
+* `resource_group_id` - The ID of the resource group.
+* `security_policy_id` - The first ID of the resource.
+* `security_policy_name` - The name of the resource. The name must be 2 to 128 characters in length and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
+* `status` - The status of the resource.
+* `tls_versions` - The TLS protocol versions that are supported. Valid values: TLSv1.0, TLSv1.1, TLSv1.2 and TLSv1.3.
+* `ciphers` - The supported cipher suites, which are determined by the TLS protocol version.

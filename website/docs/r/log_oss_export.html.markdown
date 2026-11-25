@@ -104,6 +104,8 @@ The following arguments are supported:
 * `csv_config_escape` - (Optional) escape in csv content_type.
 * `config_columns` - (Optional) Configure columns when `content_type` is `parquet` or `orc`. See [`config_columns`](#config_columns) below.
 
+---
+
 ### `config_columns`
 
 * `name` - (Required) The name of the key.

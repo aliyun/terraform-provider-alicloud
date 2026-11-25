@@ -120,11 +120,25 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of SLB master slave server groups IDs.
 * `names` - A list of SLB master slave server groups names.
-* `groups` - A list of SLB master slave server groups. Each element contains the following attributes:
-  * `id` - master slave server group ID.
-  * `name` - master slave server group name.
-  * `servers` - ECS instances associated to the group. Each element contains the following attributes:
-    * `instance_id` - ID of the attached ECS instance.
-    * `weight` - Weight associated to the ECS instance.
-    * `port` - The port used by the master slave server group.
-    * `server_type` - The server type of the attached ECS instance.
+* `groups` - A list of SLB master slave server groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `id` - master slave server group ID.
+* `name` - master slave server group name.
+* `servers` - ECS instances associated to the group.
+
+---
+
+### `groups.servers`
+
+The servers supports the following attributes:
+
+* `instance_id` - ID of the attached ECS instance.
+* `weight` - Weight associated to the ECS instance.
+* `port` - The port used by the master slave server group.
+* `server_type` - The server type of the attached ECS instance.

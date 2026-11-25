@@ -345,6 +345,8 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.250.0, If you want to use `role_name`, We recommend you to use the resource [alicloud_ecs_ram_role_attachment](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_ram_role_attachment). Field `role_name` has been deprecated from provider version 1.275.0. New resource [alicloud_ecs_ram_role_attachment](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_ram_role_attachment) instead. From version 1.276.0, `role_name` can be modified.
 
+---
+
 ### `data_disks`
 
 The data_disks supports the following:
@@ -389,6 +391,8 @@ The data_disks supports the following:
   - `true`: Enables the performance burst feature for the data disk.
   - `false`: Disables the performance burst feature for the data disk.
 
+---
+
 ### `network_interfaces`
 
 The network_interfaces supports the following.
@@ -403,6 +407,8 @@ The network_interfaces supports the following.
 * `source_dest_check` - (Optional, ForceNew, Bool, Available since v1.284.0) Specifies whether to enable the source and destination IP address check feature. We recommend that you enable the feature to improve network security. Valid values: `true`, `false`.
 * `security_group_ids` - (Optional, ForceNew, List, Available since v1.223.2) The ID of security group N to which to assign Secondary ENI N.
 
+---
+
 ### `maintenance_time`
 
 The maintenance_time supports the following:
@@ -410,11 +416,15 @@ The maintenance_time supports the following:
 * `start_time` - (Optional) The start time of maintenance. The time must be on the hour at exactly 0 minute and 0 second. The `start_time` and `end_time` parameters must be specified at the same time. The `end_time` value must be 1 to 23 hours later than the `start_time` value. Specify the time in the HH:mm:ss format. The time must be in UTC+8.
 * `end_time` - (Optional) The end time of maintenance. The time must be on the hour at exactly 0 minute and 0 second. The `start_time` and `end_time` parameters must be specified at the same time. The `end_time` value must be 1 to 23 hours later than the `start_time` value. Specify the time in the HH:mm:ss format. The time must be in UTC+8.
 
+---
+
 ### `image_options`
 
 The image_options supports the following:
 
 * `login_as_non_root` - (Optional, ForceNew) Whether to allow the instance logging in with the ecs-user user.
+
+---
 
 ### `cpu_options`
 

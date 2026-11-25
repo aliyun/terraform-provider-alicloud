@@ -63,21 +63,28 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of vSwitch IDs.
 * `names` - A list of vSwitch names.
-* `vswitches` - A list of VSwitches. Each element contains the following attributes:
-  * `id` - ID of the vSwitch.
-  * `zone_id` - ID of the availability zone where the vSwitch is located.
-  * `vpc_id` - ID of the VPC that owns the vSwitch.
-  * `name` - Name of the vSwitch.
-  * `cidr_block` - CIDR block of the vSwitch.
-  * `description` - Description of the vSwitch.
-  * `is_default` - Whether the vSwitch is the default one in the region.
-  * `enable_ipv6` - Whether the IPv6 function is enabled in the vSwitch.
-  * `creation_time` - Time of creation.
-  * `available_ip_address_count` - The available ip address count of the vSwitch.
-  * `resource_group_id` - The resource group ID of the vSwitch.
-  * `route_table_id` - The route table ID of the vSwitch.
-  * `status` - The status of the vSwitch.
-  * `tags` - The Tags of the vSwitch.
-  * `vswitch_id` - ID of the vSwitch.
-  * `vswitch_name` - Name of the vSwitch.
-  * `ipv6_cidr_block` - The IPv6 CIDR block of the switch.
+* `vswitches` - A list of VSwitches.
+
+---
+
+### `vswitches`
+
+The vswitches supports the following attributes:
+
+* `id` - ID of the vSwitch.
+* `zone_id` - ID of the availability zone where the vSwitch is located.
+* `vpc_id` - ID of the VPC that owns the vSwitch.
+* `name` - Name of the vSwitch.
+* `cidr_block` - CIDR block of the vSwitch.
+* `description` - Description of the vSwitch.
+* `is_default` - Whether the vSwitch is the default one in the region.
+* `enable_ipv6` - Whether the IPv6 function is enabled in the vSwitch.
+* `creation_time` - Time of creation.
+* `available_ip_address_count` - The available ip address count of the vSwitch.
+* `resource_group_id` - The resource group ID of the vSwitch.
+* `route_table_id` - The route table ID of the vSwitch.
+* `status` - The status of the vSwitch.
+* `tags` - The Tags of the vSwitch.
+* `vswitch_id` - ID of the vSwitch.
+* `vswitch_name` - Name of the vSwitch.
+* `ipv6_cidr_block` - The IPv6 CIDR block of the switch.

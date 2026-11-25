@@ -44,12 +44,19 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `custom_routing_endpoint_group_destinations` - A list of Custom Routing Endpoint Group Destinations. Each element contains the following attributes:
-  * `id` - The id of the Global Accelerator Custom Routing Endpoint Group Destination. It formats as `<endpoint_group_id>:<custom_routing_endpoint_group_destination_id>`.  
-  * `endpoint_group_id` - The ID of the Custom Routing Endpoint Group.
-  * `custom_routing_endpoint_group_destination_id` - The ID of the Custom Routing Endpoint Group Destination.
-  * `accelerator_id` - The ID of the GA instance.
-  * `listener_id` - The ID of the listener.
-  * `protocols` - The backend service protocol of the endpoint group.
-  * `from_port` - The start port of the backend service port range of the endpoint group.
-  * `to_port` - The end port of the backend service port range of the endpoint group.
+* `custom_routing_endpoint_group_destinations` - A list of Custom Routing Endpoint Group Destinations.
+
+---
+
+### `custom_routing_endpoint_group_destinations`
+
+The custom_routing_endpoint_group_destinations supports the following attributes:
+
+* `id` - The id of the Global Accelerator Custom Routing Endpoint Group Destination. It formats as `<endpoint_group_id>:<custom_routing_endpoint_group_destination_id>`.
+* `endpoint_group_id` - The ID of the Custom Routing Endpoint Group.
+* `custom_routing_endpoint_group_destination_id` - The ID of the Custom Routing Endpoint Group Destination.
+* `accelerator_id` - The ID of the GA instance.
+* `listener_id` - The ID of the listener.
+* `protocols` - The backend service protocol of the endpoint group.
+* `from_port` - The start port of the backend service port range of the endpoint group.
+* `to_port` - The end port of the backend service port range of the endpoint group.

@@ -104,17 +104,25 @@ The following arguments are supported:
 * `project` - (Required, ForceNew) The first ID of the resource
 * `task` - (Optional, Map) This property does not have a description in the spec, please add it before generating code.
 
+---
+
 ### `aggregators`
 
 The aggregators supports the following:
+
+---
 
 ### `flushers`
 
 The flushers supports the following:
 
+---
+
 ### `inputs`
 
 The inputs supports the following:
+
+---
 
 ### `processors`
 

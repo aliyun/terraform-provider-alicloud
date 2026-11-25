@@ -43,20 +43,26 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `hana_backup_clients` - A list of Hana Backup Clients. Each element contains the following attributes:
-  * `id` - The id of the Hana Backup Client. It formats as `<vault_id>:<client_id>`.
-  * `vault_id` - The ID of the backup vault.
-  * `client_id` - The ID of the backup client.
-  * `client_name` - The name of the backup client.
-  * `client_type` - The type of the backup client.
-  * `client_version` - The version number of the backup client.
-  * `max_version` - The maximum version number of the backup client.
-  * `cluster_id` - The ID of the SAP HANA instance.
-  * `instance_id` - The ID of the instance.
-  * `instance_name` - The name of the ECS instance.
-  * `alert_setting` - The alert settings.
-  * `use_https` - Indicates whether data is transmitted over HTTPS.
-  * `network_type` - The network type.
-  * `status_message` - The status information.
-  * `status` - The status of the backup client.
-  
+* `hana_backup_clients` - A list of Hana Backup Clients.
+
+---
+
+### `hana_backup_clients`
+
+The hana_backup_clients supports the following attributes:
+
+* `id` - The id of the Hana Backup Client. It formats as `<vault_id>:<client_id>`.
+* `vault_id` - The ID of the backup vault.
+* `client_id` - The ID of the backup client.
+* `client_name` - The name of the backup client.
+* `client_type` - The type of the backup client.
+* `client_version` - The version number of the backup client.
+* `max_version` - The maximum version number of the backup client.
+* `cluster_id` - The ID of the SAP HANA instance.
+* `instance_id` - The ID of the instance.
+* `instance_name` - The name of the ECS instance.
+* `alert_setting` - The alert settings.
+* `use_https` - Indicates whether data is transmitted over HTTPS.
+* `network_type` - The network type.
+* `status_message` - The status information.
+* `status` - The status of the backup client.

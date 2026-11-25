@@ -45,14 +45,28 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Rule names.
-* `rules` - A list of Event Bridge Rules. Each element contains the following attributes:
-  * `description` - The description of rule.
-  * `event_bus_name` - The name of event bus.
-  * `filter_pattern` - The pattern to match interested events.
-  * `id` - The ID of the Rule.
-  * `rule_name` - The name of rule.
-  * `status` - Rule status, either Enable or Disable.
-  * `targets` - The target for rule.
-    * `endpoint` - The endpoint.
-    * `target_id` - The id of target.
-    * `type` - The type of target.
+* `rules` - A list of Event Bridge Rules.
+
+---
+
+### `rules`
+
+The rules supports the following attributes:
+
+* `description` - The description of rule.
+* `event_bus_name` - The name of event bus.
+* `filter_pattern` - The pattern to match interested events.
+* `id` - The ID of the Rule.
+* `rule_name` - The name of rule.
+* `status` - Rule status, either Enable or Disable.
+* `targets` - The target for rule.
+
+---
+
+### `rules.targets`
+
+The targets supports the following attributes:
+
+* `endpoint` - The endpoint.
+* `target_id` - The id of target.
+* `type` - The type of target.

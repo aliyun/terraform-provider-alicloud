@@ -48,16 +48,23 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Monitor Group names.
-* `groups` - A list of Cms Monitor Groups. Each element contains the following attributes:
-  * `bind_url` - The URL of the Kubernetes cluster from which the application group is synchronized.
-  * `contact_groups` - The list of  alert groups that receive alert notifications for the application group.
-  * `dynamic_tag_rule_id` - The ID of the tag rule.
-  * `gmt_create` - The time when the application group was created.
-  * `gmt_modified` - The time when the application group was modified.
-  * `group_id` - The ID of the application group.
-  * `id` - The ID of the Monitor Group.
-  * `monitor_group_name` - The name of the application group.
-  * `service_id` - The ID of the Alibaba Cloud service.
-  * `tags` - A map of tags assigned to the Cms Monitor Group.
-  * `template_ids` - The alert templates applied to the application group.
-  * `type` - The type of the application group.
+* `groups` - A list of Cms Monitor Groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `bind_url` - The URL of the Kubernetes cluster from which the application group is synchronized.
+* `contact_groups` - The list of  alert groups that receive alert notifications for the application group.
+* `dynamic_tag_rule_id` - The ID of the tag rule.
+* `gmt_create` - The time when the application group was created.
+* `gmt_modified` - The time when the application group was modified.
+* `group_id` - The ID of the application group.
+* `id` - The ID of the Monitor Group.
+* `monitor_group_name` - The name of the application group.
+* `service_id` - The ID of the Alibaba Cloud service.
+* `tags` - A map of tags assigned to the Cms Monitor Group.
+* `template_ids` - The alert templates applied to the application group.
+* `type` - The type of the application group.

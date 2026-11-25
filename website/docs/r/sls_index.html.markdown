@@ -118,6 +118,8 @@ The following arguments are supported:
 * `max_text_len` - (Optional, Int) Maximum length of statistical field
 * `project_name` - (Required, ForceNew) Project name
 
+---
+
 ### `line`
 
 The line supports the following:

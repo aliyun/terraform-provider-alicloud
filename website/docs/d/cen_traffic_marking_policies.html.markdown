@@ -51,12 +51,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Traffic Marking Policy names.
-* `policies` - A list of Cen Traffic Marking Policies. Each element contains the following attributes:
-  * `description` - The description of the Traffic Marking Policy.
-  * `id` - The ID of the resource. The value is formatted `<transit_router_id>:<traffic_marking_policy_id>`.
-  * `marking_dscp` - The DSCP(Differentiated Services Code Point) of the Traffic Marking Policy.
-  * `priority` - The Priority of the Traffic Marking Policy.
-  * `transit_router_id` - The ID of the transit router.
-  * `status` - The status of the resource.
-  * `traffic_marking_policy_id` - The ID of the Traffic Marking Policy.
-  * `traffic_marking_policy_name` - The name of the Traffic Marking Policy.
+* `policies` - A list of Cen Traffic Marking Policies.
+
+---
+
+### `policies`
+
+The policies supports the following attributes:
+
+* `description` - The description of the Traffic Marking Policy.
+* `id` - The ID of the resource. The value is formatted `<transit_router_id>:<traffic_marking_policy_id>`.
+* `marking_dscp` - The DSCP(Differentiated Services Code Point) of the Traffic Marking Policy.
+* `priority` - The Priority of the Traffic Marking Policy.
+* `transit_router_id` - The ID of the transit router.
+* `status` - The status of the resource.
+* `traffic_marking_policy_id` - The ID of the Traffic Marking Policy.
+* `traffic_marking_policy_name` - The name of the Traffic Marking Policy.

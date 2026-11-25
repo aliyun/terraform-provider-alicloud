@@ -113,6 +113,8 @@ The following attributes are exported:
 * `zk_conn_addrs` - (Available in 1.105.0+) The zookeeper addresses of the cluster. See [`zk_conn_addrs`](#zk_conn_addrs) below.
 * `slb_conn_addrs` - (Available in 1.105.0+) The slb service addresses of the cluster. See [`slb_conn_addrs`](#slb_conn_addrs) below.
 
+---
+
 ### `ui_proxy_conn_addrs`
 
 The ui_proxy_conn_addrs supports the following:
@@ -123,6 +125,8 @@ The ui_proxy_conn_addrs supports the following:
   - `2`: The instance is connected over an internal network.
   - `0`: The instance is connected over the Internet.
 
+---
+
 ### `zk_conn_addrs`
 
 The zk_conn_addrs supports the following:
@@ -132,6 +136,8 @@ The zk_conn_addrs supports the following:
 * `net_type` - (Computed) The type of the network. Valid values:
   - `2`: The instance is connected over an internal network.
   - `0`: The instance is connected over the Internet.
+
+---
 
 ### `slb_conn_addrs`
 

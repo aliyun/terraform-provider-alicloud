@@ -82,6 +82,8 @@ The following arguments are supported:
 * `full_text` - (Optional) The configuration of full text index. See [`full_text`](#full_text) below.
 * `field_search` - (Optional) List configurations of field search index. See [`field_search`](#field_search) below.
 
+---
+
 ### `full_text`
 
 The full_text supports the following:
@@ -89,6 +91,8 @@ The full_text supports the following:
 * `case_sensitive` - (Optional) Whether the case sensitive. Default to false.
 * `include_chinese` - (Optional) Whether includes the chinese. Default to false.
 * `token` - (Optional) The string of several split words, like "\r", "#"
+
+---
 
 ### `field_search`
 
@@ -102,6 +106,8 @@ The field_search supports the following:
 * `token` - (Optional) The string of several split words, like "\r", "#". It is valid when "type" is "text" or "json".
 * `enable_analytics` - (Optional) Whether to enable field analytics. Default to true.
 * `json_keys` - (Optional, Available in 1.66.0+) Use nested index when type is json. See [`json_keys`](#field_search-json_keys) below.
+
+---
 
 ### `field_search-json_keys`
 

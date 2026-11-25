@@ -78,15 +78,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Site IDs.
 * `names` - A list of name of Sites.
-* `sites` - A list of Site Entries. Each element contains the following attributes:
-  * `access_type` - Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
-  * `coverage` - Acceleration area
-  * `create_time` - Creation time
-  * `instance_id` - The ID of the associated package instance.
-  * `modify_time` - Modification time
-  * `name_server_list` - Site Resolution Name Server List
-  * `resource_group_id` - The ID of the resource group
-  * `site_id` - Site ID
-  * `site_name` - Site Name
-  * `status` - The status of the resource
-  * `id` - The ID of the resource supplied above.
+* `sites` - A list of Site Entries.
+
+---
+
+### `sites`
+
+The sites supports the following attributes:
+
+* `access_type` - Access type. Value:-**NS**: Managed access via NS.-**CNAME**: access through CNAME.
+* `coverage` - Acceleration area
+* `create_time` - Creation time
+* `instance_id` - The ID of the associated package instance.
+* `modify_time` - Modification time
+* `name_server_list` - Site Resolution Name Server List
+* `resource_group_id` - The ID of the resource group
+* `site_id` - Site ID
+* `site_name` - Site Name
+* `status` - The status of the resource
+* `id` - The ID of the resource supplied above.

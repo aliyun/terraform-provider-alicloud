@@ -41,9 +41,16 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `certificates` - A list of Ga Additional Certificates. Each element contains the following attributes:
-  * `accelerator_id` - The ID of the GA instance.
-  * `certificate_id` - The Certificate ID.
-  * `domain` - The domain name specified by the certificate.
-  * `id` - The ID of the Additional Certificate. The value formats as `<accelerator_id>:<listener_id>:<domain>`.
-  * `listener_id` - The ID of the listener. Only HTTPS listeners support this parameter.
+* `certificates` - A list of Ga Additional Certificates.
+
+---
+
+### `certificates`
+
+The certificates supports the following attributes:
+
+* `accelerator_id` - The ID of the GA instance.
+* `certificate_id` - The Certificate ID.
+* `domain` - The domain name specified by the certificate.
+* `id` - The ID of the Additional Certificate. The value formats as `<accelerator_id>:<listener_id>:<domain>`.
+* `listener_id` - The ID of the listener. Only HTTPS listeners support this parameter.

@@ -84,31 +84,38 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `snapshots` - A list of Hbr Snapshots. Each element contains the following attributes:
-  * `id` - The ID of the Snapshot.
-  * `snapshot_id` - The ID of the Snapshot.
-  * `snapshot_hash` - The hashcode of Snapshot.
-  * `job_id` - The job ID of backup task.
-  * `source_type` - Data source type, optional values: `ECS_FILE`, `OSS`, `NAS`.
-  * `backup_type` - Backup type. Possible values: `COMPLETE` (full backup).
-  * `actual_bytes` - The actual data volume of the snapshot. Unit byte.
-  * `actual_items` - The actual number of items in the snapshot. (Currently only file backup is available).
-  * `bytes_done` - The incremental amount of backup data. Unit byte.
-  * `bytes_total` - The total amount of data sources. Unit byte.
-  * `created_time` - Snapshot creation time. UNIX time in seconds.
-  * `start_time` - The start time of the snapshot. UNIX time in seconds.
-  * `updated_time` - The update time of snapshot. UNIX time in seconds.
-  * `complete_time` - The time when the snapshot completed. UNIX time in seconds.
-  * `instance_id` - (ECS_FILE) The ID of ECS instance.
-  * `client_id` - (ECS_FILE) The ID of ECS backup client.
-  * `bucket` - (OSS) The name of OSS bucket.
-  * `file_system_id` - (NAS) The ID of NAS File system.
-  * `create_time` - (NAS) File System Creation Time of Nas. Unix Time Seconds.
-  * `path` - (ECS_FILE, NAS) Backup Path.
-  * `prefix` - (OSS) Backup file prefix.
-  * `error_file` - The error file of the snapshot.
-  * `items_done` - The number of backup items. (Currently only file backup is available).
-  * `items_total` - The total number of data source items. (Currently only file backup is available).
-  * `parent_snapshot_hash` - The hashcode of parent backup snapshot.
-  * `retention` - The number of days to keep.
-  * `status` - The status of snapshot execution. Possible values: `COMPLETE`, `PARTIAL_COMPLETE`, `FAILED`.
+* `snapshots` - A list of Hbr Snapshots.
+
+---
+
+### `snapshots`
+
+The snapshots supports the following attributes:
+
+* `id` - The ID of the Snapshot.
+* `snapshot_id` - The ID of the Snapshot.
+* `snapshot_hash` - The hashcode of Snapshot.
+* `job_id` - The job ID of backup task.
+* `source_type` - Data source type, optional values: `ECS_FILE`, `OSS`, `NAS`.
+* `backup_type` - Backup type. Possible values: `COMPLETE` (full backup).
+* `actual_bytes` - The actual data volume of the snapshot. Unit byte.
+* `actual_items` - The actual number of items in the snapshot. (Currently only file backup is available).
+* `bytes_done` - The incremental amount of backup data. Unit byte.
+* `bytes_total` - The total amount of data sources. Unit byte.
+* `created_time` - Snapshot creation time. UNIX time in seconds.
+* `start_time` - The start time of the snapshot. UNIX time in seconds.
+* `updated_time` - The update time of snapshot. UNIX time in seconds.
+* `complete_time` - The time when the snapshot completed. UNIX time in seconds.
+* `instance_id` - (ECS_FILE) The ID of ECS instance.
+* `client_id` - (ECS_FILE) The ID of ECS backup client.
+* `bucket` - (OSS) The name of OSS bucket.
+* `file_system_id` - (NAS) The ID of NAS File system.
+* `create_time` - (NAS) File System Creation Time of Nas. Unix Time Seconds.
+* `path` - (ECS_FILE, NAS) Backup Path.
+* `prefix` - (OSS) Backup file prefix.
+* `error_file` - The error file of the snapshot.
+* `items_done` - The number of backup items. (Currently only file backup is available).
+* `items_total` - The total number of data source items. (Currently only file backup is available).
+* `parent_snapshot_hash` - The hashcode of parent backup snapshot.
+* `retention` - The number of days to keep.
+* `status` - The status of snapshot execution. Possible values: `COMPLETE`, `PARTIAL_COMPLETE`, `FAILED`.

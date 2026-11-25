@@ -91,6 +91,8 @@ The following arguments are supported:
 * `disk_device_mapping` - (Required, ForceNew, Set) The information about the custom image. See [`disk_device_mapping`](#disk_device_mapping) below.
 * `features` - (Optional, Computed) Features for the image. See [`features`](#features) below.
 
+---
+
 ### `disk_device_mapping`
 
 The disk_device_mapping supports the following:
@@ -100,6 +102,8 @@ The disk_device_mapping supports the following:
 * `oss_object` - (Optional, ForceNew) The name (key) of the object that the uploaded image is stored as in the OSS bucket.
 * `device` - (Optional, ForceNew) The device name of the disk.
 * `disk_image_size` - (Optional, ForceNew, Int) The size of the disk. Default value: `5`.
+
+---
 
 ### `features`
 

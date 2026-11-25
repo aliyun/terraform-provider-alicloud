@@ -154,6 +154,8 @@ The following arguments are supported:
 * `custom_container_config` - (Optional, available in 1.96.0+) The configuration for custom container runtime.See [`custom_container_config`](#custom_container_config) below.
 * `layers` - (Optional, available in 1.187.0+) The configuration for layers.
 
+---
+
 ### `custom_container_config`
 
 The custom_container_config following arguments:

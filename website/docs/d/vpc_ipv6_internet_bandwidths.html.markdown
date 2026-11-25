@@ -61,12 +61,19 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `bandwidths` - A list of Vpc Ipv6 Internet Bandwidths. Each element contains the following attributes:
-  * `bandwidth` - The amount of Internet bandwidth resources of the IPv6 address, Unit: `Mbit/s`.
-  * `id` - The ID of the Ipv6 Internet Bandwidth.
-  * `internet_charge_type` - The metering method of the Internet bandwidth resources of the IPv6 gateway.
-  * `ipv6_address_id` - The ID of the IPv6 address.
-  * `ipv6_gateway_id` - The ID of the IPv6 gateway.
-  * `ipv6_internet_bandwidth_id` - The ID of the Ipv6 Internet Bandwidth.
-  * `payment_type` - The payment type of the resource.
-  * `status` -  The status of the resource. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
+* `bandwidths` - A list of Vpc Ipv6 Internet Bandwidths.
+
+---
+
+### `bandwidths`
+
+The bandwidths supports the following attributes:
+
+* `bandwidth` - The amount of Internet bandwidth resources of the IPv6 address, Unit: `Mbit/s`.
+* `id` - The ID of the Ipv6 Internet Bandwidth.
+* `internet_charge_type` - The metering method of the Internet bandwidth resources of the IPv6 gateway.
+* `ipv6_address_id` - The ID of the IPv6 address.
+* `ipv6_gateway_id` - The ID of the IPv6 gateway.
+* `ipv6_internet_bandwidth_id` - The ID of the Ipv6 Internet Bandwidth.
+* `payment_type` - The payment type of the resource.
+* `status` -  The status of the resource. Valid values: `Normal`, `FinancialLocked` and `SecurityLocked`.
