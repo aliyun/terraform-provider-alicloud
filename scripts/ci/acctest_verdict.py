@@ -72,13 +72,13 @@ def publish_review(record, batches):
         sections.append(f'{len(findings)} 条失败用例经复核均与本次 MR 无关。原始测试结果仍计为失败。\n\n')
     else:
         sections.append('复核未能确认所有失败用例均可放行。\n\n')
-    labels = {'UNRELATED': '与本次改动无关', 'RELATED': '与本次改动有关'}
+    attribution_labels = {'UNRELATED': '与本次改动无关', 'RELATED': '与本次改动有关'}
     by_case = {(str(f.get('taskId')), str(f.get('case'))): f for f in findings if isinstance(f, dict)}
     cases = [(batch, name) for batch in batches for name in batch['failedCases']]
     for number, (batch, name) in enumerate(cases, 1):
         task = str(batch['taskId'])
         finding = by_case.get((task, name), {})
-        attribution = labels.get(str(finding.get('attribution')), '证据不足或归因未确认')
+        attribution = attribution_labels.get(str(finding.get('attribution')), '证据不足或归因未确认')
         sections.append(f'#### ⚠️ {number}. {summary_text(name)}（ACube 任务 {summary_text(task)}）\n\n')
         error = batch.get('caseErrors', {}).get(name)
         if error:
