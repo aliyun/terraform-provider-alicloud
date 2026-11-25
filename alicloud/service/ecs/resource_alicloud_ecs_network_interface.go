@@ -1,7 +1,6 @@
 package ecs
 
 import (
-	"context"
 	"fmt"
 	"log"
 	"time"
@@ -15,11 +14,10 @@ import (
 
 func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 	return &schema.Resource{
-		Create:        resourceAliCloudEcsNetworkInterfaceCreate,
-		Read:          resourceAliCloudEcsNetworkInterfaceRead,
-		Update:        resourceAliCloudEcsNetworkInterfaceUpdate,
-		Delete:        resourceAliCloudEcsNetworkInterfaceDelete,
-		CustomizeDiff: resourceAliCloudEcsNetworkInterfaceCustomizeDiff,
+		Create: resourceAliCloudEcsNetworkInterfaceCreate,
+		Read:   resourceAliCloudEcsNetworkInterfaceRead,
+		Update: resourceAliCloudEcsNetworkInterfaceUpdate,
+		Delete: resourceAliCloudEcsNetworkInterfaceDelete,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -72,7 +70,7 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				Elem: &schema.Schema{
 					Type: schema.TypeString,
 				},
-				ConflictsWith: []string{"private_ips", "private_ips_count"},
+				ConflictsWith: []string{"private_ips", "secondary_private_ip_address_count", "private_ips_count", "ipv4_prefixes", "ipv4_prefix_count"},
 			},
 			"private_ips": {
 				Type:     schema.TypeSet,
@@ -98,7 +96,7 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				Type:          schema.TypeInt,
 				Optional:      true,
 				Computed:      true,
-				ConflictsWith: []string{"private_ips_count", "private_ips"},
+				ConflictsWith: []string{"private_ips_count", "private_ip_addresses", "private_ips", "ipv4_prefixes", "ipv4_prefix_count"},
 			},
 			"private_ips_count": {
 				Type:          schema.TypeInt,
@@ -135,24 +133,26 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				ForceNew: true,
 			},
 			"ipv6_address_count": {
-				Type:         schema.TypeInt,
-				Optional:     true,
-				Computed:     true,
-				ValidateFunc: validation.IntBetween(0, 10),
+				Type:          schema.TypeInt,
+				Optional:      true,
+				Computed:      true,
+				ValidateFunc:  validation.IntBetween(1, 10),
+				ConflictsWith: []string{"ipv6_addresses"},
 			},
 			"ipv6_addresses": {
-				Type:     schema.TypeSet,
-				Optional: true,
-				Computed: true,
-				MaxItems: 10,
-				Elem:     &schema.Schema{Type: schema.TypeString},
+				Type:          schema.TypeSet,
+				Optional:      true,
+				Computed:      true,
+				MaxItems:      10,
+				Elem:          &schema.Schema{Type: schema.TypeString},
+				ConflictsWith: []string{"ipv6_address_count"},
 			},
 			"ipv4_prefix_count": {
 				Type:          schema.TypeInt,
 				Optional:      true,
 				Computed:      true,
-				ValidateFunc:  validation.IntBetween(0, 10),
-				ConflictsWith: []string{"private_ips_count"},
+				ValidateFunc:  validation.IntBetween(1, 10),
+				ConflictsWith: []string{"ipv4_prefixes", "private_ip_addresses", "secondary_private_ip_address_count", "private_ip_addresses", "private_ips_count"},
 			},
 			"ipv4_prefixes": {
 				Type:          schema.TypeSet,
@@ -160,7 +160,7 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 				Computed:      true,
 				MaxItems:      10,
 				Elem:          &schema.Schema{Type: schema.TypeString},
-				ConflictsWith: []string{"private_ips_count"},
+				ConflictsWith: []string{"ipv4_prefix_count", "private_ip_addresses", "secondary_private_ip_address_count", "private_ip_addresses", "private_ips_count"},
 			},
 			"instance_type": {
 				Type:     schema.TypeString,
@@ -185,42 +185,6 @@ func resourceAliCloudEcsNetworkInterface() *schema.Resource {
 			},
 		},
 	}
-}
-
-func resourceAliCloudEcsNetworkInterfaceCustomizeDiff(ctx context.Context, diff *schema.ResourceDiff, meta interface{}) error {
-	rawConfig := diff.GetRawConfig()
-	if rawConfig.IsNull() || !rawConfig.IsKnown() {
-		return nil
-	}
-
-	// Optional+Computed read-back values are both present in generated configuration;
-	// only explicit, known pairs can be checked for consistency here.
-	for _, pair := range []struct {
-		list  string
-		count string
-	}{
-		{list: "private_ip_addresses", count: "secondary_private_ip_address_count"},
-		{list: "ipv6_addresses", count: "ipv6_address_count"},
-		{list: "ipv4_prefixes", count: "ipv4_prefix_count"},
-	} {
-		list := rawConfig.GetAttr(pair.list)
-		count := rawConfig.GetAttr(pair.count)
-		if count.IsKnown() && !count.IsNull() && (!list.IsKnown() || list.IsNull()) && diff.HasChange(pair.count) {
-			// A known prior set would replace the converged apply result during SDKv2 protocol normalization.
-			if err := diff.SetNewComputed(pair.list); err != nil {
-				return fmt.Errorf("mark %s computed when %s changes: %w", pair.list, pair.count, err)
-			}
-			continue
-		}
-		if !list.IsKnown() || list.IsNull() || !count.IsKnown() || count.IsNull() {
-			continue
-		}
-		countValue, _ := count.AsBigFloat().Int64()
-		if countValue != int64(list.LengthInt()) {
-			return fmt.Errorf("%s must equal the number of elements in %s when both are configured (got %d and %d)", pair.count, pair.list, countValue, list.LengthInt())
-		}
-	}
-	return nil
 }
 
 func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta interface{}) error {
@@ -250,10 +214,6 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 		request["PrivateIpAddress"] = v.(*schema.Set).List()
 	} else if v, ok := d.GetOk("private_ips"); ok {
 		request["PrivateIpAddress"] = v.(*schema.Set).List()
-	} else if v, ok := d.GetOk("secondary_private_ip_address_count"); ok {
-		request["SecondaryPrivateIpAddressCount"] = v
-	} else if v, ok := d.GetOk("private_ips_count"); ok {
-		request["SecondaryPrivateIpAddressCount"] = v
 	}
 
 	if v, ok := d.GetOk("queue_number"); ok {
@@ -263,6 +223,12 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 	request["RegionId"] = client.RegionId
 	if v, ok := d.GetOk("resource_group_id"); ok {
 		request["ResourceGroupId"] = v
+	}
+
+	if v, ok := d.GetOk("secondary_private_ip_address_count"); ok {
+		request["SecondaryPrivateIpAddressCount"] = v
+	} else if v, ok := d.GetOk("private_ips_count"); ok {
+		request["SecondaryPrivateIpAddressCount"] = v
 	}
 
 	if v, ok := d.GetOk("security_group_ids"); ok {
@@ -282,13 +248,15 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 	request["VSwitchId"] = d.Get("vswitch_id")
 	if v, ok := d.GetOk("ipv6_addresses"); ok {
 		request["Ipv6Address"] = v.(*schema.Set).List()
-	} else if v, ok := d.GetOkExists("ipv6_address_count"); ok {
+	}
+	if v, ok := d.GetOkExists("ipv6_address_count"); ok {
 		request["Ipv6AddressCount"] = v
 	}
 
 	if v, ok := d.GetOk("ipv4_prefixes"); ok {
 		request["Ipv4Prefix"] = v.(*schema.Set).List()
-	} else if v, ok := d.GetOkExists("ipv4_prefix_count"); ok {
+	}
+	if v, ok := d.GetOkExists("ipv4_prefix_count"); ok {
 		request["Ipv4PrefixCount"] = v
 	}
 
@@ -335,22 +303,6 @@ func resourceAliCloudEcsNetworkInterfaceCreate(d *schema.ResourceData, meta inte
 	return resourceAliCloudEcsNetworkInterfaceRead(d, meta)
 }
 
-func setEcsNetworkInterfaceIpv6Attributes(d *schema.ResourceData, object map[string]interface{}) {
-	ipv6Sets := make([]interface{}, 0)
-	if objectIpv6Sets, ok := object["Ipv6Sets"].(map[string]interface{}); ok {
-		if values, ok := objectIpv6Sets["Ipv6Set"].([]interface{}); ok {
-			ipv6Sets = values
-		}
-	}
-	ipv6SetList := make([]interface{}, 0, len(ipv6Sets))
-	for _, v := range ipv6Sets {
-		ipv6Set := v.(map[string]interface{})
-		ipv6SetList = append(ipv6SetList, ipv6Set["Ipv6Address"])
-	}
-	d.Set("ipv6_addresses", ipv6SetList)
-	d.Set("ipv6_address_count", len(ipv6SetList))
-}
-
 func resourceAliCloudEcsNetworkInterfaceRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	ecsService := Service{client}
@@ -379,7 +331,13 @@ func resourceAliCloudEcsNetworkInterfaceRead(d *schema.ResourceData, meta interf
 	d.Set("private_ip_addresses", privateIps)
 	d.Set("private_ips_count", len(privateIps))
 	d.Set("secondary_private_ip_address_count", len(privateIps))
-	setEcsNetworkInterfaceIpv6Attributes(d, object)
+	ipv6SetList := make([]interface{}, 0, len(object["Ipv6Sets"].(map[string]interface{})["Ipv6Set"].([]interface{})))
+	for _, v := range object["Ipv6Sets"].(map[string]interface{})["Ipv6Set"].([]interface{}) {
+		ipv6Set := v.(map[string]interface{})
+		ipv6SetList = append(ipv6SetList, ipv6Set["Ipv6Address"])
+	}
+	d.Set("ipv6_addresses", ipv6SetList)
+	d.Set("ipv6_address_count", len(ipv6SetList))
 	ipv4PrefixSetList := make([]interface{}, 0, len(object["Ipv4PrefixSets"].(map[string]interface{})["Ipv4PrefixSet"].([]interface{})))
 	for _, v := range object["Ipv4PrefixSets"].(map[string]interface{})["Ipv4PrefixSet"].([]interface{}) {
 		ipv4PrefixSet := v.(map[string]interface{})
@@ -418,7 +376,6 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 	var err error
 	ecsService := Service{client}
 	var response map[string]interface{}
-	var convergedIpv6Object map[string]interface{}
 	d.Partial(true)
 
 	if d.HasChange("tags") {
@@ -769,7 +726,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 				err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 					response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 					if err != nil {
-						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict", "InvalidOperation.EniOperationConflict", "TaskConflict"}) {
+						if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
 							wait()
 							return retry.RetryableError(err)
 						}
@@ -810,7 +767,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
 				}
 			}
-			convergedIpv6Object, err = ecsService.WaitForModifyIpv6AddressCount(d.Id(), newIpv6Count.(int), DefaultTimeoutMedium)
+			err = ecsService.WaitForModifyIpv6AddressCount(d.Id(), newIpv6Count.(int), DefaultTimeoutMedium)
 			if err != nil {
 				return WrapError(err)
 			}
@@ -862,7 +819,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 				response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 				if err != nil {
-					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict", "InvalidOperation.EniOperationConflict", "TaskConflict"}) {
+					if NeedRetry(err) || IsExpectedErrors(err, []string{"OperationConflict"}) {
 						wait()
 						return retry.RetryableError(err)
 					}
@@ -1011,30 +968,7 @@ func resourceAliCloudEcsNetworkInterfaceUpdate(d *schema.ResourceData, meta inte
 			return WrapError(err)
 		}
 	}
-	preserveConvergedIpv6Object := false
-	convergedIpv6Count := 0
-	if convergedIpv6Object != nil {
-		convergedIpv6Count = d.Get("ipv6_address_count").(int)
-		rawConfig := d.GetRawConfig()
-		if rawConfig.IsKnown() && !rawConfig.IsNull() {
-			ipv6Addresses := rawConfig.GetAttr("ipv6_addresses")
-			preserveConvergedIpv6Object = !ipv6Addresses.IsKnown() || ipv6Addresses.IsNull()
-		}
-	}
-	if err := resourceAliCloudEcsNetworkInterfaceRead(d, meta); err != nil {
-		return err
-	}
-	if preserveConvergedIpv6Object && d.Get("ipv6_address_count").(int) != convergedIpv6Count {
-		// Restoring a stale final Read without waiting would be overwritten by the next refresh.
-		convergedIpv6Object, err = ecsService.WaitForModifyIpv6AddressCount(d.Id(), convergedIpv6Count, DefaultTimeoutMedium)
-		if err != nil {
-			return WrapError(err)
-		}
-	}
-	if preserveConvergedIpv6Object {
-		setEcsNetworkInterfaceIpv6Attributes(d, convergedIpv6Object)
-	}
-	return nil
+	return resourceAliCloudEcsNetworkInterfaceRead(d, meta)
 }
 
 func resourceAliCloudEcsNetworkInterfaceDelete(d *schema.ResourceData, meta interface{}) error {

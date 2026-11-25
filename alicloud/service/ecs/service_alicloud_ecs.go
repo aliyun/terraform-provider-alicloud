@@ -3359,27 +3359,27 @@ func (s *Service) EcsReservedInstanceStateRefreshFunc(d *schema.ResourceData, fa
 	}
 }
 
-func (s *Service) WaitForModifyIpv6AddressCount(id string, count int, timeout int) (map[string]interface{}, error) {
+func (s *Service) WaitForModifyIpv6AddressCount(id string, count int, timeout int) error {
 	deadline := time.Now().Add(time.Duration(timeout) * time.Second)
 	var ipv6SetList []interface{}
 	for {
 		object, err := s.DescribeEcsNetworkInterface(id)
 		if err != nil {
-			return nil, WrapError(err)
+			return WrapError(err)
 		}
 
 		if v, ok := object["Ipv6Sets"].(map[string]interface{})["Ipv6Set"]; ok {
 			ipv6SetList = v.([]interface{})
 
 			if len(ipv6SetList) == count {
-				return object, nil
+				return nil
 			}
 		} else if count == 0 {
-			return object, nil
+			return nil
 		}
 
 		if time.Now().After(deadline) {
-			return nil, WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, len(ipv6SetList), count, ProviderERROR)
+			return WrapErrorf(err, WaitTimeoutMsg, id, GetFunc(1), timeout, len(ipv6SetList), count, ProviderERROR)
 		}
 	}
 }
