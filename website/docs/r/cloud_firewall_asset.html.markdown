@@ -24,7 +24,7 @@ For information about Cloud Firewall Asset and how to use it, see [What is Asset
 
 -> **NOTE:** Equivalent spellings of the same address identify the same asset. The read keeps the address literal of the configuration or of the import ID instead of rewriting it to the canonical form, so an IPv6 address such as `2001:0db8::1` is not replaced when Cloud Firewall reports `2001:db8::1`. Import with the same literal the configuration uses.
 
--> **NOTE:** The IPv6 example manages only the Cloud Firewall protection switch. Before running it, prepare an IPv6-enabled VPC, VSwitch, pay-as-you-go ECS instance with an IPv6 address, IPv6 gateway and public IPv6 bandwidth in `cn-hangzhou`, then set `TF_VAR_ipv6_address` to the public IPv6 address. These prerequisites are not managed by the example. Destroying the example releases only the asset protection switch; delete the prerequisites separately after the test.
+-> **NOTE:** The IPv6 example manages only the Cloud Firewall protection switch. Before running it, prepare an IPv6-enabled VPC, VSwitch, pay-as-you-go ECS instance named `cfw-asset-ipv6-example` with exactly one IPv6 address, IPv6 gateway and public IPv6 bandwidth in `cn-hangzhou`. These prerequisites are not managed by the example. Destroying the example releases only the asset protection switch; delete the prerequisites separately after the test.
 
 ## Example Usage
 
@@ -51,13 +51,17 @@ provider "alicloud" {
   region = "cn-hangzhou"
 }
 
-variable "ipv6_address" {
-  type        = string
-  description = "Public IPv6 address of the prerequisite ECS instance."
+data "alicloud_instances" "default" {
+  name_regex = "^cfw-asset-ipv6-example$"
+}
+
+data "alicloud_vpc_ipv6_addresses" "default" {
+  associated_instance_id = data.alicloud_instances.default.instances.0.id
+  status                 = "Available"
 }
 
 resource "alicloud_cloud_firewall_asset" "default" {
-  internet_address = var.ipv6_address
+  internet_address = data.alicloud_vpc_ipv6_addresses.default.addresses.0.ipv6_address
   ip_version       = "6"
 }
 ```
