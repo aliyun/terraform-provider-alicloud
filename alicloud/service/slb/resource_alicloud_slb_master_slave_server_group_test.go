@@ -148,6 +148,7 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_vpc(t *testing.T) {
 func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 	var v *slbsdk.DescribeMasterSlaveServerGroupAttributeResponse
 	resourceId := "alicloud_slb_master_slave_server_group.default.1"
+	planResourceId := "alicloud_slb_master_slave_server_group.default[1]"
 	ra := acctest.ResourceAttrInit(resourceId, testAccSlbMasterSlaveServerGroupCheckMap)
 	rc := acctest.ResourceCheckInit(resourceId, &v, func() interface{} {
 		return slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
@@ -221,10 +222,10 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 			{
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+						plancheck.ExpectResourceAction(planResourceId, plancheck.ResourceActionDestroyBeforeCreate),
 					},
 					PostApplyPreRefresh: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction(planResourceId, plancheck.ResourceActionNoop),
 					},
 				},
 				Config: changedConfig,
@@ -249,10 +250,10 @@ func TestAccAliCloudSLBMasterSlaveServerGroup_multi_vpc(t *testing.T) {
 			{
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+						plancheck.ExpectResourceAction(planResourceId, plancheck.ResourceActionDestroyBeforeCreate),
 					},
 					PostApplyPreRefresh: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction(planResourceId, plancheck.ResourceActionNoop),
 					},
 				},
 				Config: removedConfig,
