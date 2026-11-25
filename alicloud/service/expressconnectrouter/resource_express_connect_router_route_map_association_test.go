@@ -671,6 +671,9 @@ func listRouteMapAssociationIds(client *connectivity.AliyunClient, ecrId string)
 			if !ok || associationId == "" {
 				return nil, fmt.Errorf("%s returned an item without a non-empty string AssociationId", listAction)
 			}
+			if status, _ := item["Status"].(string); status == "DELETED" {
+				continue
+			}
 			associationIds = append(associationIds, associationId)
 		}
 		nextToken, err := routeMapNextToken(response)
@@ -1287,6 +1290,28 @@ func TestUnitRouteMapAssociationSweepWaitsForDeletion(t *testing.T) {
 	deletes := recorder.formsByAction("DeleteRouteMapAssociation")
 	if len(deletes) != 1 || deletes[0].Get("EcrId") != "ecr-1" || deletes[0].Get("AssociationId") != "rma-1" {
 		t.Fatalf("unexpected delete requests: %v", deletes)
+	}
+}
+
+func TestUnitRouteMapAssociationSweepSkipsDeleted(t *testing.T) {
+	client, recorder := routeMapAssociationTestClient(t, func(action string, form url.Values) (int, interface{}) {
+		if action != "ListRouteMapAssociations" {
+			t.Fatalf("unexpected action %q", action)
+			return http.StatusBadRequest, nil
+		}
+		return http.StatusOK, map[string]interface{}{"RouteMapAssociationList": []interface{}{
+			routeMapAssociationItem("ecr-1", "rma-1", "rm-1", "DELETED", nil),
+		}}
+	})
+
+	if err := sweepRouteMapAssociationsForRouter(client, "ecr-1"); err != nil {
+		t.Fatalf("sweep did not treat DELETED as absent: %v", err)
+	}
+	if got := len(recorder.formsByAction("ListRouteMapAssociations")); got != 2 {
+		t.Fatalf("ListRouteMapAssociations calls = %d, want initial list plus cleanup read", got)
+	}
+	if got := len(recorder.formsByAction("DeleteRouteMapAssociation")); got != 0 {
+		t.Fatalf("DELETED association must not be deleted again, calls = %d", got)
 	}
 }
 
