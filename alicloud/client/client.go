@@ -90,6 +90,7 @@ import (
 	"github.com/denverdino/aliyungo/cs"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+	"gopkg.in/resty.v1"
 )
 
 type AliyunClient struct {
@@ -129,6 +130,7 @@ type AliyunClient struct {
 	otsconn                      *ots.Client
 	cmsconn                      *cms.Client
 	logconn                      *sls.Client
+	fcHTTP                       *resty.Client
 	fcconn                       *fc.Client
 	cenconn                      *cbn.Client
 	logpopconn                   *slsPop.Client
@@ -1352,11 +1354,17 @@ func (client *AliyunClient) WithGpdbClient(do func(*gpdb.Client) (interface{}, e
 }
 
 func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithFcClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
+	// fc-go-sdk calls resty.R() and configures resty.DefaultClient even during
+	// construction. Bind this alias's HTTP client for the entire locked SDK
+	// callback, including cache hits, and restore the previous binding on exit.
+	if client.fcHTTP == nil {
+		client.fcHTTP = resty.New()
+	}
+	previous := resty.DefaultClient
+	resty.DefaultClient = client.fcHTTP
+	defer func() { resty.DefaultClient = previous }()
 	if client.fcconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.fcconn)
 	}
@@ -1373,8 +1381,25 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 	transport := cfg.HttpTransport
 	// Receiving proxy config from environment
 	transport.Proxy = http.ProxyFromEnvironment
-	clientOptions := []fc.ClientOption{fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport),
-		fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
+	// V4 requests are signed on the wire by the fc transport wrapper, so the
+	// legacy SDK client itself keeps no credentials: its HMAC output is
+	// discarded and the credential comes from the shared provider signer.
+	v4 := client.useV4ForProduct(product)
+	scheme := "https"
+	if v4 && strings.EqualFold(client.config.Protocol, "HTTP") {
+		scheme = "http"
+	}
+	var accessKey, secretKey, secretToken string
+	clientOptions := []fc.ClientOption{fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
+	if v4 {
+		if client.config.RegionId == "" {
+			return nil, fmt.Errorf("sign_version.default = v4 requires a signing region")
+		}
+		clientOptions = append(clientOptions, fcV4ClientOption(client, string(config.ApiVersion20160815), endpoint, transport))
+	} else {
+		clientOptions = append(clientOptions, fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport))
+		accessKey, secretKey, secretToken = client.config.GetRefreshCredential()
+	}
 	// The FC SDK takes the whole-request timeout in seconds and treats 0 as
 	// "no timeout": keep its default when the provider value is unset, and
 	// round a positive sub-second value up instead of dropping it to 0.
@@ -1382,8 +1407,7 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 		clientOptions = append(clientOptions, fc.WithTimeout(uint((client.config.ClientReadTimeout+999)/1000)))
 	}
 
-	accessKey, secretKey, secretToken := client.config.GetRefreshCredential()
-	fcconn, err := fc.NewClient(fmt.Sprintf("https://%s", endpoint), string(config.ApiVersion20160815), accessKey, secretKey, clientOptions...)
+	fcconn, err := fc.NewClient(fmt.Sprintf("%s://%s", scheme, endpoint), string(config.ApiVersion20160815), accessKey, secretKey, clientOptions...)
 	if err != nil {
 		return nil, fmt.Errorf("unable to initialize the FC client: %#v", err)
 	}
