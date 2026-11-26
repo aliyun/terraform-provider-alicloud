@@ -36,6 +36,16 @@ func (client *AliyunClient) useV4ForProduct(product string) bool {
 	return client.defaultV4() && effectiveSignVersion(client.config.SignVersion, strings.ToLower(product)) == "v4"
 }
 
+// UseSignV4 reports whether requests for the given product sign with V4,
+// honoring the product-level sign_version override. Callers whose request
+// belongs to a different product than the resource they serve (for example
+// the OTS attachment resolving a vswitch through VPC) must branch on the
+// request's own product: default = v4 with ots = v1 keeps the VPC call on
+// the V4 path while the OTS calls stay legacy.
+func (client *AliyunClient) UseSignV4(product string) bool {
+	return client.useV4ForProduct(product)
+}
+
 func unsupportedV4(entry string) error {
 	return fmt.Errorf("sign_version.default = v4 is not supported by %s", entry)
 }

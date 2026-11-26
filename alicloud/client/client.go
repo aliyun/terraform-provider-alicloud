@@ -1000,7 +1000,9 @@ func (client *AliyunClient) WithCdnClient_new(do func(*cdn_new.Client) (interfac
 
 // WithOtsClient init ots openapi publish sdk client(if necessary), and exec do func by client
 func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
+	// The legacy POP SDK client signs HMAC-SHA1 only; the V4 control-plane
+	// path goes through OtsPopV4 instead of this constructor.
+	if client.useV4ForProduct("ots") {
 		return nil, unsupportedV4("WithOtsClient")
 	}
 	if client.otsconn != nil && !client.config.NeedRefreshCredential() {
@@ -1046,7 +1048,9 @@ func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, err
 
 // NewOtsRoaClient rpc client for common sdk
 func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, error) {
-	if client.defaultV4() {
+	// The legacy ROA client signs HMAC-SHA1 only; the V4 REST data-plane
+	// path goes through OtsRestV4 instead of this constructor.
+	if client.useV4ForProduct("ots") {
 		return nil, unsupportedV4("NewOtsRoaClient")
 	}
 	// first, load endpoint by user setting
@@ -1656,9 +1660,6 @@ func (client *AliyunClient) WithMnsSubscriptionManagerByTopicName(topicName stri
 }
 
 func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*tablestore.TableStoreClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithTableStoreClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1687,6 +1688,16 @@ func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*t
 	tableStoreConfig := getTableStoreConfig()
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
 	tableStoreClient = tablestore.NewClientWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, tableStoreConfig, externalHeaders)
+	if client.UseOtsV4() {
+		provider, err := client.newOtsV4CredentialsProvider()
+		if err != nil {
+			return nil, err
+		}
+		// The V4 credentials provider resolves the credential chain on every
+		// request, so the constructor credentials above only seed the default
+		// provider that is replaced here.
+		applyTableStoreV4(tableStoreClient, provider)
+	}
 	client.tablestoreconnByInstanceName[instanceName] = tableStoreClient
 
 	return do(tableStoreClient)
@@ -1699,9 +1710,6 @@ func getTableStoreConfig() *tablestore.TableStoreConfig {
 }
 
 func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do func(otsTunnel.TunnelClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithTableStoreTunnelClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1729,7 +1737,20 @@ func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do f
 		externalHeaders["x-ots-sourceip"] = client.config.SourceIp
 	}
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
-	tunnelClient = otsTunnel.NewTunnelClientWithConfigAndExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+	if client.UseOtsV4() {
+		// The SDK has no constructor combining a credentials provider with
+		// external headers, so the V4 path wires the provider into a
+		// TunnelApi and adapts it to the TunnelClient interface.
+		provider, err := client.newOtsV4CredentialsProvider()
+		if err != nil {
+			return nil, err
+		}
+		api := otsTunnel.NewTunnelApiWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+		otsTunnel.SetCredentialsProvider(provider)(api)
+		tunnelClient = &otsTunnelV4Client{api}
+	} else {
+		tunnelClient = otsTunnel.NewTunnelClientWithConfigAndExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+	}
 	client.otsTunnelConnByInstanceName[instanceName] = tunnelClient
 
 	return do(tunnelClient)

@@ -294,7 +294,11 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 			signVersion.Store(key, val)
 		}
 	}
-	if version, _ := signVersion.Load("default"); version == "v4" && strings.TrimSpace(region) == "" {
+	defaultVersion, _ := signVersion.Load("default")
+	if otsVersion, _ := signVersion.Load("ots"); otsVersion == "v4" && defaultVersion != "v4" {
+		return nil, diag.Errorf("sign_version.ots = v4 requires sign_version.default = v4")
+	}
+	if defaultVersion == "v4" && strings.TrimSpace(region) == "" {
 		return nil, diag.Errorf("sign_version.default = v4 requires a physical signing region; set region in the provider, environment, or CLI profile")
 	}
 	if region == "" {
@@ -1126,6 +1130,10 @@ func signVersionSchema() *schema.Schema {
 					Optional: true,
 				},
 				"sls": {
+					Type:     schema.TypeString,
+					Optional: true,
+				},
+				"ots": {
 					Type:     schema.TypeString,
 					Optional: true,
 				},
