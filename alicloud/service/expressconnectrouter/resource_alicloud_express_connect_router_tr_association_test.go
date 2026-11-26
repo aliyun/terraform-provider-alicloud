@@ -354,6 +354,19 @@ func TestAccAliCloudExpressConnectRouterExpressConnectRouterTrAssociation_allowe
 					}),
 				),
 			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"association_region_id":   acctest.DefaultRegionToTest,
+					"ecr_id":                  "${alicloud_express_connect_router_express_connect_router.defaultpX0KlC.id}",
+					"cen_id":                  "${alicloud_cen_instance.default418DC9.id}",
+					"transit_router_owner_id": "${data.alicloud_account.current.id}",
+					"allowed_prefixes": []string{
+						"${var.alowprefix1}", "${var.allowprefix2}", "${var.allowprefix3}"},
+					"transit_router_id": "${alicloud_cen_transit_router.defaultRYcjsc.transit_router_id}",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: false,
+			},
 		},
 	})
 }
@@ -1760,6 +1773,88 @@ func TestUnitTRAssociationUpdateClearingPrefixesOmitsMode(t *testing.T) {
 			assertFormArray(t, forms[0], "AllowedPrefixes")
 			if got := updated.Attributes["allowed_prefixes.#"]; got != "0" {
 				t.Fatalf("updated prefix count = %q, want 0", got)
+			}
+		})
+	}
+}
+
+func TestUnitTRAssociationPrefixOrderSuppress(t *testing.T) {
+	suppressTRAssociationPrefixReorder := expressconnectrouter.ResourceTRAssociation().Schema["allowed_prefixes"].DiffSuppressFunc
+	t.Run("NilResourceData", func(t *testing.T) {
+		if suppressTRAssociationPrefixReorder("allowed_prefixes.#", "1", "1", nil) {
+			t.Fatal("a nil ResourceData carries no old/new pair and must not suppress")
+		}
+	})
+
+	for _, tc := range []struct {
+		name     string
+		oldValue string
+		newValue string
+		expected bool
+	}{
+		{name: "ReorderOnly", oldValue: "10.0.1.0/24,10.0.2.0/24", newValue: "10.0.2.0/24,10.0.1.0/24", expected: true},
+		{name: "LongerReorder", oldValue: "10.0.1.0/24,10.0.2.0/24,10.0.3.0/24", newValue: "10.0.3.0/24,10.0.1.0/24,10.0.2.0/24", expected: true},
+		{name: "MemberAdded", oldValue: "10.0.1.0/24,10.0.2.0/24", newValue: "10.0.1.0/24,10.0.2.0/24,10.0.3.0/24", expected: false},
+		{name: "MemberRemoved", oldValue: "10.0.1.0/24,10.0.2.0/24", newValue: "10.0.1.0/24", expected: false},
+		{name: "MemberReplaced", oldValue: "10.0.1.0/24,10.0.2.0/24", newValue: "10.0.1.0/24,10.0.9.0/24", expected: false},
+		{name: "MultiplicityChanged", oldValue: "10.0.1.0/24,10.0.1.0/24,10.0.2.0/24", newValue: "10.0.1.0/24,10.0.2.0/24,10.0.2.0/24", expected: false},
+		{name: "OldEmpty", newValue: "10.0.1.0/24", expected: false},
+		{name: "ExplicitClear", oldValue: "10.0.1.0/24,10.0.2.0/24", expected: false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			oldPrefixes := []string{}
+			if tc.oldValue != "" {
+				oldPrefixes = strings.Split(tc.oldValue, ",")
+			}
+			newPrefixes := []string{}
+			if tc.newValue != "" {
+				newPrefixes = strings.Split(tc.newValue, ",")
+			}
+			attributes := map[string]string{
+				"id":                      "ecr-unit:assoc-unit:tr-unit",
+				"ecr_id":                  "ecr-unit",
+				"cen_id":                  "cen-unit",
+				"association_id":          "assoc-unit",
+				"transit_router_id":       "tr-unit",
+				"association_region_id":   "cn-beijing",
+				"transit_router_owner_id": "123456",
+				"create_attachment":       "true",
+				"allowed_prefixes.#":      fmt.Sprint(len(oldPrefixes)),
+				"allowed_prefixes_mode":   "MatchMode",
+			}
+			for i, prefix := range oldPrefixes {
+				attributes[fmt.Sprintf("allowed_prefixes.%d", i)] = prefix
+			}
+			state := &sdktf.InstanceState{ID: "ecr-unit:assoc-unit:tr-unit", Attributes: attributes}
+			newPrefixValues := make([]cty.Value, 0, len(newPrefixes))
+			for _, prefix := range newPrefixes {
+				newPrefixValues = append(newPrefixValues, cty.StringVal(prefix))
+			}
+			newPrefixList := cty.ListValEmpty(cty.String)
+			if len(newPrefixValues) > 0 {
+				newPrefixList = cty.ListVal(newPrefixValues)
+			}
+			resourceSchema := expressconnectrouter.ResourceTRAssociation()
+			rawConfig := trAssociationPrefixModeRawConfig(resourceSchema, newPrefixList, cty.StringVal("MatchMode"), true)
+			state.RawConfig = rawConfig
+			var data *schema.ResourceData
+			resourceSchema.Schema["allowed_prefixes"].DiffSuppressFunc = func(key, old, new string, d *schema.ResourceData) bool {
+				data = d
+				return suppressTRAssociationPrefixReorder(key, old, new, d)
+			}
+			diff, err := resourceSchema.Diff(context.Background(), state, sdktf.NewResourceConfigShimmed(rawConfig, resourceSchema.CoreConfigSchema()), nil)
+			if err != nil {
+				t.Fatalf("build prefix diff: %v", err)
+			}
+			if data == nil {
+				t.Fatal("prefix diff did not invoke the suppressor")
+			}
+			changed := diff != nil && !diff.Empty()
+			if changed == tc.expected {
+				t.Fatalf("changed = %t, want %t for old=%v new=%v", changed, !tc.expected, tc.oldValue, tc.newValue)
+			}
+			if got := suppressTRAssociationPrefixReorder("allowed_prefixes", tc.oldValue, tc.newValue, data); got != tc.expected {
+				t.Fatalf("case %s: suppressor = %v, want %v", tc.name, got, tc.expected)
 			}
 		})
 	}

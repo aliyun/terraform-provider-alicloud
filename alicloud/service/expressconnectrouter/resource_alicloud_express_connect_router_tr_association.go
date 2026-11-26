@@ -39,9 +39,10 @@ func ResourceTRAssociation() *schema.Resource {
 		},
 		Schema: map[string]*schema.Schema{
 			"allowed_prefixes": {
-				Type:     schema.TypeList,
-				Optional: true,
-				Elem:     &schema.Schema{Type: schema.TypeString},
+				Type:             schema.TypeList,
+				Optional:         true,
+				Elem:             &schema.Schema{Type: schema.TypeString},
+				DiffSuppressFunc: suppressTRAssociationPrefixReorder,
 			},
 			"allowed_prefixes_mode": {
 				Type:         schema.TypeString,
@@ -146,6 +147,27 @@ func validateTRAssociationPrefixModeApply(d *schema.ResourceData) error {
 		return errTRAssociationModeWithoutPrefixes()
 	}
 	return nil
+}
+
+// Prefix membership and multiplicity are significant; list positions are not.
+func suppressTRAssociationPrefixReorder(_, _, _ string, d *schema.ResourceData) bool {
+	if d == nil {
+		return false
+	}
+	rawPrefixes, configured, err := vpcAssociationRawConfigAttribute(d, "allowed_prefixes")
+	if err != nil || !configured || rawPrefixes.LengthInt() == 0 {
+		return false
+	}
+	oldRaw, newRaw := d.GetChange("allowed_prefixes")
+	oldPrefixes, ok := vpcAssociationPrefixStrings(oldRaw)
+	if !ok {
+		return false
+	}
+	newPrefixes, ok := vpcAssociationPrefixStrings(newRaw)
+	if !ok {
+		return false
+	}
+	return equalVpcAssociationPrefixSet(oldPrefixes, newPrefixes)
 }
 
 func resourceTRAssociationCreate(d *schema.ResourceData, meta interface{}) error {
