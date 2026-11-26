@@ -42,6 +42,8 @@ jobs:
             ':(glob)ci/provider-gates/**' ':(glob)ci/templates/provider-*.yaml' \
             ':(glob)scripts/ci/**' \
             ':(glob)scripts/local-ci-check.sh' \
+            ':(glob)scripts/local-example-check.sh' \
+            ':(glob)scripts/example-check/**' \
             ':(glob)scripts/vetcheck.sh' \
             ':(glob)scripts/gofmtcheck.sh' \
             ':(glob)scripts/goimportscheck.sh' \
@@ -89,6 +91,7 @@ jobs:
           python3 -m unittest discover -s scripts/ci -p test_multi_commit_pr.py
           python3 -m unittest discover -s scripts/ci -p test_check_scope.py
           python3 -m unittest discover -s scripts/ci -p test_document_checks.py
+          python3 -m unittest discover -s scripts/example-check -p 'test_*.py'
           go test ./scripts/compatibility ./scripts/title
       - name: Provider template freshness
         run: |
