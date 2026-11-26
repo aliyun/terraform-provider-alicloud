@@ -139,12 +139,12 @@ The following arguments are supported:
 * `cluster_description` - (Optional, ForceNew) cluster description
 * `cluster_name` - (Optional, ForceNew) ClusterName
 * `cluster_type` - (Optional, ForceNew) cluster type
-* `components` - (Optional, List) Component (software instance) See [`components`](#components) below.
+* `components` - (Optional, List) Component (software instance) See [`components`](#components) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `hpn_zone` - (Optional) Cluster Number
 * `ignore_failed_node_tasks` - (Optional) Whether to allow skipping failed nodes. Default value: False
-* `networks` - (Optional, List) Network Information See [`networks`](#networks) below.
+* `networks` - (Optional, List) Network Information See [`networks`](#networks) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `nimiz_vswitches` - (Optional, List) Node virtual switch
-* `node_groups` - (Optional, List) Node Group List See [`node_groups`](#node_groups) below.
+* `node_groups` - (Optional, List) Node Group List See [`node_groups`](#node_groups) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `open_eni_jumbo_frame` - (Optional) Whether the network interface supports jumbo frames
 * `resource_group_id` - (Optional, Computed) The ID of the resource group
 * `tags` - (Optional, Map) tag
@@ -286,12 +286,18 @@ The networks-ip_allocation_policy-bond_policy-bonds supports the following:
 
 The node_groups supports the following:
 
+* `file_system_mount_enabled` - (Optional, Bool, Available since v1.295.0) Whether to enable file system mounting.
 * `image_id` - (Optional) System Image ID
+* `key_pair_name` - (Optional, Available since v1.295.0) The name of the key pair.
+* `login_password` - (Optional, Sensitive, Available since v1.295.0) The login password for the node group.
 * `machine_type` - (Optional) Model
 * `node_group_description` - (Optional) Node Group Description
 * `node_group_name` - (Optional) Node Group Name
 * `nodes` - (Optional, List) Node List See [`nodes`](#node_groups-nodes) below.
+* `ram_role_name` - (Optional, Available since v1.295.0) The RAM role name of the node.
+* `system_disk` - (Optional, List, Available since v1.295.0) System disk configuration. See [`system_disk`](#node_groups-system_disk) below.
 * `user_data` - (Optional) Instance custom data. It needs to be encoded in Base64 mode, and the original data is at most 16KB.
+* `virtual_gpu_enabled` - (Optional, Bool, Available since v1.295.0) Whether to enable GPU splitting.
 * `zone_id` - (Optional) Zone ID
 
 ---
@@ -305,6 +311,13 @@ The node_groups-nodes supports the following:
 * `node_id` - (Optional) Node ID
 * `vswitch_id` - (Optional) Virtual Switch ID
 * `vpc_id` - (Optional) VPC ID
+
+### `node_groups-system_disk`
+
+The node_groups-system_disk supports the following:
+* `category` - (Optional, Available since v1.295.0) The category of the system disk. Valid values: `cloud_essd`.
+* `performance_level` - (Optional, Available since v1.295.0) The performance level of the system disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
+* `size` - (Optional, Int, Available since v1.295.0) The size of the system disk, in GB.
 
 ## Attributes Reference
 
