@@ -453,29 +453,40 @@ func FrameworkFindByKindAndTypeName(kind Kind, typeName string) *Resolved {
 // entity's schema — must first confirm the file declares only that entity:
 // with two or more entries returned, the entities' schemas are interleaved in
 // one file and cannot be isolated from each other. An empty result means the
-// file declares no framework factory at all.
-func FrameworkFactoriesDeclaredIn(filename string, src []byte) []Entry {
+// file declares no framework factory at all; an error means the guard could
+// not prove either way, and the caller must fail closed on it rather than
+// treat the outcome as "no conflict".
+func FrameworkFactoriesDeclaredIn(filename string, src []byte) ([]Entry, error) {
 	funcs, err := declaredFuncs(filename, src)
 	if err != nil {
-		return nil
+		return nil, err
 	}
-	registers, err := RegisterPaths()
+	// The scan is scoped to the file's own product. A register entry counts
+	// only when its factory is declared in the registering product's package:
+	// the ServicePackage literal references the constructor as a
+	// package-local identifier, and a function name is unique inside one
+	// package, so only the register of the product this file belongs to can
+	// hold entries whose factories this file declares. Matching names across
+	// every product's register instead would let another product's same-named
+	// factory — Go function names are not repo-unique — inflate the result and
+	// fail a perfectly isolated entity, the same wrong-entity class this
+	// package exists to eliminate. A file outside any product directory cannot
+	// declare a registered framework factory at all, so it scans no register.
+	product, ok := ServiceProduct(filename)
+	if !ok {
+		return nil, nil
+	}
+	registerSrc, err := os.ReadFile(PackageDir(product) + "/register.go")
 	if err != nil {
-		return nil
+		return nil, err
 	}
 	var declared []Entry
-	for _, register := range registers {
-		registerSrc, err := os.ReadFile(register)
-		if err != nil {
-			continue
-		}
-		for _, e := range registerEntries(registerSrc, true) {
-			if funcs[e.Factory] {
-				declared = append(declared, e)
-			}
+	for _, e := range registerEntries(registerSrc, true) {
+		if funcs[e.Factory] {
+			declared = append(declared, e)
 		}
 	}
-	return declared
+	return declared, nil
 }
 
 func findByTypeName(typeName string, framework bool) *Resolved {

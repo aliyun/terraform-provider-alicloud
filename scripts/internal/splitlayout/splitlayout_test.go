@@ -281,6 +281,116 @@ func TestUnitFrameworkFindByKindAndTypeName(t *testing.T) {
 	}
 }
 
+// TestFrameworkFactoriesDeclaredIn pins the contract the file-granularity
+// guard relies on: the entries returned are exactly the registrations whose
+// factories the given source declares, scoped to the file's own product, and
+// every failure to prove that is an error the caller must fail closed on
+// rather than a silent "no conflict".
+func TestFrameworkFactoriesDeclaredIn(t *testing.T) {
+	const impl = "alicloud/service/sae/data_source_load_balancer_nlb.go"
+	t.Run("one factory per file resolves its own entry", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameTree(t, sameNameResourceFirstRegisterSrc)
+
+		src, err := os.ReadFile(impl)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := FrameworkFactoriesDeclaredIn(impl, src)
+		if err != nil {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(data source impl) errored: %s", err)
+		}
+		if len(got) != 1 || got[0].TypeName != "alicloud_sae_load_balancer_nlb" || got[0].Kind != KindDataSource || got[0].Factory != "NewLoadBalancerNLBDataSource" {
+			t.Errorf("FrameworkFactoriesDeclaredIn(data source impl) = %+v, want the pair's data source entry alone", got)
+		}
+	})
+	t.Run("a file declaring both factories of the pair reports both", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameTree(t, sameNameResourceFirstRegisterSrc)
+		shared := "alicloud/service/sae/load_balancer_nlb.go"
+		sharedSrc := "package sae\n\nfunc NewLoadBalancerNLBResource() *nlbResource { return nil }\n\nfunc NewLoadBalancerNLBDataSource() *nlbDataSource { return nil }\n"
+		if err := os.WriteFile(shared, []byte(sharedSrc), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := FrameworkFactoriesDeclaredIn(shared, []byte(sharedSrc))
+		if err != nil {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(shared impl) errored: %s", err)
+		}
+		if len(got) != 2 {
+			t.Errorf("FrameworkFactoriesDeclaredIn(shared impl) = %+v, want both entries of the pair", got)
+		}
+	})
+	t.Run("another product's same-named factory is not this file's", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameTree(t, sameNameResourceFirstRegisterSrc)
+		// ecs's register references the same factory name, backed by its own
+		// same-named declaration in its own package — the only way such a
+		// register compiles.
+		ecsDir := filepath.Join("alicloud", "service", "ecs")
+		if err := os.MkdirAll(ecsDir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		ecsRegister := "package ecs\n\nfunc ServicePackage() conns.ServicePackage {\n	return conns.ServicePackage{\n		Name: \"Ecs\",\n		DataSources: []conns.DataSource{\n			{\n				TypeName: \"alicloud_ecs_load_balancer_nlb\",\n				Factory:  NewLoadBalancerNLBDataSource,\n			},\n		},\n	}\n}\n"
+		if err := os.WriteFile(filepath.Join(ecsDir, "register.go"), []byte(ecsRegister), 0644); err != nil {
+			t.Fatal(err)
+		}
+		ecsImpl := "package ecs\n\nfunc NewLoadBalancerNLBDataSource() *nlbDataSource { return nil }\n"
+		if err := os.WriteFile(filepath.Join(ecsDir, "data_source_load_balancer_nlb.go"), []byte(ecsImpl), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		src, err := os.ReadFile(impl)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := FrameworkFactoriesDeclaredIn(impl, src)
+		if err != nil {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(data source impl) errored: %s", err)
+		}
+		if len(got) != 1 {
+			t.Errorf("FrameworkFactoriesDeclaredIn(data source impl) = %+v, want the sae data source entry alone: the ecs entry names a factory ecs declares itself", got)
+		}
+	})
+	t.Run("a product file without its register fails closed", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		dir := filepath.Join("alicloud", "service", "sae")
+		if err := os.MkdirAll(dir, 0755); err != nil {
+			t.Fatal(err)
+		}
+		implSrc := "package sae\n\nfunc NewLoadBalancerNLBDataSource() *nlbDataSource { return nil }\n"
+		if err := os.WriteFile(impl, []byte(implSrc), 0644); err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := FrameworkFactoriesDeclaredIn(impl, []byte(implSrc))
+		if err == nil {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(file without register) = (%+v, nil), want an error: the guard cannot prove what the file declares", got)
+		}
+	})
+	t.Run("an unparseable source fails closed", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameTree(t, sameNameResourceFirstRegisterSrc)
+
+		got, err := FrameworkFactoriesDeclaredIn(impl, []byte("package sae\n\nfunc ( {\n"))
+		if err == nil {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(unparseable src) = (%+v, nil), want an error: the guard cannot prove what the file declares", got)
+		}
+	})
+	t.Run("a file outside the product directories scans no register", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameTree(t, sameNameResourceFirstRegisterSrc)
+
+		got, err := FrameworkFactoriesDeclaredIn("alicloud/resource_widget.go", []byte("package alicloud\n\nfunc NewWidgetResource() *widget { return nil }\n"))
+		if err != nil {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(flat file) errored: %s", err)
+		}
+		if len(got) != 0 {
+			t.Errorf("FrameworkFactoriesDeclaredIn(flat file) = %+v, want empty: no registered framework factory can be declared outside a product package", got)
+		}
+	})
+}
+
 // TestUnitFrameworkFindByTypeNamePrefersFirstDeclaration pins the name-only
 // lookup's behavior: it returns whichever same-named entry the register
 // declares first, which is why the kind-aware caller must not fall back to it

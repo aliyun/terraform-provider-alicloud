@@ -397,6 +397,107 @@ func TestUnitRunDiffCheckSameNameFactoriesShareFile(t *testing.T) {
 	})
 }
 
+// The ecs fixture for the cross-product factory-name test: its register
+// references the same constructor name the sae package declares. Go function
+// names are only package-unique, so a product that compiles a same-named
+// factory declares it in its own package — which is what ecs's own
+// implementation file does here.
+const crossProductFactoryRegister = `package ecs
+
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{
+		Name: "Ecs",
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_ecs_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBDataSource,
+			},
+		},
+	}
+}
+`
+
+const crossProductFactoryImplSrc = `package ecs
+
+func NewLoadBalancerNLBDataSource() *nlbDataSource {
+	return &nlbDataSource{}
+}
+`
+
+// writeEcsFactoryNameCoincidence materializes the ecs product whose register
+// references a factory name the sae package also declares — the name
+// coincidence the guard must not mistake for a shared file.
+func writeEcsFactoryNameCoincidence(t *testing.T) {
+	t.Helper()
+	ecsDir := filepath.Join("alicloud", "service", "ecs")
+	files := map[string]string{
+		filepath.Join(ecsDir, "register.go"):                      crossProductFactoryRegister,
+		filepath.Join(ecsDir, "data_source_load_balancer_nlb.go"): crossProductFactoryImplSrc,
+	}
+	for path, src := range files {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestUnitRunDiffCheckFactoryNameCoincidenceAcrossProducts pins the product
+// scope of the file-granularity guard. Go function names are unique only
+// inside a package and the framework factory names carry no product prefix,
+// so another product's register can reference a factory whose name this file
+// also declares — its own same-named function in its own package. The guard
+// counts a file's factories from the file's own product register only:
+// matching names across every register instead would report the ecs entry
+// next to the sae one, trip the "several entities" guard on a perfectly
+// isolated one-factory-per-file layout, and put another product's entity into
+// the failure message — the same wrong-entity class the gate exists to
+// eliminate. The within-product firing is pinned too, so the scoping cannot
+// quietly lose the guard's real work.
+func TestUnitRunDiffCheckFactoryNameCoincidenceAcrossProducts(t *testing.T) {
+	t.Run("data source checks alone despite the ecs name coincidence", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameConsistencyTree(t, sameNameRegisterResourceFirst, sameNameDocsR, sameNameDocsD)
+		writeEcsFactoryNameCoincidence(t)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameDocsDPath), sameNameFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (the data source file declares one factory and is compared normally)", exitCode)
+		}
+		if report.entities != 1 || report.frameworkChecked != 1 || report.compared != 1 || report.passed != 1 {
+			t.Errorf("entities=%d frameworkChecked=%d compared=%d passed=%d, want 1/1/1/1",
+				report.entities, report.frameworkChecked, report.compared, report.passed)
+		}
+		if len(report.failedNames) != 0 {
+			t.Errorf("failedNames = %v, want none", report.failedNames)
+		}
+	})
+	t.Run("the guard still fires within the file's own product", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameSharedImplTree(t, sameNameRegisterResourceFirst, sameNameDocsR, sameNameDocsD)
+		writeEcsFactoryNameCoincidence(t)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameDocsDPath), sameNameFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (the sae file shares the pair's factories and cannot isolate them)", exitCode)
+		}
+		if report.entities != 1 || report.frameworkChecked != 1 {
+			t.Errorf("entities = %d, frameworkChecked = %d, want 1 and 1 (the d/ page routes to the data source alone)", report.entities, report.frameworkChecked)
+		}
+		if report.schemaUnreadable != 1 || report.compared != 0 || report.passed != 0 {
+			t.Errorf("schemaUnreadable = %d, compared = %d, passed = %d, want 1, 0 and 0 (the guard fails before the comparison)",
+				report.schemaUnreadable, report.compared, report.passed)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != sameNameEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sameNameEntity)
+		}
+	})
+}
+
 // TestUnitRunDiffCheckSDKv2FlatLayout pins the single-type SDKv2 path: a flat
 // implementation file dispatches through the provider maps exactly as it did
 // before the kind was threaded through, including the data_source_ prefix
@@ -766,6 +867,69 @@ func TestUnitRunDiffCheckSDKv2SameNameKindDispatch(t *testing.T) {
 				report.entities, report.compared, report.passed)
 		}
 	})
+}
+
+// TestUnitRunDiffCheckSDKv2DataSourceOnlyBothPages pins the SDKv2 dedup key
+// for a name registered only in DataSourcesMap whose r/ and d/ pages are both
+// in the diff. The historical resource→data-source fallback rewrites the r/
+// arrival's class to the data source, so the key must be built from the
+// settled class: keying on the arrival's own kind would give one entity two
+// keys and compare it twice with every count inflated, whichever order the
+// diff lists the pages in. The misplaced r/ page itself stays un-compared,
+// exactly as before this change — that redirect is preserved base behavior,
+// and making it fail instead is a deliberate tightening that waits for a
+// maintainer's call, so the r/ page here documents a field the data source
+// does not have: the moment the gate starts comparing it, this test fails
+// and the tightening has landed.
+func TestUnitRunDiffCheckSDKv2DataSourceOnlyBothPages(t *testing.T) {
+	provider := &schema.Provider{
+		DataSourcesMap: map[string]*schema.Resource{
+			"alicloud_widgets": {Schema: map[string]*schema.Schema{
+				"name_regex": {Type: schema.TypeString, Optional: true},
+			}},
+		},
+	}
+	docsD := "website/docs/d/widgets.html.markdown"
+	docsR := "website/docs/r/widgets.html.markdown"
+	pages := map[string]string{
+		docsD: "# alicloud_widgets\n\nThis data source provides the widgets.\n\n## Argument Reference\n\nThe following arguments are supported:\n\n* `name_regex` - (Optional) A regex string to filter widgets by name.\n",
+		docsR: "# alicloud_widgets\n\n## Argument Reference\n\nThe following arguments are supported:\n\n* `bogus_field` - (Optional) Not an argument of the data source.\n",
+	}
+	for _, tc := range []struct {
+		desc string
+		diff []string
+	}{
+		{"r page first", []string{docsR, docsD}},
+		{"d page first", []string{docsD, docsR}},
+	} {
+		t.Run(tc.desc, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			for path, src := range pages {
+				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			report, exitCode := runDiffCheck(modifiedDiff(tc.diff...), map[splitlayout.Kind]map[string]struct{}{}, provider)
+
+			if exitCode != 0 {
+				t.Fatalf("exitCode = %d, want 0 (the entity's own d/ page is consistent)", exitCode)
+			}
+			if report.entities != 1 || report.compared != 1 || report.passed != 1 {
+				t.Errorf("entities=%d compared=%d passed=%d, want 1/1/1: the fallback settles both arrivals on one data source identity",
+					report.entities, report.compared, report.passed)
+			}
+			if report.frameworkChecked != 0 {
+				t.Errorf("frameworkChecked = %d, want 0: the entity is SDKv2", report.frameworkChecked)
+			}
+			if len(report.failedNames) != 0 {
+				t.Errorf("failedNames = %v, want none", report.failedNames)
+			}
+		})
+	}
 }
 
 // TestUnitRunDiffCheckDocsPageUnclassifiableFails keeps a page that matches

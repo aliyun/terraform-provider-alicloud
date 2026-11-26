@@ -290,8 +290,19 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 		// union of their attributes — the same wrong-entity comparison the
 		// (kind, name) dispatch exists to eliminate. A file that shared
 		// factories cannot isolate the entities, so the gate fails the
-		// entity instead of comparing a merged schema against its docs.
-		if declared := splitlayout.FrameworkFactoriesDeclaredIn(sourcePath, source); len(declared) > 1 {
+		// entity instead of comparing a merged schema against its docs. A
+		// guard that cannot prove either way — the source or the product's
+		// register failed to parse or read — fails the entity too: it must
+		// not be conflated with "no conflict".
+		declared, err := splitlayout.FrameworkFactoriesDeclaredIn(sourcePath, source)
+		if err != nil {
+			log.Errorf("verifying which framework entities %s declares failed: %s; the docs of %s cannot be compared", sourcePath, err, resourceName)
+			report.schemaUnreadable++
+			report.fail(resourceName)
+			exitCode = 1
+			return
+		}
+		if len(declared) > 1 {
 			declaredNames := make([]string, 0, len(declared))
 			for _, e := range declared {
 				declaredNames = append(declaredNames, string(e.Kind)+" "+e.TypeName)
@@ -338,34 +349,41 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	// the diff's own kind would let both through — two keys, one entity — and
 	// the entity would be compared twice with every count inflated. After the
 	// dispatch both calls carry the registered kind and collapse into one key.
-	// A name the dispatch cannot claim keeps the diff's kind, which is what
-	// the SDKv2 path below keys on. The key also normalizes the flat-layout
-	// data_source_ prefix away — the flat implementation file names an SDKv2
-	// data source with it while its docs page names the entity without — so
-	// those two arrivals collapse too; framework type names never carry the
-	// prefix, so the trim is a no-op there.
+	// A name the dispatch cannot claim keeps the diff's kind. The key also
+	// normalizes the flat-layout data_source_ prefix away — the flat
+	// implementation file names an SDKv2 data source with it while its docs
+	// page names the entity without — so those two arrivals collapse too;
+	// framework type names never carry the prefix, so the trim is a no-op
+	// there.
+	//
+	// On the framework path the key is built right after the dispatch. On the
+	// SDKv2 path it is built after the map lookup below settles the entity's
+	// real class: the historical resource→data-source fallback rewrites that
+	// class, so a name registered only as an SDKv2 data source whose r/ and
+	// d/ pages are both in the diff would otherwise hold one key per arrival
+	// for one entity and be compared twice, whichever order the diff lists
+	// the pages in. Keying on the settled class collapses both arrivals into
+	// the data source's single comparison.
 	checkName := func(kind splitlayout.Kind, resourceName, sourcePath string) {
 		fwKind, dispatched := frameworkDispatch(frameworkNames, kind, resourceName)
 		if dispatched {
 			kind = fwKind
 		}
-		dedupKey := string(kind) + "\x00" + strings.TrimPrefix(resourceName, "data_source_")
-		if _, ok := resourceNameMap[dedupKey]; ok {
-			return
-		}
-		resourceNameMap[dedupKey] = struct{}{}
-		report.entities++
-
 		if dispatched {
+			dedupKey := string(kind) + "\x00" + strings.TrimPrefix(resourceName, "data_source_")
+			if _, ok := resourceNameMap[dedupKey]; ok {
+				return
+			}
+			resourceNameMap[dedupKey] = struct{}{}
+			report.entities++
 			checkFrameworkName(kind, resourceName, sourcePath)
 			return
 		}
 
-		log.Infof("==> Checking resource or data-source %s attributes consistency...", resourceName)
 		// The kind the diff already identified — from the docs directory, the
 		// flat filename prefix or the split registration — picks the SDKv2 map
 		// and the docs directory here, the same authority the dispatch and the
-		// dedup key already follow. A type name can be registered in both maps
+		// dedup key below follow. A type name can be registered in both maps
 		// (alicloud_actiontrail_global_events_storage_region is one SDKv2
 		// resource and one SDKv2 data source): a resource-first probe would let
 		// the resource claim the data source's arrival, compare the touched d/
@@ -400,6 +418,22 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 				resourceName = name
 			}
 		}
+		// The key carries the class the lookup settled on rather than the
+		// arrival's: once the fallback above has rewritten a resource-kind
+		// arrival into its data-source identity, the entity's d/ page and the
+		// r/ page the fallback redirects both key on (data_source, name) and
+		// collapse into one check of one schema against one page.
+		effectiveKind := kind
+		if !isResource {
+			effectiveKind = splitlayout.KindDataSource
+		}
+		dedupKey := string(effectiveKind) + "\x00" + strings.TrimPrefix(resourceName, "data_source_")
+		if _, ok := resourceNameMap[dedupKey]; ok {
+			return
+		}
+		resourceNameMap[dedupKey] = struct{}{}
+		report.entities++
+		log.Infof("==> Checking resource or data-source %s attributes consistency...", resourceName)
 		if !ok || resource == nil {
 			log.Errorf("resource %s is not found in the provider ResourceMap\n\n", resourceName)
 			report.unresolved++
