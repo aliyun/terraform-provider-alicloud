@@ -133,6 +133,12 @@ jobs:
           eval "$range"
           checker_dir=$(mktemp -d)
           trap 'rm -rf "$checker_dir"' EXIT
+          # scripts/document/document_check.go classifies pages by directory
+          # (r, d, actions, ephemeral-resources, functions, guides) and only
+          # applies the generated-name title template to object pages; both CI
+          # entries share that classification. The provider index page stays
+          # excluded because its argument notes and shell examples do not fit
+          # the page sections the checker walks.
           while IFS= read -r -d '' doc; do
             if [[ -f "$doc" && "$doc" != website/docs/index.html.markdown ]]; then
               if [[ ! -x "$checker_dir/document-check" ]]; then

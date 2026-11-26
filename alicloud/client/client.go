@@ -90,6 +90,7 @@ import (
 	"github.com/denverdino/aliyungo/cs"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+	"gopkg.in/resty.v1"
 )
 
 type AliyunClient struct {
@@ -129,6 +130,7 @@ type AliyunClient struct {
 	otsconn                      *ots.Client
 	cmsconn                      *cms.Client
 	logconn                      *sls.Client
+	fcHTTP                       *resty.Client
 	fcconn                       *fc.Client
 	cenconn                      *cbn.Client
 	logpopconn                   *slsPop.Client
@@ -238,7 +240,7 @@ var loadSdkfromRemoteMutex = sync.Mutex{}
 var loadSdkEndpointMutex = sync.Mutex{}
 
 func (client *AliyunClient) WithEcsClient(do func(*ecs.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
+	if client.useV4ForProduct("ecs") {
 		return nil, unsupportedV4("WithEcsClient")
 	}
 	if client.ecsconn != nil && !client.config.NeedRefreshCredential() {
@@ -998,7 +1000,9 @@ func (client *AliyunClient) WithCdnClient_new(do func(*cdn_new.Client) (interfac
 
 // WithOtsClient init ots openapi publish sdk client(if necessary), and exec do func by client
 func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
+	// The legacy POP SDK client signs HMAC-SHA1 only; the V4 control-plane
+	// path goes through OtsPopV4 instead of this constructor.
+	if client.useV4ForProduct("ots") {
 		return nil, unsupportedV4("WithOtsClient")
 	}
 	if client.otsconn != nil && !client.config.NeedRefreshCredential() {
@@ -1044,7 +1048,9 @@ func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, err
 
 // NewOtsRoaClient rpc client for common sdk
 func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, error) {
-	if client.defaultV4() {
+	// The legacy ROA client signs HMAC-SHA1 only; the V4 REST data-plane
+	// path goes through OtsRestV4 instead of this constructor.
+	if client.useV4ForProduct("ots") {
 		return nil, unsupportedV4("NewOtsRoaClient")
 	}
 	// first, load endpoint by user setting
@@ -1081,7 +1087,7 @@ func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, er
 }
 
 func (client *AliyunClient) WithCmsClient(do func(*cms.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
+	if client.useV4ForProduct("cms") {
 		return nil, unsupportedV4("WithCmsClient")
 	}
 	if client.cmsconn != nil && !client.config.NeedRefreshCredential() {
@@ -1352,11 +1358,17 @@ func (client *AliyunClient) WithGpdbClient(do func(*gpdb.Client) (interface{}, e
 }
 
 func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithFcClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
+	// fc-go-sdk calls resty.R() and configures resty.DefaultClient even during
+	// construction. Bind this alias's HTTP client for the entire locked SDK
+	// callback, including cache hits, and restore the previous binding on exit.
+	if client.fcHTTP == nil {
+		client.fcHTTP = resty.New()
+	}
+	previous := resty.DefaultClient
+	resty.DefaultClient = client.fcHTTP
+	defer func() { resty.DefaultClient = previous }()
 	if client.fcconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.fcconn)
 	}
@@ -1373,8 +1385,25 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 	transport := cfg.HttpTransport
 	// Receiving proxy config from environment
 	transport.Proxy = http.ProxyFromEnvironment
-	clientOptions := []fc.ClientOption{fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport),
-		fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
+	// V4 requests are signed on the wire by the fc transport wrapper, so the
+	// legacy SDK client itself keeps no credentials: its HMAC output is
+	// discarded and the credential comes from the shared provider signer.
+	v4 := client.useV4ForProduct(product)
+	scheme := "https"
+	if v4 && strings.EqualFold(client.config.Protocol, "HTTP") {
+		scheme = "http"
+	}
+	var accessKey, secretKey, secretToken string
+	clientOptions := []fc.ClientOption{fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
+	if v4 {
+		if client.config.RegionId == "" {
+			return nil, fmt.Errorf("sign_version.default = v4 requires a signing region")
+		}
+		clientOptions = append(clientOptions, fcV4ClientOption(client, string(config.ApiVersion20160815), endpoint, transport))
+	} else {
+		clientOptions = append(clientOptions, fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport))
+		accessKey, secretKey, secretToken = client.config.GetRefreshCredential()
+	}
 	// The FC SDK takes the whole-request timeout in seconds and treats 0 as
 	// "no timeout": keep its default when the provider value is unset, and
 	// round a positive sub-second value up instead of dropping it to 0.
@@ -1382,8 +1411,7 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 		clientOptions = append(clientOptions, fc.WithTimeout(uint((client.config.ClientReadTimeout+999)/1000)))
 	}
 
-	accessKey, secretKey, secretToken := client.config.GetRefreshCredential()
-	fcconn, err := fc.NewClient(fmt.Sprintf("https://%s", endpoint), string(config.ApiVersion20160815), accessKey, secretKey, clientOptions...)
+	fcconn, err := fc.NewClient(fmt.Sprintf("%s://%s", scheme, endpoint), string(config.ApiVersion20160815), accessKey, secretKey, clientOptions...)
 	if err != nil {
 		return nil, fmt.Errorf("unable to initialize the FC client: %#v", err)
 	}
@@ -1444,6 +1472,10 @@ func (client *AliyunClient) NewTeaCommonClient(endpoint string) (*rpc.Client, er
 	if client.defaultV4() {
 		return nil, unsupportedV4("NewTeaCommonClient")
 	}
+	return client.newLegacyTeaCommonClient(endpoint)
+}
+
+func (client *AliyunClient) newLegacyTeaCommonClient(endpoint string) (*rpc.Client, error) {
 	sdkConfig := client.teaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
 	credential, err := client.config.Credential.GetCredential()
@@ -1569,9 +1601,6 @@ func (client *AliyunClient) WithElasticsearchClient(do func(*elasticsearch.Clien
 }
 
 func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithMnsClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1594,7 +1623,21 @@ func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface
 		}
 		mnsUrl := fmt.Sprintf("https://%s.mns.%s", accountId, endpoint)
 		accessKey, secretKey, token := client.config.GetRefreshCredential()
-		mnsClient := ali_mns.NewAliMNSClientWithToken(mnsUrl, accessKey, secretKey, token)
+		// An explicit v4 selection (default = v4 without an mns = v1 override)
+		// signs the REST data plane with ACS4. The legacy SDK client stays
+		// embedded for its account/region parsing, but its 5-segment URL parser
+		// rejects station endpoints, so in v4 mode it is built from the
+		// synthetic public cloud shape while the wrapper sends to the resolved
+		// endpoint and reads credentials per request.
+		clientURL := mnsUrl
+		v4DataPlane := effectiveSignVersion(client.config.SignVersion, "mns") == "v4"
+		if v4DataPlane {
+			if client.config.RegionId == "" {
+				return nil, fmt.Errorf("sign_version.default = v4 requires a signing region")
+			}
+			clientURL = fmt.Sprintf("https://%s.mns.%s.aliyuncs.com", accountId, client.config.RegionId)
+		}
+		mnsClient := ali_mns.NewAliMNSClientWithToken(clientURL, accessKey, secretKey, token)
 		proxy, err := client.getHttpProxy()
 		if proxy != nil {
 			skip, err := client.skipProxy(endpoint)
@@ -1605,7 +1648,16 @@ func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface
 				mnsClient.SetProxy(proxy.String())
 			}
 		}
-		client.mnsconn = &mnsClient
+		if !v4DataPlane {
+			client.mnsconn = &mnsClient
+		} else {
+			v4conn, err := newMnsV4Client(mnsClient, mnsUrl, client)
+			if err != nil {
+				return nil, err
+			}
+			var conn ali_mns.MNSClient = v4conn
+			client.mnsconn = &conn
+		}
 	}
 
 	return do(client.mnsconn)
@@ -1632,9 +1684,6 @@ func (client *AliyunClient) WithMnsSubscriptionManagerByTopicName(topicName stri
 }
 
 func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*tablestore.TableStoreClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithTableStoreClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1663,6 +1712,16 @@ func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*t
 	tableStoreConfig := getTableStoreConfig()
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
 	tableStoreClient = tablestore.NewClientWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, tableStoreConfig, externalHeaders)
+	if client.UseOtsV4() {
+		provider, err := client.newOtsV4CredentialsProvider()
+		if err != nil {
+			return nil, err
+		}
+		// The V4 credentials provider resolves the credential chain on every
+		// request, so the constructor credentials above only seed the default
+		// provider that is replaced here.
+		applyTableStoreV4(tableStoreClient, provider)
+	}
 	client.tablestoreconnByInstanceName[instanceName] = tableStoreClient
 
 	return do(tableStoreClient)
@@ -1675,9 +1734,6 @@ func getTableStoreConfig() *tablestore.TableStoreConfig {
 }
 
 func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do func(otsTunnel.TunnelClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithTableStoreTunnelClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1705,7 +1761,20 @@ func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do f
 		externalHeaders["x-ots-sourceip"] = client.config.SourceIp
 	}
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
-	tunnelClient = otsTunnel.NewTunnelClientWithConfigAndExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+	if client.UseOtsV4() {
+		// The SDK has no constructor combining a credentials provider with
+		// external headers, so the V4 path wires the provider into a
+		// TunnelApi and adapts it to the TunnelClient interface.
+		provider, err := client.newOtsV4CredentialsProvider()
+		if err != nil {
+			return nil, err
+		}
+		api := otsTunnel.NewTunnelApiWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+		otsTunnel.SetCredentialsProvider(provider)(api)
+		tunnelClient = &otsTunnelV4Client{api}
+	} else {
+		tunnelClient = otsTunnel.NewTunnelClientWithConfigAndExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+	}
 	client.otsTunnelConnByInstanceName[instanceName] = tunnelClient
 
 	return do(tunnelClient)

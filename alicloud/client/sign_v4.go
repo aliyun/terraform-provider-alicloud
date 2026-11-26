@@ -36,6 +36,16 @@ func (client *AliyunClient) useV4ForProduct(product string) bool {
 	return client.defaultV4() && effectiveSignVersion(client.config.SignVersion, strings.ToLower(product)) == "v4"
 }
 
+// UseSignV4 reports whether requests for the given product sign with V4,
+// honoring the product-level sign_version override. Callers whose request
+// belongs to a different product than the resource they serve (for example
+// the OTS attachment resolving a vswitch through VPC) must branch on the
+// request's own product: default = v4 with ots = v1 keeps the VPC call on
+// the V4 path while the OTS calls stay legacy.
+func (client *AliyunClient) UseSignV4(product string) bool {
+	return client.useV4ForProduct(product)
+}
+
 func unsupportedV4(entry string) error {
 	return fmt.Errorf("sign_version.default = v4 is not supported by %s", entry)
 }
@@ -55,12 +65,20 @@ func (client *AliyunClient) configureV4(conn *openapi.Client, product string) er
 }
 
 func (client *AliyunClient) rpcV4(ctx context.Context, product, endpoint, method, version, action string, query, body map[string]interface{}, retry bool) (map[string]interface{}, error) {
+	return client.rpcV4WithApi(ctx, product, endpoint, "/", method, version, action, query, body, retry)
+}
+
+// rpcV4WithApi is the pathname-aware V4 entry for calls migrated off the old
+// SDK clients whose request reached a fixed API path (the SLS POP client
+// appended "/open-api" to its Domain); the pop gateway signs that pathname and
+// appends it to the bare endpoint host.
+func (client *AliyunClient) rpcV4WithApi(ctx context.Context, product, endpoint, pathname, method, version, action string, query, body map[string]interface{}, retry bool) (map[string]interface{}, error) {
 	flat, err := rpcutil.FlattenParams(query)
 	if err != nil {
 		return nil, err
 	}
 	params := &openapi.Params{Style: tea.String("RPC"), Method: tea.String(method), Version: tea.String(version),
-		Action: tea.String(action), Pathname: tea.String("/"), ReqBodyType: tea.String("formData")}
+		Action: tea.String(action), Pathname: tea.String(pathname), ReqBodyType: tea.String("formData")}
 	req := &openapi.OpenApiRequest{Query: flat}
 	if body != nil {
 		req.Body = body
