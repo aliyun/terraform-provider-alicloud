@@ -108,6 +108,14 @@ type Resolved struct {
 	ImplPath string
 	TestPath string
 	Kind     Kind
+	// Factory is the constructor the registration names. The resolution is
+	// file-grained: the package tolerates one file declaring several entities'
+	// constructors, and then every entity of that file resolves to the same
+	// ImplPath while its schema lives in one constructor's declaration — a
+	// caller that parses the whole file gets the union of the entities'
+	// attributes. The factory lets such a caller detect the collision instead
+	// of trusting the file alone (see FrameworkFactoriesDeclaredIn).
+	Factory string
 }
 
 // IsResource reports whether the resolved registration names a managed
@@ -399,6 +407,7 @@ func resolve(product, stem string, framework bool) ([]Resolved, error) {
 			ImplPath: implPath,
 			TestPath: testPath,
 			Kind:     e.Kind,
+			Factory:  e.Factory,
 		})
 	}
 	return out, nil
@@ -435,6 +444,38 @@ func FrameworkFindByTypeName(typeName string) *Resolved {
 // implementation file.
 func FrameworkFindByKindAndTypeName(kind Kind, typeName string) *Resolved {
 	return findByKind(typeName, true, &kind)
+}
+
+// FrameworkFactoriesDeclaredIn returns the framework registrations whose
+// Factory constructors are declared in the given source. The resolution is
+// file-grained, so a caller that scopes anything to "the implementation file
+// of one entity" — the consistency gate parses the whole file for the
+// entity's schema — must first confirm the file declares only that entity:
+// with two or more entries returned, the entities' schemas are interleaved in
+// one file and cannot be isolated from each other. An empty result means the
+// file declares no framework factory at all.
+func FrameworkFactoriesDeclaredIn(filename string, src []byte) []Entry {
+	funcs, err := declaredFuncs(filename, src)
+	if err != nil {
+		return nil
+	}
+	registers, err := RegisterPaths()
+	if err != nil {
+		return nil
+	}
+	var declared []Entry
+	for _, register := range registers {
+		registerSrc, err := os.ReadFile(register)
+		if err != nil {
+			continue
+		}
+		for _, e := range registerEntries(registerSrc, true) {
+			if funcs[e.Factory] {
+				declared = append(declared, e)
+			}
+		}
+	}
+	return declared
 }
 
 func findByTypeName(typeName string, framework bool) *Resolved {
@@ -499,6 +540,7 @@ func locateFactory(product string, e Entry) *Resolved {
 				ImplPath: impl,
 				TestPath: strings.TrimSuffix(impl, ".go") + "_test.go",
 				Kind:     e.Kind,
+				Factory:  e.Factory,
 			}
 		}
 	}

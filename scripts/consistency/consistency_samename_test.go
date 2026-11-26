@@ -89,6 +89,34 @@ func nlbDataSourceSchema() map[string]schema.Attribute {
 }
 `
 
+// sameNameSharedImplSrc declares both factories of the pair in one file: the
+// layout the package tolerates but the registration can only resolve
+// file-grained, so both (kind, name) pairs resolve to this same ImplPath.
+const sameNameSharedImplSrc = `package sae
+
+func NewLoadBalancerNLBResource() *nlbResource {
+	return &nlbResource{}
+}
+
+func nlbResourceSchema() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"listener_port":   schema.Int64Attribute{Required: true},
+		"server_group_id": schema.StringAttribute{Optional: true},
+	}
+}
+
+func NewLoadBalancerNLBDataSource() *nlbDataSource {
+	return &nlbDataSource{}
+}
+
+func nlbDataSourceSchema() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"load_balancer_id": schema.StringAttribute{Optional: true},
+		"output_file":      schema.StringAttribute{Optional: true},
+	}
+}
+`
+
 const sameNameDocsR = `# alicloud_sae_load_balancer_nlb
 
 Provides an SAE NLB resource.
@@ -130,6 +158,7 @@ const (
 
 	sameNameResourceImplPath = "alicloud/service/sae/resource_load_balancer_nlb.go"
 	sameNameDataSourcePath   = "alicloud/service/sae/data_source_load_balancer_nlb.go"
+	sameNameSharedImplPath   = "alicloud/service/sae/load_balancer_nlb.go"
 )
 
 func sameNameFrameworkNames() map[splitlayout.Kind]map[string]struct{} {
@@ -291,6 +320,79 @@ func TestUnitRunDiffCheckSameNameSingleEntityDefect(t *testing.T) {
 		}
 		if len(report.failedNames) != 1 || report.failedNames[0] != sameNameEntity {
 			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sameNameEntity)
+		}
+	})
+}
+
+// writeSameNameSharedImplTree materializes the pair with both factories
+// declared in one implementation file. The registration is the same as the
+// separated layout; only the file layout changes, so a differing gate outcome
+// between the two trees is attributable to the shared file alone.
+func writeSameNameSharedImplTree(t *testing.T, registerSrc, docsR, docsD string) {
+	t.Helper()
+	serviceDir := filepath.Join("alicloud", "service", "sae")
+	files := map[string]string{
+		filepath.Join(serviceDir, "register.go"):          registerSrc,
+		filepath.Join(serviceDir, "load_balancer_nlb.go"): sameNameSharedImplSrc,
+	}
+	if docsR != "" {
+		files[sameNameDocsRPath] = docsR
+	}
+	if docsD != "" {
+		files[sameNameDocsDPath] = docsD
+	}
+	for path, src := range files {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestUnitRunDiffCheckSameNameFactoriesShareFile pins the file-granularity
+// guard. When both factories of the pair live in one implementation file, the
+// whole-file schema parse cannot isolate the entities — each arrival would be
+// handed the union of their attributes — so the gate fails the entity instead
+// of comparing a merged schema against its docs. The separated layout under
+// the same registration and the same docs-only diff keeps passing, so the
+// failure comes from the shared file, not from the pair itself.
+func TestUnitRunDiffCheckSameNameFactoriesShareFile(t *testing.T) {
+	t.Run("both factories in one file fail the entity instead of comparing the merged schema", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameSharedImplTree(t, sameNameRegisterResourceFirst, sameNameDocsR, sameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameDocsDPath), sameNameFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (the shared implementation file cannot isolate the pair)", exitCode)
+		}
+		if report.entities != 1 || report.frameworkChecked != 1 {
+			t.Errorf("entities = %d, frameworkChecked = %d, want 1 and 1 (the d/ page routes to the data source alone)", report.entities, report.frameworkChecked)
+		}
+		if report.compared != 0 || report.passed != 0 || report.schemaUnreadable != 1 {
+			t.Errorf("compared = %d, passed = %d, schemaUnreadable = %d, want 0, 0 and 1 (the guard fails before the comparison)", report.compared, report.passed, report.schemaUnreadable)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != sameNameEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sameNameEntity)
+		}
+	})
+	t.Run("one factory per file keeps the same diff passing", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameConsistencyTree(t, sameNameRegisterResourceFirst, sameNameDocsR, sameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameDocsDPath), sameNameFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (the data source is documented consistently)", exitCode)
+		}
+		if report.entities != 1 || report.frameworkChecked != 1 || report.compared != 1 || report.passed != 1 {
+			t.Errorf("entities=%d frameworkChecked=%d compared=%d passed=%d, want 1/1/1/1",
+				report.entities, report.frameworkChecked, report.compared, report.passed)
+		}
+		if len(report.failedNames) != 0 {
+			t.Errorf("failedNames = %v, want none", report.failedNames)
 		}
 	})
 }

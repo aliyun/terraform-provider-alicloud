@@ -255,7 +255,10 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	// data source are each compared against their own schema and docs page. The
 	// check is no weaker than the SDKv2 one — the same parse feeds the same
 	// comparison — and an entity whose schema cannot be located fails the gate
-	// instead of passing unexamined.
+	// instead of passing unexamined. The registration's file granularity is
+	// guarded too: a file declaring several entities' factories has no
+	// per-entity schema to parse, and the entity fails rather than being
+	// compared with the union of the entities' attributes.
 	checkFrameworkName := func(kind splitlayout.Kind, resourceName, sourcePath string) {
 		resolved := splitlayout.FrameworkFindByKindAndTypeName(kind, resourceName)
 		if resolved != nil {
@@ -276,6 +279,24 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 		source, err := os.ReadFile(sourcePath)
 		if err != nil {
 			log.Errorf("reading the framework entity %s implementation %s failed: %s", resourceName, sourcePath, err)
+			report.schemaUnreadable++
+			report.fail(resourceName)
+			exitCode = 1
+			return
+		}
+		// The registration resolves file-grained: the package tolerates one
+		// implementation file declaring several entities' factories, and then
+		// the whole-file parse below would hand each of those entities the
+		// union of their attributes — the same wrong-entity comparison the
+		// (kind, name) dispatch exists to eliminate. A file that shared
+		// factories cannot isolate the entities, so the gate fails the
+		// entity instead of comparing a merged schema against its docs.
+		if declared := splitlayout.FrameworkFactoriesDeclaredIn(sourcePath, source); len(declared) > 1 {
+			declaredNames := make([]string, 0, len(declared))
+			for _, e := range declared {
+				declaredNames = append(declaredNames, string(e.Kind)+" "+e.TypeName)
+			}
+			log.Errorf("the implementation %s declares the factories of several framework entities (%s); their schemas share one file and cannot be isolated, so the docs of %s cannot be compared", sourcePath, strings.Join(declaredNames, ", "), resourceName)
 			report.schemaUnreadable++
 			report.fail(resourceName)
 			exitCode = 1
