@@ -69,7 +69,7 @@ resource "alicloud_security_group" "default" {
 resource "alicloud_instance" "default" {
   count                      = "2"
   image_id                   = data.alicloud_images.default.images.0.id
-  instance_type              = data.alicloud_instance_types.default.instance_types.0.id
+  instance_type              = data.alicloud_instance_types.default.instance_types[index(data.alicloud_instance_types.default.instance_types.*.id, "ecs.g6.large")].id
   security_groups            = alicloud_security_group.default.*.id
   internet_charge_type       = "PayByTraffic"
   internet_max_bandwidth_out = "10"

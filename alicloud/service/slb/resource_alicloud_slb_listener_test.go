@@ -1894,7 +1894,7 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 					"description":                  name,
 					"delete_protection_validation": false,
 				}),
-				ExpectError: regexp.MustCompile("all of .*connection_drain.*must be specified"),
+				ExpectError: regexp.MustCompile("(?s)all of .*connection_drain.*must be specified"),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
