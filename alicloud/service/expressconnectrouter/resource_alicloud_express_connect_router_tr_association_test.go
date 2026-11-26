@@ -1835,7 +1835,11 @@ func TestUnitTRAssociationPrefixOrderSuppress(t *testing.T) {
 				newPrefixList = cty.ListVal(newPrefixValues)
 			}
 			resourceSchema := expressconnectrouter.ResourceTRAssociation()
-			rawConfig := trAssociationPrefixModeRawConfig(resourceSchema, newPrefixList, cty.StringVal("MatchMode"), true)
+			newMode := cty.StringVal("MatchMode")
+			if tc.name == "ExplicitClear" {
+				newMode = cty.NullVal(cty.String)
+			}
+			rawConfig := trAssociationPrefixModeRawConfig(resourceSchema, newPrefixList, newMode, true)
 			state.RawConfig = rawConfig
 			var data *schema.ResourceData
 			resourceSchema.Schema["allowed_prefixes"].DiffSuppressFunc = func(key, old, new string, d *schema.ResourceData) bool {
