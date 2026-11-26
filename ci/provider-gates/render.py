@@ -17,7 +17,8 @@ GATES = {
 }
 POLICY = '.git/provider-checker'
 BRANCH = "(git.merge_request.targetBranch ?: git.defaultBranch)"
-PINNED_SHA = '${{ jobs.PinChecker.outputs.sha }}'
+PIN_FILE = 'provider-checker.sha'
+PIN_DIR = '.git/provider-pin'
 # These programs import in-module checkers or launch helpers by repo-relative path.
 # Install only their rule files. Provider packages, docs, examples and go.mod stay at HEAD.
 RULE_FILES = {
@@ -43,21 +44,40 @@ def checkout(checker, path):
 
 
 def pin_job():
-    return {'outputs': {'sha': '${{ steps.pin.outputs.sha }}'}, 'steps': [
+    return {'steps': [
         checkout('${{ git.merge_request.targetBranch ?: git.defaultBranch }}', '.'),
-        {'id': 'pin', 'name': 'Record target checker revision',
-         'run': 'set -eu\nsha=$(git rev-parse HEAD)\necho "Provider checker=$sha candidate=$CODE_HEAD"\nprintf %s "$sha" > "$AONE_CI_OUTPUTS/sha"\n'},
+        {'name': 'Record target checker revision',
+         'run': f'set -eu\nsha=$(git rev-parse HEAD)\necho "Provider checker=$sha candidate=$CODE_HEAD"\nprintf "%s\\n" "$sha" > {PIN_FILE}\n'},
+        {'uses': 'upload-artifact', 'inputs': {
+            'name': PIN_FILE, 'path': PIN_FILE, 'if-no-files-found': 'error'}},
     ]}
 
 
 def use_checker(name, original):
     rule_files = RULE_FILES.get(name)
-    verify = 'set -euo pipefail\ntest "$(git rev-parse HEAD)" = "$CODE_HEAD"\ntest "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"\n'
+    read_pin = f'''set -euo pipefail
+if ! IFS= read -r CHECKER_SHA < {PIN_DIR}/{PIN_FILE} || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{{40}}$ ]]; then
+  echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+  exit 1
+fi
+'''
+    verify = read_pin + '''test "$(git rev-parse HEAD)" = "$CODE_HEAD"
+actual=$(git -C .git/provider-checker rev-parse HEAD)
+if [[ "$actual" != "$CHECKER_SHA" ]]; then
+  echo "Checker checkout is $actual, expected $CHECKER_SHA from PinChecker. Start a new pipeline run." >&2
+  exit 1
+fi
+'''
     if rule_files:
         verify += ('export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"\n'
                    f'git restore --worktree --no-overlay --source="$CHECKER_SHA" -- {rule_files}\n')
-    steps = [checkout(PINNED_SHA, POLICY),
-             {'name': 'Verify checker and candidate revisions', 'envs': {'CHECKER_SHA': PINNED_SHA}, 'run': verify}]
+    steps = [
+        {'uses': 'download-artifact', 'inputs': {'name': PIN_FILE, 'path': PIN_DIR}},
+        {'id': 'checker_pin', 'name': 'Load pinned checker revision',
+         'run': read_pin + 'printf %s "$CHECKER_SHA" > "$AONE_CI_OUTPUTS/sha"\n'},
+        checkout('${{ steps.checker_pin.outputs.sha }}', POLICY),
+        {'name': 'Verify checker and candidate revisions', 'run': verify},
+    ]
     if 'when' in original:
         for step in steps:
             step['when'] = original['when']

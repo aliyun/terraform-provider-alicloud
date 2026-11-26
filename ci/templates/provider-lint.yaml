@@ -15,8 +15,6 @@ envs:
   CODE_MR_TITLE: '${{git.merge_request.title ?: ""}}'
 jobs:
   PinChecker:
-    outputs:
-      sha: ${{ steps.pin.outputs.sha }}
     steps:
     - uses: checkout
       inputs:
@@ -25,13 +23,17 @@ jobs:
         commit: '${{ git.merge_request.targetBranch ?: git.defaultBranch }}'
         path: .
         fetch-depth: '1'
-    - id: pin
-      name: Record target checker revision
+    - name: Record target checker revision
       run: |
         set -eu
         sha=$(git rev-parse HEAD)
         echo "Provider checker=$sha candidate=$CODE_HEAD"
-        printf %s "$sha" > "$AONE_CI_OUTPUTS/sha"
+        printf "%s\n" "$sha" > provider-checker.sha
+    - uses: upload-artifact
+      inputs:
+        name: provider-checker.sha
+        path: provider-checker.sha
+        if-no-files-found: error
   CheckScope:
     outputs:
       applicable: ${{ steps.scope.outputs.applicable }}
@@ -39,20 +41,39 @@ jobs:
     - uses: checkout
       inputs:
         fetch-depth: '32'
+    - uses: download-artifact
+      inputs:
+        name: provider-checker.sha
+        path: .git/provider-pin
+    - id: checker_pin
+      name: Load pinned checker revision
+      run: |
+        set -euo pipefail
+        if ! IFS= read -r CHECKER_SHA < .git/provider-pin/provider-checker.sha || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+          exit 1
+        fi
+        printf %s "$CHECKER_SHA" > "$AONE_CI_OUTPUTS/sha"
     - uses: checkout
       inputs:
         repository-url: https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
         ref: '${{ ''refs/heads/'' + (git.merge_request.targetBranch ?: git.defaultBranch) }}'
-        commit: ${{ jobs.PinChecker.outputs.sha }}
+        commit: ${{ steps.checker_pin.outputs.sha }}
         path: .git/provider-checker
         fetch-depth: '1'
     - name: Verify checker and candidate revisions
-      envs:
-        CHECKER_SHA: ${{ jobs.PinChecker.outputs.sha }}
       run: |
         set -euo pipefail
+        if ! IFS= read -r CHECKER_SHA < .git/provider-pin/provider-checker.sha || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+          exit 1
+        fi
         test "$(git rev-parse HEAD)" = "$CODE_HEAD"
-        test "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"
+        actual=$(git -C .git/provider-checker rev-parse HEAD)
+        if [[ "$actual" != "$CHECKER_SHA" ]]; then
+          echo "Checker checkout is $actual, expected $CHECKER_SHA from PinChecker. Start a new pipeline run." >&2
+          exit 1
+        fi
     - id: scope
       name: Check whether this pipeline applies
       run: |
@@ -94,20 +115,39 @@ jobs:
     - uses: checkout
       inputs:
         fetch-depth: '32'
+    - uses: download-artifact
+      inputs:
+        name: provider-checker.sha
+        path: .git/provider-pin
+    - id: checker_pin
+      name: Load pinned checker revision
+      run: |
+        set -euo pipefail
+        if ! IFS= read -r CHECKER_SHA < .git/provider-pin/provider-checker.sha || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+          exit 1
+        fi
+        printf %s "$CHECKER_SHA" > "$AONE_CI_OUTPUTS/sha"
     - uses: checkout
       inputs:
         repository-url: https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
         ref: '${{ ''refs/heads/'' + (git.merge_request.targetBranch ?: git.defaultBranch) }}'
-        commit: ${{ jobs.PinChecker.outputs.sha }}
+        commit: ${{ steps.checker_pin.outputs.sha }}
         path: .git/provider-checker
         fetch-depth: '1'
     - name: Verify checker and candidate revisions
-      envs:
-        CHECKER_SHA: ${{ jobs.PinChecker.outputs.sha }}
       run: |
         set -euo pipefail
+        if ! IFS= read -r CHECKER_SHA < .git/provider-pin/provider-checker.sha || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+          exit 1
+        fi
         test "$(git rev-parse HEAD)" = "$CODE_HEAD"
-        test "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"
+        actual=$(git -C .git/provider-checker rev-parse HEAD)
+        if [[ "$actual" != "$CHECKER_SHA" ]]; then
+          echo "Checker checkout is $actual, expected $CHECKER_SHA from PinChecker. Start a new pipeline run." >&2
+          exit 1
+        fi
         export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"
         git restore --worktree --no-overlay --source="$CHECKER_SHA" -- .golangci.yml
     - name: Install the GitHub errcheck version
@@ -141,20 +181,39 @@ jobs:
     - uses: checkout
       inputs:
         fetch-depth: '0'
+    - uses: download-artifact
+      inputs:
+        name: provider-checker.sha
+        path: .git/provider-pin
+    - id: checker_pin
+      name: Load pinned checker revision
+      run: |
+        set -euo pipefail
+        if ! IFS= read -r CHECKER_SHA < .git/provider-pin/provider-checker.sha || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+          exit 1
+        fi
+        printf %s "$CHECKER_SHA" > "$AONE_CI_OUTPUTS/sha"
     - uses: checkout
       inputs:
         repository-url: https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git
         ref: '${{ ''refs/heads/'' + (git.merge_request.targetBranch ?: git.defaultBranch) }}'
-        commit: ${{ jobs.PinChecker.outputs.sha }}
+        commit: ${{ steps.checker_pin.outputs.sha }}
         path: .git/provider-checker
         fetch-depth: '1'
     - name: Verify checker and candidate revisions
-      envs:
-        CHECKER_SHA: ${{ jobs.PinChecker.outputs.sha }}
       run: |
         set -euo pipefail
+        if ! IFS= read -r CHECKER_SHA < .git/provider-pin/provider-checker.sha || [[ ! "$CHECKER_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+          echo "Missing or invalid checker revision. Start a new pipeline run to regenerate the PinChecker artifact." >&2
+          exit 1
+        fi
         test "$(git rev-parse HEAD)" = "$CODE_HEAD"
-        test "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"
+        actual=$(git -C .git/provider-checker rev-parse HEAD)
+        if [[ "$actual" != "$CHECKER_SHA" ]]; then
+          echo "Checker checkout is $actual, expected $CHECKER_SHA from PinChecker. Start a new pipeline run." >&2
+          exit 1
+        fi
     - name: Test change range and lint scoping
       run: |
         set -euo pipefail

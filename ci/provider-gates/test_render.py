@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import unittest
 
-from render import adapt_command, use_checker
+from render import PIN_DIR, PIN_FILE, adapt_command, pin_job, use_checker
 
 
 class CheckerRestoreTest(unittest.TestCase):
@@ -51,15 +51,60 @@ class CheckerRestoreTest(unittest.TestCase):
                 helper.unlink()
             provider.write_text('candidate')
             head = commit()
+            pin_dir = repo / PIN_DIR
+            pin_dir.mkdir()
+            (pin_dir / PIN_FILE).write_text(target + '\n')
             step = use_checker(job, {})[-1]
             subprocess.run(['bash', '-c', step['run']], cwd=repo, check=True,
-                           env=dict(os.environ, CODE_HEAD=head, CHECKER_SHA=target))
+                           env=dict(os.environ, CODE_HEAD=head))
             for helper in helpers:
                 self.assertEqual(helper.read_text(), 'target')
             self.assertFalse(extra.exists())
             self.assertEqual(original.read_text(), 'target')
             self.assertEqual(provider.read_text(), 'candidate')
             self.assertEqual(git('rev-parse', 'HEAD'), head)
+
+
+class CheckerPinTest(unittest.TestCase):
+    def test_artifact_handoff_and_validation(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            subprocess.run(['git', 'init', '-q'], cwd=root, check=True)
+            subprocess.run(['git', '-c', 'user.name=CI', '-c', 'user.email=ci@example.org',
+                            '-c', 'core.hooksPath=/dev/null', '-c', 'commit.gpgsign=false',
+                            'commit', '--allow-empty', '-qm', 'target'], cwd=root, check=True)
+            sha = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+            producer = pin_job()['steps']
+            condition = 'condition'
+            download, load, checkout, verify = use_checker('CheckScope', {'when': condition})
+            self.assertTrue(all(s['when'] == condition for s in (download, load, checkout, verify)))
+            self.assertEqual(producer[-1]['inputs']['name'], download['inputs']['name'])
+            self.assertEqual(checkout['inputs']['commit'], '${{ steps.checker_pin.outputs.sha }}')
+            outputs = root / 'outputs'
+            outputs.mkdir()
+            env = dict(os.environ, CODE_HEAD=sha, AONE_CI_OUTPUTS=str(outputs))
+            env.pop('CHECKER_SHA', None)
+
+            def run(step):
+                return subprocess.run(['bash', '-c', step['run']], cwd=root, env=env,
+                                      text=True, capture_output=True)
+
+            self.assertEqual(run(producer[1]).returncode, 0)
+            dest = root / download['inputs']['path']
+            dest.mkdir()
+            self.assertNotEqual(run(load).returncode, 0)
+            manifest = dest / PIN_FILE
+            (root / producer[-1]['inputs']['path']).rename(manifest)
+            self.assertEqual(run(load).returncode, 0)
+            self.assertEqual((outputs / 'sha').read_text(), sha)
+            subprocess.run(['git', 'clone', '-q', '.', '.git/provider-checker'], cwd=root, check=True)
+            self.assertEqual(run(verify).returncode, 0)
+            manifest.write_text('a' * 40 + '\n')
+            mismatch = run(verify)
+            self.assertNotEqual(mismatch.returncode, 0)
+            self.assertIn('expected', mismatch.stderr)
+            manifest.write_text('master\n')
+            self.assertNotEqual(run(load).returncode, 0)
 
 
 class PipelineSafetyDiscoveryTest(unittest.TestCase):
