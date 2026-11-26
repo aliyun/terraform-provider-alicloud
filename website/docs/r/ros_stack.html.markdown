@@ -75,6 +75,8 @@ The following arguments are supported:
 * `use_previous_parameters` - (Optional) Specifies whether to use the values that were passed last time for the parameters that you do not specify in the current request.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
+---
+
 ### `parameters`
 
 The parameters supports the following:

@@ -51,6 +51,8 @@ The following arguments are supported:
 * `db_instance_id` - (Optional) The ID of the primary instance.
 * `infos` - (Optional) A list of Rds available resource. See [`infos`](#infos) below.
 
+---
+
 ### `infos`
 
 * `class_code` - (Optional) The code of the instance type.
@@ -68,18 +70,25 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Rds instance class codes.
-* `infos` - A list of Rds available resource. Each element contains the following attributes:
-  * `class_code` - The code of the instance type.
-  * `class_group` - The instance family of the instance.
-  * `cpu` - The number of cores that are supported by the instance type. Unit: cores.
-  * `max_connections` - The maximum number of connections that are supported by the instance type. Unit: connections.
-  * `max_iombps` - The maximum I/O bandwidth that is supported by the instance type. Unit: Mbit/s.
-  * `max_iops` - The maximum input/output operations per second (IOPS) that is supported by the instance type. Unit: operations per second.
-  * `memory_class` - The memory capacity that is supported by the instance type. Unit: GB.
-  * `reference_price` - The fee that you must pay for the instance type. Unit: cent (USD).
+* `infos` - A list of Rds available resource.
 
-    -> **NOTE:** <br>If you set the CommodityCode parameter to a value that indicates the pay-as-you-go billing method, the ReferencePrice parameter specifies the hourly fee that you must pay.<br>If you set the CommodityCode parameter to a value that indicates the subscription billing method, the ReferencePrice parameter specifies the monthly fee that you must pay.
+---
 
-  * `instruction_set_arch` - The architecture of the instance type.
+### `infos`
 
-    -> **NOTE:** If the architecture of the instance type is x86, an empty string is returned by default. If the architecture of the instance type is ARM, arm is returned.
+The infos supports the following attributes:
+
+* `class_code` - The code of the instance type.
+* `class_group` - The instance family of the instance.
+* `cpu` - The number of cores that are supported by the instance type. Unit: cores.
+* `max_connections` - The maximum number of connections that are supported by the instance type. Unit: connections.
+* `max_iombps` - The maximum I/O bandwidth that is supported by the instance type. Unit: Mbit/s.
+* `max_iops` - The maximum input/output operations per second (IOPS) that is supported by the instance type. Unit: operations per second.
+* `memory_class` - The memory capacity that is supported by the instance type. Unit: GB.
+* `reference_price` - The fee that you must pay for the instance type. Unit: cent (USD).
+
+  -> **NOTE:** <br>If you set the CommodityCode parameter to a value that indicates the pay-as-you-go billing method, the ReferencePrice parameter specifies the hourly fee that you must pay.<br>If you set the CommodityCode parameter to a value that indicates the subscription billing method, the ReferencePrice parameter specifies the monthly fee that you must pay.
+
+* `instruction_set_arch` - The architecture of the instance type.
+
+  -> **NOTE:** If the architecture of the instance type is x86, an empty string is returned by default. If the architecture of the instance type is ARM, arm is returned.

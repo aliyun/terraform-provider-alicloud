@@ -126,6 +126,8 @@ The following arguments are supported:
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`.
 
+---
+
 ### `ots_detail`
 
 The ots_detail supports the following:
@@ -133,6 +135,8 @@ The ots_detail supports the following:
 * `table_names` - (Optional) The names of the destination tables in the Tablestore instance.
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`.
+
+---
 
 ### `rules`
 

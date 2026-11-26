@@ -50,11 +50,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Logbackup IDs.
-* `logbackups` - A list of Logbackup Entries. Each element contains the following attributes:
-  * `db_instance_id` - The ID of the Master node of the instance.
-  * `log_backup_id` - The first ID of the resource
-  * `log_file_name` - Log file name (OSS path).
-  * `log_file_size` - Size of the backup log file. Unit: Byte.
-  * `log_time` - The log timestamp.
-  * `record_total` - Total number of records.
-  * `segment_name` - The node name.
+* `logbackups` - A list of Logbackup Entries.
+
+---
+
+### `logbackups`
+
+The logbackups supports the following attributes:
+
+* `db_instance_id` - The ID of the Master node of the instance.
+* `log_backup_id` - The first ID of the resource
+* `log_file_name` - Log file name (OSS path).
+* `log_file_size` - Size of the backup log file. Unit: Byte.
+* `log_time` - The log timestamp.
+* `record_total` - Total number of records.
+* `segment_name` - The node name.

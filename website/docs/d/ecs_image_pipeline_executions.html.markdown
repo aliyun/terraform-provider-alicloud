@@ -88,15 +88,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `id` - (Computed, String) The ID of the data source, derived from the matched execution IDs.
 * `total_count` - (Computed, Int) The number of execution records this read returned after all configured filters, including the provider-side `ids` filter. `DescribeImagePipelineExecutions` also returns a `TotalCount` for the query, but that value does not account for `ids`, so the attribute reports the rows actually returned.
-* `executions` - (Computed, List of Object) A list of image pipeline executions. Each element contains the following attributes:
-  * `execution_id` - (String) The ID of the execution.
-  * `image_pipeline_id` - (String) The ID of the image pipeline.
-  * `status` - (String) The status of the execution. Valid values: the same as the `status` filter.
-  * `creation_time` - (String) The time when the execution was created, in UTC and formatted as `2026-11-05T10:00:00Z`.
-  * `modified_time` - (String) The time when the execution was last modified, in UTC and formatted as `2026-11-05T10:00:00Z`.
-  * `resource_group_id` - (String) The ID of the resource group.
-  * `message` - (String) The message about the execution.
-  * `image_id` - (String) The ID of the image created by the execution.
-  * `error_code` - (String) The error code of the execution.
-  * `error_info` - (String) The error details of the execution.
-  * `tags` - (Map of String) A mapping of tags.
+* `executions` - (Computed, List of Object) A list of image pipeline executions.
+
+---
+
+### `executions`
+
+The executions supports the following attributes:
+
+* `execution_id` - (String) The ID of the execution.
+* `image_pipeline_id` - (String) The ID of the image pipeline.
+* `status` - (String) The status of the execution. Valid values: the same as the `status` filter.
+* `creation_time` - (String) The time when the execution was created, in UTC and formatted as `2026-11-05T10:00:00Z`.
+* `modified_time` - (String) The time when the execution was last modified, in UTC and formatted as `2026-11-05T10:00:00Z`.
+* `resource_group_id` - (String) The ID of the resource group.
+* `message` - (String) The message about the execution.
+* `image_id` - (String) The ID of the image created by the execution.
+* `error_code` - (String) The error code of the execution.
+* `error_info` - (String) The error details of the execution.
+* `tags` - (Map of String) A mapping of tags.

@@ -63,17 +63,24 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - (Optional) A list of Route Tables IDs.
 * `names` - A list of Route Tables names.
-* `tables` - A list of Route Tables. Each element contains the following attributes:
-  * `id` - ID of the Route Table.
-  * `router_id` - Router Id of the route table.
-  * `route_table_type` - The type of route table.
-  * `name` - Name of the route table.
-  * `description` - The description of the route table instance.
-  * `resource_group_id` - The Id of resource group which route tables belongs.
-  * `route_table_id` - The route table id.
-  * `route_table_name` - The route table name.
-  * `router_type` - The route type.
-  * `status` - The status of route table.
-  * `vswitch_ids` - A list of vswitch id.
-  * `vpc_id` - The VPC ID.
-  * `tags` - A mapping of tags to assign to the resource.
+* `tables` - A list of Route Tables.
+
+---
+
+### `tables`
+
+The tables supports the following attributes:
+
+* `id` - ID of the Route Table.
+* `router_id` - Router Id of the route table.
+* `route_table_type` - The type of route table.
+* `name` - Name of the route table.
+* `description` - The description of the route table instance.
+* `resource_group_id` - The Id of resource group which route tables belongs.
+* `route_table_id` - The route table id.
+* `route_table_name` - The route table name.
+* `router_type` - The route type.
+* `status` - The status of route table.
+* `vswitch_ids` - A list of vswitch id.
+* `vpc_id` - The VPC ID.
+* `tags` - A mapping of tags to assign to the resource.

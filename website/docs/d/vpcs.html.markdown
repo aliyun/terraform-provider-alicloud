@@ -52,25 +52,32 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of VPC IDs.
 * `names` - A list of VPC names.
-* `vpcs` - A list of VPCs. Each element contains the following attributes:
-  * `id` - ID of the VPC.
-  * `region_id` - ID of the region where the VPC is located.
-  * `status` - Status of the VPC.
-  * `vpc_name` - Name of the VPC.
-  * `vswitch_ids` - List of vSwitch IDs in the specified VPC
-  * `cidr_block` - CIDR block of the VPC.
-  * `vrouter_id` - ID of the VRouter.
-  * `route_table_id` - Route table ID of the VRouter.
-  * `resource_group_id` - The ID of the resource group to which the VPC belongs.
-  * `description` - Description of the VPC
-  * `dhcp_options_set_id` - The ID of the DHCP options set.
-  * `dhcp_options_set_status` - The status of the DHCP options set. Valid values: `Available`, `InUse`, `Deleted`, `Pending`.
-  * `dns_hostname_status` - Indicates whether the Domain Name System (DNS) feature is enabled.
-  * `is_default` - Whether the VPC is the default VPC in the region.
-  * `creation_time` - Time of creation.
-  * `tags` - A map of tags assigned to the VPC.
-  * `ipv6_cidr_block` - The IPv6 CIDR block of the VPC.
-  * `router_id` - The ID of the VRouter.
-  * `secondary_cidr_blocks` - A list of secondary IPv4 CIDR blocks of the VPC.
-  * `user_cidrs` - A list of user CIDRs.
-  * `vpc_id` - ID of the VPC.
+* `vpcs` - A list of VPCs.
+
+---
+
+### `vpcs`
+
+The vpcs supports the following attributes:
+
+* `id` - ID of the VPC.
+* `region_id` - ID of the region where the VPC is located.
+* `status` - Status of the VPC.
+* `vpc_name` - Name of the VPC.
+* `vswitch_ids` - List of vSwitch IDs in the specified VPC
+* `cidr_block` - CIDR block of the VPC.
+* `vrouter_id` - ID of the VRouter.
+* `route_table_id` - Route table ID of the VRouter.
+* `resource_group_id` - The ID of the resource group to which the VPC belongs.
+* `description` - Description of the VPC
+* `dhcp_options_set_id` - The ID of the DHCP options set.
+* `dhcp_options_set_status` - The status of the DHCP options set. Valid values: `Available`, `InUse`, `Deleted`, `Pending`.
+* `dns_hostname_status` - Indicates whether the Domain Name System (DNS) feature is enabled.
+* `is_default` - Whether the VPC is the default VPC in the region.
+* `creation_time` - Time of creation.
+* `tags` - A map of tags assigned to the VPC.
+* `ipv6_cidr_block` - The IPv6 CIDR block of the VPC.
+* `router_id` - The ID of the VRouter.
+* `secondary_cidr_blocks` - A list of secondary IPv4 CIDR blocks of the VPC.
+* `user_cidrs` - A list of user CIDRs.
+* `vpc_id` - ID of the VPC.

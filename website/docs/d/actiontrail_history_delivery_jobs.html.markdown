@@ -50,6 +50,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `jobs` - A list of Actiontrail History Delivery Jobs. Each element contains the following attributes:
 
+---
+
 ### `jobs`
 
 The jobs supports the following attributes:
@@ -64,6 +66,8 @@ The jobs supports the following attributes:
 * `trail_name` - The name of the trail.
 * `updated_time` - The time when the task was updated.
 * `job_status` - Detail status of delivery job.
+
+---
 
 ### `jobs.job_status`
 

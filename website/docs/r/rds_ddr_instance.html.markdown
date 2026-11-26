@@ -377,12 +377,16 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
 * `source_region` - (Optional, ForceNew) The region ID of the source instance if you want to restore data to a point in time.
 * `source_db_instance_name` - (Optional, ForceNew) The ID of the source instance if you want to restore data to a point in time.
 
+---
+
 ### `parameters`
 
 The parameters mapping supports the following:
 
 * `name` - (Required) The parameter name.
 * `value` - (Required) The parameter value.
+
+---
 
 ### `pg_hba_conf`
 

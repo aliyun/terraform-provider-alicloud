@@ -107,12 +107,16 @@ The following arguments are supported:
 * `match_rules` - (Optional, ForceNew, List) Matching rules, or relationships between multiple rules. See [`match_rules`](#match_rules) below.
 * `rule_name` - (Required, ForceNew) The event notification rule name.
 
+---
+
 ### `endpoint`
 
 The endpoint supports the following:
 
 * `endpoint_type` - (Optional, ForceNew) Message receiving terminal endpoint type
 * `endpoint_value` - (Optional, ForceNew) Message Receiving Terminal Endpoint
+
+---
 
 ### `match_rules`
 

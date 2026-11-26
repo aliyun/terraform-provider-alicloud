@@ -63,9 +63,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Traffic Mirror Filter names.
-* `filters` - A list of Vpc Traffic Mirror Filters. Each element contains the following attributes:
-  * `id` - The ID of the Traffic Mirror Filter.
-  * `status` - The state of the filter. Valid values:`Creating`, `Created`, `Modifying` and `Deleting`. `Creating`: The filter is being created. `Created`: The filter is created. `Modifying`: The filter is being modified. `Deleting`: The filter is being deleted.
-  * `traffic_mirror_filter_description` - The description of the filter.
-  * `traffic_mirror_filter_id` - The ID of the filter.
-  * `traffic_mirror_filter_name` - The name of the filter.
+* `filters` - A list of Vpc Traffic Mirror Filters.
+
+---
+
+### `filters`
+
+The filters supports the following attributes:
+
+* `id` - The ID of the Traffic Mirror Filter.
+* `status` - The state of the filter. Valid values:`Creating`, `Created`, `Modifying` and `Deleting`. `Creating`: The filter is being created. `Created`: The filter is created. `Modifying`: The filter is being modified. `Deleting`: The filter is being deleted.
+* `traffic_mirror_filter_description` - The description of the filter.
+* `traffic_mirror_filter_id` - The ID of the filter.
+* `traffic_mirror_filter_name` - The name of the filter.

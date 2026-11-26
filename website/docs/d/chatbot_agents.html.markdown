@@ -38,8 +38,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of chatbot agents IDs.
 * `names` - A list of chatbot agents names.
-* `agents` - A list of availability zones. Each element contains the following attributes:
-  * `id` - ID of the agent.
-  * `agent_id` - The agent id.
-  * `agent_key` - Service space signature, which is used when PAAS interface specifies the service space.
-  * `agent_name` - The agent Name.
+* `agents` - A list of availability zones.
+
+---
+
+### `agents`
+
+The agents supports the following attributes:
+
+* `id` - ID of the agent.
+* `agent_id` - The agent id.
+* `agent_key` - Service space signature, which is used when PAAS interface specifies the service space.
+* `agent_name` - The agent Name.

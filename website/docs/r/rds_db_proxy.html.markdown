@@ -154,6 +154,8 @@ The following arguments are supported:
 * `switch_time` - (Optional) The point in time at which you want to upgrade the database proxy version of the instance. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
 * `resource_group_id` - (Optional) The ID of the resource group.
 
+---
+
 ### `read_only_instance_weight`
 
 The read_only_instance_weight mapping supports the following:

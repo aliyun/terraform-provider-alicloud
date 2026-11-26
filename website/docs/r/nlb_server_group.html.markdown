@@ -121,6 +121,8 @@ The following arguments will be discarded. Please use new fields as soon as poss
 
 * `connection_drain` - (Deprecated since v1.231.0). Field 'connection_drain' has been deprecated from provider version 1.231.0. New field 'connection_drain_enabled' instead.
 
+---
+
 ### `health_check`
 
 The health_check supports the following:

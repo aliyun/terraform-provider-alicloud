@@ -129,6 +129,8 @@ The following arguments are supported.
 * `uid` - (Required, ForceNew) The ID of the Ram user, and it can also be the id of the Ram Role. If you use Ram Role id, you need to set `is_ram_role` to `true` during authorization.
 * `permissions` - (Optional) A list of user permission. See [`permissions`](#permissions) below.
 
+---
+
 ### `permissions`
 
 The permissions mapping supports the following:

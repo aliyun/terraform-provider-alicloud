@@ -77,6 +77,8 @@ The following arguments are supported:
 
   -> **NOTE:** The `permission_policies` will be removed automatically when the resource is deleted, please operate with caution. If there are left more permission policies in the access configuration, please remove them before deleting the access configuration.
 
+---
+
 ### `permission_policies`
 
 The permission_policies supports the following:

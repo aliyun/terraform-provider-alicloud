@@ -107,10 +107,17 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `entries` - A list of Route Entries. Each element contains the following attributes:
-  * `type` - The type of the route entry.
-  * `next_hop_type` - The type of the next hop.
-  * `status` - The status of the route entry.
-  * `instance_id` - The instance ID of the next hop.
-  * `route_table_id` - The ID of the router table to which the route entry belongs.
-  * `cidr_block` - The destination CIDR block of the route entry.
+* `entries` - A list of Route Entries.
+
+---
+
+### `entries`
+
+The entries supports the following attributes:
+
+* `type` - The type of the route entry.
+* `next_hop_type` - The type of the next hop.
+* `status` - The status of the route entry.
+* `instance_id` - The instance ID of the next hop.
+* `route_table_id` - The ID of the router table to which the route entry belongs.
+* `cidr_block` - The destination CIDR block of the route entry.

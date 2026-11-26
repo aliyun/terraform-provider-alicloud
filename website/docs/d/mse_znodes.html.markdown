@@ -53,10 +53,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Znode names.
-* `znodes` - A list of Mse Znodes. Each element contains the following attributes:
-  * `cluster_id` - The ID of the Cluster.
-  * `data` - The Node data.
-  * `dir` - Node list information, the value is as follows:
-  * `id` - The ID of the Znode. The value formats as `<cluster_id>:<path>`.
-  * `path` - The Node path.
-  * `znode_name` - The Node name.
+* `znodes` - A list of Mse Znodes.
+
+---
+
+### `znodes`
+
+The znodes supports the following attributes:
+
+* `cluster_id` - The ID of the Cluster.
+* `data` - The Node data.
+* `dir` - Node list information, the value is as follows:
+* `id` - The ID of the Znode. The value formats as `<cluster_id>:<path>`.
+* `path` - The Node path.
+* `znode_name` - The Node name.

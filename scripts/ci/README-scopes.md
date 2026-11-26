@@ -75,17 +75,21 @@ attempt. Do not rerun until the original cloud execution/cleanup is reconciled.
 ACC requires `accTestReuseQuery=complete-v1`. Each response declares its outcome:
 `complete-v1` means the lookup completed; `partial-time-budget-v1` or
 `partial-scan-limit-v1` means the lookup stopped but its returned case/task pairs
-have already passed source, runner, result and newer-failure validation. CI retains
-those pairs and submits only the remaining cases, recording `reuseQueryStatus`.
-A partial result is not proof that the remaining cases have no history.
+have already passed source, runner, result and newer-failure validation. CI keeps
+those pairs. When the lookup reaches its time budget, CI queries the unresolved
+cases in smaller groups, allowing up to five minutes to start follow-up queries.
+It records `reuseQueryStatus` and submits only cases without verified receipts
+after those queries. A partial result is not proof that the remaining cases have
+no history.
 The scan cap remains 1024 filtered candidates; scan-limit responses also carry
 `X-AccTest-Reuse-Scan-Limit: 1024`. The configurable query budget defaults to 60
 seconds, with a work cutoff at two thirds of that budget. Both soft and hard
 budget cutoffs preserve only fully verified pairs; in-flight candidates are excluded.
 Legacy `skipped-scan-limit-v1` and empty `skipped-time-budget-v1` remain supported.
 Unknown response markers, malformed receipts and storage/runner failures fail closed.
-Before delivery CI revalidates only the originally reused cases. It retains the
-original task references and never silently reruns revoked or unconfirmed evidence.
+Before delivery CI revalidates only the originally reused cases using the same
+lookup. It retains the original task references and never silently reruns revoked
+or unconfirmed evidence.
 A query-stage failure is reported as not submitted, with the planned case count
 and concrete cause, rather than an unexplained row of unknown execution counts.
 Server fingerprint caching uses bounded local memory, optional environment-scoped
@@ -154,9 +158,18 @@ the candidate Provider's Go module/toolchain requirements.
 - Shared test helpers in `_test.go` and `alicloud/acctest/` are traced across
   packages and import aliases. Literal package-relative fixture paths, including
   static `filepath.Join` arguments, select their actual consumers.
+- Literal SDK sweeper registrations in a resource's companion test file select
+  that registered resource. Other test initialization can affect its entire test
+  binary. Exported internal test helpers are available to the same directory's
+  external tests. Protocol methods on private mocks used exclusively by
+  standalone unit tests stay within unit coverage.
 - When helper or receiver impact stays ambiguous, `scope.fullPackages` records
-  the reasons and the planner selects every head AccTest in each potentially
-  affected test binary. Test-only declarations stay within their directory.
+  package fallbacks. If one unresolved source would select whole test suites in
+  multiple service packages, or add unproven resource suites in a package with
+  several resource owners, planning stops before cloud dispatch and reports the
+  source and unresolved callers. Proven cross-service consumers still run.
+  A changed TestMain or a general test initializer affects its own test binary.
+  Test-only declarations stay within their directory.
   Production changes include transitive importers from both snapshots. A
   test-only import adds its test binary, and production importers contribute
   their resource examples. In-module imports outside the indexed tree are
@@ -173,7 +186,7 @@ the candidate Provider's Go module/toolchain requirements.
 
 `.acube-ci/plan.json` records the exact cases, affected resource files, selection
 reasons and blockers. A blocked plan writes `diagnostics/scope.json` and fails
-before **any** ACube capability/source/task requests. Test-only changes do not
+before dispatching any cloud task. Test-only changes do not
 automatically submit the resource's documentation examples. Scope regression
 tests are part of `CI Adapter Regression`; they use synthetic source and real
 local Git snapshots without cloud calls or Provider builds.

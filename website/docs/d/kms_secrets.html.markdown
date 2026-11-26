@@ -50,16 +50,23 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` -  A list of Kms Secret ids. The value is same as KMS secret_name.
 * `names` -  A list of KMS Secret names.
-* `secrets` - A list of KMS Secrets. Each element contains the following attributes:
-  * `id` - ID of the Kms Secret. The value is same as KMS secret_name.
-  * `secret_name` - Name of the KMS Secret.
-  * `planned_delete_time` - Schedule deletion time.
-  * `arn` - (Available since v1.124.0) A mapping of tags to assign to the resource.
-  * `description` - (Available since v1.124.0)  The description of the secret.
-  * `encryption_key_id` - (Available since v1.124.0)  The ID of the KMS CMK that is used to encrypt the secret value.
-  * `secret_data` - (Available since v1.124.0)  The value of the secret that you want to create.
-  * `secret_data_type` - (Available since v1.124.0)  The type of the secret data value.
-  * `secret_type` - (Available since v1.124.0)  The type of the secret.
-  * `version_id` - (Available since v1.124.0)  The version number of the initial version.
-  * `version_stages` - (Available since v1.124.0)  The stage labels that mark the new secret version.
-  * `tags` - A mapping of tags to assign to the resource.
+* `secrets` - A list of KMS Secrets.
+
+---
+
+### `secrets`
+
+The secrets supports the following attributes:
+
+* `id` - ID of the Kms Secret. The value is same as KMS secret_name.
+* `secret_name` - Name of the KMS Secret.
+* `planned_delete_time` - Schedule deletion time.
+* `arn` - (Available since v1.124.0) A mapping of tags to assign to the resource.
+* `description` - (Available since v1.124.0)  The description of the secret.
+* `encryption_key_id` - (Available since v1.124.0)  The ID of the KMS CMK that is used to encrypt the secret value.
+* `secret_data` - (Available since v1.124.0)  The value of the secret that you want to create.
+* `secret_data_type` - (Available since v1.124.0)  The type of the secret data value.
+* `secret_type` - (Available since v1.124.0)  The type of the secret.
+* `version_id` - (Available since v1.124.0)  The version number of the initial version.
+* `version_stages` - (Available since v1.124.0)  The stage labels that mark the new secret version.
+* `tags` - A mapping of tags to assign to the resource.

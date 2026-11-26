@@ -135,30 +135,37 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Snapshot names.
-* `snapshots` - A list of Ecs Snapshots. Each element contains the following attributes:
-  * `category` - The category of the snapshot.
-  * `description` - The description of the snapshot.
-  * `disk_id` - The ID of the source disk.
-  * `encrypted` - Indicates whether the snapshot was encrypted.
-  * `id` - The ID of the Snapshot.
-  * `instant_access` - Indicates whether the instant access feature is enabled.
-  * `instant_access_retention_days` - Indicates the validity period of the instant access feature.
-  * `product_code` - The product code of the Alibaba Cloud Marketplace image.
-  * `progress` - The progress of the snapshot creation task.
-  * `remain_time` - The amount of remaining time required to create the snapshot.
-  * `resource_group_id` - The ID of the resource group to which the snapshot belongs.
-  * `retention_days` - The retention period of the automatic snapshot.
-  * `snapshot_id` - The ID of the snapshot.
-  * `snapshot_name` - The name of the snapshot.
-  * `snapshot_type` - The type of the snapshot.
-  * `snapshot_sn` - The serial number of the snapshot.
-  * `source_disk_size` - The capacity of the source disk.
-  * `source_disk_type` - The type of the source disk.
-  * `source_storage_type` - The category of the source disk.
-  * `status` - The status of the snapshot.
-  * `tags` - The tags of the snapshot.
-  * `usage` - Indicates whether the snapshot was used to create images or cloud disks.
-  * `name` - The name of the snapshot.
-  * `creation_time` - The time when the snapshot was created.
-  * `type` - The type of the snapshot.
-  * `source_disk_id` - The ID of the source disk.
+* `snapshots` - A list of Ecs Snapshots.
+
+---
+
+### `snapshots`
+
+The snapshots supports the following attributes:
+
+* `category` - The category of the snapshot.
+* `description` - The description of the snapshot.
+* `disk_id` - The ID of the source disk.
+* `encrypted` - Indicates whether the snapshot was encrypted.
+* `id` - The ID of the Snapshot.
+* `instant_access` - Indicates whether the instant access feature is enabled.
+* `instant_access_retention_days` - Indicates the validity period of the instant access feature.
+* `product_code` - The product code of the Alibaba Cloud Marketplace image.
+* `progress` - The progress of the snapshot creation task.
+* `remain_time` - The amount of remaining time required to create the snapshot.
+* `resource_group_id` - The ID of the resource group to which the snapshot belongs.
+* `retention_days` - The retention period of the automatic snapshot.
+* `snapshot_id` - The ID of the snapshot.
+* `snapshot_name` - The name of the snapshot.
+* `snapshot_type` - The type of the snapshot.
+* `snapshot_sn` - The serial number of the snapshot.
+* `source_disk_size` - The capacity of the source disk.
+* `source_disk_type` - The type of the source disk.
+* `source_storage_type` - The category of the source disk.
+* `status` - The status of the snapshot.
+* `tags` - The tags of the snapshot.
+* `usage` - Indicates whether the snapshot was used to create images or cloud disks.
+* `name` - The name of the snapshot.
+* `creation_time` - The time when the snapshot was created.
+* `type` - The type of the snapshot.
+* `source_disk_id` - The ID of the source disk.

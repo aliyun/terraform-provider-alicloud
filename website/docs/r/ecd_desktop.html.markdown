@@ -108,6 +108,8 @@ The following arguments are supported:
 * `user_disk_size_gib` - (Optional) The user disk size gib of the Desktop.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
+---
+
 ### `desktop_timers`
 
 The desktop_timers supports the following:

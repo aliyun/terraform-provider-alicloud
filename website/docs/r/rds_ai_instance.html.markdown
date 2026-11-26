@@ -103,12 +103,16 @@ The following arguments are supported:
 * `status` - (Optional) The status of the instance. Valid values: `Running`, `Stopped`.
 * `storage_config_list` - (Optional, Set) A list of storage configurations. See [`storage_config_list`](#storage_config_list) below.
 
+---
+
 ### `auth_config_list`
 
 The auth_config_list supports the following:
 
 * `name` - (Optional) The configuration item name. For more information, see [How to use it](https://www.alibabacloud.com/help/en/rds/apsaradb-rds-for-postgresql/authentication).
 * `value` - (Optional) The value of the configuration item.
+
+---
 
 ### `storage_config_list`
 

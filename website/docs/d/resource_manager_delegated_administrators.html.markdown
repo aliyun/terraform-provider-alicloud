@@ -38,8 +38,15 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `administrators` - A list of Resource Manager Delegated Administrators. Each element contains the following attributes:
-  * `account_id` - The ID of the member account.
-  * `delegation_enabled_time` - The time when the member was specified as a delegated administrator account.
-  * `id` - The ID of the Delegated Administrator.
-  * `service_principal` - The identity of the trusted service.
+* `administrators` - A list of Resource Manager Delegated Administrators.
+
+---
+
+### `administrators`
+
+The administrators supports the following attributes:
+
+* `account_id` - The ID of the member account.
+* `delegation_enabled_time` - The time when the member was specified as a delegated administrator account.
+* `id` - The ID of the Delegated Administrator.
+* `service_principal` - The identity of the trusted service.

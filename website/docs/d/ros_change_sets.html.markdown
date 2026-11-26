@@ -48,6 +48,8 @@ The following attributes are exported in addition to the arguments listed above:
 * `names` - A list of Change Set names.
 * `sets` - A list of Ros Change Sets. Each element contains the following attributes. See [`sets`](#sets) below.
 
+---
+
 ### `sets`
 
 * `change_set_id` - The ID of the change set.
@@ -63,6 +65,8 @@ The following attributes are exported in addition to the arguments listed above:
 * `status` - The status of the change set.
 * `template_body` - The structure that contains the template body. The template body must be 1 to 524,288 bytes in length.  If the length of the template body is longer than required, we recommend that you add parameters to the HTTP POST request body to avoid request failures due to excessive length of URLs.  You can specify one of TemplateBody or TemplateURL parameters, but you cannot specify both of them.
 * `timeout_in_minutes` - Timeout In Minutes.
+
+---
 
 ### `sets-parameters`
 

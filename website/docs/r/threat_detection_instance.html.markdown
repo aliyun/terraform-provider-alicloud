@@ -205,6 +205,8 @@ Default ManualRenewal.
 
 * `post_pay_module_switch_obj` - (Optional, Set, Available since v1.269.0) Pay-as-you-go module switch. See [`post_pay_module_switch_obj`](#post_pay_module_switch_obj) below.
 
+---
+
 ### `post_pay_module_switch_obj`
 
 The post_pay_module_switch_obj supports the following:

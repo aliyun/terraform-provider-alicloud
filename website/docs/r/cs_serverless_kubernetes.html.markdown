@@ -131,6 +131,8 @@ The following arguments have been removed since v1.229.1: `vswitch_id`, `create_
 
 * `private_zone` - (Deprecated since v1.123.1) Has been deprecated from provider version 1.123.1. `PrivateZone` is used as the enumeration value of `service_discovery_types`.
 
+---
+
 ### `maintenance_window`
 
 The following arguments are supported in the `maintenance_window` configuration block:
@@ -151,9 +153,13 @@ maintenance_window {
 }
 ```
 
+---
+
 ### `operation_policy`
 
 * `cluster_auto_upgrade` - (Optional) Automatic cluster upgrade policy. See [`cluster_auto_upgrade`](#operation_policy-cluster_auto_upgrade) below.
+
+---
 
 ### `operation_policy-cluster_auto_upgrade`
 
@@ -172,6 +178,8 @@ operation_policy {
   }
 }
 ```
+
+---
 
 ### `addons`
 
@@ -210,6 +218,8 @@ addons {
   name = "arms-prometheus"
 }
 ```
+
+---
 
 ### `delete_options`
 
@@ -260,10 +270,17 @@ The following attributes are exported:
 
 * `id` - The Cluster ID of the serverless cluster.
 * `rrsa_metadata` - Nested attribute containing RRSA related data for your cluster.
-  * `enabled` - Whether the RRSA feature has been enabled.
-  * `rrsa_oidc_issuer_url` - The issuer URL of RRSA OIDC Token.
-  * `ram_oidc_provider_name` - The name of OIDC Provider that was registered in RAM.
-  * `ram_oidc_provider_arn` -  The arn of OIDC provider that was registered in RAM.
+
+---
+
+### `rrsa_metadata`
+
+The rrsa_metadata supports the following attributes:
+
+* `enabled` - Whether the RRSA feature has been enabled.
+* `rrsa_oidc_issuer_url` - The issuer URL of RRSA OIDC Token.
+* `ram_oidc_provider_name` - The name of OIDC Provider that was registered in RAM.
+* `ram_oidc_provider_arn` -  The arn of OIDC provider that was registered in RAM.
 
 ## Timeouts
 

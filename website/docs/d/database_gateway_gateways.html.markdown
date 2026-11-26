@@ -52,6 +52,8 @@ The following attributes are exported in addition to the arguments listed above:
 * `names` - A list of Gateway names.
 * `gateways` - A list of Database Gateway Gateways. Each element contains the following attributes:
 
+---
+
 ### `gateways`
 
 The gateways supports the following attributes:
@@ -66,6 +68,8 @@ The gateways supports the following attributes:
 * `parent_id` - The parent node Id of Gateway.
 * `status` - The status of gateway. Valid values: `EXCEPTION`, `NEW`, `RUNNING`, `STOPPED`.
 * `user_id` - The user's id.
+
+---
 
 ### `gateways.gateway_instances`
 

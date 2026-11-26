@@ -44,9 +44,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Alert Contact Group names.
-* `groups` - A list of Arms Alert Contact Groups. Each element contains the following attributes:
-  * `alert_contact_group_id` - The first ID of the resource.
-  * `alert_contact_group_name` - The name of the resource.
-  * `contact_ids` - contact ids.
-  * `create_time` - The creation time of the resource.
-  * `id` - The ID of the Alert Contact Group.
+* `groups` - A list of Arms Alert Contact Groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `alert_contact_group_id` - The first ID of the resource.
+* `alert_contact_group_name` - The name of the resource.
+* `contact_ids` - contact ids.
+* `create_time` - The creation time of the resource.
+* `id` - The ID of the Alert Contact Group.

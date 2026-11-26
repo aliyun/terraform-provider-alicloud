@@ -78,6 +78,8 @@ The following arguments are supported:
   - If machineidentifiytype is configured to userdefined, enter a custom identifier here.
 * `project_name` - (Required, ForceNew) The name of the project.
 
+---
+
 ### `group_attribute`
 
 The group_attribute supports the following:

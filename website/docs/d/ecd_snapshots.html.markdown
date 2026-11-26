@@ -39,16 +39,23 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Snapshot names.
-* `snapshots` - A list of Ecd Snapshots. Each element contains the following attributes:
-  * `create_time` - The time when the snapshot was created.
-  * `description` - The description of the snapshot.
-  * `desktop_id` - The ID of the cloud desktop to which the snapshot belongs.
-  * `id` - The ID of the Snapshot.
-  * `progress` - The progress of creating the snapshot.
-  * `remain_time` - The remaining time that is required to create the snapshot. Unit: seconds.
-  * `snapshot_id` - The ID of the snapshot.
-  * `snapshot_name` -The name of the snapshot.
-  * `snapshot_type` - The type of the snapshot.
-  * `source_disk_size` - The capacity of the source disk. Unit: GiB.
-  * `source_disk_type` - The type of the source disk.
-  * `status` - The status of the snapshot.
+* `snapshots` - A list of Ecd Snapshots.
+
+---
+
+### `snapshots`
+
+The snapshots supports the following attributes:
+
+* `create_time` - The time when the snapshot was created.
+* `description` - The description of the snapshot.
+* `desktop_id` - The ID of the cloud desktop to which the snapshot belongs.
+* `id` - The ID of the Snapshot.
+* `progress` - The progress of creating the snapshot.
+* `remain_time` - The remaining time that is required to create the snapshot. Unit: seconds.
+* `snapshot_id` - The ID of the snapshot.
+* `snapshot_name` -The name of the snapshot.
+* `snapshot_type` - The type of the snapshot.
+* `source_disk_size` - The capacity of the source disk. Unit: GiB.
+* `source_disk_type` - The type of the source disk.
+* `status` - The status of the snapshot.

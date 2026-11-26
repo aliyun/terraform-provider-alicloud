@@ -50,7 +50,14 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Virtual Host names.
-* `hosts` - A list of Amqp Virtual Hosts. Each element contains the following attributes:
-  * `id` - The ID of the Virtual Host.
-  * `instance_id` - InstanceId.
-  * `virtual_host_name` - VirtualHostName.
+* `hosts` - A list of Amqp Virtual Hosts.
+
+---
+
+### `hosts`
+
+The hosts supports the following attributes:
+
+* `id` - The ID of the Virtual Host.
+* `instance_id` - InstanceId.
+* `virtual_host_name` - VirtualHostName.

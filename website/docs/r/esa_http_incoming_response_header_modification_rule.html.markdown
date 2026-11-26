@@ -100,6 +100,8 @@ The following arguments are supported:
 * `site_id` - (Required, ForceNew) The site ID.
 * `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to version 0.
 
+---
+
 ### `response_header_modification`
 
 The response_header_modification supports the following:

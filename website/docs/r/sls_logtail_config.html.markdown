@@ -105,6 +105,8 @@ The following arguments are supported:
 * `output_type` - (Optional, ForceNew) Log output mode. You can only upload data to log service.
 * `project_name` - (Required, ForceNew, Available since v1.255.0) Project name
 
+---
+
 ### `output_detail`
 
 The output_detail supports the following:

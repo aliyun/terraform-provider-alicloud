@@ -45,9 +45,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Resource Share names.
-* `shares` - A list of Resource Manager Resource Shares. Each element contains the following attributes:
-  * `id` - The ID of the Resource Share.
-  * `resource_share_id` - The ID of the resource share.
-  * `resource_share_name` - The name of resource share.
-  * `resource_share_owner` - The owner of resource share.
-  * `status` - The status of resource share.
+* `shares` - A list of Resource Manager Resource Shares.
+
+---
+
+### `shares`
+
+The shares supports the following attributes:
+
+* `id` - The ID of the Resource Share.
+* `resource_share_id` - The ID of the resource share.
+* `resource_share_name` - The name of resource share.
+* `resource_share_owner` - The owner of resource share.
+* `status` - The status of resource share.

@@ -71,6 +71,8 @@ The following arguments are supported:
 * `sls_group_description` - (Optional) The Description of the Sls Group.
 * `sls_group_name` - (Required, ForceNew) The name of the resource. The name must be `2` to `32` characters in length, and can contain letters, digits and underscores (_). It must start with a letter.
 
+---
+
 ### `sls_group_config`
 
 The sls_group_config supports the following:

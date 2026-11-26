@@ -86,6 +86,8 @@ The following arguments are supported:
 * `name` - (Required, ForceNew) The name of the Evaluator to which the skill belongs.
 * `skill_name` - (Required, ForceNew) The name of the Evaluator Skill.
 
+---
+
 ### `files`
 
 The files supports the following:

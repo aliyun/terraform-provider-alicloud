@@ -99,6 +99,8 @@ The following arguments are supported:
 * `secret_data` - (Required) The KMS credential value.
 * `secret_source` - (Required, ForceNew) The source of the key.
 
+---
+
 ### `kms_config`
 
 The kms_config supports the following.

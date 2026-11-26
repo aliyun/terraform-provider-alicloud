@@ -54,11 +54,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Config Map names.
-* `maps` - A list of Sae Config Maps. Each element contains the following attributes:
-  * `config_map_id` - The first ID of the resource.
-  * `create_time` - The Creation Time of the ConfigMap.
-  * `data` - ConfigMap instance data. The value's format is a `json` string
-  * `description` - The Description of Config Map.
-  * `id` - The ID of the Config Map.
-  * `name` - ConfigMap instance name.
-  * `namespace_id` - The NamespaceId of Config Maps.
+* `maps` - A list of Sae Config Maps.
+
+---
+
+### `maps`
+
+The maps supports the following attributes:
+
+* `config_map_id` - The first ID of the resource.
+* `create_time` - The Creation Time of the ConfigMap.
+* `data` - ConfigMap instance data. The value's format is a `json` string
+* `description` - The Description of Config Map.
+* `id` - The ID of the Config Map.
+* `name` - ConfigMap instance name.
+* `namespace_id` - The NamespaceId of Config Maps.

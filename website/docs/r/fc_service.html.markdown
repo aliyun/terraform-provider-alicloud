@@ -294,6 +294,8 @@ The following arguments are supported:
 * `publish` - (Optional, available in 1.101.0+) Whether to publish creation/change as new Function Compute Service Version. Defaults to `false`.
 * `tags` - (Optional, available in 1.212.0+) Map for tagging resources.
 
+---
+
 ### `log_config`
 
 The log_config supports the following:
@@ -303,6 +305,8 @@ The log_config supports the following:
 * `enable_request_metrics` - (Optional, available in 1.183.0+) Enable request level metrics.
 * `enable_instance_metrics` - (Optional, available in 1.183.0+) Enable instance level metrics.
 
+---
+
 ### `vpc_config`
 
 The vpc_config supports the following:
@@ -310,6 +314,8 @@ The vpc_config supports the following:
 * `vpc_id` - (Computed) A vpc ID associated with the Function Compute Service.
 * `vswitch_ids` - (Required) A list of vswitch IDs associated with the Function Compute Service.
 * `security_group_id` - (Required) A security group ID associated with the Function Compute Service.
+
+---
 
 ### `nas_config`
 
@@ -319,12 +325,16 @@ The nas_config supports the following:
 * `group_id` - (Required) The group id of your NAS file system.
 * `mount_points` - (Required) Config the NAS mount points.See [`mount_points`](#nas_config-mount_points) below.
 
+---
+
 ### `nas_config-mount_points`
 
 The nas_config-mount_points supports the following:
 
 * `server_addr` - (Required) The address of the remote NAS directory.
 * `mount_dir` - (Required) The local address where to mount your remote NAS directory.
+
+---
 
 ### `tracing_config`
 

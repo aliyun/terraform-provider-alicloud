@@ -38,6 +38,13 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `zones` - A list of Private Zone Resolver zones. Each element contains the following attributes:
-  * `zone_id` - The zone ID.
-  * `status` - The status of the Zone.
+* `zones` - A list of Private Zone Resolver zones.
+
+---
+
+### `zones`
+
+The zones supports the following attributes:
+
+* `zone_id` - The zone ID.
+* `status` - The status of the Zone.

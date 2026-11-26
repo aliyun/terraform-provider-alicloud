@@ -42,7 +42,14 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of ASM versions. Its element formats as `<edition>:<version>`.
-* `versions` - A list of Service Mesh Service Meshes. Each element contains the following attributes:
-  * `id` - The ASM version id. It formats as `<edition>:<version>`.
-  * `version` - The AMS version.
-  * `edition` - The edition of the ASM instance.
+* `versions` - A list of Service Mesh Service Meshes.
+
+---
+
+### `versions`
+
+The versions supports the following attributes:
+
+* `id` - The ASM version id. It formats as `<edition>:<version>`.
+* `version` - The AMS version.
+* `edition` - The edition of the ASM instance.

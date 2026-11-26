@@ -89,8 +89,15 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Sasl User names.
-* `users` - A list of Sasl Users. Each element contains the following attributes:
-  * `id` - (Available since v1.260.0) The resource ID in terraform of Sasl User. It formats as `<instance_id>:<username>`.
-  * `username` - The username of the user.
-  * `password` - The password of the user.
-  * `type` - (Available since v1.260.0) The type of the user.
+* `users` - A list of Sasl Users.
+
+---
+
+### `users`
+
+The users supports the following attributes:
+
+* `id` - (Available since v1.260.0) The resource ID in terraform of Sasl User. It formats as `<instance_id>:<username>`.
+* `username` - The username of the user.
+* `password` - The password of the user.
+* `type` - (Available since v1.260.0) The type of the user.

@@ -44,12 +44,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of Vpd IDs.
 * `names` - A list of name of Vpds.
-* `vpds` - A list of Vpd Entries. Each element contains the following attributes:
-  * `cidr` - CIDR network segment
-  * `create_time` - The creation time of the resource
-  * `gmt_modified` - Modification time
-  * `id` - The id of the vpd.
-  * `resource_group_id` - Resource group id
-  * `status` - The Vpd status.
-  * `vpd_id` - The id of the vpd.
-  * `vpd_name` - The Name of the VPD.
+* `vpds` - A list of Vpd Entries.
+
+---
+
+### `vpds`
+
+The vpds supports the following attributes:
+
+* `cidr` - CIDR network segment
+* `create_time` - The creation time of the resource
+* `gmt_modified` - Modification time
+* `id` - The id of the vpd.
+* `resource_group_id` - Resource group id
+* `status` - The Vpd status.
+* `vpd_id` - The id of the vpd.
+* `vpd_name` - The Name of the VPD.

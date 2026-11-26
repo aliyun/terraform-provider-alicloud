@@ -83,13 +83,14 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/client/config"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/features"
-	tfhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awscredentials "github.com/aws/aws-sdk-go-v2/credentials"
 	awsdynamodb "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/denverdino/aliyungo/cdn"
 	"github.com/denverdino/aliyungo/cs"
+	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+	"gopkg.in/resty.v1"
 )
 
 type AliyunClient struct {
@@ -129,6 +130,7 @@ type AliyunClient struct {
 	otsconn                      *ots.Client
 	cmsconn                      *cms.Client
 	logconn                      *sls.Client
+	fcHTTP                       *resty.Client
 	fcconn                       *fc.Client
 	cenconn                      *cbn.Client
 	logpopconn                   *slsPop.Client
@@ -179,9 +181,20 @@ func NewClient(c *config.Config) (*AliyunClient, error) {
 
 // Client for AliyunClient
 func NewClientWithValidRegions(c *config.Config, validRegions []config.Region) (*AliyunClient, error) {
+	return NewClientWithValidRegionsContext(context.Background(), c, validRegions)
+}
+
+func NewClientWithValidRegionsContext(ctx context.Context, c *config.Config, validRegions []config.Region) (*AliyunClient, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	ctx = ProviderContext(ctx, c.TerraformTraceId, c.RegionId)
 	// Get the auth and region. This can fail if keys/regions were not
 	// specified and we're attempting to use the environment.
 	teaSdkConfig, teaRoaSdkConfig, teaRpcOpenapiConfig, teaRoaOpenapiConfig, err := c.Prepare(validRegions)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -206,10 +219,17 @@ func NewClientWithValidRegions(c *config.Config, validRegions []config.Region) (
 		Features:                     c.Features,
 	}
 	if c.AccountType == "" {
-		c.AccountType = client.getAccountType()
+		accountType, err := client.getAccountType(ctx)
+		if err != nil {
+			return nil, err
+		}
+		c.AccountType = accountType
 		client.config = c
 	}
-	log.Printf("[INFO] caller identity's account type is %s.", client.config.AccountType)
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	tflog.Info(ctx, "Provider client initialized", map[string]interface{}{"account_type": client.config.AccountType})
 	return client, nil
 }
 
@@ -980,7 +1000,9 @@ func (client *AliyunClient) WithCdnClient_new(do func(*cdn_new.Client) (interfac
 
 // WithOtsClient init ots openapi publish sdk client(if necessary), and exec do func by client
 func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
+	// The legacy POP SDK client signs HMAC-SHA1 only; the V4 control-plane
+	// path goes through OtsPopV4 instead of this constructor.
+	if client.useV4ForProduct("ots") {
 		return nil, unsupportedV4("WithOtsClient")
 	}
 	if client.otsconn != nil && !client.config.NeedRefreshCredential() {
@@ -1026,7 +1048,9 @@ func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, err
 
 // NewOtsRoaClient rpc client for common sdk
 func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, error) {
-	if client.defaultV4() {
+	// The legacy ROA client signs HMAC-SHA1 only; the V4 REST data-plane
+	// path goes through OtsRestV4 instead of this constructor.
+	if client.useV4ForProduct("ots") {
 		return nil, unsupportedV4("NewOtsRoaClient")
 	}
 	// first, load endpoint by user setting
@@ -1334,11 +1358,17 @@ func (client *AliyunClient) WithGpdbClient(do func(*gpdb.Client) (interface{}, e
 }
 
 func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithFcClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
+	// fc-go-sdk calls resty.R() and configures resty.DefaultClient even during
+	// construction. Bind this alias's HTTP client for the entire locked SDK
+	// callback, including cache hits, and restore the previous binding on exit.
+	if client.fcHTTP == nil {
+		client.fcHTTP = resty.New()
+	}
+	previous := resty.DefaultClient
+	resty.DefaultClient = client.fcHTTP
+	defer func() { resty.DefaultClient = previous }()
 	if client.fcconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.fcconn)
 	}
@@ -1355,8 +1385,25 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 	transport := cfg.HttpTransport
 	// Receiving proxy config from environment
 	transport.Proxy = http.ProxyFromEnvironment
-	clientOptions := []fc.ClientOption{fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport),
-		fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
+	// V4 requests are signed on the wire by the fc transport wrapper, so the
+	// legacy SDK client itself keeps no credentials: its HMAC output is
+	// discarded and the credential comes from the shared provider signer.
+	v4 := client.useV4ForProduct(product)
+	scheme := "https"
+	if v4 && strings.EqualFold(client.config.Protocol, "HTTP") {
+		scheme = "http"
+	}
+	var accessKey, secretKey, secretToken string
+	clientOptions := []fc.ClientOption{fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
+	if v4 {
+		if client.config.RegionId == "" {
+			return nil, fmt.Errorf("sign_version.default = v4 requires a signing region")
+		}
+		clientOptions = append(clientOptions, fcV4ClientOption(client, string(config.ApiVersion20160815), endpoint, transport))
+	} else {
+		clientOptions = append(clientOptions, fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport))
+		accessKey, secretKey, secretToken = client.config.GetRefreshCredential()
+	}
 	// The FC SDK takes the whole-request timeout in seconds and treats 0 as
 	// "no timeout": keep its default when the provider value is unset, and
 	// round a positive sub-second value up instead of dropping it to 0.
@@ -1364,8 +1411,7 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 		clientOptions = append(clientOptions, fc.WithTimeout(uint((client.config.ClientReadTimeout+999)/1000)))
 	}
 
-	accessKey, secretKey, secretToken := client.config.GetRefreshCredential()
-	fcconn, err := fc.NewClient(fmt.Sprintf("https://%s", endpoint), string(config.ApiVersion20160815), accessKey, secretKey, clientOptions...)
+	fcconn, err := fc.NewClient(fmt.Sprintf("%s://%s", scheme, endpoint), string(config.ApiVersion20160815), accessKey, secretKey, clientOptions...)
 	if err != nil {
 		return nil, fmt.Errorf("unable to initialize the FC client: %#v", err)
 	}
@@ -1614,9 +1660,6 @@ func (client *AliyunClient) WithMnsSubscriptionManagerByTopicName(topicName stri
 }
 
 func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*tablestore.TableStoreClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithTableStoreClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1645,6 +1688,16 @@ func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*t
 	tableStoreConfig := getTableStoreConfig()
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
 	tableStoreClient = tablestore.NewClientWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, tableStoreConfig, externalHeaders)
+	if client.UseOtsV4() {
+		provider, err := client.newOtsV4CredentialsProvider()
+		if err != nil {
+			return nil, err
+		}
+		// The V4 credentials provider resolves the credential chain on every
+		// request, so the constructor credentials above only seed the default
+		// provider that is replaced here.
+		applyTableStoreV4(tableStoreClient, provider)
+	}
 	client.tablestoreconnByInstanceName[instanceName] = tableStoreClient
 
 	return do(tableStoreClient)
@@ -1657,9 +1710,6 @@ func getTableStoreConfig() *tablestore.TableStoreConfig {
 }
 
 func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do func(otsTunnel.TunnelClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithTableStoreTunnelClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1687,7 +1737,20 @@ func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do f
 		externalHeaders["x-ots-sourceip"] = client.config.SourceIp
 	}
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
-	tunnelClient = otsTunnel.NewTunnelClientWithConfigAndExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+	if client.UseOtsV4() {
+		// The SDK has no constructor combining a credentials provider with
+		// external headers, so the V4 path wires the provider into a
+		// TunnelApi and adapts it to the TunnelClient interface.
+		provider, err := client.newOtsV4CredentialsProvider()
+		if err != nil {
+			return nil, err
+		}
+		api := otsTunnel.NewTunnelApiWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+		otsTunnel.SetCredentialsProvider(provider)(api)
+		tunnelClient = &otsTunnelV4Client{api}
+	} else {
+		tunnelClient = otsTunnel.NewTunnelClientWithConfigAndExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+	}
 	client.otsTunnelConnByInstanceName[instanceName] = tunnelClient
 
 	return do(tunnelClient)
@@ -1771,9 +1834,12 @@ func (client *AliyunClient) AccountId() (string, error) {
 // Otherwise, it defaults the account type to "Domestic" and initializes a request to query available instances through the BssOpenApi API.
 // It then determines whether the account is domestic or international based on the API specific errors.
 // If there is a specific error, the account type should be updates, and meantime corrects the BssOpenApi endpoint.
-func (client *AliyunClient) getAccountType() string {
+func (client *AliyunClient) getAccountType(ctx context.Context) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
 	if client.config.AccountType != "" {
-		return client.config.AccountType
+		return client.config.AccountType, nil
 	}
 	// Default to Domestic
 	accountType := "Domestic"
@@ -1785,38 +1851,69 @@ func (client *AliyunClient) getAccountType() string {
 		"ProductType":      "vipcloudfw",
 		"SubscriptionType": "Subscription",
 	}
-	endpoint, err := client.loadApiEndpoint(productCode)
+	endpoint, err := client.loadApiEndpointWithContext(ctx, productCode)
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
 	if err != nil {
-		log.Printf("[WARN] getting BssOpenApi endpoint failed. Error: %v", err)
+		tflog.Warn(ctx, "Failed to resolve BssOpenApi endpoint", map[string]interface{}{"error": err.Error()})
 	} else if endpoint == config.BssOpenAPIEndpointInternational {
 		request["ProductCode"] = "cfw"
 		request["ProductType"] = "cfw_pre_intl"
 		accountType = "International"
 	}
-	wait := tfhelper.IncrementalWait(1*time.Second, 0*time.Second)
-	_ = retry.Retry(30*time.Second, func() *retry.RetryError {
-		_, err := client.RpcPost("BssOpenApi", "2017-12-14", "QueryAvailableInstances", nil, request, true)
-		log.Printf("[WARN] checking caller identity's account type by invoking BssOpenApi QueryAvailableInstances failed. Error: %v", err)
-		if err != nil {
-			if config.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
+	err = retry.RetryContext(ctx, 30*time.Second, func() *retry.RetryError {
+		var response map[string]interface{}
+		var requestErr error
+		// 保留原 tea-rpc 的自动重试次数和分类，每次请求都使用当前 ctx。
+		autoRetry := map[string]interface{}{"retryable": true, "maxAttempts": 3}
+		for attempts := 0; tea.BoolValue(tea.AllowRetry(autoRetry, tea.Int(attempts))); attempts++ {
+			if err := ctx.Err(); err != nil {
+				return retry.NonRetryableError(err)
 			}
-			if errs.IsExpectedErrors(err, []string{"NotApplicable", "not found article by given param"}) {
-				if request["ProductType"] == "vipcloudfw" {
-					accountType = "International"
-					client.config.Endpoints.Store(productCode, config.BssOpenAPIEndpointInternational)
-				} else {
-					accountType = "Domestic"
-					client.config.Endpoints.Store(productCode, config.BssOpenAPIEndpointDomestic)
-				}
-			} else {
-				accountType = ""
+			response, requestErr = client.RpcPostWithContext(ctx, "BssOpenApi", "2017-12-14", "QueryAvailableInstances", nil, request)
+			if ctx.Err() != nil {
+				return retry.NonRetryableError(ctx.Err())
+			}
+			if response != nil || !tea.BoolValue(tea.Retryable(requestErr)) {
+				break
 			}
 		}
-		return nil
+		if requestErr == nil {
+			return nil
+		}
+		tflog.Warn(ctx, "Failed to determine account type", map[string]interface{}{"error": requestErr.Error()})
+		if config.NeedRetry(requestErr) {
+			timer := time.NewTimer(time.Second)
+			select {
+			case <-ctx.Done():
+				timer.Stop()
+				return retry.NonRetryableError(ctx.Err())
+			case <-timer.C:
+			}
+			return retry.RetryableError(requestErr)
+		}
+		return retry.NonRetryableError(requestErr)
 	})
-	return accountType
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
+	var timeoutErr *retry.TimeoutError
+	if err == nil || config.NeedRetry(err) || errors.As(err, &timeoutErr) {
+		return accountType, nil
+	}
+	if errs.IsExpectedErrors(err, []string{"NotApplicable", "not found article by given param"}) {
+		if request["ProductType"] == "vipcloudfw" {
+			accountType = "International"
+			client.config.Endpoints.Store(productCode, config.BssOpenAPIEndpointInternational)
+		} else {
+			accountType = "Domestic"
+			client.config.Endpoints.Store(productCode, config.BssOpenAPIEndpointDomestic)
+		}
+	} else {
+		accountType = ""
+	}
+	return accountType, nil
 }
 func (client *AliyunClient) IsInternationalAccount() bool {
 	return client.config.AccountType == "International"

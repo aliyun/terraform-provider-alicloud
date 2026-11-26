@@ -50,7 +50,14 @@ Possible values may be any one or combination of these: ["MASTER", "CORE", "TASK
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of emr instance types IDs.
-* `types` - A list of emr instance types. Each element contains the following attributes:
-  * `id` - The ID of the instance type.
-  * `zone_id` - The available zone id in Alibaba Cloud account
-  * `local_storage_capacity` - Local capacity of the applied ecs instance for emr cluster. Unit: GB.
+* `types` - A list of emr instance types.
+
+---
+
+### `types`
+
+The types supports the following attributes:
+
+* `id` - The ID of the instance type.
+* `zone_id` - The available zone id in Alibaba Cloud account
+* `local_storage_capacity` - Local capacity of the applied ecs instance for emr cluster. Unit: GB.

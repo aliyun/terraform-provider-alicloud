@@ -86,6 +86,8 @@ The following arguments are supported:
 * `vpc_region_id` - (Required, ForceNew, String) The Region of the VPC.
 * `spec_version` - (Required, ForceNew, String) The specification version. Valid values: `standard`.
 
+---
+
 ### `ip_configs`
 
 The ip_configs supports the following:

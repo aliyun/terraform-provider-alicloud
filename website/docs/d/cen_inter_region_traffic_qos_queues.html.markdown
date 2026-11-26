@@ -42,12 +42,19 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Inter Region Traffic Qos Queue IDs.
 * `names` - A list of name of Inter Region Traffic Qos Queues.
-* `queues` - A list of Inter Region Traffic Qos Queue Entries. Each element contains the following attributes:
-  * `inter_region_traffic_qos_queue_id` - The ID of the resource.
-  * `inter_region_traffic_qos_queue_description` - The description information of the traffic scheduling policy.
-  * `inter_region_traffic_qos_queue_name` - The name of the traffic scheduling policy.
-  * `traffic_qos_policy_id` - The ID of the traffic scheduling policy.
-  * `dscps` - The DSCP value of the traffic packet to be matched in the current queue, ranging from 0 to 63.
-  * `remain_bandwidth_percent` - The percentage of cross-region bandwidth that the current queue can use.
-  * `status` - The status of the traffic scheduling policy. -**Creating**: The function is being created.-**Active**: available.-**Modifying**: is being modified.-**Deleting**: Deleted.-**Deleted**: Deleted.
-  * `id` - The ID of the Inter Region Traffic Qos Queue.
+* `queues` - A list of Inter Region Traffic Qos Queue Entries.
+
+---
+
+### `queues`
+
+The queues supports the following attributes:
+
+* `inter_region_traffic_qos_queue_id` - The ID of the resource.
+* `inter_region_traffic_qos_queue_description` - The description information of the traffic scheduling policy.
+* `inter_region_traffic_qos_queue_name` - The name of the traffic scheduling policy.
+* `traffic_qos_policy_id` - The ID of the traffic scheduling policy.
+* `dscps` - The DSCP value of the traffic packet to be matched in the current queue, ranging from 0 to 63.
+* `remain_bandwidth_percent` - The percentage of cross-region bandwidth that the current queue can use.
+* `status` - The status of the traffic scheduling policy. -**Creating**: The function is being created.-**Active**: available.-**Modifying**: is being modified.-**Deleting**: Deleted.-**Deleted**: Deleted.
+* `id` - The ID of the Inter Region Traffic Qos Queue.

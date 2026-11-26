@@ -176,6 +176,8 @@ The following arguments are supported:
   - TempUpgrade
   - Serverless
 
+---
+
 ### `parameters`
 
 The parameters mapping supports the following:

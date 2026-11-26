@@ -204,6 +204,8 @@ lifecycle {
 }
 ```
 
+---
+
 ### `ad_auth_server`
 
 The ad_auth_server supports the following:
@@ -220,6 +222,8 @@ The ad_auth_server supports the following:
 * `port` - (Required) The port that is used to access the AD server.
 * `server` - (Required) The address of the AD server.
 * `standby_server` - (Optional) The address of the secondary AD server.
+
+---
 
 ### `ldap_auth_server`
 

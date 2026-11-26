@@ -184,6 +184,25 @@ func parseCoverageFixture(t *testing.T, src string) (ok bool, mustSet, modifySet
 	return ok, mustSet, modifySet
 }
 
+// scanCoverageFixture writes src to a temporary Go test file and runs the
+// production step scanner scanTestCaseSteps against it, returning the
+// captured per-function step state. Tests use it to assert step attribution
+// (stepPlanOnly / stepStr) directly for layouts whose plan-only flag has no
+// effect on the scored coverage sets (e.g. a helper-Config step).
+func scanCoverageFixture(t *testing.T, src string) ResourceTest {
+	t.Helper()
+	filePath := filepath.Join(t.TempDir(), "resource_test.go")
+	if err := os.WriteFile(filePath, []byte(src), 0o644); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+	ignoreSet := mapset.NewSet()
+	resourceTest, ok := scanTestCaseSteps(filePath, &ignoreSet)
+	if !ok {
+		t.Fatalf("scanner should read the fixture file")
+	}
+	return resourceTest
+}
+
 // AC1: a PlanOnly step (with an empty-map Config) must end Config capture so
 // the next (nested) Config step is segmented independently. Before the fix
 // PlanOnly was not a sentinel: the PlanOnly line, the step boundary `},`/`{`
@@ -338,6 +357,482 @@ func TestUnitScannerIllegalConfigStillBlocked(t *testing.T) {
 	ok, _, _ := parseCoverageFixture(t, illegalBracketConfigSrc)
 	if ok {
 		t.Fatalf("scanner must still block genuinely illegal (unbalanced bracket) configs after the PlanOnly fix; got parse success")
+	}
+}
+
+// PlanOnly modify-coverage semantics (Aone 88271295 residual defect): a
+// PlanOnly step only refreshes the plan, it never applies, so a field whose
+// value changes only inside a PlanOnly step must NOT enter testModifySet —
+// while real apply steps still count, PlanOnly: false stays a normal step,
+// and the plan-only values must not clobber the last applied value that
+// later apply steps are compared against.
+
+// onlyPlanNotCountedSrc — apply {a:1,b:1}; plan-only {a:9,b:1}; apply {a:1,b:1}.
+// "a" changes only inside the plan-only step and is reverted afterwards, so
+// nothing actually applied ever differs: the modify set must stay empty. The
+// plan-only step also proves adjacent Config segmentation still parses (its
+// non-empty Config is captured independently, no bracket/JSON error).
+var onlyPlanNotCountedSrc = fixtureTab(`func TestAccAliCloudOnlyPlanNotCounted_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "1",
+»»»}),
+»»»PlanOnly: true,
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyStepExcludedFromModifyCoverage(t *testing.T) {
+	ok, mustSet, modifySet := parseCoverageFixture(t, onlyPlanNotCountedSrc)
+	if !ok {
+		t.Fatalf("scanner should parse apply/plan-only/apply steps independently; got parse failure — steps likely merged")
+	}
+	// Plan-only steps still contribute attribute (must-set) coverage.
+	for _, attr := range []string{"a", "b"} {
+		if !mustSet.Contains(attr) {
+			t.Fatalf("expected %q captured including from the plan-only step; got %v", attr, mustSet.ToSlice())
+		}
+		if modifySet.Contains(attr) {
+			t.Fatalf("field %q changed only inside a PlanOnly step must not count as modification coverage; got modify set %v", attr, modifySet.ToSlice())
+		}
+	}
+	if modifySet.Cardinality() != 0 {
+		t.Fatalf("expected empty modify set (no actually-applied field changed); got %v", modifySet.ToSlice())
+	}
+}
+
+// realApplyStillCountedSrc — apply {a:1,b:1}; plan-only {a:9,b:1}; apply {a:3,b:1}.
+// "a" differs between the two real apply steps (1 -> 3) even though the
+// plan-only step also touched it: the modification must still be counted.
+var realApplyStillCountedSrc = fixtureTab(`func TestAccAliCloudRealApplyStillCounted_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "1",
+»»»}),
+»»»PlanOnly: true,
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "3",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerRealApplyStillCountedAcrossPlanOnly(t *testing.T) {
+	ok, _, modifySet := parseCoverageFixture(t, realApplyStillCountedSrc)
+	if !ok {
+		t.Fatalf("scanner should parse apply/plan-only/apply steps independently; got parse failure")
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("field 'a' changed between two real apply steps must still count as modification coverage; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Contains("b") {
+		t.Fatalf("field 'b' never changed in an applied step; got %v", modifySet.ToSlice())
+	}
+}
+
+// planOnlyFalseSrc — apply {a:1}; apply {a:2} with an explicit PlanOnly: false.
+// A false flag keeps the step a normal apply step, so the change still counts.
+var planOnlyFalseSrc = fixtureTab(`func TestAccAliCloudPlanOnlyFalse_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "2",
+»»»}),
+»»»PlanOnly: false,
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyFalseStepStillCounted(t *testing.T) {
+	ok, _, modifySet := parseCoverageFixture(t, planOnlyFalseSrc)
+	if !ok {
+		t.Fatalf("scanner should parse a PlanOnly:false step like a normal step; got parse failure")
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("explicit PlanOnly:false is a normal apply step; its field change must count as modification coverage; got %v", modifySet.ToSlice())
+	}
+}
+
+// planOnlyAfterSentinelSrc — apply {a:1,b:1}; {a:2,b:1} with ExpectNonEmptyPlan
+// closing the capture before the PlanOnly line (field order inside a TestStep
+// literal is free). The step is still plan-only: "a" changed only there must
+// not be counted.
+var planOnlyAfterSentinelSrc = fixtureTab(`func TestAccAliCloudPlanOnlyAfterSentinel_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "2",
+»»»»"b": "1",
+»»»}),
+»»»ExpectNonEmptyPlan: false,
+»»»PlanOnly: true,
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyAfterSentinelNotCounted(t *testing.T) {
+	ok, _, modifySet := parseCoverageFixture(t, planOnlyAfterSentinelSrc)
+	if !ok {
+		t.Fatalf("scanner should parse a step whose PlanOnly line follows an ExpectNonEmptyPlan sentinel; got parse failure")
+	}
+	if modifySet.Contains("a") {
+		t.Fatalf("field 'a' changed only in a plan-only step (PlanOnly written after another sentinel) must not count; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Cardinality() != 0 {
+		t.Fatalf("expected empty modify set; got %v", modifySet.ToSlice())
+	}
+}
+
+// planOnlyFirstStepSrc — plan-only {a:9,b:9}; apply {a:1,b:1}. The plan-only
+// step never applies and must not establish a value baseline either, so the
+// first real apply step is still the baseline: no field is a modification and
+// the plan-only values must not fake "first occurrence in a later step".
+var planOnlyFirstStepSrc = fixtureTab(`func TestAccAliCloudPlanOnlyFirstStep_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "9",
+»»»}),
+»»»PlanOnly: true,
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyFirstStepNotFalseBaseline(t *testing.T) {
+	ok, mustSet, modifySet := parseCoverageFixture(t, planOnlyFirstStepSrc)
+	if !ok {
+		t.Fatalf("scanner should parse a leading plan-only step independently; got parse failure")
+	}
+	for _, attr := range []string{"a", "b"} {
+		if !mustSet.Contains(attr) {
+			t.Fatalf("expected %q captured including from the leading plan-only step; got %v", attr, mustSet.ToSlice())
+		}
+		if modifySet.Contains(attr) {
+			t.Fatalf("field %q first set by the first real apply step after a leading plan-only step is a baseline, not a modification; got %v", attr, modifySet.ToSlice())
+		}
+	}
+	if modifySet.Cardinality() != 0 {
+		t.Fatalf("expected empty modify set (no apply step pair differs); got %v", modifySet.ToSlice())
+	}
+}
+
+// configlessPlanOnlySrc — apply {a:1}; a step holding only ResourceName and
+// PlanOnly (no Config, so nothing is captured for it); apply {a:3}. The
+// Config-less step must not spill its plan-only flag onto the next captured
+// step: "a" still changes between two real apply steps and must count.
+var configlessPlanOnlySrc = fixtureTab(`func TestAccAliCloudConfiglessPlanOnly_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»ResourceName: "alicloud_example_foo",
+»»»PlanOnly: true,
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "3",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerConfiglessPlanOnlyStepNotSpilledForward(t *testing.T) {
+	ok, _, modifySet := parseCoverageFixture(t, configlessPlanOnlySrc)
+	if !ok {
+		t.Fatalf("scanner should parse a step without Config fields; got parse failure")
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("a Config-less plan-only step must not spill its flag onto the next captured apply step; 'a' changed 1 -> 3 between real applies; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Cardinality() != 1 {
+		t.Fatalf("expected exactly 'a' in the modify set; got %v", modifySet.ToSlice())
+	}
+}
+
+// PlanOnly written BEFORE the Config line (field order inside a TestStep
+// literal is free): the flag is deferred (planOnlyPending) until the step's
+// Config capture really closes, then lands on that same step. These fixtures
+// cover the deferral's main path and its two known layout boundaries.
+
+// planOnlyBeforeConfigSrc — apply {a:1,b:1}; plan-only {a:9,b:9} with the
+// PlanOnly line written before the Config line; apply {a:3,b:1}. The pending
+// flag must land on the plan-only step: "a" still counts (1 -> 3 between real
+// applies) while "b" (1 -> 9 -> 1, reverted only inside the plan-only step)
+// must not. If the pending attribution were lost, the plan-only step would
+// count as an apply and "b" would enter the modify set; if it landed on the
+// wrong step, "a" would stop counting.
+var planOnlyBeforeConfigSrc = fixtureTab(`func TestAccAliCloudPlanOnlyBeforeConfig_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»PlanOnly: true,
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "9",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "3",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyBeforeConfigDeferred(t *testing.T) {
+	ok, mustSet, modifySet := parseCoverageFixture(t, planOnlyBeforeConfigSrc)
+	if !ok {
+		t.Fatalf("scanner should parse a step whose PlanOnly line precedes its Config line; got parse failure — steps likely merged")
+	}
+	if !mustSet.Contains("a") || !mustSet.Contains("b") {
+		t.Fatalf("expected 'a' and 'b' captured including from the plan-only step; got %v", mustSet.ToSlice())
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("field 'a' changed between two real apply steps around a deferred plan-only step must still count; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Contains("b") {
+		t.Fatalf("field 'b' changed only inside a plan-only step (PlanOnly written before Config) must not count; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Cardinality() != 1 {
+		t.Fatalf("expected exactly 'a' in the modify set; got %v", modifySet.ToSlice())
+	}
+	// Structural pin of the deferral main path: the pending flag lands on the
+	// step whose capture just closed, not on its neighbours.
+	resourceTest := scanCoverageFixture(t, planOnlyBeforeConfigSrc)
+	f := resourceTest.funcs["TestAccAliCloudPlanOnlyBeforeConfig_basic"]
+	if !f.stepPlanOnly[1] || f.stepPlanOnly[0] || f.stepPlanOnly[2] {
+		t.Fatalf("plan-only flag deferred from a PlanOnly-before-Config line must land on step 1 only; got %v", f.stepPlanOnly)
+	}
+}
+
+// planOnlyBeforeConfigSameLineOpenSrc — same body, but each step literal
+// opens on the `resource.TestStep{` line itself instead of a bare `{`
+// (repo layouts do both). The step-literal open must be recognized so the
+// PlanOnly-before-Config line defers instead of mislabeling the previous
+// step (or being dropped when it is the first step).
+var planOnlyBeforeConfigSameLineOpenSrc = fixtureTab(`func TestAccAliCloudPlanOnlySameLineOpen_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»resource.TestStep{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»resource.TestStep{
+»»»PlanOnly: true,
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "9",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»resource.TestStep{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "3",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyBeforeConfigSameLineStepOpen(t *testing.T) {
+	ok, mustSet, modifySet := parseCoverageFixture(t, planOnlyBeforeConfigSameLineOpenSrc)
+	if !ok {
+		t.Fatalf("scanner should parse steps whose literal opens on the resource.TestStep{ line; got parse failure")
+	}
+	if !mustSet.Contains("a") || !mustSet.Contains("b") {
+		t.Fatalf("expected 'a' and 'b' captured; got %v", mustSet.ToSlice())
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("field 'a' changed between two real apply steps must still count; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Contains("b") {
+		t.Fatalf("field 'b' changed only inside the plan-only step of a same-line-opened literal must not count; got %v", modifySet.ToSlice())
+	}
+	resourceTest := scanCoverageFixture(t, planOnlyBeforeConfigSameLineOpenSrc)
+	f := resourceTest.funcs["TestAccAliCloudPlanOnlySameLineOpen_basic"]
+	if !f.stepPlanOnly[1] || f.stepPlanOnly[0] || f.stepPlanOnly[2] {
+		t.Fatalf("plan-only flag must land on step 1 only when the literal opens on the resource.TestStep{ line; got %v", f.stepPlanOnly)
+	}
+}
+
+// planOnlyBeforeConfigNestedBlockSrc — same body, with a nested block
+// (ConfigPlanChecks) written between the PlanOnly line and the Config line.
+// The nested block's closing `}` must not be mistaken for the step literal's
+// own closing brace, which would drop the pending attribution.
+var planOnlyBeforeConfigNestedBlockSrc = fixtureTab(`func TestAccAliCloudPlanOnlyNestedBlock_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»PlanOnly: true,
+»»»ConfigPlanChecks: resource.ConfigPlanChecks{
+»»»»PreApply: []resource.PlanCheck{
+»»»»»resource.TestCheckResourceAttr("alicloud_example_foo", "name", "test"),
+»»»»},
+»»»},
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "9",
+»»»»"b": "9",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "3",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerPlanOnlyBeforeConfigNestedBlockKeepsPending(t *testing.T) {
+	ok, mustSet, modifySet := parseCoverageFixture(t, planOnlyBeforeConfigNestedBlockSrc)
+	if !ok {
+		t.Fatalf("scanner should parse a plan-only step with a nested block before its Config; got parse failure")
+	}
+	if !mustSet.Contains("a") || !mustSet.Contains("b") {
+		t.Fatalf("expected 'a' and 'b' captured; got %v", mustSet.ToSlice())
+	}
+	if !modifySet.Contains("a") {
+		t.Fatalf("field 'a' changed between two real apply steps must still count; got %v", modifySet.ToSlice())
+	}
+	if modifySet.Contains("b") {
+		t.Fatalf("field 'b' changed only inside the plan-only step must not count even with a nested block before Config; got %v", modifySet.ToSlice())
+	}
+	resourceTest := scanCoverageFixture(t, planOnlyBeforeConfigNestedBlockSrc)
+	f := resourceTest.funcs["TestAccAliCloudPlanOnlyNestedBlock_basic"]
+	if !f.stepPlanOnly[1] || f.stepPlanOnly[0] || f.stepPlanOnly[2] {
+		t.Fatalf("nested block braces between the PlanOnly line and the Config line must not drop the pending plan-only flag; got %v", f.stepPlanOnly)
+	}
+}
+
+// checkFallbackPlanOnlySrc — a helper-Config step (no inline map) whose Check
+// never opens a map either: the Check-block fallback is armed and waits. A
+// `PlanOnly: true` field of that same step arrives while the fallback is
+// still waiting and must mark that step instead of being swallowed as
+// check-map text. The plan-only flag on a helper-Config step has no scoring
+// effect (its Config carries no readable attributes), so this is asserted
+// structurally against the captured step state.
+var checkFallbackPlanOnlySrc = fixtureTab(`func TestAccAliCloudCheckFallbackPlanOnly_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"a": "1",
+»»»»"b": "1",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccExampleConfig(name),
+»»»Check: resource.ComposeAggregateTestCheckFunc(
+»»»»resource.TestCheckResourceAttr("alicloud_example_foo", "name", "test"),
+»»»),
+»»»PlanOnly: true,
+»»},
+»}
+}
+`)
+
+func TestUnitScannerCheckFallbackWaitingPlanOnly(t *testing.T) {
+	ok, mustSet, modifySet := parseCoverageFixture(t, checkFallbackPlanOnlySrc)
+	if !ok {
+		t.Fatalf("scanner should parse a helper-Config step with a Check fallback; got parse failure")
+	}
+	if !mustSet.Contains("a") || !mustSet.Contains("b") {
+		t.Fatalf("expected 'a' and 'b' captured from the apply step; got %v", mustSet.ToSlice())
+	}
+	if modifySet.Cardinality() != 0 {
+		t.Fatalf("expected empty modify set (helper-Config step contributes no readable attributes); got %v", modifySet.ToSlice())
+	}
+	resourceTest := scanCoverageFixture(t, checkFallbackPlanOnlySrc)
+	f := resourceTest.funcs["TestAccAliCloudCheckFallbackPlanOnly_basic"]
+	if !f.stepPlanOnly[1] {
+		t.Fatalf("a PlanOnly: true line arriving while the Check fallback is still waiting for its map must mark that step as plan-only; got %v", f.stepPlanOnly)
+	}
+	if f.stepPlanOnly[0] {
+		t.Fatalf("the leading apply step must not be mislabeled plan-only; got %v", f.stepPlanOnly)
 	}
 }
 

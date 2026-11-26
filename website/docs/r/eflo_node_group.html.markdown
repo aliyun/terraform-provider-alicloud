@@ -216,6 +216,8 @@ The following arguments are supported:
 * `vpd_subnets` - (Optional, List) Cluster subnet list
 * `zone_id` - (Optional) Zone ID
 
+---
+
 ### `ip_allocation_policy`
 
 The ip_allocation_policy supports the following:
@@ -224,12 +226,16 @@ The ip_allocation_policy supports the following:
 * `machine_type_policy` - (Optional, List) Model Assignment Policy See [`machine_type_policy`](#ip_allocation_policy-machine_type_policy) below.
 * `node_policy` - (Optional, List) Node allocation policy See [`node_policy`](#ip_allocation_policy-node_policy) below.
 
+---
+
 ### `ip_allocation_policy-bond_policy`
 
 The ip_allocation_policy-bond_policy supports the following:
 
 * `bond_default_subnet` - (Optional) Default bond cluster subnet
 * `bonds` - (Optional, List) Bond information See [`bonds`](#ip_allocation_policy-bond_policy-bonds) below.
+
+---
 
 ### `ip_allocation_policy-machine_type_policy`
 
@@ -238,12 +244,16 @@ The ip_allocation_policy-machine_type_policy supports the following:
 * `bonds` - (Optional, List) Bond information See [`bonds`](#ip_allocation_policy-machine_type_policy-bonds) below.
 * `machine_type` - (Optional) Model
 
+---
+
 ### `ip_allocation_policy-node_policy`
 
 The ip_allocation_policy-node_policy supports the following:
 
 * `bonds` - (Optional, List) Bond information See [`bonds`](#ip_allocation_policy-node_policy-bonds) below.
 * `node_id` - (Optional) Node ID
+
+---
 
 ### `ip_allocation_policy-node_policy-bonds`
 
@@ -252,6 +262,8 @@ The ip_allocation_policy-node_policy-bonds supports the following:
 * `name` - (Optional) The bond name
 * `subnet` - (Optional) IP source cluster subnet
 
+---
+
 ### `ip_allocation_policy-machine_type_policy-bonds`
 
 The ip_allocation_policy-machine_type_policy-bonds supports the following:
@@ -259,12 +271,16 @@ The ip_allocation_policy-machine_type_policy-bonds supports the following:
 * `name` - (Optional) The bond name
 * `subnet` - (Optional) IP source cluster subnet
 
+---
+
 ### `ip_allocation_policy-bond_policy-bonds`
 
 The ip_allocation_policy-bond_policy-bonds supports the following:
 
 * `name` - (Optional) The bond name
 * `subnet` - (Optional) IP source cluster subnet
+
+---
 
 ### `nodes`
 
