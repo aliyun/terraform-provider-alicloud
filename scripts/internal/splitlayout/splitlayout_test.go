@@ -281,12 +281,12 @@ func TestUnitFrameworkFindByKindAndTypeName(t *testing.T) {
 	}
 }
 
-// TestFrameworkFactoriesDeclaredIn pins the contract the file-granularity
+// TestUnitFrameworkFactoriesDeclaredIn pins the contract the file-granularity
 // guard relies on: the entries returned are exactly the registrations whose
 // factories the given source declares, scoped to the file's own product, and
 // every failure to prove that is an error the caller must fail closed on
 // rather than a silent "no conflict".
-func TestFrameworkFactoriesDeclaredIn(t *testing.T) {
+func TestUnitFrameworkFactoriesDeclaredIn(t *testing.T) {
 	const impl = "alicloud/service/sae/data_source_load_balancer_nlb.go"
 	t.Run("one factory per file resolves its own entry", func(t *testing.T) {
 		t.Chdir(t.TempDir())
