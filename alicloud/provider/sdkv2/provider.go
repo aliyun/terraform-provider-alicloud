@@ -1139,6 +1139,12 @@ func signVersionSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Optional: true,
 				},
+				"mns": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "MNS data plane request signature version. The legacy HMAC-SHA1 signature is kept unless this is set to v4 (or sign_version.default = v4 is set); set v1 to opt the MNS data plane out of a default v4 selection.",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
+				},
 				"ecs": {
 					Type:         schema.TypeString,
 					Optional:     true,

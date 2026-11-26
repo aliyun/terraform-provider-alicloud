@@ -1601,9 +1601,6 @@ func (client *AliyunClient) WithElasticsearchClient(do func(*elasticsearch.Clien
 }
 
 func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithMnsClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1626,7 +1623,21 @@ func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface
 		}
 		mnsUrl := fmt.Sprintf("https://%s.mns.%s", accountId, endpoint)
 		accessKey, secretKey, token := client.config.GetRefreshCredential()
-		mnsClient := ali_mns.NewAliMNSClientWithToken(mnsUrl, accessKey, secretKey, token)
+		// An explicit v4 selection (default = v4 without an mns = v1 override)
+		// signs the REST data plane with ACS4. The legacy SDK client stays
+		// embedded for its account/region parsing, but its 5-segment URL parser
+		// rejects station endpoints, so in v4 mode it is built from the
+		// synthetic public cloud shape while the wrapper sends to the resolved
+		// endpoint and reads credentials per request.
+		clientURL := mnsUrl
+		v4DataPlane := effectiveSignVersion(client.config.SignVersion, "mns") == "v4"
+		if v4DataPlane {
+			if client.config.RegionId == "" {
+				return nil, fmt.Errorf("sign_version.default = v4 requires a signing region")
+			}
+			clientURL = fmt.Sprintf("https://%s.mns.%s.aliyuncs.com", accountId, client.config.RegionId)
+		}
+		mnsClient := ali_mns.NewAliMNSClientWithToken(clientURL, accessKey, secretKey, token)
 		proxy, err := client.getHttpProxy()
 		if proxy != nil {
 			skip, err := client.skipProxy(endpoint)
@@ -1637,7 +1648,16 @@ func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface
 				mnsClient.SetProxy(proxy.String())
 			}
 		}
-		client.mnsconn = &mnsClient
+		if !v4DataPlane {
+			client.mnsconn = &mnsClient
+		} else {
+			v4conn, err := newMnsV4Client(mnsClient, mnsUrl, client)
+			if err != nil {
+				return nil, err
+			}
+			var conn ali_mns.MNSClient = v4conn
+			client.mnsconn = &conn
+		}
 	}
 
 	return do(client.mnsconn)
