@@ -729,21 +729,24 @@ class IntegrationTest(unittest.TestCase):
                     return {'executionId': None if decision == 'NULL_EXECUTION' else '00000000-0000-0000-0000-000000000000'}
                 self.assertTrue(path.endswith('/' + identity[0]))
                 finding = dict(taskId='123', case='TestAccOne', attribution='UNRELATED',
+                               failureStep='Create instance.', directCause='API rejected the request.',
+                               mrChange='Table attributes.', relationshipCheck='The changed path is unused.',
+                               cleanupCheck='Unchanged.', limitations='Quota usage unknown.',
                                failureEvidence='失败步骤：Create instance.\n直接原因：API rejected the request.\n--- FAIL: TestAccOne',
                                changeAnalysis='MR 改动：Table attributes.\n关联核查：The changed path is unused.\n清理逻辑：Unchanged.\n证据限制：Quota usage unknown.\n详细证据：' + 'a' * 1100 + ' unchanged fixture setup')
                 findings = [finding, dict(finding, case='TestAccThree',
-                                         failureEvidence='直接原因：Project quota exhausted.')]
+                                         failureEvidence='直接原因：Project quota exhausted.', directCause='Project quota exhausted.')]
                 if decision == 'RELATED':
                     finding['attribution'] = 'RELATED'
                 if decision == 'EMPTY':
                     finding['changeAnalysis'] = ' '
                 return dict(status='SUCCEEDED', verdict=dict(decision='BLOCK' if decision == 'BLOCK' else 'ACCEPT',
-                    evidenceId='other' if decision == 'STALE' else identity[0],
+                    evidenceId='other' if decision == 'STALE' else identity[0], reviewedFiles=['test.go'],
                     findings=[] if decision == 'MISSING' else findings))
             with self.subTest(decision=decision), tempfile.TemporaryDirectory() as root, \
                     patch.object(diagnostics, 'read_stdout', return_value='=== RUN TestAccOne\nError: original incident\n--- FAIL: TestAccOne'), \
-                    patch.object(m.acctest_verdict, 'test_sources', return_value={'test.go': 'fixture'}), \
-                    patch.object(subprocess, 'check_output', return_value=b'diff fixture'):
+                    patch.object(m.acctest_verdict, 'test_locations', return_value={'TestAccOne': 'test.go'}), \
+                    patch.object(m.acctest_verdict, 'change_manifest', return_value=['test.go']):
                 client = Mock()
                 client.call.side_effect = call
                 if decision == 'ACCEPT':

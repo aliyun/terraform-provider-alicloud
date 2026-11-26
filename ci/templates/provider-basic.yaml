@@ -142,6 +142,7 @@ jobs:
         eval "$range"
         run_fixture scripts/ci/test_aone_range.py python3 -m unittest discover -s scripts/ci -p test_aone_range.py
         run_fixture scripts/ci/test_acube_integration.py python3 -m unittest discover -s scripts/ci -p test_acube_integration.py
+        run_fixture scripts/ci/test_acube_verdict.py python3 -m unittest discover -s scripts/ci -p test_acube_verdict.py
         run_fixture scripts/ci/test_review_ci.py python3 -m unittest discover -s scripts/ci -p test_review_ci.py
         run_fixture scripts/ci/test_acube_layout.py python3 -m unittest discover -s scripts/ci -p test_acube_layout.py
         run_fixture scripts/ci/test_aone_go_checks.py python3 -m unittest discover -s scripts/ci -p test_aone_go_checks.py
