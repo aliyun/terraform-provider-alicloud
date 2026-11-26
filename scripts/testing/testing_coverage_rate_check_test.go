@@ -1089,3 +1089,214 @@ func parseCoverageTestDiff(t *testing.T, path, hunks string) *diffparser.DiffFil
 	}
 	return diff.Files[0]
 }
+
+// ===== indexed ImportStateVerifyIgnore normalization =====
+//
+// The CI gate compares modification coverage against schema leaf paths, while
+// ImportStateVerifyIgnore entries legitimately carry the real indexed state
+// keys (e.g. "db_cluster_ip_array.0.white_list_type") the SDK import
+// comparison matches via strings.HasPrefix. normalizeIgnoreSet aligns the two
+// spellings for the CI set comparisons only — the original strings stay in
+// testIgnoreSet so runtime behavior does not change — and rejects entries
+// whose index-like segments are not legal non-negative integers.
+
+// TestUnitNormalizeIgnoreEntry — legal indexes (0, multi-digit, nested) are
+// stripped so the entry aligns with the schema leaf path; field names that
+// merely contain digits are never stripped; a signed (e.g. negative) index
+// segment makes the whole entry invalid: it is returned unnormalized and
+// reported instead of being silently aligned like a legal index.
+func TestUnitNormalizeIgnoreEntry(t *testing.T) {
+	cases := []struct {
+		entry string
+		want  string
+		valid bool
+	}{
+		{"block.0.leaf", "block.leaf", true},                // index 0
+		{"block.42.leaf", "block.leaf", true},               // multi-digit index
+		{"block.007.leaf", "block.leaf", true},              // leading zeros are digits
+		{"outer.12.inner.0.leaf", "outer.inner.leaf", true}, // nested indexes
+		{"db_cluster_ip_array.0.white_list_type", "db_cluster_ip_array.white_list_type", true},
+		{"block.leaf", "block.leaf", true},               // no index: untouched
+		{"plain", "plain", true},                         // not dotted: untouched
+		{"zones.zone_2.name", "zones.zone_2.name", true}, // field name with digit: not stripped
+		{"ip6_entry.prefix", "ip6_entry.prefix", true},   // field name with digit: not stripped
+		{"block.-1.leaf", "block.-1.leaf", false},        // negative index: rejected
+		{"block.+1.leaf", "block.+1.leaf", false},        // signed index: rejected
+		{"block.-1.0.leaf", "block.-1.0.leaf", false},    // negative among legal indexes: whole entry rejected
+	}
+	for _, c := range cases {
+		got, valid := normalizeIgnoreEntry(c.entry)
+		if got != c.want || valid != c.valid {
+			t.Errorf("normalizeIgnoreEntry(%q) = (%q, %v), want (%q, %v)", c.entry, got, valid, c.want, c.valid)
+		}
+	}
+}
+
+// TestUnitNormalizeIgnoreSetKeepsOriginalAndStripped — the CI-side view keeps
+// the original spelling (the SDK import comparison still matches it against
+// real state keys) and additionally contributes the schema leaf path for the
+// set comparisons. An invalid-index entry is returned separately and never
+// normalized. Parent paths and sibling fields are not added: an entry for
+// "block.0.leaf" contributes exactly "block.0.leaf" and "block.leaf", nothing
+// else — the exemption is not widened.
+func TestUnitNormalizeIgnoreSetKeepsOriginalAndStripped(t *testing.T) {
+	normalized, invalid := normalizeIgnoreSet(setOf("block.0.leaf", "block.-1.leaf", "plain"))
+	for _, want := range []string{"block.0.leaf", "block.leaf", "plain"} {
+		if !normalized.Contains(want) {
+			t.Errorf("normalized view should keep %q, got %v", want, normalized.ToSlice())
+		}
+	}
+	// Parent paths and sibling fields are never added: an entry for
+	// "block.0.leaf" contributes exactly "block.0.leaf" and "block.leaf",
+	// nothing else — the exemption is not widened.
+	for _, notWant := range []string{"block", "block.0", "block.sibling", "block.0.sibling"} {
+		if normalized.Contains(notWant) {
+			t.Errorf("normalized view must not add %q (exemption widening), got %v", notWant, normalized.ToSlice())
+		}
+	}
+	// The illegal entry itself stays verbatim (raw spellings are preserved so
+	// the gate fails on the flagged entry rather than silently dropping it),
+	// and it is never de-indexed: it is reported through the invalid list,
+	// where checkAttributeSet marks the ignore set illegal and fails.
+	if !normalized.Contains("block.-1.leaf") {
+		t.Errorf("normalized view keeps the raw illegal entry verbatim, missing %q, got %v", "block.-1.leaf", normalized.ToSlice())
+	}
+	if len(invalid) != 1 || invalid[0] != "block.-1.leaf" {
+		t.Errorf("expected [block.-1.leaf] reported invalid, got %v", invalid)
+	}
+}
+
+// writeCoverageImplFixture writes a stub implementation file the
+// neverReadBackAttributes scanner reads. The stub need not compile: the
+// scanner only string-scans it for d.Set("<root>" occurrences.
+func writeCoverageImplFixture(t *testing.T, setsRoots ...string) string {
+	t.Helper()
+	var b strings.Builder
+	b.WriteString("// stub impl fixture for the coverage gate end-to-end test\npackage fixture\n\nfunc setAttrs(d interface{ Set(string, interface{}) }) {\n")
+	for _, root := range setsRoots {
+		b.WriteString("\td.Set(\"" + root + "\", \"v\")\n")
+	}
+	b.WriteString("}\n")
+	implPath := filepath.Join(t.TempDir(), "resource_alicloud_coverage_fixture.go")
+	if err := os.WriteFile(implPath, []byte(b.String()), 0o644); err != nil {
+		t.Fatalf("write impl fixture: %v", err)
+	}
+	return implPath
+}
+
+// TestUnitIndexedImportIgnoreAlignsWithSchemaLeaf — END-TO-END regression
+// through the REAL production gate checkAttributeSet, not a re-derived set
+// formula. "block.leaf" is never modified in the test config; the original
+// defect reported it as missing modification coverage whenever the only
+// ImportStateVerifyIgnore entries were the real indexed state keys.
+//
+//	A: indexed ignore "block.0.leaf" offsets the schema leaf
+//	   "block.leaf" → PASS (no schema-only string needed in the ignore set).
+//	B: without any indexed ignore the leaf is still reported missing → FAIL.
+//	C: a parent-path ignore "block" does NOT offset the leaf → FAIL.
+//	D: a negative-index ignore "block.-1.leaf" is rejected, not aligned → FAIL.
+//	E: a real missing modification on another (sibling) field stays FAIL even
+//	   with the indexed ignore present → the exemption is not widened.
+func TestUnitIndexedImportIgnoreAlignsWithSchemaLeaf(t *testing.T) {
+	implPath := writeCoverageImplFixture(t, "block", "sibling", "other_leaf")
+
+	// All attrs Optional; block is a container whose leaf is only exercised
+	// through import. "other_leaf" is a real sibling field.
+	schemaAllSet := setOf("block", "block.leaf", "sibling", "other_leaf")
+	schemaMustSet := setOf("block", "block.leaf", "sibling", "other_leaf")
+	schemaModifySet := setOf("block", "block.leaf", "sibling", "other_leaf")
+	schemaForceNewSet := mapset.NewSet()
+	schemaDeprecatedSet := mapset.NewSet()
+	testMustSet := setOf("block", "block.leaf", "sibling", "other_leaf")
+
+	check := func(ignoreSet mapset.Set, testModifySet mapset.Set) bool {
+		return checkAttributeSet("coverage_fixture", "resource",
+			schemaMustSet, testMustSet, schemaModifySet, testModifySet,
+			schemaForceNewSet, schemaAllSet, ignoreSet, schemaDeprecatedSet, implPath)
+	}
+
+	leafUnmodified := setOf("block", "sibling", "other_leaf") // block.leaf never modified in config
+
+	// A: the real indexed state key alone is enough — the schema-only string
+	// the old gate demanded is no longer required.
+	t.Run("indexed_ignore_offsets_schema_leaf", func(t *testing.T) {
+		if !check(setOf("block.0.leaf", "block.1.leaf"), leafUnmodified) {
+			t.Fatalf("indexed ImportStateVerifyIgnore should offset the schema leaf path; checkAttributeSet returned FAIL")
+		}
+	})
+
+	// B: no ignore → the never-modified leaf is genuinely missing coverage.
+	t.Run("no_ignore_still_fails", func(t *testing.T) {
+		if check(mapset.NewSet(), leafUnmodified) {
+			t.Fatalf("an unmodified, unignored leaf must stay a coverage failure; checkAttributeSet returned PASS")
+		}
+	})
+
+	// C: ignoring only the parent path must not exempt the leaf.
+	t.Run("parent_path_not_widened", func(t *testing.T) {
+		if check(setOf("block"), leafUnmodified) {
+			t.Fatalf("parent-path ignore must not offset the leaf's modification coverage; checkAttributeSet returned PASS")
+		}
+	})
+
+	// D: an invalid (negative) index is rejected instead of being aligned
+	// with the legal index form.
+	t.Run("negative_index_rejected", func(t *testing.T) {
+		if check(setOf("block.-1.leaf"), leafUnmodified) {
+			t.Fatalf("negative-index ignore must be rejected, not normalized; checkAttributeSet returned PASS")
+		}
+	})
+
+	// E: with the indexed ignore present, a genuinely missing modification on
+	// a sibling field still fails.
+	t.Run("sibling_missing_still_fails", func(t *testing.T) {
+		if check(setOf("block.0.leaf"), setOf("block", "block.leaf")) {
+			t.Fatalf("a real missing modification on a sibling field must stay blocked; checkAttributeSet returned PASS")
+		}
+	})
+}
+
+// TestUnitIndexedForceNewIgnoreMatchesSchemaPath — the explicit comparison
+// between an indexed ForceNew ignore and its schema path form: both spellings
+// must produce the identical gate outcome on every side of the ForceNew
+// gate. When Read writes the container back (d.Set("block")), both the
+// indexed "block.0.fn_attr" and the schema-path "block.fn_attr" are illegal
+// in ImportStateVerifyIgnore; when the container is never read back
+// (neverReadBack), both are legitimately exempted. The indexed spelling can
+// neither escape the gate nor gain an exemption the plain spelling lacks.
+func TestUnitIndexedForceNewIgnoreMatchesSchemaPath(t *testing.T) {
+	schemaAllSet := setOf("block", "block.fn_attr")
+	schemaMustSet := setOf("block", "block.fn_attr")
+	schemaModifySet := setOf("block") // fn_attr is ForceNew: not a modification target
+	schemaForceNewSet := setOf("block.fn_attr")
+	schemaDeprecatedSet := mapset.NewSet()
+	testMustSet := setOf("block", "block.fn_attr")
+	testModifySet := setOf("block")
+
+	run := func(implRoots []string, ignoreSet mapset.Set) bool {
+		implPath := writeCoverageImplFixture(t, implRoots...)
+		return checkAttributeSet("coverage_fixture", "resource",
+			schemaMustSet, testMustSet, schemaModifySet, testModifySet,
+			schemaForceNewSet, schemaAllSet, ignoreSet, schemaDeprecatedSet, implPath)
+	}
+
+	// Read writes "block" back: a ForceNew attr inside it must not be ignored.
+	t.Run("read_back_both_spellings_illegal", func(t *testing.T) {
+		if run([]string{"block"}, setOf("block.0.fn_attr")) {
+			t.Fatalf("indexed ForceNew ignore (block.0.fn_attr) must be flagged like its schema path; checkAttributeSet returned PASS")
+		}
+		if run([]string{"block"}, setOf("block.fn_attr")) {
+			t.Fatalf("schema-path ForceNew ignore (block.fn_attr) must be flagged; checkAttributeSet returned PASS")
+		}
+	})
+
+	// Container never read back: both spellings are legitimately exempt.
+	t.Run("never_read_back_both_spellings_exempt", func(t *testing.T) {
+		if !run(nil, setOf("block.0.fn_attr")) {
+			t.Fatalf("indexed never-read-back ForceNew ignore must be exempt like its schema path; checkAttributeSet returned FAIL")
+		}
+		if !run(nil, setOf("block.fn_attr")) {
+			t.Fatalf("schema-path never-read-back ForceNew ignore must stay exempt; checkAttributeSet returned FAIL")
+		}
+	})
+}

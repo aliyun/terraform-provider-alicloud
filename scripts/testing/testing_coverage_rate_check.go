@@ -969,6 +969,84 @@ func addCoverageKey(set *mapset.Set, key string) {
 	}
 }
 
+// indexLikeSegmentRegex matches dotted path segments that can only be index
+// attempts, never schema attribute names: an optional sign followed by
+// digits. Schema attribute names are [a-zA-Z_0-9] and never start with a
+// sign or a digit, so such a segment has no legal spelling in either a real
+// state key or a schema path.
+var indexLikeSegmentRegex = regexp.MustCompile(`^[+-]?[0-9]+$`)
+
+// legalIndexSegment reports whether a dotted path segment is a legal
+// positional index: one or more ASCII digits and nothing else. A signed
+// segment (e.g. "-1" in "block.-1.leaf") looks like an index but is not a
+// legal one — no real state key or schema path carries it — so an
+// ImportStateVerifyIgnore entry containing one is invalid and must keep
+// failing the original gates instead of being normalized alongside legal
+// indexed entries.
+func legalIndexSegment(seg string) bool {
+	if seg == "" {
+		return false
+	}
+	for _, r := range seg {
+		if r < '0' || r > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+// normalizeIgnoreEntry aligns an ImportStateVerifyIgnore entry with the
+// schema's index-free dotted leaf paths: every legal index segment (pure
+// digits) is dropped, reusing the same stripping the Check-coverage keys
+// already go through (stripNumericIndexParts). It returns ok=false when the
+// entry contains an index-like segment that is not a legal non-negative
+// integer index (e.g. "block.-1.leaf"); such an entry is not normalized, so
+// its original spelling keeps failing the coverage and ignore gates.
+func normalizeIgnoreEntry(entry string) (string, bool) {
+	if !strings.Contains(entry, ".") {
+		return entry, true
+	}
+	for _, p := range strings.Split(entry, ".") {
+		if indexLikeSegmentRegex.MatchString(p) && !legalIndexSegment(p) {
+			return entry, false
+		}
+	}
+	return stripNumericIndexParts(entry), true
+}
+
+// normalizeIgnoreSet builds the CI-side view of ImportStateVerifyIgnore for
+// the set comparisons in checkAttributeSet: an indexed entry such as
+// "db_cluster_ip_array.0.white_list_type" additionally contributes its
+// schema leaf path ("db_cluster_ip_array.white_list_type") so the
+// modification-coverage Difference can offset the schema-side key. The
+// original strings stay untouched in testIgnoreSet — the SDK import
+// comparison matches them with strings.HasPrefix against real state keys,
+// so the runtime behavior of ImportStateVerifyIgnore does not change, and
+// no parent path or sibling field is added to any exemption. Entries with
+// invalid index segments are returned separately, unnormalized: they keep
+// the original spelling and keep blocking.
+func normalizeIgnoreSet(set mapset.Set) (mapset.Set, []string) {
+	normalized := mapset.NewSet()
+	var invalid []string
+	for _, v := range set.ToSlice() {
+		entry, ok := v.(string)
+		if !ok {
+			continue
+		}
+		normalized.Add(entry)
+		stripped, valid := normalizeIgnoreEntry(entry)
+		if !valid {
+			invalid = append(invalid, entry)
+			continue
+		}
+		if stripped != entry {
+			normalized.Add(stripped)
+		}
+	}
+	sort.Strings(invalid)
+	return normalized, invalid
+}
+
 var (
 	commentedRegex    = regexp.MustCompile("^[\t]*//")
 	normalFuncRegex   = regexp.MustCompile("^func Test(.*)")
@@ -990,7 +1068,6 @@ var (
 	// an explicit `PlanOnly: false` keeps it a normal apply step.
 	planOnlyValueRegex = regexp.MustCompile(`(^[\t ]*)PlanOnly:\s*(true|false)`)
 	ignoreRegex        = regexp.MustCompile("(.*)ImportStateVerifyIgnore:(.*)")
-	hasNumRegex        = regexp.MustCompile(`[0-9]+`)
 	attrRegex          = regexp.MustCompile("^([{]*)\"([a-zA-Z_0-9-.]+)\":(.*)")
 	symbolRegex        = regexp.MustCompile(`\s`)
 	variableRegex      = regexp.MustCompile("(^[a-zA-Z_0-9]+)|(\"[+]\")")
@@ -1225,21 +1302,39 @@ func checkAttributeSet(resourceName string, fileType string, schemaMustSet, test
 		log.Infof("resource %s attributes has 100%% testing coverage rate ", resourceName)
 	}
 
+	// Align indexed ImportStateVerifyIgnore entries (e.g.
+	// "db_cluster_ip_array.0.white_list_type") with the schema's index-free
+	// leaf paths for the set comparisons below. The original strings stay in
+	// testIgnoreSet: the SDK import comparison matches them with
+	// strings.HasPrefix against real state keys, so the runtime behavior of
+	// ImportStateVerifyIgnore is unchanged. Entries whose index-like segments
+	// are not legal non-negative integers (e.g. "block.-1.leaf") are invalid:
+	// they are not normalized and fail the ignore gate.
+	normalizedIgnore, invalidIndexedIgnore := normalizeIgnoreSet(testIgnoreSet)
+	if len(invalidIndexedIgnore) != 0 {
+		isIgnoreLegal = false
+		invalidIndexedIgnoreStr, _ := json.Marshal(invalidIndexedIgnore)
+		log.Errorf("resource %s attributes %v in ImportStateVerifyIgnore contain invalid index segments; only non-negative integer indexes may align with schema paths", resourceName, string(invalidIndexedIgnoreStr))
+	}
+
 	// ForceNew attributes in ImportStateVerifyIgnore usually mean the resource
 	// should be fixed to read them back. Create-only input attributes that the
 	// Get/List API never returns are the exception: Read never writes them back
 	// with d.Set, so the imported state can never contain them and listing them
 	// in ImportStateVerifyIgnore is the only workable pattern. Exempt exactly
-	// those attributes.
-	unreadAttrs := neverReadBackAttributes(resourceName, fileType, testIgnoreSet, implPath)
-	apiNonRoundTrip := apiNonRoundTripAttributes(resourceName, testIgnoreSet)
-	forceNewButIgnore := schemaForceNewSet.Intersect(testIgnoreSet).Difference(unreadAttrs).Difference(apiNonRoundTrip).ToSlice()
+	// those attributes. The comparison runs against the normalized ignore view
+	// so an indexed ForceNew ignore ("block.0.fn_attr") is judged exactly like
+	// its schema path ("block.fn_attr") — indexed and non-indexed spellings of
+	// the same field cannot diverge on this gate.
+	unreadAttrs := neverReadBackAttributes(resourceName, fileType, normalizedIgnore, implPath)
+	apiNonRoundTrip := apiNonRoundTripAttributes(resourceName, normalizedIgnore)
+	forceNewButIgnore := schemaForceNewSet.Intersect(normalizedIgnore).Difference(unreadAttrs).Difference(apiNonRoundTrip).ToSlice()
 	if len(forceNewButIgnore) != 0 {
 		isIgnoreLegal = false
 		forceNewButIgnoreStr, _ := json.Marshal(forceNewButIgnore)
 		log.Errorf("resource %s [ForceNew] attributes %v are in ImportStateVerifyIgnore array ", resourceName, string(forceNewButIgnoreStr))
 	}
-	exempted := schemaForceNewSet.Intersect(testIgnoreSet).Intersect(unreadAttrs).Union(apiNonRoundTrip)
+	exempted := schemaForceNewSet.Intersect(normalizedIgnore).Intersect(unreadAttrs).Union(apiNonRoundTrip)
 	if exempted.Cardinality() > 0 {
 		exemptedStr, _ := json.Marshal(exempted.ToSlice())
 		log.Infof("resource %s [ForceNew] attributes %v stay in ImportStateVerifyIgnore because the resource Read never writes them back (neverReadBack) or the API does not round-trip the configured value (apiNonRoundTrip, proven per-attr)", resourceName, string(exemptedStr))
@@ -1247,34 +1342,32 @@ func checkAttributeSet(resourceName string, fileType string, schemaMustSet, test
 	// Attributes in ImportStateVerifyIgnore that are neither part of the
 	// active schema nor deprecated are genuinely redundant. Deprecated fields
 	// are allowed to stay in ImportStateVerifyIgnore to suppress diffs during
-	// the deprecation window without being flagged by coverage checks.
+	// the deprecation window without being flagged by coverage checks. Indexed
+	// entries are judged through the same normalization: an entry is legal
+	// when its schema leaf path exists; invalid-index entries were already
+	// reported above and are not normalized here.
 	redundantAttr := testIgnoreSet.Difference(schemaAllSet).Difference(schemaDeprecatedSet).ToSlice()
 	redundantAttrFinal := []string{}
 	for _, v := range redundantAttr {
 		vStr := v.(string)
-		if hasNumRegex.MatchString(vStr) && strings.Contains(vStr, ".") {
-			parts := strings.Split(vStr, ".")
-			attrStr := parts[0]
-			for _, subAttr := range parts[1:] {
-				if _, err := strconv.Atoi(subAttr); err == nil {
-					continue
-				} else {
-					attrStr += "." + subAttr
-				}
-			}
-			if !schemaAllSet.Contains(attrStr) && !schemaDeprecatedSet.Contains(attrStr) {
-				redundantAttrFinal = append(redundantAttrFinal, vStr)
-			}
-		} else {
-			redundantAttrFinal = append(redundantAttrFinal, vStr)
+		normalized, valid := normalizeIgnoreEntry(vStr)
+		if !valid {
+			continue
 		}
+		if schemaAllSet.Contains(normalized) || schemaDeprecatedSet.Contains(normalized) {
+			continue
+		}
+		redundantAttrFinal = append(redundantAttrFinal, vStr)
 	}
 	if len(redundantAttrFinal) != 0 {
 		isIgnoreLegal = false
 		redundantAttrFinalStr, _ := json.Marshal(redundantAttrFinal)
 		log.Errorf("resource %s attributes %v should not in ImportStateVerifyIgnore array", resourceName, string(redundantAttrFinalStr))
 	}
-	schemaModifySet = schemaModifySet.Difference(testIgnoreSet)
+	// The modification-coverage Difference runs against the normalized ignore
+	// view: an indexed ignore offsets exactly its schema leaf path (and only
+	// that leaf — parent paths and sibling fields are never added).
+	schemaModifySet = schemaModifySet.Difference(normalizedIgnore)
 
 	// Get immutable attributes from documentation
 	immutableAttrs := getImmutableAttributesFromDoc(resourceName, fileType)
