@@ -335,16 +335,6 @@ func TestUnitOtsV4Preconditions(t *testing.T) {
 		}
 	})
 
-	t.Run("unsupported legacy clients", func(t *testing.T) {
-		c := newLocalOtsClient(t, "unused.example", region, true)
-		if _, err := c.WithOtsClient(nil); err == nil || !strings.Contains(err.Error(), "WithOtsClient") {
-			t.Fatalf("expected the unsupported legacy POP client diagnostic, got %v", err)
-		}
-		if _, err := c.NewOtsRoaClient("tablestore"); err == nil || !strings.Contains(err.Error(), "NewOtsRoaClient") {
-			t.Fatalf("expected the unsupported legacy ROA client diagnostic, got %v", err)
-		}
-	})
-
 	t.Run("tunnel workers report the V4 gap explicitly", func(t *testing.T) {
 		c := newLocalOtsClient(t, "unused.example", region, true)
 		_, err := c.WithTableStoreTunnelClient("instance", func(tunnelClient otsTunnel.TunnelClient) (interface{}, error) {

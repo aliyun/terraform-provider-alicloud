@@ -149,7 +149,7 @@ func (client *AliyunClient) callLegacyProductRPC(request requests.AcsRequest, re
 // itself selects V4. A regional NAS data endpoint is independent of activation.
 func (client *AliyunClient) OpenNasService() (map[string]interface{}, error) {
 	if !client.useV4ForProduct("nas") {
-		conn, err := client.newLegacyTeaCommonClient(config.OpenNasService)
+		conn, err := client.NewTeaCommonClient(config.OpenNasService)
 		if err != nil {
 			return nil, err
 		}

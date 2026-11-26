@@ -240,9 +240,6 @@ var loadSdkfromRemoteMutex = sync.Mutex{}
 var loadSdkEndpointMutex = sync.Mutex{}
 
 func (client *AliyunClient) WithEcsClient(do func(*ecs.Client) (interface{}, error)) (interface{}, error) {
-	if client.useV4ForProduct("ecs") {
-		return nil, unsupportedV4("WithEcsClient")
-	}
 	if client.ecsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ecsconn)
 	}
@@ -288,9 +285,6 @@ func (client *AliyunClient) WithEcsClient(do func(*ecs.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithOfficalCSClient(do func(*officalCS.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithOfficalCSClient")
-	}
 	if client.officalCSConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.officalCSConn)
 	}
@@ -332,9 +326,6 @@ func (client *AliyunClient) WithOfficalCSClient(do func(*officalCS.Client) (inte
 }
 
 func (client *AliyunClient) WithPolarDBClient(do func(*polardb.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithPolarDBClient")
-	}
 	if client.polarDBconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.polarDBconn)
 	}
@@ -430,9 +421,6 @@ func (client *AliyunClient) NewPolarDBDynamoClient(endpoint, accessKey, secretKe
 }
 
 func (client *AliyunClient) WithSlbClient(do func(*slb.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithSlbClient")
-	}
 	if client.slbconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.slbconn)
 	}
@@ -474,9 +462,6 @@ func (client *AliyunClient) WithSlbClient(do func(*slb.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithVpcClient(do func(*vpc.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithVpcClient")
-	}
 	if client.vpcconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.vpcconn)
 	}
@@ -518,9 +503,6 @@ func (client *AliyunClient) WithVpcClient(do func(*vpc.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEssClient")
-	}
 	if client.essconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.essconn)
 	}
@@ -679,9 +661,6 @@ func withOssV2ClientTimeouts(cfg *ossv2.Config, connectTimeout, readTimeout int)
 }
 
 func (client *AliyunClient) WithDnsClient(do func(*alidns.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDnsClient")
-	}
 	if client.dnsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.dnsconn)
 	}
@@ -724,9 +703,6 @@ func (client *AliyunClient) WithDnsClient(do func(*alidns.Client) (interface{}, 
 }
 
 func (client *AliyunClient) WithRamClient(do func(*ram.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithRamClient")
-	}
 	if client.ramconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ramconn)
 	}
@@ -769,9 +745,6 @@ func (client *AliyunClient) WithRamClient(do func(*ram.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithCsClient(do func(*cs.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCsClient")
-	}
 	if client.csconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.csconn)
 	}
@@ -799,9 +772,6 @@ func (client *AliyunClient) WithCsClient(do func(*cs.Client) (interface{}, error
 }
 
 func (client *AliyunClient) NewRoaCsClient() (*roaCS.Client, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("NewRoaCsClient")
-	}
 	product := "cs"
 	endpoint, err := client.loadApiEndpoint(product)
 	if err != nil {
@@ -839,9 +809,6 @@ func (client *AliyunClient) NewRoaCsClient() (*roaCS.Client, error) {
 }
 
 func (client *AliyunClient) WithCrClient(do func(*cr.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCrClient")
-	}
 	if client.crconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.crconn)
 	}
@@ -884,9 +851,6 @@ func (client *AliyunClient) WithCrClient(do func(*cr.Client) (interface{}, error
 }
 
 func (client *AliyunClient) WithCrEEClient(do func(*cr_ee.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCrEEClient")
-	}
 	if client.creeconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.creeconn)
 	}
@@ -929,9 +893,6 @@ func (client *AliyunClient) WithCrEEClient(do func(*cr_ee.Client) (interface{}, 
 }
 
 func (client *AliyunClient) WithCdnClient(do func(*cdn.CdnClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCdnClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -954,9 +915,6 @@ func (client *AliyunClient) WithCdnClient(do func(*cdn.CdnClient) (interface{}, 
 }
 
 func (client *AliyunClient) WithCdnClient_new(do func(*cdn_new.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCdnClient_new")
-	}
 	if client.cdnconn_new != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cdnconn_new)
 	}
@@ -1002,9 +960,6 @@ func (client *AliyunClient) WithCdnClient_new(do func(*cdn_new.Client) (interfac
 func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, error)) (interface{}, error) {
 	// The legacy POP SDK client signs HMAC-SHA1 only; the V4 control-plane
 	// path goes through OtsPopV4 instead of this constructor.
-	if client.useV4ForProduct("ots") {
-		return nil, unsupportedV4("WithOtsClient")
-	}
 	if client.otsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.otsconn)
 	}
@@ -1050,9 +1005,6 @@ func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, err
 func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, error) {
 	// The legacy ROA client signs HMAC-SHA1 only; the V4 REST data-plane
 	// path goes through OtsRestV4 instead of this constructor.
-	if client.useV4ForProduct("ots") {
-		return nil, unsupportedV4("NewOtsRoaClient")
-	}
 	// first, load endpoint by user setting
 	if v, ok := client.config.Endpoints.Load(productCode); !ok || v.(string) == "" {
 		// second,  load endpoint by serverside rule
@@ -1087,9 +1039,6 @@ func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, er
 }
 
 func (client *AliyunClient) WithCmsClient(do func(*cms.Client) (interface{}, error)) (interface{}, error) {
-	if client.useV4ForProduct("cms") {
-		return nil, unsupportedV4("WithCmsClient")
-	}
 	if client.cmsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cmsconn)
 	}
@@ -1132,9 +1081,6 @@ func (client *AliyunClient) WithCmsClient(do func(*cms.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithLogPopClient(do func(*slsPop.Client) (interface{}, error)) (interface{}, error) {
-	if client.useV4ForProduct("sls") {
-		return nil, unsupportedV4("WithLogPopClient")
-	}
 	if client.logpopconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.logpopconn)
 	}
@@ -1223,9 +1169,6 @@ func (client *AliyunClient) WithLogClient(do func(*sls.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithDrdsClient(do func(*drds.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDrdsClient")
-	}
 	if client.drdsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.drdsconn)
 	}
@@ -1267,9 +1210,6 @@ func (client *AliyunClient) WithDrdsClient(do func(*drds.Client) (interface{}, e
 }
 
 func (client *AliyunClient) WithDdsClient(do func(*dds.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDdsClient")
-	}
 	if client.ddsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ddsconn)
 	}
@@ -1313,9 +1253,6 @@ func (client *AliyunClient) WithDdsClient(do func(*dds.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithGpdbClient(do func(*gpdb.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithGpdbClient")
-	}
 	if client.gpdbconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.gpdbconn)
 	}
@@ -1424,9 +1361,6 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 }
 
 func (client *AliyunClient) WithCloudApiClient(do func(*cloudapi.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCloudApiClient")
-	}
 	if client.cloudapiconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cloudapiconn)
 	}
@@ -1469,13 +1403,6 @@ func (client *AliyunClient) WithCloudApiClient(do func(*cloudapi.Client) (interf
 }
 
 func (client *AliyunClient) NewTeaCommonClient(endpoint string) (*rpc.Client, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("NewTeaCommonClient")
-	}
-	return client.newLegacyTeaCommonClient(endpoint)
-}
-
-func (client *AliyunClient) newLegacyTeaCommonClient(endpoint string) (*rpc.Client, error) {
 	sdkConfig := client.teaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
 	credential, err := client.config.Credential.GetCredential()
@@ -1495,9 +1422,6 @@ func (client *AliyunClient) newLegacyTeaCommonClient(endpoint string) (*rpc.Clie
 	return conn, nil
 }
 func (client *AliyunClient) NewTeaRoaCommonClient(endpoint string) (*roa.Client, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("NewTeaRoaCommonClient")
-	}
 	sdkConfig := client.teaRoaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
 	credential, err := client.config.Credential.GetCredential()
@@ -1521,9 +1445,6 @@ func (client *AliyunClient) NewTeaRoaCommonClient(endpoint string) (*roa.Client,
 }
 
 func (client *AliyunClient) WithDataHubClient(do func(api datahub.DataHubApi) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDataHubClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1556,9 +1477,6 @@ func (client *AliyunClient) WithDataHubClient(do func(api datahub.DataHubApi) (i
 }
 
 func (client *AliyunClient) WithElasticsearchClient(do func(*elasticsearch.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithElasticsearchClient")
-	}
 	if client.elasticsearchconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.elasticsearchconn)
 	}
@@ -2107,9 +2025,6 @@ func (client *AliyunClient) GetCallerIdentity() (*sts.GetCallerIdentityResponse,
 	return identity, err
 }
 func (client *AliyunClient) WithDdosbgpClient(do func(*ddosbgp.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDdosbgpClient")
-	}
 	if client.ddosbgpconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ddosbgpconn)
 	}
@@ -2151,9 +2066,6 @@ func (client *AliyunClient) WithDdosbgpClient(do func(*ddosbgp.Client) (interfac
 	return do(client.ddosbgpconn)
 }
 func (client *AliyunClient) WithAlikafkaClient(do func(*alikafka.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithAlikafkaClient")
-	}
 	if client.alikafkaconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.alikafkaconn)
 	}
@@ -2196,9 +2108,6 @@ func (client *AliyunClient) WithAlikafkaClient(do func(*alikafka.Client) (interf
 }
 
 func (client *AliyunClient) WithEmrClient(do func(*emr.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEmrClient")
-	}
 	if client.emrconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.emrconn)
 	}
@@ -2241,9 +2150,6 @@ func (client *AliyunClient) WithEmrClient(do func(*emr.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithSagClient(do func(*smartag.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithSagClient")
-	}
 	if client.sagconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.sagconn)
 	}
@@ -2286,9 +2192,6 @@ func (client *AliyunClient) WithSagClient(do func(*smartag.Client) (interface{},
 }
 
 func (client *AliyunClient) WithDbauditClient(do func(*yundun_dbaudit.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDbauditClient")
-	}
 	if client.dbauditconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.dbauditconn)
 	}
@@ -2330,9 +2233,6 @@ func (client *AliyunClient) WithDbauditClient(do func(*yundun_dbaudit.Client) (i
 	return do(client.dbauditconn)
 }
 func (client *AliyunClient) WithMarketClient(do func(*market.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithMarketClient")
-	}
 	if client.marketconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.marketconn)
 	}
@@ -2375,9 +2275,6 @@ func (client *AliyunClient) WithMarketClient(do func(*market.Client) (interface{
 }
 
 func (client *AliyunClient) WithHbaseClient(do func(*hbase.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithHbaseClient")
-	}
 	if client.hbaseconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.hbaseconn)
 	}
@@ -2421,9 +2318,6 @@ func (client *AliyunClient) WithHbaseClient(do func(*hbase.Client) (interface{},
 }
 
 func (client *AliyunClient) WithAdbClient(do func(*adb.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithAdbClient")
-	}
 	if client.adbconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.adbconn)
 	}
@@ -2466,9 +2360,6 @@ func (client *AliyunClient) WithAdbClient(do func(*adb.Client) (interface{}, err
 	return do(client.adbconn)
 }
 func (client *AliyunClient) WithCbnClient(do func(*cbn.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCbnClient")
-	}
 	if client.cbnConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cbnConn)
 	}
@@ -2511,9 +2402,6 @@ func (client *AliyunClient) WithCbnClient(do func(*cbn.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithEdasClient(do func(*edas.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEdasClient")
-	}
 	if client.edasconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.edasconn)
 	}
@@ -2556,9 +2444,6 @@ func (client *AliyunClient) WithEdasClient(do func(*edas.Client) (interface{}, e
 }
 
 func (client *AliyunClient) WithAlidnsClient(do func(*alidns.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithAlidnsClient")
-	}
 	if client.alidnsConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.alidnsConn)
 	}
@@ -2602,9 +2487,6 @@ func (client *AliyunClient) WithAlidnsClient(do func(*alidns.Client) (interface{
 }
 
 func (client *AliyunClient) WithCassandraClient(do func(*cassandra.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCassandraClient")
-	}
 	if client.cassandraConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cassandraConn)
 	}
@@ -2646,9 +2528,6 @@ func (client *AliyunClient) WithCassandraClient(do func(*cassandra.Client) (inte
 }
 
 func (client *AliyunClient) WithEciClient(do func(*eci.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEciClient")
-	}
 	if client.eciConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.eciConn)
 	}
@@ -2691,9 +2570,6 @@ func (client *AliyunClient) WithEciClient(do func(*eci.Client) (interface{}, err
 	return do(client.eciConn)
 }
 func (client *AliyunClient) WithRKvstoreClient(do func(*r_kvstore.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithRKvstoreClient")
-	}
 	if client.r_kvstoreConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.r_kvstoreConn)
 	}

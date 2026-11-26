@@ -46,10 +46,6 @@ func (client *AliyunClient) UseSignV4(product string) bool {
 	return client.useV4ForProduct(product)
 }
 
-func unsupportedV4(entry string) error {
-	return fmt.Errorf("sign_version.default = v4 is not supported by %s", entry)
-}
-
 func (client *AliyunClient) configureV4(conn *openapi.Client, product string) error {
 	if client.config.RegionId == "" {
 		return fmt.Errorf("sign_version.default = v4 requires a signing region")
