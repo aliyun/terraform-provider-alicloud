@@ -70,9 +70,17 @@ Configure the protected repository secret `ACUBE_PROVIDER_RUN_TOKEN` for
 `https://pre-acube.aliyun-inc.com`; cloud account keys stay in FC. The authenticated
 capabilities check must pass before submissions. Deploy the compatible server and
 isolated preproduction FC before enabling the YAML. Keep the ACube receipt IDs
-and private `.acube-ci/` evidence; the same CI Run/plan/item key returns the original
+and private `.acube-ci/` evidence; the same run, environment, plan and item return the original
 receipt after lost responses or process restarts. A new CI Run is an explicit new
 attempt. Do not rerun until the original cloud execution/cleanup is reconciled.
+
+When publishing a result returns HTTP 409, CI checks the current execution
+environment and revalidates the MR head and base. With the same identity, CI
+retries the original result for up to five minutes. If the environment changed,
+CI checks the MR revision again and runs the affected job once with fresh cloud
+tasks and separate submission receipts. The original diagnostics remain under
+`diagnostics/previous-environment/`. A stale MR revision or another environment
+change ends the attempt. Use the latest revision's check to see its result.
 
 ACC requires `accTestReuseQuery=complete-v1`. Each response declares its outcome:
 `complete-v1` means the lookup completed; `partial-time-budget-v1` or
