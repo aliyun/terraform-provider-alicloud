@@ -185,12 +185,13 @@ jobs:
       - uses: checkout
         inputs:
           fetch-depth: '32'
-      - name: Vet changed Go packages
+      - name: Vet and run changed unit tests
         run: |
           set -euo pipefail
           range=$(python3 scripts/ci/aone-range.py)
           eval "$range"
           python3 scripts/ci/run-vet-check.py
+          CI_CHECK_BASE="$DIFF_BASE" go run scripts/ci/changed-unit-tests.go
 
   ProductionBuild:
     needs: CheckScope

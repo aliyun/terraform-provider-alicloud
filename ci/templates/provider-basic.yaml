@@ -323,12 +323,13 @@ jobs:
         set -euo pipefail
         test "$(git rev-parse HEAD)" = "$CODE_HEAD"
         test "$(git -C .git/provider-checker rev-parse HEAD)" = "$CHECKER_SHA"
-    - name: Vet changed Go packages
+    - name: Vet and run changed unit tests
       run: |
         set -euo pipefail
         range=$(python3 .git/provider-checker/scripts/ci/aone-range.py)
         eval "$range"
         python3 .git/provider-checker/scripts/ci/run-vet-check.py
+        CI_CHECK_BASE="$DIFF_BASE" go run .git/provider-checker/scripts/ci/changed-unit-tests.go
   ProductionBuild:
     needs:
     - PinChecker

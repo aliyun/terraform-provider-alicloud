@@ -67,6 +67,7 @@ def use_checker(name, original):
 def adapt_command(job, cmd):
     # Keep the candidate cwd for all diff, provider schema and documentation inputs.
     for prefix in ('python3 scripts/ci/', 'bash scripts/', './scripts/run-tflint.sh',
+                   'go run scripts/ci/changed-unit-tests.go',
                    'go run scripts/ci/accscope/main.go scripts/ci/accscope/layout.go'):
         updated = prefix.replace('scripts/', POLICY + '/scripts/').replace('./.git/', '.git/')
         cmd = cmd.replace(prefix, updated)
