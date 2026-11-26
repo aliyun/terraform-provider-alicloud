@@ -512,6 +512,160 @@ func TestUnitRunDiffCheckSDKv2FlatDataSourceImplAndDocsSameDiff(t *testing.T) {
 	}
 }
 
+// The SDKv2 same-named pair the review asked this regression for:
+// alicloud_actiontrail_global_events_storage_region is registered in the real
+// actiontrail service package both as an SDKv2 resource and as an SDKv2 data
+// source, so the provider carries one entity of that name in each map. Before
+// the kind picked the map, the SDKv2 lookup probed ResourcesMap first and the
+// resource claimed the data source's docs arrival: a diff touching only the
+// d/ page compared the resource's schema against the r/ page, and the touched
+// d/ page slipped through unchecked.
+const sdkv2SameNameEntity = "alicloud_actiontrail_global_events_storage_region"
+
+const (
+	sdkv2SameNameDocsRPath = "website/docs/r/actiontrail_global_events_storage_region.html.markdown"
+	sdkv2SameNameDocsDPath = "website/docs/d/actiontrail_global_events_storage_region.html.markdown"
+)
+
+// The two schemas share only storage_region: passing or failing must come
+// from the entity the kind selected, never from a schema that fits both
+// pages.
+func sdkv2SameNameProvider() *schema.Provider {
+	return &schema.Provider{
+		ResourcesMap: map[string]*schema.Resource{
+			sdkv2SameNameEntity: {Schema: map[string]*schema.Schema{
+				"actiontrail_name": {Type: schema.TypeString, Required: true},
+				"storage_region":   {Type: schema.TypeString, Required: true},
+			}},
+		},
+		DataSourcesMap: map[string]*schema.Resource{
+			sdkv2SameNameEntity: {Schema: map[string]*schema.Schema{
+				"storage_region": {Type: schema.TypeString, Optional: true},
+				"output_file":    {Type: schema.TypeString, Optional: true},
+			}},
+		},
+	}
+}
+
+const sdkv2SameNameDocsR = "# alicloud_actiontrail_global_events_storage_region\n\n## Argument Reference\n\nThe following arguments are supported:\n\n* `actiontrail_name` - (Required) The name of the actiontrail.\n* `storage_region` - (Required) The region storing the events.\n"
+
+// sdkv2SameNameDocsRMissingField drops storage_region: a defect of the r/
+// page only, used to prove a d/-only diff never reads that page.
+const sdkv2SameNameDocsRMissingField = "# alicloud_actiontrail_global_events_storage_region\n\n## Argument Reference\n\nThe following arguments are supported:\n\n* `actiontrail_name` - (Required) The name of the actiontrail.\n"
+
+const sdkv2SameNameDocsD = "# alicloud_actiontrail_global_events_storage_region\n\nThis data source provides the global events storage region.\n\n## Argument Reference\n\nThe following arguments are supported:\n\n* `storage_region` - (Optional) The region storing the events.\n* `output_file` - (Optional) The output file path.\n"
+
+// sdkv2SameNameDocsDWrongField documents the resource's actiontrail_name on
+// the data source's page and drops the data source's output_file: a defect of
+// the touched d/ page only. The r/ page stays correct, so a checker that
+// still compared the resource's schema against the r/ page would pass and
+// the wrong field would go unnoticed.
+const sdkv2SameNameDocsDWrongField = "# alicloud_actiontrail_global_events_storage_region\n\nThis data source provides the global events storage region.\n\n## Argument Reference\n\nThe following arguments are supported:\n\n* `storage_region` - (Optional) The region storing the events.\n* `actiontrail_name` - (Required) The name of the actiontrail.\n"
+
+// writeSDKv2SameNameDocs materializes whichever pages the subtest needs; an
+// empty string leaves that page out entirely.
+func writeSDKv2SameNameDocs(t *testing.T, docsR, docsD string) {
+	t.Helper()
+	files := map[string]string{}
+	if docsR != "" {
+		files[sdkv2SameNameDocsRPath] = docsR
+	}
+	if docsD != "" {
+		files[sdkv2SameNameDocsDPath] = docsD
+	}
+	for path, src := range files {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestUnitRunDiffCheckSDKv2SameNameKindDispatch pins the SDKv2 side of the
+// (kind, name) identity: the kind the diff already identified — the docs
+// directory here — selects the provider map and the docs page, so a
+// same-named SDKv2 resource and data source are each compared against their
+// own schema and their own page.
+func TestUnitRunDiffCheckSDKv2SameNameKindDispatch(t *testing.T) {
+	t.Run("touched d page consistent", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSDKv2SameNameDocs(t, sdkv2SameNameDocsR, sdkv2SameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sdkv2SameNameDocsDPath), map[splitlayout.Kind]map[string]struct{}{}, sdkv2SameNameProvider())
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (the touched d/ page matches the data source)", exitCode)
+		}
+		if report.entities != 1 || report.compared != 1 || report.passed != 1 {
+			t.Errorf("entities=%d compared=%d passed=%d, want 1/1/1: the d/ page checks the data source alone",
+				report.entities, report.compared, report.passed)
+		}
+		if report.frameworkChecked != 0 {
+			t.Errorf("frameworkChecked = %d, want 0: the pair is SDKv2", report.frameworkChecked)
+		}
+	})
+	t.Run("touched d page with a wrong field fails", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSDKv2SameNameDocs(t, sdkv2SameNameDocsR, sdkv2SameNameDocsDWrongField)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sdkv2SameNameDocsDPath), map[splitlayout.Kind]map[string]struct{}{}, sdkv2SameNameProvider())
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (actiontrail_name is not an argument of the data source)", exitCode)
+		}
+		if report.entities != 1 || report.compared != 1 || report.passed != 0 {
+			t.Errorf("entities=%d compared=%d passed=%d, want 1/1/0: the d/ page must be the page compared",
+				report.entities, report.compared, report.passed)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != sdkv2SameNameEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sdkv2SameNameEntity)
+		}
+	})
+	t.Run("untouched r page defect does not bleed into the d check", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSDKv2SameNameDocs(t, sdkv2SameNameDocsRMissingField, sdkv2SameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sdkv2SameNameDocsDPath), map[splitlayout.Kind]map[string]struct{}{}, sdkv2SameNameProvider())
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (only the d/ page is in the diff and it is consistent)", exitCode)
+		}
+		if report.compared != 1 || report.passed != 1 {
+			t.Errorf("compared = %d, passed = %d, want 1 and 1: the check reads the d/ page, not the r/ one",
+				report.compared, report.passed)
+		}
+	})
+	t.Run("touched r page with a wrong field fails", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSDKv2SameNameDocs(t, sdkv2SameNameDocsRMissingField, sdkv2SameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sdkv2SameNameDocsRPath), map[splitlayout.Kind]map[string]struct{}{}, sdkv2SameNameProvider())
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (storage_region is undocumented on the r/ page)", exitCode)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != sdkv2SameNameEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sdkv2SameNameEntity)
+		}
+	})
+	t.Run("both pages in the diff", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSDKv2SameNameDocs(t, sdkv2SameNameDocsR, sdkv2SameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sdkv2SameNameDocsRPath, sdkv2SameNameDocsDPath), map[splitlayout.Kind]map[string]struct{}{}, sdkv2SameNameProvider())
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (both entities documented consistently)", exitCode)
+		}
+		if report.entities != 2 || report.compared != 2 || report.passed != 2 {
+			t.Errorf("entities=%d compared=%d passed=%d, want 2/2/2: the same-named pair is two entities",
+				report.entities, report.compared, report.passed)
+		}
+	})
+}
+
 // TestUnitRunDiffCheckDocsPageUnclassifiableFails keeps a page that matches
 // the docs pattern but lives in no directory the checker maps to a kind from
 // passing silently. The pattern is not anchored, so a deeper page still

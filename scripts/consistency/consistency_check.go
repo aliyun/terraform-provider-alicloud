@@ -341,22 +341,50 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 		}
 
 		log.Infof("==> Checking resource or data-source %s attributes consistency...", resourceName)
-		resource, ok := sdkProvider.ResourcesMap[resourceName]
-		isResource := true
+		// The kind the diff already identified — from the docs directory, the
+		// flat filename prefix or the split registration — picks the SDKv2 map
+		// and the docs directory here, the same authority the dispatch and the
+		// dedup key already follow. A type name can be registered in both maps
+		// (alicloud_actiontrail_global_events_storage_region is one SDKv2
+		// resource and one SDKv2 data source): a resource-first probe would let
+		// the resource claim the data source's arrival, compare the touched d/
+		// page against the resource's schema and the r/ page, and leave the
+		// d/ page unchecked. The data-source kind therefore goes straight to
+		// DataSourcesMap and d/; the resource kind — and framework-only kinds
+		// the dispatch could not claim, which fall through to this path —
+		// keeps the historical resource-first lookup with the data-source
+		// fallback, so a single-type arrival behaves as it did before.
+		isResource := kind != splitlayout.KindDataSource
 		docsPath := "website/docs/r/"
-		if !ok || resource == nil {
+		if !isResource {
+			docsPath = "website/docs/d/"
+		}
+		var resource *schema.Resource
+		var ok bool
+		if isResource {
+			resource, ok = sdkProvider.ResourcesMap[resourceName]
+			if !ok || resource == nil {
+				name := strings.TrimPrefix(resourceName, "data_source_")
+				resource, ok = sdkProvider.DataSourcesMap[name]
+				if ok && resource != nil {
+					resourceName = name
+					isResource = false
+					docsPath = "website/docs/d/"
+				}
+			}
+		} else {
 			name := strings.TrimPrefix(resourceName, "data_source_")
 			resource, ok = sdkProvider.DataSourcesMap[name]
-			if !ok || resource == nil {
-				log.Errorf("resource %s is not found in the provider ResourceMap\n\n", resourceName)
-				report.unresolved++
-				report.fail(resourceName)
-				exitCode = 1
-				return
+			if ok && resource != nil {
+				resourceName = name
 			}
-			resourceName = name
-			docsPath = "website/docs/d/"
-			isResource = false
+		}
+		if !ok || resource == nil {
+			log.Errorf("resource %s is not found in the provider ResourceMap\n\n", resourceName)
+			report.unresolved++
+			report.fail(resourceName)
+			exitCode = 1
+			return
 		}
 		resourceSchema := resource.Schema
 		resourceSchemaFromDocs := make(map[string]ResourceAttribute)
