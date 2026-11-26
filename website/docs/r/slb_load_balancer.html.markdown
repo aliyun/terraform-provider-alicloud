@@ -29,6 +29,14 @@ For more details about guaranteed-performance instance, see [Guaranteed-performa
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 # Create a intranet SLB instance
 variable "slb_load_balancer_name" {
   default = "forSlbLoadBalancer"
@@ -53,6 +61,7 @@ resource "alicloud_slb_load_balancer" "load_balancer" {
   load_balancer_name = var.slb_load_balancer_name
   address_type       = "intranet"
   load_balancer_spec = "slb.s2.small"
+  vpc_id             = alicloud_vpc.load_balancer.id
   vswitch_id         = alicloud_vswitch.load_balancer.id
   tags = {
     info = "create for internet"
@@ -81,7 +90,10 @@ Terraform will autogenerate a name beginning with `tf-lb`.
   - intranet: After an intranet SLB instance is created, the system allocates an intranet IP address so that the instance can only forward intranet requests.
 * `internet_charge_type` - (Optional) Valid values are `PayByBandwidth`, `PayByTraffic`. If this value is `PayByBandwidth`, then argument `address_type` must be `internet`. Default is `PayByTraffic`. If load balancer launched in VPC, this value must be `PayByTraffic`. Before version 1.10.1, the valid values are `paybybandwidth` and `paybytraffic`.
 * `bandwidth` - (Optional) Valid value is between 1 and 5120, If argument `internet_charge_type` is `PayByTraffic`, then this value will be ignored.
-* `vswitch_id` - (Optional, ForceNew) The VSwitch ID to launch in. **Note:** Required for a VPC SLB. If `address_type` is internet, it will be ignored.
+* `vswitch_id` - (Optional, ForceNew) The VSwitch ID to launch in.
+
+  -> **NOTE:** Required for a VPC SLB. If `address_type` is internet, it will be ignored.
+* `vpc_id` - (String, Optional, ForceNew, Available since v2.4.0) The ID of the VPC to which the SLB instance belongs. If specified, it must be the VPC that `vswitch_id` belongs to. If not specified, Terraform uses the VPC of `vswitch_id` for a VPC SLB instance. This value is read back from the API and is empty for classic network instances.
 * `load_balancer_spec` - (Optional) The specification of the Server Load Balancer instance. Default to empty string indicating it is "Shared-Performance" instance.
  Launching "Performance-guaranteed" instance, it must be specified. Valid values: `slb.s1.small`, `slb.s2.small`, `slb.s2.medium`,
  `slb.s3.small`, `slb.s3.medium`, `slb.s3.large` and `slb.s4.large`. It will be ignored when `instance_charge_type = "PayByCLCU"`.
@@ -90,7 +102,7 @@ Terraform will autogenerate a name beginning with `tf-lb`.
 * `period` - (Optional) The duration that you will buy the resource, in month. It is valid when `PaymentType` is `Subscription`. Default to 1. Valid values: [1-9, 12, 24, 36]. This attribute is only used to create `Subscription` instance or modify the `PayAsYouGo` instance to `Subscription`. Once effect, it will not be modified that means running `terraform apply` will not affect the resource.
 * `master_zone_id` - (Optional, ForceNew) The primary zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the [DescribeZone](https://help.aliyun.com/document_detail/27585.htm) API.
 * `slave_zone_id` - (Optional, ForceNew) The standby zone ID of the SLB instance. If not specified, the system will be randomly assigned. You can query the primary and standby zones in a region by calling the DescribeZone API.
-* `delete_protection` - (Optional) Whether enable the deletion protection or not. on: Enable deletion protection. off: Disable deletion protection. Default to off. Only postpaid instance support this function.   
+* `delete_protection` - (Optional) Whether enable the deletion protection or not. on: Enable deletion protection. off: Disable deletion protection. Default to off. Only postpaid instance support this function.
 * `address_ip_version` - (Optional, ForceNew) The IP version of the SLB instance to be created, which can be set to `ipv4` or `ipv6` . Default to `ipv4`. Now, only internet instance support `ipv6` address.
 * `address` - (Optional, ForceNew) Specify the IP address of the private network for the SLB instance, which must be in the destination CIDR block of the corresponding switch.
 * `resource_group_id` - (Optional, ForceNew) The id of resource group which the SLB belongs.
@@ -117,9 +129,9 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 5 mins) Used when creating the SLB load balancer.(until it reaches the initial `active` status). 
+* `create` - (Defaults to 5 mins) Used when creating the SLB load balancer.(until it reaches the initial `active` status).
 * `delete` - (Defaults to 9 mins) Used when terminating the SLB load balancer.
 
 ## Import

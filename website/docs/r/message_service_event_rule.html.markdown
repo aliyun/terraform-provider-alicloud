@@ -10,8 +10,6 @@ description: |-
 
 Provides a Message Service Event Rule resource.
 
-
-
 For information about Message Service Event Rule and how to use it, see [What is Event Rule](https://next.api.alibabacloud.com/document/Mns-open/2022-01-19/CreateEventRule).
 
 -> **NOTE:** Available since v1.255.0.
@@ -101,6 +99,7 @@ resource "alicloud_message_service_event_rule" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `delivery_mode` - (Optional, ForceNew) -DIRECT: directly delivers to a single queue (1:1) without creating a Topic;
   - BROADCAST: BROADCAST to all subscription queues (1:N). You need to create a Topic;
 * `endpoint` - (Optional, ForceNew, List) Message Receiving Terminal Endpoint Object. See [`endpoint`](#endpoint) below.
@@ -108,11 +107,16 @@ The following arguments are supported:
 * `match_rules` - (Optional, ForceNew, List) Matching rules, or relationships between multiple rules. See [`match_rules`](#match_rules) below.
 * `rule_name` - (Required, ForceNew) The event notification rule name.
 
+---
+
 ### `endpoint`
 
 The endpoint supports the following:
+
 * `endpoint_type` - (Optional, ForceNew) Message receiving terminal endpoint type
 * `endpoint_value` - (Optional, ForceNew) Message Receiving Terminal Endpoint
+
+---
 
 ### `match_rules`
 
@@ -120,19 +124,18 @@ Event Matching Rules-Atomic Objects.
 -> **Note:** Full Name Matching Rule: If this item is filled in, other items cannot be filled in.
 Prefix match and suffix match: either of these two items can be filled in. If both items are filled in, the front and suffix match.
 
-* `match_state` - (Optional, ForceNew)  Match state. valid values: `true`, `false`.
-* `match_name` - (Optional, ForceNew) Full name matching rule.
-* `prefix` - (Optional, ForceNew) Prefix matching rule.
-* `suffix` - (Optional, ForceNew) Suffix matching rule.
+Each atomic object accepts the following keys: `match_state` (match state, valid values: `true` and `false`), `name` (full name matching rule), `prefix` (prefix matching rule) and `suffix` (suffix matching rule).
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Event Rule.
 * `delete` - (Defaults to 5 mins) Used when delete the Event Rule.
 

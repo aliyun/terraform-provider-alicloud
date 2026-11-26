@@ -52,17 +52,21 @@ resource "alicloud_fcv3_layer_version" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `acl` - (Optional) The access permission of the layer, 1: public, 0: private, default is private
 * `code` - (Optional, ForceNew, List) Layer code configuration See [`code`](#code) below.
 * `compatible_runtime` - (Optional, ForceNew, List) List of runtime environments supported by the layer
 * `description` - (Optional, ForceNew) Description of the version
 * `layer_name` - (Required, ForceNew) Name of the layer
 * `license` - (Optional, ForceNew) Layer License Agreement
-* `public` - (Optional, ForceNew, Available since v1.234.0) Whether to expose the layer. Enumeration values: true, false. (Deprecated, please use acl instead)
+* `public` - (Optional, ForceNew, Available since v1.234.0) Whether to expose the layer. Enumeration values: true, false.
+
+---
 
 ### `code`
 
 The code supports the following:
+
 * `checksum` - (Optional, ForceNew) The CRC-64 value of the code package. If checksum is provided, Function Compute checks whether the checksum of the code package is consistent with the provided checksum.
 * `oss_bucket_name` - (Optional, ForceNew) Name of the OSS Bucket where the user stores the Layer Code ZIP package
 * `oss_object_name` - (Optional, ForceNew) Name of the OSS Object where the user stores the Layer Code ZIP package
@@ -71,6 +75,7 @@ The code supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<layer_name>:<version>`.
 * `code_size` - (Available since v1.234.0) The code package size of the layer, in bytes.
 * `create_time` - The creation time of the resource
@@ -79,7 +84,8 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Layer Version.
 * `delete` - (Defaults to 5 mins) Used when delete the Layer Version.
 * `update` - (Defaults to 5 mins) Used when update the Layer Version.

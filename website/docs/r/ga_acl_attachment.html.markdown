@@ -90,11 +90,11 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID of Acl Attachment. The value formats as `<listener_id>:<acl_id>`.
-* `status` - The status of the Acl Attachment. 
+* `status` - The status of the Acl Attachment.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when create the Acl Attachment.
 * `delete` - (Defaults to 10 mins) Used when delete the Acl Attachment.

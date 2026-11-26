@@ -10,8 +10,6 @@ description: |-
 
 Provides a ESA Http Request Header Modification Rule resource.
 
-
-
 For information about ESA Http Request Header Modification Rule and how to use it, see [What is Http Request Header Modification Rule](https://www.alibabacloud.com/help/en/edge-security-acceleration/esa/api-esa-2024-09-10-createhttprequestheadermodificationrule).
 
 -> **NOTE:** Available since v1.242.0.
@@ -78,6 +76,7 @@ resource "alicloud_esa_http_request_header_modification_rule" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `request_header_modification` - (Required, List) The configurations of modifying request headers. You can add, delete, or modify a request header. See [`request_header_modification`](#request_header_modification) below.
 * `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
@@ -90,9 +89,12 @@ The following arguments are supported:
 * `site_id` - (Required, ForceNew) The site ID.
 * `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to version 0.
 
+---
+
 ### `request_header_modification`
 
 The request_header_modification supports the following:
+
 * `name` - (Required) Request Header Name.
 * `operation` - (Required) Mode of operation. Value range:
   - `add`: add.
@@ -106,12 +108,14 @@ The request_header_modification supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<config_id>`.
 * `config_id` - Config Id
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Http Request Header Modification Rule.
 * `delete` - (Defaults to 5 mins) Used when delete the Http Request Header Modification Rule.
 * `update` - (Defaults to 5 mins) Used when update the Http Request Header Modification Rule.

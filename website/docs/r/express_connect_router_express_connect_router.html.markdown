@@ -59,6 +59,7 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 ## Argument Reference
 
 The following arguments are supported:
+
 * `alibaba_side_asn` - (Required, ForceNew) ASN representing resources.
 * `description` - (Optional) Represents the description of the leased line gateway.
 * `ecr_name` - (Optional) Name of the Gateway representing the leased line.
@@ -67,30 +68,40 @@ The following arguments are supported:
   - A string consisting of letters, numbers, hyphens (-), and underscores (_), and the string length can be 0 to 64 characters.
 * `tags` - (Optional, Map) The tag of the resource.
 
+---
+
 ### `regions`
 
 The regions supports the following:
+
 * `region_id` - (Optional) Representative region ID.
 * `transit_mode` - (Optional, Computed) Represents the forwarding mode of the current region.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 * `create_time` - Represents the creation time of the resource.
 * `status` - The status of the resource.
 * `disabled_route_entries` - (Computed, List, Available since v2.3.0) The route entries that are currently disabled on the Express Connect Router. See [`disabled_route_entries`](#disabled_route_entries) below.
 * `granted_instances` - (Computed, List, Available since v2.3.0) The network instances granted to the Express Connect Router. See [`granted_instances`](#granted_instances) below.
 
+---
+
 ### `disabled_route_entries`
 
 The disabled_route_entries supports the following:
+
 * `destination_cidr_block` - (Computed, String, Available since v2.3.0) The destination CIDR block of the disabled route entry.
 * `nexthop_instance_id` - (Computed, String, Available since v2.3.0) The ID of the next hop instance of the disabled route entry.
+
+---
 
 ### `granted_instances`
 
 The granted_instances supports the following:
+
 * `node_id` - (Computed, String, Available since v2.3.0) The ID of the granted network instance, for example `vpc-xxx` or `vbr-xxx`.
 * `node_type` - (Computed, String, Available since v2.3.0) The type of the granted network instance. Valid values: `VPC`, `VBR`.
 * `node_region_id` - (Computed, String, Available since v2.3.0) The region ID of the granted network instance.
@@ -107,7 +118,8 @@ These actions are in addition to the base resource actions (`expressconnectroute
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Express Connect Router.
 * `delete` - (Defaults to 5 mins) Used when delete the Express Connect Router.
 * `update` - (Defaults to 5 mins) Used when update the Express Connect Router.

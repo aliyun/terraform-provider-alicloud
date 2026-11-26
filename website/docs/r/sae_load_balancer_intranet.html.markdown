@@ -111,6 +111,8 @@ The following arguments are supported:
 * `intranet_slb_id` - (Optional) The intranet SLB ID.
 * `intranet` - (Required) The bound private network SLB. See [`intranet`](#intranet) below.
 
+---
+
 ### `intranet`
 
 The intranet supports the following:
@@ -119,7 +121,6 @@ The intranet supports the following:
 * `https_cert_id` - (Optional) The SSL certificate. `https_cert_id` is required when HTTPS is selected
 * `target_port` - (Optional) The Container port.
 * `port` - (Optional) The SLB Port.
-
 
 ## Attributes Reference
 

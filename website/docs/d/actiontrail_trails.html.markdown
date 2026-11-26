@@ -7,7 +7,7 @@ description: |-
   Provides a list of ActionTrail Trails to the specified filters.
 ---
 
-# alicloud\_actiontrail\_trails
+# alicloud_actiontrail_trails
 
 This data source provides a list of ActionTrail Trails in an Alibaba Cloud account according to the specified filters.
 
@@ -45,9 +45,12 @@ The following attributes are exported in addition to the arguments listed above:
 * `actiontrails` - (Deprecated since v1.95.0) Field `actiontrails` has been deprecated from version 1.95.0. Use `trails` instead. Each element contains the following attributes:
 * `trails` - A list of ActionTrail Trails. Each element contains the following attributes:
 
+---
+
 ### `actiontrails`
 
 The actiontrails supports the following attributes:
+
 * `trail_name` - The name of the ActionTrail Trail.
 * `event_rw` - Indicates whether the event is a read or a write event.
 * `is_organization_trail` - Indicates whether the trail is a multi-account trail.
@@ -60,9 +63,12 @@ The actiontrails supports the following attributes:
 * `id` - The id of the ActionTrail Trail. It is the same as trail name.
 * `trail_region` - The regions to which the trail is applied.
 
+---
+
 ### `trails`
 
 The trails supports the following attributes:
+
 * `trail_name` - The name of the ActionTrail Trail.
 * `event_rw` - Indicates whether the event is a read or a write event.
 * `is_organization_trail` - Indicates whether the trail is a multi-account trail.

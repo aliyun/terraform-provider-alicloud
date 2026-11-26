@@ -7,7 +7,7 @@ description: |-
   Provides a Alicloud Event Bridge Service Linked Role resource.
 ---
 
-# alicloud\_event\_bridge\_slr
+# alicloud_event_bridge_slr
 
 Provides a Event Bridge Service Linked Role resource.
 
@@ -33,9 +33,7 @@ resource "alicloud_event_bridge_slr" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_event_bridge_slr&spm=docs.r.event_bridge_slr.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
@@ -51,7 +49,7 @@ The following arguments are supported:
 
 -> **NOTE:** Available since v1.252.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 mins) Used when create the Service Linked Role.
 * `delete` - (Defaults to 1 mins) Used when delete the Service Linked Role.

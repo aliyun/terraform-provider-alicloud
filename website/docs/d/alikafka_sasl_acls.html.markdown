@@ -34,20 +34,27 @@ output "first_sasl_acl_username" {
 The following arguments are supported:
 
 * `instance_id` - (Required) ID of the ALIKAFKA Instance that owns the sasl acls.
-* `username` - (Required) Get results for the specified username. 
-* `acl_resource_type` - (Required) Get results for the specified resource type. 
-* `acl_resource_name` - (Required) Get results for the specified resource name. 
+* `username` - (Required) Get results for the specified username.
+* `acl_resource_type` - (Required) Get results for the specified resource type.
+* `acl_resource_name` - (Required) Get results for the specified resource name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `acls` - A list of sasl acls. Each element contains the following attributes:
-  * `id` - (Available since v1.285.0) The resource ID in terraform of Sasl Acl. It formats as `<instance_id>:<username>:<acl_resource_type>:<acl_resource_name>:<acl_resource_pattern_type>:<acl_operation_type>`.
-  * `username` - The username of the sasl acl.
-  * `acl_resource_type` - The resource type of the sasl acl.
-  * `acl_resource_name` - The resource name of the sasl acl.
-  * `acl_resource_pattern_type` - The resource pattern type of the sasl acl.
-  * `host` - The host of the sasl acl.
-  * `acl_operation_type` - The operation type of the sasl acl.
+* `acls` - A list of sasl acls.
+
+---
+
+### `acls`
+
+The acls supports the following attributes:
+
+* `id` - (Available since v1.285.0) The resource ID in terraform of Sasl Acl. It formats as `<instance_id>:<username>:<acl_resource_type>:<acl_resource_name>:<acl_resource_pattern_type>:<acl_operation_type>`.
+* `username` - The username of the sasl acl.
+* `acl_resource_type` - The resource type of the sasl acl.
+* `acl_resource_name` - The resource name of the sasl acl.
+* `acl_resource_pattern_type` - The resource pattern type of the sasl acl.
+* `host` - The host of the sasl acl.
+* `acl_operation_type` - The operation type of the sasl acl.

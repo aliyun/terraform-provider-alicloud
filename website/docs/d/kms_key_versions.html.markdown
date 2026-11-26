@@ -7,15 +7,15 @@ description: |-
     Provides a list of available KMS KeyVersions.
 ---
 
-# alicloud\_kms\_key\_versions
+# alicloud_kms_key_versions
 
 This data source provides a list of KMS KeyVersions in an Alibaba Cloud account according to the specified filters.
 
--> NOTE: Available in v1.85.0+
+-> **NOTE:** Available since v1.85.0+
 
 ## Example Usage
 
-```
+```terraform
 # Declare the data source
 data "alicloud_kms_key_versions" "alicloud_kms_key_versions_ds" {
   key_id = "08438c-b4d5-4d05-928c-07b7xxxx"
@@ -40,8 +40,15 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` -  A list of KMS KeyVersion IDs.
-* `versions` - A list of KMS KeyVersions. Each element contains the following attributes:
-  * `create_time` - Date and time when the key version was created (UTC time).
-  * `key_id` - ID of the key.
-  * `id` - ID of the KMS KeyVersion resource.
-  * `key_version_id` - ID of the key version.
+* `versions` - A list of KMS KeyVersions.
+
+---
+
+### `versions`
+
+The versions supports the following attributes:
+
+* `create_time` - Date and time when the key version was created (UTC time).
+* `key_id` - ID of the key.
+* `id` - ID of the KMS KeyVersion resource.
+* `key_version_id` - ID of the key version.

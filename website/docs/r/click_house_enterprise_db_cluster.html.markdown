@@ -111,12 +111,12 @@ resource "alicloud_click_house_enterprise_db_cluster" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_click_house_enterprise_db_cluster&spm=docs.r.click_house_enterprise_db_cluster.example&intl_lang=EN_US)
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `description` - (Optional, Computed, Available since v1.270.0) Cluster description.
 * `multi_zones` - (Optional, ForceNew, Computed, List) The multi-zone configuration. See [`multi_zones`](#multi_zones) below.
 * `node_count` - (Optional, Computed, Int, Available since v1.270.0) The number of nodes. Valid values: 2 to 16. This parameter is required when NodeScaleMin and NodeScaleMax are configured to define the auto-scaling range.
@@ -130,33 +130,25 @@ The following arguments are supported:
 * `vswitch_id` - (Optional, ForceNew) vSwitch ID.
 * `zone_id` - (Optional, ForceNew) The zone ID.
 
+---
+
 ### `multi_zones`
 
 The multi_zones supports the following:
+
 * `vswitch_ids` - (Optional, ForceNew, List) List of vSwitch IDs.
 * `zone_id` - (Optional, ForceNew) Zone ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
-* `id` - The ID of the resource supplied above. 
+
+* `id` - The ID of the resource supplied above.
 * `category` - Instance type.
 * `charge_type` - The billing method.
 * `computing_group_ids` - List of computing group IDs.
 * `create_time` - The cluster creation time, in the format yyyy-MM-ddTHH:mm:ssZ.
 * `endpoints` - List of endpoint details.
-  * `computing_group_id` - The computing group ID.
-  * `connection_string` - The instance connection string.
-  * `endpoint_name` - The endpoint name.
-  * `ip_address` - The IP address.
-  * `net_type` - The network type of the connection string.
-  * `ports` - A list of port details.
-    * `port` - The access port.
-    * `protocol` - The protocol type.
-  * `status` - Status.
-  * `vswitch_id` - The vSwitch ID.
-  * `vpc_id` - The VPC ID.
-  * `vpc_instance_id` - The VPC instance ID.
 * `engine_minor_version` - The minor version number of the cluster engine.
 * `instance_network_type` - Network type of the instance.
 * `region_id` - The region ID.
@@ -165,9 +157,36 @@ The following attributes are exported:
 * `storage_size` - The storage capacity.
 * `storage_type` - The storage type.
 
+---
+
+### `endpoints`
+
+The endpoints supports the following attributes:
+
+* `computing_group_id` - The computing group ID.
+* `connection_string` - The instance connection string.
+* `endpoint_name` - The endpoint name.
+* `ip_address` - The IP address.
+* `net_type` - The network type of the connection string.
+* `ports` - A list of port details.
+* `status` - Status.
+* `vswitch_id` - The vSwitch ID.
+* `vpc_id` - The VPC ID.
+* `vpc_instance_id` - The VPC instance ID.
+
+---
+
+### `endpoints.ports`
+
+The ports supports the following attributes:
+
+* `port` - The access port.
+* `protocol` - The protocol type.
+
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 60 mins) Used when create the Enterprise Db Cluster.
 * `delete` - (Defaults to 5 mins) Used when delete the Enterprise Db Cluster.
 * `update` - (Defaults to 60 mins) Used when update the Enterprise Db Cluster.

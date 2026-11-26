@@ -60,6 +60,7 @@ resource "alicloud_cloud_phone_policy" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `camera_redirect` - (Optional) Whether to turn on local camera redirection.
 * `clipboard` - (Optional) Clipboard permissions.
 * `lock_resolution` - (Optional) Whether to lock the resolution.
@@ -68,9 +69,12 @@ The following arguments are supported:
 * `resolution_height` - (Optional, Int) The height of the resolution. Unit: Pixels.
 * `resolution_width` - (Optional, Int) The width of the resolution. Unit: Pixels.
 
+---
+
 ### `net_redirect_policy`
 
 The net_redirect_policy supports the following:
+
 * `custom_proxy` - (Optional) Whether to manually configure the transparent proxy.
 * `host_addr` - (Optional) The transparent proxy IP address. The format is IPv4 address.
 * `net_redirect` - (Optional) Whether to enable network redirection.
@@ -82,11 +86,13 @@ The net_redirect_policy supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Policy.
 * `delete` - (Defaults to 5 mins) Used when delete the Policy.
 * `update` - (Defaults to 5 mins) Used when update the Policy.

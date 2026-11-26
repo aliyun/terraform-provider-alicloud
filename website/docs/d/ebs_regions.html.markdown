@@ -7,7 +7,7 @@ description: |-
   Provides a list of Ebs Regions to the user.
 ---
 
-# alicloud\_ebs\_regions
+# alicloud_ebs_regions
 
 This data source provides the Ebs Regions of the current Alibaba Cloud user.
 
@@ -38,7 +38,21 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `regions` - A list of Ebs Regions. Each element contains the following attributes:
-  * `region_id` - The ID of the region.
-  * `zones` - A list of Ebs Zones.
-    * `zone_id` - The ID of the zone.
+* `regions` - A list of Ebs Regions.
+
+---
+
+### `regions`
+
+The regions supports the following attributes:
+
+* `region_id` - The ID of the region.
+* `zones` - A list of Ebs Zones.
+
+---
+
+### `regions.zones`
+
+The zones supports the following attributes:
+
+* `zone_id` - The ID of the zone.

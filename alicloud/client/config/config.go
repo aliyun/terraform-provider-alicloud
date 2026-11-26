@@ -1,6 +1,7 @@
 package config
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"regexp"
@@ -360,7 +361,10 @@ func (c *Config) setAuthCredentialByEcsRoleName() (err error) {
 // setAuthCredentialByOidc aims to access meta to get sts credential
 // Actually, the job should be done by sdk, but currently not sdk support it, like alibaba-cloud-sdk-go.
 // TODO：the provider can consider implementing all of credential type as an alternative to the SDK.
-func (c *Config) setAuthCredentialByOidc() (err error) {
+func (c *Config) setAuthCredentialByOidc(ctx context.Context) (err error) {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	if c.AccessKey != "" || c.AssumeRoleWithOidc == nil {
 		return
 	}
@@ -426,10 +430,22 @@ func (c *Config) setAuthCredentialByOidc() (err error) {
 		var response *sts20150401.AssumeRoleWithOIDCResponse
 		maxRetries := 5
 		for i := 0; i <= maxRetries; i++ {
+			if err := ctx.Err(); err != nil {
+				return err
+			}
 			response, err = stsClient.AssumeRoleWithOIDCWithOptions(request, runtime)
+			if ctx.Err() != nil {
+				return ctx.Err()
+			}
 			if err != nil {
 				if needRetry(err) && i < maxRetries {
-					time.Sleep(time.Duration(i))
+					timer := time.NewTimer(time.Duration(i))
+					select {
+					case <-ctx.Done():
+						timer.Stop()
+						return ctx.Err()
+					case <-timer.C:
+					}
 					continue
 				}
 				return errs.WrapErrorf(err, "refreshing credential failed by AssumeRoleWithOIDC")
@@ -482,41 +498,28 @@ func NeedRetry(err error) bool {
 	return needRetry(err)
 }
 
-func isExpectedErrors(err error, expectCodes []string) bool {
-	if err == nil {
-		return false
-	}
-
-	if e, ok := err.(*tea.SDKError); ok {
-		for _, code := range expectCodes {
-			// The second statement aims to match the tea sdk history bug
-			if *e.Code == code || strings.HasPrefix(code, *e.Code) || strings.Contains(*e.Data, code) {
-				return true
-			}
-		}
-		return false
-	}
-
-	for _, code := range expectCodes {
-		if strings.Contains(err.Error(), code) {
-			return true
-		}
-	}
-	return false
-}
-
-func IsExpectedErrors(err error, expectCodes []string) bool {
-	return isExpectedErrors(err, expectCodes)
-}
-
 func (c *Config) RefreshAuthCredential() error {
-	if err := c.setAuthCredentialByEcsRoleName(); err != nil {
-		return err
+	return c.RefreshAuthCredentialContext(context.Background())
+}
+
+func (c *Config) RefreshAuthCredentialContext(ctx context.Context) error {
+	for _, refresh := range []func() error{
+		c.setAuthCredentialByEcsRoleName,
+		func() error { return c.setAuthCredentialByOidc(ctx) },
+		c.setAuthByAssumeRole,
+	} {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		err := refresh()
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err != nil {
+			return err
+		}
 	}
-	if err := c.setAuthCredentialByOidc(); err != nil {
-		return err
-	}
-	return c.setAuthByAssumeRole()
+	return nil
 }
 
 func (c *Config) getTeaDslSdkConfig(stsSupported bool) (config rpc.Config, err error) {

@@ -10,7 +10,6 @@ description: |-
 
 Provides a Ens Instance resource.
 
-
 For information about ENS Instance and how to use it, see [What is Instance](https://next.api.alibabacloud.com/document/Ens/2017-11-10/RunInstances).
 
 -> **NOTE:** Available since v1.216.0.
@@ -80,6 +79,7 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 ## Argument Reference
 
 The following arguments are supported:
+
 * `amount` - (Optional, Int) The number of instances created, with a minimum of 1 and a maximum of 100
 * `auto_release_time` - (Optional, ForceNew, Available since v1.230.0) The automatic release time of the pay-as-you-go instance. According to the [ISO 8601] standard, UTC +0 time is used. The format is: 'yyyy-MM-ddTHH:mm:ssZ '.
   - If the second ('ss') value is not '00', it is automatically taken as the start of the current minute ('mm').
@@ -103,7 +103,7 @@ The following arguments are supported:
   - false (default): non-mandatory
 
 * `host_name` - (Optional, Computed, Available since v1.208.0) The host name of the instance. Example value: test-HostName
-* `image_id` - (Optional, ForceNew, Available since v1.208.0) The image ID of the instance. The arm version card cannot be filled in. Other specifications are required. Example value: m-5si16wo6simkt267p8b7h * * * *
+* `image_id` - (Optional, ForceNew, Available since v1.208.0) The image ID of the instance. The arm version card cannot be filled in. Other specifications are required. Example value: m-5si16wo6simkt267p8b7h
 * `include_data_disks` - (Optional) Whether the Payment type of the disk created with the instance is converted.
 * `instance_charge_strategy` - (Optional, Available since v1.208.0) The instance billing policy. Optional values:
   - instance: instance granularity (the subscription method does not support instance)
@@ -156,14 +156,17 @@ The following arguments are supported:
   - SpotAsPriceGo: The system automatically bids, following the actual price in the current market.
 * `status` - (Optional, Computed) Status of the instance
 * `system_disk` - (Optional, ForceNew, List, Available since v1.208.0) System Disk Specification. SystemDisk is a non-required parameter when InstanceType is x86_pm,x86_bmi,x86_bm,pc_bmi, or arm_bmi. SystemDisk is a required parameter when instanceType is other specification families. See [`system_disk`](#system_disk) below.
-* `tags` - (Optional, ForceNew, Map, Available since v1.230.0) The tag bound to the instance
+* `tags` - (Optional, Map, Available since v1.230.0) The tag bound to the instance
 * `unique_suffix` - (Optional, Available since v1.208.0) Indicates whether to add an ordered suffix to HostName and InstanceName. The ordered suffix starts from 001 and cannot exceed 999.
 * `user_data` - (Optional, Available since v1.208.0) User-defined data, maximum support 16KB. You can pass in the UserData information. The UserData is encoded in Base64 format.
 * `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch to which the instance belongs. Can only be used in node-level scheduling
 
+---
+
 ### `data_disk`
 
 The data_disk supports the following:
+
 * `category` - (Optional, ForceNew) Data disk type. Optional values:
   - cloud_efficiency: Ultra cloud disk
   - cloud_ssd: Full Flash cloud disk
@@ -173,9 +176,12 @@ The data_disk supports the following:
 * `encrypted` - (Optional, ForceNew, Available since v1.230.0) Whether to encrypt the cloud disk. Value range:  true: Yes  false (default): No.
 * `size` - (Optional, ForceNew, Int) Data disk size, unit: GB.
 
+---
+
 ### `system_disk`
 
 The system_disk supports the following:
+
 * `category` - (Optional, ForceNew) System disk type. Value
   - cloud_efficiency: Ultra cloud disk
   - cloud_ssd: Full Flash cloud disk
@@ -186,13 +192,22 @@ The system_disk supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 * `data_disk` - Data disk specifications
-  * `disk_id` - Cloud Disk ID.
+
+---
+
+### `data_disk`
+
+The data_disk supports the following attributes:
+
+* `disk_id` - Cloud Disk ID.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Instance.
 * `delete` - (Defaults to 5 mins) Used when delete the Instance.
 * `update` - (Defaults to 5 mins) Used when update the Instance.
