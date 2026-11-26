@@ -425,10 +425,26 @@ type SchemaAttribute struct {
 // get the attribute which have been tested
 func getTestCaseAttr(filePath string, resourceName string,
 	testMustSet, testModifySet, testIgnoreSet *mapset.Set) bool {
+	resourceTest, ok := scanTestCaseSteps(filePath, testIgnoreSet)
+	if !ok {
+		return false
+	}
+	return parseConfig(resourceTest, testMustSet, testModifySet)
+}
+
+// scanTestCaseSteps reads a Go test file and captures, per TestAccAliCloud*
+// test function, every step's Config literal (stepStr), the attribute source
+// recoverable from the Check-block fallback, and the plan-only flag
+// (stepPlanOnly). It is split from getTestCaseAttr so unit tests can assert
+// the captured step attribution directly — e.g. that a helper-Config step
+// whose `PlanOnly: true` line arrives while the Check fallback is still
+// waiting for its map is marked plan-only — without depending on the coverage
+// scoring in parseConfig.
+func scanTestCaseSteps(filePath string, testIgnoreSet *mapset.Set) (ResourceTest, bool) {
 	file, err := os.Open(filePath)
 	if err != nil {
 		log.Errorf("fail to open test file %s. Error: %s", filePath, err)
-		return false
+		return ResourceTest{}, false
 	}
 	defer file.Close()
 
@@ -454,6 +470,28 @@ func getTestCaseAttr(filePath string, resourceName string,
 	inCheckFallback := false
 	checkFallbackStr := ""
 	checkFallbackStep := 0
+	// planOnlySeenStepOpen tracks whether a step-literal `{` has opened since
+	// the last Config capture ended (or the function started). It lets a
+	// `PlanOnly: true` line written outside an active capture be attributed to
+	// the right step: to the step that is about to capture its Config when a
+	// new literal already opened, or to the step whose capture just closed on
+	// an earlier sentinel (field order inside a TestStep literal is free).
+	planOnlySeenStepOpen := false
+	// planOnlyPending defers the attribution of a `PlanOnly: true` line seen
+	// after a step literal opened but before its Config capture closes. The
+	// flag is only written onto the step index when that step's capture really
+	// ends, so a step without any Config (e.g. one holding only
+	// ResourceName/ImportState fields) cannot spill the flag onto the next
+	// captured step; the pending flag is dropped when such a literal closes.
+	planOnlyPending := false
+	// planOnlyBraceDepth counts the braces open in the step literal the
+	// plan-only attribution state currently tracks: 1 for the literal's own
+	// `{`, one more per nested block (e.g. ConfigPlanChecks) opened inside it.
+	// A `}`-prefixed line only ends the attribution window (dropping a pending
+	// flag) when it closes the step literal itself, not a nested block: a
+	// nested block between the `PlanOnly: true` line and the `Config:` line
+	// must not make the scanner lose the pending attribution.
+	planOnlyBraceDepth := 0
 	for scanner.Scan() {
 		line += 1
 		text := scanner.Text()
@@ -470,6 +508,9 @@ func getTestCaseAttr(filePath string, resourceName string,
 			configStr = ""
 			inCheckFallback = false
 			checkFallbackStr = ""
+			planOnlySeenStepOpen = false
+			planOnlyPending = false
+			planOnlyBraceDepth = 0
 		} else if normalFuncRegex.MatchString(text) {
 			if unitFuncRegex.MatchString(text) {
 				continue
@@ -488,9 +529,13 @@ func getTestCaseAttr(filePath string, resourceName string,
 			configStr = ""
 			inCheckFallback = false
 			checkFallbackStr = ""
+			planOnlySeenStepOpen = false
+			planOnlyPending = false
+			planOnlyBraceDepth = 0
 			resourceTest.funcs[funcName] = FuncTest{
 				stepStr:        map[int]string{},
 				stepAttributes: map[int]map[string]interface{}{},
+				stepPlanOnly:   map[int]bool{},
 			}
 		}
 		if inFunc {
@@ -507,6 +552,18 @@ func getTestCaseAttr(filePath string, resourceName string,
 				isCheck := checkRegex.MatchString(text)
 				isSentinel := !isCheck && stepEndSentinelRegex.MatchString(text)
 				if isCheck || isSentinel {
+					// A `PlanOnly: true` line closing the capture marks the step
+					// being recorded here as plan-only.
+					if isSentinel && planOnlyStep(text) {
+						resourceTest.funcs[funcName].stepPlanOnly[stepNumber] = true
+					}
+					if planOnlyPending {
+						// A `PlanOnly: true` line seen before this step's Config
+						// line: the capture that just closed is the step it
+						// belongs to.
+						resourceTest.funcs[funcName].stepPlanOnly[stepNumber] = true
+						planOnlyPending = false
+					}
 					resourceTest.funcs[funcName].stepStr[stepNumber] = configStr
 					// If Config had no inline map AND we hit a Check line,
 					// arm the Check-block fallback so we record the Check's
@@ -521,6 +578,7 @@ func getTestCaseAttr(filePath string, resourceName string,
 					inConfig = false
 					configStr = ""
 					stepNumber++
+					planOnlySeenStepOpen = false
 				} else {
 					// remove extra spaces and '\'
 					text = symbolRegex.ReplaceAllString(text, "")
@@ -532,6 +590,13 @@ func getTestCaseAttr(filePath string, resourceName string,
 			} else if inCheckFallback {
 				trimmed := symbolRegex.ReplaceAllString(text, "")
 				if len(trimmed) == 0 || strings.HasPrefix(trimmed, "//") {
+					continue
+				}
+				// While the fallback is still waiting for the Check map to
+				// open, a `PlanOnly: true` field of the same step must mark
+				// that step instead of being swallowed as check-map text.
+				if checkFallbackStr == "" && planOnlyStep(text) {
+					resourceTest.funcs[funcName].stepPlanOnly[checkFallbackStep] = true
 					continue
 				}
 				// Open bracket: start of the testAccCheck map.
@@ -553,6 +618,51 @@ func getTestCaseAttr(filePath string, resourceName string,
 					continue
 				}
 				checkFallbackStr += trimmed + "\n"
+			} else {
+				// Outside an active capture: track step-literal boundaries and
+				// `PlanOnly: true` lines so a plan-only flag written before the
+				// step's Config line (or after the capture already closed on an
+				// earlier Check/sentinel within the same step) still marks the
+				// right step.
+				trimmed := strings.TrimSpace(text)
+				if trimmed == "{" || strings.Contains(trimmed, "TestStep{") {
+					// A step literal opened, either as a bare `{` element or
+					// with the literal's `{` on the `resource.TestStep{` line
+					// itself (repo layouts use both). Brace bookkeeping for the
+					// plan-only attribution restarts from this brace.
+					planOnlySeenStepOpen = true
+					planOnlyBraceDepth = 1
+				} else if strings.HasPrefix(trimmed, "}") {
+					if planOnlyBraceDepth > 1 {
+						// A nested block inside the step literal (e.g.
+						// ConfigPlanChecks written between the PlanOnly line and
+						// the Config line) closed: the pending attribution must
+						// survive until the step's capture really ends.
+						planOnlyBraceDepth--
+					} else {
+						// Step literal closed without a Config capture (e.g. a
+						// step holding only ResourceName/ImportState/Destroy
+						// fields): drop the pending plan-only attribution
+						// instead of letting it tag the next captured step.
+						planOnlySeenStepOpen = false
+						planOnlyPending = false
+						planOnlyBraceDepth = 0
+					}
+				} else if planOnlySeenStepOpen && strings.HasSuffix(trimmed, "{") {
+					// A nested block opened inside the step literal.
+					planOnlyBraceDepth++
+				} else if planOnlyStep(text) {
+					if planOnlySeenStepOpen {
+						// A new step literal already opened: the flag belongs to
+						// the step whose Config is captured next, but only if
+						// that capture really happens — defer it.
+						planOnlyPending = true
+					} else if stepNumber > 0 {
+						// Still inside the literal whose capture just closed on
+						// Check/sentinel: the flag belongs to that step.
+						resourceTest.funcs[funcName].stepPlanOnly[stepNumber-1] = true
+					}
+				}
 			}
 			if ignoreRegex.MatchString(text) {
 				inIgnore = true
@@ -581,7 +691,7 @@ func getTestCaseAttr(filePath string, resourceName string,
 
 	}
 
-	return parseConfig(resourceTest, testMustSet, testModifySet)
+	return resourceTest, true
 
 }
 
@@ -590,7 +700,17 @@ func parseConfig(resourceTest ResourceTest,
 	for funcName, f := range resourceTest.funcs {
 		// attribute-value map in a test func
 		attributeValueMap := map[string]string{}
+		// appliedSteps counts the non-plan-only steps seen so far (skipped
+		// helper-Config steps included), so a key first seen in a later step
+		// only counts as a modification when a real apply step already
+		// established the baseline. A leading plan-only step does not.
+		appliedSteps := 0
 		for configIndex := 0; configIndex < len(f.stepStr); configIndex++ {
+			planOnly := f.stepPlanOnly[configIndex]
+			applyOrdinal := appliedSteps
+			if !planOnly {
+				appliedSteps++
+			}
 			configStr := f.stepStr[configIndex]
 			// Some tests (e.g. cross-account order_type tests) pass a helper
 			// function name instead of an inline map[string]interface{} to
@@ -717,10 +837,24 @@ func parseConfig(resourceTest ResourceTest,
 
 			f.stepAttributes[configIndex] = data
 
-			parseAttr(configIndex, "", data, attributeValueMap, testMustSet, testModifySet)
+			// Plan-only steps still contribute attribute coverage (must-set),
+			// but they never apply, so parseAttr skips the modification
+			// accounting and the value bookkeeping for them. applyOrdinal is
+			// the count of apply steps that precede this one: a key absent
+			// from the value map is only a first-occurrence update (not a
+			// baseline) when such a step exists.
+			parseAttr(applyOrdinal, "", data, attributeValueMap, testMustSet, testModifySet, planOnly)
 		}
 	}
 	return true
+}
+
+// planOnlyStep reports whether a TestStep field line enables PlanOnly. Only
+// `PlanOnly: true` makes the step plan-only (plan refresh, no apply); an
+// explicit `PlanOnly: false` keeps the step a normal apply step.
+func planOnlyStep(text string) bool {
+	m := planOnlyValueRegex.FindStringSubmatch(text)
+	return m != nil && m[2] == "true"
 }
 
 func bracketMatch(funcName string, configIndex int, s []rune) bool {
@@ -756,33 +890,44 @@ func bracketMatch(funcName string, configIndex int, s []rune) bool {
 	return true
 }
 
-func parseAttr(configIndex int, rootName string, data interface{}, attributeValueMap map[string]string,
-	testMustSet, testModifySet *mapset.Set) {
+// parseAttr walks a captured Config's attribute tree. For plan-only steps
+// (planOnly=true) the attributes still populate testMustSet, but they are
+// excluded from modification coverage: the step never applies, and its values
+// must not clobber the last applied value that later apply steps are compared
+// against. appliedSteps is the number of apply steps processed before this
+// one: a key absent from the value map counts as a first-occurrence update
+// only when at least one apply step already established the baseline.
+func parseAttr(appliedSteps int, rootName string, data interface{}, attributeValueMap map[string]string,
+	testMustSet, testModifySet *mapset.Set, planOnly bool) {
 	if d, ok := data.(map[string]interface{}); ok {
 		for key, value := range d {
 			if rootName != "" {
 				key = rootName + "." + key
 			}
 			addCoverageKey(testMustSet, key)
-			// check if the attribute has been updated
-			updated := false
-			if v, ok := attributeValueMap[key]; ok {
-				if fmt.Sprintf("%v", value) != v {
+			if !planOnly {
+				// check if the attribute has been updated
+				updated := false
+				if v, ok := attributeValueMap[key]; ok {
+					if fmt.Sprintf("%v", value) != v {
+						updated = true
+					}
+				} else if appliedSteps > 0 {
 					updated = true
 				}
-			} else if configIndex > 0 {
-				updated = true
+				if updated {
+					addCoverageKey(testModifySet, key)
+				}
+				attributeValueMap[key] = fmt.Sprintf("%v", value)
 			}
-			if updated {
-				addCoverageKey(testModifySet, key)
-			}
-			attributeValueMap[key] = fmt.Sprintf("%v", value)
-			parseAttr(configIndex, key, value, attributeValueMap, testMustSet, testModifySet)
+			parseAttr(appliedSteps, key, value, attributeValueMap, testMustSet, testModifySet, planOnly)
 		}
 	} else if d, ok := data.([]interface{}); ok {
 		for _, v := range d {
-			attributeValueMap[rootName] = fmt.Sprintf("%v", data)
-			parseAttr(configIndex, rootName, v, attributeValueMap, testMustSet, testModifySet)
+			if !planOnly {
+				attributeValueMap[rootName] = fmt.Sprintf("%v", data)
+			}
+			parseAttr(appliedSteps, rootName, v, attributeValueMap, testMustSet, testModifySet, planOnly)
 		}
 	}
 }
@@ -840,14 +985,18 @@ var (
 	// bracket/JSON syntax error (the step-boundary `},`/`{` tokens become
 	// part of the captured config body).
 	stepEndSentinelRegex = regexp.MustCompile(`(^[\t]*)(ExpectError|ExpectNonEmptyPlan|PreventDiskCleanup|Destroy|ImportState|PlanOnly):`)
-	ignoreRegex          = regexp.MustCompile("(.*)ImportStateVerifyIgnore:(.*)")
-	hasNumRegex          = regexp.MustCompile(`[0-9]+`)
-	attrRegex            = regexp.MustCompile("^([{]*)\"([a-zA-Z_0-9-.]+)\":(.*)")
-	symbolRegex          = regexp.MustCompile(`\s`)
-	variableRegex        = regexp.MustCompile("(^[a-zA-Z_0-9]+)|(\"[+]\")")
-	valueFuncRegex       = regexp.MustCompile("[(].*[\"].*[\"].*[)]")
-	valueOnlySymbol      = regexp.MustCompile(`.*([^\\\"])(\\)([^\\\"]).*`)
-	bracket              = map[string]string{
+	// planOnlyValueRegex identifies a TestStep field that enables PlanOnly and
+	// captures its literal value. Only `PlanOnly: true` makes a step plan-only;
+	// an explicit `PlanOnly: false` keeps it a normal apply step.
+	planOnlyValueRegex = regexp.MustCompile(`(^[\t ]*)PlanOnly:\s*(true|false)`)
+	ignoreRegex        = regexp.MustCompile("(.*)ImportStateVerifyIgnore:(.*)")
+	hasNumRegex        = regexp.MustCompile(`[0-9]+`)
+	attrRegex          = regexp.MustCompile("^([{]*)\"([a-zA-Z_0-9-.]+)\":(.*)")
+	symbolRegex        = regexp.MustCompile(`\s`)
+	variableRegex      = regexp.MustCompile("(^[a-zA-Z_0-9]+)|(\"[+]\")")
+	valueFuncRegex     = regexp.MustCompile("[(].*[\"].*[\"].*[)]")
+	valueOnlySymbol    = regexp.MustCompile(`.*([^\\\"])(\\)([^\\\"]).*`)
+	bracket            = map[string]string{
 		"{": "}",
 		"[": "]",
 	}
@@ -874,6 +1023,11 @@ type ResourceTest struct {
 type FuncTest struct {
 	stepStr        map[int]string
 	stepAttributes map[int]map[string]interface{}
+	// stepPlanOnly marks captured steps whose TestStep sets PlanOnly: true.
+	// A plan-only step only refreshes the plan — it never applies — so fields
+	// whose values change only inside such a step do not count as actual
+	// modification coverage (they still count towards attribute coverage).
+	stepPlanOnly map[int]bool
 }
 
 // TreeNode represents a node in the attribute tree
