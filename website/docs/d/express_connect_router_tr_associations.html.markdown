@@ -17,6 +17,14 @@ This data source provides the  Express Connect Router Tr Association of the curr
 Basic Usage
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "terraform-example"
 }
@@ -92,6 +100,7 @@ The associations supports the following attributes:
 * `transit_router_owner_id` - The ID of the Alibaba Cloud account that owns the TR.
 * `cen_id` - The ID of the CEN instance.
 * `allowed_prefixes_mode` - The prefix-based routing mode.
+* `description` - (String, Available since v2.4.0) The description of the association resource.
 * `status` - The status of the association.
 * `create_time` - The time when the association was created.
 * `modify_time` - The time when the association was modified.

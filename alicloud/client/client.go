@@ -3207,7 +3207,20 @@ func decodeRpcResponseWithEmptyBody(response *tea.Response, allowEmpty bool) (ma
 			"_headers":   response.Headers,
 		})
 	}
-	return result, nil
+	payload := redactLogValue(result, false).(map[string]interface{})
+	for _, key := range []string{"Code", "code"} {
+		if value, ok := payload[key].(float64); ok {
+			payload[key] = json.Number(fmt.Sprint(value))
+		}
+	}
+	switch value := payload["StatusCode"].(type) {
+	case float64:
+		payload["StatusCode"] = tea.Int(int(value))
+	case *int:
+	default:
+		payload["StatusCode"] = tea.Int(status)
+	}
+	return result, formatError(payload, nil)
 }
 
 // rpcBusinessString returns a decoded JSON string field, or an empty string when

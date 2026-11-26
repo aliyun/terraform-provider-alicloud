@@ -36,8 +36,10 @@ package validation.
   pages already checked: each page makes at most three attempts when all its
   reported failures have no HTTP response and include a transient timeout,
   connection reset or DNS retry error. The selected pages keep their group
-  retry. Every attempt remains in the log. HTTP failures, tool failures and
-  failures after the last attempt still fail the check.
+  retry, which also covers those network errors during the pinned checker
+  download when no link status was emitted. Every attempt remains in the log.
+  HTTP failures, non-network tool failures and failures after the last attempt
+  still fail the check.
 
 Older PR heads missing these wrappers use workflow fallbacks that execute the
 previous checker instead of skipping it. Direct invocations of the existing Go
