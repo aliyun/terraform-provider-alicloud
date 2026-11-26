@@ -240,7 +240,7 @@ var loadSdkfromRemoteMutex = sync.Mutex{}
 var loadSdkEndpointMutex = sync.Mutex{}
 
 func (client *AliyunClient) WithEcsClient(do func(*ecs.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
+	if client.useV4ForProduct("ecs") {
 		return nil, unsupportedV4("WithEcsClient")
 	}
 	if client.ecsconn != nil && !client.config.NeedRefreshCredential() {
@@ -1087,7 +1087,7 @@ func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, er
 }
 
 func (client *AliyunClient) WithCmsClient(do func(*cms.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
+	if client.useV4ForProduct("cms") {
 		return nil, unsupportedV4("WithCmsClient")
 	}
 	if client.cmsconn != nil && !client.config.NeedRefreshCredential() {
@@ -1472,6 +1472,10 @@ func (client *AliyunClient) NewTeaCommonClient(endpoint string) (*rpc.Client, er
 	if client.defaultV4() {
 		return nil, unsupportedV4("NewTeaCommonClient")
 	}
+	return client.newLegacyTeaCommonClient(endpoint)
+}
+
+func (client *AliyunClient) newLegacyTeaCommonClient(endpoint string) (*rpc.Client, error) {
 	sdkConfig := client.teaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
 	credential, err := client.config.Credential.GetCredential()

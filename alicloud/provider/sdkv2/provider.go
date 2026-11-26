@@ -1125,6 +1125,12 @@ func signVersionSchema() *schema.Schema {
 					Description:  "Default request signature version. V4 requires the physical signing region from provider configuration, the environment, or a CLI profile.",
 					ValidateFunc: validation.StringInSlice([]string{"v4"}, false),
 				},
+				// oss and sls stay unvalidated on purpose: their documented
+				// contract predates this block and accepts the v2 spelling
+				// leniently (treated as the default and answered with v4
+				// signing). The newer per-product keys are validated so a
+				// typo cannot silently select the default instead of the
+				// intended override.
 				"oss": {
 					Type:     schema.TypeString,
 					Optional: true,
@@ -1132,6 +1138,24 @@ func signVersionSchema() *schema.Schema {
 				"sls": {
 					Type:     schema.TypeString,
 					Optional: true,
+				},
+				"ecs": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Overrides the default request signature version for ECS calls.",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
+				},
+				"cms": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Overrides the default request signature version for CMS calls.",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
+				},
+				"nas": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Overrides the default request signature version for NAS calls.",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
 				},
 				"ots": {
 					Type:     schema.TypeString,
