@@ -4,7 +4,7 @@ import subprocess
 import tempfile
 import unittest
 
-from render import use_checker
+from render import adapt_command, use_checker
 
 
 class CheckerRestoreTest(unittest.TestCase):
@@ -60,3 +60,46 @@ class CheckerRestoreTest(unittest.TestCase):
             self.assertEqual(original.read_text(), 'target')
             self.assertEqual(provider.read_text(), 'candidate')
             self.assertEqual(git('rev-parse', 'HEAD'), head)
+
+
+class PipelineSafetyDiscoveryTest(unittest.TestCase):
+    def test_example_suite_uses_candidate_or_pinned_checker_according_to_base(self):
+        command = adapt_command('PipelineSafety',
+                                "python3 -m unittest discover -s scripts/example-check -p 'test_*.py'")
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            def git(*args):
+                return subprocess.check_output(['git', '-c', 'core.hooksPath=/dev/null',
+                                                '-c', 'user.name=CI', '-c', 'user.email=ci@example.org',
+                                                '-c', 'commit.gpgsign=false', *args], cwd=repo, text=True).strip()
+
+            git('init', '-q')
+            git('commit', '--allow-empty', '-qm', 'base before suite')
+            old_base = git('rev-parse', 'HEAD')
+            suite = Path('scripts/example-check')
+            test_file = suite / 'test_origin.py'
+            (repo / suite).mkdir(parents=True)
+            test_module = "import unittest\nclass Origin(unittest.TestCase):\n    def test_origin(self):\n        print(%r)\n"
+            (repo / test_file).write_text(test_module % "candidate suite")
+            git('add', str(suite))
+            git('commit', '-qm', 'add suite')
+            new_base = git('rev-parse', 'HEAD')
+            checker = repo / '.git/provider-checker'
+            (checker / suite).mkdir(parents=True)
+            (checker / test_file).write_text(test_module % "target suite")
+
+            def run(base):
+                return subprocess.run(['bash', '-eu', '-c', command], cwd=repo, text=True,
+                                      capture_output=True, env=dict(os.environ, DIFF_BASE=base,
+                                                                   PYTHONDONTWRITEBYTECODE='1'))
+
+            present = run(new_base)
+            self.assertEqual(present.returncode, 0, present.stderr)
+            self.assertIn('candidate suite', present.stdout)
+            git('rm', '-qr', str(suite))
+            historical = run(old_base)
+            self.assertEqual(historical.returncode, 0, historical.stderr)
+            self.assertIn('target suite', historical.stdout)
+            removed = run(new_base)
+            self.assertNotEqual(removed.returncode, 0)
+            self.assertIn('Required candidate fixture removed: scripts/example-check', removed.stderr)

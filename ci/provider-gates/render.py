@@ -1,7 +1,9 @@
 """Render Aone code templates from the existing required-check definitions (PyYAML 6)."""
 import argparse
 import copy
+from glob import has_magic
 from pathlib import Path
+import shlex
 
 import yaml
 
@@ -87,10 +89,12 @@ def adapt_command(job, cmd):
 }"""
         lines = []
         for line in cmd.splitlines():
-            if line.startswith('python3 -m unittest discover -s scripts/ci -p '):
-                lines.append('run_fixture scripts/ci/' + line.split()[-1] + ' ' + line)
-            elif line.startswith('python3 -m unittest discover -s scripts/release'):
-                lines.append('run_fixture scripts/release ' + line)
+            if line.startswith('python3 -m unittest discover -s scripts/'):
+                args = shlex.split(line)
+                directory = args[args.index('-s') + 1]
+                pattern = args[args.index('-p') + 1] if '-p' in args else 'test*.py'
+                fixture = directory if has_magic(pattern) else f'{directory}/{pattern}'
+                lines.append(f'run_fixture {shlex.quote(fixture)} {line}')
             elif line.startswith('bash .git/provider-checker/'):
                 script = line.removeprefix('bash .git/provider-checker/')
                 lines.append(f'run_fixture {script} bash {script}')
