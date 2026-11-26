@@ -316,6 +316,48 @@ func skipBlockComment(content string, start int) int {
 	return len(content) - 1
 }
 
+// Page categories under website/docs. Only pages documenting a Terraform
+// object (resource, data source, action, ephemeral resource or provider
+// function) follow a generated-name title template; guides and the provider
+// index carry business titles and must not be forced into the alicloud_
+// resource-name template.
+type pageCategory int
+
+const (
+	pageCategoryObject    pageCategory = iota // website/docs/r, /d, /actions and unknown object directories
+	pageCategoryEphemeral                     // website/docs/e, /ephemeral-resources
+	pageCategoryFunction                      // website/docs/functions
+	pageCategoryGuide                         // website/docs/guides and bare file names without a directory
+)
+
+// classifyPage derives the page category from the directory that owns the
+// page. Both published suffixes (.html.markdown and .html.md) resolve to the
+// same page name so that guides written as .html.md are not turned into a
+// broken resource name such as alicloud_xxx.html.md.
+func classifyPage(docsFileName string) (pageCategory, string) {
+	docsFileNameParts := strings.Split(docsFileName, "/")
+	fileName := docsFileNameParts[len(docsFileNameParts)-1]
+	pageName := strings.TrimSuffix(strings.TrimSuffix(fileName, ".html.markdown"), ".html.md")
+	if len(docsFileNameParts) < 2 {
+		// A bare file name carries no owning directory, so it cannot be
+		// classified as an object page. The CI file loop always passes
+		// website/docs/... paths; this branch only covers defensive
+		// invocations, while pages really under website/docs keep the
+		// object classification below.
+		return pageCategoryGuide, pageName
+	}
+	switch docsFileNameParts[len(docsFileNameParts)-2] {
+	case "e", "ephemeral-resources":
+		return pageCategoryEphemeral, pageName
+	case "functions":
+		return pageCategoryFunction, pageName
+	case "guides":
+		return pageCategoryGuide, pageName
+	default:
+		return pageCategoryObject, pageName
+	}
+}
+
 func checkDocument(docsFileName string) int {
 	docsFile, err := os.OpenFile(docsFileName, os.O_RDONLY, 0644)
 	if err != nil {
@@ -324,15 +366,35 @@ func checkDocument(docsFileName string) int {
 	}
 	defer docsFile.Close()
 	scanner := bufio.NewScanner(docsFile)
-	docsFileNameParts := strings.Split(docsFileName, "/")
-	resourceName := "alicloud_" + strings.TrimSuffix(docsFileNameParts[len(docsFileNameParts)-1], ".html.markdown")
+	category, pageName := classifyPage(docsFileName)
+	resourceName := "alicloud_" + pageName
+	// expectedTitle and pageTitleExpected stay empty for guide pages: their
+	// titles are business titles and are only checked for presence, never
+	// against the resource-name template.
 	expectedTitle := "# " + resourceName
+	pageTitleExpected := "page_title: \"Alicloud: " + resourceName + "\""
+	// kind selects which registration sections the deprecation
+	// reconciliation may match for this page; guide and function pages stay
+	// kindUnknown so any section may match, exactly as pages outside r/ and
+	// d/ were matched before the page categories existed.
 	kind := kindUnknown
-	if len(docsFileNameParts) > 1 {
+	switch category {
+	case pageCategoryEphemeral:
+		expectedTitle = "# Ephemeral: " + resourceName
+		kind = kindEphemeral
+	case pageCategoryFunction:
+		expectedTitle = "# Function: " + pageName
+		pageTitleExpected = "page_title: \"Alibaba Cloud: " + pageName + "\""
+	case pageCategoryGuide:
+		expectedTitle = ""
+		pageTitleExpected = ""
+	default:
+		// Object pages document a Terraform type: r/ pages resources and
+		// d/ pages data sources; other object directories stay unknown.
+		// classifyPage only returns the object category for paths with an
+		// owning directory, so the index below is always valid.
+		docsFileNameParts := strings.Split(docsFileName, "/")
 		switch docsFileNameParts[len(docsFileNameParts)-2] {
-		case "e", "ephemeral-resources":
-			expectedTitle = "# Ephemeral: " + resourceName
-			kind = kindEphemeral
 		case "r":
 			kind = kindResource
 		case "d":
@@ -371,9 +433,22 @@ func checkDocument(docsFileName string) int {
 				exitCode = 1
 				continue
 			}
-			if strings.HasPrefix(text, "page_title:") && text != "page_title: \"Alicloud: "+resourceName+"\"" {
-				fmt.Printf("\n[Error] line %d: Expected: %s. Got: %s.", line, "page_title: \"Alicloud: "+resourceName, text)
-				exitCode = 1
+			if strings.HasPrefix(text, "page_title:") {
+				if pageTitleExpected != "" {
+					if text != pageTitleExpected {
+						fmt.Printf("\n[Error] line %d: Expected: %s. Got: %s.", line, pageTitleExpected, text)
+						exitCode = 1
+					}
+				} else {
+					// Guide pages keep their business title; only a
+					// non-empty quoted page_title is required.
+					value := strings.TrimSpace(strings.TrimPrefix(text, "page_title:"))
+					if len(value) < 3 || !strings.HasPrefix(value, "\"") || !strings.HasSuffix(value, "\"") ||
+						strings.TrimSpace(value[1:len(value)-1]) == "" {
+						fmt.Printf("\n[Error] line %d: Expected: %s. Got: %s.", line, "page_title: \"<non-empty guide title>\"", text)
+						exitCode = 1
+					}
+				}
 				continue
 			}
 			if strings.HasPrefix(text, "description:") {
@@ -399,7 +474,17 @@ func checkDocument(docsFileName string) int {
 			}
 		}
 		if descriptionCheck {
-			if strings.HasPrefix(text, "# alicloud") || strings.HasSuffix(text, resourceName) {
+			// Object pages keep the historical title trigger; provider
+			// function pages match their own heading; guide pages have no
+			// title template and are never compared against expectedTitle.
+			isBodyTitle := strings.HasPrefix(text, "# alicloud") || strings.HasSuffix(text, resourceName)
+			switch category {
+			case pageCategoryFunction:
+				isBodyTitle = strings.HasPrefix(text, "# Function:")
+			case pageCategoryGuide:
+				isBodyTitle = false
+			}
+			if isBodyTitle {
 				if titleCheck {
 					fmt.Printf("\n[Error] line %d: docs title has not been closed.", line)
 					exitCode = 1
@@ -500,6 +585,20 @@ func checkDocument(docsFileName string) int {
 					fmt.Printf("\n[Error] line %d: avoid using 'depends_on' as soon as possable in the example", line)
 					exitCode = 1
 				}
+			}
+			// Provider function pages continue with their own sections
+			// instead of the object-page section walk: the Signature,
+			// Arguments and Return Type headings terminate the example
+			// section, so the ```text signature fence is not mistaken for
+			// a Terraform example block.
+			if category == pageCategoryFunction &&
+				(strings.HasPrefix(text, "## Signature") || strings.HasPrefix(text, "## Arguments") || strings.HasPrefix(text, "## Return Type")) {
+				exampleCheck = false
+				if exampleBlockOpen {
+					fmt.Printf("\n[Error] line %d: example block has not been closed.", line)
+					exitCode = 1
+				}
+				continue
 			}
 			if strings.HasPrefix(text, "## Argument Reference") || strings.HasSuffix(text, "Argument Reference") {
 				exampleCheck = false
