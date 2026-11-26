@@ -31,6 +31,7 @@ REUSE_SCAN_SKIP_REASON = f'scan-limit-{REUSE_SCAN_LIMIT}'
 MAX_CASES_PER_TASK = 500  # provider-run admission limit
 # How long ACube may stay unavailable in a row, e.g. while preproduction redeploys, before a safe call fails.
 UNAVAILABLE_WINDOW_SECONDS = 5 * 60
+REUSE_SPLIT_WINDOW_SECONDS = 5 * 60
 
 
 def digest(value):
@@ -308,13 +309,37 @@ def validate_result(status, request, *, require_pass=False):
     return result
 
 
-def reusable_cases(client, request):
+def reusable_cases(client, request, split_deadline=None):
     value = client.call('POST', '/acctest/reusable-cases', request)
     if (not isinstance(value, dict) or set(value) - set(request['testCases'])
             or any(type(task) not in (str, int) or not re.fullmatch(r'[1-9][0-9]{0,18}', str(task))
                    for task in value.values())):
         raise ValueError('Invalid ACube case reuse receipt')
-    return ReuseMatches({name: str(task) for name, task in value.items()}, getattr(value, 'reason', 'complete'))
+    matches = ReuseMatches({name: str(task) for name, task in value.items()}, getattr(value, 'reason', 'complete'))
+    if matches.reason != 'time-budget' or len(request['testCases']) <= 1:
+        return matches
+
+    # A time-limited lookup can stop before visiting valid receipts. Keep its verified
+    # hits and query smaller scopes under one deadline for this batch.
+    remaining = [name for name in request['testCases'] if name not in matches]
+    if split_deadline is None:
+        split_deadline = time.monotonic() + REUSE_SPLIT_WINDOW_SECONDS
+    middle = (len(remaining) + 1) // 2
+    matches.reason = 'complete'
+    for cases in (remaining[:middle], remaining[middle:]):
+        if not cases:
+            continue
+        if time.monotonic() >= split_deadline:
+            matches.reason = 'time-budget'
+            break
+        try:
+            subset = reusable_cases(client, {**request, 'testCases': cases}, split_deadline)
+        except ReuseScanLimitReached:
+            subset = ReuseMatches({}, 'scan-limit')
+        matches.update(subset)
+        if matches.reason == 'complete':
+            matches.reason = subset.reason
+    return matches
 
 
 def acc_batches(packages):

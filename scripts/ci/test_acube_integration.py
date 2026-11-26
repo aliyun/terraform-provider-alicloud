@@ -205,7 +205,7 @@ class IntegrationTest(unittest.TestCase):
             response = io.BytesIO(b'{"code":"SUCCESS","data":{"TestAccOne":42}}')
             response.headers = {'X-AccTest-Reuse-Query': proof, 'X-AccTest-Reuse-Scan-Limit': '1024'}
             with patch.object(client.opener, 'open', return_value=response):
-                result = m.reusable_cases(client, self.request())
+                result = m.reusable_cases(client, {**self.request(), 'testCases': ['TestAccOne']})
             self.assertEqual(result, {'TestAccOne': '42'})
             self.assertEqual(result.reason, reason)
 
