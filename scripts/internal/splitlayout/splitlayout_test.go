@@ -377,6 +377,67 @@ func TestUnitFrameworkFactoriesDeclaredIn(t *testing.T) {
 			t.Fatalf("FrameworkFactoriesDeclaredIn(unparseable src) = (%+v, nil), want an error: the guard cannot prove what the file declares", got)
 		}
 	})
+	t.Run("an unparseable register fails closed, not as no entries", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		// A register that fails to parse must surface as an error: the guard
+		// counts factories off this result, and folding the parse failure
+		// into "no entries" would turn the file-granularity guard into a
+		// silent pass — exactly the fail-closed contract its error return
+		// promises.
+		writeSameNameTree(t, "package sae\n\nfunc ( {\n")
+
+		src, err := os.ReadFile(impl)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := FrameworkFactoriesDeclaredIn(impl, src)
+		if err == nil {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(unparseable register) = (%+v, nil), want an error: a broken register cannot prove what the file declares", got)
+		}
+	})
+	t.Run("alias registrations return every entry that shares the factory", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		// Alias registrations reuse one factory for several type names
+		// (alicloud_disk/alicloud_ecs_disk, the sslcertificateservice legacy
+		// aliases): every entry whose factory this file declares comes back,
+		// and the caller counts distinct factories rather than entries.
+		aliasRegister := `package sae
+
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{
+		Name: "Sae",
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBDataSource,
+			},
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb_alias",
+				Factory:  NewLoadBalancerNLBDataSource,
+			},
+		},
+	}
+}
+`
+		writeSameNameTree(t, aliasRegister)
+
+		src, err := os.ReadFile(impl)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := FrameworkFactoriesDeclaredIn(impl, src)
+		if err != nil {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(data source impl) errored: %s", err)
+		}
+		if len(got) != 2 {
+			t.Fatalf("FrameworkFactoriesDeclaredIn(data source impl) = %+v, want both entries that share the one factory", got)
+		}
+		for _, e := range got {
+			if e.Factory != "NewLoadBalancerNLBDataSource" {
+				t.Errorf("entry %+v does not name the factory this file declares", e)
+			}
+		}
+	})
 	t.Run("a file outside the product directories scans no register", func(t *testing.T) {
 		t.Chdir(t.TempDir())
 		writeSameNameTree(t, sameNameResourceFirstRegisterSrc)

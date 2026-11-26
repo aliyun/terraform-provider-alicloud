@@ -302,12 +302,39 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 			exitCode = 1
 			return
 		}
-		if len(declared) > 1 {
-			declaredNames := make([]string, 0, len(declared))
-			for _, e := range declared {
-				declaredNames = append(declaredNames, string(e.Kind)+" "+e.TypeName)
+		// The guard counts distinct factories, not registrations. Alias
+		// registrations legitimately reuse one factory for several type names
+		// (alicloud_disk/alicloud_ecs_disk, the sslcertificateservice legacy
+		// aliases kept for backward compatibility), and a file declaring one
+		// constructor exposes exactly that one schema no matter how many type
+		// names point at it — the whole-file parse below is then the entity's
+		// own schema, not a union. Counting entries instead would fail a
+		// perfectly isolated aliased entity the moment the framework side
+		// adopts the alias migration, the same class of false block this gate
+		// exists to eliminate. A single factory must still be the checked
+		// entity's own: when the only registered factory declared in the file
+		// belongs to a different entity, comparing the file's schema against
+		// this entity's docs would be a wrong-entity comparison, so the gate
+		// fails the entity instead of guessing.
+		declaredFactories := make(map[string]struct{}, len(declared))
+		entityDeclared := false
+		declaredNames := make([]string, 0, len(declared))
+		for _, e := range declared {
+			declaredFactories[e.Factory] = struct{}{}
+			declaredNames = append(declaredNames, string(e.Kind)+" "+e.TypeName)
+			if e.Kind == kind && e.TypeName == resourceName {
+				entityDeclared = true
 			}
+		}
+		if len(declaredFactories) > 1 {
 			log.Errorf("the implementation %s declares the factories of several framework entities (%s); their schemas share one file and cannot be isolated, so the docs of %s cannot be compared", sourcePath, strings.Join(declaredNames, ", "), resourceName)
+			report.schemaUnreadable++
+			report.fail(resourceName)
+			exitCode = 1
+			return
+		}
+		if len(declaredFactories) == 1 && !entityDeclared {
+			log.Errorf("the only framework factory declared in %s belongs to other entities (%s), not to %s (%s); the file's schema cannot stand in for this entity, so its docs cannot be compared", sourcePath, strings.Join(declaredNames, ", "), resourceName, kind)
 			report.schemaUnreadable++
 			report.fail(resourceName)
 			exitCode = 1

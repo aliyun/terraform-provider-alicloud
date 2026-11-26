@@ -397,6 +397,173 @@ func TestUnitRunDiffCheckSameNameFactoriesShareFile(t *testing.T) {
 	})
 }
 
+// The alias fixture for the alias-registration guard test: one factory
+// (NewLoadBalancerNLBResource) registered under two type names — the
+// alicloud_disk/alicloud_ecs_disk and sslcertificateservice legacy-alias
+// shape — while the data source of the pair keeps its own separate factory.
+const aliasEntity = sameNameEntity + "_alias"
+
+const sameNameAliasRegister = `package sae
+
+func ServicePackage() conns.ServicePackage {
+	return conns.ServicePackage{
+		Name: "Sae",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBResource,
+			},
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb_alias",
+				Factory:  NewLoadBalancerNLBResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNLBDataSource,
+			},
+		},
+	}
+}
+`
+
+// The alias entity's page documents the same schema the shared factory
+// declares: an alias reuses the factory, so it reuses its schema too.
+const sameNameDocsRAlias = `# alicloud_sae_load_balancer_nlb_alias
+
+Provides an SAE NLB resource under its legacy alias.
+
+## Argument Reference
+
+The following arguments are supported:
+
+* ` + "`listener_port`" + ` - (Required) The port of the listener.
+* ` + "`server_group_id`" + ` - (Optional) The id of the server group.
+`
+
+const sameNameDocsRAliasMissingField = `# alicloud_sae_load_balancer_nlb_alias
+
+Provides an SAE NLB resource under its legacy alias.
+
+## Argument Reference
+
+The following arguments are supported:
+
+* ` + "`listener_port`" + ` - (Required) The port of the listener.
+`
+
+const sameNameDocsRAliasPath = "website/docs/r/sae_load_balancer_nlb_alias.html.markdown"
+
+func aliasFrameworkNames() map[splitlayout.Kind]map[string]struct{} {
+	return map[splitlayout.Kind]map[string]struct{}{
+		splitlayout.KindResource:   {sameNameEntity: {}, aliasEntity: {}},
+		splitlayout.KindDataSource: {sameNameEntity: {}},
+	}
+}
+
+// writeSameNameAliasTree materializes the aliased pair: the register reuses
+// one resource factory for two type names, each entity keeps its own docs
+// page, and the implementation layout is one factory per file.
+func writeSameNameAliasTree(t *testing.T, docsR, docsRAlias, docsD string) {
+	t.Helper()
+	serviceDir := filepath.Join("alicloud", "service", "sae")
+	files := map[string]string{
+		filepath.Join(serviceDir, "register.go"):                      sameNameAliasRegister,
+		filepath.Join(serviceDir, "resource_load_balancer_nlb.go"):    sameNameResourceImplSrc,
+		filepath.Join(serviceDir, "data_source_load_balancer_nlb.go"): sameNameDataSourceImplSrc,
+	}
+	if docsR != "" {
+		files[sameNameDocsRPath] = docsR
+	}
+	if docsRAlias != "" {
+		files[sameNameDocsRAliasPath] = docsRAlias
+	}
+	if docsD != "" {
+		files[sameNameDocsDPath] = docsD
+	}
+	for path, src := range files {
+		if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(src), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+// TestUnitRunDiffCheckAliasRegistrationsShareFactory pins the alias side of
+// the file-granularity guard. Alias registrations reuse one factory for
+// several type names — a layout the repo documents explicitly (the
+// sslcertificateservice legacy aliases, alicloud_disk/alicloud_ecs_disk) —
+// and the aliased file still declares exactly one constructor whose
+// whole-file parse is that schema alone. The guard must count distinct
+// factories, not registrations: counting entries would fail the entity the
+// moment the framework side adopts the alias migration, the same class of
+// false block this gate exists to eliminate. The guard must keep its real
+// work too: a documentation defect of the aliased entity still fails that
+// entity alone.
+func TestUnitRunDiffCheckAliasRegistrationsShareFactory(t *testing.T) {
+	t.Run("an aliased implementation file is compared once per type name", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameAliasTree(t, sameNameDocsR, sameNameDocsRAlias, sameNameDocsD)
+
+		// The implementation file declares the factories of two registrations
+		// (the entity and its alias) while the data source file declares one.
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameResourceImplPath, sameNameDataSourcePath), aliasFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (one factory per file compares each type name against its own page)", exitCode)
+		}
+		if report.entities != 3 || report.frameworkChecked != 3 {
+			t.Errorf("entities = %d, frameworkChecked = %d, want 3 and 3 (resource, alias and data source)", report.entities, report.frameworkChecked)
+		}
+		if report.compared != 3 || report.passed != 3 {
+			t.Errorf("compared = %d, passed = %d, want 3 and 3", report.compared, report.passed)
+		}
+		if len(report.failedNames) != 0 {
+			t.Errorf("failedNames = %v, want none", report.failedNames)
+		}
+	})
+	t.Run("a docs-only diff checks the aliased entity with its own factory's schema", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameAliasTree(t, sameNameDocsR, sameNameDocsRAlias, sameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameDocsRAliasPath), aliasFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (the alias page documents the shared factory's schema)", exitCode)
+		}
+		if report.entities != 1 || report.frameworkChecked != 1 || report.compared != 1 || report.passed != 1 {
+			t.Errorf("entities=%d frameworkChecked=%d compared=%d passed=%d, want 1/1/1/1",
+				report.entities, report.frameworkChecked, report.compared, report.passed)
+		}
+		if len(report.failedNames) != 0 {
+			t.Errorf("failedNames = %v, want none", report.failedNames)
+		}
+	})
+	t.Run("an aliased entity's own docs defect fails that entity alone", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+		writeSameNameAliasTree(t, sameNameDocsR, sameNameDocsRAliasMissingField, sameNameDocsD)
+
+		report, exitCode := runDiffCheck(modifiedDiff(sameNameDocsRPath, sameNameDocsRAliasPath), aliasFrameworkNames(), &schema.Provider{})
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (server_group_id is undocumented on the alias page)", exitCode)
+		}
+		if report.entities != 2 || report.frameworkChecked != 2 {
+			t.Errorf("entities = %d, frameworkChecked = %d, want 2 and 2 (both pages of the shared factory are in the diff)", report.entities, report.frameworkChecked)
+		}
+		if report.compared != 2 || report.passed != 1 {
+			t.Errorf("compared = %d, passed = %d, want both compared (2) with only the resource passing (1)",
+				report.compared, report.passed)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != aliasEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, aliasEntity)
+		}
+	})
+}
+
 // The ecs fixture for the cross-product factory-name test: its register
 // references the same constructor name the sae package declares. Go function
 // names are only package-unique, so a product that compiles a same-named

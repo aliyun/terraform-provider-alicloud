@@ -18,6 +18,7 @@
 package splitlayout
 
 import (
+	"fmt"
 	"go/ast"
 	"go/parser"
 	"go/token"
@@ -205,11 +206,24 @@ var registerKinds = map[string]struct {
 }
 
 // registerEntries parses one register.go source and returns the entries
-// declared in one dialect.
+// declared in one dialect, folding a parse failure into no entries. The
+// lookup scans tolerate an unparsable register because a broken register
+// fails the compile first and the scans only pick entries; the one caller
+// that must tell a parse failure from "declares nothing" — the
+// file-granularity guard — uses registerEntriesErr instead.
 func registerEntries(registerSrc []byte, framework bool) []Entry {
+	entries, _ := registerEntriesErr(registerSrc, framework)
+	return entries
+}
+
+// registerEntriesErr is registerEntries with the parse failure kept as an
+// error instead of an empty result: the caller can fail closed on "the
+// register could not be read" rather than treat it as "no entries declared",
+// which are different verdicts for a guard.
+func registerEntriesErr(registerSrc []byte, framework bool) ([]Entry, error) {
 	f, err := parser.ParseFile(token.NewFileSet(), "register.go", registerSrc, parser.SkipObjectResolution)
 	if err != nil {
-		return nil
+		return nil, fmt.Errorf("parsing register.go: %w", err)
 	}
 	var entries []Entry
 	ast.Inspect(f, func(n ast.Node) bool {
@@ -254,7 +268,7 @@ func registerEntries(registerSrc []byte, framework bool) []Entry {
 		}
 		return true
 	})
-	return entries
+	return entries, nil
 }
 
 // SDKRegisterEntries parses one register.go source and returns its SDKv2
@@ -452,10 +466,15 @@ func FrameworkFindByKindAndTypeName(kind Kind, typeName string) *Resolved {
 // of one entity" — the consistency gate parses the whole file for the
 // entity's schema — must first confirm the file declares only that entity:
 // with two or more entries returned, the entities' schemas are interleaved in
-// one file and cannot be isolated from each other. An empty result means the
-// file declares no framework factory at all; an error means the guard could
-// not prove either way, and the caller must fail closed on it rather than
-// treat the outcome as "no conflict".
+// one file and cannot be isolated from each other. The entries are counted
+// per distinct factory, not per registration: alias registrations reuse one
+// factory for several type names (alicloud_disk/alicloud_ecs_disk, the
+// sslcertificateservice legacy aliases), and a file declaring one constructor
+// still exposes exactly that one schema no matter how many type names point
+// at it. An empty result means the file declares no framework factory at
+// all; an error means the guard could not prove either way — the source or
+// the product's register failed to parse or read — and the caller must fail
+// closed on it rather than treat the outcome as "no conflict".
 func FrameworkFactoriesDeclaredIn(filename string, src []byte) ([]Entry, error) {
 	funcs, err := declaredFuncs(filename, src)
 	if err != nil {
@@ -480,8 +499,15 @@ func FrameworkFactoriesDeclaredIn(filename string, src []byte) ([]Entry, error) 
 	if err != nil {
 		return nil, err
 	}
+	// A register that fails to parse must surface as an error, not as "no
+	// entries": the caller counts factories off this result, and a broken
+	// register folding into emptiness would turn the guard into a silent pass.
+	entries, err := registerEntriesErr(registerSrc, true)
+	if err != nil {
+		return nil, fmt.Errorf("reading the framework registrations of %s: %w", PackageDir(product), err)
+	}
 	var declared []Entry
-	for _, e := range registerEntries(registerSrc, true) {
+	for _, e := range entries {
 		if funcs[e.Factory] {
 			declared = append(declared, e)
 		}
