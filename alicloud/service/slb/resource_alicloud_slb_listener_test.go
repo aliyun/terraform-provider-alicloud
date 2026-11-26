@@ -17,6 +17,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strconv"
 	"strings"
 	"sync"
@@ -433,6 +434,41 @@ func TestAccAliCloudSLBListener_same_port(t *testing.T) {
 	})
 }
 
+func testAccCheckSlbListenerDescribeEvidence(t *testing.T, resourceId, phase string, expected map[string]interface{}, absent ...string) resource.TestCheckFunc {
+	t.Helper()
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[resourceId]
+		if !ok {
+			return fmt.Errorf("can't find resource %s", resourceId)
+		}
+		object, err := slb.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient)).DescribeSlbListener(rs.Primary.ID)
+		if err != nil {
+			return err
+		}
+		requestId, ok := object["RequestId"].(string)
+		if !ok || requestId == "" {
+			return fmt.Errorf("Describe response for %s has no RequestId", phase)
+		}
+		for key, want := range expected {
+			got, ok := object[key]
+			if !ok || fmt.Sprint(got) != fmt.Sprint(want) {
+				return fmt.Errorf("Describe response for %s field %s: got %v (present=%t), want %v", phase, key, got, ok, want)
+			}
+		}
+		for _, key := range absent {
+			if got, ok := object[key]; ok {
+				return fmt.Errorf("Describe response for %s unexpectedly contains %s=%v", phase, key, got)
+			}
+		}
+		payload, err := json.Marshal(object)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("SLB_LISTENER_DESCRIBE_EVIDENCE phase=%q listener_id=%q request_id=%q response=%s\n", phase, rs.Primary.ID, requestId, payload)
+		return nil
+	}
+}
+
 func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_slb_listener.default"
@@ -520,13 +556,17 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 						"tls_cipher_policy":                         "tls_cipher_policy_1_2",
 						"description":                               name,
 					}),
+					testAccCheckSlbListenerDescribeEvidence(t, resourceId, "https-insert", map[string]interface{}{
+						"StickySessionType": "insert",
+						"CookieTimeout":     86400,
+					}, "Cookie"),
 				),
 			},
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+				ImportStateVerifyIgnore: []string{"delete_protection_validation", "cookie"},
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -537,6 +577,10 @@ func TestAccAliCloudSLBListener_https_update(t *testing.T) {
 						"sticky_session_type": string(slb.ServerStickySessionType),
 						"cookie":              "testslblistenercookie",
 					}),
+					testAccCheckSlbListenerDescribeEvidence(t, resourceId, "https-server", map[string]interface{}{
+						"StickySessionType": "server",
+						"Cookie":            "testslblistenercookie",
+					}, "CookieTimeout"),
 				),
 			},
 			{
@@ -1070,6 +1114,7 @@ func TestAccAliCloudSLBListener_tcp_server_group(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbListenerServerGroupConfigDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Beijing})
 			acctest.PreCheck(t)
 		},
 		// module name
@@ -1844,6 +1889,15 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 					"protocol":                     "tcp",
 					"bandwidth":                    "10",
 					"established_timeout":          "600",
+					"connection_drain_timeout":     "300",
+					"syn_proxy":                    "enable",
+					"description":                  name,
+					"delete_protection_validation": false,
+				}),
+				ExpectError: regexp.MustCompile("all of .*connection_drain.*must be specified"),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"connection_drain":             "on",
 					"connection_drain_timeout":     "300",
 					"syn_proxy":                    "enable",
@@ -1880,6 +1934,23 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 					testAccCheck(map[string]string{
 						"connection_drain_timeout": "600",
 						"syn_proxy":                "disable",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"delete_protection_validation"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"connection_drain_timeout": REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"connection_drain":         "on",
+						"connection_drain_timeout": "600",
 					}),
 				),
 			},
@@ -1979,6 +2050,10 @@ func TestAccAliCloudSLBListener_udp_HealthCheck(t *testing.T) {
 						"health_check_exp": "ok",
 						"description":      name,
 					}),
+					testAccCheckSlbListenerDescribeEvidence(t, resourceId, "udp-create", map[string]interface{}{
+						"HealthCheckReq": "hello",
+						"HealthCheckExp": "ok",
+					}),
 				),
 			},
 			{
@@ -1996,6 +2071,10 @@ func TestAccAliCloudSLBListener_udp_HealthCheck(t *testing.T) {
 					testAccCheck(map[string]string{
 						"health_check_req": "world",
 						"health_check_exp": "done",
+					}),
+					testAccCheckSlbListenerDescribeEvidence(t, resourceId, "udp-update", map[string]interface{}{
+						"HealthCheckReq": "world",
+						"HealthCheckExp": "done",
 					}),
 				),
 			},
@@ -2508,6 +2587,30 @@ func TestUnitAliCloudSLBListenerConnectionDrainRequiresTimeoutBeforeCreate(t *te
 	}
 }
 
+func TestUnitAliCloudSLBListenerConnectionDrainTimeoutRequiresSwitchDuringDiff(t *testing.T) {
+	r := slb.ResourceListener()
+	t.Run("timeout_without_switch_rejected", func(t *testing.T) {
+		_, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+			"protocol":                 cty.StringVal("tcp"),
+			"connection_drain_timeout": cty.NumberIntVal(300),
+		})
+		diags := r.Validate(config)
+		if !diags.HasError() || !strings.Contains(fmt.Sprint(diags), "connection_drain") || !strings.Contains(fmt.Sprint(diags), "must be specified") {
+			t.Fatalf("expected RequiredWith validation before apply, got %v", diags)
+		}
+	})
+	t.Run("explicit_off_with_timeout_allowed", func(t *testing.T) {
+		_, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+			"protocol":                 cty.StringVal("tcp"),
+			"connection_drain":         cty.StringVal("off"),
+			"connection_drain_timeout": cty.NumberIntVal(300),
+		})
+		if diags := r.Validate(config); diags.HasError() {
+			t.Fatalf("explicit off must satisfy RequiredWith, got %v", diags)
+		}
+	})
+}
+
 // TestUnitAliCloudSLBListenerUDPHealthCheckSetRequest pins the Slb 2014-05-15 contract:
 // SetLoadBalancerUDPListenerAttribute uses camelCase healthCheckReq/healthCheckExp,
 // while DescribeLoadBalancerUDPListenerAttribute returns PascalCase HealthCheckReq/HealthCheckExp.
@@ -2974,6 +3077,43 @@ func TestUnitAliCloudSLBListenerOptionalComputedStateUpgrade(t *testing.T) {
 				t.Fatalf("plan after unrelated update: %v", err)
 			}
 			unitTestSlbListenerAssertNoPlan(t, diff)
+		})
+	}
+
+	for _, protocol := range []string{"tcp", "udp"} {
+		t.Run(protocol+"_xff_fields_omitted_from_set", func(t *testing.T) {
+			mock := &unitTestSlbListenerMock{listenerProtocol: protocol}
+			client := newUnitTestSlbListenerClient(t, mock)
+			r := slb.ResourceListener()
+			oldConfig := unitTestSlbListenerConfig(protocol)
+			oldConfig["description"] = "old"
+			oldConfig["x_forwarded_for"] = []interface{}{map[string]interface{}{
+				"retrive_client_ip":       false,
+				"retrive_slb_ip":          false,
+				"retrive_slb_id":          false,
+				"retrive_slb_proto":       false,
+				"retrive_slb_port":        true,
+				"retrive_client_src_port": true,
+			}}
+			d := sdkschema.TestResourceDataRaw(t, r.Schema, oldConfig)
+			d.SetId(fmt.Sprintf("lb-unit:%s:80", protocol))
+			raw, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+				"protocol":    cty.StringVal(protocol),
+				"description": cty.StringVal("unrelated-update"),
+				"x_forwarded_for": unitTestSlbListenerXFF(map[string]cty.Value{
+					"retrive_slb_port":        cty.True,
+					"retrive_client_src_port": cty.True,
+				}),
+			})
+			unitTestSlbListenerApplyUpdate(t, r, client, d.State(), raw, config)
+			if len(mock.setCalls) != 1 {
+				t.Fatalf("expected one unrelated Set request, got %d", len(mock.setCalls))
+			}
+			for _, key := range []string{"XForwardedFor_SLBPORT", "XForwardedFor_ClientSrcPort"} {
+				if got, ok := mock.setCalls[0][key]; ok {
+					t.Fatalf("%s Set must omit HTTP-only parameter %s, got %v", protocol, key, got)
+				}
+			}
 		})
 	}
 

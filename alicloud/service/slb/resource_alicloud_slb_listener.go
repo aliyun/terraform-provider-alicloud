@@ -329,6 +329,7 @@ func ResourceListener() *schema.Resource {
 				ValidateFunc:     validators.IntBetween(10, 900),
 				Optional:         true,
 				Computed:         true,
+				RequiredWith:     []string{"connection_drain"},
 				DiffSuppressFunc: establishedTimeoutDiffSuppressFunc,
 			},
 			//tcp: whether to enable SynProxy (attack protection). It is managed by the CLB service by default.
@@ -445,7 +446,10 @@ func listenerXForwardedForPortFromConfig(d *schema.ResourceData, attribute strin
 }
 
 func validateListenerConnectionDrain(d *schema.ResourceData) error {
-	if helper.Protocol(d.Get("protocol").(string)) == helper.Tcp && d.Get("connection_drain").(string) == string(OnFlag) {
+	if helper.Protocol(d.Get("protocol").(string)) != helper.Tcp {
+		return nil
+	}
+	if d.Get("connection_drain").(string) == string(OnFlag) {
 		if v, ok := d.GetOk("connection_drain_timeout"); !ok || v.(int) == 0 {
 			return errs.Error("'connection_drain_timeout': required field is not set when the ConnectionDrain is %s.", OnFlag)
 		}
@@ -1084,15 +1088,17 @@ func buildHttpListenerArgs(d *schema.ResourceData, req *requests.CommonRequest) 
 			}
 		}
 	}
-	for attribute, parameter := range map[string]string{
-		"retrive_slb_port":        "XForwardedFor_SLBPORT",
-		"retrive_client_src_port": "XForwardedFor_ClientSrcPort",
-	} {
-		if value, configured := listenerXForwardedForPortFromConfig(d, attribute); configured {
-			if value {
-				req.QueryParams[parameter] = string(OnFlag)
-			} else {
-				req.QueryParams[parameter] = string(OffFlag)
+	if protocol := d.Get("protocol").(string); protocol == "http" || protocol == "https" {
+		for attribute, parameter := range map[string]string{
+			"retrive_slb_port":        "XForwardedFor_SLBPORT",
+			"retrive_client_src_port": "XForwardedFor_ClientSrcPort",
+		} {
+			if value, configured := listenerXForwardedForPortFromConfig(d, attribute); configured {
+				if value {
+					req.QueryParams[parameter] = string(OnFlag)
+				} else {
+					req.QueryParams[parameter] = string(OffFlag)
+				}
 			}
 		}
 	}
