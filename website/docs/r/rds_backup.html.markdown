@@ -84,6 +84,28 @@ Default value: `Physical`.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
+* `expect_expire_time` - (Optional, String, Available since v2.4.0) The expire time to extend the backup set to, in UTC format `yyyy-MM-ddTHH:mmZ`. When set at creation, the provider calls ModifyBackupSetExpireTime right after the backup set is created; changing it afterwards updates the expire time in place.
+
+  -> **NOTE:** This parameter is supported only when the database engine is SQL Server, `BackupStrategy` is `db`, `BackupMethod` is `Physical`, `BackupType` is `FullBackup` and the backup set is in the `Success` state, which also requires `backup_retention_period` to be set.
+
+  -> **NOTE:** The specified time point cannot be earlier than the current expire time.
+
+  -> **NOTE:** This attribute cannot be removed from the configuration once set. The API only supports extending the expire time.
+
+  SQL Server single-database physical full backup with a retention period and an extended expire time:
+
+  ```terraform
+  resource "alicloud_rds_backup" "example" {
+    db_instance_id          = alicloud_db_instance.example.id
+    backup_strategy         = "db"
+    backup_method           = "Physical"
+    backup_type             = "FullBackup"
+    backup_retention_period = 7
+    db_name                 = "exampledb"
+    expect_expire_time      = "2030-01-01T00:00Z"
+  }
+  ```
+
 * `remove_from_state` - (Optional) Remove form state when resource cannot be deleted. Valid values: `true` and `false`.
 
 ## Attributes Reference
@@ -93,6 +115,7 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `backup_id` - The backup set ID.
 * `backup_job_id` - (String, Available since v2.2.0) The backup job ID. This is a create-only attribute returned by the CreateBackup API. It cannot be recovered via Read or Import because DescribeBackups does not return this field.
+* `expect_expire_time` - (String) The expire time of the backup set, in UTC format. Only returned for SQL Server single-database backups with a retention period set.
 * `status` - The status of the resource.
 * `store_status` - Indicates whether the backup can be deleted.
 
@@ -101,6 +124,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Backup.
+* `update` - (Defaults to 5 mins) Used when update the Backup.
 * `delete` - (Defaults to 5 mins) Used when delete the Backup.
 
 ## Import

@@ -62,6 +62,11 @@ func resourceAliCloudRdsBackup() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"expect_expire_time": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 			"status": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -134,6 +139,13 @@ func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) e
 	if err := d.Set("backup_job_id", response["BackupJobId"].(string)); err != nil {
 		return WrapErrorf(err, DefaultErrorMsg, "alicloud_rds_backup", "SetBackupJobId", AlibabaCloudSdkGoERROR)
 	}
+	if v, ok := d.GetOk("expect_expire_time"); ok {
+		if err := modifyRdsBackupSetExpireTime(d, meta, d.Timeout(schema.TimeoutCreate), request["DBInstanceId"].(string), fmt.Sprint(object["BackupId"]), v.(string)); err != nil {
+			// The backup set has already been created and is not persisted to state on
+			// failure; tell the user how to adopt it instead of creating a duplicate.
+			return WrapErrorf(err, "the backup set %s has already been created, but setting expect_expire_time failed; import it with `terraform import alicloud_rds_backup.<name> %s` to adopt it, or wait for the retention period to clean it up", d.Id(), d.Id())
+		}
+	}
 
 	return resourceAliCloudRdsBackupRead(d, meta)
 }
@@ -158,12 +170,68 @@ func resourceAliCloudRdsBackupRead(d *schema.ResourceData, meta interface{}) err
 	d.Set("status", objectRaw["MetaStatus"])
 	d.Set("store_status", objectRaw["StoreStatus"])
 	d.Set("backup_id", objectRaw["BackupId"])
+	d.Set("expect_expire_time", objectRaw["ExpectExpireTime"])
 
 	return nil
 }
 
 func resourceAliCloudRdsBackupUpdate(d *schema.ResourceData, meta interface{}) error {
-	log.Printf("[INFO] Cannot update resource Alicloud Resource Backup.")
+	if d.HasChange("expect_expire_time") {
+		// The API only supports extending the expire time; it has no "clear" semantics
+		// (ExpectExpireTime cannot be earlier than the current expire time), so removing
+		// the attribute from the configuration is rejected locally instead of sending an
+		// empty value to a required parameter.
+		oldValue, newValue := d.GetChange("expect_expire_time")
+		if oldValue != "" && newValue == "" {
+			return WrapError(fmt.Errorf("expect_expire_time cannot be removed once set. ModifyBackupSetExpireTime only extends the expire time; set a later UTC time point (yyyy-MM-ddTHH:mmZ) instead"))
+		}
+		// The resource ID is a composite "DBInstanceId:BackupId"; ModifyBackupSetExpireTime
+		// needs both parts.
+		parts, err := ParseResourceId(d.Id(), 2)
+		if err != nil {
+			return WrapError(err)
+		}
+		if err := modifyRdsBackupSetExpireTime(d, meta, d.Timeout(schema.TimeoutUpdate), parts[0], parts[1], newValue.(string)); err != nil {
+			return err
+		}
+	}
+
+	return resourceAliCloudRdsBackupRead(d, meta)
+}
+
+// modifyRdsBackupSetExpireTime calls Rds/2014-08-15/ModifyBackupSetExpireTime to
+// extend the expire time of a backup set. The API only supports SQL Server
+// manual single-database physical full backups, and ExpectExpireTime cannot be
+// earlier than the current expire time.
+func modifyRdsBackupSetExpireTime(d *schema.ResourceData, meta interface{}, timeout time.Duration, dbInstanceId, backupId, expectExpireTime string) error {
+	client := meta.(*connectivity.AliyunClient)
+	action := "ModifyBackupSetExpireTime"
+	var request map[string]interface{}
+	var response map[string]interface{}
+	query := make(map[string]interface{})
+	request = make(map[string]interface{})
+	request["DBInstanceId"] = dbInstanceId
+	request["BackupId"] = backupId
+	request["ExpectExpireTime"] = expectExpireTime
+
+	wait := incrementalWait(3*time.Second, 5*time.Second)
+	var err error
+	err = retry.Retry(timeout, func() *retry.RetryError {
+		response, err = client.RpcPost("Rds", "2014-08-15", action, query, request, true)
+		if err != nil {
+			if NeedRetry(err) {
+				wait()
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		return nil
+	})
+	addDebug(action, response, request)
+
+	if err != nil {
+		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+	}
 	return nil
 }
 

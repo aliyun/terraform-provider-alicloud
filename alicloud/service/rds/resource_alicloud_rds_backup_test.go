@@ -305,16 +305,66 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 					"backup_type":             "FullBackup",
 					"backup_retention_period": "7",
 					"db_name":                 "${alicloud_db_database.default.name}",
+					"expect_expire_time":      "2030-01-01T00:00Z",
 					"remove_from_state":       "true",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"db_instance_id": acctest.CHECKSET,
-						"backup_method":  "Physical",
-						"backup_type":    "FullBackup",
-						"backup_id":      acctest.CHECKSET,
-						"backup_job_id":  acctest.CHECKSET,
-						"store_status":   acctest.CHECKSET,
+						"db_instance_id":     acctest.CHECKSET,
+						"backup_method":      "Physical",
+						"backup_type":        "FullBackup",
+						"backup_id":          acctest.CHECKSET,
+						"backup_job_id":      acctest.CHECKSET,
+						"store_status":       acctest.CHECKSET,
+						"expect_expire_time": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_id":          "${alicloud_db_instance.default.id}",
+					"backup_strategy":         "db",
+					"backup_method":           "Physical",
+					"backup_type":             "FullBackup",
+					"backup_retention_period": "7",
+					"db_name":                 "${alicloud_db_database.default.name}",
+					"expect_expire_time":      "2031-06-01T00:00Z",
+					"remove_from_state":       "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_id":     acctest.CHECKSET,
+						"backup_method":      "Physical",
+						"backup_type":        "FullBackup",
+						"backup_id":          acctest.CHECKSET,
+						"backup_job_id":      acctest.CHECKSET,
+						"store_status":       acctest.CHECKSET,
+						"expect_expire_time": acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				// Removing the attribute from the configuration is a no-op: expect_expire_time
+				// is Optional+Computed and the API has no "clear" semantics, so the state value
+				// is preserved and the plan must converge.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_id":          "${alicloud_db_instance.default.id}",
+					"backup_strategy":         "db",
+					"backup_method":           "Physical",
+					"backup_type":             "FullBackup",
+					"backup_retention_period": "7",
+					"db_name":                 "${alicloud_db_database.default.name}",
+					"remove_from_state":       "true",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"db_instance_id":     acctest.CHECKSET,
+						"backup_method":      "Physical",
+						"backup_type":        "FullBackup",
+						"backup_id":          acctest.CHECKSET,
+						"backup_job_id":      acctest.CHECKSET,
+						"store_status":       acctest.CHECKSET,
+						"expect_expire_time": acctest.CHECKSET,
 					}),
 				),
 			},
@@ -521,12 +571,66 @@ func TestUnitAlicloudRdsBackup(t *testing.T) {
 	d.SetId(fmt.Sprint("DBInstanceId", ":", "MockBackupId"))
 	// Update
 	t.Run("UpdateNormal", func(t *testing.T) {
-		patcheDescribeBackups := gomonkey.ApplyMethod(reflect.TypeOf(&rds.RdsService{}), "DescribeRdsBackup", func(*rds.RdsService, string) (map[string]interface{}, error) {
+		patcheDescribeBackups := gomonkey.ApplyMethod(reflect.TypeOf(&rds.RdsServiceV2{}), "DescribeRdsBackup", func(*rds.RdsServiceV2, string) (map[string]interface{}, error) {
 			return responseMock["UpdateNormal"]("")
 		})
 		err := rds.ResourceAliCloudRdsBackupUpdate(d, rawClient)
 		patcheDescribeBackups.Reset()
 		assert.Nil(t, err)
+	})
+	t.Run("UpdateExpectExpireTimeAbnormal", func(t *testing.T) {
+		diff := sdktf.NewInstanceDiff()
+		diff.Attributes["expect_expire_time"] = &sdktf.ResourceAttrDiff{Old: "", New: "2030-01-01T00:00Z"}
+		dUpdate, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, diff)
+		dUpdate.SetId(d.Id())
+		retryFlag := true
+		noRetryFlag := true
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			if retryFlag {
+				retryFlag = false
+				return responseMock["RetryError"]("Throttling")
+			} else if noRetryFlag {
+				noRetryFlag = false
+				return responseMock["NoRetryError"]("NonRetryableError")
+			}
+			return responseMock["UpdateNormal"]("")
+		})
+		err := rds.ResourceAliCloudRdsBackupUpdate(dUpdate, rawClient)
+		patches.Reset()
+		assert.NotNil(t, err)
+	})
+	t.Run("UpdateExpectExpireTimeNormal", func(t *testing.T) {
+		diff := sdktf.NewInstanceDiff()
+		diff.Attributes["expect_expire_time"] = &sdktf.ResourceAttrDiff{Old: "", New: "2030-01-01T00:00Z"}
+		dUpdate, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, diff)
+		dUpdate.SetId(d.Id())
+		retryFlag := false
+		noRetryFlag := false
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			if retryFlag {
+				retryFlag = false
+				return responseMock["RetryError"]("Throttling")
+			} else if noRetryFlag {
+				noRetryFlag = false
+				return responseMock["NoRetryError"]("NonRetryableError")
+			}
+			return responseMock["UpdateNormal"]("")
+		})
+		err := rds.ResourceAliCloudRdsBackupUpdate(dUpdate, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+	})
+	t.Run("UpdateExpectExpireTimeRemoveRejected", func(t *testing.T) {
+		// Removing the attribute is rejected locally: the API has no "clear" semantics,
+		// so an empty value must never be sent to the required ExpectExpireTime parameter.
+		diff := sdktf.NewInstanceDiff()
+		diff.Attributes["expect_expire_time"] = &sdktf.ResourceAttrDiff{Old: "2030-01-01T00:00Z", New: ""}
+		dUpdate, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, diff)
+		dUpdate.SetId(d.Id())
+		// No DoRequest mock is needed: the request must not be issued at all.
+		err := rds.ResourceAliCloudRdsBackupUpdate(dUpdate, rawClient)
+		assert.NotNil(t, err)
+		assert.Contains(t, err.Error(), "cannot be removed")
 	})
 
 	// Delete
