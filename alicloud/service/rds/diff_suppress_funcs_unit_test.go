@@ -520,3 +520,37 @@ func TestUnitConvertExpectExpireTimeForModify(t *testing.T) {
 		})
 	}
 }
+
+func TestUnitValidateExpectExpireTime(t *testing.T) {
+	testCases := []struct {
+		name     string
+		value    string
+		hasError bool
+	}{
+		// Documented minute-precision UTC format.
+		{"MinutePrecision", "2031-06-01T00:00Z", false},
+		// Read writes the server-serialized zero-seconds value back into
+		// state, and users copy it into the configuration.
+		{"ZeroSecondsServerForm", "2031-06-01T00:00:00Z", false},
+		// Non-zero seconds are truncated by ModifyBackupSetExpireTime, so the
+		// state never converges with the configuration; rejected up front.
+		{"NonZeroSeconds", "2031-06-01T00:00:30Z", true},
+		{"NonZeroNanoseconds", "2031-06-01T00:00:00.500Z", true},
+		// The attribute is documented as UTC; offsets and local forms are
+		// rejected so the +8h send-side compensation stays well-defined.
+		{"OffsetForm", "2031-06-01T08:00:00+08:00", true},
+		{"Unparseable", "not-a-time", true},
+		{"EmptyAllowed", "", false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, errs := validateExpectExpireTime(tc.value, "expect_expire_time")
+			if tc.hasError {
+				assert.Len(t, errs, 1)
+			} else {
+				assert.Empty(t, errs)
+			}
+		})
+	}
+}

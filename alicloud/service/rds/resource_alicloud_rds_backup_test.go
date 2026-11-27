@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -306,6 +307,23 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 		CheckDestroy:      testAccCheckAlicloudRdsBackupDestroy,
 		Steps: []resource.TestStep{
 			{
+				// Plan-time format validation: ModifyBackupSetExpireTime
+				// truncates seconds, so a non-zero-seconds value never
+				// converges; it is rejected before any API call and no
+				// fixture is created for this step.
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_id":          "${alicloud_db_instance.default.id}",
+					"backup_strategy":         "db",
+					"backup_method":           "Physical",
+					"backup_type":             "FullBackup",
+					"backup_retention_period": "7",
+					"db_name":                 "${alicloud_db_database.default.name}",
+					"expect_expire_time":      "2030-01-01T00:00:30Z",
+					"remove_from_state":       "true",
+				}),
+				ExpectError: regexp.MustCompile(`non-zero seconds`),
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_id":          "${alicloud_db_instance.default.id}",
 					"backup_strategy":         "db",
@@ -570,6 +588,32 @@ func TestUnitAlicloudRdsBackup(t *testing.T) {
 		err := rds.ResourceAliCloudRdsBackupCreate(dCreate, rawClient)
 		patches.Reset()
 		assert.Nil(t, err)
+	})
+
+	t.Run("CreateExpectExpireTimeWithoutRetentionRejected", func(t *testing.T) {
+		// The retention-period precondition is checked locally before
+		// CreateBackup is issued: a backup set without a retention period is
+		// not eligible for an extended expire time, and creating it anyway
+		// would leave an orphan backup set behind. No DoRequest mock is
+		// needed because no request may be sent at all.
+		dCreatePrecondition, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, nil)
+		dCreatePrecondition.MarkNewResource()
+		for key, value := range map[string]interface{}{
+			"db_instance_id":    "db_instance_id",
+			"db_name":           "db_name",
+			"backup_strategy":   "db",
+			"backup_method":     "Physical",
+			"backup_type":       "FullBackup",
+			"remove_from_state": true,
+		} {
+			err := dCreatePrecondition.Set(key, value)
+			assert.Nil(t, err)
+		}
+		err := dCreatePrecondition.Set("expect_expire_time", "2031-06-01T00:00Z")
+		assert.Nil(t, err)
+		err = rds.ResourceAliCloudRdsBackupCreate(dCreatePrecondition, rawClient)
+		assert.NotNil(t, err)
+		assert.Contains(t, err.Error(), "backup_retention_period")
 	})
 
 	// Set ID for Update and Delete Method

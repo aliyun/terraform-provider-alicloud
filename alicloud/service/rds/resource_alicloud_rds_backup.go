@@ -3,6 +3,7 @@ package rds
 import (
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -67,6 +68,7 @@ func resourceAliCloudRdsBackup() *schema.Resource {
 				Optional:         true,
 				Computed:         true,
 				DiffSuppressFunc: expectExpireTimeDiffSuppressFunc,
+				ValidateFunc:     validateExpectExpireTime,
 			},
 			"status": {
 				Type:     schema.TypeString,
@@ -88,6 +90,16 @@ func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) e
 
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
+	// ModifyBackupSetExpireTime only applies to backup sets created with a
+	// retention period (SQL Server single-database physical full backups);
+	// reject the combination up front so CreateBackup is never issued for a
+	// backup set that would be rejected when setting expect_expire_time,
+	// which would leave an orphan backup set behind.
+	if v, ok := d.GetOk("expect_expire_time"); ok && v.(string) != "" {
+		if _, ok := d.GetOk("backup_retention_period"); !ok {
+			return WrapError(fmt.Errorf("expect_expire_time requires backup_retention_period to be set on the same backup set. Remove expect_expire_time, or set backup_retention_period (7 to 730 days, or -1 for permanent retention) so the backup set is eligible for an extended expire time"))
+		}
+	}
 	action := "CreateBackup"
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -216,6 +228,32 @@ func resourceAliCloudRdsBackupUpdate(d *schema.ResourceData, meta interface{}) e
 	}
 
 	return resourceAliCloudRdsBackupRead(d, meta)
+}
+
+// validateExpectExpireTime enforces the documented yyyy-MM-ddTHH:mmZ format at
+// plan time. ModifyBackupSetExpireTime silently truncates seconds, so a
+// configured value with non-zero seconds (e.g. 2030-01-01T00:00:30Z) is sent
+// as an instant up to 59s earlier than configured; in regions where
+// DescribeBackups returns ExpectExpireTime the state then never matches the
+// configuration, producing a permanent diff and a repeated Modify call on
+// every apply. Rejecting anything but zero-second UTC Z values up front keeps
+// the round trip convergent. The zero-seconds RFC3339 form is accepted because
+// Read writes the server-serialized value (with seconds) back into state and
+// users copy it into the configuration.
+func validateExpectExpireTime(v interface{}, k string) ([]string, []error) {
+	value, ok := v.(string)
+	if !ok || value == "" {
+		return nil, nil
+	}
+	if _, err := time.Parse("2006-01-02T15:04Z", value); err == nil {
+		return nil, nil
+	}
+	if strings.HasSuffix(value, "Z") {
+		if t, err := time.Parse(time.RFC3339, value); err == nil && t.Second() == 0 && t.Nanosecond() == 0 {
+			return nil, nil
+		}
+	}
+	return nil, []error{fmt.Errorf("%q must be a UTC time point in the yyyy-MM-ddTHH:mmZ format (Z suffix, minute precision; non-zero seconds are truncated by the API and would never converge)", value)}
 }
 
 // convertExpectExpireTimeForModify shifts a parseable UTC time point to its

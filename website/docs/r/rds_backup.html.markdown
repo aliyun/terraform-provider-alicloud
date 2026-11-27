@@ -84,11 +84,11 @@ Default value: `Physical`.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `expect_expire_time` - (Optional, String, Available since v2.4.0) The expire time to extend the backup set to, in UTC format `yyyy-MM-ddTHH:mmZ`. When set at creation, the provider calls ModifyBackupSetExpireTime right after the backup set is created; changing it afterwards updates the expire time in place.
+* `expect_expire_time` - (Optional, Computed, String, Available since v2.4.0) The expire time to extend the backup set to, in UTC format `yyyy-MM-ddTHH:mmZ`. Values with non-zero seconds are rejected at plan time: the API truncates them, which would leave a permanent diff. When set at creation, the provider calls ModifyBackupSetExpireTime right after the backup set is created; changing it afterwards updates the expire time in place.
 
-  -> **NOTE:** This parameter is supported only when the database engine is SQL Server, `BackupStrategy` is `db`, `BackupMethod` is `Physical`, `BackupType` is `FullBackup` and the backup set is in the `Success` state, which also requires `backup_retention_period` to be set.
+  -> **NOTE:** This parameter is supported only when the database engine is SQL Server, `BackupStrategy` is `db`, `BackupMethod` is `Physical`, `BackupType` is `FullBackup` and the backup set is in the `Success` state, which also requires `backup_retention_period` to be set. The provider rejects `expect_expire_time` at creation time when `backup_retention_period` is not set.
 
-  -> **NOTE:** The specified time point cannot be earlier than the current expire time, nor more than 730 days later than it.
+  -> **NOTE:** The specified time point cannot be earlier than the current expire time, nor more than 730 days later than it. This ceiling is not a fixed date: it rolls with the backup's current expire time, so a static far-future value eventually becomes invalid. Build the value from the current time (see the example below) instead of hard-coding a date.
 
   -> **NOTE:** This attribute cannot be removed from the configuration once set. The API only supports extending the expire time.
 
@@ -102,7 +102,10 @@ Default value: `Physical`.
     backup_type             = "FullBackup"
     backup_retention_period = 7
     db_name                 = "exampledb"
-    expect_expire_time      = "2030-01-01T00:00Z"
+    # The expire time must stay between the backup's current expire time
+    # (creation + 7 days here) and 730 days later; deriving it from
+    # timestamp() keeps the example inside that rolling window.
+    expect_expire_time      = formatdate("YYYY-MM-DD'T'HH:mm'Z'", timeadd(timestamp(), "720h"))
   }
   ```
 
