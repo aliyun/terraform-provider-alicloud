@@ -1,0 +1,326 @@
+package rds_test
+
+import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
+)
+
+// The security group rule APIs only apply to RDS SQL Server instances, so both
+// tests bootstrap their own SQL Server instance. The dependence creates its
+// own VPC and vswitch instead of reusing a conventionally named account VPC,
+// so the tests do not depend on that VPC being maintained in the account.
+func resourceRdsDbInstanceSecurityGroupRuleConfigDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+	default = "%s"
+}
+
+data "alicloud_db_zones" "default" {
+	engine = "SQLServer"
+	engine_version = "2017_std_ha"
+	instance_charge_type = "PostPaid"
+	category = "HighAvailability"
+	db_instance_storage_type = "cloud_essd"
+}
+
+data "alicloud_db_instance_classes" "default" {
+	zone_id = data.alicloud_db_zones.default.zones.0.id
+	engine = "SQLServer"
+	engine_version = "2017_std_ha"
+	category = "HighAvailability"
+	db_instance_storage_type = "cloud_essd"
+	instance_charge_type = "PostPaid"
+}
+
+resource "alicloud_vpc" "this" {
+	vpc_name = var.name
+	cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_vswitch" "this" {
+	vpc_id = alicloud_vpc.this.id
+	cidr_block = "172.16.0.0/24"
+	zone_id = data.alicloud_db_zones.default.zones.0.id
+	vswitch_name = var.name
+}
+
+resource "alicloud_db_instance" "default" {
+	engine = "SQLServer"
+	engine_version = "2017_std_ha"
+	db_instance_storage_type = "cloud_essd"
+	instance_type = data.alicloud_db_instance_classes.default.instance_classes.0.instance_class
+	instance_storage = data.alicloud_db_instance_classes.default.instance_classes.0.storage_range.0.min
+	vswitch_id = alicloud_vswitch.this.id
+	instance_name = var.name
+}
+`, name)
+}
+
+func TestAccAliCloudRdsDbInstanceSecurityGroupRule_basic(t *testing.T) {
+	resourceId := "alicloud_rds_db_instance_security_group_rule.default"
+	name := fmt.Sprintf("tf-testAccRdsDbInstanceSgrRule%d", tfacctest.RandIntRange(10000, 999999))
+	dependence := resourceRdsDbInstanceSecurityGroupRuleConfigDependence(name)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckRdsDbInstanceSecurityGroupRuleDestroy,
+		Steps: []resource.TestStep{
+			{
+				// A start port greater than the end port is rejected at plan
+				// time, before any resource is created.
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "200/1"
+	ip_protocol = "TCP"
+	source_cidr_ip = "0.0.0.0/0"
+}
+`),
+				ExpectError: regexp.MustCompile(`greater than the end port`),
+			},
+			{
+				// A bare IPv4 address is accepted and tracked in its /32 form:
+				// the plan modifier normalizes the plan, the API is called
+				// with the CIDR form, and the state echoes the normalized
+				// value so plan and apply agree.
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "2383/2383"
+	ip_protocol = "TCP"
+	source_cidr_ip = "10.0.0.1"
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestMatchResourceAttr(resourceId, "id", regexp.MustCompile(`^[a-z0-9-]+:sgr-[a-z0-9]+$`)),
+					resource.TestCheckResourceAttrPair(resourceId, "instance_id", "alicloud_db_instance.default", "id"),
+					resource.TestCheckResourceAttr(resourceId, "port_range", "2383/2383"),
+					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "TCP"),
+					resource.TestCheckResourceAttr(resourceId, "source_cidr_ip", "10.0.0.1/32"),
+					resource.TestCheckResourceAttr(resourceId, "description", ""),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "2384/2384"
+	ip_protocol = "TCP"
+	source_cidr_ip = "0.0.0.0/0"
+	description = "terraform test rule"
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "port_range", "2384/2384"),
+					resource.TestCheckResourceAttr(resourceId, "description", "terraform test rule"),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				// The optional description is removed again; ModifyDBInstanceSecurityGroupRule
+				// requires the parameter, so the removal must send an empty description.
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "2384/2384"
+	ip_protocol = "TCP"
+	source_cidr_ip = "0.0.0.0/0"
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "description", ""),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudRdsDbInstanceSecurityGroupRule_complete(t *testing.T) {
+	resourceId := "alicloud_rds_db_instance_security_group_rule.default"
+	name := fmt.Sprintf("tf-testAccRdsDbInstanceSgrRule%d", tfacctest.RandIntRange(10000, 999999))
+	dependence := resourceRdsDbInstanceSecurityGroupRuleConfigDependence(name)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckRdsDbInstanceSecurityGroupRuleDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "443/443"
+	ip_protocol = "TCP"
+	source_cidr_ip = "10.0.0.0/8"
+	description = "terraform test complete rule"
+	timeouts {
+		create = "10m"
+		update = "10m"
+		delete = "10m"
+	}
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestMatchResourceAttr(resourceId, "id", regexp.MustCompile(`^[a-z0-9-]+:sgr-[a-z0-9]+$`)),
+					resource.TestCheckResourceAttrPair(resourceId, "instance_id", "alicloud_db_instance.default", "id"),
+					resource.TestCheckResourceAttr(resourceId, "port_range", "443/443"),
+					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "TCP"),
+					resource.TestCheckResourceAttr(resourceId, "source_cidr_ip", "10.0.0.0/8"),
+					resource.TestCheckResourceAttr(resourceId, "description", "terraform test complete rule"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
+			},
+			{
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "1433/1433"
+	ip_protocol = "UDP"
+	source_cidr_ip = "192.168.0.0/16"
+	description = "terraform test updated rule"
+	timeouts {
+		create = "10m"
+		update = "10m"
+		delete = "10m"
+	}
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "port_range", "1433/1433"),
+					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "UDP"),
+					resource.TestCheckResourceAttr(resourceId, "source_cidr_ip", "192.168.0.0/16"),
+					resource.TestCheckResourceAttr(resourceId, "description", "terraform test updated rule"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
+			},
+			{
+				// A timeouts-only change still reaches Update, which must send the
+				// unchanged rule attributes and read them back unchanged.
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "1433/1433"
+	ip_protocol = "UDP"
+	source_cidr_ip = "192.168.0.0/16"
+	description = "terraform test updated rule"
+	timeouts {
+		create = "15m"
+		update = "15m"
+		delete = "15m"
+	}
+}
+`),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "port_range", "1433/1433"),
+					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "UDP"),
+					resource.TestCheckResourceAttr(resourceId, "source_cidr_ip", "192.168.0.0/16"),
+					resource.TestCheckResourceAttr(resourceId, "description", "terraform test updated rule"),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
+			},
+		},
+	})
+}
+
+// testAccCheckRdsDbInstanceSecurityGroupRuleDestroy verifies the deleted rule is
+// absent from the instance's permission list. The Describe response is decoded
+// directly because the rule helper types are unexported; after the whole stack
+// is destroyed the describe fails with a not-found error.
+func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error {
+	for _, rs := range s.RootModule().Resources {
+		if rs.Type != "alicloud_rds_db_instance_security_group_rule" {
+			continue
+		}
+		parts := strings.SplitN(rs.Primary.ID, ":", 2)
+		if len(parts) != 2 {
+			return fmt.Errorf("invalid security group rule ID %q", rs.Primary.ID)
+		}
+		instanceId, ruleId := parts[0], parts[1]
+		client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+		request := map[string]interface{}{
+			"RegionId":     client.RegionId,
+			"DBInstanceId": instanceId,
+			"SourceIp":     client.SourceIp,
+		}
+		response, err := client.RpcPost("Rds", "2014-08-15", "DescribeDBInstanceSecurityGroupRule", nil, request, true)
+		if err != nil {
+			// The whole stack is destroyed at this point, so the instance is
+			// gone; the message fallback mirrors the resource's IsNotFound.
+			if errs.NotFoundError(err) || strings.Contains(err.Error(), "InvalidDBInstanceId.NotFound") {
+				continue
+			}
+			return fmt.Errorf("describing security group rules of instance %s failed: %s", instanceId, err)
+		}
+		data, _ := response["Data"].(string)
+		if data == "" {
+			continue
+		}
+		var outer struct {
+			SecurityGroup string `json:"securityGroup"`
+		}
+		if err := json.Unmarshal([]byte(data), &outer); err != nil {
+			return fmt.Errorf("decoding the Data field of the security group rule describe for instance %s: %s", instanceId, err)
+		}
+		if outer.SecurityGroup == "" {
+			continue
+		}
+		var group struct {
+			Permissions []struct {
+				SecurityGroupRuleId string `json:"securityGroupRuleId"`
+			} `json:"permissions"`
+		}
+		if err := json.Unmarshal([]byte(outer.SecurityGroup), &group); err != nil {
+			return fmt.Errorf("decoding the securityGroup field of the security group rule describe for instance %s: %s", instanceId, err)
+		}
+		for _, permission := range group.Permissions {
+			if permission.SecurityGroupRuleId == ruleId {
+				return fmt.Errorf("security group rule %s still exists", rs.Primary.ID)
+			}
+		}
+	}
+	return nil
+}

@@ -1,0 +1,765 @@
+package rds
+
+import (
+	"context"
+	"fmt"
+	"net/netip"
+	"strconv"
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	retry "github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+)
+
+const dbInstanceSecurityGroupRuleTypeName = "alicloud_rds_db_instance_security_group_rule"
+
+const (
+	dbInstanceSecurityGroupRuleCreateTimeout = 5 * time.Minute
+	dbInstanceSecurityGroupRuleUpdateTimeout = 5 * time.Minute
+	dbInstanceSecurityGroupRuleDeleteTimeout = 5 * time.Minute
+)
+
+// dbInstanceSecurityGroupRuleIdSeparator joins the instance ID and the rule ID
+// (sgr-xxx) into the Terraform resource ID "DBInstanceId:sgr-xxx".
+const dbInstanceSecurityGroupRuleIdSeparator = ":"
+
+var (
+	_ resource.Resource                = &dbInstanceSecurityGroupRuleResource{}
+	_ resource.ResourceWithImportState = &dbInstanceSecurityGroupRuleResource{}
+)
+
+func NewDbInstanceSecurityGroupRuleResource() resource.Resource {
+	return &dbInstanceSecurityGroupRuleResource{}
+}
+
+type dbInstanceSecurityGroupRuleResource struct {
+	fwadapt.ResourceBase
+}
+
+type dbInstanceSecurityGroupRuleResourceModel struct {
+	Id           types.String   `tfsdk:"id"`
+	Timeouts     timeouts.Value `tfsdk:"timeouts"`
+	InstanceId   types.String   `tfsdk:"instance_id"`
+	PortRange    types.String   `tfsdk:"port_range"`
+	IpProtocol   types.String   `tfsdk:"ip_protocol"`
+	SourceCidrIp types.String   `tfsdk:"source_cidr_ip"`
+	Description  types.String   `tfsdk:"description"`
+}
+
+func (r *dbInstanceSecurityGroupRuleResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
+	resp.TypeName = dbInstanceSecurityGroupRuleTypeName
+}
+
+func (r *dbInstanceSecurityGroupRuleResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Description: "Provides an RDS DB instance security group rule.",
+		Blocks: map[string]schema.Block{
+			"timeouts": timeouts.Block(ctx, timeouts.Opts{
+				Create: true,
+				Update: true,
+				Delete: true,
+			}),
+		},
+		Attributes: map[string]schema.Attribute{
+			"id": schema.StringAttribute{
+				Computed: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseStateForUnknown(),
+				},
+				Description: "The ID of the security group rule. It is formatted as `<db_instance_id>:<security_group_rule_id>`.",
+			},
+			"instance_id": schema.StringAttribute{
+				Required: true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplace(),
+				},
+				Description: "The ID of the RDS instance. Rules are bound to the instance's security group, so changing the instance requires a new rule.",
+			},
+			"port_range": schema.StringAttribute{
+				Required:    true,
+				Description: "The range of ports the rule opens, in the format `startPort/endPort`, for example `1/200`. Each port must be between 1 and 65535 and the start port must not exceed the end port.",
+				Validators: []validator.String{
+					dbInstanceSecurityGroupRulePortRangeValidator{},
+				},
+			},
+			"ip_protocol": schema.StringAttribute{
+				Required:    true,
+				Description: "The transport layer protocol. Valid values: `TCP` and `UDP`. The create API tolerates an omitted protocol, but ModifyDBInstanceSecurityGroupRule requires it, so the resource requires it up front to keep every later update expressible.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("TCP", "UDP"),
+				},
+			},
+			"source_cidr_ip": schema.StringAttribute{
+				Required:    true,
+				Description: "The source IP address range in CIDR format (for example `10.0.0.0/8`) or a single IPv4 address (for example `10.0.0.1`). A single address is normalized to its `/32` CIDR form.",
+				PlanModifiers: []planmodifier.String{
+					dbInstanceSecurityGroupRuleCidrPlanModifier{},
+				},
+				Validators: []validator.String{
+					dbInstanceSecurityGroupRuleCidrValidator{},
+				},
+			},
+			"description": schema.StringAttribute{
+				Optional:    true,
+				Description: "The description of the security group rule. The modify API requires the parameter, so an unset description is sent as an empty string, which keeps the rule's description empty.",
+			},
+		},
+	}
+}
+
+// dbInstanceSecurityGroupRulePortRangeValidator checks the "startPort/endPort"
+// contract (each port 1~65535) at plan time.
+type dbInstanceSecurityGroupRulePortRangeValidator struct{}
+
+func (v dbInstanceSecurityGroupRulePortRangeValidator) Description(context.Context) string {
+	return "The value must be startPort/endPort with each port between 1 and 65535."
+}
+
+func (v dbInstanceSecurityGroupRulePortRangeValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v dbInstanceSecurityGroupRulePortRangeValidator) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	value := req.ConfigValue.ValueString()
+	parts := strings.Split(value, "/")
+	if len(parts) != 2 {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid port range", fmt.Sprintf("The port range %q must be formatted as startPort/endPort, for example 1/200.", value))
+		return
+	}
+	ports := make([]int, 0, len(parts))
+	for _, part := range parts {
+		port, err := strconv.Atoi(part)
+		if err != nil || port < 1 || port > 65535 {
+			resp.Diagnostics.AddAttributeError(req.Path, "Invalid port range", fmt.Sprintf("The port %q in %q is not an integer between 1 and 65535.", part, value))
+			return
+		}
+		ports = append(ports, port)
+	}
+	if ports[0] > ports[1] {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid port range", fmt.Sprintf("The start port %d in %q is greater than the end port %d.", ports[0], value, ports[1]))
+	}
+}
+
+// dbInstanceSecurityGroupRuleCidrPlanModifier canonicalizes the configured
+// source CIDR at plan time: a bare IPv4 address becomes its /32 form and a
+// prefix with host bits set is masked. The API echoes the canonical form, so
+// normalizing the plan keeps the applied state equal to the plan instead of
+// failing Terraform's post-apply consistency check.
+type dbInstanceSecurityGroupRuleCidrPlanModifier struct{}
+
+func (m dbInstanceSecurityGroupRuleCidrPlanModifier) Description(context.Context) string {
+	return "The source CIDR is normalized to its canonical masked form."
+}
+
+func (m dbInstanceSecurityGroupRuleCidrPlanModifier) MarkdownDescription(ctx context.Context) string {
+	return m.Description(ctx)
+}
+
+func (m dbInstanceSecurityGroupRuleCidrPlanModifier) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
+	if req.PlanValue.IsNull() || req.PlanValue.IsUnknown() {
+		return
+	}
+	resp.PlanValue = types.StringValue(dbInstanceSecurityGroupRuleNormalizeCidr(req.PlanValue.ValueString()))
+}
+
+// dbInstanceSecurityGroupRuleCidrValidator accepts a single IPv4 address or an
+// IPv4 CIDR block, matching the SourceCidrIp contract.
+type dbInstanceSecurityGroupRuleCidrValidator struct{}
+
+func (v dbInstanceSecurityGroupRuleCidrValidator) Description(context.Context) string {
+	return "The value must be an IPv4 CIDR block or a single IPv4 address."
+}
+
+func (v dbInstanceSecurityGroupRuleCidrValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v dbInstanceSecurityGroupRuleCidrValidator) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	if req.ConfigValue.IsNull() || req.ConfigValue.IsUnknown() {
+		return
+	}
+	value := req.ConfigValue.ValueString()
+	if strings.Contains(value, "/") {
+		prefix, err := netip.ParsePrefix(value)
+		if err != nil || !prefix.Addr().Is4() {
+			resp.Diagnostics.AddAttributeError(req.Path, "Invalid source CIDR", fmt.Sprintf("The value %q is not a valid IPv4 CIDR block.", value))
+		}
+		return
+	}
+	addr, err := netip.ParseAddr(value)
+	if err != nil || !addr.Is4() {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid source CIDR", fmt.Sprintf("The value %q is neither a valid IPv4 CIDR block nor a single IPv4 address.", value))
+	}
+}
+
+func (r *dbInstanceSecurityGroupRuleResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan dbInstanceSecurityGroupRuleResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	operationTimeout, timeoutDiagnostics := plan.Timeouts.Create(ctx, dbInstanceSecurityGroupRuleCreateTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// One deadline covers the create write and the read-back that locates the
+	// new rule: CreateDBInstanceSecurityGroupRule returns only Code/Message, so
+	// the rule's sgr-xxx ID must be discovered through Describe.
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
+
+	client := r.Meta()
+
+	// Snapshot the rule IDs that already exist so the read-back can prefer the
+	// rule this create added over a pre-existing one with equal attributes, and
+	// a failed read-back can roll back only the newly created rule. Describing
+	// before the create keeps a rule from being written whose existence cannot
+	// be verified afterwards.
+	preExisting := map[string]struct{}{}
+	if permissions, _, describeErr := dbInstanceSecurityGroupRuleDescribe(opCtx, client, plan.InstanceId.ValueString()); describeErr == nil {
+		for i := range permissions {
+			preExisting[permissions[i].SecurityGroupRuleId] = struct{}{}
+		}
+	} else {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: calling %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleDescribeAction),
+			describeErr.Error(),
+		)
+		return
+	}
+
+	request := map[string]interface{}{
+		"RegionId":     client.RegionId,
+		"DBInstanceId": plan.InstanceId.ValueString(),
+		"PortRange":    plan.PortRange.ValueString(),
+		"IpProtocol":   plan.IpProtocol.ValueString(),
+		"SourceCidrIp": plan.SourceCidrIp.ValueString(),
+		"ClientToken":  helper.BuildClientToken(dbInstanceSecurityGroupRuleCreateAction),
+	}
+	if v := plan.Description.ValueString(); !plan.Description.IsNull() && v != "" {
+		request["Description"] = v
+	}
+
+	var response map[string]interface{}
+	// Cancellation can return before the RPC callback finishes.
+	var responseMu sync.Mutex
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+	err := retry.RetryContext(opCtx, operationTimeout, func() *retry.RetryError {
+		result, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleCreateAction, nil, request, true)
+		responseMu.Lock()
+		response = result
+		responseMu.Unlock()
+		if rpcErr != nil {
+			if helper.NeedRetry(rpcErr) || IsExpectedErrors(rpcErr, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
+				wait()
+				return retry.RetryableError(rpcErr)
+			}
+			return retry.NonRetryableError(rpcErr)
+		}
+		return nil
+	})
+	responseMu.Lock()
+	defer responseMu.Unlock()
+	logs.AddDebug(dbInstanceSecurityGroupRuleCreateAction, response, request)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: calling %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleCreateAction),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, plan.InstanceId.ValueString(), dbInstanceSecurityGroupRuleCreateAction, errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+
+	// The rule may not be visible in Describe immediately after the create is
+	// accepted, so poll until it matches the created attributes.
+	permission, err := dbInstanceSecurityGroupRuleWaitForMatch(opCtx, client, &plan, preExisting)
+	if err != nil {
+		// The create write may have taken effect even though the read-back
+		// failed, so delete the rules this create added; an orphan rule the
+		// resource no longer manages would be recreated on the next apply.
+		dbInstanceSecurityGroupRuleRollbackCreated(opCtx, client, &plan, preExisting)
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: reading back the new rule via %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleDescribeAction),
+			err.Error(),
+		)
+		return
+	}
+	state := dbInstanceSecurityGroupRuleState(plan.InstanceId.ValueString(), permission, plan.Description)
+	state.Timeouts = plan.Timeouts
+	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
+}
+
+func (r *dbInstanceSecurityGroupRuleResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state dbInstanceSecurityGroupRuleResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	instanceId, ruleId, err := dbInstanceSecurityGroupRuleParseId(state.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: parsing the resource ID", dbInstanceSecurityGroupRuleTypeName),
+			err.Error(),
+		)
+		return
+	}
+
+	permission, found, err := dbInstanceSecurityGroupRuleFindById(ctx, r.Meta(), instanceId, ruleId)
+	if err != nil {
+		if dbInstanceSecurityGroupRuleIsNotFound(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: calling %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleDescribeAction),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, dbInstanceSecurityGroupRuleDescribeAction, errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	if !found {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+	// The API echoes an empty description both for an unset one and for a
+	// removed one, so the prior state's description is carried over: an
+	// explicitly configured empty description stays an empty string instead of
+	// becoming null, which would re-propose "" on every plan.
+	model := dbInstanceSecurityGroupRuleState(instanceId, permission, state.Description)
+	model.Timeouts = state.Timeouts
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *dbInstanceSecurityGroupRuleResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan, state dbInstanceSecurityGroupRuleResourceModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	operationTimeout, timeoutDiagnostics := plan.Timeouts.Update(ctx, dbInstanceSecurityGroupRuleUpdateTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// One deadline covers the modify write and the read-back that confirms the
+	// new attributes, so the total update time stays within the configured
+	// timeout instead of doubling it.
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
+
+	instanceId, ruleId, err := dbInstanceSecurityGroupRuleParseId(state.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: parsing the resource ID", dbInstanceSecurityGroupRuleTypeName),
+			err.Error(),
+		)
+		return
+	}
+
+	// ModifyDBInstanceSecurityGroupRule requires every rule attribute, so the
+	// whole rule body is always sent; an unset description is sent as "".
+	client := r.Meta()
+	request := map[string]interface{}{
+		"RegionId":            client.RegionId,
+		"DBInstanceId":        instanceId,
+		"SecurityGroupRuleId": ruleId,
+		"PortRange":           plan.PortRange.ValueString(),
+		"IpProtocol":          plan.IpProtocol.ValueString(),
+		"SourceCidrIp":        plan.SourceCidrIp.ValueString(),
+		"Description":         dbInstanceSecurityGroupRulePlannedDescription(&plan),
+		"ClientToken":         helper.BuildClientToken(dbInstanceSecurityGroupRuleModifyAction),
+	}
+
+	var response map[string]interface{}
+	// Cancellation can return before the RPC callback finishes.
+	var responseMu sync.Mutex
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+	err = retry.RetryContext(opCtx, operationTimeout, func() *retry.RetryError {
+		result, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleModifyAction, nil, request, true)
+		responseMu.Lock()
+		response = result
+		responseMu.Unlock()
+		if rpcErr != nil {
+			if helper.NeedRetry(rpcErr) || IsExpectedErrors(rpcErr, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
+				wait()
+				return retry.RetryableError(rpcErr)
+			}
+			return retry.NonRetryableError(rpcErr)
+		}
+		return nil
+	})
+	responseMu.Lock()
+	defer responseMu.Unlock()
+	logs.AddDebug(dbInstanceSecurityGroupRuleModifyAction, response, request)
+	if err != nil {
+		if dbInstanceSecurityGroupRuleIsNotFound(err) {
+			// Update must not remove the state: returning a null object here
+			// fails the framework contract. The rule or instance is gone, so
+			// the error tells the user to refresh, and the next Read removes
+			// the resource.
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: calling %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleModifyAction),
+				fmt.Sprintf("the security group rule %s%s%s or its instance no longer exists; refresh the state so the resource is removed: %s", instanceId, dbInstanceSecurityGroupRuleIdSeparator, ruleId, err.Error()),
+			)
+			return
+		}
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: calling %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleModifyAction),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, dbInstanceSecurityGroupRuleModifyAction, errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+
+	// Read the rule back after the modify. The rule is located by its ID: the
+	// instance may hold several rules with equal attributes, and a plan-based
+	// match could rebind this resource to another rule's sgr ID. The attributes
+	// settle asynchronously, so the poll waits until the described rule equals
+	// the planned one, including the description.
+	permission, err := dbInstanceSecurityGroupRulePollForModify(opCtx, client, operationTimeout, instanceId, ruleId, &plan)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: reading back the modified rule via %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleDescribeAction),
+			err.Error(),
+		)
+		return
+	}
+	model := dbInstanceSecurityGroupRuleState(instanceId, permission, plan.Description)
+	model.Timeouts = plan.Timeouts
+	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *dbInstanceSecurityGroupRuleResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state dbInstanceSecurityGroupRuleResourceModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	operationTimeout, timeoutDiagnostics := state.Timeouts.Delete(ctx, dbInstanceSecurityGroupRuleDeleteTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// One deadline covers the delete write and the wait for the rule to
+	// disappear from Describe, so the total delete time stays within the
+	// configured timeout instead of doubling it.
+	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
+
+	instanceId, ruleId, err := dbInstanceSecurityGroupRuleParseId(state.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: parsing the resource ID", dbInstanceSecurityGroupRuleTypeName),
+			err.Error(),
+		)
+		return
+	}
+
+	client := r.Meta()
+	request := map[string]interface{}{
+		"RegionId":             client.RegionId,
+		"DBInstanceId":         instanceId,
+		"SecurityGroupRuleIds": ruleId,
+		"ClientToken":          helper.BuildClientToken(dbInstanceSecurityGroupRuleDeleteAction),
+	}
+
+	var response map[string]interface{}
+	// Cancellation can return before the RPC callback finishes.
+	var responseMu sync.Mutex
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+	err = retry.RetryContext(opCtx, operationTimeout, func() *retry.RetryError {
+		result, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDeleteAction, nil, request, true)
+		responseMu.Lock()
+		response = result
+		responseMu.Unlock()
+		if rpcErr != nil {
+			if dbInstanceSecurityGroupRuleIsNotFound(rpcErr) {
+				return nil
+			}
+			if helper.NeedRetry(rpcErr) || IsExpectedErrors(rpcErr, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
+				wait()
+				return retry.RetryableError(rpcErr)
+			}
+			return retry.NonRetryableError(rpcErr)
+		}
+		return nil
+	})
+	responseMu.Lock()
+	defer responseMu.Unlock()
+	logs.AddDebug(dbInstanceSecurityGroupRuleDeleteAction, response, request)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: calling %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleDeleteAction),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, dbInstanceSecurityGroupRuleDeleteAction, errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+
+	// Confirm the rule is gone from the instance's permission list; the delete
+	// write is accepted before the rule disappears from Describe.
+	waitErr := dbInstanceSecurityGroupRulePoll(opCtx, operationTimeout, func() (bool, error) {
+		_, found, err := dbInstanceSecurityGroupRuleFindById(opCtx, client, instanceId, ruleId)
+		if err != nil {
+			if dbInstanceSecurityGroupRuleIsNotFound(err) {
+				return true, nil
+			}
+			return false, err
+		}
+		return !found, nil
+	})
+	if waitErr != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: waiting for the rule to disappear", dbInstanceSecurityGroupRuleTypeName),
+			waitErr.Error(),
+		)
+		return
+	}
+}
+
+func (r *dbInstanceSecurityGroupRuleResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+// dbInstanceSecurityGroupRuleState maps a described permission onto the
+// resource model. plannedDescription carries the planned (or, in Read, prior
+// state) description for the empty-echo case: the API echoes an empty
+// description both for an unset one and for a removed one, so the state
+// mirrors the plan (null stays null) instead of materializing an empty string
+// that Terraform rejects after apply. The timeouts block is carried over by
+// the caller because it follows the plan or the prior state rather than the
+// API response.
+func dbInstanceSecurityGroupRuleState(instanceId string, permission *dbInstanceSecurityGroupRulePermission, plannedDescription types.String) dbInstanceSecurityGroupRuleResourceModel {
+	description := types.StringNull()
+	if permission.Rule.Description != "" {
+		description = types.StringValue(permission.Rule.Description)
+	} else if !plannedDescription.IsNull() {
+		description = types.StringValue(plannedDescription.ValueString())
+	}
+	return dbInstanceSecurityGroupRuleResourceModel{
+		Id:           types.StringValue(fmt.Sprintf("%s%s%s", instanceId, dbInstanceSecurityGroupRuleIdSeparator, permission.SecurityGroupRuleId)),
+		InstanceId:   types.StringValue(instanceId),
+		PortRange:    types.StringValue(permission.Rule.PortRange),
+		IpProtocol:   types.StringValue(permission.Rule.IpProtocol),
+		SourceCidrIp: types.StringValue(dbInstanceSecurityGroupRuleNormalizeCidr(permission.Rule.SourceCidrIp)),
+		Description:  description,
+	}
+}
+
+// dbInstanceSecurityGroupRuleParseId splits "DBInstanceId:sgr-xxx" back into
+// its two parts.
+func dbInstanceSecurityGroupRuleParseId(id string) (string, string, error) {
+	parts := strings.SplitN(id, dbInstanceSecurityGroupRuleIdSeparator, 2)
+	if len(parts) != 2 || parts[0] == "" || parts[1] == "" {
+		return "", "", fmt.Errorf("invalid resource ID %q: the ID must be formatted as <db_instance_id>:<security_group_rule_id>", id)
+	}
+	return parts[0], parts[1], nil
+}
+
+// dbInstanceSecurityGroupRulePoll retries the probe until it returns true, the
+// timeout expires or the probe fails terminally.
+func dbInstanceSecurityGroupRulePoll(ctx context.Context, timeout time.Duration, probe func() (bool, error)) error {
+	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
+	return retry.RetryContext(ctx, timeout, func() *retry.RetryError {
+		done, err := probe()
+		if err != nil {
+			if helper.NeedRetry(err) || IsExpectedErrors(err, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
+				wait()
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		if done {
+			return nil
+		}
+		wait()
+		return retry.RetryableError(fmt.Errorf("condition not met"))
+	})
+}
+
+// dbInstanceSecurityGroupRulePollForModify waits until the rule with the given
+// sgr ID exists and its described attributes equal the planned ones. Locating
+// the rule by ID keeps the managed identity stable when the instance holds
+// several rules with equal attributes.
+func dbInstanceSecurityGroupRulePollForModify(ctx context.Context, client *connectivity.AliyunClient, timeout time.Duration, instanceId, ruleId string, plan *dbInstanceSecurityGroupRuleResourceModel) (*dbInstanceSecurityGroupRulePermission, error) {
+	expectedDescription := dbInstanceSecurityGroupRulePlannedDescription(plan)
+	var permission *dbInstanceSecurityGroupRulePermission
+	err := dbInstanceSecurityGroupRulePoll(ctx, timeout, func() (bool, error) {
+		found, _, err := dbInstanceSecurityGroupRuleFindById(ctx, client, instanceId, ruleId)
+		if err != nil {
+			return false, err
+		}
+		if found == nil {
+			return false, nil
+		}
+		permission = found
+		return dbInstanceSecurityGroupRuleMatches(found, plan) && found.Rule.Description == expectedDescription, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if permission == nil {
+		return nil, fmt.Errorf("the modified rule %s%s%s was not found via %s", instanceId, dbInstanceSecurityGroupRuleIdSeparator, ruleId, dbInstanceSecurityGroupRuleDescribeAction)
+	}
+	return permission, nil
+}
+
+// dbInstanceSecurityGroupRuleWaitForMatch polls Describe until the newly
+// created rule appears. The create API returns no rule ID, so the rule is
+// located by matching the created attributes, including the description. The
+// rule IDs captured before the create decide which match is the created rule:
+// a match whose ID is new is preferred over a pre-existing one with equal
+// attributes, so the resource binds the rule it just created; only a
+// pre-existing match is adopted, which the docs call out.
+func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connectivity.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) (*dbInstanceSecurityGroupRulePermission, error) {
+	deadline, ok := ctx.Deadline()
+	if !ok {
+		deadline = time.Now().Add(dbInstanceSecurityGroupRuleCreateTimeout)
+	}
+	expectedDescription := dbInstanceSecurityGroupRulePlannedDescription(plan)
+	var lastErr error
+	for {
+		permissions, _, err := dbInstanceSecurityGroupRuleDescribe(ctx, client, plan.InstanceId.ValueString())
+		if err == nil {
+			var created, adopted *dbInstanceSecurityGroupRulePermission
+			for i := range permissions {
+				permission := &permissions[i]
+				if !dbInstanceSecurityGroupRuleMatches(permission, plan) || permission.Rule.Description != expectedDescription {
+					continue
+				}
+				if _, ok := preExisting[permission.SecurityGroupRuleId]; ok {
+					if adopted == nil {
+						adopted = permission
+					}
+					continue
+				}
+				created = permission
+				break
+			}
+			if created != nil {
+				return created, nil
+			}
+			if adopted != nil {
+				logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, map[string]interface{}{
+					"note":         "the instance already held a rule with the created attributes; the existing rule was adopted",
+					"ruleId":       adopted.SecurityGroupRuleId,
+					"dbInstanceId": plan.InstanceId.ValueString(),
+					"portRange":    plan.PortRange.ValueString(),
+					"ipProtocol":   plan.IpProtocol.ValueString(),
+					"sourceCidrIp": plan.SourceCidrIp.ValueString(),
+				})
+				return adopted, nil
+			}
+			lastErr = fmt.Errorf("%s returned no rule matching ipProtocol=%q, portRange=%q, sourceCidrIp=%q, description=%q", dbInstanceSecurityGroupRuleDescribeAction, plan.IpProtocol.ValueString(), plan.PortRange.ValueString(), plan.SourceCidrIp.ValueString(), expectedDescription)
+		} else {
+			lastErr = err
+		}
+		if time.Until(deadline) <= 0 {
+			return nil, fmt.Errorf("the created rule did not become visible via %s within the create timeout: %s", dbInstanceSecurityGroupRuleDescribeAction, lastErr)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("waiting for the created rule was cancelled: %s", lastErr)
+		case <-time.After(3 * time.Second):
+		}
+	}
+}
+
+// dbInstanceSecurityGroupRuleRollbackCreated deletes the rules the failed
+// create added: those matching the planned attributes, including the
+// description, whose IDs were absent before the create. Failures are logged
+// rather than raised, because the read-back error that triggered the rollback
+// is the actionable one.
+func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *connectivity.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) {
+	permissions, _, err := dbInstanceSecurityGroupRuleDescribe(ctx, client, plan.InstanceId.ValueString())
+	if err != nil {
+		logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, map[string]interface{}{
+			"note":         "rolling back the created rule failed: the rule list could not be described",
+			"dbInstanceId": plan.InstanceId.ValueString(),
+			"error":        err.Error(),
+		})
+		return
+	}
+	expectedDescription := dbInstanceSecurityGroupRulePlannedDescription(plan)
+	for i := range permissions {
+		permission := &permissions[i]
+		if _, ok := preExisting[permission.SecurityGroupRuleId]; ok {
+			continue
+		}
+		if !dbInstanceSecurityGroupRuleMatches(permission, plan) || permission.Rule.Description != expectedDescription {
+			continue
+		}
+		request := map[string]interface{}{
+			"RegionId":             client.RegionId,
+			"DBInstanceId":         plan.InstanceId.ValueString(),
+			"SecurityGroupRuleIds": permission.SecurityGroupRuleId,
+		}
+		if _, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDeleteAction, nil, request, true); rpcErr != nil {
+			logs.AddDebug(dbInstanceSecurityGroupRuleDeleteAction, map[string]interface{}{
+				"note":   "rolling back the created rule failed",
+				"ruleId": permission.SecurityGroupRuleId,
+				"error":  rpcErr.Error(),
+			})
+		}
+	}
+}
+
+// dbInstanceSecurityGroupRuleMatches compares a described permission with the
+// planned rule attributes. The protocol comparison is case-insensitive because
+// the response uses the same casing as the request but the contract only
+// names the two values. The source CIDR comparison is semantic: a bare IPv4
+// address and its /32 form, or a prefix with host bits set and its masked
+// form, describe the same source range, and the API may echo either form.
+func dbInstanceSecurityGroupRuleMatches(permission *dbInstanceSecurityGroupRulePermission, plan *dbInstanceSecurityGroupRuleResourceModel) bool {
+	return strings.EqualFold(permission.Rule.IpProtocol, plan.IpProtocol.ValueString()) &&
+		permission.Rule.PortRange == plan.PortRange.ValueString() &&
+		dbInstanceSecurityGroupRuleNormalizeCidr(permission.Rule.SourceCidrIp) == dbInstanceSecurityGroupRuleNormalizeCidr(plan.SourceCidrIp.ValueString())
+}
+
+// dbInstanceSecurityGroupRuleNormalizeCidr renders a source CIDR in its
+// canonical masked form so that equal ranges compare equal. Values that do
+// not parse are compared as-is; the schema validator has already rejected
+// the config side.
+func dbInstanceSecurityGroupRuleNormalizeCidr(value string) string {
+	if !strings.Contains(value, "/") {
+		value = value + "/32"
+	}
+	prefix, err := netip.ParsePrefix(value)
+	if err != nil {
+		return value
+	}
+	return prefix.Masked().String()
+}
+
+// dbInstanceSecurityGroupRulePlannedDescription renders the planned
+// description as the string the write APIs and the read-back compare: an
+// unset description is an empty one.
+func dbInstanceSecurityGroupRulePlannedDescription(plan *dbInstanceSecurityGroupRuleResourceModel) string {
+	if plan.Description.IsNull() {
+		return ""
+	}
+	return plan.Description.ValueString()
+}
