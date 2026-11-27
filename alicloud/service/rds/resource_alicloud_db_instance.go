@@ -197,7 +197,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 
 			"security_ips": {
 				Type:     schema.TypeSet,
-				Elem:     &schema.Schema{Type: schema.TypeString, ValidateFunc: validateDBSecurityIpsEntry},
+				Elem:     &schema.Schema{Type: schema.TypeString},
 				Computed: true,
 				Optional: true,
 			},

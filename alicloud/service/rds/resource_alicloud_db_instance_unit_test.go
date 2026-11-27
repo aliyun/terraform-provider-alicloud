@@ -220,6 +220,8 @@ func TestUnitAliCloudDBInstanceIpArrayNamesMatchCaseVariants(t *testing.T) {
 // comma-separated list contract cannot represent: an empty entry would merge
 // with its neighbours and spaces around the separators are rejected.
 func TestUnitAliCloudDBInstanceSecurityIpsEntryValidation(t *testing.T) {
+	legacy := resourceAliCloudDBInstance().Schema["security_ips"].Elem.(*schema.Schema)
+	assert.Nil(t, legacy.ValidateFunc, "legacy security_ips must retain its base validation behavior")
 	for _, entry := range []string{"10.0.0.1", "10.0.0.0/24", "127.0.0.1"} {
 		_, errs := validateDBSecurityIpsEntry(entry, "security_ips")
 		assert.Empty(t, errs, "a well-formed entry must pass: %q", entry)
