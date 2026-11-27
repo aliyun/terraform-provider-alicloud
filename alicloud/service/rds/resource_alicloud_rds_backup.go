@@ -146,6 +146,12 @@ func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) e
 			// failure; tell the user how to adopt it instead of creating a duplicate.
 			return WrapErrorf(err, "the backup set %s has already been created, but setting expect_expire_time failed; import it with `terraform import alicloud_rds_backup.<name> %s` to adopt it, or wait for the retention period to clean it up", d.Id(), d.Id())
 		}
+		// DescribeBackups does not return ExpectExpireTime for every applicable
+		// backup set (observed on cn-hangzhou), and Read keeps the state value
+		// when the response omits the field; persist the value just accepted by
+		// ModifyBackupSetExpireTime so the plan converges instead of proposing
+		// an in-place update on every run.
+		d.Set("expect_expire_time", v.(string))
 	}
 
 	return resourceAliCloudRdsBackupRead(d, meta)
@@ -171,7 +177,15 @@ func resourceAliCloudRdsBackupRead(d *schema.ResourceData, meta interface{}) err
 	d.Set("status", objectRaw["MetaStatus"])
 	d.Set("store_status", objectRaw["StoreStatus"])
 	d.Set("backup_id", objectRaw["BackupId"])
-	d.Set("expect_expire_time", objectRaw["ExpectExpireTime"])
+	// DescribeBackups returns ExpectExpireTime only for some applicable backup
+	// sets (observed to be omitted on cn-hangzhou while returned on
+	// cn-beijing); when the response omits the field, keep the value already in
+	// state instead of writing an empty value back, so a configured
+	// expect_expire_time does not produce a permanent in-place diff that would
+	// re-call ModifyBackupSetExpireTime on every apply.
+	if v, ok := objectRaw["ExpectExpireTime"]; ok && v != nil && fmt.Sprint(v) != "" {
+		d.Set("expect_expire_time", v)
+	}
 
 	return nil
 }
@@ -195,6 +209,10 @@ func resourceAliCloudRdsBackupUpdate(d *schema.ResourceData, meta interface{}) e
 		if err := modifyRdsBackupSetExpireTime(d, meta, d.Timeout(schema.TimeoutUpdate), parts[0], parts[1], newValue.(string)); err != nil {
 			return err
 		}
+		// Persist the accepted value: Read keeps the existing state value when
+		// DescribeBackups omits the field, so without this the plan would keep
+		// proposing the same in-place update (ACube F-03).
+		d.Set("expect_expire_time", newValue.(string))
 	}
 
 	return resourceAliCloudRdsBackupRead(d, meta)

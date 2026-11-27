@@ -758,6 +758,50 @@ func TestUnitAlicloudRdsBackup(t *testing.T) {
 		patcheDorequest.Reset()
 		assert.NotNil(t, err)
 	})
+
+	// DescribeBackups omits ExpectExpireTime for some applicable backup sets
+	// (ACube F-03: observed omitted on cn-hangzhou, returned on cn-beijing);
+	// when the response omits the field the state value must be kept, so a
+	// configured expect_expire_time does not produce a permanent in-place
+	// diff that re-calls ModifyBackupSetExpireTime on every apply.
+	t.Run("ReadExpectExpireTimeKeptWhenResponseOmitsField", func(t *testing.T) {
+		dRead, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, nil)
+		dRead.SetId(d.Id())
+		dRead.Set("expect_expire_time", "2030-01-01T00:00Z")
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&rds.RdsServiceV2{}), "DescribeRdsBackup", func(*rds.RdsServiceV2, string) (map[string]interface{}, error) {
+			return map[string]interface{}{
+				"BackupMethod": "Snapshot",
+				"BackupType":   "FullBackup",
+				"DBInstanceId": "DBInstanceId",
+				"BackupId":     "MockBackupId",
+				"StoreStatus":  "store_status",
+			}, nil
+		})
+		err := rds.ResourceAliCloudRdsBackupRead(dRead, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		assert.Equal(t, "2030-01-01T00:00Z", dRead.Get("expect_expire_time"))
+	})
+
+	t.Run("ReadExpectExpireTimeRefreshedWhenReturned", func(t *testing.T) {
+		dRead, _ := schema.InternalMap(p["alicloud_rds_backup"].Schema).Data(nil, nil)
+		dRead.SetId(d.Id())
+		dRead.Set("expect_expire_time", "2030-01-01T00:00Z")
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&rds.RdsServiceV2{}), "DescribeRdsBackup", func(*rds.RdsServiceV2, string) (map[string]interface{}, error) {
+			return map[string]interface{}{
+				"BackupMethod":     "Snapshot",
+				"BackupType":       "FullBackup",
+				"DBInstanceId":     "DBInstanceId",
+				"BackupId":         "MockBackupId",
+				"StoreStatus":      "store_status",
+				"ExpectExpireTime": "2030-01-01T00:00:00Z",
+			}, nil
+		})
+		err := rds.ResourceAliCloudRdsBackupRead(dRead, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		assert.Equal(t, "2030-01-01T00:00:00Z", dRead.Get("expect_expire_time"))
+	})
 }
 
 func testAccCheckAlicloudRdsBackupDestroy(s *terraform.State) error {
