@@ -243,6 +243,12 @@ func (r *searchResource) Read(ctx context.Context, req resource.ReadRequest, res
 	}
 	state.DBClusterId = types.StringValue(dbClusterId)
 	state.DbName = types.StringValue(dbName)
+	// An imported state carries only the ID, so region_id is null there and is
+	// filled from the client region the way create writes it; a recorded region
+	// keeps its value, so a refresh never relocates the resource.
+	if state.RegionId.IsNull() {
+		state.RegionId = types.StringValue(r.Meta().RegionId)
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, searchResourceState(data, &state))...)
 }
 
