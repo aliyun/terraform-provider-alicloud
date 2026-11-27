@@ -63,9 +63,10 @@ func resourceAliCloudRdsBackup() *schema.Resource {
 				Optional: true,
 			},
 			"expect_expire_time": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
+				Type:             schema.TypeString,
+				Optional:         true,
+				Computed:         true,
+				DiffSuppressFunc: expectExpireTimeDiffSuppressFunc,
 			},
 			"status": {
 				Type:     schema.TypeString,

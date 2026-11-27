@@ -470,3 +470,29 @@ func initTestData(t *testing.T, data map[string]interface{}) *schema.ResourceDat
 	d := schema.TestResourceDataRaw(t, resourceSchema, data)
 	return d
 }
+
+func TestUnitExpectExpireTimeDiffSuppressFunc(t *testing.T) {
+	testCases := []struct {
+		name     string
+		oldValue string
+		newValue string
+		expected bool
+	}{
+		// The server serializes with seconds while the configuration uses minute
+		// precision; the same instant must not produce a permanent diff.
+		{"SameInstantDifferentPrecision", "2031-06-01T00:00:00Z", "2031-06-01T00:00Z", true},
+		{"SameInstantSamePrecision", "2031-06-01T00:00Z", "2031-06-01T00:00Z", true},
+		{"DifferentInstants", "2031-06-01T00:00:00Z", "2032-01-01T00:00Z", false},
+		{"MinuteBoundaryDifference", "2031-06-01T00:00:00Z", "2031-06-01T00:01Z", false},
+		{"UnparseableOld", "not-a-time", "2031-06-01T00:00Z", false},
+		{"EmptyNew", "2031-06-01T00:00:00Z", "", false},
+	}
+
+	d := initTestData(t, map[string]interface{}{})
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			result := expectExpireTimeDiffSuppressFunc("expect_expire_time", tc.oldValue, tc.newValue, d)
+			assert.Equal(t, tc.expected, result)
+		})
+	}
+}
