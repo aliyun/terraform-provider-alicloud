@@ -84,18 +84,12 @@ func TestAccAliCloudPolarDBSearch_basic(t *testing.T) {
 				},
 			},
 			{
-				// upgrade_policy is write-only: UpgradeSearchVersion is never read
-				// back, so the import verification ignores exactly this attribute
-				// (recorded basis: no Describe API returns the policy).
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"upgrade_policy"},
-			},
-			{
 				// Removing upgrade_policy is the configured-to-default transition
-				// (T02): the update skips UpgradeSearchVersion and the AutoETL
-				// stays enabled, which the removal semantics rely on.
+				// (T02): the state still records the policy the create sent, so
+				// the plan (null) differs from the state ("Auto") and a real
+				// Update runs. The update takes the removal branch, skips
+				// UpgradeSearchVersion and records the policy as null while the
+				// AutoETL stays enabled, which the removal semantics rely on.
 				Config: testAccAliCloudPolarDBSearchBasic(clusterId, dbName),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("upgrade_policy"), knownvalue.Null()),
@@ -121,6 +115,10 @@ func TestAccAliCloudPolarDBSearch_basic(t *testing.T) {
 				},
 			},
 			{
+				// upgrade_policy is write-only: UpgradeSearchVersion is never read
+				// back, so the import verification after the set-back ignores
+				// exactly this attribute (recorded basis: no Describe API returns
+				// the policy).
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,

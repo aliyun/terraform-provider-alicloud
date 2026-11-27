@@ -57,12 +57,28 @@ func TestAccAliCloudPolarDBSearchDataSource_basic(t *testing.T) {
 					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("page_size"), knownvalue.Int64Exact(10)),
 				},
 			},
+		},
+	})
+}
+
+// TestAccAliCloudPolarDBSearchDataSourceNotFound pins the target-missing
+// semantics in an isolated test (precedent: the rds databases data source
+// not-found case): the data source reads a literal cluster ID that cannot
+// exist, and the status query's not-found verdict fails the read instead of
+// answering an all-null result with a filled id. The query resolves during
+// the plan phase and the step expects the failure, so the case carries no
+// resource, no apply runs and no cleanup depends on it. The cluster env var
+// is still required: the DescribeSearchAutoETLStatus call itself needs the
+// Search API group product approval, and without it every failure mode
+// collapses into an authorization error.
+func TestAccAliCloudPolarDBSearchDataSourceNotFound(t *testing.T) {
+	polardbSearchAccClusterId(t)
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
 			{
-				// A cluster that does not exist fails the read through the status
-				// query's not-found verdict instead of answering an all-null
-				// result with a filled id. The resource is intentionally absent
-				// from this last step, so the apply releases the AutoETL before
-				// the query of the missing cluster fails the step as expected.
 				Config:      testAccAliCloudPolarDBSearchDataSourceMissing(),
 				ExpectError: regexp.MustCompile(`DescribeSearchAutoETLStatus`),
 			},
