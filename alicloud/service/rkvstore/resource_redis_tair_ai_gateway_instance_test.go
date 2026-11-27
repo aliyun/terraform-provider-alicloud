@@ -121,9 +121,12 @@ func TestAccAliCloudRedisTairAIGatewayInstance_basic(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName: resourceId,
+				ImportState:  true,
+				// gateway_type is write-only: the describe response never reports it, so an
+				// imported state cannot carry it back.
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gateway_type"},
 			},
 			{
 				// tags can only change by replacement: the Tair AI gateway model exposes no
@@ -139,9 +142,12 @@ func TestAccAliCloudRedisTairAIGatewayInstance_basic(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName: resourceId,
+				ImportState:  true,
+				// gateway_type is write-only: the describe response never reports it, so an
+				// imported state cannot carry it back.
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"gateway_type"},
 			},
 		},
 	})
@@ -184,9 +190,9 @@ func TestAccAliCloudRedisTairAIGatewayInstance_complete(t *testing.T) {
 				ResourceName:      resourceId,
 				ImportState:       true,
 				ImportStateVerify: true,
-				// dry_run is write-only: the describe response never reports it, so an imported
-				// state cannot carry it back.
-				ImportStateVerifyIgnore: []string{"timeouts", "dry_run"},
+				// dry_run and gateway_type are write-only: the describe response never reports
+				// them, so an imported state cannot carry them back.
+				ImportStateVerifyIgnore: []string{"timeouts", "dry_run", "gateway_type"},
 			},
 		},
 	})
@@ -237,7 +243,7 @@ resource "alicloud_vpc" "default" {
 
 resource "alicloud_vswitch" "default" {
   vpc_id     = alicloud_vpc.default.id
-  zone_id    = "cn-beijing-i"
+  zone_id    = local.zone_id
   cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 4)
 
   timeouts {
@@ -248,6 +254,7 @@ resource "alicloud_vswitch" "default" {
 locals {
   vpc_id     = alicloud_vpc.default.id
   vswitch_id = alicloud_vswitch.default.id
+  zone_id    = "cn-beijing-i"
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {
@@ -257,7 +264,7 @@ resource "alicloud_redis_tair_ai_gateway_instance" "default" {
   gateway_name = var.name
   gateway_type = "aigw.std.2"
   charge_type  = "PostPaid"
-  zone_id      = "cn-beijing-i"
+  zone_id      = local.zone_id
   vpc_id       = local.vpc_id
   v_switch_id  = local.vswitch_id
 %s
