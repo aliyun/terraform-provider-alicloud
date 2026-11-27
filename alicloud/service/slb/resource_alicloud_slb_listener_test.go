@@ -2621,6 +2621,14 @@ func TestUnitAliCloudSLBListenerConnectionDrainTimeoutValidation(t *testing.T) {
 		}
 		diff.Attributes["protocol"].New = "tcp"
 		diff.Attributes["protocol"].NewComputed = false
+		if drainDiff := diff.Attributes["connection_drain"]; drainDiff != nil {
+			drainDiff.New = ""
+			drainDiff.NewComputed = false
+		}
+		if timeoutDiff := diff.Attributes["connection_drain_timeout"]; timeoutDiff != nil {
+			timeoutDiff.New = "600"
+			timeoutDiff.NewComputed = false
+		}
 		diff.RawConfig = raw
 		newState, diags := r.Apply(context.Background(), priorState, diff, client)
 		if !diags.HasError() || !strings.Contains(fmt.Sprint(diags), "connection_drain,connection_drain_timeout") || !strings.Contains(fmt.Sprint(diags), "must be specified") {
