@@ -54,3 +54,5 @@ PolarDB Search AutoETL can be imported using the id, in the format `<db_cluster_
 ```shell
 $ terraform import alicloud_polardb_search.default pc-xxxxxxxxx:db_search
 ```
+
+`upgrade_policy` is write-only: no Describe API returns the policy, so an import does not restore it and the attribute stays null in the imported state. The first apply after an import that sets `upgrade_policy` sends `UpgradeSearchVersion` again, because the update runs as soon as the planned value differs from the null state.

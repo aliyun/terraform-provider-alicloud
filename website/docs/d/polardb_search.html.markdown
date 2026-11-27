@@ -13,7 +13,7 @@ Provides the PolarDB Search engine information attached to a cluster: the AutoET
 
 -> **NOTE:** Available since v2.4.0.
 
--> **NOTE:** The Search APIs of PolarDB are released group by group. A section whose query reports the cluster as gone is returned null, and every other API error, including an API of a group not approved for the account yet, fails the data source read.
+-> **NOTE:** The Search APIs of PolarDB are released group by group. A `db_cluster_id` whose cluster no longer exists fails the data source read through the status query's not-found verdict, instead of returning an all-null result with a filled `id`. A section whose query answers a not-found error for an absent feature is returned null, and every other API error, including an API of a group not approved for the account yet, fails the data source read.
 
 ## Example Usage
 
@@ -30,8 +30,8 @@ The following arguments are supported:
 
 * `db_cluster_id` - (Required) The ID of the PolarDB cluster the Search engine belongs to.
 * `db_name` - (Optional) The database the AutoETL status and link list are filtered to.
-* `type` - (Optional) The AutoETL link type filter sent to the status and link queries.
-* `status` - (Optional) The AutoETL link status filter.
+* `type` - (Optional) The AutoETL link type filter sent to the status and link queries. Valid values: `view`, `sql`.
+* `status` - (Optional) The AutoETL link status filter. Valid values: `creating`, `building`, `active`, `failed`, `dropping`, `dropped`.
 * `white_list_type` - (Optional) The whitelist type filter.
 * `plugin_name` - (Optional) The plugin filter of the dictionary file list.
 * `dictionary_category` - (Optional) The dictionary category filter of the dictionary file list.

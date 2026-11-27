@@ -11,16 +11,16 @@ import (
 // so both a string "true" and a real bool must read as enabled and every other
 // value must stay disabled.
 func TestUnitSearchTruthy(t *testing.T) {
-	assert.True(t, searchTruthy(true))
-	assert.True(t, searchTruthy("true"))
-	assert.True(t, searchTruthy("True"))
-	assert.True(t, searchTruthy("TRUE"))
-	assert.True(t, searchTruthy("1"))
-	assert.False(t, searchTruthy(false))
-	assert.False(t, searchTruthy("false"))
-	assert.False(t, searchTruthy(""))
-	assert.False(t, searchTruthy(nil))
-	assert.False(t, searchTruthy(1))
+	assert.True(t, SearchTruthy(true))
+	assert.True(t, SearchTruthy("true"))
+	assert.True(t, SearchTruthy("True"))
+	assert.True(t, SearchTruthy("TRUE"))
+	assert.True(t, SearchTruthy("1"))
+	assert.False(t, SearchTruthy(false))
+	assert.False(t, SearchTruthy("false"))
+	assert.False(t, SearchTruthy(""))
+	assert.False(t, SearchTruthy(nil))
+	assert.False(t, SearchTruthy(1))
 }
 
 // TestUnitSearchParseId pins the composite identity every lifecycle call

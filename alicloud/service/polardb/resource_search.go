@@ -339,11 +339,24 @@ func (r *searchResource) Delete(ctx context.Context, req resource.DeleteRequest,
 
 	opCtx, cancel := context.WithTimeout(ctx, operationTimeout)
 	defer cancel()
-	if err := searchDisableAutoETL(opCtx, r.Meta(), dbClusterId, dbName, operationTimeout); err != nil {
-		if !searchNotFound(err) {
+	disableErr := searchDisableAutoETL(opCtx, r.Meta(), dbClusterId, dbName, operationTimeout)
+	if disableErr != nil && !searchNotFound(disableErr) {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Deleting %s: calling DisableSearchAutoETL", searchTypeName),
+			errs.WrapErrorf(disableErr, "Deleting %s: calling DisableSearchAutoETL for cluster %s database %s", searchTypeName, dbClusterId, dbName).Error(),
+		)
+		return
+	}
+	// Delete mirrors create's waiter: the disable is only released once the
+	// status answers disabled (a synchronous disable settles on the first
+	// poll), so a destroy-then-recreate of the same cluster database never
+	// races an in-flight disable against the next enable. A disable that
+	// already answered the cluster gone skips the wait.
+	if disableErr == nil {
+		if err := searchWaitForAutoETLDisabled(opCtx, r.Meta(), dbClusterId, dbName, time.Until(deadlineOf(opCtx))); err != nil {
 			resp.Diagnostics.AddError(
-				fmt.Sprintf("Deleting %s: calling DisableSearchAutoETL", searchTypeName),
-				errs.WrapErrorf(err, "Deleting %s: calling DisableSearchAutoETL for cluster %s database %s", searchTypeName, dbClusterId, dbName).Error(),
+				fmt.Sprintf("Deleting %s: waiting for the AutoETL to become disabled", searchTypeName),
+				fmt.Sprintf("The Search AutoETL of cluster %s database %s did not report disabled within %s: %v", dbClusterId, dbName, operationTimeout, err),
 			)
 			return
 		}

@@ -5,9 +5,10 @@
 // list, the whitelist, the global security IP group relations, the upload
 // access status, the dictionary file list, the plugin list and the Search
 // version. Scalar response values are exposed as strings exactly as the API
-// returns them; only the AutoETL link total is a number. A section whose query
-// answers a not-found error stays null, every other error fails the read, so
-// the Private-API failures reach the user verbatim.
+// returns them; only the AutoETL link total is a number. A cluster reported
+// gone by the status query fails the read; a section whose query answers a
+// not-found error stays null, and every other error fails the read, so the
+// Private-API failures reach the user verbatim.
 package polardb
 
 import (
@@ -502,19 +503,22 @@ func (d *searchDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	client := d.Meta()
 	state := config
 
-	// AutoETL status: DescribeSearchAutoETLStatus.
+	// AutoETL status: DescribeSearchAutoETLStatus. The data source is keyed on
+	// the cluster, so the status query doubles as the target lookup: a cluster
+	// reported gone fails the read instead of returning an all-null result with
+	// a filled id, the same target-missing semantics a by-ID data source
+	// reports. The auxiliary sections below keep the null-on-not-found
+	// contract, because a missing section means the feature is absent, not
+	// that the cluster is.
 	statusData, err := searchAutoETLStatus(ctx, client, dbClusterId, config.DbName.ValueString(), config.Type.ValueString())
 	if err != nil {
-		if !searchNotFound(err) {
-			resp.Diagnostics.AddError(
-				fmt.Sprintf("Reading %s data source: calling DescribeSearchAutoETLStatus", searchTypeName),
-				errs.WrapErrorf(err, "Reading %s data source: calling DescribeSearchAutoETLStatus for cluster %s", searchTypeName, dbClusterId).Error(),
-			)
-			return
-		}
-	} else {
-		state.fillAutoETLStatus(statusData)
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s data source: calling DescribeSearchAutoETLStatus", searchTypeName),
+			errs.WrapErrorf(err, "Reading %s data source: calling DescribeSearchAutoETLStatus for cluster %s", searchTypeName, dbClusterId).Error(),
+		)
+		return
 	}
+	state.fillAutoETLStatus(statusData)
 
 	// AutoETL links: DescribeSearchAutoETLLinks.
 	linksQuery := map[string]interface{}{"DBClusterId": dbClusterId}

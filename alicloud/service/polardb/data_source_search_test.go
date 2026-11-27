@@ -3,6 +3,7 @@ package polardb_test
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -42,6 +43,28 @@ func TestAccAliCloudPolarDBSearchDataSource_basic(t *testing.T) {
 					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("db_name"), knownvalue.StringExact(dbName)),
 					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("enabled"), knownvalue.StringExact("true")),
 				},
+			},
+			{
+				// The link list filters are exercised together with the pagination
+				// keys: type and status are the gateway enum values of the
+				// DescribeSearchAutoETLLinks contract (the CloudSpec model maps
+				// view/sql to the backend link types search/flink), and the page
+				// keys echo the configured values back into the state.
+				Config: testAccAliCloudPolarDBSearchDataSourceFiltered(clusterId, dbName),
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("enabled"), knownvalue.StringExact("true")),
+					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("page_number"), knownvalue.Int64Exact(1)),
+					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("page_size"), knownvalue.Int64Exact(10)),
+				},
+			},
+			{
+				// A cluster that does not exist fails the read through the status
+				// query's not-found verdict instead of answering an all-null
+				// result with a filled id. The resource is intentionally absent
+				// from this last step, so the apply releases the AutoETL before
+				// the query of the missing cluster fails the step as expected.
+				Config:      testAccAliCloudPolarDBSearchDataSourceMissing(),
+				ExpectError: regexp.MustCompile(`DescribeSearchAutoETLStatus`),
 			},
 		},
 	})
@@ -123,4 +146,36 @@ data "alicloud_polardb_search" "default" {
   db_name       = alicloud_polardb_search.default.db_name
 }
 `, clusterId, dbName)
+}
+
+// testAccAliCloudPolarDBSearchDataSourceFiltered keeps the resource and adds
+// the link list filters of the DescribeSearchAutoETLLinks contract to the
+// query, so the filter parameters are exercised with real gateway values.
+func testAccAliCloudPolarDBSearchDataSourceFiltered(clusterId, dbName string) string {
+	return fmt.Sprintf(`
+resource "alicloud_polardb_search" "default" {
+  db_cluster_id = "%s"
+  db_name       = "%s"
+}
+
+data "alicloud_polardb_search" "default" {
+  db_cluster_id = alicloud_polardb_search.default.db_cluster_id
+  db_name       = alicloud_polardb_search.default.db_name
+  type          = "view"
+  status        = "active"
+  page_number   = 1
+  page_size     = 10
+}
+`, clusterId, dbName)
+}
+
+// testAccAliCloudPolarDBSearchDataSourceMissing queries a cluster that cannot
+// exist, pinning the target-missing semantics: the status query fails the read
+// instead of returning an all-null result.
+func testAccAliCloudPolarDBSearchDataSourceMissing() string {
+	return `
+data "alicloud_polardb_search" "default" {
+  db_cluster_id = "pc-nonexistenttfaccsearch"
+}
+`
 }

@@ -121,7 +121,10 @@ func TestAccAliCloudPolarDBSearch_basic(t *testing.T) {
 
 // testAccCheckPolarDBSearchDestroy verifies the AutoETL was disabled: the
 // status query keeps answering after the disable, so destruction is expressed
-// as enabled != true rather than a missing query.
+// as enabled != true rather than a missing query. The enabled verdict goes
+// through the same polardb.SearchTruthy the resource read uses, so a gateway
+// that answers the flag as a real bool cannot read as destroyed here while the
+// read still sees it enabled.
 func testAccCheckPolarDBSearchDestroy(s *terraform.State) error {
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_polardb_search" {
@@ -143,8 +146,7 @@ func testAccCheckPolarDBSearchDestroy(s *terraform.State) error {
 		if !ok {
 			return fmt.Errorf("destroy check: calling DescribeSearchAutoETLStatus for cluster %s database %s: the response carries no data object: %v", clusterId, dbName, response)
 		}
-		enabled, _ := data["enabled"].(string)
-		if enabled == "true" || enabled == "True" || enabled == "TRUE" || enabled == "1" {
+		if polardb.SearchTruthy(data["enabled"]) {
 			return fmt.Errorf("destroy check: the Search AutoETL of cluster %s database %s is still enabled", clusterId, dbName)
 		}
 	}

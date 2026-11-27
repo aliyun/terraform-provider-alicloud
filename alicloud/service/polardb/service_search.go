@@ -20,10 +20,12 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
-// searchTruthy reports whether a Search API flag value means enabled. The model
+// SearchTruthy reports whether a Search API flag value means enabled. The model
 // declares the field as a string, so both string and bool encodings are
-// accepted; anything else keeps the flag off.
-func searchTruthy(value interface{}) bool {
+// accepted; anything else keeps the flag off. It is the single verdict every
+// enabled-flag consumer uses, including the acceptance destroy check, so the
+// resource read and the test evidence cannot disagree on the encoding.
+func SearchTruthy(value interface{}) bool {
 	switch typed := value.(type) {
 	case bool:
 		return typed
@@ -102,7 +104,7 @@ func searchAutoETLStatus(ctx context.Context, client *connectivity.AliyunClient,
 
 // searchAutoETLEnabled reports whether the AutoETL status data answers enabled.
 func searchAutoETLEnabled(data map[string]interface{}) bool {
-	return data != nil && searchTruthy(data["enabled"])
+	return data != nil && SearchTruthy(data["enabled"])
 }
 
 // searchEnableAutoETL issues EnableSearchAutoETL for one cluster database.
@@ -119,7 +121,7 @@ func searchEnableAutoETL(ctx context.Context, client *connectivity.AliyunClient,
 	if err != nil {
 		return err
 	}
-	if !searchTruthy(data["success"]) {
+	if !SearchTruthy(data["success"]) {
 		return fmt.Errorf("calling EnableSearchAutoETL: the response reports success=%v for cluster %s database %s", data["success"], dbClusterId, dbName)
 	}
 	return nil
@@ -139,7 +141,7 @@ func searchDisableAutoETL(ctx context.Context, client *connectivity.AliyunClient
 	if err != nil {
 		return err
 	}
-	if !searchTruthy(data["success"]) {
+	if !SearchTruthy(data["success"]) {
 		return fmt.Errorf("calling DisableSearchAutoETL: the response reports success=%v for cluster %s database %s", data["success"], dbClusterId, dbName)
 	}
 	return nil
@@ -190,6 +192,36 @@ func searchWaitForAutoETLEnabled(ctx context.Context, client *connectivity.Aliyu
 		return nil, err
 	}
 	return object.(map[string]interface{}), nil
+}
+
+// searchWaitForAutoETLDisabled polls DescribeSearchAutoETLStatus until the
+// cluster database answers disabled, mirroring the enable waiter so a delete
+// only returns once the disable settled within the delete timeout. A disable
+// that is already synchronous answers disabled on the first poll. A status
+// query that reports the cluster gone also settles the wait: a cluster that no
+// longer exists cannot stay enabled.
+func searchWaitForAutoETLDisabled(ctx context.Context, client *connectivity.AliyunClient, dbClusterId, dbName string, timeout time.Duration) error {
+	stateConf := &retry.StateChangeConf{
+		Pending: []string{"true"},
+		Target:  []string{"false"},
+		Timeout: timeout,
+		Delay:   5 * time.Second,
+		Refresh: func() (interface{}, string, error) {
+			data, err := searchAutoETLStatus(ctx, client, dbClusterId, dbName, "")
+			if err != nil {
+				if searchNotFound(err) {
+					return nil, "false", nil
+				}
+				return nil, "", err
+			}
+			if searchAutoETLEnabled(data) {
+				return data, "true", nil
+			}
+			return data, "false", nil
+		},
+	}
+	_, err := stateConf.WaitForStateContext(ctx)
+	return err
 }
 
 // searchNotFound wraps a Search read error that proves the target is gone.
