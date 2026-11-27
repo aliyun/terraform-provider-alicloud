@@ -471,7 +471,7 @@ func validateListenerConnectionDrain(d *schema.ResourceData) error {
 	}
 	drain := d.Get("connection_drain").(string)
 	timeout, timeoutSet := d.GetOk("connection_drain_timeout")
-	if d.Id() == "" && drain == "" && timeoutSet && timeout.(int) > 0 {
+	if drain == "" && timeoutSet && timeout.(int) > 0 {
 		return errs.Error("all of connection_drain,connection_drain_timeout must be specified")
 	}
 	if drain == string(OnFlag) {
