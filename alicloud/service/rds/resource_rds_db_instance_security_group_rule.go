@@ -106,10 +106,7 @@ func (r *dbInstanceSecurityGroupRuleResource) Schema(ctx context.Context, req re
 			},
 			"source_cidr_ip": schema.StringAttribute{
 				Required:    true,
-				Description: "The source IP address range in CIDR format (for example `10.0.0.0/8`) or a single IPv4 address (for example `10.0.0.1`). A single address is normalized to its `/32` CIDR form.",
-				PlanModifiers: []planmodifier.String{
-					dbInstanceSecurityGroupRuleCidrPlanModifier{},
-				},
+				Description: "The source IP address range in IPv4 CIDR format (for example `10.0.0.0/8`); a single address is written as its `/32` CIDR form (for example `10.0.0.1/32`). The value must be the masked form of the block.",
 				Validators: []validator.String{
 					dbInstanceSecurityGroupRuleCidrValidator{},
 				},
@@ -158,34 +155,15 @@ func (v dbInstanceSecurityGroupRulePortRangeValidator) ValidateString(ctx contex
 	}
 }
 
-// dbInstanceSecurityGroupRuleCidrPlanModifier canonicalizes the configured
-// source CIDR at plan time: a bare IPv4 address becomes its /32 form and a
-// prefix with host bits set is masked. The API echoes the canonical form, so
-// normalizing the plan keeps the applied state equal to the plan instead of
-// failing Terraform's post-apply consistency check.
-type dbInstanceSecurityGroupRuleCidrPlanModifier struct{}
-
-func (m dbInstanceSecurityGroupRuleCidrPlanModifier) Description(context.Context) string {
-	return "The source CIDR is normalized to its canonical masked form."
-}
-
-func (m dbInstanceSecurityGroupRuleCidrPlanModifier) MarkdownDescription(ctx context.Context) string {
-	return m.Description(ctx)
-}
-
-func (m dbInstanceSecurityGroupRuleCidrPlanModifier) PlanModifyString(ctx context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
-	if req.PlanValue.IsNull() || req.PlanValue.IsUnknown() {
-		return
-	}
-	resp.PlanValue = types.StringValue(dbInstanceSecurityGroupRuleNormalizeCidr(req.PlanValue.ValueString()))
-}
-
-// dbInstanceSecurityGroupRuleCidrValidator accepts a single IPv4 address or an
-// IPv4 CIDR block, matching the SourceCidrIp contract.
+// dbInstanceSecurityGroupRuleCidrValidator accepts only an IPv4 CIDR block in
+// its masked form. A required attribute cannot be rewritten by the provider
+// between config and plan, so values the API would echo differently (a bare
+// address, or a prefix with host bits set) are rejected up front instead of
+// being normalized at plan time.
 type dbInstanceSecurityGroupRuleCidrValidator struct{}
 
 func (v dbInstanceSecurityGroupRuleCidrValidator) Description(context.Context) string {
-	return "The value must be an IPv4 CIDR block or a single IPv4 address."
+	return "The value must be an IPv4 CIDR block in its masked form."
 }
 
 func (v dbInstanceSecurityGroupRuleCidrValidator) MarkdownDescription(ctx context.Context) string {
@@ -197,16 +175,13 @@ func (v dbInstanceSecurityGroupRuleCidrValidator) ValidateString(ctx context.Con
 		return
 	}
 	value := req.ConfigValue.ValueString()
-	if strings.Contains(value, "/") {
-		prefix, err := netip.ParsePrefix(value)
-		if err != nil || !prefix.Addr().Is4() {
-			resp.Diagnostics.AddAttributeError(req.Path, "Invalid source CIDR", fmt.Sprintf("The value %q is not a valid IPv4 CIDR block.", value))
-		}
+	prefix, err := netip.ParsePrefix(value)
+	if err != nil || !prefix.Addr().Is4() {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid source CIDR", fmt.Sprintf("The value %q is not a valid IPv4 CIDR block; a single IPv4 address must be written as its /32 form, for example 10.0.0.1/32.", value))
 		return
 	}
-	addr, err := netip.ParseAddr(value)
-	if err != nil || !addr.Is4() {
-		resp.Diagnostics.AddAttributeError(req.Path, "Invalid source CIDR", fmt.Sprintf("The value %q is neither a valid IPv4 CIDR block nor a single IPv4 address.", value))
+	if prefix != prefix.Masked() {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid source CIDR", fmt.Sprintf("The value %q has host bits set; use the masked form %q.", value, prefix.Masked().String()))
 	}
 }
 

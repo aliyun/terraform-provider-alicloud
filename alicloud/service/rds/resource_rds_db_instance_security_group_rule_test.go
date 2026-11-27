@@ -92,16 +92,29 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 				ExpectError: regexp.MustCompile(`greater than the end port`),
 			},
 			{
-				// A bare IPv4 address is accepted and tracked in its /32 form:
-				// the plan modifier normalizes the plan, the API is called
-				// with the CIDR form, and the state echoes the normalized
-				// value so plan and apply agree.
+				// A bare IPv4 address is rejected at plan time: the attribute
+				// is required, so the provider cannot rewrite the configured
+				// value into the /32 form the API echoes; the user writes the
+				// CIDR form directly.
 				Config: dependence + fmt.Sprintf(`
 resource "alicloud_rds_db_instance_security_group_rule" "default" {
 	instance_id = alicloud_db_instance.default.id
 	port_range = "2383/2383"
 	ip_protocol = "TCP"
 	source_cidr_ip = "10.0.0.1"
+}
+`),
+				ExpectError: regexp.MustCompile(`must be written as its /32 form`),
+			},
+			{
+				// A single address in its /32 CIDR form is accepted and
+				// echoed back unchanged.
+				Config: dependence + fmt.Sprintf(`
+resource "alicloud_rds_db_instance_security_group_rule" "default" {
+	instance_id = alicloud_db_instance.default.id
+	port_range = "2383/2383"
+	ip_protocol = "TCP"
+	source_cidr_ip = "10.0.0.1/32"
 }
 `),
 				Check: resource.ComposeTestCheckFunc(
