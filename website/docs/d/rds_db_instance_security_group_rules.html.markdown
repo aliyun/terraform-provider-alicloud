@@ -39,6 +39,7 @@ data "alicloud_db_instance_classes" "default" {
   category                 = "HighAvailability"
   db_instance_storage_type = "cloud_essd"
   instance_charge_type     = "PostPaid"
+  db_instance_class        = "mssql.x4.medium.s2"
 }
 
 data "alicloud_vpcs" "default" {
@@ -66,7 +67,7 @@ resource "alicloud_db_instance" "default" {
   engine                   = "SQLServer"
   engine_version           = "2017_std_ha"
   db_instance_storage_type = "cloud_essd"
-  instance_type            = data.alicloud_db_instance_classes.default.instance_classes.0.instance_class
+  instance_type            = "mssql.x4.medium.s2"
   instance_storage         = data.alicloud_db_instance_classes.default.instance_classes.0.storage_range.0.min
   vswitch_id               = local.vswitch_id
   instance_name            = var.name
