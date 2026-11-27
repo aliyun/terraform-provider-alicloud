@@ -79,8 +79,12 @@ func TestAccAliCloudPolarDBSearchDataSourceNotFound(t *testing.T) {
 		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
 		Steps: []resource.TestStep{
 			{
-				Config:      testAccAliCloudPolarDBSearchDataSourceMissing(),
-				ExpectError: regexp.MustCompile(`DescribeSearchAutoETLStatus`),
+				Config: testAccAliCloudPolarDBSearchDataSourceMissing(),
+				// Pin the target-missing signal itself, not the shared wrapper
+				// text: the read only reaches this verdict when the status
+				// query fails with the cluster not-exist code the
+				// searchNotFound contract matches.
+				ExpectError: regexp.MustCompile(`InvalidDBClusterId\.NotFound`),
 			},
 		},
 	})
