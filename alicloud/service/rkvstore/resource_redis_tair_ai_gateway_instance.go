@@ -9,6 +9,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
+	"github.com/hashicorp/terraform-plugin-framework-validators/boolvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -16,6 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -185,16 +187,20 @@ func (r *tairAIGatewayInstanceResource) Schema(ctx context.Context, req resource
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
 			},
 			"dry_run": schema.BoolAttribute{
-				Optional:      true,
-				Description:   "Whether to validate the request without creating the instance.",
+				Optional: true,
+				Description: "Whether to validate the request without creating the instance. Only " +
+					"false is usable in a managed resource: a dry-run request never creates the " +
+					"instance, so the apply would always fail.",
+				Validators:    []validator.Bool{boolvalidator.Equals(false)},
 				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
 			},
 			"tags": schema.MapAttribute{
 				Optional:    true,
+				Computed:    true,
 				ElementType: types.StringType,
 				Description: "The tags of the Tair AI gateway instance.",
 				PlanModifiers: []planmodifier.Map{
-					requiresReplaceOnMapUpdate(),
+					mapplanmodifier.RequiresReplace(),
 				},
 			},
 			"region_id": schema.StringAttribute{
@@ -229,32 +235,6 @@ func (r *tairAIGatewayInstanceResource) Schema(ctx context.Context, req resource
 				Description: "The API key of the Tair AI gateway instance.",
 			},
 		},
-	}
-}
-
-// requiresReplaceOnMapUpdate forces replacement whenever tags change: the Tair AI gateway model
-// exposes no in-place tag update operation (no ModifyTairAIGatewayTags API in the operation
-// mapping), so a tag drift must rebuild the instance instead of silently ignoring the change.
-func requiresReplaceOnMapUpdate() planmodifier.Map {
-	return mapRequiresReplaceModifier{}
-}
-
-type mapRequiresReplaceModifier struct{}
-
-func (m mapRequiresReplaceModifier) Description(context.Context) string {
-	return "tags can only be changed by replacing the instance"
-}
-
-func (m mapRequiresReplaceModifier) MarkdownDescription(ctx context.Context) string {
-	return m.Description(ctx)
-}
-
-func (m mapRequiresReplaceModifier) PlanModifyMap(ctx context.Context, req planmodifier.MapRequest, resp *planmodifier.MapResponse) {
-	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
-		return
-	}
-	if !req.PlanValue.Equal(req.StateValue) {
-		resp.RequiresReplace = true
 	}
 }
 
@@ -405,6 +385,15 @@ func (r *tairAIGatewayInstanceResource) Create(ctx context.Context, req resource
 	// the plan; otherwise the final state would drop a configured value and Terraform would
 	// report "Provider produced inconsistent result after apply".
 	tairAIGatewayMergeConfigured(&model, plan)
+	// tags is Optional+Computed: a configured value (including an explicit empty map) must land
+	// in the final state exactly as planned, so the server echo is not trusted; with the
+	// attribute unset the plan value is unknown and the response tags written above stand.
+	switch {
+	case plan.Tags.IsNull():
+		model.Tags = types.MapNull(types.StringType)
+	case !plan.Tags.IsUnknown():
+		model.Tags = plan.Tags
+	}
 	model.Id = types.StringValue(id)
 	model.Timeouts = plan.Timeouts
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
@@ -519,12 +508,13 @@ func (r *tairAIGatewayInstanceResource) ImportState(ctx context.Context, req res
 }
 
 // tairAIGatewayInstanceState maps a DescribeTairAIGatewayInstanceAttribute object to the resource
-// model. The tags come from the describe response (its Tags.Tag array) so tag drift outside
-// Terraform is detected; the caller-supplied tags are only a fallback for a response that carries
-// no tags at all, keeping the configured values instead of dropping them.
+// model. The tags come from the describe response whenever it carries the Tags structure at all —
+// including an empty array, so a tag removed outside Terraform surfaces as drift instead of being
+// masked by the caller's fallback; the caller-supplied tags only cover a response without the
+// Tags structure.
 func tairAIGatewayInstanceState(ctx context.Context, object map[string]interface{}, tags map[string]string) (tairAIGatewayInstanceResourceModel, diag.Diagnostics) {
-	if responseTags := tairAIGatewayTagsFromAPI(object); len(responseTags) > 0 {
-		tags = responseTags
+	if _, carriesTags := object["Tags"].(map[string]interface{}); carriesTags {
+		tags = tairAIGatewayTagsFromAPI(object)
 	}
 	var diags diag.Diagnostics
 	model := tairAIGatewayInstanceResourceModel{

@@ -33,36 +33,34 @@ variable "name" {
   default = "terraform-example"
 }
 
-data "alicloud_kvstore_zones" "default" {
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/12"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "default-NODELETING"
-}
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-j"
+  cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 4)
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-}
-
-locals {
-  vswitch_id = data.alicloud_vswitches.default.ids.0
-  zone_id    = data.alicloud_kvstore_zones.default.zones.0.id
+  timeouts {
+    delete = "40m"
+  }
 }
 
 resource "alicloud_redis_tair_ai_gateway_instance" "default" {
   gateway_name = var.name
   gateway_type = "aigw.std.2"
   charge_type  = "PostPaid"
-  zone_id      = local.zone_id
-  vpc_id       = data.alicloud_vpcs.default.ids.0
-  v_switch_id  = local.vswitch_id
+  zone_id      = "cn-hangzhou-j"
+  vpc_id       = alicloud_vpc.default.id
+  v_switch_id  = alicloud_vswitch.default.id
 }
 
 data "alicloud_redis_tair_ai_gateway_instances" "default" {
   ids     = [alicloud_redis_tair_ai_gateway_instance.default.id]
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = local.zone_id
+  vpc_id  = alicloud_vpc.default.id
+  zone_id = "cn-hangzhou-j"
 }
 
 output "instance_id" {

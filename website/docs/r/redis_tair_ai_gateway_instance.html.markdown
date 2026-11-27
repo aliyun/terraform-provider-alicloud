@@ -16,6 +16,8 @@ For information about Tair (Redis OSS-Compatible) And Memcache (KVStore) Tair AI
 
 -> **NOTE:** The Tair AI gateway instance exposes no in-place update: every writable attribute forces a replacement when it changes. Changing any attribute (including `tags`) destroys and recreates the instance.
 
+-> **NOTE:** The semantic cache gateway is in public preview: the create is accepted only in the announced public preview zones (Beijing I/L, Shanghai E/L/N, Hangzhou J/K at the time of writing) and is rejected with `COMMODITY.INVALID_COMPONENT` in the other zones. After a gateway is deleted, the vSwitch that hosted it keeps a kvstore dependency for a while, so deleting that vSwitch immediately afterwards can fail with `DependencyViolation.Kvstore` and needs a retry window.
+
 ## Example Usage
 
 Basic Usage
@@ -37,30 +39,28 @@ variable "name" {
   default = "terraform-example"
 }
 
-data "alicloud_kvstore_zones" "default" {
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/12"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "default-NODELETING"
-}
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-j"
+  cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 4)
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-}
-
-locals {
-  vswitch_id = data.alicloud_vswitches.default.ids.0
-  zone_id    = data.alicloud_kvstore_zones.default.zones.0.id
+  timeouts {
+    delete = "40m"
+  }
 }
 
 resource "alicloud_redis_tair_ai_gateway_instance" "default" {
   gateway_name = var.name
   gateway_type = "aigw.std.2"
   charge_type  = "PostPaid"
-  zone_id      = local.zone_id
-  vpc_id       = data.alicloud_vpcs.default.ids.0
-  v_switch_id  = local.vswitch_id
+  zone_id      = "cn-hangzhou-j"
+  vpc_id       = alicloud_vpc.default.id
+  v_switch_id  = alicloud_vswitch.default.id
 }
 ```
 
@@ -84,8 +84,8 @@ The following arguments are supported:
 * `business_info` - (Optional, ForceNew) The business information of the order, reserved for internal activities.
 * `coupon_no` - (Optional, ForceNew) The coupon number used to pay for the instance.
 * `auto_use_coupon` - (Optional, ForceNew) Whether to use the available coupon automatically for the instance.
-* `dry_run` - (Optional, ForceNew) Whether to validate the request without creating the instance.
-* `tags` - (Optional) A map of tags to assign to the Tair AI gateway instance.
+* `dry_run` - (Optional, ForceNew) Whether to validate the request without creating the instance. Only `false` is usable in a managed resource: a dry-run request never creates the instance, so the apply would always fail.
+* `tags` - (Optional, ForceNew) A map of tags to assign to the Tair AI gateway instance.
 
 ## Attributes Reference
 

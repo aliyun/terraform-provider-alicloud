@@ -42,30 +42,30 @@ func (s *RedisServiceV2) DescribeTairAIGatewayInstance(ctx context.Context, id s
 	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, "R-kvstore", "2015-01-01", action, nil, request)
 	}, tairAIGatewayReadTimeout, helper.NeedRetry)
-	// The describe response carries the sensitive ApiKey: it is stripped from the debug log
-	// copy, never from the response returned to the caller.
+	// The describe response carries the sensitive ApiKey: it is stripped from the debug log copy
+	// and from every error message, never from the response returned to the caller.
 	logs.AddDebug(action, tairAIGatewaySanitizedResponse(response), request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidInstanceId.NotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("RedisTairAIGatewayInstance", id), errs.NotFoundMsg, response)
+			return object, errs.WrapErrorf(errs.NotFoundErr("RedisTairAIGatewayInstance", id), errs.NotFoundMsg, tairAIGatewaySanitizedResponse(response))
 		}
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	v, err := jsonpath.Get("$.Instances.DBInstanceAttribute[*]", response)
 	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Instances.DBInstanceAttribute[*]", response)
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Instances.DBInstanceAttribute[*]", tairAIGatewaySanitizedResponse(response))
 	}
 	items, ok := v.([]interface{})
 	if !ok {
-		return object, errs.WrapErrorf(fmt.Errorf("%v is not an array", v), errs.FailedGetAttributeMsg, id, "$.Instances.DBInstanceAttribute[*]", response)
+		return object, errs.WrapErrorf(fmt.Errorf("%v is not an array", v), errs.FailedGetAttributeMsg, id, "$.Instances.DBInstanceAttribute[*]", tairAIGatewaySanitizedResponse(response))
 	}
 	if len(items) == 0 {
-		return object, errs.WrapErrorf(errs.NotFoundErr("RedisTairAIGatewayInstance", id), errs.NotFoundMsg, response)
+		return object, errs.WrapErrorf(errs.NotFoundErr("RedisTairAIGatewayInstance", id), errs.NotFoundMsg, tairAIGatewaySanitizedResponse(response))
 	}
 	object, ok = items[0].(map[string]interface{})
 	if !ok {
-		return object, errs.WrapErrorf(fmt.Errorf("the first DBInstanceAttribute is %T, want an object", items[0]), errs.FailedGetAttributeMsg, id, "$.Instances.DBInstanceAttribute[0]", response)
+		return object, errs.WrapErrorf(fmt.Errorf("the first DBInstanceAttribute is %T, want an object", items[0]), errs.FailedGetAttributeMsg, id, "$.Instances.DBInstanceAttribute[0]", tairAIGatewaySanitizedResponse(response))
 	}
 	return object, nil
 }
@@ -90,7 +90,9 @@ func (s *RedisServiceV2) writeTairAIGateway(ctx context.Context, action string, 
 	response, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, "R-kvstore", "2015-01-01", action, nil, request)
 	}, tairAIGatewayWriteTimeout, helper.NeedRetry)
-	logs.AddDebug(action, response, request)
+	// The write responses can carry the sensitive ApiKey: the debug log copy is sanitized, never
+	// the response returned to the caller.
+	logs.AddDebug(action, tairAIGatewaySanitizedResponse(response), request)
 	return response, err
 }
 
@@ -108,70 +110,72 @@ func (s *RedisServiceV2) DescribeTairAIGatewayInstances(ctx context.Context, req
 	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, "R-kvstore", "2015-01-01", action, nil, request)
 	}, tairAIGatewayReadTimeout, helper.NeedRetry)
-	logs.AddDebug(action, response, request)
+	// The list response can carry the sensitive ApiKey: the debug log copy is sanitized, never
+	// the response returned to the caller.
+	logs.AddDebug(action, tairAIGatewaySanitizedResponse(response), request)
 	if err != nil {
 		return items, errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "alicloud_redis_tair_ai_gateway_instances", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
 	v, err := jsonpath.Get("$.Instances.TairSemanticCacheInstances[*]", response)
 	if err != nil {
-		return items, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, "alicloud_redis_tair_ai_gateway_instances", "$.Instances.TairSemanticCacheInstances[*]", response)
+		return items, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, "alicloud_redis_tair_ai_gateway_instances", "$.Instances.TairSemanticCacheInstances[*]", tairAIGatewaySanitizedResponse(response))
 	}
 	list, ok := v.([]interface{})
 	if !ok {
-		return items, errs.WrapErrorf(fmt.Errorf("%v is not an array", v), errs.FailedGetAttributeMsg, "alicloud_redis_tair_ai_gateway_instances", "$.Instances.TairSemanticCacheInstances[*]", response)
+		return items, errs.WrapErrorf(fmt.Errorf("%v is not an array", v), errs.FailedGetAttributeMsg, "alicloud_redis_tair_ai_gateway_instances", "$.Instances.TairSemanticCacheInstances[*]", tairAIGatewaySanitizedResponse(response))
 	}
 	items = make([]map[string]interface{}, 0, len(list))
 	for i, raw := range list {
 		item, ok := raw.(map[string]interface{})
 		if !ok {
-			return nil, errs.WrapErrorf(fmt.Errorf("TairSemanticCacheInstances[%d] is %T, want an object", i, raw), errs.FailedGetAttributeMsg, "alicloud_redis_tair_ai_gateway_instances", fmt.Sprintf("$.Instances.TairSemanticCacheInstances[%d]", i), response)
+			return nil, errs.WrapErrorf(fmt.Errorf("TairSemanticCacheInstances[%d] is %T, want an object", i, raw), errs.FailedGetAttributeMsg, "alicloud_redis_tair_ai_gateway_instances", fmt.Sprintf("$.Instances.TairSemanticCacheInstances[%d]", i), tairAIGatewaySanitizedResponse(response))
 		}
 		items = append(items, item)
 	}
 	return items, nil
 }
 
-// tairAIGatewaySanitizedResponse returns a deep-enough copy of a DescribeTairAIGatewayInstanceAttribute
-// response with the ApiKey removed from every DBInstanceAttribute entry, so a debug log never
-// carries the private key. The caller's response object is left untouched.
+// tairAIGatewaySanitizedResponse returns a deep copy of a Tair AI gateway API response with
+// every ApiKey entry removed, so a debug log never carries the private key regardless of the
+// response shape: the describe, list and write responses all flow through it. The caller's
+// response object is left untouched.
 func tairAIGatewaySanitizedResponse(response map[string]interface{}) map[string]interface{} {
 	if response == nil {
 		return nil
 	}
 	sanitized := make(map[string]interface{}, len(response))
 	for k, v := range response {
-		sanitized[k] = v
-	}
-	instances, ok := sanitized["Instances"].(map[string]interface{})
-	if !ok {
-		return sanitized
-	}
-	instancesCopy := make(map[string]interface{}, len(instances))
-	for k, v := range instances {
-		instancesCopy[k] = v
-	}
-	sanitized["Instances"] = instancesCopy
-	attributes, ok := instancesCopy["DBInstanceAttribute"].([]interface{})
-	if !ok {
-		return sanitized
-	}
-	redacted := make([]interface{}, 0, len(attributes))
-	for _, raw := range attributes {
-		attribute, ok := raw.(map[string]interface{})
-		if !ok {
-			redacted = append(redacted, raw)
+		if k == "ApiKey" {
 			continue
 		}
-		attributeCopy := make(map[string]interface{}, len(attribute))
-		for k, v := range attribute {
-			attributeCopy[k] = v
-		}
-		delete(attributeCopy, "ApiKey")
-		redacted = append(redacted, attributeCopy)
+		sanitized[k] = tairAIGatewayRedactValue(v)
 	}
-	instancesCopy["DBInstanceAttribute"] = redacted
 	return sanitized
+}
+
+// tairAIGatewayRedactValue copies a nested response value, dropping every ApiKey key on the way
+// down through maps and lists.
+func tairAIGatewayRedactValue(value interface{}) interface{} {
+	switch typed := value.(type) {
+	case map[string]interface{}:
+		redacted := make(map[string]interface{}, len(typed))
+		for k, v := range typed {
+			if k == "ApiKey" {
+				continue
+			}
+			redacted[k] = tairAIGatewayRedactValue(v)
+		}
+		return redacted
+	case []interface{}:
+		redacted := make([]interface{}, len(typed))
+		for i, v := range typed {
+			redacted[i] = tairAIGatewayRedactValue(v)
+		}
+		return redacted
+	default:
+		return value
+	}
 }
 
 // TairAIGatewayInstanceStateRefreshFunc polls the InstanceStatus of a Tair AI gateway instance for

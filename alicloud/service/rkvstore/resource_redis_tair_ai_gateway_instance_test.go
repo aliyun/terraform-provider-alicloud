@@ -215,20 +215,19 @@ func testAccCheckRedisTairAIGatewayInstanceDestroy(s *terraform.State) error {
 
 // testAccRedisTairAIGatewayInstanceConfig renders a gateway instance in a VPC and vSwitch created
 // by the test itself (the privatezone inbound endpoint pattern), so the config does not depend on
-// any shared account fixture; the first available zone of the region is picked by
-// alicloud_kvstore_zones. The base config pins charge_type to PostPaid: with the billing method
-// unset the server rejects the create with "Period is mandatory for this action". gateway_type is
-// pinned to the metadata example specification because the server rejects the create with a
-// MissingParameter error when it is not sent.
+// any shared account fixture. The zone is pinned to a public-preview zone of the semantic cache
+// gateway (the create is rejected with COMMODITY.INVALID_COMPONENT outside these zones), so the
+// first zone returned by alicloud_kvstore_zones cannot be used. The vSwitch delete timeout is
+// raised because the VPC-side release of a deleted gateway can outlast the vSwitch default retry
+// window. The base config pins charge_type to PostPaid: with the billing method unset the server
+// rejects the create with "Period is mandatory for this action". gateway_type is pinned to the
+// metadata example specification because the server rejects the create with a MissingParameter
+// error when it is not sent.
 // extraAttributes is inserted verbatim into the resource block.
 func testAccRedisTairAIGatewayInstanceConfig(name string, extraAttributes string) string {
 	return fmt.Sprintf(`
 variable "name" {
   default = "%s"
-}
-
-data "alicloud_kvstore_zones" "default" {
-  instance_charge_type = "PostPaid"
 }
 
 resource "alicloud_vpc" "default" {
@@ -238,14 +237,17 @@ resource "alicloud_vpc" "default" {
 
 resource "alicloud_vswitch" "default" {
   vpc_id     = alicloud_vpc.default.id
-  zone_id    = data.alicloud_kvstore_zones.default.zones.0.id
+  zone_id    = "cn-beijing-i"
   cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 4)
+
+  timeouts {
+    delete = "40m"
+  }
 }
 
 locals {
   vpc_id     = alicloud_vpc.default.id
   vswitch_id = alicloud_vswitch.default.id
-  zone_id    = data.alicloud_kvstore_zones.default.zones.0.id
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {
@@ -255,7 +257,7 @@ resource "alicloud_redis_tair_ai_gateway_instance" "default" {
   gateway_name = var.name
   gateway_type = "aigw.std.2"
   charge_type  = "PostPaid"
-  zone_id      = local.zone_id
+  zone_id      = "cn-beijing-i"
   vpc_id       = local.vpc_id
   v_switch_id  = local.vswitch_id
 %s

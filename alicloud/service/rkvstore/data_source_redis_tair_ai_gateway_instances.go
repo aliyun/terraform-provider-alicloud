@@ -388,32 +388,36 @@ func tairAIGatewayTagsMatch(item map[string]interface{}, want map[string]string)
 }
 
 // tairAIGatewayInstancesDataSourceId derives the data source ID from the filters in a stable order
-// so the ID only changes when the filters change.
+// so the ID only changes when the filters change. Every filter is rendered as key=value pairs: a
+// bare value list would collide across filters (name_regex "Normal" and status "Normal" both
+// render [Normal]) and across values containing spaces.
 func tairAIGatewayInstancesDataSourceId(model *tairAIGatewayInstancesModel, tags map[string]string, ids []string) string {
-	filterKeys := make([]string, 0, 8)
-	addFilter := func(value types.String) {
+	filters := make([]string, 0, 8)
+	addFilter := func(name string, value types.String) {
 		if !value.IsNull() && !value.IsUnknown() && value.ValueString() != "" {
-			filterKeys = append(filterKeys, value.ValueString())
+			filters = append(filters, fmt.Sprintf("%s=%s", name, value.ValueString()))
 		}
 	}
-	addFilter(model.NameRegex)
-	addFilter(model.Status)
-	addFilter(model.ChargeType)
-	addFilter(model.VpcId)
-	addFilter(model.VSwitchId)
-	addFilter(model.ZoneId)
-	addFilter(model.ResourceGroupId)
-	addFilter(model.SearchKey)
-	sortedIds := append([]string(nil), ids...)
-	sort.Strings(sortedIds)
-	filterKeys = append(filterKeys, sortedIds...)
+	addFilter("name_regex", model.NameRegex)
+	addFilter("status", model.Status)
+	addFilter("charge_type", model.ChargeType)
+	addFilter("vpc_id", model.VpcId)
+	addFilter("v_switch_id", model.VSwitchId)
+	addFilter("zone_id", model.ZoneId)
+	addFilter("resource_group_id", model.ResourceGroupId)
+	addFilter("search_key", model.SearchKey)
+	if len(ids) > 0 {
+		sortedIds := append([]string(nil), ids...)
+		sort.Strings(sortedIds)
+		filters = append(filters, fmt.Sprintf("ids=%s", strings.Join(sortedIds, ",")))
+	}
 	tagKeys := make([]string, 0, len(tags))
 	for k := range tags {
 		tagKeys = append(tagKeys, k)
 	}
 	sort.Strings(tagKeys)
 	for _, k := range tagKeys {
-		filterKeys = append(filterKeys, k+"="+tags[k])
+		filters = append(filters, fmt.Sprintf("tag:%s=%s", k, tags[k]))
 	}
-	return fmt.Sprintf("%s:%v", tairAIGatewayInstancesTypeName, filterKeys)
+	return fmt.Sprintf("%s:%s", tairAIGatewayInstancesTypeName, strings.Join(filters, ";"))
 }
