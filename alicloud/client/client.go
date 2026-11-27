@@ -2648,9 +2648,28 @@ func (client *AliyunClient) loadApiEndpoint(productCode string) (string, error) 
 
 // loadApiEndpointWithContext bounds cold Location discovery by the caller's operation context.
 func (client *AliyunClient) loadApiEndpointWithContext(ctx context.Context, productCode string) (string, error) {
-	return client.config.LoadAPIEndpointWithContext(ctx, productCode, client.RegionId, client.AccountId, func(ctx context.Context, productCode, _ string) (string, error) {
-		return client.describeEndpointForService(ctx, productCode)
-	})
+	return client.loadApiEndpointForRegion(ctx, productCode, client.RegionId)
+}
+
+// loadApiEndpointForRegion resolves the product endpoint for the region a
+// specific request targets, mirroring the legacy SDK clients that resolved
+// cross-region requests by the request's own region. A request for the
+// provider's own region keeps the shared per-product cache every other V4
+// entry uses. A request for another region must not read or write that
+// entry: it only holds the endpoint of whichever region resolved first — a
+// same-region call usually warms it during apply — while the V4 signature
+// embeds the request's region, so a warm shared cache would sign one region
+// against another region's host. Such requests resolve through the
+// region-scoped cache key instead, and their Location probe describes the
+// request's region.
+func (client *AliyunClient) loadApiEndpointForRegion(ctx context.Context, productCode, regionId string) (string, error) {
+	discover := func(ctx context.Context, productCode, regionId string) (string, error) {
+		return client.describeEndpointForService(ctx, productCode, regionId)
+	}
+	if regionId == "" || regionId == client.RegionId {
+		return client.config.LoadAPIEndpointWithContext(ctx, productCode, client.RegionId, client.AccountId, discover)
+	}
+	return client.config.LoadAPIEndpointForRegion(ctx, productCode, regionId, client.AccountId, discover)
 }
 
 // RpcPost invoking RPC API request with POST method
