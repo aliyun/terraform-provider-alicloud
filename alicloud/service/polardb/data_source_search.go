@@ -542,7 +542,15 @@ func (d *searchDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			)
 			return
 		}
-	} else if linksData, dataErr := searchData("DescribeSearchAutoETLLinks", linksResponse); dataErr == nil {
+	} else {
+		linksData, dataErr := searchData("DescribeSearchAutoETLLinks", linksResponse)
+		if dataErr != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s data source: reading the DescribeSearchAutoETLLinks response", searchTypeName),
+				dataErr.Error(),
+			)
+			return
+		}
 		state.fillAutoETLLinks(ctx, linksData, &resp.Diagnostics)
 	}
 
@@ -560,7 +568,15 @@ func (d *searchDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			)
 			return
 		}
-	} else if whitelistData, dataErr := searchData("DescribeSearchAccessWhiteList", whitelistResponse); dataErr == nil {
+	} else {
+		whitelistData, dataErr := searchData("DescribeSearchAccessWhiteList", whitelistResponse)
+		if dataErr != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s data source: reading the DescribeSearchAccessWhiteList response", searchTypeName),
+				dataErr.Error(),
+			)
+			return
+		}
 		state.fillWhitelist(ctx, whitelistData, &resp.Diagnostics)
 	}
 
@@ -574,7 +590,15 @@ func (d *searchDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			)
 			return
 		}
-	} else if relationData, dataErr := searchData("DescribeSearchGlobalSecurityIPGroupRelation", relationResponse); dataErr == nil {
+	} else {
+		relationData, dataErr := searchData("DescribeSearchGlobalSecurityIPGroupRelation", relationResponse)
+		if dataErr != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s data source: reading the DescribeSearchGlobalSecurityIPGroupRelation response", searchTypeName),
+				dataErr.Error(),
+			)
+			return
+		}
 		state.fillGlobalSecurityIPGroupRelations(ctx, relationData, &resp.Diagnostics)
 	}
 
@@ -588,7 +612,15 @@ func (d *searchDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			)
 			return
 		}
-	} else if uploadData, dataErr := searchData("DescribeSearchUploadAccessStatus", uploadResponse); dataErr == nil {
+	} else {
+		uploadData, dataErr := searchData("DescribeSearchUploadAccessStatus", uploadResponse)
+		if dataErr != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s data source: reading the DescribeSearchUploadAccessStatus response", searchTypeName),
+				dataErr.Error(),
+			)
+			return
+		}
 		state.fillUploadAccess(uploadData)
 	}
 
@@ -612,7 +644,15 @@ func (d *searchDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			)
 			return
 		}
-	} else if dictionaryData, dataErr := searchData("DescribeSearchDictionaryFileList", dictionaryResponse); dataErr == nil {
+	} else {
+		dictionaryData, dataErr := searchData("DescribeSearchDictionaryFileList", dictionaryResponse)
+		if dataErr != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s data source: reading the DescribeSearchDictionaryFileList response", searchTypeName),
+				dataErr.Error(),
+			)
+			return
+		}
 		state.fillDictionaryFiles(ctx, dictionaryData, &resp.Diagnostics)
 	}
 
@@ -626,7 +666,15 @@ func (d *searchDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			)
 			return
 		}
-	} else if pluginData, dataErr := searchData("DescribeSearchPluginList", pluginResponse); dataErr == nil {
+	} else {
+		pluginData, dataErr := searchData("DescribeSearchPluginList", pluginResponse)
+		if dataErr != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s data source: reading the DescribeSearchPluginList response", searchTypeName),
+				dataErr.Error(),
+			)
+			return
+		}
 		state.fillPlugins(ctx, pluginData, &resp.Diagnostics)
 	}
 
@@ -640,7 +688,15 @@ func (d *searchDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 			)
 			return
 		}
-	} else if versionData, dataErr := searchData("DescribeSearchVersion", versionResponse); dataErr == nil {
+	} else {
+		versionData, dataErr := searchData("DescribeSearchVersion", versionResponse)
+		if dataErr != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s data source: reading the DescribeSearchVersion response", searchTypeName),
+				dataErr.Error(),
+			)
+			return
+		}
 		state.fillVersion(versionData)
 	}
 
