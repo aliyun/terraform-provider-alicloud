@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -289,6 +290,13 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%srdsbackup%d", acctest.DefaultRegionToTest, rand)
+	// ModifyBackupSetExpireTime rejects values more than 730 days later than the
+	// backup's current expire time (DBS.ParamIsInValid), and the expire time only
+	// moves forward, so the steps use relative time points instead of fixed
+	// far-future dates: creation + 7-day retention is roughly now+7d, and both
+	// values stay well inside the now+737d ceiling.
+	expectExpireTimeFirst := time.Now().UTC().Add(100 * 24 * time.Hour).Format("2006-01-02T15:04Z07:00")
+	expectExpireTimeSecond := time.Now().UTC().Add(300 * 24 * time.Hour).Format("2006-01-02T15:04Z07:00")
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsBackupBasicDependenceSQLServer0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -305,7 +313,7 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 					"backup_type":             "FullBackup",
 					"backup_retention_period": "7",
 					"db_name":                 "${alicloud_db_database.default.name}",
-					"expect_expire_time":      "2030-01-01T00:00Z",
+					"expect_expire_time":      expectExpireTimeFirst,
 					"remove_from_state":       "true",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -328,7 +336,7 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 					"backup_type":             "FullBackup",
 					"backup_retention_period": "7",
 					"db_name":                 "${alicloud_db_database.default.name}",
-					"expect_expire_time":      "2031-06-01T00:00Z",
+					"expect_expire_time":      expectExpireTimeSecond,
 					"remove_from_state":       "true",
 				}),
 				Check: resource.ComposeTestCheckFunc(
