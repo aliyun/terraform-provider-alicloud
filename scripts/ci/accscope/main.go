@@ -25,6 +25,8 @@ import (
 
 const module = "github.com/aliyun/terraform-provider-alicloud/"
 const framework = "github.com/hashicorp/terraform-plugin-framework/"
+const acctestPackage = "alicloud/acctest"
+const unresolvedAccountSite = "unresolved"
 
 type reference struct {
 	pkg, name, receiver string
@@ -54,7 +56,9 @@ type declaration struct {
 	privateTestFunc                     bool
 	sweeperAddress                      string
 	staticRegistration                  bool
-	accountSite                         string
+	accountSiteAlias                    reference
+	accountSiteChecks                   []reference
+	accountSiteCalls                    []string
 }
 
 type snapshot struct {
@@ -66,6 +70,7 @@ type snapshot struct {
 	registrations      map[string]map[string]string
 	packages           map[string]string
 	importers          map[string]map[string]bool
+	accountSiteWrites  map[string]bool
 }
 
 type accScope struct {
@@ -392,41 +397,138 @@ func stringLiteralValue(expr ast.Expr, depth int) string {
 }
 
 func acctestSymbol(expr ast.Expr, imports map[string]string) string {
-	selector, ok := expr.(*ast.SelectorExpr)
+	selector, ok := ast.Unparen(expr).(*ast.SelectorExpr)
 	if !ok {
 		return ""
 	}
-	if alias, ok := selector.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == module+"alicloud/acctest" {
+	if alias, ok := selector.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == module+acctestPackage {
 		return selector.Sel.Name
 	}
 	return ""
 }
 
-func accountSiteFromCheck(call *ast.CallExpr, imports map[string]string) string {
-	local, legacy := call.Fun.(*ast.Ident)
-	if legacy {
-		// Older tests forward these same named constants through a local wrapper.
-		if local.Name != "testAccPreCheckWithAccountSiteType" || (local.Obj != nil && local.Obj.Kind != ast.Fun) {
-			return ""
-		}
-	} else if acctestSymbol(call.Fun, imports) != "PreCheckWithAccountSiteType" {
+func localFunctionName(expr ast.Expr) string {
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+	if ok && (ident.Obj == nil || ident.Obj.Kind == ast.Fun) {
+		return ident.Name
+	}
+	return ""
+}
+
+func packageValueName(expr ast.Expr, top map[ast.Node]bool) string {
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+	if !ok || ident.Name == "_" {
 		return ""
 	}
-	if len(call.Args) == 2 {
-		site := acctestSymbol(call.Args[1], imports)
-		if legacy {
-			if ident, ok := call.Args[1].(*ast.Ident); ok && (ident.Obj == nil || ident.Obj.Kind == ast.Con) {
-				site = ident.Name
+	if ident.Obj == nil {
+		return ident.Name
+	}
+	if decl, ok := ident.Obj.Decl.(*ast.ValueSpec); ok && top[decl] {
+		return ident.Name
+	}
+	return ""
+}
+
+func accountSiteValue(expr ast.Expr, pkg string, imports map[string]string, top map[ast.Node]bool, depth int) reference {
+	if depth > 8 {
+		return reference{}
+	}
+	if name := acctestSymbol(expr, imports); name != "" {
+		return reference{pkg: acctestPackage, name: name}
+	}
+	if name := packageValueName(expr, top); name != "" {
+		return reference{pkg: pkg, name: name}
+	}
+	switch value := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		if value.Obj == nil {
+			return reference{}
+		}
+		if spec, ok := value.Obj.Decl.(*ast.ValueSpec); ok && value.Obj.Kind == ast.Con {
+			for i, name := range spec.Names {
+				if name.Name == value.Name && i < len(spec.Values) {
+					return accountSiteValue(spec.Values[i], pkg, imports, top, depth+1)
+				}
 			}
 		}
+	case *ast.CallExpr:
+		local, ok := ast.Unparen(value.Fun).(*ast.Ident)
+		localType := ok && local.Name == "AccountSite" && local.Obj != nil && local.Obj.Kind == ast.Typ
+		if len(value.Args) == 1 && (localType || acctestSymbol(value.Fun, imports) == "AccountSite") {
+			return accountSiteValue(value.Args[0], pkg, imports, top, depth+1)
+		}
+	case *ast.BasicLit:
+		site, _ := strconv.Unquote(value.Value)
 		switch site {
-		case "DomesticSite":
-			return "domestic"
-		case "IntlSite":
-			return "intl"
+		case "Domestic":
+			return reference{pkg: acctestPackage, name: "DomesticSite"}
+		case "International":
+			return reference{pkg: acctestPackage, name: "IntlSite"}
 		}
 	}
-	return "unresolved"
+	return reference{}
+}
+
+func accountSiteFromCheck(call *ast.CallExpr, pkg string, imports map[string]string, top map[ast.Node]bool) (reference, bool) {
+	// The legacy local wrapper forwards the site argument to the shared check.
+	if acctestSymbol(call.Fun, imports) != "PreCheckWithAccountSiteType" &&
+		localFunctionName(call.Fun) != "testAccPreCheckWithAccountSiteType" {
+		return reference{}, false
+	}
+	if len(call.Args) != 2 {
+		return reference{}, true
+	}
+	return accountSiteValue(call.Args[1], pkg, imports, top, 0), true
+}
+
+func resolveAccountSite(site reference, symbols map[string][]*declaration, writes map[string]bool) string {
+	seen := map[string]bool{}
+	for site.pkg != acctestPackage {
+		key := site.pkg + "::" + site.name
+		aliases := symbols[key]
+		if site.name == "" || seen[key] || writes[key] || len(aliases) != 1 {
+			return unresolvedAccountSite
+		}
+		seen[key] = true
+		site = aliases[0].accountSiteAlias
+	}
+	switch site.name {
+	case "DomesticSite":
+		return "domestic"
+	case "IntlSite":
+		return "intl"
+	default:
+		return unresolvedAccountSite
+	}
+}
+
+func plannedAccountSite(test *declaration, symbols map[string][]*declaration, writes map[string]bool) string {
+	seen := map[*declaration]bool{}
+	pending := []*declaration{test}
+	site := ""
+	for len(pending) > 0 {
+		current := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		if seen[current] {
+			continue
+		}
+		seen[current] = true
+		for _, check := range current.accountSiteChecks {
+			declared := resolveAccountSite(check, symbols, writes)
+			if declared == unresolvedAccountSite || (site != "" && declared != site) {
+				return unresolvedAccountSite
+			}
+			site = declared
+		}
+		for _, name := range current.accountSiteCalls {
+			for _, called := range symbols[current.pkg+"::"+name] {
+				if called.isFunc && !seen[called] {
+					pending = append(pending, called)
+				}
+			}
+		}
+	}
+	return site
 }
 
 func returnedServiceType(expr ast.Expr, pkg string, imports map[string]string, depth int) reference {
@@ -665,6 +767,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			}
 		}
 	}
+	recordAccountSiteWrite := func(expr ast.Expr) {
+		if name := packageValueName(expr, top); name != "" {
+			if s.accountSiteWrites == nil {
+				s.accountSiteWrites = map[string]bool{}
+			}
+			s.accountSiteWrites[pkg+"::"+name] = true
+		}
+	}
 	initIndex := 0
 	add := func(name, receiver string, node ast.Node) *declaration {
 		key := name
@@ -730,6 +840,7 @@ func parseSource(s *snapshot, file string, data []byte) error {
 		case *ast.ValueSpec:
 			for i, ident := range decl.Names {
 				if ident.Name == name && i < len(decl.Values) {
+					d.accountSiteAlias = accountSiteValue(decl.Values[i], pkg, imports, top, 0)
 					switch val := decl.Values[i].(type) {
 					case *ast.FuncLit:
 						factory = val.Type
@@ -809,18 +920,38 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					value, _ := strconv.Unquote(x.Value)
 					d.assets = append(d.assets, path.Clean(path.Join(path.Dir(file), value)))
 				}
-			case *ast.CallExpr:
-				if d.acc {
-					if site := accountSiteFromCheck(x, imports); site != "" {
-						if d.accountSite != "" && d.accountSite != site {
-							site = "unresolved"
-						}
-						d.accountSite = site
+			case *ast.AssignStmt:
+				if x.Tok != token.DEFINE {
+					for _, lhs := range x.Lhs {
+						recordAccountSiteWrite(lhs)
 					}
-					if len(x.Args) > 0 {
-						if address := checkedType(x, imports); address != "" {
-							d.assertedTypes = append(d.assertedTypes, address)
-						}
+				}
+			case *ast.RangeStmt:
+				if x.Tok == token.ASSIGN {
+					recordAccountSiteWrite(x.Key)
+					recordAccountSiteWrite(x.Value)
+				}
+			case *ast.UnaryExpr:
+				if x.Op == token.AND {
+					recordAccountSiteWrite(x.X)
+				}
+			case *ast.KeyValueExpr:
+				if key, ok := x.Key.(*ast.Ident); d.isFunc && ok && key.Name == "PreCheck" {
+					if name := localFunctionName(x.Value); name != "" {
+						d.accountSiteCalls = append(d.accountSiteCalls, name)
+					}
+				}
+			case *ast.CallExpr:
+				if d.isFunc {
+					if site, ok := accountSiteFromCheck(x, pkg, imports, top); ok {
+						d.accountSiteChecks = append(d.accountSiteChecks, site)
+					} else if name := localFunctionName(x.Fun); name != "" {
+						d.accountSiteCalls = append(d.accountSiteCalls, name)
+					}
+				}
+				if d.acc && len(x.Args) > 0 {
+					if address := checkedType(x, imports); address != "" {
+						d.assertedTypes = append(d.assertedTypes, address)
 					}
 				}
 				if fn, ok := x.Fun.(*ast.SelectorExpr); ok && len(x.Args) == 1 && d.test {
@@ -1887,13 +2018,13 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			byPackage[pkg] = map[string]bool{}
 		}
 		byPackage[pkg][d.name] = true
-		switch d.accountSite {
+		switch plannedAccountSite(d, afterSymbols, after.accountSiteWrites) {
 		case "intl":
 			if international[pkg] == nil {
 				international[pkg] = map[string]bool{}
 			}
 			international[pkg][d.name] = true
-		case "unresolved":
+		case unresolvedAccountSite:
 			blockAcc("Cannot determine AccTest account site for " + d.file + ":" + d.name +
 				"; declare one site with acctest.PreCheckWithAccountSiteType and acctest.DomesticSite or acctest.IntlSite")
 		}
