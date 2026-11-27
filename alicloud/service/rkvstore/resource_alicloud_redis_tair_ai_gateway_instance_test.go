@@ -161,7 +161,6 @@ func TestAccAliCloudRedisTairAIGatewayInstance_complete(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccRedisTairAIGatewayInstanceConfig(name, `
-  charge_type = "PostPaid"
   dry_run = false
   resource_group_id = data.alicloud_resource_manager_resource_groups.default.groups.0.id
 
@@ -212,9 +211,12 @@ func testAccCheckRedisTairAIGatewayInstanceDestroy(s *terraform.State) error {
 	return nil
 }
 
-// testAccRedisTairAIGatewayInstanceConfig renders a gateway instance bound to the first available
-// zone, VPC and vSwitch of the region, reusing the shared test account fixtures of the other
-// rkvstore tests; extraAttributes is inserted verbatim into the resource block.
+// testAccRedisTairAIGatewayInstanceConfig renders a gateway instance in a VPC and vSwitch created
+// by the test itself (the privatezone inbound endpoint pattern), so the config does not depend on
+// any shared account fixture; the first available zone of the region is picked by
+// alicloud_kvstore_zones. The base config pins charge_type to PostPaid: with the billing method
+// unset the server rejects the create with "Period is mandatory for this action".
+// extraAttributes is inserted verbatim into the resource block.
 func testAccRedisTairAIGatewayInstanceConfig(name string, extraAttributes string) string {
 	return fmt.Sprintf(`
 variable "name" {
@@ -222,27 +224,23 @@ variable "name" {
 }
 
 data "alicloud_kvstore_zones" "default" {
+  instance_charge_type = "PostPaid"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "default-NODELETING"
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/12"
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_kvstore_zones.default.zones.0.id
-}
-
-resource "alicloud_vswitch" "this" {
-  count        = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vswitch_name = var.name
-  vpc_id       = data.alicloud_vpcs.default.ids.0
-  zone_id      = data.alicloud_kvstore_zones.default.zones.0.id
-  cidr_block   = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = data.alicloud_kvstore_zones.default.zones.0.id
+  cidr_block = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 4)
 }
 
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
+  vpc_id     = alicloud_vpc.default.id
+  vswitch_id = alicloud_vswitch.default.id
   zone_id    = data.alicloud_kvstore_zones.default.zones.0.id
 }
 
@@ -251,9 +249,11 @@ data "alicloud_resource_manager_resource_groups" "default" {
 
 resource "alicloud_redis_tair_ai_gateway_instance" "default" {
   gateway_name = var.name
+  charge_type  = "PostPaid"
   zone_id      = local.zone_id
-  vpc_id       = data.alicloud_vpcs.default.ids.0
+  vpc_id       = local.vpc_id
   v_switch_id  = local.vswitch_id
-%s}
+%s
+}
 `, name, extraAttributes)
 }

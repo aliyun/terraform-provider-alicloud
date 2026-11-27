@@ -56,6 +56,7 @@ locals {
 
 resource "alicloud_redis_tair_ai_gateway_instance" "default" {
   gateway_name = var.name
+  charge_type  = "PostPaid"
   zone_id      = local.zone_id
   vpc_id       = data.alicloud_vpcs.default.ids.0
   v_switch_id  = local.vswitch_id
@@ -73,8 +74,8 @@ The following arguments are supported:
 * `zone_id` - (Required) The ID of the zone in which to create the Tair AI gateway instance.
 * `vpc_id` - (Optional) The ID of the VPC in which to create the Tair AI gateway instance.
 * `v_switch_id` - (Optional) The ID of the vSwitch in which to create the Tair AI gateway instance.
-* `charge_type` - (Optional) The billing method of the Tair AI gateway instance. Valid values: `PrePaid`, `PostPaid`.
-* `period` - (Optional) The subscription period, in months, of the Tair AI gateway instance.
+* `charge_type` - (Optional) The billing method of the Tair AI gateway instance. Valid values: `PrePaid`, `PostPaid`. The server defaults to `PrePaid` and currently supports only `PostPaid`; when it is not set to `PostPaid`, the create request is rejected unless `period` is also set.
+* `period` - (Optional) The subscription period, in months, of the Tair AI gateway instance. Required by the server when `charge_type` is not `PostPaid`.
 * `auto_pay` - (Optional) Whether to pay automatically for the order of the instance. Set it to `true` to enable automatic payment.
 * `auto_renew` - (Optional) Whether to enable auto renewal for the instance.
 * `auto_renew_period` - (Optional) The auto renewal period, in months.

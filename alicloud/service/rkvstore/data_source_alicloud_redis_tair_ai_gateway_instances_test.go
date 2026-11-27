@@ -119,7 +119,6 @@ func TestAccAliCloudRedisTairAIGatewayInstances_multiFilters(t *testing.T) {
 	// tags force the gateway replacement, so the resource carrying tags is created directly by
 	// this test instead of reusing the untagged config of the other steps.
 	resourceConfig := testAccRedisTairAIGatewayInstanceConfig(name, `
-  charge_type = "PostPaid"
   tags = {
     Created = "TF"
     For     = "Test"
@@ -141,7 +140,7 @@ data "alicloud_redis_tair_ai_gateway_instances" "default" {
   ids         = [alicloud_redis_tair_ai_gateway_instance.default.id]
   status      = "Normal"
   charge_type = "PostPaid"
-  vpc_id      = data.alicloud_vpcs.default.ids.0
+  vpc_id      = local.vpc_id
   v_switch_id = local.vswitch_id
   zone_id     = local.zone_id
   tags = {

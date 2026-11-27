@@ -52,6 +52,7 @@ locals {
 
 resource "alicloud_redis_tair_ai_gateway_instance" "default" {
   gateway_name = var.name
+  charge_type  = "PostPaid"
   zone_id      = local.zone_id
   vpc_id       = data.alicloud_vpcs.default.ids.0
   v_switch_id  = local.vswitch_id
