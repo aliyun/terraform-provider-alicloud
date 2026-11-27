@@ -532,6 +532,15 @@ func TestUnitValidateExpectExpireTime(t *testing.T) {
 		// Read writes the server-serialized zero-seconds value back into
 		// state, and users copy it into the configuration.
 		{"ZeroSecondsServerForm", "2031-06-01T00:00:00Z", false},
+		// A zero-valued fractional part is the same instant as the plain
+		// zero-seconds form, so it stays accepted.
+		{"ZeroFractionServerForm", "2031-06-01T00:00:00.000Z", false},
+		// Boundary forms that must be rejected: the layouts match the
+		// uppercase Z literal exactly, so a lowercase z, an hour of 24, and
+		// a bare local time without the Z suffix all fail both layouts.
+		{"LowercaseZ", "2031-06-01T00:00z", true},
+		{"HourTwentyFour", "2031-06-01T24:00Z", true},
+		{"BareLocalTime", "2031-06-01T00:00", true},
 		// Non-zero seconds are truncated by ModifyBackupSetExpireTime, so the
 		// state never converges with the configuration; rejected up front.
 		{"NonZeroSeconds", "2031-06-01T00:00:30Z", true},

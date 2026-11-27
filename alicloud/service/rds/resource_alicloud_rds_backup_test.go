@@ -892,6 +892,39 @@ func rdsBackupDeleteTestClient(t *testing.T, handler http.HandlerFunc) *connecti
 	return client
 }
 
+// The cross-attribute precondition between expect_expire_time and
+// backup_retention_period is declared in the schema via RequiredWith, so
+// Terraform rejects the invalid combination at plan time on every path
+// (create, update and import-driven apply), not only in the Create code
+// path. The Create-path guard is kept as defense in depth and covered by
+// TestUnitAlicloudRdsBackup/CreateExpectExpireTimeWithoutRetentionRejected.
+func TestUnitAlicloudRdsBackupExpectExpireTimeRequiredWith(t *testing.T) {
+	r := Provider().ResourcesMap["alicloud_rds_backup"]
+
+	diags := r.Validate(sdktf.NewResourceConfigRaw(map[string]interface{}{
+		"db_instance_id":     "db_instance_id",
+		"expect_expire_time": "2031-06-01T00:00Z",
+	}))
+	assert.True(t, diags.HasError(), "expect_expire_time without backup_retention_period must fail schema validation: %v", diags)
+	validationText := ""
+	for _, d := range diags {
+		validationText += d.Summary + " " + d.Detail + " "
+	}
+	assert.Contains(t, validationText, "backup_retention_period")
+
+	diags = r.Validate(sdktf.NewResourceConfigRaw(map[string]interface{}{
+		"db_instance_id":          "db_instance_id",
+		"expect_expire_time":      "2031-06-01T00:00Z",
+		"backup_retention_period": 7,
+	}))
+	assert.False(t, diags.HasError(), "expect_expire_time with backup_retention_period must pass schema validation: %v", diags)
+
+	diags = r.Validate(sdktf.NewResourceConfigRaw(map[string]interface{}{
+		"db_instance_id": "db_instance_id",
+	}))
+	assert.False(t, diags.HasError(), "backup_retention_period alone must stay optional: %v", diags)
+}
+
 // The resource ID is the composite "DBInstanceId:BackupId" but DeleteBackup only
 // accepts the bare backup set ID, so these cases fail if Delete regresses to
 // sending d.Id() as BackupId or calls the API without a deletable backup.

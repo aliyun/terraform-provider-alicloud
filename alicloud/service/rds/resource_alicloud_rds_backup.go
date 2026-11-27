@@ -67,6 +67,7 @@ func resourceAliCloudRdsBackup() *schema.Resource {
 				Type:             schema.TypeString,
 				Optional:         true,
 				Computed:         true,
+				RequiredWith:     []string{"backup_retention_period"},
 				DiffSuppressFunc: expectExpireTimeDiffSuppressFunc,
 				ValidateFunc:     validateExpectExpireTime,
 			},
@@ -92,9 +93,11 @@ func resourceAliCloudRdsBackupCreate(d *schema.ResourceData, meta interface{}) e
 	rdsService := RdsService{client}
 	// ModifyBackupSetExpireTime only applies to backup sets created with a
 	// retention period (SQL Server single-database physical full backups);
-	// reject the combination up front so CreateBackup is never issued for a
-	// backup set that would be rejected when setting expect_expire_time,
-	// which would leave an orphan backup set behind.
+	// the schema-level RequiredWith on expect_expire_time already rejects
+	// the combination at plan time on every path. Keep this check as
+	// defense in depth so CreateBackup is never issued for a backup set
+	// that would be rejected when setting expect_expire_time, which would
+	// leave an orphan backup set behind.
 	if v, ok := d.GetOk("expect_expire_time"); ok && v.(string) != "" {
 		if _, ok := d.GetOk("backup_retention_period"); !ok {
 			return WrapError(fmt.Errorf("expect_expire_time requires backup_retention_period to be set on the same backup set. Remove expect_expire_time, or set backup_retention_period (7 to 730 days, or -1 for permanent retention) so the backup set is eligible for an extended expire time"))
