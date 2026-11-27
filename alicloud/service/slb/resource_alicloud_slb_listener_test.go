@@ -1927,11 +1927,13 @@ func TestAccAliCloudSLBListener_tcp_ConnectionDrain(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"connection_drain":         REMOVEKEY,
 					"connection_drain_timeout": "600",
 					"syn_proxy":                "disable",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
+						"connection_drain":         "on",
 						"connection_drain_timeout": "600",
 						"syn_proxy":                "disable",
 					}),
@@ -2587,27 +2589,84 @@ func TestUnitAliCloudSLBListenerConnectionDrainRequiresTimeoutBeforeCreate(t *te
 	}
 }
 
-func TestUnitAliCloudSLBListenerConnectionDrainTimeoutRequiresSwitchDuringDiff(t *testing.T) {
+func TestUnitAliCloudSLBListenerConnectionDrainTimeoutValidation(t *testing.T) {
 	r := slb.ResourceListener()
-	t.Run("timeout_without_switch_rejected", func(t *testing.T) {
-		_, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+	t.Run("new_timeout_without_switch_rejected_during_diff", func(t *testing.T) {
+		raw, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
 			"protocol":                 cty.StringVal("tcp"),
 			"connection_drain_timeout": cty.NumberIntVal(300),
 		})
-		diags := r.Validate(config)
-		if !diags.HasError() || !strings.Contains(fmt.Sprint(diags), "connection_drain") || !strings.Contains(fmt.Sprint(diags), "must be specified") {
-			t.Fatalf("expected RequiredWith validation before apply, got %v", diags)
+		if diags := r.Validate(config); diags.HasError() {
+			t.Fatalf("field validation must leave the lifecycle combination to Diff, got %v", diags)
+		}
+		_, err := r.Diff(context.Background(), &sdktf.InstanceState{RawConfig: raw}, config, nil)
+		if err == nil || !strings.Contains(err.Error(), "connection_drain,connection_drain_timeout") || !strings.Contains(err.Error(), "must be specified") {
+			t.Fatalf("expected new-listener timeout-only Diff rejection, got %v", err)
 		}
 	})
 	t.Run("explicit_off_with_timeout_allowed", func(t *testing.T) {
-		_, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+		raw, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
 			"protocol":                 cty.StringVal("tcp"),
 			"connection_drain":         cty.StringVal("off"),
 			"connection_drain_timeout": cty.NumberIntVal(300),
 		})
 		if diags := r.Validate(config); diags.HasError() {
-			t.Fatalf("explicit off must satisfy RequiredWith, got %v", diags)
+			t.Fatalf("explicit off with timeout must pass field validation, got %v", diags)
 		}
+		if _, err := r.Diff(context.Background(), &sdktf.InstanceState{RawConfig: raw}, config, nil); err != nil {
+			t.Fatalf("explicit off with timeout must pass Diff, got %v", err)
+		}
+	})
+	t.Run("existing_on_with_timeout_only_validate_diff_apply_and_converge", func(t *testing.T) {
+		mock := &unitTestSlbListenerMock{listenerProtocol: "tcp", listenerAttributes: map[string]interface{}{
+			"ConnectionDrain":        "on",
+			"ConnectionDrainTimeout": 600,
+		}}
+		client := newUnitTestSlbListenerClient(t, mock)
+		oldConfig := unitTestSlbListenerConfig("tcp")
+		oldConfig["connection_drain"] = "on"
+		oldConfig["connection_drain_timeout"] = 300
+		oldData := sdkschema.TestResourceDataRaw(t, r.Schema, oldConfig)
+		oldData.SetId("lb-unit:tcp:80")
+		raw, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
+			"protocol":                 cty.StringVal("tcp"),
+			"connection_drain_timeout": cty.NumberIntVal(600),
+		})
+		if diags := r.Validate(config); diags.HasError() {
+			t.Fatalf("existing-listener timeout-only configuration must pass Validate, got %v", diags)
+		}
+		priorState := oldData.State()
+		priorState.RawConfig = raw
+		diff, err := r.Diff(context.Background(), priorState, config, nil)
+		if err != nil {
+			t.Fatalf("existing-listener timeout-only Diff must inherit drain from state, got %v", err)
+		}
+		if diff == nil || diff.Attributes["connection_drain_timeout"] == nil || diff.Attributes["connection_drain_timeout"].Old != "300" || diff.Attributes["connection_drain_timeout"].New != "600" {
+			t.Fatalf("expected timeout 300 -> 600 Diff, got %#v", diff)
+		}
+		diff.RawConfig = raw
+		newState, diags := r.Apply(context.Background(), priorState, diff, client)
+		if diags.HasError() {
+			t.Fatalf("existing-listener timeout-only Apply failed: %v", diags)
+		}
+		if len(mock.setCalls) != 1 {
+			t.Fatalf("expected one Set request, got %d", len(mock.setCalls))
+		}
+		for key, want := range map[string]string{"ConnectionDrain": "on", "ConnectionDrainTimeout": "600"} {
+			if got := mock.setCalls[0][key]; len(got) != 1 || got[0] != want {
+				t.Errorf("Set parameter %s = %v, want %q", key, got, want)
+			}
+		}
+		for key, want := range map[string]string{"connection_drain": "on", "connection_drain_timeout": "600"} {
+			if got := newState.Attributes[key]; got != want {
+				t.Errorf("readback state %s = %q, want %q", key, got, want)
+			}
+		}
+		diff, err = r.Diff(context.Background(), newState, config, nil)
+		if err != nil {
+			t.Fatalf("plan after timeout-only update: %v", err)
+		}
+		unitTestSlbListenerAssertNoPlan(t, diff)
 	})
 }
 

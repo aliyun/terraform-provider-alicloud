@@ -24,10 +24,11 @@ import (
 
 func ResourceListener() *schema.Resource {
 	return &schema.Resource{
-		Create: resourceListenerCreate,
-		Read:   resourceListenerRead,
-		Update: resourceListenerUpdate,
-		Delete: resourceListenerDelete,
+		Create:        resourceListenerCreate,
+		Read:          resourceListenerRead,
+		Update:        resourceListenerUpdate,
+		Delete:        resourceListenerDelete,
+		CustomizeDiff: validateListenerConnectionDrainDiff,
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -329,7 +330,6 @@ func ResourceListener() *schema.Resource {
 				ValidateFunc:     validators.IntBetween(10, 900),
 				Optional:         true,
 				Computed:         true,
-				RequiredWith:     []string{"connection_drain"},
 				DiffSuppressFunc: establishedTimeoutDiffSuppressFunc,
 			},
 			//tcp: whether to enable SynProxy (attack protection). It is managed by the CLB service by default.
@@ -443,6 +443,26 @@ func listenerXForwardedForPortFromConfig(d *schema.ResourceData, attribute strin
 		return false, false
 	}
 	return value.True(), true
+}
+
+func validateListenerConnectionDrainDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Id() != "" {
+		return nil
+	}
+	rawConfig := d.GetRawConfig()
+	if rawConfig == cty.NilVal || !rawConfig.IsKnown() || rawConfig.IsNull() {
+		return nil
+	}
+	protocol := rawConfig.GetAttr("protocol")
+	if !protocol.IsKnown() || protocol.IsNull() || helper.Protocol(protocol.AsString()) != helper.Tcp {
+		return nil
+	}
+	timeout := rawConfig.GetAttr("connection_drain_timeout")
+	drain := rawConfig.GetAttr("connection_drain")
+	if timeout.IsKnown() && !timeout.IsNull() && drain.IsKnown() && drain.IsNull() {
+		return errs.Error("all of connection_drain,connection_drain_timeout must be specified")
+	}
+	return nil
 }
 
 func validateListenerConnectionDrain(d *schema.ResourceData) error {
