@@ -1,0 +1,126 @@
+package polardb_test
+
+import (
+	"context"
+	"fmt"
+	"testing"
+
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
+	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
+	fwdatasourceschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/statecheck"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
+)
+
+func TestAccAliCloudPolarDBSearchDataSource_basic(t *testing.T) {
+	clusterId := polardbSearchAccClusterId(t)
+	dbName := polardbSearchAccDbName()
+	dataId := "data.alicloud_polardb_search.default"
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckPolarDBSearchDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccAliCloudPolarDBSearchDataSourceBasic(clusterId, dbName),
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("id"), knownvalue.StringExact(clusterId)),
+					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("db_cluster_id"), knownvalue.StringExact(clusterId)),
+					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("enabled"), knownvalue.StringExact("true")),
+				},
+			},
+			{
+				// The AutoETL link list and version sections are read alongside the
+				// status, so the data source query after a successful create covers
+				// the read behavior of the whole Search contract.
+				Config: testAccAliCloudPolarDBSearchDataSourceWithResource(clusterId, dbName),
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("db_name"), knownvalue.StringExact(dbName)),
+					statecheck.ExpectKnownValue(dataId, tfjsonpath.New("enabled"), knownvalue.StringExact("true")),
+				},
+			},
+		},
+	})
+}
+
+// TestUnitAliCloudPolarDBSearchDataSourceSchema pins the data source contract:
+// the type name, the single required key and one computed attribute for every
+// read API of the CloudSpec Search model.
+func TestUnitAliCloudPolarDBSearchDataSourceSchema(t *testing.T) {
+	d := polardb.NewSearchDataSource()
+
+	var metadata fwdatasource.MetadataResponse
+	d.Metadata(context.Background(), fwdatasource.MetadataRequest{ProviderTypeName: "alicloud"}, &metadata)
+	if metadata.TypeName != "alicloud_polardb_search" {
+		t.Fatalf("TypeName = %q, want alicloud_polardb_search", metadata.TypeName)
+	}
+
+	var schemaResp fwdatasource.SchemaResponse
+	d.Schema(context.Background(), fwdatasource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+
+	attribute, ok := schemaResp.Schema.Attributes["db_cluster_id"].(fwdatasourceschema.StringAttribute)
+	if !ok {
+		t.Fatal("db_cluster_id attribute is missing or is not a string attribute")
+	}
+	if !attribute.Required || attribute.Computed || attribute.Optional {
+		t.Fatalf("db_cluster_id must stay Required-only, got Required=%v Computed=%v Optional=%v", attribute.Required, attribute.Computed, attribute.Optional)
+	}
+	if _, ok := schemaResp.Schema.Attributes["id"]; !ok {
+		t.Fatal("id attribute is missing")
+	}
+	for _, name := range []string{
+		// DescribeSearchAutoETLStatus and DescribeSearchAutoETLLinks
+		"enabled", "enabled_at", "current_cluster", "search_cluster", "flink_cluster", "gdn", "link_summary", "total_count", "auto_etl_links",
+		// DescribeSearchAccessWhiteList
+		"db_search_cluster_id", "locked", "group_items", "security_group_names",
+		// DescribeSearchGlobalSecurityIPGroupRelation
+		"global_security_ip_group_relations",
+		// DescribeSearchUploadAccessStatus
+		"upload_enabled", "upload_type", "bucket", "prefix", "oss_region", "has_scope", "scope", "scope_label", "scope_display_name", "scope_description", "plugin_scope", "resource_type", "resource_upload_prefix", "max_enabled_files", "authorized_user_ids",
+		// DescribeSearchDictionaryFileList
+		"dictionary_files",
+		// DescribeSearchPluginList
+		"plugins",
+		// DescribeSearchVersion
+		"engine", "db_version", "db_minor_version", "db_revision_version", "db_version_status", "db_version_type", "db_latest_version", "db_latest_stable_version", "is_latest_version",
+	} {
+		if _, ok := schemaResp.Schema.Attributes[name]; !ok {
+			t.Errorf("attribute %q is missing from the data source schema", name)
+		}
+	}
+	for _, name := range []string{"db_name", "type", "status", "white_list_type", "plugin_name", "dictionary_category", "file_names", "page_number", "page_size"} {
+		if _, ok := schemaResp.Schema.Attributes[name]; !ok {
+			t.Errorf("filter attribute %q is missing from the data source schema", name)
+		}
+	}
+}
+
+func testAccAliCloudPolarDBSearchDataSourceBasic(clusterId, dbName string) string {
+	return fmt.Sprintf(`
+data "alicloud_polardb_search" "default" {
+  db_cluster_id = "%s"
+  db_name       = "%s"
+}
+`, clusterId, dbName)
+}
+
+func testAccAliCloudPolarDBSearchDataSourceWithResource(clusterId, dbName string) string {
+	return fmt.Sprintf(`
+resource "alicloud_polardb_search" "default" {
+  db_cluster_id = "%s"
+  db_name       = "%s"
+}
+
+data "alicloud_polardb_search" "default" {
+  db_cluster_id = alicloud_polardb_search.default.db_cluster_id
+  db_name       = alicloud_polardb_search.default.db_name
+}
+`, clusterId, dbName)
+}

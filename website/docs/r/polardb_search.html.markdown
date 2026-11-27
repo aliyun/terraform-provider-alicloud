@@ -1,0 +1,56 @@
+---
+subcategory: "PolarDB"
+layout: "alicloud"
+page_title: "Alicloud: alicloud_polardb_search"
+sidebar_current: "docs-alicloud-resource-polardb-search"
+description: |-
+  Provides a PolarDB Search AutoETL resource.
+---
+
+# alicloud_polardb_search
+
+Provides a PolarDB Search AutoETL resource. The resource enables the Search engine AutoETL of one cluster database, reports its status and upgrades the cluster Search version.
+
+-> **NOTE:** Available since v2.4.0.
+
+-> **NOTE:** The Search APIs of PolarDB are released group by group. The AutoETL lifecycle (EnableSearchAutoETL, DescribeSearchAutoETLStatus, DisableSearchAutoETL and UpgradeSearchVersion) requires the Search group approval of the target cluster; the resource reports API errors verbatim while the group is not approved for the account.
+
+## Example Usage
+
+```terraform
+resource "alicloud_polardb_search" "default" {
+  db_cluster_id = "pc-xxxxxxxxx"
+  db_name       = "db_search"
+}
+```
+
+## Argument Reference
+
+The following arguments are supported:
+
+* `db_cluster_id` - (Required, ForceNew) The ID of the PolarDB cluster the Search engine belongs to.
+* `db_name` - (Required, ForceNew) The database on the cluster whose Search AutoETL is managed.
+* `upgrade_policy` - (Optional) The Search version upgrade policy sent to UpgradeSearchVersion when this attribute changes. Removing it from the configuration does not downgrade the version.
+* `timeouts` - (Optional, Available since v2.4.0) See [timeouts](https://www.terraform.io/docs/configuration/blocks/resources/syntax.html#operation-timeouts).
+
+## Attributes Reference
+
+The following attributes are exported in addition to the arguments listed above:
+
+* `id` - The ID of the Search AutoETL resource, in the format `<db_cluster_id>:<db_name>`.
+* `region_id` - The region of the PolarDB cluster.
+* `enabled` - Whether the Search AutoETL is enabled on the database.
+* `enabled_at` - The time the Search AutoETL was enabled.
+* `current_cluster` - The current PolarDB cluster information reported by the AutoETL status.
+* `search_cluster` - The associated PolarSearch node information reported by the AutoETL status.
+* `flink_cluster` - The Flink deployment information reported by the AutoETL status.
+* `gdn` - The GDN information reported by the AutoETL status.
+* `link_summary` - The AutoETL link summary reported by the status query.
+
+## Import
+
+PolarDB Search AutoETL can be imported using the id, in the format `<db_cluster_id>:<db_name>`, e.g.
+
+```shell
+$ terraform import alicloud_polardb_search.default pc-xxxxxxxxx:db_search
+```

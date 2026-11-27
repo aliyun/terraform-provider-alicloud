@@ -8,6 +8,18 @@ import (
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "PolarDB",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_polardb_search",
+				Factory:  NewSearchResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_polardb_search",
+				Factory:  NewSearchDataSource,
+			},
+		},
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_polardb_node_classes",
