@@ -25,6 +25,40 @@ func fixture(t *testing.T, sources map[string]string) *snapshot {
 	return s
 }
 
+func TestAccScopeAccountSites(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/account_test.go"
+	const source = `package demo
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+import other "example.com/not-provider"
+func TestAccDomestic(t *testing.T) { at.PreCheckWithAccountSiteType(t, at.DomesticSite) }
+func TestAccDeclared(t *testing.T) { run(func() { at.PreCheckWithAccountSiteType(t, at.IntlSite) }) }
+func TestAccLegacy(t *testing.T) { testAccPreCheckWithAccountSiteType(t, IntlSite) }
+func TestAccIntlRegion(t *testing.T) { other.PreCheckWithAccountSiteType(t, other.IntlSite) }
+func TestUnitAccountSite(t *testing.T) { at.PreCheckWithAccountSiteType(t, at.IntlSite) }
+`
+	before := fixture(t, map[string]string{file: "package demo"})
+	scope := selectScope(before, fixture(t, map[string]string{file: source}), []string{file})
+	wantCases := []string{"TestAccDeclared", "TestAccDomestic", "TestAccIntlRegion", "TestAccLegacy"}
+	if !reflect.DeepEqual(scope.Packages[dir], wantCases) || len(scope.Blocked) != 0 {
+		t.Fatalf("unexpected scope: %+v", scope)
+	}
+	if want := []string{"TestAccDeclared", "TestAccLegacy"}; !reflect.DeepEqual(scope.InternationalCases[dir], want) {
+		t.Fatalf("international cases = %v, want %v", scope.InternationalCases[dir], want)
+	}
+	for _, check := range []string{
+		"at.PreCheckWithAccountSiteType(t, selectedSite())",
+		"at.PreCheckWithAccountSiteType(t, at.DomesticSite); at.PreCheckWithAccountSiteType(t, at.IntlSite)",
+	} {
+		after := fixture(t, map[string]string{file: source + "func TestAccUnknown(t *testing.T) { " + check + " }"})
+		scope := selectScope(before, after, []string{file})
+		if len(scope.Blocked) != 1 || !reflect.DeepEqual(scope.Blocked, scope.AccOnlyBlockers) ||
+			!strings.Contains(scope.Blocked[0], "Cannot determine AccTest account site for "+file+":TestAccUnknown") {
+			t.Fatalf("unexpected scope for %s: %+v", check, scope)
+		}
+	}
+}
+
 func TestAccScopeChangedTestAndTransitiveHelper(t *testing.T) {
 	file := "alicloud/service/demo/resource_demo_test.go"
 	old := `package demo_test

@@ -54,6 +54,7 @@ type declaration struct {
 	privateTestFunc                     bool
 	sweeperAddress                      string
 	staticRegistration                  bool
+	accountSite                         string
 }
 
 type snapshot struct {
@@ -78,6 +79,7 @@ type accScope struct {
 	CoverageBlockers         []string            `json:"coverageBlockers"`
 	LayoutIssues             []layoutIssue       `json:"layoutIssues,omitempty"`
 	FullPackages             map[string][]string `json:"fullPackages,omitempty"`
+	InternationalCases       map[string][]string `json:"internationalCases,omitempty"`
 }
 
 func command(args ...string) ([]byte, error) {
@@ -387,6 +389,44 @@ func stringLiteralValue(expr ast.Expr, depth int) string {
 		}
 	}
 	return ""
+}
+
+func acctestSymbol(expr ast.Expr, imports map[string]string) string {
+	selector, ok := expr.(*ast.SelectorExpr)
+	if !ok {
+		return ""
+	}
+	if alias, ok := selector.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == module+"alicloud/acctest" {
+		return selector.Sel.Name
+	}
+	return ""
+}
+
+func accountSiteFromCheck(call *ast.CallExpr, imports map[string]string) string {
+	local, legacy := call.Fun.(*ast.Ident)
+	if legacy {
+		// Older tests forward these same named constants through a local wrapper.
+		if local.Name != "testAccPreCheckWithAccountSiteType" || (local.Obj != nil && local.Obj.Kind != ast.Fun) {
+			return ""
+		}
+	} else if acctestSymbol(call.Fun, imports) != "PreCheckWithAccountSiteType" {
+		return ""
+	}
+	if len(call.Args) == 2 {
+		site := acctestSymbol(call.Args[1], imports)
+		if legacy {
+			if ident, ok := call.Args[1].(*ast.Ident); ok && (ident.Obj == nil || ident.Obj.Kind == ast.Con) {
+				site = ident.Name
+			}
+		}
+		switch site {
+		case "DomesticSite":
+			return "domestic"
+		case "IntlSite":
+			return "intl"
+		}
+	}
+	return "unresolved"
 }
 
 func returnedServiceType(expr ast.Expr, pkg string, imports map[string]string, depth int) reference {
@@ -770,9 +810,17 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					d.assets = append(d.assets, path.Clean(path.Join(path.Dir(file), value)))
 				}
 			case *ast.CallExpr:
-				if d.acc && len(x.Args) > 0 {
-					if address := checkedType(x, imports); address != "" {
-						d.assertedTypes = append(d.assertedTypes, address)
+				if d.acc {
+					if site := accountSiteFromCheck(x, imports); site != "" {
+						if d.accountSite != "" && d.accountSite != site {
+							site = "unresolved"
+						}
+						d.accountSite = site
+					}
+					if len(x.Args) > 0 {
+						if address := checkedType(x, imports); address != "" {
+							d.assertedTypes = append(d.assertedTypes, address)
+						}
 					}
 				}
 				if fn, ok := x.Fun.(*ast.SelectorExpr); ok && len(x.Args) == 1 && d.test {
@@ -1831,6 +1879,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			result.FullPackages[dir] = sortedKeys(reasons)
 		}
 	}
+	international := map[string]map[string]bool{}
 	for id := range selected {
 		d := after.decls[id]
 		pkg := path.Dir(d.file)
@@ -1838,9 +1887,23 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			byPackage[pkg] = map[string]bool{}
 		}
 		byPackage[pkg][d.name] = true
+		switch d.accountSite {
+		case "intl":
+			if international[pkg] == nil {
+				international[pkg] = map[string]bool{}
+			}
+			international[pkg][d.name] = true
+		case "unresolved":
+			blockAcc("Cannot determine AccTest account site for " + d.file + ":" + d.name +
+				"; declare one site with acctest.PreCheckWithAccountSiteType and acctest.DomesticSite or acctest.IntlSite")
+		}
 	}
+	result.InternationalCases = map[string][]string{}
 	for pkg, cases := range byPackage {
 		result.Packages[pkg] = sortedKeys(cases)
+		if len(international[pkg]) > 0 {
+			result.InternationalCases[pkg] = sortedKeys(international[pkg])
+		}
 	}
 	for key, reasons := range result.Reasons {
 		unique := map[string]bool{}
