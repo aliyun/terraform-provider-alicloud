@@ -105,7 +105,7 @@ Default value: `Physical`.
     # The expire time must stay between the backup's current expire time
     # (creation + 7 days here) and 730 days later; deriving it from
     # timestamp() keeps the example inside that rolling window.
-    expect_expire_time      = formatdate("YYYY-MM-DD'T'HH:mm'Z'", timeadd(timestamp(), "720h"))
+    expect_expire_time = formatdate("YYYY-MM-DD'T'HH:mm'Z'", timeadd(timestamp(), "720h"))
   }
   ```
 
