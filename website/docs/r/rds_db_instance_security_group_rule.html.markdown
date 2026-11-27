@@ -17,7 +17,7 @@ For information about RDS DB Instance Security Group Rule and how to use it, see
 
 -> **NOTE:** The security group rule APIs only apply to RDS SQL Server instances of the general-purpose or dedicated instance families (not the shared family). The rules take effect in the VPC security group that RDS manages for the instance; the security group itself is not managed by this resource.
 
--> **NOTE:** The create API returns no rule ID, so the created rule is located by reading back the rule list and matching the rule attributes, including the description. A rule that appeared with the create is preferred over a pre-existing one with equal attributes; if only a pre-existing rule matches, that rule is adopted and a duplicate rule created by the API is not managed by this resource. If the created rule does not become visible within the create timeout, the rules this create added are deleted again so no unmanaged rule is left behind.
+-> **NOTE:** The create API returns no rule ID, so the created rule is located by reading back the rule list and matching the rule attributes, including the description. A rule that appeared with the create is preferred over a pre-existing one with equal attributes; if only a pre-existing rule matches, that rule is adopted and a duplicate rule created by the API is not managed by this resource. If the created rule does not become visible within the create timeout, the rules this create added are deleted again. This rollback is best effort: the create API returns no rule ID, so a rule that stays invisible throughout the whole rollback window cannot be located and may be left behind for manual cleanup.
 
 ## Example Usage
 
