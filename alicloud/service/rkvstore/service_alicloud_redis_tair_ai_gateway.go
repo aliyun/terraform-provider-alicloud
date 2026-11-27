@@ -85,11 +85,20 @@ func (s *RedisServiceV2) DeleteTairAIGatewayInstance(ctx context.Context, reques
 	return s.writeTairAIGateway(ctx, "DeleteTairAIGatewayInstance", request)
 }
 
+// tairAIGatewayNeedRetry adds the write-path codes the R-kvstore gateway service rejects a
+// concurrent order with to the shared helper.NeedRetry classification: the create/delete calls
+// are serialized per account and can answer CanNotAcquireLock or Task.Conflict while a sibling
+// operation is still settling, which the same package already retries for the kvstore and redis
+// instance resources.
+func tairAIGatewayNeedRetry(err error) bool {
+	return errs.IsExpectedErrors(err, []string{"CanNotAcquireLock", "Task.Conflict"}) || helper.NeedRetry(err)
+}
+
 func (s *RedisServiceV2) writeTairAIGateway(ctx context.Context, action string, request map[string]interface{}) (response map[string]interface{}, err error) {
 	client := s.client
 	response, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, "R-kvstore", "2015-01-01", action, nil, request)
-	}, tairAIGatewayWriteTimeout, helper.NeedRetry)
+	}, tairAIGatewayWriteTimeout, tairAIGatewayNeedRetry)
 	// The write responses can carry the sensitive ApiKey: the debug log copy is sanitized, never
 	// the response returned to the caller.
 	logs.AddDebug(action, tairAIGatewaySanitizedResponse(response), request)

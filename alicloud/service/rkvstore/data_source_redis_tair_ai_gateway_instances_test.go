@@ -74,11 +74,15 @@ func TestAccAliCloudRedisTairAIGatewayInstances_nameRegex(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				// name_regex and status are applied on the provider side; status is also sent
-				// to the server as InstanceStatus.
+				// to the server as InstanceStatus. depends_on defers the read to apply time:
+				// the config references only var.name, so without it Terraform reads the data
+				// source at plan time, before the gateway exists, and the result is empty.
 				Config: testAccRedisTairAIGatewayInstanceConfig(name, "") + `
 data "alicloud_redis_tair_ai_gateway_instances" "default" {
   name_regex = "^${var.name}$"
   status     = "Normal"
+
+  depends_on = [alicloud_redis_tair_ai_gateway_instance.default]
 }
 `,
 				Check: resource.ComposeTestCheckFunc(
@@ -93,10 +97,14 @@ data "alicloud_redis_tair_ai_gateway_instances" "default" {
 				),
 			},
 			{
-				// A regex that matches nothing must empty the result instead of failing.
+				// A regex that matches nothing must empty the result instead of failing. The
+				// depends_on keeps the read at apply time like the step above, so the empty
+				// result is produced by the regex and not by a plan-time read.
 				Config: testAccRedisTairAIGatewayInstanceConfig(name, "") + `
 data "alicloud_redis_tair_ai_gateway_instances" "default" {
   name_regex = "^${var.name}-absent$"
+
+  depends_on = [alicloud_redis_tair_ai_gateway_instance.default]
 }
 `,
 				Check: resource.ComposeTestCheckFunc(

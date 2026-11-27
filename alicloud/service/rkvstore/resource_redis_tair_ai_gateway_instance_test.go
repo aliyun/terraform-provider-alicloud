@@ -181,8 +181,9 @@ func TestAccAliCloudRedisTairAIGatewayInstance_complete(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceId, "charge_type", "PostPaid"),
 					resource.TestCheckResourceAttr(resourceId, "dry_run", "false"),
 					resource.TestCheckResourceAttrSet(resourceId, "resource_group_id"),
-					resource.TestCheckResourceAttr(resourceId, "timeouts.create", "20m0s"),
-					resource.TestCheckResourceAttr(resourceId, "timeouts.delete", "20m0s"),
+					// The timeouts block keeps the configured durations verbatim in state.
+					resource.TestCheckResourceAttr(resourceId, "timeouts.create", "20m"),
+					resource.TestCheckResourceAttr(resourceId, "timeouts.delete", "20m"),
 					resource.TestCheckResourceAttrSet(resourceId, "connection_string"),
 				),
 			},
