@@ -3,7 +3,6 @@ package rds
 import (
 	"context"
 	"encoding/json"
-	"fmt"
 	"sync"
 	"time"
 
@@ -45,14 +44,32 @@ var dbInstanceSecurityGroupRuleRetryableErrorCodes = []string{
 	"InternalError",
 }
 
-// dbInstanceSecurityGroupRuleData mirrors the Describe response: Data is a
-// JSON string whose securityGroup field is itself another JSON string.
-type dbInstanceSecurityGroupRuleData struct {
-	DbInstanceName string `json:"dbInstanceName"`
-	SecurityGroup  string `json:"securityGroup"`
+// dbInstanceSecurityGroupRuleDecodeJSON decodes a Describe response field that
+// the OpenAPI catalog documents as a JSON string but that the POP gateway
+// returns already parsed into an object: RpcPost hands the caller the parsed
+// response body, and on this API the documented Data string arrives as a map.
+// Both forms carry the same payload, so both decode into the same destination,
+// and encoding/json's case-insensitive field matching absorbs any casing drift
+// between the two forms. A nil or empty value decodes to the zero value.
+func dbInstanceSecurityGroupRuleDecodeJSON(raw interface{}, dst interface{}) error {
+	switch v := raw.(type) {
+	case nil:
+		return nil
+	case string:
+		if v == "" {
+			return nil
+		}
+		return json.Unmarshal([]byte(v), dst)
+	default:
+		b, err := json.Marshal(v)
+		if err != nil {
+			return err
+		}
+		return json.Unmarshal(b, dst)
+	}
 }
 
-// dbInstanceSecurityGroupData mirrors the nested securityGroup JSON string.
+// dbInstanceSecurityGroupData mirrors the nested securityGroup payload.
 // RDS 2014-08-15 returns one security group per instance for this feature.
 type dbInstanceSecurityGroupData struct {
 	Description       string                                  `json:"description"`
@@ -129,28 +146,33 @@ func dbInstanceSecurityGroupRuleDescribe(ctx context.Context, client *connectivi
 		return nil, group, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, dbInstanceSecurityGroupRuleDescribeAction, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	// An absent or null Data means the instance has no security group; a
-	// present Data that is not a string is a contract change that must not be
-	// silently read as an empty rule list.
+	// An absent or null Data means the instance has no security group. The
+	// OpenAPI catalog documents Data as a JSON string whose securityGroup
+	// field is another JSON string, but the gateway returns it as an already
+	// parsed object; both forms are accepted, and an absent or empty
+	// securityGroup inside it still means no security group.
 	raw, present := response["Data"]
 	if !present || raw == nil {
 		return nil, group, nil
 	}
-	data, ok := raw.(string)
-	if !ok {
-		return nil, group, errs.WrapErrorf(fmt.Errorf("the Data field is %T, want a JSON string", raw), "decoding the Data field of %s", dbInstanceSecurityGroupRuleDescribeAction)
-	}
-	if data == "" {
-		return nil, group, nil
-	}
-	var outer dbInstanceSecurityGroupRuleData
-	if err := json.Unmarshal([]byte(data), &outer); err != nil {
+	var outer map[string]interface{}
+	if err := dbInstanceSecurityGroupRuleDecodeJSON(raw, &outer); err != nil {
 		return nil, group, errs.WrapErrorf(err, "decoding the Data field of %s", dbInstanceSecurityGroupRuleDescribeAction)
 	}
-	if outer.SecurityGroup == "" {
+	if outer == nil {
 		return nil, group, nil
 	}
-	if err := json.Unmarshal([]byte(outer.SecurityGroup), &group); err != nil {
+	sgRaw, ok := outer["securityGroup"]
+	if !ok {
+		sgRaw, ok = outer["SecurityGroup"]
+	}
+	if !ok || sgRaw == nil {
+		return nil, group, nil
+	}
+	if s, ok := sgRaw.(string); ok && s == "" {
+		return nil, group, nil
+	}
+	if err := dbInstanceSecurityGroupRuleDecodeJSON(sgRaw, &group); err != nil {
 		return nil, group, errs.WrapErrorf(err, "decoding the securityGroup field of %s", dbInstanceSecurityGroupRuleDescribeAction)
 	}
 	return group.Permissions, group, nil
