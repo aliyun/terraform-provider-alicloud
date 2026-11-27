@@ -213,7 +213,7 @@ func resourceAliCloudDBInstance() *schema.Resource {
 					Schema: map[string]*schema.Schema{
 						"name": {
 							Type:         schema.TypeString,
-							Required:     true,
+							Optional:     true,
 							ValidateFunc: StringLenBetween(1, 64),
 						},
 						"security_ips": {
@@ -3903,7 +3903,7 @@ func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
 		group := item.(map[string]interface{})
 		name, _ := group["name"].(string)
 		if name == "" {
-			return fmt.Errorf("db_instance_ip_arrays requires a non-empty name")
+			return fmt.Errorf("db_instance_ip_arrays.name must be non-empty when a whitelist group block is declared")
 		}
 		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
 			return fmt.Errorf("db_instance_ip_arrays group %q is reserved: manage the default group with security_ips and db_instance_ip_array_name", name)

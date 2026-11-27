@@ -5299,6 +5299,10 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 			},
 			importAfterConfigStep(resourceId),
 			{
+				Config:   testAccConfig(map[string]interface{}{}),
+				PlanOnly: true,
+			},
+			{
 				Config: testAccConfig(mergeStringInterfaceMap(testAccDBInstanceIpArraysMysqlConfig(), map[string]interface{}{
 					"db_instance_ip_arrays": []map[string]interface{}{
 						{
@@ -5324,6 +5328,29 @@ func TestAccAliCloudDBInstance_ipArrays(t *testing.T) {
 				),
 			},
 			importAfterConfigStep(resourceId),
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"security_ips": []string{"10.10.10.0/24"},
+						},
+					},
+				}),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`db_instance_ip_arrays.*name`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"db_instance_ip_arrays": []map[string]interface{}{
+						{
+							"name":         "",
+							"security_ips": []string{"10.10.10.0/24"},
+						},
+					},
+				}),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`db_instance_ip_arrays.*name`),
+			},
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"db_instance_ip_arrays": []map[string]interface{}{
@@ -7418,6 +7445,69 @@ func TestUnitAliCloudDBInstanceOldStateWithoutIpArraysPlans(t *testing.T) {
 
 	takeover := plan(map[string][]string{"external": {"10.0.0.9"}})
 	assert.True(t, diagnosticsHaveError(takeover.Diagnostics), "an existing unmanaged group must not be adopted from an old state")
+}
+
+func TestUnitAliCloudDBInstanceIpArrayNameValidationStopsBeforeWrites(t *testing.T) {
+	for _, tc := range []struct {
+		name        string
+		nameValue   cty.Value
+		pathPattern string
+		reason      string
+	}{
+		{name: "omitted name", nameValue: cty.NullVal(cty.String), pathPattern: `db_instance_ip_arrays(?:\.[0-9]+)?\.name`, reason: "non-empty"},
+		{name: "empty name", nameValue: cty.StringVal(""), pathPattern: `db_instance_ip_arrays(?:\.[0-9]+)?\.name`, reason: "length"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var actions []string
+			client := rdsAccountTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+				actions = append(actions, r.Form.Get("Action"))
+				w.WriteHeader(http.StatusBadRequest)
+			})
+			res := Provider().ResourcesMap["alicloud_db_instance"]
+			nameSchema := res.Schema["db_instance_ip_arrays"].Elem.(*schema.Resource).Schema["name"]
+			assert.True(t, nameSchema.Optional)
+			assert.False(t, nameSchema.Required)
+			provider := &schema.Provider{
+				Schema:       map[string]*schema.Schema{},
+				ResourcesMap: map[string]*schema.Resource{"alicloud_db_instance": res},
+				ConfigureContextFunc: func(ctx context.Context, d *schema.ResourceData) (interface{}, diag.Diagnostics) {
+					return client, nil
+				},
+			}
+			if diags := provider.Configure(context.Background(), sdkterraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+				t.Fatalf("configure provider: %v", diags)
+			}
+			server := schema.NewGRPCProviderServer(provider)
+			valueType := res.CoreConfigSchema().ImpliedType()
+			attributeTypes := valueType.AttributeTypes()
+			prior := dbInstanceIpArraysStateValue(t, attributeTypes, nil, nil)
+			configAttributes := prior.AsValueMap()
+			groupType := attributeTypes["db_instance_ip_arrays"].ElementType()
+			groupAttributes := make(map[string]cty.Value)
+			for name, attributeType := range groupType.AttributeTypes() {
+				groupAttributes[name] = cty.NullVal(attributeType)
+			}
+			groupAttributes["name"] = tc.nameValue
+			groupAttributes["security_ips"] = cty.SetVal([]cty.Value{cty.StringVal("10.10.10.0/24")})
+			configAttributes["db_instance_ip_arrays"] = cty.SetVal([]cty.Value{cty.ObjectVal(groupAttributes)})
+			config := cty.ObjectVal(configAttributes)
+
+			plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+				TypeName:         "alicloud_db_instance",
+				PriorState:       &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, prior, valueType)},
+				ProposedNewState: &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+				Config:           &tfprotov5.DynamicValue{MsgPack: mustMsgpackValue(t, config, valueType)},
+			})
+			if err != nil {
+				t.Fatalf("plan failed at the protocol boundary: %v", err)
+			}
+			detail := fmt.Sprint(plan.Diagnostics)
+			assert.True(t, diagnosticsHaveError(plan.Diagnostics), "invalid group name must fail during plan: %s", detail)
+			assert.Regexp(t, tc.pathPattern, detail)
+			assert.Contains(t, detail, tc.reason)
+			assert.Empty(t, actions, "invalid group names must stop before every RDS API call")
+		})
+	}
 }
 
 func requireDBInstanceProtocolSuccess(t *testing.T, message string, diagnostics []*tfprotov5.Diagnostic) {
