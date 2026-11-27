@@ -71,6 +71,8 @@ The following arguments are supported:
 * `payment_type` - (Required, ForceNew) Server Load Balancer Instance Payment Type. Value:PayAsYouGo
 * `vswitch_id` - (Required, ForceNew) The ID of the vSwitch to which the VPC instance belongs.
 
+---
+
 ### `backend_servers`
 
 The backend_servers supports the following:

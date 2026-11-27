@@ -923,6 +923,129 @@ var resourceSchema = fw.Schema{
 	}
 }
 
+func TestFrameworkSchemaReadsObjectElementTypes(t *testing.T) {
+	// A computed list of objects is declared as a ListAttribute whose
+	// ElementType is an ObjectType. The object's field list is usually a named
+	// package-level variable, so the parser has to follow the reference before
+	// it can see any field at all.
+	const source = `package example
+
+var datapointAttrTypes = map[string]attr.Type{
+	"uuid":    types.StringType,
+	"average": types.Float64Type,
+}
+
+var datapointObjectType = types.ObjectType{AttrTypes: datapointAttrTypes}
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{
+			Computed:    true,
+			ElementType: datapointObjectType,
+		},
+		"groups": fw.ListAttribute{
+			Computed:    true,
+			ElementType: types.ObjectType{AttrTypes: map[string]attr.Type{
+				"group_id": types.StringType,
+				"nested":   types.ObjectType{AttrTypes: map[string]attr.Type{"inner": types.Int64Type}},
+			}},
+		},
+	},
+}
+`
+	attrs := ParseFrameworkSchemaFromAST(source)
+
+	for path, wantType := range map[string]string{
+		"datapoints.uuid":     "TypeString",
+		"datapoints.average":  "TypeFloat",
+		"groups.group_id":     "TypeString",
+		"groups.nested.inner": "TypeInt",
+	} {
+		attr, ok := attrs[path]
+		if !ok {
+			t.Errorf("%s is missing from the parsed schema", path)
+			continue
+		}
+		if attr["Type"] != wantType {
+			t.Errorf("%s type = %v, want %s", path, attr["Type"], wantType)
+		}
+		// A field known only from an attr.Type list carries no schema
+		// modifier of its own.
+		if attr["Optional"] != nil || attr["Required"] != nil || attr["ForceNew"] != nil {
+			t.Errorf("%s = %v, want no modifier", path, attr)
+		}
+	}
+	if attr := attrs["datapoints"]; attr["Type"] != "TypeList" {
+		t.Errorf("datapoints = %v, want TypeList", attr)
+	}
+	if _, ok := attrs["uuid"]; ok {
+		t.Error("nested uuid stored without its path")
+	}
+}
+
+func TestFrameworkObjectFieldRemovalIsBreaking(t *testing.T) {
+	// A field declared in the object's AttrTypes list disappears while a
+	// sibling stays: the object still resolves, so the removal is real.
+	oldSrc := `package example
+
+var attrTypes = map[string]attr.Type{
+	"uuid":  types.StringType,
+	"value": types.Float64Type,
+}
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{Computed: true, ElementType: types.ObjectType{AttrTypes: attrTypes}},
+	},
+}
+`
+	newSrc := `package example
+
+var attrTypes = map[string]attr.Type{
+	"uuid": types.StringType,
+}
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{Computed: true, ElementType: types.ObjectType{AttrTypes: attrTypes}},
+	},
+}
+`
+	if !IsBreakingChange(ParseFrameworkSchemaFromAST(oldSrc), ParseFrameworkSchemaFromAST(newSrc)) {
+		t.Error("Expected the removal of datapoints.value to be detected as breaking")
+	}
+}
+
+func TestFrameworkObjectFieldUnresolvedParentIsNotBreaking(t *testing.T) {
+	// The field list moved to a sibling file, which this single-file
+	// comparison never reads. Every field under the parent then looks removed,
+	// but nothing was taken out of the schema, so the check must not fail.
+	oldSrc := `package example
+
+var attrTypes = map[string]attr.Type{
+	"uuid":  types.StringType,
+	"value": types.Float64Type,
+}
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{Computed: true, ElementType: types.ObjectType{AttrTypes: attrTypes}},
+	},
+}
+`
+	newSrc := `package example
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{Computed: true, ElementType: types.ObjectType{AttrTypes: sharedAttrTypes}},
+	},
+}
+`
+	if IsBreakingChange(ParseFrameworkSchemaFromAST(oldSrc), ParseFrameworkSchemaFromAST(newSrc)) {
+		t.Error("Expected an unresolvable object type not to be reported as a field removal")
+	}
+}
+
 func TestParseSchemasMergesSDKv2AndFramework(t *testing.T) {
 	src := `package mixed
 

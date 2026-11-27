@@ -63,6 +63,8 @@ The following arguments are supported:
 * `instance_id` - (Required, ForceNew) The ID of the Container Registry Instance.
 * `routes` - (Required, List) Domain name routing entry See [`routes`](#routes) below.
 
+---
+
 ### `routes`
 
 The routes supports the following:

@@ -46,12 +46,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of MountTargetDomain.
-* `targets` - A list of MountTargetDomains. Each element contains the following attributes:
-  * `id` - ID of the MountTargetDomain.
-  * `mount_target_domain` - MountTargetDomain of the MountTarget.
-  * `type`- Field `type` has been deprecated from provider version 1.95.0. New field `network_type` replaces it.
-  * `network_type`- (Available 1.95.0+) NetworkType of The MountTarget.
-  * `status`- (Available 1.95.0+) The status of the mount target.
-  * `vpc_id` - VpcId of The MountTarget.
-  * `vswitch_id` - VSwitchId of The MountTarget.
-  * `access_group_name` - AccessGroup of The MountTarget.
+* `targets` - A list of MountTargetDomains.
+
+---
+
+### `targets`
+
+The targets supports the following attributes:
+
+* `id` - ID of the MountTargetDomain.
+* `mount_target_domain` - MountTargetDomain of the MountTarget.
+* `type`- Field `type` has been deprecated from provider version 1.95.0. New field `network_type` replaces it.
+* `network_type`- (Available 1.95.0+) NetworkType of The MountTarget.
+* `status`- (Available 1.95.0+) The status of the mount target.
+* `vpc_id` - VpcId of The MountTarget.
+* `vswitch_id` - VSwitchId of The MountTarget.
+* `access_group_name` - AccessGroup of The MountTarget.

@@ -44,9 +44,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Pid Organization names.
-* `organizations` - A list of Brain Industrial Pid Organizations. Each element contains the following attributes:
-  * `id` - The ID of the Pid Organization.
-  * `parent_pid_organization_id` - The parent organization id.
-  * `pid_organization_id` - The organization id.
-  * `pid_organization_level` - The organization level.
-  * `pid_organization_name` - The organization name.
+* `organizations` - A list of Brain Industrial Pid Organizations.
+
+---
+
+### `organizations`
+
+The organizations supports the following attributes:
+
+* `id` - The ID of the Pid Organization.
+* `parent_pid_organization_id` - The parent organization id.
+* `pid_organization_id` - The organization id.
+* `pid_organization_level` - The organization level.
+* `pid_organization_name` - The organization name.

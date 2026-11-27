@@ -126,6 +126,8 @@ This parameter applies only to specific product types (ProductType is ddos_origi
 DNS: DNS verification, using TXT or CNAME records.
 HTTP: File verification.
 
+---
+
 ### `parameter`
 
 The parameter supports the following:

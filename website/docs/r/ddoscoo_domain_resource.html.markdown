@@ -156,6 +156,8 @@ The following arguments are supported:
 * `tls13_custom_ciphers` - (Optional, List, Available since v1.281.0) A custom list of cipher suites for TLS 1.3.
 * `white_list` - (Optional, List, Available since v1.270.0) IP whitelist list.
 
+---
+
 ### `proxy_types`
 
 The proxy_types supports the following:

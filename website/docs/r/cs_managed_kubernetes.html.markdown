@@ -535,6 +535,8 @@ Computed params
 * `client_key` - (Optional, Deprecated  from v1.248.0) From version 1.248.0, new DataSource `alicloud_cs_cluster_credential` is recommended to manage cluster's kubeconfig, you can also save the [certificate_authority.client_key](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_cluster_credential#client_key) attribute content of new DataSource `alicloud_cs_cluster_credential` to an appropriate path(like ~/.kube/client-key.pem) for replace it.
 * `cluster_ca_cert` - (Optional, Deprecated  from v1.248.0) From version 1.248.0, new DataSource `alicloud_cs_cluster_credential` is recommended to manage cluster's kubeconfig, you can also save the [certificate_authority.cluster_cert](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_cluster_credential#cluster_cert) attribute content of new DataSource `alicloud_cs_cluster_credential` to an appropriate path(like ~/.kube/cluster-ca-cert.pem) for replace it.
 
+---
+
 ### `maintenance_window`
 
 The following arguments are supported in the `maintenance_window` configuration block:
@@ -555,9 +557,13 @@ for example:
   }
 ```
 
+---
+
 ### `operation_policy`
 
 * `cluster_auto_upgrade` - (Optional) Automatic cluster upgrade policy. See [`cluster_auto_upgrade`](#operation_policy-cluster_auto_upgrade) below.
+
+---
 
 ### `operation_policy-cluster_auto_upgrade`
 
@@ -577,6 +583,8 @@ for example:
   }
 ```
 
+---
+
 ### `audit_log_config`
 
 Audit log config. If `enabled` is set to `true`, a Logstore is created in the specified Simple Log Service project(SLS) to store cluster audit logs.  
@@ -584,11 +592,15 @@ Audit log config. If `enabled` is set to `true`, a Logstore is created in the sp
 * `enabled` - (Optional) Whether to enable audit logging. Valid values: `true`, `false`.
 * `sls_project_name` - (Optional) The SLS project to which the Logstore storing the cluster audit logs belongs.
 
+---
+
 ### `auto_mode`
 
 Auto mode cluster config.
 
 * `enabled` - (Optional, ForceNew) Whether to enable auto mode. Valid values: `true`, `false`. Only ACK managed Pro clusters support Auto Mode.
+
+---
 
 ### `control_plane_endpoints_config`
 
@@ -596,6 +608,8 @@ The cluster access configuration.
 
 * `load_balancers_config` - (Optional, Computed) The load balancing configuration for cluster access. See [`load_balancers_config`](#control_plane_endpoints_config-load_balancers_config) below.
 * `internal_dns_config` - (Optional, Computed) The cluster internal domain name configuration, applicable to ACK managed clusters. See [`internal_dns_config`](#control_plane_endpoints_config-internal_dns_config) below.
+
+---
 
 ### `control_plane_endpoints_config-load_balancers_config`
 
@@ -605,10 +619,14 @@ The cluster access configuration.
 * `endpoint_type` - (Optional, Computed) The endpoint type. Valid values: `private`, `public`.
 * `endpoint` - (Computed) The access address.
 
+---
+
 ### `control_plane_endpoints_config-internal_dns_config`
 
 * `bind_vpcs` - (Optional, Computed) The list of VPCs where the API Server access domain name takes effect. By default, the VPC of the cluster is included.
 * `enabled` - (Optional, Computed) Whether to enable the cluster internal domain name access. When enabled, node-side components (kubelet, kube-proxy) access the API Server through the cluster internal domain name. This field can only be set on update, not on create.
+
+---
 
 ### `upgrade_policy`
 
@@ -628,6 +646,8 @@ for example:
 ```
 
 -> **NOTE:** After the upgrade completes, you may remove the `upgrade_policy` block from your configuration to prevent unintended re-upgrades on subsequent applies.
+
+---
 
 ### `addons`
 
@@ -723,6 +743,8 @@ To disable the automatic installation of an addon, declare the object type with 
   ]
 ```
 
+---
+
 ### tags
 
 The following example is the definition of tags block. The type of this field is map:
@@ -736,6 +758,8 @@ The following example is the definition of tags block. The type of this field is
     "name" = "tf"
   }
 ```
+
+---
 
 ### `delete_options`
 
@@ -786,20 +810,41 @@ The following attributes are exported:
 * `slb_id` - The ID of APIServer load balancer.
 * `nat_gateway_id` - The ID of nat gateway used to launch kubernetes cluster.
 * `connections` - A list of kubernetes cluster connection information.
-  * `api_server_internet` - API Server Internet endpoint.
-  * `api_server_intranet` - API Server Intranet endpoint.
-  * `master_public_ip` - Master node SSH IP address.
-  * `service_domain` - Service Access Domain.
 * `worker_ram_role_name` - The RamRole Name attached to worker node.
 * `certificate_authority` - (List, Deprecated from v1.248.0) Nested attribute containing certificate authority data for your cluster. Please use the attribute [certificate_authority](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_cluster_credential#certificate_authority) of new DataSource `alicloud_cs_cluster_credential` to replace it.
-  * `cluster_cert` - The base64 encoded cluster certificate data required to communicate with your cluster. Add this to the certificate-authority-data section of the kubeconfig file for your cluster.
-  * `client_cert` - The base64 encoded client certificate data required to communicate with your cluster. Add this to the client-certificate-data section of the kubeconfig file for your cluster.
-  * `client_key` - The base64 encoded client key data required to communicate with your cluster. Add this to the client-key-data section of the kubeconfig file for your cluster.
 * `rrsa_metadata` - (Optional, Available since v1.185.0) Nested attribute containing RRSA related data for your cluster.
-  * `enabled` - Whether the RRSA feature has been enabled.
-  * `rrsa_oidc_issuer_url` - The issuer URL of RRSA OIDC Token.
-  * `ram_oidc_provider_name` - The name of OIDC Provider that was registered in RAM.
-  * `ram_oidc_provider_arn` -  The arn of OIDC provider that was registered in RAM.
+
+---
+
+### `connections`
+
+The connections supports the following attributes:
+
+* `api_server_internet` - API Server Internet endpoint.
+* `api_server_intranet` - API Server Intranet endpoint.
+* `master_public_ip` - Master node SSH IP address.
+* `service_domain` - Service Access Domain.
+
+---
+
+### `certificate_authority`
+
+The certificate_authority supports the following attributes:
+
+* `cluster_cert` - The base64 encoded cluster certificate data required to communicate with your cluster. Add this to the certificate-authority-data section of the kubeconfig file for your cluster.
+* `client_cert` - The base64 encoded client certificate data required to communicate with your cluster. Add this to the client-certificate-data section of the kubeconfig file for your cluster.
+* `client_key` - The base64 encoded client key data required to communicate with your cluster. Add this to the client-key-data section of the kubeconfig file for your cluster.
+
+---
+
+### `rrsa_metadata`
+
+The rrsa_metadata supports the following attributes:
+
+* `enabled` - Whether the RRSA feature has been enabled.
+* `rrsa_oidc_issuer_url` - The issuer URL of RRSA OIDC Token.
+* `ram_oidc_provider_name` - The name of OIDC Provider that was registered in RAM.
+* `ram_oidc_provider_arn` -  The arn of OIDC provider that was registered in RAM.
 
 ## Timeouts
 

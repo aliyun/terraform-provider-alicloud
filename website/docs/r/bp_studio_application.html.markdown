@@ -74,6 +74,8 @@ The following arguments are supported:
 * `configuration` - (Optional, ForceNew) The configuration of the application.
 * `variables` - (Optional, ForceNew) The variables of the application.
 
+---
+
 ### `instances`
 
 The instances supports the following:

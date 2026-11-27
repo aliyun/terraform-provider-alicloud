@@ -40,10 +40,17 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `members` - A list of Transit Router Multicast Domain Member Entries. Each element contains the following attributes:
-  * `id` - The `key` of the resource supplied above.The value is formulated as `<transit_router_multicast_domain_id>:<group_ip_address>:<network_interface_id>`.
-  * `group_ip_address` - The IP address of the multicast group to which the multicast member belongs. If the multicast group you specified does not exist in the current multicast domain, the system will automatically create a new multicast group for you in the current multicast domain.
-  * `network_interface_id` - ENI ID of multicast member.
-  * `status` - The status of the resource
-  * `transit_router_multicast_domain_id` - The ID of the multicast domain to which the multicast member belongs.
-  * `vpc_id` - The VPC to which the ENI of the multicast member belongs. This field is mandatory for VPCs owned by another accounts.
+* `members` - A list of Transit Router Multicast Domain Member Entries.
+
+---
+
+### `members`
+
+The members supports the following attributes:
+
+* `id` - The `key` of the resource supplied above.The value is formulated as `<transit_router_multicast_domain_id>:<group_ip_address>:<network_interface_id>`.
+* `group_ip_address` - The IP address of the multicast group to which the multicast member belongs. If the multicast group you specified does not exist in the current multicast domain, the system will automatically create a new multicast group for you in the current multicast domain.
+* `network_interface_id` - ENI ID of multicast member.
+* `status` - The status of the resource
+* `transit_router_multicast_domain_id` - The ID of the multicast domain to which the multicast member belongs.
+* `vpc_id` - The VPC to which the ENI of the multicast member belongs. This field is mandatory for VPCs owned by another accounts.

@@ -42,13 +42,20 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `integration_exporters` - A list of Integration Exporters. Each element contains the following attributes:
-  * `id` - The ID of the Integration Exporter. It formats as `<cluster_id>:<integration_type>:<instance_id>`.
-  * `cluster_id` - The ID of the Prometheus instance.
-  * `integration_type` - The type of prometheus integration.
-  * `instance_id` - The ID of the Integration Exporter instance.
-  * `param` - Exporter configuration parameter json string.
-  * `instance_name` - The name of the instance.
-  * `exporter_type` - Integration Exporter Type.
-  * `target` - Monitor the target address.
-  * `version` - The version information.
+* `integration_exporters` - A list of Integration Exporters.
+
+---
+
+### `integration_exporters`
+
+The integration_exporters supports the following attributes:
+
+* `id` - The ID of the Integration Exporter. It formats as `<cluster_id>:<integration_type>:<instance_id>`.
+* `cluster_id` - The ID of the Prometheus instance.
+* `integration_type` - The type of prometheus integration.
+* `instance_id` - The ID of the Integration Exporter instance.
+* `param` - Exporter configuration parameter json string.
+* `instance_name` - The name of the instance.
+* `exporter_type` - Integration Exporter Type.
+* `target` - Monitor the target address.
+* `version` - The version information.

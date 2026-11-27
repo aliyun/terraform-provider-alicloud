@@ -31,6 +31,7 @@ REUSE_SCAN_SKIP_REASON = f'scan-limit-{REUSE_SCAN_LIMIT}'
 MAX_CASES_PER_TASK = 500  # provider-run admission limit
 # How long ACube may stay unavailable in a row, e.g. while preproduction redeploys, before a safe call fails.
 UNAVAILABLE_WINDOW_SECONDS = 5 * 60
+REUSE_SPLIT_WINDOW_SECONDS = 5 * 60
 
 
 def digest(value):
@@ -83,8 +84,11 @@ def acceptance_scope(base, head):
 
 
 def scope_blockers(scope, kind):
-    coverage = set(scope.get('coverageBlockers', [])) if kind == 'examples' else set()
-    return [reason for reason in scope.get('blocked', []) if reason not in coverage]
+    blocked = scope.get('blocked', [])
+    if kind != 'examples':
+        return list(blocked)
+    acc_only = set(scope.get('coverageBlockers', [])) | set(scope.get('accOnlyBlockers', []))
+    return [reason for reason in blocked if reason not in acc_only]
 
 
 def planning_diagnostic(reason):
@@ -228,6 +232,8 @@ class Client:
                 return value['data']
             except urllib.error.HTTPError as error:
                 error.close()
+                if error.code == 409 and path in ('/integration-checks/reusable', '/integration-checks/results'):
+                    raise integration_receipts.ReceiptConflict('ACube HTTP 409') from None
                 if not safe or error.code not in (429, 502, 503, 504) or time.monotonic() >= deadline:
                     raise ValueError('ACube HTTP ' + str(error.code)) from None
             except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError,
@@ -305,13 +311,37 @@ def validate_result(status, request, *, require_pass=False):
     return result
 
 
-def reusable_cases(client, request):
+def reusable_cases(client, request, split_deadline=None):
     value = client.call('POST', '/acctest/reusable-cases', request)
     if (not isinstance(value, dict) or set(value) - set(request['testCases'])
             or any(type(task) not in (str, int) or not re.fullmatch(r'[1-9][0-9]{0,18}', str(task))
                    for task in value.values())):
         raise ValueError('Invalid ACube case reuse receipt')
-    return ReuseMatches({name: str(task) for name, task in value.items()}, getattr(value, 'reason', 'complete'))
+    matches = ReuseMatches({name: str(task) for name, task in value.items()}, getattr(value, 'reason', 'complete'))
+    if matches.reason != 'time-budget' or len(request['testCases']) <= 1:
+        return matches
+
+    # A time-limited lookup can stop before visiting valid receipts. Keep its verified
+    # hits and query smaller scopes under one deadline for this batch.
+    remaining = [name for name in request['testCases'] if name not in matches]
+    if split_deadline is None:
+        split_deadline = time.monotonic() + REUSE_SPLIT_WINDOW_SECONDS
+    middle = (len(remaining) + 1) // 2
+    matches.reason = 'complete'
+    for cases in (remaining[:middle], remaining[middle:]):
+        if not cases:
+            continue
+        if time.monotonic() >= split_deadline:
+            matches.reason = 'time-budget'
+            break
+        try:
+            subset = reusable_cases(client, {**request, 'testCases': cases}, split_deadline)
+        except ReuseScanLimitReached:
+            subset = ReuseMatches({}, 'scan-limit')
+        matches.update(subset)
+        if matches.reason == 'complete':
+            matches.reason = subset.reason
+    return matches
 
 
 def acc_batches(packages):
@@ -323,7 +353,7 @@ def acc_batches(packages):
             yield name, package, cases[start:start + MAX_CASES_PER_TASK]
 
 
-def execute(client, frozen, kind, run_id, output, poll=time.sleep):
+def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environment=None, recovery=False):
     if not re.fullmatch(r'[a-zA-Z0-9._:-]{1,128}', run_id):
         raise ValueError('Stable CI run ID required; CI identity value=' + repr(run_id[:128]))
     output.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -395,6 +425,10 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                           reuseValidation='unconfirmed', originalTaskIds=[], stage='reuse-query',
                           executed=0, passed=0, failed=0, skipped=0, unknown=len(cases))
                 for name, _, cases in items} if kind == 'acctest' else {}
+    receipt_directory = output
+    if environment:
+        receipt_directory = output / ('receipts-' + environment)
+        receipt_directory.mkdir(exist_ok=True, mode=0o700)
     for name, package, value in items:
         request = {'sourceId': sources[0]['sourceId'], 'checkBaseSourceId': sources[1]['sourceId'],
                    'commitSha': frozen['head'], 'baseCommitSha': frozen['base'], 'headRepo': REPOSITORY, 'baseRepo': REPOSITORY,
@@ -404,8 +438,11 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                                            testConcurrency=2)
         else: request.update(mainTf=value['mainTf'], hclAction=doc_examples.example_action(value['document']))
         # A documentation inventory/contract cannot change an identical ACC submission key.
-        request['idempotencyKey'] = 'ci-v1-' + digest({'run':run_id, 'kind':kind, 'name':name, 'request':request})
-        item_file = output / (digest(name) + '.json')
+        identity = {'run':run_id, 'kind':kind, 'name':name, 'request':request}
+        if environment:
+            identity['environment'] = environment
+        request['idempotencyKey'] = 'ci-v1-' + digest(identity)
+        item_file = receipt_directory / (digest(name) + '.json')
         try:
             reused_cases = {}
             reuse_skip_reason = None
@@ -427,7 +464,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep):
                         or any(not isinstance(task, str) or not re.fullmatch(r'[1-9][0-9]{0,18}', task)
                                for task in reused_cases.values())):
                     raise ValueError('Invalid saved reuse references; reconcile the original record')
-            elif kind == 'acctest' and (capabilities.get('accTestCaseReuse') == 'exact-source-v1'
+            elif kind == 'acctest' and not recovery and (capabilities.get('accTestCaseReuse') == 'exact-source-v1'
                     or capabilities.get('accTestContentReuse') == 'whole-source-and-comments-v1'):
                 try:
                     reused_cases = reusable_cases(client, candidate)

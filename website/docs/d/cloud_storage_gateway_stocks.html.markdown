@@ -37,6 +37,13 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `stocks` - A list of Cloud Storage Gateway Stocks. Each element contains the following attributes:
-  * `zone_id` - The Zone ID.
-  * `available_gateway_classes` - A list of available gateway class in this Zone ID.
+* `stocks` - A list of Cloud Storage Gateway Stocks.
+
+---
+
+### `stocks`
+
+The stocks supports the following attributes:
+
+* `zone_id` - The Zone ID.
+* `available_gateway_classes` - A list of available gateway class in this Zone ID.

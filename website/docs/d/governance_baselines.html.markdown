@@ -75,7 +75,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Baseline IDs.
 * `names` - A list of name of Baselines.
-* `baselines` - A list of Baseline Entries. Each element contains the following attributes:
-  * `baseline_id` - Baseline ID
-  * `baseline_name` - Baseline Name.
-  * `description` - Baseline Description.
+* `baselines` - A list of Baseline Entries.
+
+---
+
+### `baselines`
+
+The baselines supports the following attributes:
+
+* `baseline_id` - Baseline ID
+* `baseline_name` - Baseline Name.
+* `description` - Baseline Description.

@@ -77,10 +77,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Site Monitor IDs.
-* `monitors` - A list of Site Monitor Entries. Each element contains the following attributes:
-  * `address` - Address.
-  * `create_time` - CreateTime.
-  * `interval` - Monitoring frequency.
-  * `task_id` - Task Id.
-  * `task_name` - Task Name.
-  * `task_type` - Task Type.
+* `monitors` - A list of Site Monitor Entries.
+
+---
+
+### `monitors`
+
+The monitors supports the following attributes:
+
+* `address` - Address.
+* `create_time` - CreateTime.
+* `interval` - Monitoring frequency.
+* `task_id` - Task Id.
+* `task_name` - Task Name.
+* `task_type` - Task Type.

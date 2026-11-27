@@ -102,11 +102,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Variable names.
-* `variables` - A list of Variables. Each element contains the following attributes:
-  * `id` - The ID of the Variable.
-  * `workspace` - The workspace ID.
-  * `namespace` - The name of the namespace.
-  * `name` - The name of the variable.
-  * `kind` - The kind of the variable, currently supports Plain.
-  * `value` - The value of the variable.
-  * `description` - The description of the variable.
+* `variables` - A list of Variables.
+
+---
+
+### `variables`
+
+The variables supports the following attributes:
+
+* `id` - The ID of the Variable.
+* `workspace` - The workspace ID.
+* `namespace` - The name of the namespace.
+* `name` - The name of the variable.
+* `kind` - The kind of the variable, currently supports Plain.
+* `value` - The value of the variable.
+* `description` - The description of the variable.

@@ -122,6 +122,8 @@ The following arguments are supported:
   - `offline`: deactivated.
 * `task_name` - (Required, ForceNew) The task name.
 
+---
+
 ### `http_delivery`
 
 The http_delivery supports the following:
@@ -139,6 +141,8 @@ The http_delivery supports the following:
 * `standard_auth_param` - (Optional, List)  See [`standard_auth_param`](#http_delivery-standard_auth_param) below.
 * `transform_timeout` - (Optional, Int)
 
+---
+
 ### `http_delivery-standard_auth_param`
 
 The http_delivery-standard_auth_param supports the following:
@@ -146,6 +150,8 @@ The http_delivery-standard_auth_param supports the following:
 * `expired_time` - (Optional, Int)
 * `private_key` - (Optional)
 * `url_path` - (Optional)
+
+---
 
 ### `kafka_delivery`
 
@@ -160,6 +166,8 @@ The kafka_delivery supports the following:
 * `user_auth` - (Optional)
 * `user_name` - (Optional)
 
+---
+
 ### `oss_delivery`
 
 The oss_delivery supports the following:
@@ -168,6 +176,8 @@ The oss_delivery supports the following:
 * `bucket_name` - (Optional)
 * `prefix_path` - (Optional)
 * `region` - (Optional) The region ID of the service.
+
+---
 
 ### `s3_delivery`
 
@@ -182,6 +192,8 @@ The s3_delivery supports the following:
 * `secret_key` - (Optional)
 * `server_side_encryption` - (Optional) Server-side encryption
 * `vertify_type` - (Optional) Authentication Type
+
+---
 
 ### `sls_delivery`
 

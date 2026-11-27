@@ -130,5 +130,12 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Instance IDs.
-* `instances` - A list of Instance Entries. Each element contains the following attributes:
-  * `instance_id` - The first ID of the resource
+* `instances` - A list of Instance Entries.
+
+---
+
+### `instances`
+
+The instances supports the following attributes:
+
+* `instance_id` - The first ID of the resource

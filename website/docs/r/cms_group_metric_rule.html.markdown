@@ -93,6 +93,8 @@ The following arguments are supported:
 * `targets` - (Optional, Set, Available since v1.189.0) The information about the resource for which alerts are triggered. See [`targets`](#targets) below.
 * `escalations` - (Required, Set) Alarm level. See [`escalations`](#escalations) below.
 
+---
+
 ### `targets`
 
 The targets supports the following:
@@ -104,6 +106,8 @@ The targets supports the following:
 
   -> **NOTE:** Currently, the Alibaba Cloud Resource Name (ARN) of the resource. To use, please [submit an application](https://www.alibabacloud.com/help/en/cloudmonitor/latest/describemetricruletargets).
 
+---
+
 ### `escalations`
 
 The escalations supports the following:
@@ -111,6 +115,8 @@ The escalations supports the following:
 * `critical` - (Optional) The critical level. See [`critical`](#escalations-critical) below.
 * `info` - (Optional) The info level. See [`info`](#escalations-info) below.
 * `warn` - (Optional) The warn level. See [`warn`](#escalations-warn) below.
+
+---
 
 ### `escalations-critical`
 
@@ -121,6 +127,8 @@ The critical supports the following:
 * `threshold` - (Optional) The threshold for critical-level alerts.
 * `times` - (Optional, Int) The consecutive number of times for which the metric value is measured before a critical-level alert is triggered.
 
+---
+
 ### `escalations-info`
 
 The info supports the following:
@@ -129,6 +137,8 @@ The info supports the following:
 * `statistics` - (Optional) The statistical aggregation method for info-level alerts.
 * `threshold` - (Optional) The threshold for info-level alerts.
 * `times` - (Optional, Int) The consecutive number of times for which the metric value is measured before a info-level alert is triggered.
+
+---
 
 ### `escalations-warn`
 

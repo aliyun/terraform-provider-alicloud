@@ -45,15 +45,22 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `assignments` - A list of Cloud Sso Access Assignments. Each element contains the following attributes:
-  * `access_configuration_id` - Access configuration ID.
-  * `access_configuration_name` - The name of the access configuration.
-  * `directory_id` - Directory ID.
-  * `id` - The ID of the Access Assignment.
-  * `principal_id` - The ID of the access assignment.
-  * `principal_name` - Cloud SSO identity name.
-  * `principal_type` - Create the identity type of the access assignment, which can be a user or a user group.
-  * `target_id` - The ID of the target to create the resource range.
-  * `target_name` - Task target name.
-  * `target_path_name` - The path name of the task target in the resource directory.
-  * `target_type` - The type of the resource range target to be accessed. Only a single RD primary account or member account can be specified in the first phase.
+* `assignments` - A list of Cloud Sso Access Assignments.
+
+---
+
+### `assignments`
+
+The assignments supports the following attributes:
+
+* `access_configuration_id` - Access configuration ID.
+* `access_configuration_name` - The name of the access configuration.
+* `directory_id` - Directory ID.
+* `id` - The ID of the Access Assignment.
+* `principal_id` - The ID of the access assignment.
+* `principal_name` - Cloud SSO identity name.
+* `principal_type` - Create the identity type of the access assignment, which can be a user or a user group.
+* `target_id` - The ID of the target to create the resource range.
+* `target_name` - Task target name.
+* `target_path_name` - The path name of the task target in the resource directory.
+* `target_type` - The type of the resource range target to be accessed. Only a single RD primary account or member account can be specified in the first phase.

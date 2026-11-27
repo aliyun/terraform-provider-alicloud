@@ -63,6 +63,8 @@ The following arguments are supported:
 You can add up to 50 stream classification rules at a time. See [`traffic_match_rules`](#traffic_match_rules) below.
 * `transit_router_id` - (Required, ForceNew) TransitRouterId
 
+---
+
 ### `traffic_match_rules`
 
 The traffic_match_rules supports the following:

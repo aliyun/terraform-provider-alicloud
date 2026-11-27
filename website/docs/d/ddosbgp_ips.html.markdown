@@ -43,9 +43,16 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ips` - A list of Ddos Bgp Ips. Each element contains the following attributes:
-  * `id` - The ID of the Ip. The value formats as `<instance_id>:<ip>`.
-  * `instance_id` - The ID of the native protection enterprise instance to be operated.
-  * `ip` - The IP address.
-  * `product` - The type of cloud asset to which the IP address belongs.
-  * `status` - The current state of the IP address.
+* `ips` - A list of Ddos Bgp Ips.
+
+---
+
+### `ips`
+
+The ips supports the following attributes:
+
+* `id` - The ID of the Ip. The value formats as `<instance_id>:<ip>`.
+* `instance_id` - The ID of the native protection enterprise instance to be operated.
+* `ip` - The IP address.
+* `product` - The type of cloud asset to which the IP address belongs.
+* `status` - The current state of the IP address.

@@ -103,6 +103,8 @@ The following arguments are supported:
   - Oh-! @#$%^& *()_+-= is a special character.
   - Length is 8~32 characters.
 
+---
+
 ### `dml_auth_setting`
 
 The dml_auth_setting supports the following:

@@ -47,10 +47,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Webhook names.
-* `webhooks` - A list of Msc Sub Webhooks. Each element contains the following attributes:
-  * `id` - The ID of the Webhook.
-  * `server_url` - The serverUrl of the Subscription.
-  * `webhook_id` - The first ID of the resource.
-  * `webhook_name` - The name of the Webhook.
+* `webhooks` - A list of Msc Sub Webhooks.
 
-    -> **NOTE:** The name must be `2` to `12` characters in length, and can contain uppercase and lowercase letters.
+---
+
+### `webhooks`
+
+The webhooks supports the following attributes:
+
+* `id` - The ID of the Webhook.
+* `server_url` - The serverUrl of the Subscription.
+* `webhook_id` - The first ID of the resource.
+* `webhook_name` - The name of the Webhook.
+
+  -> **NOTE:** The name must be `2` to `12` characters in length, and can contain uppercase and lowercase letters.

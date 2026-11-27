@@ -36,39 +36,74 @@ func (client *AliyunClient) useV4ForProduct(product string) bool {
 	return client.defaultV4() && effectiveSignVersion(client.config.SignVersion, strings.ToLower(product)) == "v4"
 }
 
-func unsupportedV4(entry string) error {
-	return fmt.Errorf("sign_version.default = v4 is not supported by %s", entry)
+// UseSignV4 reports whether requests for the given product sign with V4,
+// honoring the product-level sign_version override. Callers whose request
+// belongs to a different product than the resource they serve (for example
+// the OTS attachment resolving a vswitch through VPC) must branch on the
+// request's own product: default = v4 with ots = v1 keeps the VPC call on
+// the V4 path while the OTS calls stay legacy.
+func (client *AliyunClient) UseSignV4(product string) bool {
+	return client.useV4ForProduct(product)
 }
 
 func (client *AliyunClient) configureV4(conn *openapi.Client, product string) error {
-	if client.config.RegionId == "" {
+	return client.configureV4WithRegion(conn, product, client.config.RegionId)
+}
+
+// configureV4WithRegion signs conn with an explicit credential-scope region.
+// The shared entry points sign with the client's physical region; a call
+// pinned to a regionless central endpoint passes the gateway's central scope
+// instead, because the gateway derives the scope region from the endpoint host
+// and rejects a physical region there.
+func (client *AliyunClient) configureV4WithRegion(conn *openapi.Client, product, region string) error {
+	if region == "" {
 		return fmt.Errorf("sign_version.default = v4 requires a signing region")
 	}
 	gateway, err := pop.NewClient()
 	if err != nil {
 		return err
 	}
-	conn.RegionId = tea.String(client.config.RegionId)
+	conn.RegionId = tea.String(region)
 	conn.ProductId = tea.String(strings.ToLower(product))
 	conn.SignatureVersion = tea.String("v4")
 	return conn.SetGatewayClient(gateway)
 }
 
 func (client *AliyunClient) rpcV4(ctx context.Context, product, endpoint, method, version, action string, query, body map[string]interface{}, retry bool) (map[string]interface{}, error) {
+	return client.rpcV4WithApi(ctx, product, endpoint, "/", method, version, action, query, body, retry)
+}
+
+// rpcV4WithApi is the pathname-aware V4 entry for calls migrated off the old
+// SDK clients whose request reached a fixed API path (the SLS POP client
+// appended "/open-api" to its Domain); the pop gateway signs that pathname and
+// appends it to the bare endpoint host.
+func (client *AliyunClient) rpcV4WithApi(ctx context.Context, product, endpoint, pathname, method, version, action string, query, body map[string]interface{}, retry bool) (map[string]interface{}, error) {
+	return client.rpcV4WithScopeRegion(ctx, product, endpoint, pathname, client.config.RegionId, method, version, action, query, body, retry)
+}
+
+// rpcV4WithScopeRegion is the credential-scope-region-explicit form of
+// rpcV4WithApi, for calls pinned to an endpoint whose gateway associates a
+// scope region other than the client's physical region: the regionless
+// central hosts scope credentials to the gateway's central region.
+func (client *AliyunClient) rpcV4WithScopeRegion(ctx context.Context, product, endpoint, pathname, scopeRegion, method, version, action string, query, body map[string]interface{}, retry bool) (map[string]interface{}, error) {
 	flat, err := rpcutil.FlattenParams(query)
 	if err != nil {
 		return nil, err
 	}
 	params := &openapi.Params{Style: tea.String("RPC"), Method: tea.String(method), Version: tea.String(version),
-		Action: tea.String(action), Pathname: tea.String("/"), ReqBodyType: tea.String("formData")}
+		Action: tea.String(action), Pathname: tea.String(pathname), ReqBodyType: tea.String("formData")}
 	req := &openapi.OpenApiRequest{Query: flat}
 	if body != nil {
 		req.Body = body
 	}
-	return client.commonV4(ctx, product, endpoint, params, req, retry)
+	return client.commonV4WithScopeRegion(ctx, product, endpoint, scopeRegion, params, req, retry)
 }
 
 func (client *AliyunClient) commonV4(ctx context.Context, product, endpoint string, params *openapi.Params, req *openapi.OpenApiRequest, retry bool) (map[string]interface{}, error) {
+	return client.commonV4WithScopeRegion(ctx, product, endpoint, client.config.RegionId, params, req, retry)
+}
+
+func (client *AliyunClient) commonV4WithScopeRegion(ctx context.Context, product, endpoint, scopeRegion string, params *openapi.Params, req *openapi.OpenApiRequest, retry bool) (map[string]interface{}, error) {
 	cfg := client.teaRoaOpenapiConfig
 	if tea.StringValue(params.Style) == "RPC" {
 		cfg = client.teaRpcOpenapiConfig
@@ -87,7 +122,7 @@ func (client *AliyunClient) commonV4(ctx context.Context, product, endpoint stri
 	if err != nil {
 		return nil, err
 	}
-	if err := client.configureV4(conn, product); err != nil {
+	if err := client.configureV4WithRegion(conn, product, scopeRegion); err != nil {
 		return nil, err
 	}
 	params.AuthType = tea.String("AK")

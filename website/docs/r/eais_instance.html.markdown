@@ -84,6 +84,8 @@ The following arguments are supported:
 * `tags` - (Optional, Map, Available since v1.246.0) The tags.
 * `vswitch_id` - (Required, ForceNew) Switch ID.
 
+---
+
 ### `environment_var`
 
 The environment_var supports the following:

@@ -111,6 +111,8 @@ The following arguments are supported:
 
   If this parameter is not configured, the default workspace is used. If the default workspace does not exist, an error is reported.
 
+---
+
 ### `labels`
 
 The labels supports the following:

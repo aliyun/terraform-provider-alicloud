@@ -44,16 +44,23 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Bandwidth Package names.
-* `packages` - A list of Ga Bandwidth Packages. Each element contains the following attributes:
-  * `bandwidth` - The bandwidth value of bandwidth packet.
-  * `bandwidth_package_id` - The Resource ID of the bandwidth.
-  * `bandwidth_package_name` - The name of the bandwidth packet.
-  * `bandwidth_type` - The bandwidth type of the bandwidth.
-  * `cbn_geographic_region_ida` - Interworking area A of cross domain acceleration package. Only international stations support returning this parameter.
-  * `cbn_geographic_region_idb` - Interworking area B of cross domain acceleration package. Only international stations support returning this parameter.
-  * `description` - The description of bandwidth package.
-  * `expired_time` - Bandwidth package expiration time.
-  * `id` - The ID of the Bandwidth Package.
-  * `payment_type` - The payment type of the bandwidth.
-  * `status` - The status of the bandwidth plan.
-  * `type` - The type of the bandwidth packet. China station only supports return to basic.
+* `packages` - A list of Ga Bandwidth Packages.
+
+---
+
+### `packages`
+
+The packages supports the following attributes:
+
+* `bandwidth` - The bandwidth value of bandwidth packet.
+* `bandwidth_package_id` - The Resource ID of the bandwidth.
+* `bandwidth_package_name` - The name of the bandwidth packet.
+* `bandwidth_type` - The bandwidth type of the bandwidth.
+* `cbn_geographic_region_ida` - Interworking area A of cross domain acceleration package. Only international stations support returning this parameter.
+* `cbn_geographic_region_idb` - Interworking area B of cross domain acceleration package. Only international stations support returning this parameter.
+* `description` - The description of bandwidth package.
+* `expired_time` - Bandwidth package expiration time.
+* `id` - The ID of the Bandwidth Package.
+* `payment_type` - The payment type of the bandwidth.
+* `status` - The status of the bandwidth plan.
+* `type` - The type of the bandwidth packet. China station only supports return to basic.

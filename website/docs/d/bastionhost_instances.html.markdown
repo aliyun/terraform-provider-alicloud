@@ -41,16 +41,23 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `descriptions` - A list of descriptions of the matched instances.
-* `instances` - A list of apis. Each element contains the following attributes:
-  * `id` - The instance's id.
-  * `description` - The instance's remark.
-  * `user_vswitch_id` - The instance's vSwitch ID.
-  * `private_domain` - The instance's private domain name.
-  * `public_domain` - The instance's public domain name.
-  * `instance_status` - The instance's status.
-  * `public_network_access` - The instance's public network access configuration.
-  * `security_group_ids` - The instance's security group configuration.
-  * `license_code` - The instance's license code.
-  * `tags` - A map of tags assigned to the bastionhost instance.
-  * `storage` - The storage of Cloud Bastionhost instance in TB.
-  * `bandwidth` - The bandwidth of Cloud Bastionhost instance.
+* `instances` - A list of apis.
+
+---
+
+### `instances`
+
+The instances supports the following attributes:
+
+* `id` - The instance's id.
+* `description` - The instance's remark.
+* `user_vswitch_id` - The instance's vSwitch ID.
+* `private_domain` - The instance's private domain name.
+* `public_domain` - The instance's public domain name.
+* `instance_status` - The instance's status.
+* `public_network_access` - The instance's public network access configuration.
+* `security_group_ids` - The instance's security group configuration.
+* `license_code` - The instance's license code.
+* `tags` - A map of tags assigned to the bastionhost instance.
+* `storage` - The storage of Cloud Bastionhost instance in TB.
+* `bandwidth` - The bandwidth of Cloud Bastionhost instance.

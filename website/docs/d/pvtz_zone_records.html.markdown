@@ -68,14 +68,21 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `records` - A list of Zone Record. Each element contains the following attributes:
-  * `id` - The ID of the Private Zone Record.
-  * `record_id` - The ID of the Record.
-  * `priority` - The priority of the MX record.
-  * `remark` - The description of the Private Zone Record.
-  * `rr` - The hostname of the Private Zone Record.
-  * `resource_record` - The hostname of the Private Zone Record.
-  * `ttl` - The time to live (TTL) of the Private Zone Record.
-  * `type` - The type of the Private Zone Record.
-  * `value` - The value of the Private Zone Record.
-  * `status` - The state of the Private Zone Record.
+* `records` - A list of Zone Record.
+
+---
+
+### `records`
+
+The records supports the following attributes:
+
+* `id` - The ID of the Private Zone Record.
+* `record_id` - The ID of the Record.
+* `priority` - The priority of the MX record.
+* `remark` - The description of the Private Zone Record.
+* `rr` - The hostname of the Private Zone Record.
+* `resource_record` - The hostname of the Private Zone Record.
+* `ttl` - The time to live (TTL) of the Private Zone Record.
+* `type` - The type of the Private Zone Record.
+* `value` - The value of the Private Zone Record.
+* `status` - The state of the Private Zone Record.

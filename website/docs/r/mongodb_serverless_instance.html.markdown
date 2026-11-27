@@ -91,6 +91,8 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew) The ID of the VPC network.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
+---
+
 ### `security_ip_groups`
 
 The security_ip_groups supports the following:

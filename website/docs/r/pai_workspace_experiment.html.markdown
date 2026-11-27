@@ -61,6 +61,8 @@ The following arguments are supported:
 * `labels` - (Optional, Set, Available since v2.1.0) Labels are tags of the experiment. See [`labels`](#labels) below.
 * `workspace_id` - (Required, ForceNew) WorkspaceId is the workspace id which contains the experiment
 
+---
+
 ### `labels`
 
 The labels supports the following:

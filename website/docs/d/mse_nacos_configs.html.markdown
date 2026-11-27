@@ -93,15 +93,22 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `configs` - A list of Mse Nacos Configs. Each element contains the following attributes:
-  * `id` -  The ID of the Nacos Config. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
-  * `data_id` -  The ID of the data.
-  * `group` -  The ID of the group.
-  * `app_name` -  The name of the application.
-  * `tags` -  The tags of the configuration.
-  * `content` -  The content of the configuration.
-  * `md5` - The message digest of the configuration.
-  * `beta_ips` - The list of IP addresses where the beta release of the configuration is performed.
-  * `desc` - The description of the configuration.
-  * `encrypted_data_key` - The encryption key.
-  * `type` - The format of the configuration. Supported formats include TEXT, JSON, and XML.
+* `configs` - A list of Mse Nacos Configs.
+
+---
+
+### `configs`
+
+The configs supports the following attributes:
+
+* `id` -  The ID of the Nacos Config. It is formatted to `<instance_id>:<namespace_id>:<data_id>:<group>`.
+* `data_id` -  The ID of the data.
+* `group` -  The ID of the group.
+* `app_name` -  The name of the application.
+* `tags` -  The tags of the configuration.
+* `content` -  The content of the configuration.
+* `md5` - The message digest of the configuration.
+* `beta_ips` - The list of IP addresses where the beta release of the configuration is performed.
+* `desc` - The description of the configuration.
+* `encrypted_data_key` - The encryption key.
+* `type` - The format of the configuration. Supported formats include TEXT, JSON, and XML.

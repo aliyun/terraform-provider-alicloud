@@ -69,6 +69,8 @@ The following arguments are supported:
 * `resolution_height` - (Optional, Int) The height of the resolution. Unit: Pixels.
 * `resolution_width` - (Optional, Int) The width of the resolution. Unit: Pixels.
 
+---
+
 ### `net_redirect_policy`
 
 The net_redirect_policy supports the following:

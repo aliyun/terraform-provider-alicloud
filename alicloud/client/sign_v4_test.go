@@ -12,7 +12,9 @@ import (
 
 	pop "github.com/alibabacloud-go/alibabacloud-gateway-pop/client"
 	openapi "github.com/alibabacloud-go/darabonba-openapi/v2/client"
+	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/credentials-go/credentials"
 )
 
@@ -56,14 +58,14 @@ func verifyWireV4(t *testing.T, r *http.Request, product, region string) {
 func TestDefaultSignVersionOnWire(t *testing.T) {
 	clearProxyEnv(t)
 	for _, v4 := range []bool{false, true} {
-		for _, path := range []string{"RPC", "context RPC", "ROA", "OpenAPI RPC"} {
+		for _, path := range []string{"RPC", "context RPC", "ROA", "OpenAPI RPC", "legacy Tea RPC", "legacy Tea ROA"} {
 			t.Run(fmt.Sprintf("%s/v4=%t", path, v4), func(t *testing.T) {
 				const region = "ap-jakarta-idpt-2"
 				server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 					switch {
-					case v4:
+					case v4 && !strings.HasPrefix(path, "legacy Tea "):
 						verifyWireV4(t, r, "ecs", region)
-					case path == "ROA":
+					case path == "ROA" || path == "legacy Tea ROA":
 						if r.Header.Get("x-acs-signature-method") != "HMAC-SHA1" || !strings.HasPrefix(r.Header.Get("Authorization"), "acs ") {
 							t.Error("expected legacy ROA signature")
 						}
@@ -104,6 +106,21 @@ func TestDefaultSignVersionOnWire(t *testing.T) {
 					response, err = c.RpcPostWithContext(context.Background(), "Ecs", "2014-05-26", "DescribeInstances", input, input)
 				case "ROA":
 					response, err = c.RoaPostWithApiName("Ecs", "2014-05-26", "Example", "/test", nil, nil, input, false)
+				case "legacy Tea RPC":
+					conn, initErr := c.NewTeaCommonClient(endpoint)
+					if initErr != nil {
+						t.Fatal(initErr)
+					}
+					response, err = conn.DoRequest(tea.String("DescribeInstances"), nil, tea.String("POST"), tea.String("2014-05-26"), tea.String("AK"), nil, nil, &util.RuntimeOptions{})
+				case "legacy Tea ROA":
+					conn, initErr := c.NewTeaRoaCommonClient(endpoint)
+					if initErr != nil {
+						t.Fatal(initErr)
+					}
+					response, err = conn.DoRequestWithAction(tea.String("Example"), tea.String("2014-05-26"), nil, tea.String("POST"), tea.String("AK"), tea.String("/test"), nil, nil, nil, &util.RuntimeOptions{})
+					if err == nil {
+						response, _ = response["body"].(map[string]interface{})
+					}
 				case "OpenAPI RPC":
 					params := new(openapi.Params).SetAction("DescribeInstances").SetVersion("2014-05-26").SetMethod("POST").SetStyle("RPC").SetProtocol("HTTP").SetAuthType("AK").SetReqBodyType("formData").SetBodyType("json").SetPathname("/")
 					response, err = c.Do("Ecs", params, nil, input, nil, nil, false)
@@ -116,7 +133,7 @@ func TestDefaultSignVersionOnWire(t *testing.T) {
 	}
 }
 
-func TestDefaultV4PrecedenceAndUnsupportedClient(t *testing.T) {
+func TestDefaultV4Precedence(t *testing.T) {
 	c := newLocalRpcClient(t, "unused.example")
 	c.config.SignVersion.Store("default", "v4")
 	// The SDKv2 schema materializes omitted optional string fields as "".
@@ -128,7 +145,46 @@ func TestDefaultV4PrecedenceAndUnsupportedClient(t *testing.T) {
 	if c.useV4ForProduct("Sls") || effectiveSignVersion(c.config.SignVersion, "sls") != "v1" {
 		t.Fatal("explicit SLS signature did not override the default")
 	}
-	if _, err := c.WithCmsClient(nil); err == nil || !strings.Contains(err.Error(), "WithCmsClient") {
-		t.Fatalf("expected unsupported legacy CMS client diagnostic, got %v", err)
+}
+
+func TestDefaultV4LegacySDKServiceDecision(t *testing.T) {
+	clearProxyEnv(t)
+	for _, status := range []int{http.StatusOK, http.StatusForbidden} {
+		t.Run(http.StatusText(status), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				q := r.URL.Query()
+				if q.Get("SignatureMethod") != "HMAC-SHA1" || q.Get("Signature") == "" || q.Get("Action") != "DescribeRegions" {
+					t.Error("expected a signed legacy DescribeRegions request")
+				}
+				w.Header().Set("Content-Type", "application/json")
+				w.WriteHeader(status)
+				if status == http.StatusForbidden {
+					io.WriteString(w, `{"Code":"SignatureVersionNotSupported","Message":"endpoint requires V4","RequestId":"denied"}`)
+					return
+				}
+				io.WriteString(w, `{"RequestId":"accepted"}`)
+			}))
+			defer server.Close()
+			endpoint := strings.TrimPrefix(server.URL, "http://")
+			c := newLocalRpcClient(t, endpoint)
+			c.RegionId, c.config.RegionId = "test-legacy-signing", "test-legacy-signing"
+			c.config.Endpoints.Store("ecs", endpoint)
+			c.config.SignVersion.Store("default", "v4")
+			result, err := c.WithEcsClient(func(conn *ecs.Client) (interface{}, error) {
+				return conn.DescribeRegions(ecs.CreateDescribeRegionsRequest())
+			})
+			if status == http.StatusForbidden {
+				if err == nil || !strings.Contains(err.Error(), "SignatureVersionNotSupported") {
+					t.Fatalf("expected service rejection, got %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if result.(*ecs.DescribeRegionsResponse).RequestId != "accepted" {
+				t.Fatal("missing service response")
+			}
+		})
 	}
 }

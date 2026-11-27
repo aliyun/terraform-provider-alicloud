@@ -86,6 +86,8 @@ The following arguments are supported:
 * `csv_config_linefeed` - (Optional) lineFeed in csv configuration.
 * `parquet_config` - (Optional) Configure to use parquet storage format. See [`parquet_config`](#parquet_config) below.
 
+---
+
 ### `parquet_config`
 
 * `name` - (Required) The name of the key.

@@ -43,12 +43,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of the CEN VBR Heath Check IDs.
-* `checks` - A list of CEN VBR Heath Checks. Each element contains the following attributes:
-  * `id` - The ID of the CEN VBR Heath Check.
-  * `cen_id` - The ID of the Cloud Enterprise Network (CEN) instance.
-  * `health_check_interval` - The time interval at which probe packets are sent during the health check.
-  * `health_check_source_ip` - The source IP address of the health check.
-  * `health_check_target_ip` - The destination IP address of the health check.
-  * `healthy_threshold` - The number of probe packets that are sent during the health check.
-  * `vbr_instance_id` - The ID of the VBR instance.
-  * `vbr_instance_region_id` - The ID of the region where the VBR instance is deployed.
+* `checks` - A list of CEN VBR Heath Checks.
+
+---
+
+### `checks`
+
+The checks supports the following attributes:
+
+* `id` - The ID of the CEN VBR Heath Check.
+* `cen_id` - The ID of the Cloud Enterprise Network (CEN) instance.
+* `health_check_interval` - The time interval at which probe packets are sent during the health check.
+* `health_check_source_ip` - The source IP address of the health check.
+* `health_check_target_ip` - The destination IP address of the health check.
+* `healthy_threshold` - The number of probe packets that are sent during the health check.
+* `vbr_instance_id` - The ID of the VBR instance.
+* `vbr_instance_region_id` - The ID of the region where the VBR instance is deployed.

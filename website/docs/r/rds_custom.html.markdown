@@ -287,6 +287,8 @@ Default value: `NoSpot`.
 
 * `create_extra_param` - (Optional, Available since v1.252.0) Reserved parameters are not supported.
 
+---
+
 ### `data_disk`
 
 The data_disk supports the following:
@@ -310,6 +312,8 @@ The data_disk supports the following:
   - PL1: 20 to 65,536.
   - PL2: 461 to 65,536.
   - PL3: 1,261 to 65,536.
+
+---
 
 ### `system_disk`
 

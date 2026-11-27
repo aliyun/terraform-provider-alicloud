@@ -54,8 +54,15 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `domains` - A list of Domain Entries. Each element contains the following attributes:
-  * `id` - The ID of the Ga Domain.
-  * `accelerator_id` - The ID of the global acceleration instance.
-  * `domain` - The accelerated domain name to be added.
-  * `status` - The status of the resource
+* `domains` - A list of Domain Entries.
+
+---
+
+### `domains`
+
+The domains supports the following attributes:
+
+* `id` - The ID of the Ga Domain.
+* `accelerator_id` - The ID of the global acceleration instance.
+* `domain` - The accelerated domain name to be added.
+* `status` - The status of the resource

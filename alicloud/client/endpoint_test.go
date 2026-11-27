@@ -519,7 +519,7 @@ func TestUnitEndpointDiscoveryCancelsDuringBackoff(t *testing.T) {
 	}()
 
 	started := time.Now()
-	_, err := client.describeEndpointForService(ctx, "sls")
+	_, err := client.describeEndpointForService(ctx, "sls", client.RegionId)
 	elapsed := time.Since(started)
 	assert.Error(t, err)
 	assert.GreaterOrEqual(t, elapsed, 700*time.Millisecond, "the call must still be blocked when it is cancelled")
@@ -561,7 +561,7 @@ func TestUnitEndpointDiscoveryCancellationStopsSDKRetries(t *testing.T) {
 		},
 	}
 	started := time.Now()
-	_, err := client.describeEndpointForService(ctx, "sls")
+	_, err := client.describeEndpointForService(ctx, "sls", client.RegionId)
 	assert.ErrorIs(t, err, context.Canceled)
 	assert.Less(t, time.Since(started), 2*time.Second)
 	assert.Equal(t, int32(1), atomic.LoadInt32(&requests))
@@ -600,7 +600,7 @@ func TestUnitEndpointDiscoveryRecalculatesAttemptTimeout(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 4500*time.Millisecond)
 	defer cancel()
-	_, err := client.describeEndpointForService(ctx, "sls")
+	_, err := client.describeEndpointForService(ctx, "sls", client.RegionId)
 	assert.Error(t, err)
 	if !assert.Len(t, readTimeouts, 2, "the test must reach exactly one post-backoff attempt") {
 		return
@@ -648,7 +648,7 @@ func TestUnitEndpointDiscoveryStopsAtDeadline(t *testing.T) {
 	defer cancel()
 
 	started := time.Now()
-	_, err := client.describeEndpointForService(ctx, "sls")
+	_, err := client.describeEndpointForService(ctx, "sls", client.RegionId)
 	elapsed := time.Since(started)
 	assert.Error(t, err)
 	assert.GreaterOrEqual(t, elapsed, 800*time.Millisecond, "the call must reach the operation deadline")

@@ -52,16 +52,23 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Subnet IDs.
 * `names` - A list of name of Subnets.
-* `subnets` - A list of Subnet Entries. Each element contains the following attributes:
-  * `cidr` - Network segment
-  * `create_time` - The creation time of the resource
-  * `gmt_modified` - Modification time
-  * `message` - Error message
-  * `resource_group_id` - Resource Group ID.
-  * `status` - The status of the resource.
-  * `subnet_id` - The Eflo subnet ID.
-  * `subnet_name` - The Subnet name.
-  * `type` - Eflo subnet usage type.
-  * `vpd_id` - Eflo VPD ID.
-  * `id` - The ID of the resource.
-  * `zone_id` - The zone ID of the resource.
+* `subnets` - A list of Subnet Entries.
+
+---
+
+### `subnets`
+
+The subnets supports the following attributes:
+
+* `cidr` - Network segment
+* `create_time` - The creation time of the resource
+* `gmt_modified` - Modification time
+* `message` - Error message
+* `resource_group_id` - Resource Group ID.
+* `status` - The status of the resource.
+* `subnet_id` - The Eflo subnet ID.
+* `subnet_name` - The Subnet name.
+* `type` - Eflo subnet usage type.
+* `vpd_id` - Eflo VPD ID.
+* `id` - The ID of the resource.
+* `zone_id` - The zone ID of the resource.

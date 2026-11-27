@@ -87,6 +87,8 @@ The following arguments are supported:
 * `task` - (Optional) The task of the model. Describes the specific problem that the model solves. Example: text-classification.
 * `workspace_id` - (Optional, ForceNew) The ID of the workspace.
 
+---
+
 ### `labels`
 
 The labels supports the following:

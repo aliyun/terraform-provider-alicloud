@@ -65,6 +65,8 @@ The following arguments are supported:
 * `timeout_in_minutes` - (Optional, ForceNew) Timeout In Minutes.
 * `use_previous_parameters` - (Optional, ForceNew) The use previous parameters.
 
+---
+
 ### `parameters`
 
 The parameters supports the following:

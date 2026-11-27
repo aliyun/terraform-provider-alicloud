@@ -66,6 +66,15 @@ class UnavailableTest(unittest.TestCase):
                     self.assertEqual(2, attempts)
                     self.assertEqual([1], clock.sleeps)
 
+    def test_only_receipt_endpoints_identify_conflicts_for_recovery(self):
+        for path in ('/integration-checks/results', '/integration-checks/reusable', '/sources/import'):
+            def conflict(clock):
+                raise unavailable(409)
+            error, clock, attempts = self.call(conflict, 'POST', path, {})
+            self.assertEqual(path.startswith('/integration-checks/'),
+                             isinstance(error, m.integration_receipts.ReceiptConflict))
+            self.assertEqual(1, attempts)
+
     def test_safe_calls_wait_out_five_minutes_of_unavailability(self):
         def redeploy(clock):
             if clock.now == 0:
@@ -205,7 +214,7 @@ class IntegrationTest(unittest.TestCase):
             response = io.BytesIO(b'{"code":"SUCCESS","data":{"TestAccOne":42}}')
             response.headers = {'X-AccTest-Reuse-Query': proof, 'X-AccTest-Reuse-Scan-Limit': '1024'}
             with patch.object(client.opener, 'open', return_value=response):
-                result = m.reusable_cases(client, self.request())
+                result = m.reusable_cases(client, {**self.request(), 'testCases': ['TestAccOne']})
             self.assertEqual(result, {'TestAccOne': '42'})
             self.assertEqual(result.reason, reason)
 
@@ -392,6 +401,12 @@ class IntegrationTest(unittest.TestCase):
             for _ in range(2): m.execute(Client(),frozen,'acctest','ci-123',Path(root))
         self.assertEqual(len(keys), 1)
         self.assertEqual(len(observed), 2)
+        with tempfile.TemporaryDirectory() as root:
+            for environment in ('b'*64, 'a'*64, 'a'*64):
+                m.execute(Client(), frozen, 'acctest', 'ci-123', Path(root),
+                          environment=environment, recovery=environment == 'a'*64)
+        self.assertEqual(3, len(keys))
+        self.assertNotEqual(keys[-2], keys[-1])
     def test_packages_are_submitted_before_polling(self):
         submitted=[]
         class Client:
@@ -692,6 +707,7 @@ class IntegrationTest(unittest.TestCase):
 
     def test_partial_case_failure_review_is_bound_to_complete_batch_and_verdict(self):
         request = self.request()
+        request['testCases'].append('TestAccThree')
         package = request['variables']['TEST']
         status = self.result()
         status['status'] = 'failed'
@@ -700,7 +716,8 @@ class IntegrationTest(unittest.TestCase):
                       stage='complete', endedAt='2026-11-24T10:00:00Z', status='failed', executionStatus='failed',
                       workspaceCleanup={'status': 'removed', 'rootAbsent': True})
         result['tests']['cases'][0]['result'] = 'FAIL'
-        result['tests'].update(failed=1, passed=1, skipped=0, missing=0)
+        result['tests']['cases'].append(dict(name='TestAccThree', result='FAIL'))
+        result['tests'].update(failed=2, passed=1, skipped=0, missing=0)
         for malformed in (True, 42, 'invalid', ['invalid'], False, []):
             with self.subTest(cleanup=malformed):
                 result['cleanup'] = malformed
@@ -727,19 +744,24 @@ class IntegrationTest(unittest.TestCase):
                     return {'executionId': None if decision == 'NULL_EXECUTION' else '00000000-0000-0000-0000-000000000000'}
                 self.assertTrue(path.endswith('/' + identity[0]))
                 finding = dict(taskId='123', case='TestAccOne', attribution='UNRELATED',
+                               failureStep='Create instance.', directCause='API rejected the request.',
+                               mrChange='Table attributes.', relationshipCheck='The changed path is unused.',
+                               cleanupCheck='Unchanged.', limitations='Quota usage unknown.',
                                failureEvidence='失败步骤：Create instance.\n直接原因：API rejected the request.\n--- FAIL: TestAccOne',
                                changeAnalysis='MR 改动：Table attributes.\n关联核查：The changed path is unused.\n清理逻辑：Unchanged.\n证据限制：Quota usage unknown.\n详细证据：' + 'a' * 1100 + ' unchanged fixture setup')
+                findings = [finding, dict(finding, case='TestAccThree',
+                                         failureEvidence='直接原因：Project quota exhausted.', directCause='Project quota exhausted.')]
                 if decision == 'RELATED':
                     finding['attribution'] = 'RELATED'
                 if decision == 'EMPTY':
                     finding['changeAnalysis'] = ' '
                 return dict(status='SUCCEEDED', verdict=dict(decision='BLOCK' if decision == 'BLOCK' else 'ACCEPT',
-                    evidenceId='other' if decision == 'STALE' else identity[0],
-                    findings=[] if decision == 'MISSING' else [finding]))
+                    evidenceId='other' if decision == 'STALE' else identity[0], reviewedFiles=['test.go'],
+                    findings=[] if decision == 'MISSING' else findings))
             with self.subTest(decision=decision), tempfile.TemporaryDirectory() as root, \
                     patch.object(diagnostics, 'read_stdout', return_value='=== RUN TestAccOne\nError: original incident\n--- FAIL: TestAccOne'), \
-                    patch.object(m.acctest_verdict, 'test_sources', return_value={'test.go': 'fixture'}), \
-                    patch.object(subprocess, 'check_output', return_value=b'diff fixture'):
+                    patch.object(m.acctest_verdict, 'test_locations', return_value={'TestAccOne': 'test.go'}), \
+                    patch.object(m.acctest_verdict, 'change_manifest', return_value=['test.go']):
                 client = Mock()
                 client.call.side_effect = call
                 if decision == 'ACCEPT':
@@ -747,18 +769,21 @@ class IntegrationTest(unittest.TestCase):
                     with patch.dict(os.environ, {'AONE_CI_SUMMARY_MD': str(summary_md)}):
                         m.execute(client, frozen, 'acctest', 'run-1', Path(root))
                     report = summary_md.read_text()
-                    self.assertTrue(report.lstrip().startswith('### ACC 用例统计 · ⚠️ 1 条用例执行失败'))
+                    self.assertTrue(report.lstrip().startswith('### ACC 用例统计 · ⚠️ 2 条用例执行失败'))
                     start = report.index('#### ⚠️ 1. TestAccOne')
                     self.assertLess(report.index('Error: original incident', start), report.index('**为什么失败**', start))
                     self.assertIn('- **直接原因**　API rejected the request.', report)
                     self.assertIn('- **关联核查**　The changed path is unused.', report)
+                    second = report[report.index('#### ⚠️ 2. TestAccThree'):]
+                    self.assertIn('- **直接原因**　Project quota exhausted.', second)
+                    self.assertIn('**复核结论**　与本次改动无关，可放行。', second)
                     self.assertNotIn('a' * 1100, report)
                     self.assertIn('a' * 1100, (Path(root) / 'diagnostics/acc-verdict.json').read_text())
                 else:
                     with self.assertRaises(ValueError):
                         m.execute(client, frozen, 'acctest', 'run-1', Path(root))
                 summary = json.loads((Path(root) / 'diagnostics/acc-summary.json').read_text())
-                self.assertEqual(('success' if decision == 'ACCEPT' else 'blocked', 1, 1),
+                self.assertEqual(('success' if decision == 'ACCEPT' else 'blocked', 1, 2),
                                  (summary['status'], summary['passed'], summary['failed']))
                 self.assertEqual(len(identity), 1)
                 if decision == 'NULL_EXECUTION':

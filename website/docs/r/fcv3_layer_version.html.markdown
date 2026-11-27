@@ -61,6 +61,8 @@ The following arguments are supported:
 * `license` - (Optional, ForceNew) Layer License Agreement
 * `public` - (Optional, ForceNew, Available since v1.234.0) Whether to expose the layer. Enumeration values: true, false.
 
+---
+
 ### `code`
 
 The code supports the following:

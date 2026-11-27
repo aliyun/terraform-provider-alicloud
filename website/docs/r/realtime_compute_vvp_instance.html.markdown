@@ -109,6 +109,8 @@ The following arguments are supported:
 * `tags` - (Optional) The tags of the resource.
 * `zone_id` - (Optional, ForceNew, Deprecated since v2.3.0) The zone ID of the resource. Field `zone_id` has been deprecated from version 2.3.0.
 
+---
+
 ### `resource_spec`
 
 The resource_spec supports the following:
@@ -116,17 +118,23 @@ The resource_spec supports the following:
 * `cpu` - (Optional) CPU number.
 * `memory_gb` - (Optional) Memory size.
 
+---
+
 ### `storage`
 
 The storage supports the following:
 
 * `oss` - (Required, ForceNew) OSS stores information. See [`oss`](#storage-oss) below.
 
+---
+
 ### `storage-oss`
 
 The oss supports the following:
 
 * `bucket` - (Required, ForceNew) OSS Bucket name.
+
+---
 
 ### `default_namespace_resource_spec`
 

@@ -97,6 +97,8 @@ The following arguments are supported:
 
   -> **NOTE:**  The quota request is approved by the technical support of each cloud service. If you want to increase the chance of passing, please fill in a reasonable application value and detailed application reasons when applying for quota.
 
+---
+
 ### `dimensions`
 
 The dimensions supports the following:
@@ -110,6 +112,8 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
 * `quota_application_details` - List of quota application details. Each element contains the following attributes:
+
+---
 
 ### `quota_application_details`
 
@@ -133,6 +137,8 @@ The quota_application_details supports the following attributes:
   - Approve: approved.
   - Process: under review.
   - Cancel: Closed.
+
+---
 
 ### `quota_application_details.period`
 

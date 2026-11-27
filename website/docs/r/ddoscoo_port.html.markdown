@@ -74,6 +74,8 @@ The following arguments are supported:
 
 * `real_servers` - (Required, List) List of source IP addresses
 
+---
+
 ### `config`
 
 The config supports the following:

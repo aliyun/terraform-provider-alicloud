@@ -95,6 +95,8 @@ The following arguments are supported:
 
   ~> **WARNING:** The list requires the full amount of permission information to be passed. Adding permissions means adding items to the list, and deleting them or inputting nothing means removing items. See [`permissions`](#permissions) below.
 
+---
+
 ### `permissions`
 
 The permissions supports the following:

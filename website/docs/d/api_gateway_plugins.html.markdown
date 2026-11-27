@@ -47,13 +47,20 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Plugin names.
-* `plugins` - A list of Api Gateway Plugins. Each element contains the following attributes:
-  * `create_time` - The CreateTime of the resource.
-  * `description` - The description of the plug-in, which cannot exceed 200 characters.
-  * `id` - The ID of the Plugin.
-  * `modified_time` - The ModifiedTime of the resource.
-  * `plugin_data` - The definition statement of the plug-in. Plug-in definition statements in the JSON and YAML formats are supported.
-  * `plugin_id` - The first ID of the resource.
-  * `plugin_name` - The name of the plug-in that you want to create.
-  * `plugin_type` - The type of the plug-in.
-  * `tags` - The tag of the resource.
+* `plugins` - A list of Api Gateway Plugins.
+
+---
+
+### `plugins`
+
+The plugins supports the following attributes:
+
+* `create_time` - The CreateTime of the resource.
+* `description` - The description of the plug-in, which cannot exceed 200 characters.
+* `id` - The ID of the Plugin.
+* `modified_time` - The ModifiedTime of the resource.
+* `plugin_data` - The definition statement of the plug-in. Plug-in definition statements in the JSON and YAML formats are supported.
+* `plugin_id` - The first ID of the resource.
+* `plugin_name` - The name of the plug-in that you want to create.
+* `plugin_type` - The type of the plug-in.
+* `tags` - The tag of the resource.

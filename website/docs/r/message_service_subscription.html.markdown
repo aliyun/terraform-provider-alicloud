@@ -73,6 +73,8 @@ The following arguments are supported:
   - `BACKOFF_RETRY`: retries with a fixed backoff interval.
   - `EXPONENTIAL_DECAY_RETRY`: retries with exponential backoff.
 
+---
+
 ### `dlq_policy`
 
 The dlq_policy supports the following:

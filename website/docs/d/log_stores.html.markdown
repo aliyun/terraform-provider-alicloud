@@ -42,6 +42,13 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of store names.
-* `stores` - A list of Log Stores. Each element contains the following attributes:
-  * `id` - The ID of the store.
-  * `store_name` - The name of the store.
+* `stores` - A list of Log Stores.
+
+---
+
+### `stores`
+
+The stores supports the following attributes:
+
+* `id` - The ID of the store.
+* `store_name` - The name of the store.
