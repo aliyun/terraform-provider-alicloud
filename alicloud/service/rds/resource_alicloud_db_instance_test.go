@@ -579,16 +579,6 @@ locals {
 }
 
 func resourceDBInstanceIpArraysConfigDependence(engine, engineVersion, category, storageType string) func(name string) string {
-	// Deploy the instance in a zone that the engine-aware zone query reports as
-	// supporting the requested engine, edition and storage type. The default VPC
-	// is shared by many test runs and its first vSwitch can sit in a zone that
-	// does not sell that combination, which empties the class query and fails
-	// every step before the database is created. A vSwitch of the default VPC
-	// that already lies in a supported zone is still preferred; a supported zone
-	// without a reusable vSwitch creates one on a cidrsubnet slice that the
-	// older helpers with their fixed slice 4 leave free. The class list is
-	// filtered to the requested engine because the class data source also
-	// returns non-relational SKUs that cannot be ordered.
 	classExpr := "data.alicloud_db_instance_classes.default.instance_classes"
 	if engine == "MySQL" {
 		classExpr = "[for c in data.alicloud_db_instance_classes.default.instance_classes : c if length(regexall(\"^mysql\\\\.\", c.instance_class)) > 0]"
@@ -605,11 +595,9 @@ data "alicloud_db_zones" "default" {
 	db_instance_storage_type = "%s"
 	instance_charge_type     = "PostPaid"
 }
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
-}
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vpc" "this" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
 }
 data "alicloud_db_instance_classes" "default" {
   zone_id                  = local.zone_id
@@ -620,30 +608,22 @@ data "alicloud_db_instance_classes" "default" {
 	instance_charge_type     = "PostPaid"
 }
 resource "alicloud_vswitch" "this" {
-  count        = length(local.reusable_vswitch_ids) > 0 ? 0 : 1
   vswitch_name = var.name
-  vpc_id       = data.alicloud_vpcs.default.ids.0
+  vpc_id       = alicloud_vpc.this.id
   zone_id      = local.zone_id
-  cidr_block   = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 12)
+  cidr_block   = "172.16.0.0/24"
 }
 locals {
-  supported_zone_ids   = data.alicloud_db_zones.default.zones[*].id
-  reusable_zone_ids    = [for v in data.alicloud_vswitches.default.vswitches : v.zone_id if contains(local.supported_zone_ids, v.zone_id)]
-  zone_id              = length(local.reusable_zone_ids) > 0 ? local.reusable_zone_ids[0] : local.supported_zone_ids[0]
-  reusable_vswitch_ids = [for v in data.alicloud_vswitches.default.vswitches : v.id if v.zone_id == local.zone_id]
-  vswitch_id           = length(local.reusable_vswitch_ids) > 0 ? local.reusable_vswitch_ids[0] : concat(alicloud_vswitch.this.*.id, [""])[0]
-  ip_array_classes     = %s
+  supported_zone_ids = data.alicloud_db_zones.default.zones[*].id
+  zone_id            = local.supported_zone_ids[0]
+  vswitch_id         = alicloud_vswitch.this.id
+  ip_array_classes   = %s
 }
 `, name, engine, engineVersion, category, storageType, engine, engineVersion, category, storageType, classExpr)
 	}
 }
 
 func resourceDBInstanceIpArraysSQLServerConfigDependence() func(name string) string {
-	// SQL Server instances cannot be ordered in every zone of the default VPC,
-	// so the zone comes from the engine-aware zone data source and a vSwitch is
-	// reused or created in that zone instead of taking the first vSwitch without
-	// checking zone support. The class list is filtered to mssql SKUs because
-	// the class data source also returns non-relational SKUs that cannot be ordered.
 	return func(name string) string {
 		return fmt.Sprintf(`
 variable "name" {
@@ -656,12 +636,9 @@ data "alicloud_db_zones" "default" {
   category = "HighAvailability"
   db_instance_storage_type = "cloud_essd"
 }
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
-}
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_db_zones.default.zones.0.id
+resource "alicloud_vpc" "this" {
+  vpc_name = var.name
+  cidr_block = "172.16.0.0/16"
 }
 data "alicloud_db_instance_classes" "default" {
   zone_id = data.alicloud_db_zones.default.zones.0.id
@@ -672,14 +649,13 @@ data "alicloud_db_instance_classes" "default" {
   category = "HighAvailability"
 }
 resource "alicloud_vswitch" "this" {
- count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
  vswitch_name = var.name
- vpc_id = data.alicloud_vpcs.default.ids.0
+ vpc_id = alicloud_vpc.this.id
  zone_id = data.alicloud_db_zones.default.zones.0.id
- cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+ cidr_block = "172.16.0.0/24"
 }
 locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
+  vswitch_id = alicloud_vswitch.this.id
   zone_id = data.alicloud_db_zones.default.zones.0.id
   ip_array_classes = [for c in data.alicloud_db_instance_classes.default.instance_classes : c if length(regexall("^mssql\\.", c.instance_class)) > 0]
 }
@@ -7501,10 +7477,16 @@ func TestUnitAliCloudDBInstanceIpArrayNameValidationStopsBeforeWrites(t *testing
 			if err != nil {
 				t.Fatalf("plan failed at the protocol boundary: %v", err)
 			}
-			detail := fmt.Sprint(plan.Diagnostics)
-			assert.True(t, diagnosticsHaveError(plan.Diagnostics), "invalid group name must fail during plan: %s", detail)
-			assert.Regexp(t, tc.pathPattern, detail)
-			assert.Contains(t, detail, tc.reason)
+			var detail strings.Builder
+			for _, diagnostic := range plan.Diagnostics {
+				if diagnostic != nil {
+					detail.WriteString(diagnostic.Summary)
+					detail.WriteString(diagnostic.Detail)
+				}
+			}
+			assert.True(t, diagnosticsHaveError(plan.Diagnostics), "invalid group name must fail during plan: %s", detail.String())
+			assert.Regexp(t, tc.pathPattern, detail.String())
+			assert.Contains(t, detail.String(), tc.reason)
 			assert.Empty(t, actions, "invalid group names must stop before every RDS API call")
 		})
 	}
