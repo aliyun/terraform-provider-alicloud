@@ -403,10 +403,10 @@ func TestAccDebugSgrRuleEmptyDescriptionProbe(t *testing.T) {
 						if fmt.Sprintf("%v", rule["sourceCidrIp"]) == "10.0.0.1/32" &&
 							fmt.Sprintf("%v", rule["ipProtocol"]) == "TCP" {
 							deleteReq := map[string]interface{}{
-								"RegionId":            client.RegionId,
-								"DBInstanceId":        instanceId,
-								"SecurityGroupRuleId": fmt.Sprintf("%v", permission["securityGroupRuleId"]),
-								"ClientToken":         fmt.Sprintf("jarvis-probe-del-%s", name),
+								"RegionId":             client.RegionId,
+								"DBInstanceId":         instanceId,
+								"SecurityGroupRuleIds": fmt.Sprintf("%v", permission["securityGroupRuleId"]),
+								"ClientToken":          fmt.Sprintf("jarvis-probe-del-%s", name),
 							}
 							deleteResp, deleteErr := probeRpcPost(client, "Rds", "2014-08-15", "DeleteDBInstanceSecurityGroupRule", deleteReq)
 							deleteJSON, _ := json.Marshal(deleteResp)

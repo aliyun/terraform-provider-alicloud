@@ -32,6 +32,10 @@ const (
 	dbInstanceSecurityGroupRuleCreateTimeout = 5 * time.Minute
 	dbInstanceSecurityGroupRuleUpdateTimeout = 5 * time.Minute
 	dbInstanceSecurityGroupRuleDeleteTimeout = 5 * time.Minute
+	// The rollback of a failed create runs after the create operation
+	// deadline is consumed, so it gets its own bounded budget instead of the
+	// operation timeouts.
+	dbInstanceSecurityGroupRuleRollbackTimeout = 5 * time.Minute
 )
 
 // dbInstanceSecurityGroupRuleIdSeparator joins the instance ID and the rule ID
@@ -276,7 +280,14 @@ func (r *dbInstanceSecurityGroupRuleResource) Create(ctx context.Context, req re
 		// The create write may have taken effect even though the read-back
 		// failed, so delete the rules this create added; an orphan rule the
 		// resource no longer manages would be recreated on the next apply.
-		dbInstanceSecurityGroupRuleRollbackCreated(opCtx, client, &plan, preExisting)
+		// The rollback runs on its own context: the read-back that just
+		// failed consumed the operation deadline, and a rollback started on
+		// that expired context would fail before describing anything, so the
+		// cleanup would never run. The rollback budget is bounded so a hung
+		// cleanup cannot extend the failed create beyond one more window.
+		rollbackCtx, rollbackCancel := context.WithTimeout(ctx, dbInstanceSecurityGroupRuleRollbackTimeout)
+		defer rollbackCancel()
+		dbInstanceSecurityGroupRuleRollbackCreated(rollbackCtx, client, &plan, preExisting)
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: reading back the new rule via %s", dbInstanceSecurityGroupRuleTypeName, dbInstanceSecurityGroupRuleDescribeAction),
 			err.Error(),
