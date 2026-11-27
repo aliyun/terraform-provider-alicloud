@@ -133,21 +133,13 @@ binary had executed.
 
 ### Where it runs
 
-- **Local / FC quick check** — `make ci-check-quick`
-  (`scripts/local-ci-check.sh --quick`) runs the check as `Part 5b`,
-  unconditionally (not gated by `--skip-build`), so `--quick` does not bypass
-  it and it runs exactly once per quick.
-- **Standalone** — `make check-initialization` / `scripts/ci/initialization-check.sh`.
-- **Remote init probe** — the separate `probe_init` Provider Run entry remains
-  the standalone remote probe; this CI entry lets the PR前 quick
-  (`submit_quick`) collect the init evidence in the same quick run instead of
-  respawning a probe task per migration.
+- **Standalone (opt-in)** — `make check-initialization` / `scripts/ci/initialization-check.sh`.
+- **Not in `make ci-check-quick`** — removed from `scripts/local-ci-check.sh` once upstream workflows dropped `probe_init`; MR CI covers compilation and initialization through `ProductionBuild`, `Compile` and `IntegrationTest`.
 
 ### Local usage
 
 ```bash
 make check-initialization                                  # real cloudauth init check
-make ci-check-quick                                        # quick now includes Part 5b
 scripts/ci/initialization-check.sh                        # direct
 INIT_CHECK_PACKAGE=./alicloud/service/ecs scripts/ci/initialization-check.sh  # other package
 # fixture tests (no Go toolchain, via a stub command):
