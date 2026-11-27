@@ -38,9 +38,6 @@ terraform {
     alicloud = {
       source = "aliyun/alicloud"
     }
-    random = {
-      source = "hashicorp/random"
-    }
   }
 }
 
@@ -48,13 +45,8 @@ variable "name" {
   default = "tf-example"
 }
 
-resource "random_integer" "default" {
-  min = 10000
-  max = 99999
-}
-
 resource "alicloud_slb_load_balancer" "listener" {
-  load_balancer_name   = "${var.name}-${random_integer.default.result}"
+  load_balancer_name   = var.name
   internet_charge_type = "PayByTraffic"
   address_type         = "internet"
   instance_charge_type = "PayByCLCU"
@@ -91,7 +83,7 @@ resource "alicloud_slb_listener" "listener" {
 }
 
 resource "alicloud_slb_acl" "listener" {
-  name       = "${var.name}-${random_integer.default.result}"
+  name       = var.name
   ip_version = "ipv4"
 }
 
