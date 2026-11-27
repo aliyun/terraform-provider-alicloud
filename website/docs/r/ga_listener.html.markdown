@@ -111,11 +111,15 @@ The following arguments are supported:
   -> **NOTE:** For `HTTP` or `HTTPS` protocol monitoring, only one monitoring port can be configured, that is, the start monitoring port and end monitoring port should be the same.
 * `forwarded_for_config` - (Optional, Set, Available since v1.207.0) The XForward headers. See [`forwarded_for_config`](#forwarded_for_config) below.
 
+---
+
 ### `certificates`
 
 The certificates supports the following:
 
 * `id` - (Optional) The id of the certificate.
+
+---
 
 ### `port_ranges`
 
@@ -123,6 +127,8 @@ The port_ranges supports the following:
 
 * `from_port` - (Required, Int) The initial listening port used to receive requests and forward them to terminal nodes.
 * `to_port` - (Required, Int) The end listening port used to receive requests and forward them to terminal nodes.
+
+---
 
 ### `forwarded_for_config`
 
@@ -155,7 +161,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 15 mins) Used when create the Listener.
 * `update` - (Defaults to 3 mins) Used when update the Listener.

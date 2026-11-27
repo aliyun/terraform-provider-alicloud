@@ -198,6 +198,8 @@ lifecycle {
 }
 ```
 
+---
+
 ### `ad_auth_server`
 
 The ad_auth_server supports the following:
@@ -214,6 +216,8 @@ The ad_auth_server supports the following:
 * `port` - (Required) The port that is used to access the AD server.
 * `server` - (Required) The address of the AD server.
 * `standby_server` - (Optional) The address of the secondary AD server.
+
+---
 
 ### `ldap_auth_server`
 
@@ -240,7 +244,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 40 min) Used when create the Instance.
 * `update` - (Defaults to 20 min) Used when create the Instance.

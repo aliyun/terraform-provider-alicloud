@@ -86,6 +86,8 @@ The following arguments are supported:
 * `ip_set_config` - (Optional, ForceNew, Available since v1.294.0) The configurations of the acceleration area. See [`ip_set_config`](#ip_set_config) below.
 * `tags` - (Optional, Available since v1.207.1) A mapping of tags to assign to the resource.
 
+---
+
 ### `ip_set_config`
 
 The ip_set_config supports the following:
@@ -102,7 +104,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 3 mins) Used when creating the Ga Accelerator.
 * `update` - (Defaults to 6 mins) Used when updating the Ga Accelerator.

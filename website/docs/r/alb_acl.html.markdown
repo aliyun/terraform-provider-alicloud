@@ -48,13 +48,15 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
+---
+
 ### `acl_entries`
 
 The acl_entries supports the following:
 
 * `description` - (Optional) The description of the ACL entry. The description must be `1` to `256` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.),and underscores (_). It can also contain Chinese characters.
 * `entry` - (Optional) The IP address for the ACL entry.
-* `status` - (Optional) The status of the ACL entry. Valid values:
+* `status` - (Computed) The status of the ACL entry. Valid values:
   - `Adding`: The ACL entry is being added.
   - `Available`: The ACL entry is added and available.
   - `Removing`: The ACL entry is being removed.
@@ -68,7 +70,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 16 mins) Used when create the Acl.
 * `delete` - (Defaults to 16 mins) Used when delete the Acl.

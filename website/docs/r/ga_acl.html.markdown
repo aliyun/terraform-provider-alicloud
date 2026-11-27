@@ -55,6 +55,8 @@ The following arguments are supported:
   -> **NOTE:** "Field `acl_entries` has been deprecated from provider version 1.190.0 and it will be removed in the future version. Please use the new resource `alicloud_ga_acl_entry_attachment`."
 * `dry_run` - (Optional, Bool) The dry run.
 
+---
+
 ### `acl_entries`
 
 The acl_entries supports the following:
@@ -71,7 +73,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Acl.
 * `update` - (Defaults to 5 mins) Used when update the Acl.

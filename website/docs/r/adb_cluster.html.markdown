@@ -13,7 +13,7 @@ Provides a ADB cluster resource. An ADB cluster is an isolated database
 environment in the cloud. An ADB cluster can contain multiple user-created
 databases.
 
--> **DEPRECATED:** This resource  has been deprecated from version `1.121.0`. Please use new resource [alicloud_adb_db_cluster](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/adb_cluster).
+-> **DEPRECATED:** This resource  has been deprecated from version `1.121.0`. Please use new resource [alicloud_adb_db_cluster](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/adb_db_cluster).
 
 ## Example Usage
 
@@ -121,7 +121,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 50 mins) Used when creating the adb cluster (until it reaches the initial `Running` status).
 * `update` - (Defaults to 72 mins) Used when updating the adb cluster (until it reaches the initial `Running` status).

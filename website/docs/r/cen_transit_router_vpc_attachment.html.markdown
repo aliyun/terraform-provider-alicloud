@@ -137,12 +137,16 @@ The following arguments will be discarded. Please use new fields as soon as poss
 
   -> **NOTE:** "Field `route_table_propagation_enabled` has been deprecated from provider version 1.192.0. Please use the resource `alicloud_cen_transit_router_route_table_propagation` instead, [how to use alicloud_cen_transit_router_route_table_propagation](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cen_transit_router_route_table_propagation)."
 
+---
+
 ### `options`
 
 The options supports the following:
 
 * `appliance_mode_support` - (Optional, Computed, Available since v1.279.0) Indicates whether appliance mode is enabled.
 * `ipv6_support` - (Optional, Computed, Available since v1.279.0) Indicates whether IPv6 is supported.
+
+---
 
 ### `zone_mappings`
 
@@ -171,7 +175,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 42 mins) Used when create the Transit Router Vpc Attachment.
 * `delete` - (Defaults to 20 mins) Used when delete the Transit Router Vpc Attachment.

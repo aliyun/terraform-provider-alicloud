@@ -40,6 +40,7 @@ type declaration struct {
 	id, pkg, name, file, receiver, hash string
 	refs                                []reference
 	results                             []reference
+	factoryAlias                        reference
 	signature                           string
 	requestPackage                      string
 	interfaceMethods                    []string
@@ -47,9 +48,12 @@ type declaration struct {
 	mayPromoteOptionalCallbacks         bool
 	assets                              []string
 	test                                bool
+	isFunc                              bool
 	acc, unit                           bool
 	assertedTypes                       []string
 	privateTestFunc                     bool
+	sweeperAddress                      string
+	staticRegistration                  bool
 }
 
 type snapshot struct {
@@ -64,14 +68,16 @@ type snapshot struct {
 }
 
 type accScope struct {
-	Packages           map[string][]string `json:"packages"`
-	ResourceFiles      []string            `json:"resourceFiles"`
-	Reasons            map[string][]string `json:"reasons"`
-	Blocked            []string            `json:"blocked"`
-	UnverifiedCoverage []string            `json:"unverifiedCoverage,omitempty"`
-	CoverageBlockers   []string            `json:"coverageBlockers"`
-	LayoutIssues       []layoutIssue       `json:"layoutIssues,omitempty"`
-	FullPackages       map[string][]string `json:"fullPackages,omitempty"`
+	Packages                 map[string][]string `json:"packages"`
+	ResourceFiles            []string            `json:"resourceFiles"`
+	Reasons                  map[string][]string `json:"reasons"`
+	Blocked                  []string            `json:"blocked"`
+	UnverifiedCoverage       []string            `json:"unverifiedCoverage,omitempty"`
+	UnreferencedDeclarations []string            `json:"unreferencedDeclarations,omitempty"`
+	AccOnlyBlockers          []string            `json:"accOnlyBlockers,omitempty"`
+	CoverageBlockers         []string            `json:"coverageBlockers"`
+	LayoutIssues             []layoutIssue       `json:"layoutIssues,omitempty"`
+	FullPackages             map[string][]string `json:"fullPackages,omitempty"`
 }
 
 func command(args ...string) ([]byte, error) {
@@ -154,9 +160,11 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 		return typeReference(x.Type, pkg, imports)
 	case *ast.TypeAssertExpr:
 		typ := typeReference(x.Type, pkg, imports)
-		if configureInterface(typ) {
+		if (typ.pointer && typ.name != "") || configureInterface(typ) {
 			return typ
 		}
+	case *ast.ParenExpr:
+		return valueType(x.X, pkg, imports, depth+1)
 	case *ast.UnaryExpr:
 		return valueType(x.X, pkg, imports, depth+1)
 	case *ast.CallExpr:
@@ -221,55 +229,60 @@ func valueType(expr ast.Expr, pkg string, imports map[string]string, depth int) 
 
 // Read the static registration slices and leave other ServicePackage logic in
 // the declaration fingerprint so mixed edits cannot pass as mapping-only changes.
-func normalizeRegistration(fn *ast.FuncDecl) (map[string]string, string) {
+func normalizeRegistration(fn *ast.FuncDecl, imports map[string]string) (map[string]string, string, bool) {
 	if fn.Body == nil || len(fn.Body.List) != 1 {
-		return nil, "return expression"
+		return nil, "return expression", false
 	}
 	ret, ok := fn.Body.List[0].(*ast.ReturnStmt)
 	if !ok || len(ret.Results) != 1 {
-		return nil, "return expression"
+		return nil, "return expression", false
 	}
 	body, ok := ret.Results[0].(*ast.CompositeLit)
 	if !ok {
-		return nil, "return expression"
+		return nil, "return expression", false
 	}
 	mappings := map[string]string{}
 	var remaining []ast.Expr
+	literalName := false
 	for _, entry := range body.Elts {
 		field, ok := entry.(*ast.KeyValueExpr)
 		if !ok {
-			return nil, "return expression"
+			return nil, "return expression", false
 		}
 		kind := receiverName(field.Key)
 		switch kind {
 		case "Resources", "SDKResources", "DataSources", "SDKDataSources", "EphemeralResources", "Actions", "ListResources":
 		default:
+			if kind == "Name" {
+				lit, ok := field.Value.(*ast.BasicLit)
+				literalName = ok && lit.Kind == token.STRING
+			}
 			remaining = append(remaining, entry)
 			continue
 		}
 		list, ok := field.Value.(*ast.CompositeLit)
 		if !ok {
-			return nil, kind
+			return nil, kind, false
 		}
 		slice, ok := list.Type.(*ast.ArrayType)
 		if !ok || slice.Len != nil {
-			return nil, kind
+			return nil, kind, false
 		}
 		elem, ok := slice.Elt.(*ast.SelectorExpr)
 		owner, qualified := body.Type.(*ast.SelectorExpr)
 		if !ok || !qualified || owner.Sel.Name != "ServicePackage" || receiverName(elem.X) != receiverName(owner.X) || elem.Sel.Name != strings.TrimSuffix(kind, "s") {
-			return nil, kind
+			return nil, kind, false
 		}
 		for _, element := range list.Elts {
 			item, ok := element.(*ast.CompositeLit)
 			if !ok || item.Type != nil || len(item.Elts) != 2 {
-				return nil, kind
+				return nil, kind, false
 			}
 			var name, factory string
 			for _, attr := range item.Elts {
 				pair, ok := attr.(*ast.KeyValueExpr)
 				if !ok {
-					return nil, kind
+					return nil, kind, false
 				}
 				switch receiverName(pair.Key) {
 				case "TypeName":
@@ -284,13 +297,18 @@ func normalizeRegistration(fn *ast.FuncDecl) (map[string]string, string) {
 			}
 			key := kind + ":" + name
 			if name == "" || factory == "" || mappings[key] != "" {
-				return nil, kind
+				return nil, kind, false
 			}
 			mappings[key] = factory
 		}
 	}
 	body.Elts = remaining
-	return mappings, ""
+	// A new ServicePackage has no previous fingerprint. Admit it only when the
+	// factory mappings and a literal product name account for the entire body.
+	owner, ok := body.Type.(*ast.SelectorExpr)
+	static := len(mappings) > 0 && len(remaining) == 1 && literalName && ok &&
+		imports[receiverName(owner.X)] == module+"alicloud/provider/conns"
+	return mappings, "", static
 }
 
 // Match direct SDK assertions on literal addresses only. A match is a repair hint, never coverage.
@@ -337,6 +355,217 @@ func methodSignature(fset *token.FileSet, fn *ast.FuncType) string {
 		parts = append(parts, "("+strings.Join(types, ",")+")")
 	}
 	return strings.Join(parts, "")
+}
+
+func stringLiteralValue(expr ast.Expr, depth int) string {
+	if depth > 8 {
+		return ""
+	}
+	switch x := expr.(type) {
+	case *ast.BasicLit:
+		if x.Kind == token.STRING {
+			value, _ := strconv.Unquote(x.Value)
+			return value
+		}
+	case *ast.Ident:
+		if x.Obj == nil {
+			return ""
+		}
+		switch decl := x.Obj.Decl.(type) {
+		case *ast.ValueSpec:
+			for i, name := range decl.Names {
+				if name.Name == x.Name && i < len(decl.Values) {
+					return stringLiteralValue(decl.Values[i], depth+1)
+				}
+			}
+		case *ast.AssignStmt:
+			for i, lhs := range decl.Lhs {
+				if id, ok := lhs.(*ast.Ident); ok && id.Name == x.Name && i < len(decl.Rhs) {
+					return stringLiteralValue(decl.Rhs[i], depth+1)
+				}
+			}
+		}
+	}
+	return ""
+}
+
+func returnedServiceType(expr ast.Expr, pkg string, imports map[string]string, depth int) reference {
+	if depth > 8 {
+		return reference{}
+	}
+	switch x := expr.(type) {
+	case *ast.FuncLit:
+		if x.Body == nil {
+			return reference{}
+		}
+		var found reference
+		valid := true
+		ast.Inspect(x.Body, func(n ast.Node) bool {
+			if !valid || n == nil {
+				return false
+			}
+			if _, nested := n.(*ast.FuncLit); nested {
+				return false
+			}
+			ret, ok := n.(*ast.ReturnStmt)
+			if !ok {
+				return true
+			}
+			if len(ret.Results) != 1 {
+				valid = false
+				return false
+			}
+			ref := valueType(ret.Results[0], pkg, imports, depth+1)
+			if ref.name == "" {
+				valid = false
+				return false
+			}
+			if found.name != "" && found != ref {
+				valid = false
+				return false
+			}
+			found = ref
+			return false
+		})
+		if valid {
+			return found
+		}
+	case *ast.Ident:
+		if x.Obj == nil {
+			return reference{}
+		}
+		switch decl := x.Obj.Decl.(type) {
+		case *ast.ValueSpec:
+			for i, name := range decl.Names {
+				if name.Name == x.Name && i < len(decl.Values) {
+					return returnedServiceType(decl.Values[i], pkg, imports, depth+1)
+				}
+			}
+		case *ast.AssignStmt:
+			for i, lhs := range decl.Lhs {
+				if id, ok := lhs.(*ast.Ident); ok && id.Name == x.Name && i < len(decl.Rhs) {
+					return returnedServiceType(decl.Rhs[i], pkg, imports, depth+1)
+				}
+			}
+		}
+	}
+	return reference{}
+}
+
+func describeMethodForResourceID(resourceID string) string {
+	start := strings.Index(resourceID, "alicloud_")
+	if start < 0 {
+		return ""
+	}
+	start += len("alicloud_")
+	dot := strings.Index(resourceID[start:], ".")
+	if dot <= 0 {
+		return ""
+	}
+	var b strings.Builder
+	b.WriteString("Describe")
+	for _, part := range strings.Split(resourceID[start:start+dot], "_") {
+		if len(part) > 0 {
+			b.WriteString(strings.ToUpper(part[:1]))
+			b.WriteString(part[1:])
+		}
+	}
+	return b.String()
+}
+
+func isStringSliceLiteral(expr ast.Expr) bool {
+	list, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return false
+	}
+	slice, ok := list.Type.(*ast.ArrayType)
+	if !ok || slice.Len != nil {
+		return false
+	}
+	elt, ok := slice.Elt.(*ast.Ident)
+	if !ok || elt.Name != "string" {
+		return false
+	}
+	for _, item := range list.Elts {
+		lit, ok := item.(*ast.BasicLit)
+		if !ok || lit.Kind != token.STRING {
+			return false
+		}
+	}
+	return true
+}
+
+// A literal SDK sweeper registration only installs a callback for its named
+// resource. Other initializer side effects must keep package-wide coverage.
+func registeredSweeper(fn *ast.FuncDecl, imports map[string]string) string {
+	if fn.Body == nil || len(fn.Body.List) != 1 {
+		return ""
+	}
+	stmt, ok := fn.Body.List[0].(*ast.ExprStmt)
+	if !ok {
+		return ""
+	}
+	call, ok := stmt.X.(*ast.CallExpr)
+	if !ok || len(call.Args) != 2 {
+		return ""
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	if !ok || sel.Sel.Name != "AddTestSweepers" {
+		return ""
+	}
+	alias, ok := sel.X.(*ast.Ident)
+	if !ok || alias.Obj != nil || (imports[alias.Name] != "github.com/hashicorp/terraform-plugin-testing/helper/resource" &&
+		imports[alias.Name] != "github.com/hashicorp/terraform-plugin-sdk/v2/helper/resource") {
+		return ""
+	}
+	name, ok := call.Args[0].(*ast.BasicLit)
+	if !ok || name.Kind != token.STRING {
+		return ""
+	}
+	address, _ := strconv.Unquote(name.Value)
+	ptr, ok := call.Args[1].(*ast.UnaryExpr)
+	if !ok || ptr.Op != token.AND {
+		return ""
+	}
+	spec, ok := ptr.X.(*ast.CompositeLit)
+	if !ok || len(spec.Elts) < 2 || len(spec.Elts) > 3 {
+		return ""
+	}
+	typ, ok := spec.Type.(*ast.SelectorExpr)
+	if !ok || receiverName(typ.X) != alias.Name || typ.Sel.Name != "Sweeper" {
+		return ""
+	}
+	hasName, hasCallback, hasDeps := false, false, false
+	for _, elt := range spec.Elts {
+		field, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			return ""
+		}
+		switch receiverName(field.Key) {
+		case "Name":
+			lit, ok := field.Value.(*ast.BasicLit)
+			if hasName || !ok || lit.Value != name.Value {
+				return ""
+			}
+			hasName = true
+		case "F":
+			if _, ok := field.Value.(*ast.Ident); hasCallback || !ok {
+				return ""
+			}
+			hasCallback = true
+		case "Dependencies":
+			if hasDeps || !isStringSliceLiteral(field.Value) {
+				return ""
+			}
+			hasDeps = true
+		default:
+			return ""
+		}
+	}
+	if hasName && hasCallback {
+		return address
+	}
+	return ""
 }
 
 func parseSource(s *snapshot, file string, data []byte) error {
@@ -396,19 +625,25 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			}
 		}
 	}
-	add := func(name, receiver string, node ast.Node) {
+	initIndex := 0
+	add := func(name, receiver string, node ast.Node) *declaration {
 		key := name
 		if receiver != "" {
 			key = receiver + "." + name
 		}
-		if name == "init" {
-			key += "@" + file
+		if name == "init" && receiver == "" {
+			key += "@" + strconv.Itoa(initIndex)
+			initIndex++
 		}
 		d := &declaration{id: pkg + ":" + key + "@" + file, pkg: pkg, name: name, receiver: receiver,
 			file: file, test: strings.HasSuffix(file, "_test.go")}
 		var factory *ast.FuncType
 		switch decl := node.(type) {
 		case *ast.FuncDecl:
+			d.isFunc = true
+			if d.test && receiver == "" && name == "init" {
+				d.sweeperAddress = registeredSweeper(decl, imports)
+			}
 			if decl.Recv == nil {
 				factory = decl.Type
 			}
@@ -455,8 +690,19 @@ func parseSource(s *snapshot, file string, data []byte) error {
 		case *ast.ValueSpec:
 			for i, ident := range decl.Names {
 				if ident.Name == name && i < len(decl.Values) {
-					if fn, ok := decl.Values[i].(*ast.FuncLit); ok {
-						factory = fn.Type
+					switch val := decl.Values[i].(type) {
+					case *ast.FuncLit:
+						factory = val.Type
+					case *ast.SelectorExpr:
+						if alias, ok := val.X.(*ast.Ident); ok && alias.Obj == nil {
+							if imported := imports[alias.Name]; strings.HasPrefix(imported, module+"alicloud") {
+								d.factoryAlias = reference{pkg: strings.TrimPrefix(imported, module), name: val.Sel.Name}
+							}
+						}
+					case *ast.Ident:
+						if val.Obj == nil || top[val.Obj.Decl.(ast.Node)] {
+							d.factoryAlias = reference{pkg: pkg, name: val.Name}
+						}
 					}
 				}
 			}
@@ -560,6 +806,38 @@ func parseSource(s *snapshot, file string, data []byte) error {
 						}
 					}
 				}
+				if d.test {
+					callee := ""
+					switch fn := x.Fun.(type) {
+					case *ast.Ident:
+						if fn.Name == "resourceCheckInitWithDescribeMethod" || fn.Name == "resourceCheckInit" {
+							callee = fn.Name
+						}
+					case *ast.SelectorExpr:
+						if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == module+"alicloud/acctest" {
+							if fn.Sel.Name == "ResourceCheckInitWithDescribeMethod" || fn.Sel.Name == "ResourceCheckInit" {
+								callee = fn.Sel.Name
+							}
+						}
+					}
+					method := ""
+					if (callee == "resourceCheckInitWithDescribeMethod" || callee == "ResourceCheckInitWithDescribeMethod") && len(x.Args) >= 4 {
+						method = stringLiteralValue(x.Args[3], 0)
+					} else if (callee == "resourceCheckInit" || callee == "ResourceCheckInit") && len(x.Args) >= 3 {
+						method = describeMethodForResourceID(stringLiteralValue(x.Args[0], 0))
+					}
+					if method != "" {
+						svc := returnedServiceType(x.Args[2], pkg, imports, 0)
+						if svc.name != "" {
+							if svc.pkg == "" {
+								svc.pkg = pkg
+							}
+							d.refs = append(d.refs, reference{pkg: svc.pkg, name: method,
+								receiver: svc.name, method: true, factory: svc.factory,
+								field: svc.field, resultIndex: svc.resultIndex, line: fset.Position(x.Pos()).Line})
+						}
+					}
+				}
 				if fn, ok := x.Fun.(*ast.SelectorExpr); ok && fn.Sel.Name == "Join" {
 					var parts []string
 					for _, arg := range x.Args {
@@ -583,6 +861,7 @@ func parseSource(s *snapshot, file string, data []byte) error {
 		bindings, _ := json.Marshal(usedImports)
 		d.hash = fmt.Sprintf("%x", sha256.Sum256([]byte(nodeText(fset, node)+directives+string(bindings))))
 		s.decls[d.id] = d
+		return d
 	}
 	for _, decl := range f.Decls {
 		switch x := decl.(type) {
@@ -591,12 +870,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			if x.Recv != nil {
 				receiver = receiverName(x.Recv.List[0].Type)
 			}
+			staticRegistration := false
 			if path.Base(file) == "register.go" && x.Name.Name == "ServicePackage" && receiver == "" {
-				if mappings, field := normalizeRegistration(x); mappings != nil {
+				if mappings, field, static := normalizeRegistration(x, imports); mappings != nil {
 					if s.registrations == nil {
 						s.registrations = map[string]map[string]string{}
 					}
 					s.registrations[file] = mappings
+					staticRegistration = static
 				} else {
 					if s.registrationIssues == nil {
 						s.registrationIssues = map[string]string{}
@@ -604,7 +885,7 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					s.registrationIssues[file] = field
 				}
 			}
-			add(x.Name.Name, receiver, x)
+			add(x.Name.Name, receiver, x).staticRegistration = staticRegistration
 		case *ast.GenDecl:
 			inherited := false
 			if x.Tok == token.CONST {
@@ -718,6 +999,11 @@ func reverseGraph(s *snapshot) map[string][]edge {
 	index := map[string][]string{}
 	methods := map[string]map[string]bool{}
 	for id, d := range s.decls {
+		// Go package initializers cannot be referenced by name. Keep their
+		// outgoing dependencies without creating edges between distinct inits.
+		if d.name == "init" && d.receiver == "" {
+			continue
+		}
 		key := d.pkg + ":" + d.name
 		if d.receiver != "" {
 			receiver := d.pkg + ":" + d.receiver
@@ -740,6 +1026,11 @@ func reverseGraph(s *snapshot) map[string][]edge {
 			}
 		}
 		index[key] = append(index[key], id)
+		if d.test && d.receiver == "" && ast.IsExported(d.name) && !strings.HasSuffix(d.pkg, "_test") {
+			// go test makes exported internal-test declarations visible to
+			// the external test package in this directory only.
+			index["test-export:"+d.pkg+":"+d.name] = append(index["test-export:"+d.pkg+":"+d.name], id)
+		}
 		if d.receiver == "" && !d.test {
 			index[strings.Split(d.pkg, "#")[0]+":"+d.name] = append(index[strings.Split(d.pkg, "#")[0]+":"+d.name], id)
 		}
@@ -798,13 +1089,22 @@ func reverseGraph(s *snapshot) map[string][]edge {
 		for _, ref := range d.refs {
 			externalPointer := false
 			if ref.factory {
-				factories := index[ref.pkg+":"+ref.receiver]
+				targetPkg, targetName := ref.pkg, ref.receiver
 				result := reference{}
-				if len(factories) == 1 {
+				for depth := 0; depth < 5; depth++ {
+					factories := index[targetPkg+":"+targetName]
+					if len(factories) != 1 {
+						break
+					}
 					factory := s.decls[factories[0]]
+					if factory.factoryAlias.name != "" {
+						targetPkg, targetName = factory.factoryAlias.pkg, factory.factoryAlias.name
+						continue
+					}
 					if ref.resultIndex < len(factory.results) {
 						result = factory.results[ref.resultIndex]
 					}
+					break
 				}
 				ref.pkg, ref.receiver = result.pkg, result.name
 				// A pointer to an external named type cannot be an interface receiver.
@@ -829,6 +1129,9 @@ func reverseGraph(s *snapshot) map[string][]edge {
 				key = ref.pkg + ":*." + ref.name
 			}
 			matches := index[key]
+			if !ref.method && d.test && strings.HasSuffix(d.pkg, "_test") && ref.pkg == path.Dir(d.file) {
+				matches = append(append([]string{}, matches...), index["test-export:"+strings.TrimSuffix(d.pkg, "_test")+":"+ref.name]...)
+			}
 			unresolved, interfaceCall := false, false
 			if ref.method {
 				testDir := "*"
@@ -855,17 +1158,26 @@ func reverseGraph(s *snapshot) map[string][]edge {
 							matches = append(matches, index[receiver+"."+ref.name]...)
 						}
 					}
-					if ref.optionalCallback && len(matches) == 0 {
+					concreteStruct := false
+					if len(matches) == 0 {
 						types := index[ref.pkg+":"+ref.receiver]
 						if len(types) == 1 {
 							typ := s.decls[types[0]]
-							if typ.structFields != nil && !typ.mayPromoteOptionalCallbacks {
-								continue
-							}
+							concreteStruct = typ.structFields != nil && !typ.mayPromoteOptionalCallbacks
+						}
+					}
+					if ref.optionalCallback && len(matches) == 0 {
+						if concreteStruct {
+							continue
 						}
 					} else if !ref.factory && len(matches) == 0 && (strings.HasPrefix(ref.pkg, "alicloud/") || strings.HasPrefix(ref.pkg, "alicloud#")) {
-						matches = index["method:"+ref.name]
-						unresolved = true
+						if !concreteStruct {
+							matches = index["method:"+ref.name]
+							unresolved = true
+						}
+					}
+					if ref.factory && len(matches) == 0 && concreteStruct {
+						continue
 					}
 				} else if !ref.optionalCallback && !ref.factory {
 					candidates := map[string]bool{}
@@ -965,6 +1277,11 @@ func possibleConsumers(before, after *snapshot, file string) (tests, production 
 func selectScope(before, after *snapshot, files []string) accScope {
 	result := accScope{Packages: map[string][]string{}, ResourceFiles: []string{}, Reasons: map[string][]string{}, Blocked: []string{}}
 	selected, resources, blocked := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	accOnly := map[string]bool{}
+	blockAcc := func(reason string) {
+		accOnly[reason] = true
+		blocked[reason] = true
+	}
 	missingCoverage := map[string]map[string]bool{}
 	directResources := map[string]bool{}
 	// File moves do not remove a uniquely identified symbol. Preserve package,
@@ -1026,19 +1343,22 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			result.Reasons[key] = append(result.Reasons[key], reason)
 		}
 	}
+	companion := func(file, testFile string) bool {
+		stem := strings.TrimSuffix(file, ".go")
+		return testFile == stem+"_test.go" || (strings.HasPrefix(testFile, stem+"_") &&
+			!after.files[strings.TrimSuffix(testFile, "_test.go")+".go"])
+	}
 	selectResource := func(file, reason string) {
 		if moved := movedFiles[file]; moved != "" {
 			file = moved
 		}
 		resources[file] = true
-		stem := strings.TrimSuffix(file, ".go")
 		found := false
 		for _, d := range after.decls {
 			if !d.test || !d.acc {
 				continue
 			}
-			if d.file == stem+"_test.go" || (strings.HasPrefix(d.file, stem+"_") &&
-				!after.files[strings.TrimSuffix(d.file, "_test.go")+".go"]) {
+			if companion(file, d.file) {
 				selectTest(d, reason)
 				found = true
 			}
@@ -1098,6 +1418,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			}
 		}
 	}
+	snapshots := []*snapshot{before, after}
 	graphs := []map[string][]edge{reverseGraph(before), reverseGraph(after)}
 	uncertain := map[string]map[string]bool{}
 	expand := func(file, reason string) {
@@ -1106,12 +1427,102 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		}
 		uncertain[file][reason] = true
 	}
+	packageWide := map[string]bool{}
+	selectTestInit := func(d *declaration, reason string) {
+		owner := strings.TrimSuffix(d.file, "_test.go") + ".go"
+		if entryAddresses[owner][d.sweeperAddress] {
+			selectResource(owner, reason)
+			return
+		}
+		if d.sweeperAddress != "" && path.Dir(d.file) == "alicloud/sweep" {
+			return
+		}
+		packageWide[path.Dir(d.file)] = true
+		expand(d.file, "test package initialization depends on "+reason)
+	}
 	hasLinkname := false
 	for _, snap := range []*snapshot{before, after} {
 		for _, directives := range snap.hazards {
 			hasLinkname = hasLinkname || strings.Contains(directives, "//go:linkname")
 		}
 	}
+	structReceivers := [2]map[string]bool{{}, {}}
+	for i, snap := range snapshots {
+		for _, decl := range snap.decls {
+			if !decl.test && decl.receiver == "" && decl.structFields != nil {
+				structReceivers[i][decl.pkg+":"+decl.name] = true
+			}
+		}
+	}
+	externalInterfaceMethods := map[string]bool{
+		"String": true, "GoString": true, "Format": true, "Error": true, "Unwrap": true,
+		"Is": true, "As": true, "MarshalJSON": true, "UnmarshalJSON": true, "MarshalText": true,
+		"UnmarshalText": true, "MarshalBinary": true, "UnmarshalBinary": true, "Close": true,
+		"Read": true, "Write": true, "ReadFrom": true, "WriteTo": true, "Seek": true,
+		"ServeHTTP": true, "Len": true, "Less": true, "Swap": true, "Metadata": true,
+		"Schema": true, "Configure": true, "Create": true, "Update": true, "Delete": true,
+		"ImportState": true, "ModifyPlan": true, "ValidateConfig": true, "UpgradeState": true,
+		"MoveState": true, "ConfigValidators": true, "Resources": true, "DataSources": true,
+		"EphemeralResources": true, "Actions": true, "Functions": true, "ListResources": true,
+		"MetaSchema": true, "StateStores": true, "Equal": true, "Type": true,
+		"Description": true, "MarkdownDescription": true,
+	}
+	isDeadServiceMethodNode := func(i int, d *declaration) bool {
+		return !d.test && !resourceFile(d.file, registered) && service(d) && d.receiver != "" &&
+			snapshots[i].hazards[d.file] == "" && !externalInterfaceMethods[d.name] &&
+			structReceivers[i][d.pkg+":"+d.receiver]
+	}
+	isDeadTestFuncNode := func(i int, d *declaration) bool {
+		return d.test && d.isFunc && d.receiver == "" && !d.acc && !d.unit &&
+			d.name != "init" && d.name != "TestMain" &&
+			!strings.HasPrefix(d.name, "Test") && !strings.HasPrefix(d.name, "Benchmark") &&
+			!strings.HasPrefix(d.name, "Fuzz") && !strings.HasPrefix(d.name, "Example") &&
+			snapshots[i].hazards[d.file] == ""
+	}
+	unreferencedServiceMethod := func(seed string) bool {
+		if hasLinkname {
+			return false
+		}
+		seen := map[string]bool{}
+		queue := []string{seed}
+		for len(queue) > 0 {
+			id := queue[0]
+			queue = queue[1:]
+			if moved := relocated[id]; moved != nil {
+				id = moved.id
+			}
+			if seen[id] {
+				continue
+			}
+			seen[id] = true
+			foundAny := false
+			for i, snap := range snapshots {
+				d := snap.decls[id]
+				if d == nil {
+					continue
+				}
+				foundAny = true
+				if id == seed {
+					if !isDeadServiceMethodNode(i, d) {
+						return false
+					}
+				} else if !isDeadServiceMethodNode(i, d) && !isDeadTestFuncNode(i, d) {
+					return false
+				}
+				for _, e := range graphs[i][id] {
+					if e.ambiguity != "" {
+						return false
+					}
+					queue = append(queue, e.caller)
+				}
+			}
+			if !foundAny {
+				return false
+			}
+		}
+		return true
+	}
+	unreferenced := map[string]bool{}
 	unusedTestFunc := func(old, current *declaration) bool {
 		// Methods may be called through interfaces, and package-level values can run at init.
 		if hasLinkname {
@@ -1126,6 +1537,44 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				snap = after
 			}
 			if !d.privateTestFunc || snap.hazards[d.file] != "" || len(graphs[i][d.id]) != 0 {
+				return false
+			}
+		}
+		return true
+	}
+	// Protocol servers invoke methods through interfaces. A private test
+	// receiver constructed exclusively by standalone unit tests cannot be
+	// delivered to an acceptance test. Type references in helpers, fixtures,
+	// initializers, or tests invoked by other functions keep normal analysis.
+	unitTestMethod := func(old, current *declaration) bool {
+		if hasLinkname {
+			return false
+		}
+		for i, d := range []*declaration{old, current} {
+			if d == nil {
+				continue
+			}
+			if !d.test || !strings.HasSuffix(d.pkg, "_test") || d.receiver == "" ||
+				ast.IsExported(d.receiver) || snapshots[i].hazards[d.file] != "" {
+				return false
+			}
+			// Only certify a receiver declared in the same test file.
+			typ := snapshots[i].decls[d.pkg+":"+d.receiver+"@"+d.file]
+			if typ == nil || typ.structFields == nil {
+				return false
+			}
+			found := false
+			for _, e := range graphs[i][typ.id] {
+				use := snapshots[i].decls[e.caller]
+				if use.receiver == d.receiver && use.pkg == d.pkg {
+					continue
+				}
+				if e.ambiguity != "" || !use.unit || len(graphs[i][use.id]) != 0 {
+					return false
+				}
+				found = true
+			}
+			if !found {
 				return false
 			}
 		}
@@ -1146,13 +1595,30 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				continue
 			}
 			seen[id] = true
+			d := after.decls[id]
+			if d == nil {
+				d = before.decls[id]
+			}
+			if d != nil && d.test && d.receiver != "" && unitTestMethod(before.decls[id], after.decls[id]) {
+				unit = true
+				continue
+			}
+			if d != nil && d.test && (d.name == "init" || d.name == "TestMain") && d.receiver == "" {
+				selectTestInit(d, reason)
+				covered = true
+				continue
+			}
+			// A removed test helper may have had only unit callers that
+			// were removed in the same change. That evidence applies to
+			// the deleted helper, never to surviving production code.
+			if d != nil && d.unit && (after.decls[id] != nil ||
+				(after.decls[seed] == nil && before.decls[seed] != nil && before.decls[seed].privateTestFunc)) {
+				unit = true
+			}
 			if d := after.decls[id]; d != nil {
 				if d.test && d.acc {
 					selectTest(d, reason)
 					covered = true
-				}
-				if d.test && d.unit {
-					unit = true
 				}
 				if resourceFile(d.file, registered) {
 					selectResource(d.file, reason)
@@ -1161,9 +1627,19 @@ func selectScope(before, after *snapshot, files []string) accScope {
 					continue
 				}
 			}
-			for _, graph := range graphs {
+			for i, graph := range graphs {
 				for _, e := range graph[id] {
 					if e.ambiguity != "" {
+						// A possible call from a unit test to a private test mock
+						// is bounded by that unit function. Keep walking in case
+						// an acceptance test explicitly invokes the unit function.
+						target := snapshots[i].decls[id]
+						caller := snapshots[i].decls[e.caller]
+						if target != nil && target.test && target.receiver != "" && !ast.IsExported(target.name) &&
+							caller.unit && caller.pkg == target.pkg {
+							queue = append(queue, e.caller)
+							continue
+						}
 						if sourceFile == "" {
 							// Asset seeds have no Go declaration to bound consumers.
 							blocked[e.ambiguity+"; manual impact review required"] = true
@@ -1199,12 +1675,19 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		}
 		if d.test || strings.HasPrefix(d.file, "alicloud/acctest/") {
 			if d.acc && current == nil && relocated[id] == nil {
-				blocked["removed/renamed AccTest "+reason+"; confirm replacement coverage"] = true
+				blockAcc("removed/renamed AccTest " + reason + "; confirm replacement coverage")
 				continue
 			}
 			if !d.test && d.name == "init" {
-				blocked["test-support package initialization changed: "+reason+"; manual importer impact review required"] = true
-			} else if d.name == "TestMain" || d.name == "init" {
+				blockAcc("test-support package initialization changed: " + reason + "; manual importer impact review required")
+			} else if d.name == "init" && d.receiver == "" {
+				for _, init := range []*declaration{old, current} {
+					if init != nil {
+						selectTestInit(init, reason)
+					}
+				}
+			} else if d.name == "TestMain" {
+				packageWide[dir] = true
 				for _, test := range after.decls {
 					if path.Dir(test.file) == path.Dir(d.file) {
 						selectTest(test, reason)
@@ -1221,9 +1704,16 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			selectResource(d.file, reason)
 		} else if service(d) {
 			if covered, unit := impact(id, reason, d.file); !covered && !unit {
-				expand(d.file, "cannot resolve service impact for "+reason)
+				if unreferencedServiceMethod(id) {
+					unreferenced[reason] = true
+				} else {
+					expand(d.file, "cannot resolve service impact for "+reason)
+				}
 			}
 		} else if path.Base(d.file) == "register.go" {
+			if old == nil && current != nil && current.staticRegistration && after.hazards[d.file] == "" {
+				continue // Each new mapping was already checked and its factory's tests selected.
+			}
 			if field := after.registrationIssues[d.file]; field != "" {
 				reason += " (" + field + ")"
 			}
@@ -1259,8 +1749,57 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				cases[dir] = append(cases[dir], d)
 			}
 		}
+		// Capture proven resource scope before considering any fallback.
+		// An earlier speculative expansion must never validate a later one.
+		owners := map[string]int{}
+		unproven := map[string][]string{}
+		for file := range after.files {
+			if !resourceFile(file, registered) {
+				continue
+			}
+			dir := path.Dir(file)
+			for _, test := range cases[dir] {
+				if companion(file, test.file) {
+					owners[dir]++
+					if !resources[file] {
+						unproven[dir] = append(unproven[dir], file)
+					}
+					break
+				}
+			}
+		}
 		for file, reasons := range uncertain {
+			block := func(message string) {
+				if strings.HasSuffix(file, "_test.go") {
+					blockAcc(message)
+				} else {
+					blocked[message] = true
+				}
+			}
 			tests, production := possibleConsumers(before, after, file)
+			services := map[string]bool{}
+			for dir := range tests {
+				if strings.HasPrefix(dir, "alicloud/service/") && len(cases[dir]) != 0 {
+					services[dir] = true
+				}
+			}
+			if len(services) > 1 {
+				block(fmt.Sprintf("%s: unresolved impact would expand to %d service packages; resolve the caller or review the affected resources before dispatch: %s",
+					file, len(services), strings.Join(sortedKeys(reasons), "; ")))
+				continue
+			}
+			mixed := false
+			for dir := range tests {
+				if !packageWide[dir] && owners[dir] > 1 && len(unproven[dir]) != 0 {
+					sort.Strings(unproven[dir])
+					block(fmt.Sprintf("%s: unresolved impact would include unproven resource suites in %s; verify the consumers before dispatch (%d unproven, e.g. %s): %s",
+						file, dir, len(unproven[dir]), unproven[dir][0], strings.Join(sortedKeys(reasons), "; ")))
+					mixed = true
+				}
+			}
+			if mixed {
+				continue
+			}
 			found := false
 			for dir := range tests {
 				if len(cases[dir]) == 0 {
@@ -1279,7 +1818,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			}
 			if !found || hasLinkname {
 				for reason := range reasons {
-					blocked[reason+"; manual impact review required"] = true
+					block(reason + "; manual impact review required")
 				}
 			}
 			for f := range after.files {
@@ -1341,6 +1880,8 @@ func selectScope(before, after *snapshot, files []string) accScope {
 		blocked[message] = true
 	}
 	result.UnverifiedCoverage = sortedKeys(unverifiedCoverage)
+	result.UnreferencedDeclarations = sortedKeys(unreferenced)
+	result.AccOnlyBlockers = sortedKeys(accOnly)
 	result.CoverageBlockers = sortedKeys(coverageBlockers)
 	result.ResourceFiles, result.Blocked = sortedKeys(resources), sortedKeys(blocked)
 	return result

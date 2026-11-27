@@ -118,8 +118,26 @@ func (c *Config) LoadEndpointWithContext(ctx context.Context, productCode string
 }
 
 func (c *Config) loadEndpoint(ctx context.Context, productCode string, regionID string, discover func(context.Context, string, string) (string, error)) error {
-	if err := ctx.Err(); err != nil {
+	endpoint, err := c.resolveEndpointForRegion(ctx, productCode, regionID, discover)
+	if err != nil {
 		return err
+	}
+	// Every caller of this chain passes a lower-case product code (see the
+	// NOTE on LoadEndpoint), so this single key keeps the historical
+	// per-branch write keys equivalent.
+	c.Endpoints.Store(productCode, endpoint)
+	return nil
+}
+
+// resolveEndpointForRegion walks the endpoint rules for one region —
+// environment overrides first, then the irregular product rules, then a
+// Location probe bounded by ctx, then the regular rules as a fallback — and
+// returns the resolved host. Caching stays with the callers: the shared
+// per-product entry for the provider's own region, and the region-scoped
+// composite entry for a request targeting another region.
+func (c *Config) resolveEndpointForRegion(ctx context.Context, productCode string, regionID string, discover func(context.Context, string, string) (string, error)) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
 	}
 	// Firstly, load endpoint from environment variables
 	endpoint := strings.TrimSpace(os.Getenv(fmt.Sprintf("ALIBABA_CLOUD_ENDPOINT_%s", strings.ToUpper(productCode))))
@@ -128,8 +146,7 @@ func (c *Config) loadEndpoint(ctx context.Context, productCode string, regionID 
 		endpoint = strings.TrimSpace(os.Getenv(fmt.Sprintf("%s_ENDPOINT", strings.ToUpper(productCode))))
 	}
 	if endpoint != "" {
-		c.Endpoints.Store(productCode, endpoint)
-		return nil
+		return endpoint, nil
 	}
 
 	// Secondly, load endpoint from known rules
@@ -146,8 +163,7 @@ func (c *Config) loadEndpoint(ctx context.Context, productCode string, regionID 
 		if strings.Contains(endpointFmt, "%s") {
 			endpointFmt = fmt.Sprintf(endpointFmt, regionID)
 		}
-		c.Endpoints.Store(productCode, endpointFmt)
-		return nil
+		return endpointFmt, nil
 	}
 
 	// Thirdly, load endpoint from location
@@ -156,7 +172,7 @@ func (c *Config) loadEndpoint(ctx context.Context, productCode string, regionID 
 	}
 	endpoint, err := discover(ctx, productCode, regionID)
 	if ctxErr := ctx.Err(); ctxErr != nil {
-		return ctxErr
+		return "", ctxErr
 	}
 	if err == nil {
 		if v, ok := regularProductEndpointForIntlAccount[productCode]; ok && c.isInternationalAccount() {
@@ -165,8 +181,9 @@ func (c *Config) loadEndpoint(ctx context.Context, productCode string, regionID 
 		if v, ok := regularProductEndpointReplace[endpoint]; ok {
 			endpoint = v
 		}
-		c.Endpoints.Store(strings.ToLower(productCode), endpoint)
-	} else if endpointFmt, ok := regularProductEndpoint[productCode]; ok {
+		return endpoint, nil
+	}
+	if endpointFmt, ok := regularProductEndpoint[productCode]; ok {
 		if v, ok := regularProductEndpointForIntlRegion[productCode]; ok && c.isInternationalRegion() {
 			endpointFmt = v
 		}
@@ -182,11 +199,10 @@ func (c *Config) loadEndpoint(ctx context.Context, productCode string, regionID 
 		if v, ok := regularProductEndpointReplace[endpointFmt]; ok {
 			endpointFmt = v
 		}
-		c.Endpoints.Store(productCode, endpointFmt)
 		log.Printf("[WARN] loading %s endpoint got an error: %#v. Using the endpoint %s instead.", productCode, err, endpointFmt)
-		return nil
+		return endpointFmt, nil
 	}
-	return err
+	return "", err
 }
 
 // Load current path endpoint file endpoints.xml, if failed, it will load from environment variables TF_ENDPOINT_PATH
@@ -226,6 +242,54 @@ func (c *Config) LoadAPIEndpointWithContext(ctx context.Context, productCode str
 		discover = discoverFns[0]
 	}
 	return c.loadAPIEndpoint(ctx, productCode, regionID, accountID, discover)
+}
+
+// RegionalEndpointCacheKey is the cache key of a product endpoint resolved
+// for one specific region. The "@" separator keeps it from ever colliding
+// with the plain product-code keys every other endpoint reader and writer
+// uses, so region-scoped entries can live in the same shared map without
+// being observed by the per-product lookups.
+func RegionalEndpointCacheKey(productCode, regionID string) string {
+	return productCode + "@" + regionID
+}
+
+// LoadAPIEndpointForRegion resolves the endpoint of a product for a region
+// other than the provider's own. Unlike LoadAPIEndpointWithContext it
+// neither reads nor writes the shared per-product cache entry, because that
+// entry holds the endpoint of whichever region resolved first — a
+// same-region call usually warms it during apply — while a cross-region
+// request signs with its own region, so a warm shared cache would sign one
+// region against another region's host. The environment override and the
+// per-region rule chain still apply, and resolved endpoints are cached under
+// RegionalEndpointCacheKey.
+func (c *Config) LoadAPIEndpointForRegion(ctx context.Context, productCode string, regionID string, accountID func() (string, error), discoverFns ...func(context.Context, string, string) (string, error)) (string, error) {
+	var discover func(context.Context, string, string) (string, error)
+	if len(discoverFns) > 0 {
+		discover = discoverFns[0]
+	}
+	return c.loadAPIEndpointForRegion(ctx, productCode, regionID, accountID, discover)
+}
+
+func (c *Config) loadAPIEndpointForRegion(ctx context.Context, productCode string, regionID string, accountID func() (string, error), discover func(context.Context, string, string) (string, error)) (string, error) {
+	if err := ctx.Err(); err != nil {
+		return "", err
+	}
+	key := RegionalEndpointCacheKey(productCode, regionID)
+	if v, ok := c.Endpoints.Load(key); ok && v.(string) != "" {
+		return c.formatEndpointWithAccountID(productCode, v.(string), accountID)
+	}
+	endpoint, err := c.resolveEndpointForRegion(ctx, productCode, regionID, discover)
+	if err != nil {
+		if ctxErr := ctx.Err(); ctxErr != nil {
+			return "", ctxErr
+		}
+		return "", fmt.Errorf("[ERROR] loading %s endpoint got an error: %w.", productCode, err)
+	}
+	if endpoint == "" {
+		return "", fmt.Errorf("[ERROR] missing the product %s endpoint.", productCode)
+	}
+	c.Endpoints.Store(key, endpoint)
+	return c.formatEndpointWithAccountID(productCode, endpoint, accountID)
 }
 
 func (c *Config) loadAPIEndpoint(ctx context.Context, productCode string, regionID string, accountID func() (string, error), discover func(context.Context, string, string) (string, error)) (string, error) {
@@ -314,7 +378,10 @@ func (c *Config) describeEndpointForServiceWithContext(ctx context.Context, prod
 	}
 	args := location.CreateDescribeEndpointsRequest()
 	args.ServiceCode = locationCode
-	args.Id = c.RegionId
+	// Location must describe the endpoints of the region the request targets,
+	// not the provider's client region, or a cross-region probe returns the
+	// client region's host.
+	args.Id = regionID
 	args.Domain = c.LocationEndpoint
 	if args.Domain == "" {
 		args.Domain = LoadEndpoint(regionID, LOCATIONCode)

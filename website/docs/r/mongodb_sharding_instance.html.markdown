@@ -180,6 +180,8 @@ The following arguments are supported:
 
   -> **NOTE:** `order_type` is only applicable to instances when `instance_charge_type` is `PrePaid`.
 
+---
+
 ### `security_ip_groups`
 
 The security_ip_groups supports the following:
@@ -188,6 +190,8 @@ The security_ip_groups supports the following:
 * `security_ip_list` - (Optional) The IP addresses in the security IP group. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
 * `security_ip_group_attribute` - (Optional) The attribute of the security IP group. It must be 1 to 120 characters in length and can contain letters and digits. Do not set this attribute to `hidden`; otherwise the group will be ignored by Read.
 
+---
+
 ### `parameters`
 
 The parameters supports the following:
@@ -195,11 +199,15 @@ The parameters supports the following:
 * `name` - (Required) The name of the parameter.
 * `value` - (Required) The value of the parameter.
 
+---
+
 ### `mongo_list`
 
 The mongo_list supports the following:
 
 * `node_class` - (Required) The instance type of the mongo node. see [Instance specifications](https://www.alibabacloud.com/help/doc-detail/57141.htm).
+
+---
 
 ### `shard_list`
 
@@ -210,6 +218,8 @@ The shard_list supports the following:
   - Custom storage space; value range: [10, 1,000]
   - 10-GB increments. Unit: GB.
 * `readonly_replicas` - (Optional, Int, Available since v1.126.0) The number of read-only nodes in shard node Default value: `0`. Valid values: `0` to `5`.
+
+---
 
 ### `config_server_list`
 
@@ -227,30 +237,58 @@ The following attributes are exported:
 * `ssl_status` - (Available since v1.259.0) The status of the SSL feature.
 * `key_ids` - (Available since v1.271.0) A list of instance keys.
 * `mongo_list` - The mongo nodes of the instance.
-  * `node_id` - The ID of the mongo node.
-  * `connect_string` - The endpoint of the mongo node.
-  * `port` - The port number that is used to connect to the mongo node.
 * `shard_list` - The information of the shard node.
-  * `node_id` - The ID of the shard node.
 * `config_server_list` - The information of the ConfigServer nodes.
-  * `node_id` - The ID of the Config Server node.
-  * `connect_string` - The connection address of the Config Server node.
-  * `port` - The connection port of the Config Server node.
-  * `max_connections` - The max connections of the Config Server node.
-  * `max_iops` - The maximum IOPS of the Config Server node.
-  * `node_description` - The description of the Config Server node.
 * `zone_infos` - (Available since v1.271.0) The information of nodes in the zone.
-  * `ins_name` - The ID of the node.
-  * `node_type` - The type of the node.
-  * `role_id` - The role ID.
-  * `role_type` - The role of the node.
-  * `zone_id` - The zone ID of the node.
+
+---
+
+### `mongo_list`
+
+The mongo_list supports the following attributes:
+
+* `node_id` - The ID of the mongo node.
+* `connect_string` - The endpoint of the mongo node.
+* `port` - The port number that is used to connect to the mongo node.
+
+---
+
+### `shard_list`
+
+The shard_list supports the following attributes:
+
+* `node_id` - The ID of the shard node.
+
+---
+
+### `config_server_list`
+
+The config_server_list supports the following attributes:
+
+* `node_id` - The ID of the Config Server node.
+* `connect_string` - The connection address of the Config Server node.
+* `port` - The connection port of the Config Server node.
+* `max_connections` - The max connections of the Config Server node.
+* `max_iops` - The maximum IOPS of the Config Server node.
+* `node_description` - The description of the Config Server node.
+
+---
+
+### `zone_infos`
+
+The zone_infos supports the following attributes:
+
+* `ins_name` - The ID of the node.
+* `node_type` - The type of the node.
+* `role_id` - The role ID.
+* `role_type` - The role of the node.
+* `zone_id` - The zone ID of the node.
 
 ## Timeouts
 
 -> **NOTE:** Available since v1.126.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 30 mins) Used when creating the Sharding Instance (until it reaches the initial `Running` status).
 * `update` - (Defaults to 120 mins) Used when updating the Sharding Instance (until it reaches the initial `Running` status).

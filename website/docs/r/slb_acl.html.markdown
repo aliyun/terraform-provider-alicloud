@@ -65,6 +65,8 @@ The following arguments are supported:
 * `tags` - (Optional, Available in v1.66.0+) A mapping of tags to assign to the resource.
 * `resource_group_id` - (Optional, ForceNew, Available in v1.67.0+) Resource group ID.
 
+---
+
 ### `entry_list`
 
 The entry mapping supports the following:

@@ -139,7 +139,7 @@ at the cost of preventing the use of the secret key in automation.
 
 -> **NOTE:** Available since v1.246.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Access Key.
 * `delete` - (Defaults to 5 mins) Used when delete the Access Key.

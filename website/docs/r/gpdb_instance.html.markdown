@@ -88,7 +88,7 @@ The following arguments are supported:
   -> **NOTE:** `effective_time` is a per-operation modifier and is not an instance attribute, so it is not read back from the API. When `MaintainTime` is used, the upgrade executes at the next maintenance window: until the upgrade task runs, the API keeps reporting the previous values of the upgraded attributes and the provider reports a plan diff for them. The provider does not wait for the value convergence in this case and returns after the upgrade request is accepted.
 
 * `vswitch_id` - (Required, ForceNew) The vswitch id.
-* `db_instance_class` - (Optional, ForceNew) The db instance class. see [Instance specifications](https://www.alibabacloud.com/help/en/analyticdb-for-postgresql/latest/instance-types).
+* `db_instance_class` - (Optional) The db instance class. see [Instance specifications](https://www.alibabacloud.com/help/en/analyticdb-for-postgresql/latest/instance-types).
 
   -> **NOTE:** This parameter must be passed in to create a storage reservation mode instance.
 
@@ -116,7 +116,7 @@ The following arguments are supported:
 * `instance_network_type` - (Optional, ForceNew) The network type of the instance. Valid values: `VPC`.
 * `vpc_id` - (Optional, ForceNew) The vpc ID of the resource.
 * `zone_id` - (Optional, ForceNew) The zone ID of the instance.
-* `instance_group_count` - (Optional, ForceNew, Int) The number of nodes. Valid values: `2`, `4`, `8`, `12`, `16`, `24`, `32`, `64`, `96`, `128`.
+* `instance_group_count` - (Optional, Int) The number of nodes. Valid values: `2`, `4`, `8`, `12`, `16`, `24`, `32`, `64`, `96`, `128`.
 * `payment_type` - (Optional) The billing method of the instance. Valid values: `Subscription`, `PayAsYouGo`.
 
   -> **NOTE:** From provider version 1.287.0, `payment_type` can be modified in both directions between `Subscription` and `PayAsYouGo`. When modifying the billing method of an instance to `Subscription`, `period` and `used_time` are required; when modifying the billing method of an instance to `PayAsYouGo`, `period` and `used_time` are not required. See [ModifyDBInstancePayType](https://www.alibabacloud.com/help/en/analyticdb-for-postgresql/latest/api-gpdb-2016-05-03-modifydbinstancepaytype).
@@ -197,6 +197,8 @@ The following arguments are supported:
 * `master_node_num` - (Optional, Int, Deprecated since v1.213.0) The number of Master nodes.
 * `private_ip_address` - (Optional, Deprecated since v1.213.0) The private ip address.
 
+---
+
 ### `ip_whitelist`
 
 The ip_whitelist supports the following:
@@ -205,6 +207,8 @@ The ip_whitelist supports the following:
   If the value contains `hidden`, this white list item will not output.
 * `ip_group_name` - (Optional) IP whitelist group name. Defaults to `default`, the built-in whitelist group; a group without a name is applied to the `default` group instead of creating a new one.
 * `security_ip_list` - (Optional) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]). System default to `["127.0.0.1"]`.
+
+---
 
 ### `parameters`
 
@@ -228,7 +232,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 60 mins) Used when create the DB Instance.
 * `update` - (Defaults to 60 mins) Used when update the DB Instance.

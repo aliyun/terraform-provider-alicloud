@@ -182,6 +182,8 @@ The following arguments are supported:
 * `global_security_group_list` - (Optional, List, Available since v1.257.0) The list of Global Security Group Ids.
 * `tags` - (Optional, Available since v1.66.0) A mapping of tags to assign to the resource.
 
+---
+
 ### `security_ip_groups`
 
 The security_ip_groups supports the following:
@@ -189,6 +191,8 @@ The security_ip_groups supports the following:
 * `security_ip_group_name` - (Optional) The name of the security IP group. If not specified, the default group name `default` is used. Each named group is managed independently from `security_ip_list` (which manages the `default` group).
 * `security_ip_list` - (Optional) The IP addresses in the security IP group. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
 * `security_ip_group_attribute` - (Optional) The attribute of the security IP group. It must be 1 to 120 characters in length and can contain letters and digits. Do not set this attribute to `hidden`; otherwise the group will be ignored by Read.
+
+---
 
 ### `parameters`
 
@@ -207,26 +211,40 @@ The following attributes are exported:
 * `ssl_status` - Status of the SSL feature.
 * `key_ids` - (Available since v1.271.0) A list of instance keys.
 * `zone_infos` - (Available since v1.271.0) The information of nodes in the zone.
-  * `ins_name` - The ID of the node.
-  * `node_type` - The type of the node.
-  * `role_id` - The role ID.
-  * `role_type` - The role of the node.
-  * `zone_id` - The zone ID of the node.
 * `replica_sets` - Replica set instance information.
-  * `vpc_id` - The private network ID of the node.
-  * `vswitch_id` - The virtual switch ID to launch DB instances in one VPC.
-  * `network_type` - The network type of the node.
-  * `vpc_cloud_instance_id` - VPC instance ID.
-  * `replica_set_role` - The role of the node.
-  * `connection_domain` - The connection address of the node.
-  * `connection_port` - The connection port of the node.
-  * `role_id` - The id of the role.
+
+---
+
+### `zone_infos`
+
+The zone_infos supports the following attributes:
+
+* `ins_name` - The ID of the node.
+* `node_type` - The type of the node.
+* `role_id` - The role ID.
+* `role_type` - The role of the node.
+* `zone_id` - The zone ID of the node.
+
+---
+
+### `replica_sets`
+
+The replica_sets supports the following attributes:
+
+* `vpc_id` - The private network ID of the node.
+* `vswitch_id` - The virtual switch ID to launch DB instances in one VPC.
+* `network_type` - The network type of the node.
+* `vpc_cloud_instance_id` - VPC instance ID.
+* `replica_set_role` - The role of the node.
+* `connection_domain` - The connection address of the node.
+* `connection_port` - The connection port of the node.
+* `role_id` - The id of the role.
 
 ## Timeouts
 
 -> **NOTE:** Available since v1.53.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 30 mins) Used when creating the MongoDB instance (until it reaches the initial `Running` status).
 * `update` - (Defaults to 120 mins) Used when updating the MongoDB instance (until it reaches the initial `Running` status).

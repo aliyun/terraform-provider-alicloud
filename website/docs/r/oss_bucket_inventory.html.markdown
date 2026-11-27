@@ -82,11 +82,15 @@ The following arguments are supported:
 * `optional_fields` - (Optional, Set) Sets the configuration items included in the manifest results. See [`optional_fields`](#optional_fields) below.
 * `schedule` - (Optional, Set) Container for storing inventory export cycle information. See [`schedule`](#schedule) below.
 
+---
+
 ### `destination`
 
 The destination supports the following:
 
 * `oss_bucket_destination` - (Optional, Set) The Bucket information stored after the list result is exported. See [`oss_bucket_destination`](#destination-oss_bucket_destination) below.
+
+---
 
 ### `destination-oss_bucket_destination`
 
@@ -99,6 +103,8 @@ The destination-oss_bucket_destination supports the following:
 * `prefix` - (Optional) The storage path prefix for the manifest file.
 * `role_arn` - (Optional) The name of the role that has the permission to read all files in the source Bucket and write files to the target Bucket. The format is acs:ram::uid:role/rolename.
 
+---
+
 ### `destination-oss_bucket_destination-encryption`
 
 The destination-oss_bucket_destination-encryption supports the following:
@@ -106,11 +112,15 @@ The destination-oss_bucket_destination-encryption supports the following:
 * `ssekms` - (Optional, Set) The container that holds the SSE-KMS encryption key. See [`ssekms`](#destination-oss_bucket_destination-encryption-ssekms) below.
 * `sseoss` - (Optional) The container that holds the SSE-OSS encryption method. Set it to an empty string when OSS-managed keys are used.
 
+---
+
 ### `destination-oss_bucket_destination-encryption-ssekms`
 
 The destination-oss_bucket_destination-encryption-ssekms supports the following:
 
 * `key_id` - (Optional) KMS key ID.
+
+---
 
 ### `filter`
 
@@ -123,6 +133,8 @@ The filter supports the following:
 * `storage_class` - (Optional) The storage type of the filter file. Multiple storage types can be specified. Optional values: Standard: Standard storage IA: low-frequency access Archive: Archive storage ColdArchive: cold Archive storage All (default): All storage types
 * `upper_size_bound` - (Optional, Int) The maximum size of the filter file, in B. Value range: greater than 0 B, less than or equal to 48.8 TB.
 
+---
+
 ### `incremental_inventory`
 
 The incremental_inventory supports the following:
@@ -131,11 +143,15 @@ The incremental_inventory supports the following:
 * `optional_fields` - (Optional, Set) Configuration container for incremental manifest file properties See [`optional_fields`](#incremental_inventory-optional_fields) below.
 * `schedule` - (Optional, Set) Incremental inventory export cycle container See [`schedule`](#incremental_inventory-schedule) below.
 
+---
+
 ### `incremental_inventory-optional_fields`
 
 The incremental_inventory-optional_fields supports the following:
 
 * `field` - (Optional, List) Incremental inventory export field list
+
+---
 
 ### `incremental_inventory-schedule`
 
@@ -143,11 +159,15 @@ The incremental_inventory-schedule supports the following:
 
 * `frequency` - (Optional, Int) Describes the period of incremental inventory file export, in seconds, currently fixed at 10 minutes.
 
+---
+
 ### `optional_fields`
 
 The optional_fields supports the following:
 
 * `field` - (Optional, List) The configuration items contained in the manifest results.
+
+---
 
 ### `schedule`
 
@@ -163,7 +183,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Inventory.
 * `delete` - (Defaults to 5 mins) Used when delete the Bucket Inventory.

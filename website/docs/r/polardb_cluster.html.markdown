@@ -216,8 +216,7 @@ The following arguments are supported:
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 * `db_cluster_ip_array` - (Optional, Type: list, Available since 1.130.0) db_cluster_ip_array defines how users can send requests to your API. See [`db_cluster_ip_array`](#db_cluster_ip_array) below.
-* `security_ips` - (Optional, Deprecated) This attribute has been deprecated from v1.130.0 and using `db_cluster_ip_array` sub-element `security_ips` instead.
-  Its value is same as `db_cluster_ip_array` sub-element `security_ips` value and its db_cluster_ip_array_name is "default".
+* `security_ips` - (Optional) Its value is same as `db_cluster_ip_array` sub-element `security_ips` value and its db_cluster_ip_array_name is "default".
 * `resource_group_id` (Optional, Computed, Available since 1.96.0) The ID of resource group which the PolarDB cluster belongs. If not specified, then it belongs to the default resource group.
 
   -> **NOTE:** From version 1.250.0, `resource_group_id` can be modified.
@@ -353,6 +352,8 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to PostgreSQL.
 
+---
+
 ### `db_cluster_ip_array`
 
 The db_cluster_ip_array supports the following:
@@ -364,6 +365,8 @@ The db_cluster_ip_array supports the following:
 * `modify_mode` - (Optional) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
 
   -> **NOTE:** There does not recommend setting modify_mode to `Append` or `Delete` and it will bring a potential diff error.
+
+---
 
 ### `parameters`
 
@@ -391,15 +394,22 @@ The following attributes are exported:
 * `automatic_rotation` - (Available since v1.289.0) Indicates whether automatic rotation of the TDE encryption key is enabled.
 * `rotation_interval` - (Available since v1.289.0) The rotation interval of the TDE encryption key.
 
-* `db_revision_version_list` - (Available since v1.216.0) The db_revision_version_list supports the following:
-  * `release_type` - (Available since v1.216.0) Database version release status. Valid values are `Stable`, `Old`, `HighRisk`.
-  * `revision_version_code` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
-  * `revision_version_name` - (Available since v1.216.0) The revision version number of the database engine.
-  * `release_note` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
+* `db_revision_version_list` - (Available since v1.216.0) The db_revision_version_list.
+
+---
+
+### `db_revision_version_list`
+
+The db_revision_version_list supports the following attributes:
+
+* `release_type` - (Available since v1.216.0) Database version release status. Valid values are `Stable`, `Old`, `HighRisk`.
+* `revision_version_code` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
+* `revision_version_name` - (Available since v1.216.0) The revision version number of the database engine.
+* `release_note` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 50 mins) Used when creating the polardb cluster (until it reaches the initial `Running` status).
 * `update` - (Defaults to 50 mins) Used when updating the polardb cluster (until it reaches the initial `Running` status).

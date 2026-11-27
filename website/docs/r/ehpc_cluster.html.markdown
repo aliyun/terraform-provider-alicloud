@@ -169,11 +169,15 @@ The following arguments are supported:
 * `zone_id` - (Optional, ForceNew) The ID of the zone.
 * `vpc_id` - (Optional, ForceNew) The ID of the virtual private cloud (VPC) to which the cluster belongs.
 
+---
+
 ### `application`
 
 The application supports the following:
 
 * `tag` - (Optional) The tag of the software.
+
+---
 
 ### `post_install_script`
 
@@ -181,6 +185,8 @@ The post_install_script supports the following:
 
 * `args` - (Optional) The parameter that is used to run the script after the cluster is created.
 * `url` - (Optional) The URL that is used to download the script after the cluster is created.
+
+---
 
 ### `additional_volumes`
 
@@ -197,6 +203,8 @@ The additional_volumes supports the following:
 * `volume_protocol` - (Optional) The type of the protocol that is used by the additional file system. Valid values: `NFS`, `SMB`. Default value: `NFS`
 * `volume_type` - (Optional) The type of the additional shared storage. Only NAS file systems are supported.
 
+---
+
 ### `additional_volumes-roles`
 
 The roles supports the following:
@@ -212,7 +220,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 20 mins) Used when create the Cluster.
 * `delete` - (Defaults to 5 mins) Used when delete the Cluster.

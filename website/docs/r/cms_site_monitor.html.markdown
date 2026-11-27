@@ -99,6 +99,8 @@ The following arguments are supported:
 * `options_json` - (Optional, Deprecated since v1.262.0) Field `options_json` has been deprecated from provider version 1.262.0. New field `option_json` instead.
 * `alert_ids` - (Optional, List, Deprecated since v1.262.0) Field `alert_ids` has been deprecated from provider version 1.262.0.
 
+---
+
 ### `custom_schedule`
 
 The custom_schedule supports the following:
@@ -108,6 +110,8 @@ The custom_schedule supports the following:
 * `start_hour` - (Optional, Int, Available since v1.262.0) The start time of the detection. Unit: hours.
 * `time_zone` - (Optional, Available since v1.262.0) The time zone of the detection.
 
+---
+
 ### `isp_cities`
 
 The isp_cities supports the following:
@@ -115,6 +119,8 @@ The isp_cities supports the following:
 * `city` - (Optional) The ID of the city.
 * `isp` - (Optional) The ID of the carrier.
 * `type` - (Optional, Available since v1.262.0) The network type of the detection point. Valid values: `IDC`, `LASTMILE`, and `MOBILE`.
+
+---
 
 ### `option_json`
 
@@ -184,6 +190,8 @@ The option_json supports the following:
 * `timeout` - (Optional, Int, Available since v1.262.0) Timeout time. Unit: milliseconds.
 * `user_name` - (Optional, Available since v1.262.0) The username of FTP, SMTP, or pop3.
 
+---
+
 ### `option_json-assertions`
 
 The option_json-assertions supports the following:
@@ -219,7 +227,7 @@ The following attributes are exported:
 
 -> **NOTE:** Available since 1.207.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Site Monitor.
 * `delete` - (Defaults to 5 mins) Used when delete the Site Monitor.

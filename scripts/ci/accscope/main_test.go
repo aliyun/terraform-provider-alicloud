@@ -159,6 +159,9 @@ func TestAccScopeDoesNotWaiveUnresolvedOrDeletedCoverage(t *testing.T) {
 			if len(result.Blocked) == 0 {
 				t.Fatalf("unresolved change silently waived: %+v", result)
 			}
+			if tc.name == "removed test" && !reflect.DeepEqual(result.AccOnlyBlockers, result.Blocked) {
+				t.Fatalf("removed AccTest should only block acceptance: %+v", result)
+			}
 		})
 	}
 }
@@ -454,7 +457,7 @@ func TestAccClient(t testArg) { _ = b.Public{} }`,
 	}
 }
 
-func TestAccScopeUnknownReceiverExpandsToEveryPotentialConsumer(t *testing.T) {
+func TestAccScopeUnknownReceiverBlocksCrossServiceExpansion(t *testing.T) {
 	files := map[string]string{
 		"alicloud/service/demo/service.go": `package demo
 type Service struct{}
@@ -472,13 +475,153 @@ func TestAccOtherInPackage(t *testing.T) {}`,
 	file := "alicloud/service/demo/service.go"
 	files[file] = strings.Replace(files[file], `"old"`, `"new"`, 1)
 	result := selectScope(before, fixture(t, files), []string{file})
-	want := map[string][]string{"alicloud/service/demo": {"TestAccDemo", "TestAccOtherInPackage"}, "alicloud/service/consumer": {"TestAccConsumer"}}
-	message := strings.Join(result.FullPackages["alicloud/service/demo"], "\n")
-	if len(result.Blocked) != 0 || !reflect.DeepEqual(result.Packages, want) ||
-		len(result.FullPackages["alicloud/service/consumer"]) == 0 || !strings.Contains(message, "resource_demo.go:2") ||
+	message := strings.Join(result.Blocked, "\n")
+	if len(result.Packages) != 0 || len(result.FullPackages) != 0 ||
+		!strings.Contains(message, "would expand to 2 service packages") || !strings.Contains(message, "resource_demo.go:2") ||
 		!strings.Contains(message, "receiver type could not be resolved") ||
 		!strings.Contains(message, "Service.Describe (alicloud/service/demo/service.go)") {
 		t.Fatalf("unknown receiver incorrectly treated as proven: %+v", result)
+	}
+}
+
+func TestResourceSweeperDoesNotConnectOtherInitializers(t *testing.T) {
+	const dir = "alicloud/service/demo/"
+	const svc = dir + "service.go"
+	const test = dir + "resource_demo_test.go"
+	const registration = `func init() { res.AddTestSweepers("alicloud_demo", &res.Sweeper{Name:"alicloud_demo", F:sweepDemo}) }`
+	files := map[string]string{
+		dir + "register.go":      `package demo; func ServicePackage() conns.ServicePackage { return conns.ServicePackage{SDKResources: []conns.SDKResource{{TypeName:"alicloud_demo",Factory: NewDemo}}} }`,
+		dir + "resource_demo.go": `package demo; func NewDemo() *Resource { return nil }`,
+		svc:                      `package demo; func Sweep() { old() }`,
+		test: `package demo_test
+import (d "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"; res "github.com/hashicorp/terraform-plugin-testing/helper/resource")
+func init() {}
+` + registration + `
+func sweepDemo() { d.Sweep() }
+func TestAccDemo(t *testing.T) {}`,
+		dir + "resource_other_test.go":            `package demo_test; func init() {}; func TestAccOther(t *testing.T) {}`,
+		"alicloud/service/unrelated/case_test.go": `package unrelated; import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"; func TestAccUnrelated(t *testing.T) {}`,
+	}
+	before := fixture(t, files)
+	files[svc] = strings.Replace(files[svc], "old()", "changed()", 1)
+	s := selectScope(before, fixture(t, files), []string{svc})
+	if len(s.Blocked) != 0 || len(s.FullPackages) != 0 || !reflect.DeepEqual(s.ResourceFiles, []string{dir + "resource_demo.go"}) ||
+		!reflect.DeepEqual(s.Packages["alicloud/service/demo"], []string{"TestAccDemo"}) {
+		t.Fatalf("sweeper must select the registered resource: %+v", s)
+	}
+	before = fixture(t, files)
+	files[test] = strings.Replace(files[test], registration, strings.Replace(registration, "{ res.", "{ sideEffect(); res.", 1), 1)
+	s = selectScope(before, fixture(t, files), []string{test})
+	if len(s.FullPackages) != 1 || !reflect.DeepEqual(s.Packages["alicloud/service/demo"], []string{"TestAccDemo", "TestAccOther"}) {
+		t.Fatalf("unknown initialization must retain the package suite: %+v", s)
+	}
+}
+
+func TestFallbackInServiceWithMultipleResourceOwners(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const helper = dir + "/service.go"
+	files := map[string]string{
+		helper:                        "package demo; func Changed() { old() }",
+		dir + "/resource_one.go":      "package demo; func One() {}",
+		dir + "/resource_one_test.go": "package demo_test; func TestAccOne(t *testing.T) {}",
+		dir + "/resource_two.go":      "package demo; func Two() {}",
+		dir + "/resource_two_test.go": "package demo_test; func TestAccTwo(t *testing.T) {}",
+	}
+	before := fixture(t, files)
+	files[helper] = strings.Replace(files[helper], "old()", "changed()", 1)
+	s := selectScope(before, fixture(t, files), []string{helper})
+	if len(s.Packages) != 0 || len(s.FullPackages) != 0 || !strings.Contains(strings.Join(s.Blocked, " "), "unproven resource suites") {
+		t.Fatalf("speculative multi-resource fallback must block: %+v", s)
+	}
+	testHelper := dir + "/mock_test.go"
+	before = fixture(t, files)
+	files[testHelper] = "package demo_test; var mock = unknownFactory()"
+	s = selectScope(before, fixture(t, files), []string{testHelper})
+	if len(s.Blocked) == 0 || !reflect.DeepEqual(s.AccOnlyBlockers, s.Blocked) {
+		t.Fatalf("test-only ambiguity must not block documentation: %+v", s)
+	}
+	files[dir+"/resource_one.go"] = "package demo; func One() { Changed() }"
+	files[dir+"/resource_two.go"] = "package demo; func Two() { Changed() }"
+	files["alicloud/service/other/resource_three.go"] = `package other; import d "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"; func Three() { d.Changed() }`
+	files["alicloud/service/other/resource_three_test.go"] = "package other; func TestAccThree(t *testing.T) {}"
+	before = fixture(t, files)
+	files[helper] = strings.Replace(files[helper], "changed()", "newBody()", 1)
+	s = selectScope(before, fixture(t, files), []string{helper})
+	want := map[string][]string{dir: {"TestAccOne", "TestAccTwo"}, "alicloud/service/other": {"TestAccThree"}}
+	if len(s.Blocked) != 0 || len(s.FullPackages) != 0 || !reflect.DeepEqual(s.Packages, want) {
+		t.Fatalf("all proven same- and cross-package consumers must run: %+v", s)
+	}
+}
+
+func TestInternalTestExportIsVisibleOnlyInItsExternalTestPackage(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/export_test.go"
+	const use = `import d "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"; `
+	files := map[string]string{
+		file:                                  "package demo; var Exported = internal",
+		dir + "/demo_test.go":                 "package demo_test; " + use + "func TestAccActual(t *testing.T) { d.Exported() }; func TestAccOther(t *testing.T) {}",
+		"alicloud/service/other/demo_test.go": "package other; " + use + "func TestAccElsewhere(t *testing.T) { d.Exported() }",
+	}
+	before := fixture(t, files)
+	files[file] = strings.Replace(files[file], "internal", "changed", 1)
+	s := selectScope(before, fixture(t, files), []string{file})
+	if len(s.Blocked) != 0 || len(s.FullPackages) != 0 || !reflect.DeepEqual(s.Packages, map[string][]string{dir: {"TestAccActual"}}) {
+		t.Fatalf("wrong external test consumers: %+v", s)
+	}
+}
+
+func TestProtocolMethodOnUnitOnlyReceiver(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/demo_test.go"
+	const src = `package demo_test
+type stub struct{}
+func (*stub) ApplyResourceChange() { old() }
+func TestUnitProtocol(t *testing.T) { runServer(&stub{}) }
+func TestAccOther(t *testing.T) {}`
+	for _, sibling := range []string{"",
+		"func TestAccViaUnit(t *testing.T) { TestUnitProtocol(t) }",
+		"func TestAccAssert(t *testing.T) { _ = server().(*stub) }",
+		"var shared = &stub{}; func TestAccShared(t *testing.T) { runServer(shared) }",
+	} {
+		files := map[string]string{file: src, dir + "/other_test.go": "package demo_test\n" + sibling}
+		before := fixture(t, files)
+		files[file] = strings.Replace(src, "old()", "changed()", 1)
+		s := selectScope(before, fixture(t, files), []string{file})
+		if len(s.Blocked) != 0 || (len(s.Packages[dir]) != 0) != (sibling != "") {
+			t.Fatalf("incorrect protocol callback scope with sibling %q: %+v", sibling, s)
+		}
+	}
+}
+
+func TestAccScopeResolvesNamedPointerAssertion(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo
+import (
+	"sync"
+	"testing"
+)
+type fixtureManager struct{}
+func (*fixtureManager) cleanup() int { return 1 }
+type otherManager struct{}
+func (*otherManager) cleanup() int { return 2 }
+var fixtures sync.Map
+func TestAccDemo(t *testing.T) {
+	if value, ok := fixtures.Load(t); ok {
+		_ = value.(*fixtureManager).cleanup()
+	}
+}
+func TestAccOther(t *testing.T) {
+	if value, ok := fixtures.Load(t); ok {
+		_ = value.(*otherManager).cleanup()
+	}
+}`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "return 1", "return 3", 1)})
+	result := selectScope(before, after, []string{file})
+	if len(result.Blocked) != 0 || len(result.FullPackages) != 0 ||
+		!reflect.DeepEqual(result.Packages[dir], []string{"TestAccDemo"}) {
+		t.Fatalf("pointer assertion did not isolate the affected test: %+v", result)
 	}
 }
 
@@ -649,6 +792,49 @@ func TestAccAmqp(t *testing.T) {}`,
 	}
 }
 
+func TestNewStaticRegistration(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const register = dir + "/register.go"
+	const source = `package demo
+import c "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
+func ServicePackage() c.ServicePackage {
+	return c.ServicePackage{Name: "Demo",
+		Resources: []c.Resource{{TypeName: "alicloud_demo", Factory: NewDemo}},
+		DataSources: []c.DataSource{{TypeName: "alicloud_demos", Factory: NewDemos}},
+	}
+}`
+	files := map[string]string{
+		dir + "/resource_demo.go":          `package demo; import "example.invalid/resource"; func NewDemo() resource.Resource { return nil }`,
+		dir + "/resource_demo_test.go":     "package demo; func TestAccDemo(t *testing.T) {}",
+		dir + "/data_source_demos.go":      `package demo; import "example.invalid/datasource"; func NewDemos() datasource.DataSource { return nil }`,
+		dir + "/data_source_demos_test.go": "package demo; func TestAccDemos(t *testing.T) {}",
+	}
+	before := fixture(t, files)
+	files[register] = source
+	after := fixture(t, files)
+	scope := selectScope(before, after, []string{register})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccDemo", "TestAccDemos"}}) ||
+		!reflect.DeepEqual(scope.ResourceFiles, []string{dir + "/data_source_demos.go", dir + "/resource_demo.go"}) {
+		t.Fatalf("new static registration: %+v", scope)
+	}
+	for _, tc := range []struct{ old, new, blocker string }{
+		{`Name: "Demo"`, "Name: productName()", "unsupported registration change"},
+		{"return c.ServicePackage", "initialize(); return c.ServicePackage", "unsupported registration change"},
+		{"Factory: NewDemos", "Factory: selectFactory()", "unsupported registration change"},
+		{"Factory: NewDemos", "Factory: Missing", "cannot resolve AccTest scope"},
+	} {
+		files[register] = strings.Replace(source, tc.old, tc.new, 1)
+		scope := selectScope(before, fixture(t, files), []string{register})
+		if !strings.Contains(strings.Join(scope.Blocked, "\n"), tc.blocker) {
+			t.Errorf("%s: missing blocker %q: %+v", tc.new, tc.blocker, scope)
+		}
+	}
+	files[register] = strings.Replace(source, `"Demo"`, `"Renamed"`, 1)
+	if scope := selectScope(after, fixture(t, files), []string{register}); len(scope.Blocked) == 0 {
+		t.Fatal("changing an existing product name requires review")
+	}
+}
+
 func TestRegistrationAndHelperSelectOnlyActualDataSource(t *testing.T) {
 	const dir = "alicloud/service/ecs/"
 	const register = dir + "register.go"
@@ -814,5 +1000,288 @@ func TestFirstStaticListAndCompanionRepair(t *testing.T) {
 	scope = selectScope(before, fixture(t, files), []string{register})
 	if len(scope.Blocked) == 0 {
 		t.Fatalf("mixed edit was not blocked: %+v", scope)
+	}
+}
+
+func TestAccScopeTracesResourceCheckInitDescribeMethod(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const svcFile = dir + "/cross_service.go"
+	files := map[string]string{
+		svcFile: `package demo
+type RamService struct{}
+func NewRamService() *RamService { return &RamService{} }
+func (s *RamService) DescribeRamRoleAttachment(id string) error { return oldRam() }
+type Service struct{}
+func NewService() *Service { return &Service{} }
+func (s *Service) DescribeDemoItem(id string) error { return oldItem() }`,
+		dir + "/resource_ram_test.go": `package demo_test
+import (
+	"testing"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+	tfa "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+)
+func TestAccRamAttachment(t *testing.T) {
+	var v map[string]interface{}
+	rc := resourceCheckInitWithDescribeMethod("alicloud_ram_role_attachment.default", &v, func() interface{} {
+		return demo.NewRamService()
+	}, "DescribeRamRoleAttachment")
+	_ = rc
+}
+func TestAccDemoItem(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_demo_item.default"
+	serviceFunc := func() interface{} {
+		return demo.NewService()
+	}
+	rc := tfa.ResourceCheckInit(resourceId, &v, serviceFunc)
+	_ = rc
+}
+func TestAccUnrelated(t *testing.T) {}`,
+	}
+	before := fixture(t, files)
+
+	afterRam := map[string]string{}
+	for k, v := range files {
+		afterRam[k] = v
+	}
+	afterRam[svcFile] = strings.Replace(files[svcFile], "oldRam()", "newRam()", 1)
+	scope := selectScope(before, fixture(t, afterRam), []string{svcFile})
+	if len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 ||
+		!reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccRamAttachment"}}) {
+		t.Fatalf("resourceCheckInitWithDescribeMethod was not traced accurately: %+v", scope)
+	}
+
+	afterItem := map[string]string{}
+	for k, v := range files {
+		afterItem[k] = v
+	}
+	afterItem[svcFile] = strings.Replace(files[svcFile], "oldItem()", "newItem()", 1)
+	scope = selectScope(before, fixture(t, afterItem), []string{svcFile})
+	if len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 ||
+		!reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccDemoItem"}}) {
+		t.Fatalf("acctest.ResourceCheckInit was not traced accurately: %+v", scope)
+	}
+}
+
+func TestAccScopeStandaloneSweepPackageDoesNotExpandOrBlock(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const svc = dir + "/service_alicloud_demo.go"
+	const sweeper = "alicloud/sweep/sweeper_demo_test.go"
+	const sweepInit = `func init() {
+	res.AddTestSweepers("alicloud_demo", &res.Sweeper{
+		Name: "alicloud_demo",
+		F:    testSweepDemo,
+		Dependencies: []string{"alicloud_dep"},
+	})
+}`
+	files := map[string]string{
+		dir + "/register.go":           `package demo; func ServicePackage() conns.ServicePackage { return conns.ServicePackage{SDKResources: []conns.SDKResource{{TypeName:"alicloud_demo",Factory: NewDemo}}} }`,
+		dir + "/resource_demo.go":      `package demo; func NewDemo() *Resource { return nil }`,
+		dir + "/resource_demo_test.go": `package demo_test; func TestAccDemo(t *testing.T) {}`,
+		svc: `package demo
+type Service struct{}
+func NewService() *Service { return &Service{} }
+func (s *Service) SweepDemo() { oldSweep() }`,
+		sweeper: `package sweep_test
+import (
+	demo "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+	res "github.com/hashicorp/terraform-plugin-testing/helper/resource"
+)
+` + sweepInit + `
+func testSweepDemo(region string) error { demo.NewService().SweepDemo(); return nil }`,
+	}
+	before := fixture(t, files)
+	after := map[string]string{}
+	for k, v := range files {
+		after[k] = v
+	}
+	after[svc] = strings.Replace(files[svc], "oldSweep()", "newSweep()", 1)
+	scope := selectScope(before, fixture(t, after), []string{svc})
+	if len(scope.Blocked) != 0 || len(scope.Packages) != 0 || len(scope.FullPackages) != 0 {
+		t.Fatalf("standalone sweeper must not block or expand to resource AccTests: %+v", scope)
+	}
+
+	// If a resource also calls SweepDemo, that resource's AccTests must still be selected.
+	withResourceCaller := map[string]string{}
+	for k, v := range files {
+		withResourceCaller[k] = v
+	}
+	withResourceCaller[dir+"/resource_demo.go"] = `package demo; func NewDemo() *Resource { NewService().SweepDemo(); return nil }`
+	beforeWithRes := fixture(t, withResourceCaller)
+	withResourceCaller[svc] = strings.Replace(withResourceCaller[svc], "oldSweep()", "newSweep()", 1)
+	scope = selectScope(beforeWithRes, fixture(t, withResourceCaller), []string{svc})
+	if len(scope.Blocked) != 0 || !reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccDemo"}}) {
+		t.Fatalf("resource caller must still be selected alongside standalone sweeper: %+v", scope)
+	}
+
+	// Side effects or dynamic dependencies in alicloud/sweep init() must still block.
+	for _, tc := range []struct {
+		name, old, repl string
+	}{
+		{"side effect", "res.AddTestSweepers", "sideEffect(); res.AddTestSweepers"},
+		{"dynamic deps", `[]string{"alicloud_dep"}`, "dynamicDeps()"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dirty := map[string]string{}
+			for k, v := range files {
+				dirty[k] = v
+			}
+			dirty[sweeper] = strings.Replace(files[sweeper], tc.old, tc.repl, 1)
+			dirtyBefore := fixture(t, dirty)
+			dirty[svc] = strings.Replace(dirty[svc], "oldSweep()", "newSweep()", 1)
+			s := selectScope(dirtyBefore, fixture(t, dirty), []string{svc})
+			if len(s.Blocked) == 0 {
+				t.Fatalf("non-pure sweep init (%s) must remain blocked: %+v", tc.name, s)
+			}
+		})
+	}
+}
+
+func TestAccScopeSkipsUnreferencedServiceMethodsSafely(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const svc = dir + "/service_alicloud_demo.go"
+	base := map[string]string{
+		svc: `package demo
+type Service struct{}
+func (s *Service) DescribeDead() string { return "old" }
+func (s *Service) WaitForDead() string { return s.DescribeDead() }
+func (s *Service) String() string { return "oldStr" }`,
+		dir + "/resource_one.go":                  `package demo; func One() {}`,
+		dir + "/resource_one_test.go":             `package demo_test; func TestAccOne(t *testing.T) {}`,
+		dir + "/resource_two.go":                  `package demo; func Two() {}`,
+		dir + "/resource_two_test.go":             `package demo_test; func TestAccTwo(t *testing.T) {}`,
+		"alicloud/service/other/resource_test.go": `package other; import _ "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"; func TestAccOther(t *testing.T) {}`,
+	}
+	before := fixture(t, base)
+
+	// Transitive dead service method chain with 0 external callers is skipped without expanding scope.
+	deadAfter := map[string]string{}
+	for k, v := range base {
+		deadAfter[k] = v
+	}
+	deadAfter[svc] = strings.Replace(base[svc], `"old"`, `"new"`, 1)
+	scope := selectScope(before, fixture(t, deadAfter), []string{svc})
+	if len(scope.Blocked) != 0 || len(scope.Packages) != 0 || len(scope.FullPackages) != 0 ||
+		!reflect.DeepEqual(scope.UnreferencedDeclarations, []string{svc + ":DescribeDead"}) {
+		t.Fatalf("unreferenced dead service method should be skipped cleanly: %+v", scope)
+	}
+
+	// Standard/external interface method names (e.g. String) must NOT be waived.
+	strAfter := map[string]string{}
+	for k, v := range base {
+		strAfter[k] = v
+	}
+	strAfter[svc] = strings.Replace(base[svc], `"oldStr"`, `"newStr"`, 1)
+	scope = selectScope(before, fixture(t, strAfter), []string{svc})
+	if len(scope.Blocked) == 0 {
+		t.Fatalf("external interface method String() must not be waived as dead: %+v", scope)
+	}
+
+	// Unresolved/ambiguous caller on the same method name must still block.
+	ambig := map[string]string{}
+	for k, v := range base {
+		ambig[k] = v
+	}
+	ambig[dir+"/resource_one.go"] = `package demo; func One() { unknown().DescribeDead() }`
+	beforeAmbig := fixture(t, ambig)
+	ambig[svc] = strings.Replace(ambig[svc], `"old"`, `"new"`, 1)
+	scope = selectScope(beforeAmbig, fixture(t, ambig), []string{svc})
+	if len(scope.Blocked) == 0 {
+		t.Fatalf("ambiguous caller must not be waived as dead: %+v", scope)
+	}
+
+	// Service method referenced only by a disabled SkipTestAcc* helper chain is skipped cleanly.
+	skipOnly := map[string]string{}
+	for k, v := range base {
+		skipOnly[k] = v
+	}
+	skipOnly[dir+"/resource_one_test.go"] = `package demo_test
+import demo "github.com/aliyun/terraform-provider-alicloud/alicloud/service/demo"
+func checkDeadDestroy() { (&demo.Service{}).DescribeDead() }
+func SkipTestAccDead(t *testing.T) { checkDeadDestroy() }
+func TestAccOne(t *testing.T) {}`
+	beforeSkip := fixture(t, skipOnly)
+	skipOnly[svc] = strings.Replace(skipOnly[svc], `"old"`, `"new"`, 1)
+	scope = selectScope(beforeSkip, fixture(t, skipOnly), []string{svc})
+	if len(scope.Blocked) != 0 || len(scope.Packages) != 0 ||
+		!reflect.DeepEqual(scope.UnreferencedDeclarations, []string{svc + ":DescribeDead"}) {
+		t.Fatalf("dead service method only reached by SkipTestAcc* should be skipped: %+v", scope)
+	}
+}
+
+func TestAccScopeResolvesFactoryAliasesAndConcreteStructMismatch(t *testing.T) {
+	const dir = "alicloud/service/vpc"
+	const svc = dir + "/service_alicloud_vpc.go"
+	files := map[string]string{
+		svc: `package vpc
+type VpcService struct{}
+func NewVpcService() *VpcService { return &VpcService{} }
+func (s *VpcService) WaitForRouteEntry() error { return oldWait() }
+func (s *VpcService) DescribeRouteEntry() error { return oldDesc() }
+type VpcServiceV2 struct{}
+func NewVpcServiceV2() *VpcServiceV2 { return &VpcServiceV2{} }
+type OtherService struct{}
+func (s *OtherService) DescribeLegacy() error { return oldLegacy() }`,
+		dir + "/acc_typealiases_test.go": `package vpc_test
+import vpc "github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpc"
+var NewVpcService = vpc.NewVpcService
+var NewVpcServiceV2 = vpc.NewVpcServiceV2`,
+		dir + "/resource_route_entry_test.go": `package vpc_test
+import (
+	"testing"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+)
+func TestAccRouteEntry_wait(t *testing.T) {
+	svc := NewVpcService()
+	_ = svc.WaitForRouteEntry()
+}
+func TestAccRouteEntry_desc(t *testing.T) {
+	var v map[string]interface{}
+	_ = acctest.ResourceCheckInitWithDescribeMethod("alicloud_route_entry.default", &v, func() interface{} {
+		return NewVpcService()
+	}, "DescribeRouteEntry")
+}
+func TestAccRouteEntry_typoOnV2(t *testing.T) {
+	var v map[string]interface{}
+	_ = acctest.ResourceCheckInitWithDescribeMethod("alicloud_legacy.default", &v, func() interface{} {
+		return NewVpcServiceV2()
+	}, "DescribeLegacy")
+}
+func TestAccRouteEntry_unrelated(t *testing.T) {}`,
+	}
+	before := fixture(t, files)
+
+	afterWait := map[string]string{}
+	for k, v := range files {
+		afterWait[k] = v
+	}
+	afterWait[svc] = strings.Replace(files[svc], "oldWait()", "newWait()", 1)
+	scope := selectScope(before, fixture(t, afterWait), []string{svc})
+	if len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 ||
+		!reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccRouteEntry_wait"}}) {
+		t.Fatalf("factory alias direct call was not resolved: %+v", scope)
+	}
+
+	afterDesc := map[string]string{}
+	for k, v := range files {
+		afterDesc[k] = v
+	}
+	afterDesc[svc] = strings.Replace(files[svc], "oldDesc()", "newDesc()", 1)
+	scope = selectScope(before, fixture(t, afterDesc), []string{svc})
+	if len(scope.Blocked) != 0 || len(scope.FullPackages) != 0 ||
+		!reflect.DeepEqual(scope.Packages, map[string][]string{dir: {"TestAccRouteEntry_desc"}}) {
+		t.Fatalf("factory alias inside ResourceCheckInitWithDescribeMethod was not resolved: %+v", scope)
+	}
+
+	// A concrete struct (*VpcServiceV2) missing DescribeLegacy must NOT create an ambiguity edge onto OtherService.DescribeLegacy.
+	afterLegacy := map[string]string{}
+	for k, v := range files {
+		afterLegacy[k] = v
+	}
+	afterLegacy[svc] = strings.Replace(files[svc], "oldLegacy()", "newLegacy()", 1)
+	scope = selectScope(before, fixture(t, afterLegacy), []string{svc})
+	if len(scope.Blocked) != 0 || len(scope.Packages) != 0 ||
+		!reflect.DeepEqual(scope.UnreferencedDeclarations, []string{svc + ":DescribeLegacy"}) {
+		t.Fatalf("concrete struct mismatch leaked ambiguity onto another receiver: %+v", scope)
 	}
 }

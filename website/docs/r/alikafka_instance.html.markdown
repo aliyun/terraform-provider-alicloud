@@ -175,12 +175,16 @@ The following arguments are supported:
 | 90     | 2100-6100:100          |        100-450:1         |       1-500:1        |
 | 120    | 2700-6100:100          |        150-450:1         |       1-500:1        |
 
+---
+
 ### `serverless_config`
 
 The serverless_config supports the following:
 
 * `reserved_publish_capacity` - (Optional, Int) The reserved capacity for publishing messages. The minimum value is `60`.
 * `reserved_subscribe_capacity` - (Optional, Int) The reserved capacity for subscribing to message. The minimum value is `20`.
+
+---
 
 ### `confluent_config`
 
@@ -230,7 +234,7 @@ The following attributes are exported:
 
 -> **NOTE:** Available since v1.180.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 60 mins) Used when create the resource.
 * `update` - (Defaults to 120 mins) Used when update the resource.

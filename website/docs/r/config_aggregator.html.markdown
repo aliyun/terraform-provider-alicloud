@@ -67,6 +67,8 @@ The following arguments are supported:
 
   -> **NOTE:** If `aggregator_type` is set to `FOLDER`, `folder_id` is required.
 
+---
+
 ### `aggregator_accounts`
 
 The aggregator_accounts supports the following:
@@ -85,7 +87,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Aggregator.
 * `delete` - (Defaults to 5 mins) Used when delete the Aggregator.

@@ -192,6 +192,8 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew) The ID of the virtual private cloud (VPC).
 * `zone_id` - (Required, ForceNew) Zone ID
 
+---
+
 ### `additional_bandwidth`
 
 The `additional_bandwidth` block supports the following:
@@ -222,7 +224,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 60 mins) Used when create the Tair Instance.
 * `delete` - (Defaults to 30 mins) Used when delete the Tair Instance.

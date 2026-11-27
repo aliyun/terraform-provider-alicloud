@@ -4,6 +4,7 @@ import importlib.util
 import io
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
 import sys
@@ -39,6 +40,15 @@ class DocumentChecksTest(unittest.TestCase):
         self.assertIn('recovered', output)
         self.assertEqual(delays, [mock.call(2), mock.call(5)])
 
+    def test_npm_download_network_failure_recovers_and_keeps_failed_attempt_logs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            status, attempts, output, delays = self.run_link_failure(
+                directory, 'npm error code ETIMEDOUT', recover=True)
+            self.assertEqual((status, attempts), (0, 3))
+            self.assertEqual(output.count('npm error code ETIMEDOUT'), 2)
+            self.assertIn('recovered', output)
+            self.assertEqual(delays, [mock.call(2), mock.call(5)])
+
     def test_persistent_network_failure_still_fails_after_three_attempts(self):
         with tempfile.TemporaryDirectory() as directory:
             status, attempts, _, _ = self.run_link_failure(
@@ -63,7 +73,7 @@ class DocumentChecksTest(unittest.TestCase):
         self.assertEqual(delays, [])
 
     def test_tool_failure_and_other_checks_are_not_retried(self):
-        for name, message in [('markdown-link', 'npm error ETIMEDOUT'),
+        for name, message in [('markdown-link', 'npm error code EACCES'),
                               ('markdown-lint', '[✖] https://example.invalid/ -> Status: 0 ETIMEDOUT')]:
             with self.subTest(name=name, message=message), tempfile.TemporaryDirectory() as directory:
                 status, attempts, _, delays = self.run_link_failure(directory, message, name=name)
@@ -122,7 +132,8 @@ class ContentScopeTest(unittest.TestCase):
     def test_provider_index_keeps_its_remaining_documentation_checks(self):
         [index] = self.create(self.INDEX)
         commands = checks.scoped_commands([index])
-        for name in ('markdown-link', 'markdown-lint', 'misspell', 'terrafmt'):
+        self.assertNotIn('npx', commands['markdown-link'])
+        for name in ('markdown-lint', 'misspell', 'terrafmt'):
             self.assertIn('./' + index, commands[name])
 
     def test_resource_documentation_still_uses_the_page_template(self):
@@ -136,6 +147,162 @@ class ContentScopeTest(unittest.TestCase):
         content = checks.scoped_commands([index, resource])['Content']
         self.assertIn('./' + resource, content)
         self.assertNotIn('./' + index, content)
+
+    def test_all_resource_pages_run_in_one_checker_process(self):
+        # The checker builds one registration index for alicloud/service, so
+        # every changed page must reach the single "$checker" invocation; a
+        # per-document loop would also stop at the first failing page under
+        # bash -e and leave the pages behind it unchecked.
+        first, second = self.create('website/docs/r/first.html.markdown',
+                                    'website/docs/r/second.html.markdown')
+        content = checks.scoped_commands([first, second])['Content']
+        self.assertEqual(content.count('document_check.go'), 1)
+        self.assertIn('"$checker" ./' + first, content)
+        self.assertIn('./' + second, content)
+        self.assertNotIn('for doc in', content)
+
+
+class LocalDocumentContentCheckTest(unittest.TestCase):
+    """The local quick content check batches pages into one checker process.
+
+    go run recompiles the checker for every invocation, and the checker
+    builds its alicloud/service registration index once per process, so a
+    per-document go run pays both costs once per changed page.
+    """
+
+    SECTION_START = '# 2.6 Documentation content check'
+    SECTION_END = '# 2.7 Consistency check'
+
+    @classmethod
+    def setUpClass(cls):
+        script = (Path(__file__).resolve().parents[1] / 'local-ci-check.sh').read_text()
+        section = script[script.index(cls.SECTION_START):script.index(cls.SECTION_END)]
+        cls.code = '\n'.join(
+            line for line in section.splitlines() if not line.lstrip().startswith('#'))
+
+    def test_changed_pages_share_one_checker_invocation(self):
+        self.assertEqual(self.code.count('document_check.go'), 1)
+        self.assertIn('"${doc_check_targets[@]}"', self.code)
+        self.assertNotIn('document_check.go" "$doc"', self.code)
+
+
+class LocalQuickMisspellCheckTest(unittest.TestCase):
+    """The quick misspell check follows the formal document CI.
+
+    The formal document CI (scripts/ci/run-document-checks.py, wired up by
+    .aoneci/document-check.yml and .github/workflows/document-check.yml) runs
+    misspell v0.3.4 with the shared ignore list and no -locale, so legitimate
+    API or provider literal values such as the enum "Cancelled" are not
+    flagged as misspellings of "Canceled". The local quick check
+    (scripts/local-ci-check.sh) must apply the same rule in both strict and
+    smart mode.
+    """
+
+    SECTION_START = '# 2.3 Misspell check'
+    SECTION_END = '# 4. Build Check'
+
+    @classmethod
+    def setUpClass(cls):
+        script = (Path(__file__).resolve().parents[1] / 'local-ci-check.sh').read_text()
+        section = script[script.index(cls.SECTION_START):script.index(cls.SECTION_END)]
+        # Comments explain the rule and may mention the removed flags; only the
+        # executed lines carry the contract being asserted.
+        cls.section = '\n'.join(
+            line for line in section.splitlines() if not line.lstrip().startswith('#'))
+
+    def formal_ignore_list(self):
+        match = re.search(r"-i '([^']+)'", checks.COMMANDS['misspell'])
+        self.assertIsNotNone(match, 'formal document CI misspell rule missing its ignore list')
+        return match.group(1)
+
+    # Both formal document workflows install misspell from the same pinned
+    # module path; listing them here lets the version test read the pins
+    # instead of hardcoding v0.3.4 again.
+    WORKFLOW_PINS = ('.github/workflows/document-check.yml', '.aoneci/document-check.yml')
+
+    def formal_misspell_version(self):
+        """Return the misspell version both formal document workflows pin.
+
+        The version is read from the actual go install command of each
+        workflow, so bumping either pin is what turns the related tests
+        red; the cache-key line in the GitHub workflow also mentions the
+        version and must not satisfy the lookup.
+        """
+        repo = Path(__file__).resolve().parents[2]
+        versions = set()
+        for workflow in self.WORKFLOW_PINS:
+            text = (repo / workflow).read_text()
+            found = re.findall(r'cmd/misspell@(v\d+\.\d+\.\d+)', text)
+            self.assertTrue(found, 'misspell go install pin missing from ' + workflow)
+            versions.update(found)
+        self.assertEqual(
+            len(versions), 1,
+            'the document workflows pin different misspell versions: %s' % sorted(versions))
+        return versions.pop()
+
+    def test_installs_the_same_misspell_version_as_the_formal_ci(self):
+        version = self.formal_misspell_version()
+        self.assertIn('MISSPELL_VERSION="%s"' % version, self.section)
+        self.assertIn('misspell@${MISSPELL_VERSION}', self.section)
+        self.assertNotIn('@latest', self.section)
+
+    def test_reinstalls_when_the_installed_misspell_is_not_pinned(self):
+        # An existing misspell of another version must not satisfy the
+        # install gate: the section compares the module the installed
+        # binary was built from with the pinned version and reinstalls
+        # on mismatch.
+        self.assertIn('go version -m "$(command -v misspell)"', self.section)
+        self.assertIn('version="$MISSPELL_VERSION"', self.section)
+
+    def test_uses_the_shared_ignore_list_without_locale(self):
+        self.assertNotIn('-locale', self.section)
+        self.assertIn('MISSPELL_IGNORE_LIST="%s"' % self.formal_ignore_list(), self.section)
+
+    def test_every_misspell_invocation_shares_the_formal_arguments(self):
+        # Strict, smart and the executable guardrail (two misspell runs on one
+        # line) all carry the shared ignore list; no invocation may spell out
+        # a different -i argument.
+        self.assertEqual(
+            self.section.count(r'misspell -error -i \"$MISSPELL_IGNORE_LIST\"'), 4,
+            'strict, smart and the two guardrail misspell runs must share one argument set')
+        self.assertNotIn("-i '", self.section)
+
+    def test_guardrail_actually_executes_misspell_on_fixtures(self):
+        # The guardrail is the executable regression for the rule: it must run
+        # misspell on a real misspelling (expecting failure) and on the enum
+        # literal "Cancelled" (expecting success), instead of only asserting
+        # on the command text.
+        self.assertIn('MISSPELL_GUARDRAIL_DIR=$(mktemp -d)', self.section)
+        self.assertIn('recieve', self.section)
+        self.assertIn('Cancelled', self.section)
+        self.assertIn('failed to flag an injected misspelling', self.section)
+
+
+class ScopedMisspellIgnoreListTest(unittest.TestCase):
+    """Every copy of the misspell ignore list must stay identical.
+
+    run-document-checks.py spells the ignore list out twice (COMMANDS and the
+    scoped branch), and the local quick check keeps a third copy. A drift in
+    any single literal silently changes which words that path tolerates, so
+    the scoped command is compared against the formal COMMANDS rule.
+    """
+
+    def test_scoped_misspell_command_uses_the_formal_ignore_list(self):
+        with tempfile.TemporaryDirectory() as directory:
+            original = Path.cwd()
+            os.chdir(directory)
+            try:
+                doc = Path('website/docs/r/demo.html.markdown')
+                doc.parent.mkdir(parents=True)
+                doc.write_text('# Example\n')
+                scoped = checks.scoped_commands([str(doc)])['misspell']
+            finally:
+                os.chdir(original)
+        formal = re.search(r"-i '([^']+)'", checks.COMMANDS['misspell'])
+        scoped_list = re.search(r"-i '([^']+)'", scoped)
+        self.assertIsNotNone(formal, 'formal misspell rule missing its ignore list')
+        self.assertIsNotNone(scoped_list, 'scoped misspell command missing its ignore list')
+        self.assertEqual(scoped_list.group(1), formal.group(1))
 
 
 class DocumentToolDirectoryTest(unittest.TestCase):

@@ -83,6 +83,8 @@ The following arguments are supported:
 The following arguments will be discarded. Please use new fields as soon as possible:
 * `instance_name` - (Deprecated since v1.212.0). Field 'instance_name' has been deprecated from provider version 1.212.0. New field 'fs_name' instead.
 
+---
+
 ### `ecs_list`
 
 The ecs_list supports the following:
@@ -97,7 +99,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 * `create` - (Defaults to 5 mins) Used when create the Dbfs Instance.
 * `delete` - (Defaults to 5 mins) Used when delete the Dbfs Instance.
 * `update` - (Defaults to 5 mins) Used when update the Dbfs Instance.

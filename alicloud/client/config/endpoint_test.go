@@ -257,3 +257,62 @@ func TestUnitLoadAPIEndpointBackgroundRetriesLocation(t *testing.T) {
 	assert.GreaterOrEqual(t, atomic.LoadInt32(&calls), int32(2))
 	assert.Less(t, time.Since(started), 15*time.Second)
 }
+
+// TestUnitLoadAPIEndpointForRegionBypassesTheWarmSharedCache pins the
+// cross-region cache contract: the shared per-product entry only holds the
+// endpoint of whichever region resolved first — a same-region call usually
+// warms it during apply — so a request for another region must not read it
+// (it would carry one region's signature against another region's host),
+// must probe Location for its own region, and must cache under a
+// region-scoped key without touching the shared entry.
+func TestUnitLoadAPIEndpointForRegionBypassesTheWarmSharedCache(t *testing.T) {
+	config := endpointProbeConfig(t, "location.invalid.example")
+	// A same-region call during apply warmed the shared per-product entry.
+	config.Endpoints.Store("vpc", "vpc.cn-hangzhou.example")
+
+	var probed []string
+	discover := func(ctx context.Context, productCode string, regionID string) (string, error) {
+		probed = append(probed, productCode+"@"+regionID)
+		return "vpc.cn-beijing.example", nil
+	}
+	endpoint, err := config.LoadAPIEndpointForRegion(context.Background(), "vpc", "cn-beijing", func() (string, error) { return "", nil }, discover)
+	require.NoError(t, err)
+	assert.Equal(t, "vpc.cn-beijing.example", endpoint)
+	assert.Equal(t, []string{"vpc@cn-beijing"}, probed, "Location must describe the request's region")
+
+	shared, ok := config.Endpoints.Load("vpc")
+	require.True(t, ok)
+	assert.Equal(t, "vpc.cn-hangzhou.example", shared, "the warm shared entry must stay untouched")
+
+	regional, ok := config.Endpoints.Load(RegionalEndpointCacheKey("vpc", "cn-beijing"))
+	require.True(t, ok)
+	assert.Equal(t, "vpc.cn-beijing.example", regional)
+
+	// The region-scoped entry serves the second cross-region call without
+	// probing Location again.
+	endpoint, err = config.LoadAPIEndpointForRegion(context.Background(), "vpc", "cn-beijing", func() (string, error) { return "", nil },
+		func(ctx context.Context, productCode string, regionID string) (string, error) {
+			probed = append(probed, productCode+"@"+regionID)
+			return "vpc.somewhere-else.example", nil
+		})
+	require.NoError(t, err)
+	assert.Equal(t, "vpc.cn-beijing.example", endpoint)
+	assert.Len(t, probed, 1, "the region-scoped cache must serve the warm path")
+}
+
+// TestUnitLoadAPIEndpointForRegionKeepsTheEnvironmentOverride pins the
+// override precedence on the cross-region path: the environment endpoint
+// wins over the region rules without a Location probe, exactly as it does
+// for the provider's own region.
+func TestUnitLoadAPIEndpointForRegionKeepsTheEnvironmentOverride(t *testing.T) {
+	config := endpointProbeConfig(t, "location.invalid.example")
+	t.Setenv("ALIBABA_CLOUD_ENDPOINT_VPC", "vpc.env.example")
+
+	endpoint, err := config.LoadAPIEndpointForRegion(context.Background(), "vpc", "cn-beijing", func() (string, error) { return "", nil },
+		func(ctx context.Context, productCode string, regionID string) (string, error) {
+			t.Fatal("the environment override must win without a Location probe")
+			return "", nil
+		})
+	require.NoError(t, err)
+	assert.Equal(t, "vpc.env.example", endpoint)
+}

@@ -66,6 +66,8 @@ The following arguments are supported:
     `6`: Cloud product interaction.
 * `rules` - (Required) The information about the scheduling rules. See [`rules`](#rules) below.
 
+---
+
 ### `rules`
 
 The rules supports the following:
@@ -83,7 +85,7 @@ The rules supports the following:
 * `region_id` - (Optional) The region where the interaction resource that is used in the scheduling rule is deployed.
 
   -> **NOTE:** This parameter is returned only if the RuleType parameter is set to 2.
-* `status` - (Optional) The status of the scheduling rule.
+* `status` - (Computed) The status of the scheduling rule.
 
 ## Attributes Reference
 
@@ -96,7 +98,7 @@ The following attributes are exported:
 
 -> **NOTE:** Available in 1.163.0+
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 mins) Used when create the scheduler rule.
 * `update` - (Defaults to 1 mins) Used when update the scheduler rule.
