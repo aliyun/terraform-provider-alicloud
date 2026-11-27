@@ -1167,6 +1167,12 @@ func signVersionSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Optional: true,
 				},
+				"vpc": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Overrides the default request signature version for the VPC calls made by the provider's own products (including the cross-product vswitch, route table, NAT gateway, VPN gateway and router interface lookups).",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
+				},
 			},
 		},
 	}
