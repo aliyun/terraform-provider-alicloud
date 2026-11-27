@@ -392,24 +392,21 @@ data "alicloud_db_zones" "default" {
   db_instance_storage_type = "cloud_essd"
 }
 
-data "alicloud_vpcs" "default" {
-	name_regex = "^default-NODELETING$"
-}
-data "alicloud_vswitches" "default" {
-	vpc_id = data.alicloud_vpcs.default.ids[0]
-	zone_id      = data.alicloud_db_zones.default.ids[0]
-}
-
-resource "alicloud_vswitch" "vswitch" {
-  count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vpc_id            = data.alicloud_vpcs.default.ids[0]
-  cidr_block        = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
-  zone_id           = data.alicloud_db_zones.default.ids[0]
-  vswitch_name      = var.name
+// The fixture creates its own VPC and vswitch instead of looking up the
+// pre-stored "default-NODELETING" VPC used elsewhere in this package: the
+// remote AccTest runner account does not have that VPC, which made the plan
+// fail at data.alicloud_vpcs.default.ids[0] before the resource under test
+// was ever created (see MR comments for the two failed attempts).
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "172.16.0.0/16"
 }
 
-locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_db_zones.default.ids[0]
+  vswitch_name = var.name
 }
 
 resource "alicloud_db_instance" "default" {
@@ -418,7 +415,7 @@ resource "alicloud_db_instance" "default" {
   db_instance_storage_type = "cloud_essd"
   instance_type            = "mssql.x4.medium.e2"
   instance_storage         = 20
-  vswitch_id               = local.vswitch_id
+  vswitch_id               = alicloud_vswitch.default.id
   instance_name            = var.name
   category                 = "AlwaysOn"
 }
