@@ -99,7 +99,10 @@ data "alicloud_redis_tair_ai_gateway_instances" "default" {
 			{
 				// A regex that matches nothing must empty the result instead of failing. The
 				// depends_on keeps the read at apply time like the step above, so the empty
-				// result is produced by the regex and not by a plan-time read.
+				// result is produced by the regex and not by a plan-time read. names.0 is
+				// removed explicitly because ResourceAttrMapUpdateSet merges the map across
+				// steps: without the removal the first step's names.0 assertion would still
+				// run against the now-empty result.
 				Config: testAccRedisTairAIGatewayInstanceConfig(name, "") + `
 data "alicloud_redis_tair_ai_gateway_instances" "default" {
   name_regex = "^${var.name}-absent$"
@@ -111,6 +114,7 @@ data "alicloud_redis_tair_ai_gateway_instances" "default" {
 					testAccCheck(map[string]string{
 						"ids.#":       "0",
 						"names.#":     "0",
+						"names.0":     acctest.REMOVEKEY,
 						"instances.#": "0",
 					}),
 				),

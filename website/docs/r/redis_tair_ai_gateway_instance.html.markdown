@@ -69,7 +69,7 @@ resource "alicloud_redis_tair_ai_gateway_instance" "default" {
 The following arguments are supported:
 
 * `gateway_name` - (Optional, ForceNew) The name of the Tair AI gateway. If it is not set, the instance ID is used as the name.
-* `gateway_type` - (Required, ForceNew) The specification of the Tair AI gateway, for example `aigw.std.2`. The server rejects the create request with a `MissingParameter` error when it is not set.
+* `gateway_type` - (Optional, ForceNew) The specification of the Tair AI gateway, for example `aigw.std.2`. The server rejects the create request with a `MissingParameter` error when it is not set. The specification is write-only (the describe response never returns it), so an imported resource does not carry it back.
 * `plugin_type` - (Optional, ForceNew) The type of the plugin carried by the Tair AI gateway. The server declares this parameter deprecated: it is only sent when it is set.
 * `plugin_params` - (Optional, ForceNew) The parameters of the plugin carried by the Tair AI gateway, serialized as a JSON string.
 * `zone_id` - (Required, ForceNew) The ID of the zone in which to create the Tair AI gateway instance.
