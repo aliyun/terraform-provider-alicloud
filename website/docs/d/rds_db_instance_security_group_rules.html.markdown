@@ -15,7 +15,7 @@ For information about RDS DB Instance Security Group Rule and how to use it, see
 
 -> **NOTE:** Available since v2.4.0.
 
--> **NOTE:** The security group rule APIs only apply to RDS SQL Server instances. An instance without a security group attached returns an empty rule list.
+-> **NOTE:** The security group rule APIs only apply to RDS SQL Server instances. An instance without a security group attached returns an empty rule list. The rules are read from the VPC security group that RDS manages for the instance, so rules created on other instances of the same VPC may appear in the list while their instances exist; use the filters to select a specific rule.
 
 ## Example Usage
 
@@ -120,4 +120,4 @@ The rules supports the following attributes:
 * `ip_protocol` - (Read-Only, String) The transport layer protocol of the rule.
 * `port_range` - (Read-Only, String) The range of ports the rule opens.
 * `source_cidr_ip` - (Read-Only, String) The source IP address range of the rule.
-* `description` - (Read-Only, String) The description of the rule.
+* `description` - (Read-Only, String) The description of the rule. The API materializes an unset description as the literal string `null`, which is reported as an empty string.

@@ -94,7 +94,7 @@ The following arguments are supported:
 * `port_range` - (Required, String) The range of ports the rule opens, in the format `startPort/endPort`, for example `1/200`. Each port must be between 1 and 65535 and the start port must not exceed the end port.
 * `ip_protocol` - (Required, String) The transport layer protocol. Valid values: `TCP` and `UDP`. `ModifyDBInstanceSecurityGroupRule` requires the parameter, so the resource requires it up front to keep every later update expressible.
 * `source_cidr_ip` - (Required, String) The source IP address range in IPv4 CIDR format (for example `10.0.0.0/8`); a single address is written as its `/32` CIDR form (for example `10.0.0.1/32`). The value must be the masked form of the block, so it is echoed back unchanged.
-* `description` - (Optional, String) The description of the security group rule. The modify API requires the parameter, so an unset description is sent as an empty string, which keeps the rule's description empty.
+* `description` - (Optional, String) The description of the security group rule. The write APIs require the parameter, so an unset description is sent as an empty string. The API materializes an unset description as the literal string `null`; the provider normalizes that echo, so an unset description reads back empty. A description deliberately set to the literal `null` cannot be told apart from an unset one by these APIs.
 * `timeouts` - (Optional, See [`<resource>/timeouts`](https://www.terraform.io/docs/configuration/blocks/resources/syntax.html#operation-timeouts)) The timeouts block lets you configure how long to wait for the create, update and delete of the rule. Defaults to 5 minutes each.
 
 ## Attributes Reference

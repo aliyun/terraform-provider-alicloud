@@ -3,7 +3,9 @@ package rds_test
 import (
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -203,10 +205,80 @@ output "vswitch_ids" {
 	})
 }
 
-// TestAccDebugSgrRuleEmptyDescriptionProbe creates a rule without a
-// description through the raw API and dumps the Describe response, to see
-// what the gateway actually returns for the description of such a rule: the
-// resource's read-back matching expects the empty string back.
+// probeRpcPost runs one raw RPC, retrying throttling errors: the RDS rule
+// APIs rate-limit bursts of writes on the shared test account.
+func probeRpcPost(client *connectivity.AliyunClient, product, version, action string, request map[string]interface{}) (map[string]interface{}, error) {
+	var resp map[string]interface{}
+	var err error
+	for attempt := 0; attempt < 4; attempt++ {
+		resp, err = client.RpcPost(product, version, action, nil, request, true)
+		if err == nil || !strings.Contains(err.Error(), "Throttling") {
+			return resp, err
+		}
+		time.Sleep(20 * time.Second)
+	}
+	return resp, err
+}
+
+// probePermissions decodes the describe response's permission list, accepting
+// both gateway shapes of the Data field: an object whose securityGroup value
+// is a JSON string, and already-parsed objects.
+func probePermissions(resp map[string]interface{}) []map[string]interface{} {
+	raw, ok := resp["Data"]
+	if !ok || raw == nil {
+		return nil
+	}
+	var outer map[string]interface{}
+	switch v := raw.(type) {
+	case map[string]interface{}:
+		outer = v
+	case string:
+		if v == "" {
+			return nil
+		}
+		if err := json.Unmarshal([]byte(v), &outer); err != nil {
+			return nil
+		}
+	default:
+		return nil
+	}
+	sgRaw, ok := outer["securityGroup"]
+	if !ok {
+		sgRaw, ok = outer["SecurityGroup"]
+	}
+	if !ok || sgRaw == nil {
+		return nil
+	}
+	var group map[string]interface{}
+	switch v := sgRaw.(type) {
+	case string:
+		if v == "" {
+			return nil
+		}
+		if err := json.Unmarshal([]byte(v), &group); err != nil {
+			return nil
+		}
+	case map[string]interface{}:
+		group = v
+	default:
+		return nil
+	}
+	rawPermissions, _ := group["permissions"].([]interface{})
+	permissions := make([]map[string]interface{}, 0, len(rawPermissions))
+	for _, p := range rawPermissions {
+		permission, _ := p.(map[string]interface{})
+		if permission != nil {
+			permissions = append(permissions, permission)
+		}
+	}
+	return permissions
+}
+
+// TestAccDebugSgrRuleEmptyDescriptionProbe creates rules through the raw API
+// and dumps the Describe responses, to see what the gateway actually returns
+// for the description of a rule created or modified without one: the
+// resource's read-back matching compares the described description with the
+// planned one after normalizing the observed "null" echo.
 func TestAccDebugSgrRuleEmptyDescriptionProbe(t *testing.T) {
 	name := fmt.Sprintf("tf-testAccRdsDbInstanceSgrRuleProbe%d", tfacctest.RandIntRange(10000, 999999))
 	resource.Test(t, resource.TestCase{
@@ -225,9 +297,28 @@ func TestAccDebugSgrRuleEmptyDescriptionProbe(t *testing.T) {
 					}
 					instanceId := rs.Primary.ID
 
+					describe := func(label string) []map[string]interface{} {
+						describeReq := map[string]interface{}{
+							"RegionId":     client.RegionId,
+							"DBInstanceId": instanceId,
+							"SourceIp":     client.SourceIp,
+						}
+						describeResp, describeErr := probeRpcPost(client, "Rds", "2014-08-15", "DescribeDBInstanceSecurityGroupRule", describeReq)
+						describeJSON, _ := json.Marshal(describeResp)
+						t.Logf("[PROBE] describe %s: err=%v resp=%s", label, describeErr, describeJSON)
+						if describeErr != nil {
+							return nil
+						}
+						return probePermissions(describeResp)
+					}
+
+					// Pre-existing rules: the security group the rule APIs
+					// manage is VPC-scoped, so rules of other instances of the
+					// default VPC may already be visible here.
+					describe("before any probe create")
+
 					// Two shapes of an empty description: the key omitted
-					// entirely (what the resource's create does today) and
-					// the key present as an empty string.
+					// entirely and the key present as an empty string.
 					createOmitted := map[string]interface{}{
 						"RegionId":     client.RegionId,
 						"DBInstanceId": instanceId,
@@ -236,7 +327,7 @@ func TestAccDebugSgrRuleEmptyDescriptionProbe(t *testing.T) {
 						"SourceCidrIp": "10.0.0.1/32",
 						"ClientToken":  fmt.Sprintf("jarvis-probe-omitted-%s", name),
 					}
-					createResp, createErr := client.RpcPost("Rds", "2014-08-15", "CreateDBInstanceSecurityGroupRule", nil, createOmitted, true)
+					createResp, createErr := probeRpcPost(client, "Rds", "2014-08-15", "CreateDBInstanceSecurityGroupRule", createOmitted)
 					createJSON, _ := json.Marshal(createResp)
 					t.Logf("[PROBE] create with description key omitted: err=%v resp=%s", createErr, createJSON)
 
@@ -249,46 +340,77 @@ func TestAccDebugSgrRuleEmptyDescriptionProbe(t *testing.T) {
 						"Description":  "",
 						"ClientToken":  fmt.Sprintf("jarvis-probe-empty-%s", name),
 					}
-					createResp2, createErr2 := client.RpcPost("Rds", "2014-08-15", "CreateDBInstanceSecurityGroupRule", nil, createEmpty, true)
+					createResp2, createErr2 := probeRpcPost(client, "Rds", "2014-08-15", "CreateDBInstanceSecurityGroupRule", createEmpty)
 					createJSON2, _ := json.Marshal(createResp2)
 					t.Logf("[PROBE] create with description=\"\": err=%v resp=%s", createErr2, createJSON2)
 					if createErr != nil && createErr2 != nil {
 						return createErr
 					}
 
-					describeReq := map[string]interface{}{
-						"RegionId":     client.RegionId,
-						"DBInstanceId": instanceId,
-						"SourceIp":     client.SourceIp,
+					permissions := describe("after the empty-description creates")
+					var emptyRuleId string
+					for _, permission := range permissions {
+						rule, _ := permission["rule"].(map[string]interface{})
+						if rule == nil {
+							continue
+						}
+						if fmt.Sprintf("%v", rule["portRange"]) == "2384/2384" {
+							emptyRuleId = fmt.Sprintf("%v", permission["securityGroupRuleId"])
+						}
 					}
-					describeResp, describeErr := client.RpcPost("Rds", "2014-08-15", "DescribeDBInstanceSecurityGroupRule", nil, describeReq, true)
-					describeJSON, _ := json.Marshal(describeResp)
-					t.Logf("[PROBE] describe after empty-description create: err=%v resp=%s", describeErr, describeJSON)
 
-					// Best-effort cleanup of the probe rule; the instance
-					// destroy covers it anyway.
-					if describeErr == nil {
-						if data, ok := describeResp["Data"].(map[string]interface{}); ok {
-							if sg, ok := data["securityGroup"].(map[string]interface{}); ok {
-								if permissions, ok := sg["permissions"].([]interface{}); ok {
-									for _, p := range permissions {
-										permission, _ := p.(map[string]interface{})
-										rule, _ := permission["rule"].(map[string]interface{})
-										if fmt.Sprintf("%v", rule["sourceCidrIp"]) == "10.0.0.1/32" &&
-											fmt.Sprintf("%v", rule["ipProtocol"]) == "TCP" {
-											deleteReq := map[string]interface{}{
-												"RegionId":            client.RegionId,
-												"DBInstanceId":        instanceId,
-												"SecurityGroupRuleId": fmt.Sprintf("%v", permission["securityGroupRuleId"]),
-												"ClientToken":         fmt.Sprintf("jarvis-probe-del-%s", name),
-											}
-											deleteResp, deleteErr := client.RpcPost("Rds", "2014-08-15", "DeleteDBInstanceSecurityGroupRule", nil, deleteReq, true)
-											deleteJSON, _ := json.Marshal(deleteResp)
-											t.Logf("[PROBE] delete probe rule: err=%v resp=%s", deleteErr, deleteJSON)
-										}
-									}
-								}
+					// The modify API requires the description: observe what a
+					// set one and an explicit empty string each echo.
+					if emptyRuleId != "" {
+						modifySet := map[string]interface{}{
+							"RegionId":            client.RegionId,
+							"DBInstanceId":        instanceId,
+							"SecurityGroupRuleId": emptyRuleId,
+							"PortRange":           "2384/2384",
+							"IpProtocol":          "TCP",
+							"SourceCidrIp":        "10.0.0.1/32",
+							"Description":         "probe modified",
+							"ClientToken":         fmt.Sprintf("jarvis-probe-modset-%s", name),
+						}
+						modifyResp, modifyErr := probeRpcPost(client, "Rds", "2014-08-15", "ModifyDBInstanceSecurityGroupRule", modifySet)
+						modifyJSON, _ := json.Marshal(modifyResp)
+						t.Logf("[PROBE] modify with description set: err=%v resp=%s", modifyErr, modifyJSON)
+						describe("after modify with description set")
+
+						modifyEmpty := map[string]interface{}{
+							"RegionId":            client.RegionId,
+							"DBInstanceId":        instanceId,
+							"SecurityGroupRuleId": emptyRuleId,
+							"PortRange":           "2384/2384",
+							"IpProtocol":          "TCP",
+							"SourceCidrIp":        "10.0.0.1/32",
+							"Description":         "",
+							"ClientToken":         fmt.Sprintf("jarvis-probe-modempty-%s", name),
+						}
+						modifyResp2, modifyErr2 := probeRpcPost(client, "Rds", "2014-08-15", "ModifyDBInstanceSecurityGroupRule", modifyEmpty)
+						modifyJSON2, _ := json.Marshal(modifyResp2)
+						t.Logf("[PROBE] modify with description=\"\": err=%v resp=%s", modifyErr2, modifyJSON2)
+						describe("after modify with description=\"\"")
+					}
+
+					// Best-effort cleanup of the probe rules; the instance
+					// destroy covers them anyway.
+					for _, permission := range describe("before cleanup") {
+						rule, _ := permission["rule"].(map[string]interface{})
+						if rule == nil {
+							continue
+						}
+						if fmt.Sprintf("%v", rule["sourceCidrIp"]) == "10.0.0.1/32" &&
+							fmt.Sprintf("%v", rule["ipProtocol"]) == "TCP" {
+							deleteReq := map[string]interface{}{
+								"RegionId":            client.RegionId,
+								"DBInstanceId":        instanceId,
+								"SecurityGroupRuleId": fmt.Sprintf("%v", permission["securityGroupRuleId"]),
+								"ClientToken":         fmt.Sprintf("jarvis-probe-del-%s", name),
 							}
+							deleteResp, deleteErr := probeRpcPost(client, "Rds", "2014-08-15", "DeleteDBInstanceSecurityGroupRule", deleteReq)
+							deleteJSON, _ := json.Marshal(deleteResp)
+							t.Logf("[PROBE] delete probe rule: err=%v resp=%s", deleteErr, deleteJSON)
 						}
 					}
 					return nil

@@ -224,16 +224,20 @@ func (r *dbInstanceSecurityGroupRuleResource) Create(ctx context.Context, req re
 		return
 	}
 
+	// The description is always sent, even when unset: a create that omits the
+	// parameter leaves the rule with the literal description "null" (observed
+	// via the Describe response), and ModifyDBInstanceSecurityGroupRule
+	// requires the parameter anyway. The read-back comparison normalizes that
+	// echo, so the created rule matches whether the API keeps the empty string
+	// or materializes "null" for it.
 	request := map[string]interface{}{
 		"RegionId":     client.RegionId,
 		"DBInstanceId": plan.InstanceId.ValueString(),
 		"PortRange":    plan.PortRange.ValueString(),
 		"IpProtocol":   plan.IpProtocol.ValueString(),
 		"SourceCidrIp": plan.SourceCidrIp.ValueString(),
+		"Description":  dbInstanceSecurityGroupRulePlannedDescription(&plan),
 		"ClientToken":  helper.BuildClientToken(dbInstanceSecurityGroupRuleCreateAction),
-	}
-	if v := plan.Description.ValueString(); !plan.Description.IsNull() && v != "" {
-		request["Description"] = v
 	}
 
 	var response map[string]interface{}
@@ -317,7 +321,8 @@ func (r *dbInstanceSecurityGroupRuleResource) Read(ctx context.Context, req reso
 		return
 	}
 	// The API echoes an empty description both for an unset one and for a
-	// removed one, so the prior state's description is carried over: an
+	// removed one, and may materialize an unset one as the literal "null"; the
+	// echo is normalized, so the prior state's description is carried over: an
 	// explicitly configured empty description stays an empty string instead of
 	// becoming null, which would re-propose "" on every plan.
 	model := dbInstanceSecurityGroupRuleState(instanceId, permission, state.Description)
@@ -529,8 +534,8 @@ func (r *dbInstanceSecurityGroupRuleResource) ImportState(ctx context.Context, r
 // API response.
 func dbInstanceSecurityGroupRuleState(instanceId string, permission *dbInstanceSecurityGroupRulePermission, plannedDescription types.String) dbInstanceSecurityGroupRuleResourceModel {
 	description := types.StringNull()
-	if permission.Rule.Description != "" {
-		description = types.StringValue(permission.Rule.Description)
+	if echo := dbInstanceSecurityGroupRuleEchoDescription(permission.Rule.Description); echo != "" {
+		description = types.StringValue(echo)
 	} else if !plannedDescription.IsNull() {
 		description = types.StringValue(plannedDescription.ValueString())
 	}
@@ -591,7 +596,7 @@ func dbInstanceSecurityGroupRulePollForModify(ctx context.Context, client *conne
 			return false, nil
 		}
 		permission = found
-		return dbInstanceSecurityGroupRuleMatches(found, plan) && found.Rule.Description == expectedDescription, nil
+		return dbInstanceSecurityGroupRuleMatches(found, plan) && dbInstanceSecurityGroupRuleEchoDescription(found.Rule.Description) == expectedDescription, nil
 	})
 	if err != nil {
 		return nil, err
@@ -604,11 +609,13 @@ func dbInstanceSecurityGroupRulePollForModify(ctx context.Context, client *conne
 
 // dbInstanceSecurityGroupRuleWaitForMatch polls Describe until the newly
 // created rule appears. The create API returns no rule ID, so the rule is
-// located by matching the created attributes, including the description. The
-// rule IDs captured before the create decide which match is the created rule:
-// a match whose ID is new is preferred over a pre-existing one with equal
-// attributes, so the resource binds the rule it just created; only a
-// pre-existing match is adopted, which the docs call out.
+// located by matching the created attributes, including the description; the
+// described description is normalized, so an unset planned description also
+// matches the "null" echo the write may have left. The rule IDs captured
+// before the create decide which match is the created rule: a match whose ID
+// is new is preferred over a pre-existing one with equal attributes, so the
+// resource binds the rule it just created; only a pre-existing match is
+// adopted, which the docs call out.
 func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connectivity.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) (*dbInstanceSecurityGroupRulePermission, error) {
 	deadline, ok := ctx.Deadline()
 	if !ok {
@@ -622,7 +629,7 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 			var created, adopted *dbInstanceSecurityGroupRulePermission
 			for i := range permissions {
 				permission := &permissions[i]
-				if !dbInstanceSecurityGroupRuleMatches(permission, plan) || permission.Rule.Description != expectedDescription {
+				if !dbInstanceSecurityGroupRuleMatches(permission, plan) || dbInstanceSecurityGroupRuleEchoDescription(permission.Rule.Description) != expectedDescription {
 					continue
 				}
 				if _, ok := preExisting[permission.SecurityGroupRuleId]; ok {
@@ -664,10 +671,14 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 }
 
 // dbInstanceSecurityGroupRuleRollbackCreated deletes the rules the failed
-// create added: those matching the planned attributes, including the
-// description, whose IDs were absent before the create. Failures are logged
-// rather than raised, because the read-back error that triggered the rollback
-// is the actionable one.
+// create added: those matching the planned rule attributes whose IDs were
+// absent before the create. The description is deliberately not part of the
+// match: the write may have materialized the unset description as the literal
+// "null", and a rule left behind by this create stays visible to every
+// instance of the VPC-wide security group, so an orphan must not survive a
+// failed read-back on an echo quirk. Failures are logged rather than raised,
+// because the read-back error that triggered the rollback is the actionable
+// one.
 func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *connectivity.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) {
 	permissions, _, err := dbInstanceSecurityGroupRuleDescribe(ctx, client, plan.InstanceId.ValueString())
 	if err != nil {
@@ -678,13 +689,12 @@ func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *con
 		})
 		return
 	}
-	expectedDescription := dbInstanceSecurityGroupRulePlannedDescription(plan)
 	for i := range permissions {
 		permission := &permissions[i]
 		if _, ok := preExisting[permission.SecurityGroupRuleId]; ok {
 			continue
 		}
-		if !dbInstanceSecurityGroupRuleMatches(permission, plan) || permission.Rule.Description != expectedDescription {
+		if !dbInstanceSecurityGroupRuleMatches(permission, plan) {
 			continue
 		}
 		request := map[string]interface{}{

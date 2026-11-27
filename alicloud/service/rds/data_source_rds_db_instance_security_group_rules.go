@@ -161,6 +161,9 @@ func (d *dbInstanceSecurityGroupRulesDataSource) Read(ctx context.Context, req d
 	ids := make([]string, 0, len(permissions))
 	rules := make([]dbInstanceSecurityGroupRuleDataSourceModel, 0, len(permissions))
 	for _, permission := range permissions {
+		// The described description is normalized the same way the resource
+		// reads it back, so an unset description is an empty string here too.
+		description := dbInstanceSecurityGroupRuleEchoDescription(permission.Rule.Description)
 		if ipProtocolFilter != "" && !strings.EqualFold(permission.Rule.IpProtocol, ipProtocolFilter) {
 			continue
 		}
@@ -170,7 +173,7 @@ func (d *dbInstanceSecurityGroupRulesDataSource) Read(ctx context.Context, req d
 		if sourceCidrIpFilter != "" && permission.Rule.SourceCidrIp != sourceCidrIpFilter {
 			continue
 		}
-		if nameRegex != nil && !nameRegex.MatchString(permission.Rule.Description) {
+		if nameRegex != nil && !nameRegex.MatchString(description) {
 			continue
 		}
 		ids = append(ids, permission.SecurityGroupRuleId)
@@ -179,7 +182,7 @@ func (d *dbInstanceSecurityGroupRulesDataSource) Read(ctx context.Context, req d
 			IpProtocol:          types.StringValue(permission.Rule.IpProtocol),
 			PortRange:           types.StringValue(permission.Rule.PortRange),
 			SourceCidrIp:        types.StringValue(permission.Rule.SourceCidrIp),
-			Description:         types.StringValue(permission.Rule.Description),
+			Description:         types.StringValue(description),
 		})
 	}
 

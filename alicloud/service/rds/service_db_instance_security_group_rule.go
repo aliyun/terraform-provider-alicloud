@@ -89,6 +89,20 @@ type dbInstanceSecurityGroupRulePermission struct {
 	SecurityGroupRuleId string `json:"securityGroupRuleId"`
 }
 
+// dbInstanceSecurityGroupRuleEchoDescription renders a described rule
+// description as the value the resource's read-back comparisons, the state
+// and the data source report. The rule APIs materialize an unset description
+// as the literal string "null" (observed via DescribeDBInstanceSecurityGroupRule
+// for a create without the parameter), so "null" is read back as an unset
+// description; a description deliberately set to the literal "null" cannot be
+// told apart from an unset one by these APIs.
+func dbInstanceSecurityGroupRuleEchoDescription(description string) string {
+	if description == "null" {
+		return ""
+	}
+	return description
+}
+
 // dbInstanceSecurityGroupRuleIsNotFound reports whether an error means the
 // instance or the rule no longer exists.
 func dbInstanceSecurityGroupRuleIsNotFound(err error) bool {
