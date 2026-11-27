@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -324,7 +325,11 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 // testAccCheckRdsDbInstanceSecurityGroupRuleDestroy verifies the deleted rule is
 // absent from the instance's permission list. The Describe response is decoded
 // directly because the rule helper types are unexported; after the whole stack
-// is destroyed the describe fails with a not-found error.
+// is destroyed the describe fails with a not-found error. The RDS API
+// intermittently answers this describe with a transient server error (a 500
+// InvokeProxyFailure or a throttling rejection) while the stack teardown is
+// still in progress, which would fail the whole test even though the rule is
+// gone, so transient errors are retried a few times before the check fails.
 func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error {
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_rds_db_instance_security_group_rule" {
@@ -341,7 +346,15 @@ func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error
 			"DBInstanceId": instanceId,
 			"SourceIp":     client.SourceIp,
 		}
-		response, err := client.RpcPost("Rds", "2014-08-15", "DescribeDBInstanceSecurityGroupRule", nil, request, true)
+		var response map[string]interface{}
+		var err error
+		for attempt := 0; ; attempt++ {
+			response, err = client.RpcPost("Rds", "2014-08-15", "DescribeDBInstanceSecurityGroupRule", nil, request, true)
+			if err == nil || attempt == 4 || !testAccRdsDbInstanceSecurityGroupRuleTransientError(err) {
+				break
+			}
+			time.Sleep(20 * time.Second)
+		}
 		if err != nil {
 			// The whole stack is destroyed at this point, so the instance is
 			// gone; the message fallback mirrors the resource's IsNotFound.
@@ -378,4 +391,21 @@ func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error
 		}
 	}
 	return nil
+}
+
+// testAccRdsDbInstanceSecurityGroupRuleTransientError reports whether the
+// describe of the destroy check failed with a transient server-side error
+// worth retrying; not-found errors are not transient, they are the success
+// outcome of the check.
+func testAccRdsDbInstanceSecurityGroupRuleTransientError(err error) bool {
+	if err == nil {
+		return false
+	}
+	if errs.NotFoundError(err) || strings.Contains(err.Error(), "InvalidDBInstanceId.NotFound") {
+		return false
+	}
+	message := err.Error()
+	return strings.Contains(message, "Throttling") ||
+		strings.Contains(message, "InvokeProxyFailure") ||
+		strings.Contains(message, "InternalError")
 }
