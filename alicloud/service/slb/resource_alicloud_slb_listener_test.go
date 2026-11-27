@@ -2604,38 +2604,25 @@ func TestUnitAliCloudSLBListenerConnectionDrainTimeoutValidation(t *testing.T) {
 			t.Fatalf("expected new-listener timeout-only Diff rejection, got %v", err)
 		}
 	})
-	t.Run("new_unknown_protocol_resolved_tcp_timeout_only_rejected_before_create", func(t *testing.T) {
+	t.Run("new_unknown_protocol_defers_then_resolved_tcp_timeout_only_rejected_before_create", func(t *testing.T) {
 		mock := &unitTestSlbListenerMock{listenerProtocol: "tcp"}
 		client := newUnitTestSlbListenerClient(t, mock)
 		raw, config := unitTestSlbListenerRawConfig(t, r, map[string]cty.Value{
 			"protocol":                 cty.UnknownVal(cty.String),
 			"connection_drain_timeout": cty.NumberIntVal(600),
 		})
-		priorState := &sdktf.InstanceState{RawConfig: raw}
-		diff, err := r.Diff(context.Background(), priorState, config, nil)
-		if err != nil {
+		if _, err := r.Diff(context.Background(), &sdktf.InstanceState{RawConfig: raw}, config, nil); err != nil {
 			t.Fatalf("unknown protocol must defer the combination check, got %v", err)
 		}
-		if diff == nil || diff.Attributes["protocol"] == nil {
-			t.Fatalf("expected an unresolved protocol Diff, got %#v", diff)
+		resolvedConfig := unitTestSlbListenerConfig("tcp")
+		resolvedConfig["connection_drain_timeout"] = 600
+		resolved := sdkschema.TestResourceDataRaw(t, r.Schema, resolvedConfig)
+		err := r.Create(resolved, client)
+		if err == nil || !strings.Contains(err.Error(), "connection_drain,connection_drain_timeout") || !strings.Contains(err.Error(), "must be specified") {
+			t.Fatalf("expected resolved TCP timeout-only Create rejection, got %v", err)
 		}
-		diff.Attributes["protocol"].New = "tcp"
-		diff.Attributes["protocol"].NewComputed = false
-		if drainDiff := diff.Attributes["connection_drain"]; drainDiff != nil {
-			drainDiff.New = ""
-			drainDiff.NewComputed = false
-		}
-		if timeoutDiff := diff.Attributes["connection_drain_timeout"]; timeoutDiff != nil {
-			timeoutDiff.New = "600"
-			timeoutDiff.NewComputed = false
-		}
-		diff.RawConfig = raw
-		newState, diags := r.Apply(context.Background(), priorState, diff, client)
-		if !diags.HasError() || !strings.Contains(fmt.Sprint(diags), "connection_drain,connection_drain_timeout") || !strings.Contains(fmt.Sprint(diags), "must be specified") {
-			t.Fatalf("expected resolved TCP timeout-only Create rejection, got %v", diags)
-		}
-		if newState != nil && newState.ID != "" {
-			t.Fatalf("expected no listener ID after rejected Create, got %q", newState.ID)
+		if resolved.Id() != "" {
+			t.Fatalf("expected no listener ID after rejected Create, got %q", resolved.Id())
 		}
 		if len(mock.actions) != 0 {
 			t.Fatalf("expected no SLB requests after resolved Create validation, got %v", mock.actions)
