@@ -119,7 +119,6 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 			"push_type": {
 				Type:     schema.TypeString,
 				Required: true,
-				ForceNew: true,
 			},
 			"subscription_name": {
 				Type:     schema.TypeString,

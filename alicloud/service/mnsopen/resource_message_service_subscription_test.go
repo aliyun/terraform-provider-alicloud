@@ -293,14 +293,19 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	}
 }
 
-// Case push_type 变更必须由计划阶段的替换表达（ForceNew），不得在 Update 内销毁重建
+// Case push_type 保持 master 语义（Required、非 ForceNew）；dm_attributes 的变更由计划期替换表达
 // lintignore: R001
-func TestUnitAliCloudMessageServiceSubscriptionPushTypeForceNew(t *testing.T) {
+func TestUnitAliCloudMessageServiceSubscriptionPushTypeCompatibility(t *testing.T) {
 	schemaMap := sdkv2.Provider().ResourcesMap["alicloud_message_service_subscription"].Schema
+
 	pushType, ok := schemaMap["push_type"]
 	assert.True(t, ok)
 	assert.True(t, pushType.Required)
-	assert.True(t, pushType.ForceNew)
+	assert.False(t, pushType.ForceNew)
+
+	dmAttributes, ok := schemaMap["dm_attributes"]
+	assert.True(t, ok)
+	assert.True(t, dmAttributes.ForceNew)
 }
 
 // Case Subscription全生命周期_TF_增加dlq版本 9850
