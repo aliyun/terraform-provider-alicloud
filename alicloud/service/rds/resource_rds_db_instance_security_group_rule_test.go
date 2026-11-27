@@ -16,9 +16,15 @@ import (
 )
 
 // The security group rule APIs only apply to RDS SQL Server instances, so both
-// tests bootstrap their own SQL Server instance. The dependence creates its
-// own VPC and vswitch instead of reusing a conventionally named account VPC,
-// so the tests do not depend on that VPC being maintained in the account.
+// tests bootstrap their own SQL Server instance. The dependence reuses the
+// conventionally maintained account VPC and an existing vswitch in the zone,
+// creating a vswitch only when none exists, the same way the other SQL Server
+// tests in this package do; the test account's VPC quota is shared with
+// concurrently running tests, so per-run VPC creation fails on quota.
+// The instance class is pinned to mssql.x4.medium.s2 because the legacy
+// mem2 family, which DescribeAvailableClasses still lists first, no longer
+// has allocatable capacity in cn-beijing (InsufficientResourceCapacity for
+// mssql.mem2.large.s2 in every zone, while x4.medium.s2 provisions).
 func resourceRdsDbInstanceSecurityGroupRuleConfigDependence(name string) string {
 	return fmt.Sprintf(`
 variable "name" {
@@ -40,27 +46,37 @@ data "alicloud_db_instance_classes" "default" {
 	category = "HighAvailability"
 	db_instance_storage_type = "cloud_essd"
 	instance_charge_type = "PostPaid"
+	db_instance_class = "mssql.x4.medium.s2"
 }
 
-resource "alicloud_vpc" "this" {
-	vpc_name = var.name
-	cidr_block = "172.16.0.0/16"
+data "alicloud_vpcs" "default" {
+	name_regex = "^default-NODELETING$"
+}
+
+data "alicloud_vswitches" "default" {
+	vpc_id = data.alicloud_vpcs.default.ids.0
+	zone_id = data.alicloud_db_zones.default.zones.0.id
 }
 
 resource "alicloud_vswitch" "this" {
-	vpc_id = alicloud_vpc.this.id
-	cidr_block = "172.16.0.0/24"
-	zone_id = data.alicloud_db_zones.default.zones.0.id
+	count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+	vpc_id = data.alicloud_vpcs.default.ids.0
+	zone_id = data.alicloud_db_zones.default.ids.0
+	cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 8)
 	vswitch_name = var.name
+}
+
+locals {
+	vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
 	engine = "SQLServer"
 	engine_version = "2017_std_ha"
 	db_instance_storage_type = "cloud_essd"
-	instance_type = data.alicloud_db_instance_classes.default.instance_classes.0.instance_class
+	instance_type = "mssql.x4.medium.s2"
 	instance_storage = data.alicloud_db_instance_classes.default.instance_classes.0.storage_range.0.min
-	vswitch_id = alicloud_vswitch.this.id
+	vswitch_id = local.vswitch_id
 	instance_name = var.name
 }
 `, name)
