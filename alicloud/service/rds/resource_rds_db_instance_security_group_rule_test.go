@@ -17,9 +17,15 @@ import (
 
 // The security group rule APIs only apply to RDS SQL Server instances, so both
 // tests bootstrap their own SQL Server instance. The dependence reads the
-// account's default VPC and reuses an existing vswitch in the zone, creating
-// a vswitch only when none exists; the test account's VPC quota is shared
-// with concurrently running tests, so per-run VPC creation fails on quota.
+// account's default VPC but always creates the test's own vswitch in it; the
+// test account's VPC quota is shared with concurrently running tests, so
+// per-run VPC creation fails on quota. Reusing an existing vswitch of the
+// zone instead is not deterministic: sibling tests of the same suite run
+// concurrently in the same VPC and create their vswitches while this test
+// applies, so a vswitch-list data source read flips from empty to non-empty
+// between the apply and the post-apply plan, flips the vswitch count and
+// forces an instance replacement in that plan. The own vswitch takes a random
+// /20 slot of the VPC block, so concurrent creations do not collide.
 // The bootstrap must not match VPCs by a name from one specific test account:
 // the ACC runner and the plain terraform runs sit on different accounts, and
 // only one of them carries the conventionally named VPCs, so the name match
@@ -77,21 +83,11 @@ locals {
 	vpc_cidr_block = try(data.alicloud_vpcs.default.vpcs.0.cidr_block, data.alicloud_vpcs.any.vpcs.0.cidr_block)
 }
 
-data "alicloud_vswitches" "default" {
-	vpc_id = local.vpc_id
-	zone_id = data.alicloud_db_zones.default.zones.0.id
-}
-
 resource "alicloud_vswitch" "this" {
-	count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
 	vpc_id = local.vpc_id
 	zone_id = data.alicloud_db_zones.default.ids.0
 	cidr_block = cidrsubnet(local.vpc_cidr_block, 8, var.vswitch_netnum)
 	vswitch_name = var.name
-}
-
-locals {
-	vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
@@ -100,7 +96,7 @@ resource "alicloud_db_instance" "default" {
 	db_instance_storage_type = "cloud_essd"
 	instance_type = "mssql.x4.medium.s2"
 	instance_storage = data.alicloud_db_instance_classes.default.instance_classes.0.storage_range.0.min
-	vswitch_id = local.vswitch_id
+	vswitch_id = alicloud_vswitch.this.id
 	instance_name = var.name
 }
 `, name, vswitchNetnum)
@@ -163,7 +159,12 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 					resource.TestCheckResourceAttr(resourceId, "port_range", "2383/2383"),
 					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "TCP"),
 					resource.TestCheckResourceAttr(resourceId, "source_cidr_ip", "10.0.0.1/32"),
-					resource.TestCheckResourceAttr(resourceId, "description", ""),
+					// The description is Optional without Computed: an unset
+					// description is planned null and stored null, so the
+					// attribute is absent from the state rather than an empty
+					// string. (Marking it Computed would break removal, because
+					// a null config would keep planning the previous value.)
+					resource.TestCheckNoResourceAttr(resourceId, "description"),
 				),
 			},
 			{
@@ -194,6 +195,7 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 			{
 				// The optional description is removed again; ModifyDBInstanceSecurityGroupRule
 				// requires the parameter, so the removal must send an empty description.
+				// The stored state is null again, as in the unset-create step above.
 				Config: dependence + fmt.Sprintf(`
 resource "alicloud_rds_db_instance_security_group_rule" "default" {
 	instance_id = alicloud_db_instance.default.id
@@ -203,7 +205,7 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 }
 `),
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(resourceId, "description", ""),
+					resource.TestCheckNoResourceAttr(resourceId, "description"),
 				),
 			},
 			{
