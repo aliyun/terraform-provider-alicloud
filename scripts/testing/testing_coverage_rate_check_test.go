@@ -1300,3 +1300,52 @@ func TestUnitIndexedForceNewIgnoreMatchesSchemaPath(t *testing.T) {
 		}
 	})
 }
+
+// TestUnitIndexedApiNonRoundTripIgnoreExempted — END-TO-END regression for
+// the alicloud_instance stock ACC shape. The stock test
+// TestAccAliCloudECSInstanceCpuOptionsAccelerators ignores the indexed state
+// key "cpu_options.0.accelerators" because DescribeInstances never echoes
+// CpuOptions.Accelerators while Read preserves the configured members from
+// prior state via d.Set("cpu_options", ...). Since the indexed-ignore
+// normalization aligns that key with the schema leaf path
+// "cpu_options.accelerators" (a ForceNew leaf under a read-back container),
+// only the apiNonRoundTrip registry entry clears the ForceNew gate for it.
+//
+//	A: the indexed ignore of the registered non-round-trip ForceNew leaf
+//	   → PASS (the registry exemption applies after normalization).
+//	B: an unregistered ForceNew sibling under the same read-back container
+//	   → FAIL (the exemption is not widened to the whole container).
+func TestUnitIndexedApiNonRoundTripIgnoreExempted(t *testing.T) {
+	// Read writes the cpu_options container back, so neverReadBackAttributes
+	// exempts nothing here; the registry is the only exemption path.
+	implPath := writeCoverageImplFixture(t, "cpu_options")
+
+	schemaAllSet := setOf("cpu_options", "cpu_options.core_count", "cpu_options.accelerators", "cpu_options.topology_type")
+	schemaMustSet := setOf("cpu_options", "cpu_options.core_count", "cpu_options.accelerators", "cpu_options.topology_type")
+	schemaModifySet := setOf("cpu_options", "cpu_options.core_count", "cpu_options.accelerators", "cpu_options.topology_type")
+	schemaForceNewSet := setOf("cpu_options.accelerators", "cpu_options.topology_type")
+	schemaDeprecatedSet := mapset.NewSet()
+	testMustSet := setOf("cpu_options", "cpu_options.core_count", "cpu_options.accelerators", "cpu_options.topology_type")
+	testModifySet := setOf("cpu_options", "cpu_options.core_count", "cpu_options.accelerators", "cpu_options.topology_type")
+
+	check := func(ignoreSet mapset.Set) bool {
+		return checkAttributeSet("instance", "resource",
+			schemaMustSet, testMustSet, schemaModifySet, testModifySet,
+			schemaForceNewSet, schemaAllSet, ignoreSet, schemaDeprecatedSet, implPath)
+	}
+
+	// A: the stock indexed ignore (as written in
+	// resource_alicloud_instance_test.go) normalizes onto the registered leaf.
+	t.Run("indexed_registered_ignore_legal", func(t *testing.T) {
+		if !check(setOf("cpu_options.0.accelerators")) {
+			t.Fatalf("indexed ignore of the registered non-round-trip cpu_options.accelerators must clear the ForceNew gate; checkAttributeSet returned FAIL")
+		}
+	})
+
+	// B: an unregistered ForceNew sibling under the same container stays illegal.
+	t.Run("unregistered_sibling_still_illegal", func(t *testing.T) {
+		if check(setOf("cpu_options.0.topology_type")) {
+			t.Fatalf("an unregistered ForceNew ignore under the same read-back container must stay illegal; checkAttributeSet returned PASS")
+		}
+	})
+}

@@ -1266,6 +1266,20 @@ var apiNonRoundTripRegistry = map[string]map[string]string{
 		// report, not as the sole public proof.)
 		"end_date": "aligreen_oss_stock_task",
 	},
+	"instance": {
+		// alicloud_instance Read: DescribeInstances returns CpuOptions with
+		// CoreCount/ThreadsPerCore/TopologyType but never Accelerators, so Read
+		// preserves the configured accelerators from prior state via
+		// d.Set("cpu_options", ...). An import starts from empty state, so the
+		// imported cpu_options carries no accelerators and a real
+		// ImportStateVerify observes the imported value diverge from the
+		// configured "vqat" member (the only member value the ECS API accepts,
+		// InvalidParameter.CpuOptionsAccelerators otherwise). The field is
+		// retained in ImportStateVerifyIgnore for that observed import
+		// divergence only; remove this entry once DescribeInstances echoes
+		// CpuOptions.Accelerators and the import path round-trips it.
+		"cpu_options.accelerators": "instance",
+	},
 }
 
 func apiNonRoundTripAttributes(resourceName string, testIgnoreSet mapset.Set) mapset.Set {

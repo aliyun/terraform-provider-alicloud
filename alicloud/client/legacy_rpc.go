@@ -35,6 +35,11 @@ func LegacyRpcResponse(raw map[string]interface{}, response interface{}) error {
 // LegacySdkRpc keeps the original product client for legacy signing. Only V4
 // needs the typed request translated to the shared gateway's query and body.
 func (client *AliyunClient) LegacySdkRpc(request requests.AcsRequest, apiPathname string, response responses.AcsResponse) (map[string]interface{}, error) {
+	return client.legacySdkRpc(request, apiPathname, response, false)
+}
+
+// retryV4 applies only to callers that enable gateway retries.
+func (client *AliyunClient) legacySdkRpc(request requests.AcsRequest, apiPathname string, response responses.AcsResponse, retryV4 bool) (map[string]interface{}, error) {
 	product := request.GetProduct()
 	if !client.useV4ForProduct(product) {
 		return client.callLegacyProductRPC(request, response)
@@ -101,7 +106,7 @@ func (client *AliyunClient) LegacySdkRpc(request requests.AcsRequest, apiPathnam
 	// signing endpoint must be a bare host even when the configured
 	// endpoint carries a scheme prefix.
 	return client.rpcV4WithApi(context.Background(), product, stripEndpointScheme(endpoint), apiPathname,
-		request.GetMethod(), request.GetVersion(), request.GetActionName(), query, body, false)
+		request.GetMethod(), request.GetVersion(), request.GetActionName(), query, body, retryV4)
 }
 
 // Let the SDK own request serialization, signing, retries and error decoding,
@@ -149,7 +154,7 @@ func (client *AliyunClient) callLegacyProductRPC(request requests.AcsRequest, re
 // itself selects V4. A regional NAS data endpoint is independent of activation.
 func (client *AliyunClient) OpenNasService() (map[string]interface{}, error) {
 	if !client.useV4ForProduct("nas") {
-		conn, err := client.newLegacyTeaCommonClient(config.OpenNasService)
+		conn, err := client.NewTeaCommonClient(config.OpenNasService)
 		if err != nil {
 			return nil, err
 		}
