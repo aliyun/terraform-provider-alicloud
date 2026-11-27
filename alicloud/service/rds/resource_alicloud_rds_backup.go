@@ -200,6 +200,25 @@ func resourceAliCloudRdsBackupUpdate(d *schema.ResourceData, meta interface{}) e
 	return resourceAliCloudRdsBackupRead(d, meta)
 }
 
+// convertExpectExpireTimeForModify shifts a parseable UTC time point to its
+// Beijing (UTC+8) wall-clock representation. ModifyBackupSetExpireTime is
+// documented to take a UTC time (yyyy-MM-ddTHH:mmZ), but the service parses
+// the string as Beijing wall-clock time and ignores the Z suffix: sending
+// "2027-03-07T05:50Z" made DescribeBackups report "2027-03-06T21:50:00Z",
+// exactly 8 hours earlier. Shifting the configured instant by +8h before
+// sending makes the expire time the service stores and reports equal the
+// configured UTC instant, so the round trip converges. Unparseable values are
+// returned verbatim so the service's InvalidExpectExpireTime.Format error
+// surfaces unchanged.
+func convertExpectExpireTimeForModify(v string) string {
+	for _, layout := range []string{time.RFC3339, "2006-01-02T15:04Z"} {
+		if t, err := time.Parse(layout, v); err == nil {
+			return t.Add(8 * time.Hour).UTC().Format("2006-01-02T15:04Z")
+		}
+	}
+	return v
+}
+
 // modifyRdsBackupSetExpireTime calls Rds/2014-08-15/ModifyBackupSetExpireTime to
 // extend the expire time of a backup set. The API only supports SQL Server
 // manual single-database physical full backups, and ExpectExpireTime cannot be
@@ -213,7 +232,7 @@ func modifyRdsBackupSetExpireTime(d *schema.ResourceData, meta interface{}, time
 	request = make(map[string]interface{})
 	request["DBInstanceId"] = dbInstanceId
 	request["BackupId"] = backupId
-	request["ExpectExpireTime"] = expectExpireTime
+	request["ExpectExpireTime"] = convertExpectExpireTimeForModify(expectExpireTime)
 
 	wait := incrementalWait(3*time.Second, 5*time.Second)
 	var err error

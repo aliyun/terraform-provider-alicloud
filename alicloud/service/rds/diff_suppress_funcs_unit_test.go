@@ -496,3 +496,27 @@ func TestUnitExpectExpireTimeDiffSuppressFunc(t *testing.T) {
 		})
 	}
 }
+
+func TestUnitConvertExpectExpireTimeForModify(t *testing.T) {
+	testCases := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		// The service parses the string as Beijing wall-clock time and ignores
+		// the Z suffix, so the configured UTC instant is shifted +8h before
+		// sending (ACC taskId 40718: "2027-03-07T05:50Z" sent, the server
+		// reported "2027-03-06T21:50:00Z").
+		{"MinutePrecision", "2027-03-07T05:50Z", "2027-03-07T13:50Z"},
+		{"SecondsTruncatedToMinutes", "2027-03-07T05:50:23Z", "2027-03-07T13:50Z"},
+		{"DayRollover", "2027-03-07T20:00Z", "2027-03-08T04:00Z"},
+		{"UnparseableSentVerbatim", "not-a-time", "not-a-time"},
+		{"EmptySentVerbatim", "", ""},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.expected, convertExpectExpireTimeForModify(tc.input))
+		})
+	}
+}

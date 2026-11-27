@@ -88,7 +88,7 @@ Default value: `Physical`.
 
   -> **NOTE:** This parameter is supported only when the database engine is SQL Server, `BackupStrategy` is `db`, `BackupMethod` is `Physical`, `BackupType` is `FullBackup` and the backup set is in the `Success` state, which also requires `backup_retention_period` to be set.
 
-  -> **NOTE:** The specified time point cannot be earlier than the current expire time.
+  -> **NOTE:** The specified time point cannot be earlier than the current expire time, nor more than 730 days later than it.
 
   -> **NOTE:** This attribute cannot be removed from the configuration once set. The API only supports extending the expire time.
 
