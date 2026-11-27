@@ -104,6 +104,8 @@ func TestAccAliCloudRedisTairAIGatewayInstance_basic(t *testing.T) {
 				Config: testAccRedisTairAIGatewayInstanceConfig(name, ""),
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr(resourceId, "gateway_name", name),
+					resource.TestCheckResourceAttr(resourceId, "gateway_type", "aigw.std.2"),
+					resource.TestCheckResourceAttr(resourceId, "charge_type", "PostPaid"),
 					resource.TestCheckResourceAttrSet(resourceId, "id"),
 					resource.TestCheckResourceAttrSet(resourceId, "instance_id"),
 					resource.TestCheckResourceAttrSet(resourceId, "zone_id"),
@@ -215,7 +217,9 @@ func testAccCheckRedisTairAIGatewayInstanceDestroy(s *terraform.State) error {
 // by the test itself (the privatezone inbound endpoint pattern), so the config does not depend on
 // any shared account fixture; the first available zone of the region is picked by
 // alicloud_kvstore_zones. The base config pins charge_type to PostPaid: with the billing method
-// unset the server rejects the create with "Period is mandatory for this action".
+// unset the server rejects the create with "Period is mandatory for this action". gateway_type is
+// pinned to the metadata example specification because the server rejects the create with a
+// MissingParameter error when it is not sent.
 // extraAttributes is inserted verbatim into the resource block.
 func testAccRedisTairAIGatewayInstanceConfig(name string, extraAttributes string) string {
 	return fmt.Sprintf(`
@@ -249,6 +253,7 @@ data "alicloud_resource_manager_resource_groups" "default" {
 
 resource "alicloud_redis_tair_ai_gateway_instance" "default" {
   gateway_name = var.name
+  gateway_type = "aigw.std.2"
   charge_type  = "PostPaid"
   zone_id      = local.zone_id
   vpc_id       = local.vpc_id

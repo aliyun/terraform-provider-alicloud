@@ -103,8 +103,8 @@ func (r *tairAIGatewayInstanceResource) Schema(ctx context.Context, req resource
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"gateway_type": schema.StringAttribute{
-				Optional:      true,
-				Description:   "The type of the Tair AI gateway. Refer to the product documentation for the supported types.",
+				Required:      true,
+				Description:   "The specification of the Tair AI gateway, for example aigw.std.2. The server rejects the create request with a MissingParameter error when it is not set.",
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"plugin_type": schema.StringAttribute{
