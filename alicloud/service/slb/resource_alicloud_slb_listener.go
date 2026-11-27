@@ -469,8 +469,13 @@ func validateListenerConnectionDrain(d *schema.ResourceData) error {
 	if helper.Protocol(d.Get("protocol").(string)) != helper.Tcp {
 		return nil
 	}
-	if d.Get("connection_drain").(string) == string(OnFlag) {
-		if v, ok := d.GetOk("connection_drain_timeout"); !ok || v.(int) == 0 {
+	drain := d.Get("connection_drain").(string)
+	timeout, timeoutSet := d.GetOk("connection_drain_timeout")
+	if d.Id() == "" && drain == "" && timeoutSet && timeout.(int) > 0 {
+		return errs.Error("all of connection_drain,connection_drain_timeout must be specified")
+	}
+	if drain == string(OnFlag) {
+		if !timeoutSet || timeout.(int) == 0 {
 			return errs.Error("'connection_drain_timeout': required field is not set when the ConnectionDrain is %s.", OnFlag)
 		}
 	}
