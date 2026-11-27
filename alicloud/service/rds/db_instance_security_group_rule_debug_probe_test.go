@@ -7,6 +7,7 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -194,6 +195,101 @@ output "vswitch_ids" {
 						t.Logf("[PROBE] vswitches data source not in state")
 					} else {
 						t.Logf("[PROBE] vswitches ids=%q", rs.Primary.Attributes["ids.#"])
+					}
+					return nil
+				},
+			},
+		},
+	})
+}
+
+// TestAccDebugSgrRuleEmptyDescriptionProbe creates a rule without a
+// description through the raw API and dumps the Describe response, to see
+// what the gateway actually returns for the description of such a rule: the
+// resource's read-back matching expects the empty string back.
+func TestAccDebugSgrRuleEmptyDescriptionProbe(t *testing.T) {
+	name := fmt.Sprintf("tf-testAccRdsDbInstanceSgrRuleProbe%d", tfacctest.RandIntRange(10000, 999999))
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		Steps: []resource.TestStep{
+			{
+				Config: resourceRdsDbInstanceSecurityGroupRuleConfigDependence(name),
+				Check: func(s *terraform.State) error {
+					client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+					rs, ok := s.RootModule().Resources["alicloud_db_instance.default"]
+					if !ok {
+						return fmt.Errorf("alicloud_db_instance.default not in state")
+					}
+					instanceId := rs.Primary.ID
+
+					// Two shapes of an empty description: the key omitted
+					// entirely (what the resource's create does today) and
+					// the key present as an empty string.
+					createOmitted := map[string]interface{}{
+						"RegionId":     client.RegionId,
+						"DBInstanceId": instanceId,
+						"PortRange":    "2383/2383",
+						"IpProtocol":   "TCP",
+						"SourceCidrIp": "10.0.0.1/32",
+						"ClientToken":  fmt.Sprintf("jarvis-probe-omitted-%s", name),
+					}
+					createResp, createErr := client.RpcPost("Rds", "2014-08-15", "CreateDBInstanceSecurityGroupRule", nil, createOmitted, true)
+					createJSON, _ := json.Marshal(createResp)
+					t.Logf("[PROBE] create with description key omitted: err=%v resp=%s", createErr, createJSON)
+
+					createEmpty := map[string]interface{}{
+						"RegionId":     client.RegionId,
+						"DBInstanceId": instanceId,
+						"PortRange":    "2384/2384",
+						"IpProtocol":   "TCP",
+						"SourceCidrIp": "10.0.0.1/32",
+						"Description":  "",
+						"ClientToken":  fmt.Sprintf("jarvis-probe-empty-%s", name),
+					}
+					createResp2, createErr2 := client.RpcPost("Rds", "2014-08-15", "CreateDBInstanceSecurityGroupRule", nil, createEmpty, true)
+					createJSON2, _ := json.Marshal(createResp2)
+					t.Logf("[PROBE] create with description=\"\": err=%v resp=%s", createErr2, createJSON2)
+					if createErr != nil && createErr2 != nil {
+						return createErr
+					}
+
+					describeReq := map[string]interface{}{
+						"RegionId":     client.RegionId,
+						"DBInstanceId": instanceId,
+						"SourceIp":     client.SourceIp,
+					}
+					describeResp, describeErr := client.RpcPost("Rds", "2014-08-15", "DescribeDBInstanceSecurityGroupRule", nil, describeReq, true)
+					describeJSON, _ := json.Marshal(describeResp)
+					t.Logf("[PROBE] describe after empty-description create: err=%v resp=%s", describeErr, describeJSON)
+
+					// Best-effort cleanup of the probe rule; the instance
+					// destroy covers it anyway.
+					if describeErr == nil {
+						if data, ok := describeResp["Data"].(map[string]interface{}); ok {
+							if sg, ok := data["securityGroup"].(map[string]interface{}); ok {
+								if permissions, ok := sg["permissions"].([]interface{}); ok {
+									for _, p := range permissions {
+										permission, _ := p.(map[string]interface{})
+										rule, _ := permission["rule"].(map[string]interface{})
+										if fmt.Sprintf("%v", rule["sourceCidrIp"]) == "10.0.0.1/32" &&
+											fmt.Sprintf("%v", rule["ipProtocol"]) == "TCP" {
+											deleteReq := map[string]interface{}{
+												"RegionId":            client.RegionId,
+												"DBInstanceId":        instanceId,
+												"SecurityGroupRuleId": fmt.Sprintf("%v", permission["securityGroupRuleId"]),
+												"ClientToken":         fmt.Sprintf("jarvis-probe-del-%s", name),
+											}
+											deleteResp, deleteErr := client.RpcPost("Rds", "2014-08-15", "DeleteDBInstanceSecurityGroupRule", nil, deleteReq, true)
+											deleteJSON, _ := json.Marshal(deleteResp)
+											t.Logf("[PROBE] delete probe rule: err=%v resp=%s", deleteErr, deleteJSON)
+										}
+									}
+								}
+							}
+						}
 					}
 					return nil
 				},

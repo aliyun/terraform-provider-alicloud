@@ -31,9 +31,18 @@ import (
 // has allocatable capacity in cn-beijing (InsufficientResourceCapacity for
 // mssql.mem2.large.s2 in every zone, while x4.medium.s2 provisions).
 func resourceRdsDbInstanceSecurityGroupRuleConfigDependence(name string) string {
+	// The fallback vswitch CIDR picks a random /20 slot of the VPC block:
+	// tests of this suite and of other resources run concurrently in the same
+	// default VPC, and a fixed slot collides with both concurrent creations
+	// and pre-existing vswitches of other tests.
+	vswitchNetnum := tfacctest.RandIntRange(16, 255)
 	return fmt.Sprintf(`
 variable "name" {
 	default = "%s"
+}
+
+variable "vswitch_netnum" {
+	default = "%d"
 }
 
 data "alicloud_db_zones" "default" {
@@ -77,7 +86,7 @@ resource "alicloud_vswitch" "this" {
 	count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
 	vpc_id = local.vpc_id
 	zone_id = data.alicloud_db_zones.default.ids.0
-	cidr_block = cidrsubnet(local.vpc_cidr_block, 8, 8)
+	cidr_block = cidrsubnet(local.vpc_cidr_block, 8, var.vswitch_netnum)
 	vswitch_name = var.name
 }
 
@@ -94,7 +103,7 @@ resource "alicloud_db_instance" "default" {
 	vswitch_id = local.vswitch_id
 	instance_name = var.name
 }
-`, name)
+`, name, vswitchNetnum)
 }
 
 func TestAccAliCloudRdsDbInstanceSecurityGroupRule_basic(t *testing.T) {

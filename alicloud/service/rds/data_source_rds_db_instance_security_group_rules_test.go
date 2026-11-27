@@ -38,6 +38,7 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 				Config: ruleConfig + `
 data "alicloud_rds_db_instance_security_group_rules" "default" {
 	instance_id = alicloud_db_instance.default.id
+	depends_on = [alicloud_rds_db_instance_security_group_rule.default]
 }
 `,
 				Check: resource.ComposeTestCheckFunc(
@@ -65,6 +66,7 @@ data "alicloud_rds_db_instance_security_group_rules" "default" {
 				Config: ruleConfig + `
 data "alicloud_rds_db_instance_security_group_rules" "default" {
 	instance_id = alicloud_db_instance.default.id
+	depends_on = [alicloud_rds_db_instance_security_group_rule.default]
 	ip_protocol = "TCP"
 	port_range = "2383/2383"
 	source_cidr_ip = "10.0.0.0/8"
@@ -80,6 +82,7 @@ data "alicloud_rds_db_instance_security_group_rules" "default" {
 				Config: ruleConfig + `
 data "alicloud_rds_db_instance_security_group_rules" "default" {
 	instance_id = alicloud_db_instance.default.id
+	depends_on = [alicloud_rds_db_instance_security_group_rule.default]
 	ip_protocol = "tcp"
 }
 `,
@@ -91,6 +94,7 @@ data "alicloud_rds_db_instance_security_group_rules" "default" {
 				Config: ruleConfig + `
 data "alicloud_rds_db_instance_security_group_rules" "default" {
 	instance_id = alicloud_db_instance.default.id
+	depends_on = [alicloud_rds_db_instance_security_group_rule.default]
 	name_regex = "^terraform test rule$"
 }
 `,
@@ -105,6 +109,7 @@ data "alicloud_rds_db_instance_security_group_rules" "default" {
 				Config: ruleConfig + `
 data "alicloud_rds_db_instance_security_group_rules" "default" {
 	instance_id = alicloud_db_instance.default.id
+	depends_on = [alicloud_rds_db_instance_security_group_rule.default]
 	name_regex = "^no such rule$"
 }
 `,
@@ -118,6 +123,7 @@ data "alicloud_rds_db_instance_security_group_rules" "default" {
 				Config: ruleConfig + `
 data "alicloud_rds_db_instance_security_group_rules" "default" {
 	instance_id = alicloud_db_instance.default.id
+	depends_on = [alicloud_rds_db_instance_security_group_rule.default]
 	port_range = "65000/65000"
 }
 `,
