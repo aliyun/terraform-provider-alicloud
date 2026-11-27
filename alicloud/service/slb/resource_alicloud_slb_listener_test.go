@@ -1114,7 +1114,7 @@ func TestAccAliCloudSLBListener_tcp_server_group(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceSlbListenerServerGroupConfigDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Beijing})
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou})
 			acctest.PreCheck(t)
 		},
 		// module name
