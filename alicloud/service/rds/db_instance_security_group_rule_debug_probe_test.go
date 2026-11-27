@@ -12,16 +12,15 @@ import (
 )
 
 // Temporary diagnostic probes for the ACC-framework failure where
-// data.alicloud_vpcs.default.ids comes back empty inside terraform-plugin-test
-// runs while the same account returns three default-NODELETING VPCs through
-// the plain terraform plan path. These probes are not acceptance coverage and
-// are removed once the root cause is resolved.
+// data.alicloud_vpcs.default.ids came back empty inside terraform-plugin-test
+// runs. Root cause is identified: the ACC runner account differs from the
+// plain terraform account and only the latter carries the
+// default-NODELETING-named VPCs the old bootstrap matched. These probes now
+// observe the fixed default-VPC bootstrap on the ACC account. They are not
+// acceptance coverage and are removed once the real tests pass.
 
-// TestAccDebugVpcsDataSourceSolo is the minimal framework reproduction of the
-// failing read. It splits the read into the two discriminating halves: an
-// unfiltered read (does the framework provider see ANY VPC at all?) and the
-// same name_regex read that fails, so names.# reveals whether the objects come
-// back but lose their name during filtering.
+// TestAccDebugVpcsDataSourceSolo logs how the is_default query and the
+// single-page fallback query behave on the runner account.
 func TestAccDebugVpcsDataSourceSolo(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -31,51 +30,46 @@ func TestAccDebugVpcsDataSourceSolo(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: `
-data "alicloud_vpcs" "all" {
-}
-
-output "all_count" {
-  value = length(data.alicloud_vpcs.all.ids)
-}
-
-output "all_names" {
-  value = data.alicloud_vpcs.all.names
-}
-`,
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("data.alicloud_vpcs.all", "ids.#", "187"),
-					resource.TestCheckResourceAttr("data.alicloud_vpcs.all", "names.#", "187"),
-				),
-			},
-			{
-				Config: `
 data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+	is_default = true
 }
 
-output "ids" {
-  value = data.alicloud_vpcs.default.ids
+data "alicloud_vpcs" "any" {
+	page_number = 1
+	page_size = 10
 }
 
-output "names" {
-  value = data.alicloud_vpcs.default.names
+output "default_ids" {
+	value = data.alicloud_vpcs.default.ids
+}
+
+output "default_cidrs" {
+	value = [for v in data.alicloud_vpcs.default.vpcs : v.cidr_block]
+}
+
+output "any_ids" {
+	value = data.alicloud_vpcs.any.ids
 }
 `,
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("data.alicloud_vpcs.default", "ids.#", "3"),
-					resource.TestCheckResourceAttr("data.alicloud_vpcs.default", "names.#", "3"),
-				),
+				Check: func(s *terraform.State) error {
+					for _, key := range []string{"data.alicloud_vpcs.default", "data.alicloud_vpcs.any"} {
+						rs, ok := s.RootModule().Resources[key]
+						if !ok {
+							t.Logf("[PROBE] %s not in state", key)
+							continue
+						}
+						t.Logf("[PROBE] %s id=%q ids=%q cidr0=%q", key, rs.Primary.ID, rs.Primary.Attributes["ids.#"], rs.Primary.Attributes["vpcs.0.cidr_block"])
+					}
+					return nil
+				},
 			},
 		},
 	})
 }
 
 // TestAccDebugVpcsRawClientProbe dumps what the framework-configured provider
-// client itself sees. The raw client can only be reached once the harness has
-// configured the shared SDKv2 provider instance, so the probe body runs as the
-// Check of a trivial read step: identity (GetCallerIdentity), the raw
-// DescribeVpcs first page (unfiltered and name-filtered) straight through the
-// same client, and the raw state of the read data source for cross-checking.
+// client itself sees, including the IsDefault-filtered page, straight through
+// the same client the data source uses.
 func TestAccDebugVpcsRawClientProbe(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -86,22 +80,16 @@ func TestAccDebugVpcsRawClientProbe(t *testing.T) {
 			{
 				Config: `
 data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+	is_default = true
 }
 
 output "ids" {
-  value = data.alicloud_vpcs.default.ids
+	value = data.alicloud_vpcs.default.ids
 }
 `,
 				Check: func(s *terraform.State) error {
 					client := acctest.Provider.Meta().(*connectivity.AliyunClient)
 					t.Logf("[PROBE] RegionId=%q SourceIp=%q", client.RegionId, client.SourceIp)
-					rs, ok := s.RootModule().Resources["data.alicloud_vpcs.default"]
-					if !ok {
-						t.Logf("[PROBE] data.alicloud_vpcs.default not in state")
-					} else {
-						t.Logf("[PROBE] state id=%q ids=%v", rs.Primary.ID, rs.Primary.Attributes["ids.#"])
-					}
 
 					if resp, err := client.RpcPost("Sts", "2015-04-01", "GetCallerIdentity", nil, map[string]interface{}{}, true); err != nil {
 						t.Logf("[PROBE] GetCallerIdentity error: %s", err)
@@ -110,43 +98,32 @@ output "ids" {
 						t.Logf("[PROBE] GetCallerIdentity: %s", raw)
 					}
 
-					request := map[string]interface{}{
-						"RegionId":   client.RegionId,
-						"PageSize":   50,
-						"PageNumber": 1,
-					}
-					resp, err := client.RpcPost("Vpc", "2016-04-28", "DescribeVpcs", nil, request, true)
-					if err != nil {
-						t.Fatalf("[PROBE] DescribeVpcs unfiltered error: %s", err)
-					}
-					vpcsObj, _ := resp["Vpcs"].(map[string]interface{})
-					items, _ := vpcsObj["Vpc"].([]interface{})
-					t.Logf("[PROBE] DescribeVpcs unfiltered page1 count=%d", len(items))
-					matched := 0
-					for i, v := range items {
-						item, _ := v.(map[string]interface{})
-						if fmt.Sprint(item["VpcName"]) == "default-NODELETING" {
-							matched++
+					for _, filter := range []map[string]interface{}{
+						{
+							"RegionId":   client.RegionId,
+							"PageSize":   50,
+							"PageNumber": 1,
+						},
+						{
+							"RegionId":   client.RegionId,
+							"PageSize":   50,
+							"PageNumber": 1,
+							"IsDefault":  true,
+						},
+					} {
+						resp, err := client.RpcPost("Vpc", "2016-04-28", "DescribeVpcs", nil, filter, true)
+						if err != nil {
+							t.Logf("[PROBE] DescribeVpcs %+v error: %s", filter, err)
+							continue
 						}
-						if i < 3 {
-							t.Logf("[PROBE] vpc[%d] id=%v name=%v", i, item["VpcId"], item["VpcName"])
+						vpcsObj, _ := resp["Vpcs"].(map[string]interface{})
+						items, _ := vpcsObj["Vpc"].([]interface{})
+						ids := make([]string, 0, len(items))
+						for _, v := range items {
+							item, _ := v.(map[string]interface{})
+							ids = append(ids, fmt.Sprintf("%v/%v", item["VpcId"], item["VpcName"]))
 						}
-					}
-					t.Logf("[PROBE] default-NODELETING matches in page1=%d", matched)
-
-					filtered := map[string]interface{}{
-						"RegionId":   client.RegionId,
-						"PageSize":   50,
-						"PageNumber": 1,
-						"VpcName":    "default-NODELETING",
-					}
-					resp2, err2 := client.RpcPost("Vpc", "2016-04-28", "DescribeVpcs", nil, filtered, true)
-					if err2 != nil {
-						t.Logf("[PROBE] DescribeVpcs VpcName-filtered error: %s", err2)
-					} else {
-						vpcsObj2, _ := resp2["Vpcs"].(map[string]interface{})
-						items2, _ := vpcsObj2["Vpc"].([]interface{})
-						t.Logf("[PROBE] DescribeVpcs VpcName-filtered count=%d", len(items2))
+						t.Logf("[PROBE] DescribeVpcs IsDefault=%v count=%d %v", filter["IsDefault"], len(items), ids)
 					}
 					return nil
 				},
@@ -156,9 +133,8 @@ output "ids" {
 }
 
 // TestAccDebugSgrRuleDependenceSolo runs the whole data-source dependence of
-// the security group rule tests (db_zones, db_instance_classes, vpcs,
-// vswitches) without any managed resource, the way the plain terraform plan
-// probe does, but through the terraform-plugin-test framework.
+// the security group rule tests with the fixed default-VPC bootstrap, without
+// any managed resource.
 func TestAccDebugSgrRuleDependenceSolo(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -169,44 +145,58 @@ func TestAccDebugSgrRuleDependenceSolo(t *testing.T) {
 			{
 				Config: `
 data "alicloud_db_zones" "default" {
-  engine                   = "SQLServer"
-  engine_version           = "2017_std_ha"
-  instance_charge_type     = "PostPaid"
-  category                 = "HighAvailability"
-  db_instance_storage_type = "cloud_essd"
+	engine                   = "SQLServer"
+	engine_version           = "2017_std_ha"
+	instance_charge_type     = "PostPaid"
+	category                 = "HighAvailability"
+	db_instance_storage_type = "cloud_essd"
 }
 
 data "alicloud_db_instance_classes" "default" {
-  zone_id                  = data.alicloud_db_zones.default.zones.0.id
-  engine                   = "SQLServer"
-  engine_version           = "2017_std_ha"
-  category                 = "HighAvailability"
-  db_instance_storage_type = "cloud_essd"
-  instance_charge_type     = "PostPaid"
-  db_instance_class        = "mssql.x4.medium.s2"
+	zone_id                  = data.alicloud_db_zones.default.zones.0.id
+	engine                   = "SQLServer"
+	engine_version           = "2017_std_ha"
+	category                 = "HighAvailability"
+	db_instance_storage_type = "cloud_essd"
+	instance_charge_type     = "PostPaid"
+	db_instance_class        = "mssql.x4.medium.s2"
 }
 
 data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+	is_default = true
+}
+
+data "alicloud_vpcs" "any" {
+	page_number = 1
+	page_size = 10
+}
+
+locals {
+	vpc_id = try(data.alicloud_vpcs.default.ids[0], data.alicloud_vpcs.any.ids[0])
 }
 
 data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_db_zones.default.zones.0.id
+	vpc_id  = local.vpc_id
+	zone_id = data.alicloud_db_zones.default.zones.0.id
 }
 
-output "vpc_ids" {
-  value = data.alicloud_vpcs.default.ids
+output "vpc_id" {
+	value = local.vpc_id
 }
 
 output "vswitch_ids" {
-  value = data.alicloud_vswitches.default.ids
+	value = data.alicloud_vswitches.default.ids
 }
 `,
-				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr("data.alicloud_vpcs.default", "ids.#", "3"),
-					resource.TestCheckResourceAttr("data.alicloud_db_zones.default", "zones.#", "1"),
-				),
+				Check: func(s *terraform.State) error {
+					rs, ok := s.RootModule().Resources["data.alicloud_vswitches.default"]
+					if !ok {
+						t.Logf("[PROBE] vswitches data source not in state")
+					} else {
+						t.Logf("[PROBE] vswitches ids=%q", rs.Primary.Attributes["ids.#"])
+					}
+					return nil
+				},
 			},
 		},
 	})

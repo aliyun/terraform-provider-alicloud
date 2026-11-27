@@ -42,7 +42,7 @@ data "alicloud_db_instance_classes" "default" {
 }
 
 data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+  is_default = true
 }
 
 data "alicloud_vswitches" "default" {

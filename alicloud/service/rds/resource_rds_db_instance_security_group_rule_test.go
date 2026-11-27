@@ -16,11 +16,16 @@ import (
 )
 
 // The security group rule APIs only apply to RDS SQL Server instances, so both
-// tests bootstrap their own SQL Server instance. The dependence reuses the
-// conventionally maintained account VPC and an existing vswitch in the zone,
-// creating a vswitch only when none exists, the same way the other SQL Server
-// tests in this package do; the test account's VPC quota is shared with
-// concurrently running tests, so per-run VPC creation fails on quota.
+// tests bootstrap their own SQL Server instance. The dependence reads the
+// account's default VPC and reuses an existing vswitch in the zone, creating
+// a vswitch only when none exists; the test account's VPC quota is shared
+// with concurrently running tests, so per-run VPC creation fails on quota.
+// The bootstrap must not match VPCs by a name from one specific test account:
+// the ACC runner and the plain terraform runs sit on different accounts, and
+// only one of them carries the conventionally named VPCs, so the name match
+// came back empty on the other. The default VPC exists on both, and the
+// unfiltered first page is a last-resort fallback for accounts without one;
+// it is bounded by page_size so it does not paginate the whole inventory.
 // The instance class is pinned to mssql.x4.medium.s2 because the legacy
 // mem2 family, which DescribeAvailableClasses still lists first, no longer
 // has allocatable capacity in cn-beijing (InsufficientResourceCapacity for
@@ -50,19 +55,29 @@ data "alicloud_db_instance_classes" "default" {
 }
 
 data "alicloud_vpcs" "default" {
-	name_regex = "^default-NODELETING$"
+	is_default = true
+}
+
+data "alicloud_vpcs" "any" {
+	page_number = 1
+	page_size = 10
+}
+
+locals {
+	vpc_id = try(data.alicloud_vpcs.default.ids[0], data.alicloud_vpcs.any.ids[0])
+	vpc_cidr_block = try(data.alicloud_vpcs.default.vpcs.0.cidr_block, data.alicloud_vpcs.any.vpcs.0.cidr_block)
 }
 
 data "alicloud_vswitches" "default" {
-	vpc_id = data.alicloud_vpcs.default.ids.0
+	vpc_id = local.vpc_id
 	zone_id = data.alicloud_db_zones.default.zones.0.id
 }
 
 resource "alicloud_vswitch" "this" {
 	count = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-	vpc_id = data.alicloud_vpcs.default.ids.0
+	vpc_id = local.vpc_id
 	zone_id = data.alicloud_db_zones.default.ids.0
-	cidr_block = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 8)
+	cidr_block = cidrsubnet(local.vpc_cidr_block, 8, 8)
 	vswitch_name = var.name
 }
 
