@@ -55,8 +55,9 @@ func polardbSearchAccDbName() string {
 
 // TestAccAliCloudPolarDBSearch_basic doubles as the complete case (T01): the
 // only user-configurable optional attribute of the resource is upgrade_policy,
-// and the third step already covers it on top of the create and update paths,
-// so no separate complete case is carried.
+// and the steps cover it on the create (sent as part of the create when the
+// configuration carries it), the removal and the update paths, so no separate
+// complete case is carried.
 func TestAccAliCloudPolarDBSearch_basic(t *testing.T) {
 	clusterId := polardbSearchAccClusterId(t)
 	dbName := polardbSearchAccDbName()
@@ -68,22 +69,16 @@ func TestAccAliCloudPolarDBSearch_basic(t *testing.T) {
 		CheckDestroy:             testAccCheckPolarDBSearchDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccAliCloudPolarDBSearchBasic(clusterId, dbName),
+				// A create that carries upgrade_policy must send
+				// UpgradeSearchVersion as part of the create: the state records
+				// the attribute as the last policy sent, so a create that only
+				// records it would leave the policy configured but never
+				// delivered and never re-planned.
+				Config: testAccAliCloudPolarDBSearchBasicWithUpgradePolicy(clusterId, dbName, "Auto"),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("id"), knownvalue.StringExact(fmt.Sprintf("%s:%s", clusterId, dbName))),
 					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("db_cluster_id"), knownvalue.StringExact(clusterId)),
 					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("db_name"), knownvalue.StringExact(dbName)),
-					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("enabled"), knownvalue.StringExact("true")),
-				},
-			},
-			{
-				ResourceName:      resourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
-			},
-			{
-				Config: testAccAliCloudPolarDBSearchBasicWithUpgradePolicy(clusterId, dbName, "Auto"),
-				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("upgrade_policy"), knownvalue.StringExact("Auto")),
 					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("enabled"), knownvalue.StringExact("true")),
 				},
@@ -114,6 +109,22 @@ func TestAccAliCloudPolarDBSearch_basic(t *testing.T) {
 				ResourceName:      resourceId,
 				ImportState:       true,
 				ImportStateVerify: true,
+			},
+			{
+				// Setting upgrade_policy back is the update path: the planned
+				// value differs from the null state, so UpgradeSearchVersion runs
+				// and the state records the policy again.
+				Config: testAccAliCloudPolarDBSearchBasicWithUpgradePolicy(clusterId, dbName, "Auto"),
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("upgrade_policy"), knownvalue.StringExact("Auto")),
+					statecheck.ExpectKnownValue(resourceId, tfjsonpath.New("enabled"), knownvalue.StringExact("true")),
+				},
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"upgrade_policy"},
 			},
 		},
 	})

@@ -205,6 +205,20 @@ func (r *searchResource) Create(ctx context.Context, req resource.CreateRequest,
 		)
 		return
 	}
+	// A policy configured at create time is sent as part of the create: the
+	// state records upgrade_policy as the last policy handed to
+	// UpgradeSearchVersion, so recording the configured value without sending
+	// it would leave the plan without a difference and the policy would never
+	// reach the cluster.
+	if upgradePolicy := plan.UpgradePolicy.ValueString(); upgradePolicy != "" {
+		if err := searchUpgradeVersion(opCtx, r.Meta(), dbClusterId, upgradePolicy, operationTimeout); err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Creating %s: calling UpgradeSearchVersion", searchTypeName),
+				errs.WrapErrorf(err, "Creating %s: calling UpgradeSearchVersion for cluster %s", searchTypeName, dbClusterId).Error(),
+			)
+			return
+		}
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, searchResourceState(data, &plan))...)
 }
 
