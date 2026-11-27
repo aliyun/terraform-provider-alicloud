@@ -7431,7 +7431,7 @@ func TestUnitAliCloudDBInstanceIpArrayNameValidationStopsBeforeWrites(t *testing
 		reason      string
 	}{
 		{name: "omitted name", nameValue: cty.NullVal(cty.String), pathPattern: `db_instance_ip_arrays(?:\.[0-9]+)?\.name`, reason: "non-empty"},
-		{name: "empty name", nameValue: cty.StringVal(""), pathPattern: `db_instance_ip_arrays(?:\.[0-9]+)?\.name`, reason: "length"},
+		{name: "empty name", nameValue: cty.StringVal(""), pathPattern: `db_instance_ip_arrays(?:\.[0-9]+)?\.name`, reason: "non-empty"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			var actions []string
