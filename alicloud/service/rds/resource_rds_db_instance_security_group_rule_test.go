@@ -330,6 +330,9 @@ resource "alicloud_rds_db_instance_security_group_rule" "default" {
 // InvokeProxyFailure or a throttling rejection) while the stack teardown is
 // still in progress, which would fail the whole test even though the rule is
 // gone, so transient errors are retried a few times before the check fails.
+// For a sustained InvokeProxyFailure the check falls back to verifying the
+// instance itself is deleted; see
+// testAccRdsDbInstanceSecurityGroupRuleInstanceDeleted.
 func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error {
 	for _, rs := range s.RootModule().Resources {
 		if rs.Type != "alicloud_rds_db_instance_security_group_rule" {
@@ -359,6 +362,18 @@ func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error
 			// The whole stack is destroyed at this point, so the instance is
 			// gone; the message fallback mirrors the resource's IsNotFound.
 			if errs.NotFoundError(err) || strings.Contains(err.Error(), "InvalidDBInstanceId.NotFound") {
+				continue
+			}
+			// DescribeDBInstanceSecurityGroupRule answers deleted instances
+			// with a server-side 500 InvokeProxyFailure instead of a
+			// not-found error, and that failure persists long past the
+			// deletion (observed for more than 45 minutes), while a
+			// never-existing instance id answers InvalidDBInstanceId.NotFound.
+			// The describe of the instance itself does report the deletion,
+			// so the rule is verified gone through that call: the rule lives
+			// in the instance's security group, which no longer exists.
+			if testAccRdsDbInstanceSecurityGroupRuleTransientError(err) &&
+				testAccRdsDbInstanceSecurityGroupRuleInstanceDeleted(client, instanceId) {
 				continue
 			}
 			return fmt.Errorf("describing security group rules of instance %s failed: %s", instanceId, err)
@@ -391,6 +406,28 @@ func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error
 		}
 	}
 	return nil
+}
+
+// testAccRdsDbInstanceSecurityGroupRuleInstanceDeleted reports whether the
+// instance itself is gone. DescribeDBInstanceSecurityGroupRule fails with a
+// sustained server-side 500 InvokeProxyFailure for deleted instances instead
+// of a not-found error, so the destroy check falls back to describing the
+// instance: the rule lives in the instance's security group, so once the
+// instance is gone the rule is gone too.
+func testAccRdsDbInstanceSecurityGroupRuleInstanceDeleted(client *connectivity.AliyunClient, instanceId string) bool {
+	request := map[string]interface{}{
+		"RegionId":     client.RegionId,
+		"DBInstanceId": instanceId,
+		"SourceIp":     client.SourceIp,
+	}
+	_, err := client.RpcPost("Rds", "2014-08-15", "DescribeDBInstanceAttribute", nil, request, true)
+	if err == nil {
+		return false
+	}
+	message := err.Error()
+	return errs.NotFoundError(err) ||
+		strings.Contains(message, "InvalidDBInstanceName.NotFound") ||
+		strings.Contains(message, "InvalidDBInstanceId.NotFound")
 }
 
 // testAccRdsDbInstanceSecurityGroupRuleTransientError reports whether the
