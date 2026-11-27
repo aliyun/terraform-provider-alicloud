@@ -470,14 +470,12 @@ func validateListenerConnectionDrain(d *schema.ResourceData) error {
 		return nil
 	}
 	drain := d.Get("connection_drain").(string)
-	timeout, timeoutSet := d.GetOk("connection_drain_timeout")
-	if drain == "" && timeoutSet && timeout.(int) > 0 {
+	timeout := d.Get("connection_drain_timeout").(int)
+	if timeout > 0 && drain != string(OnFlag) && drain != string(OffFlag) {
 		return errs.Error("all of connection_drain,connection_drain_timeout must be specified")
 	}
-	if drain == string(OnFlag) {
-		if !timeoutSet || timeout.(int) == 0 {
-			return errs.Error("'connection_drain_timeout': required field is not set when the ConnectionDrain is %s.", OnFlag)
-		}
+	if drain == string(OnFlag) && timeout == 0 {
+		return errs.Error("'connection_drain_timeout': required field is not set when the ConnectionDrain is %s.", OnFlag)
 	}
 	return nil
 }
