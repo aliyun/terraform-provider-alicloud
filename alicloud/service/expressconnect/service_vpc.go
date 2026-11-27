@@ -377,11 +377,9 @@ func (s *ExpressConnectService) ModifyExpressConnectPhysicalConnectionStatus(d *
 func (s *ExpressConnectService) JudgeRegionValidation(key, region string) error {
 	request := ecs.CreateDescribeRegionsRequest()
 	request.RegionId = s.client.RegionId
-	raw, err := s.client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
-		return ecsClient.DescribeRegions(request)
-	})
+	raw, err := s.client.EcsSdkRpc(request, ecs.CreateDescribeRegionsResponse())
 	if err != nil {
-		return fmt.Errorf("DescribeRegions got an error: %#v", err)
+		return fmt.Errorf("DescribeRegions got an error: %w", err)
 	}
 	logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
 	resp, _ := raw.(*ecs.DescribeRegionsResponse)
