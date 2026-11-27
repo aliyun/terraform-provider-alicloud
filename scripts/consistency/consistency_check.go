@@ -109,16 +109,17 @@ func (r *checkReport) print() {
 }
 
 type ResourceAttribute struct {
-	Name        string
-	Type        string
-	Optional    string
-	Required    string
-	ForceNew    bool
-	Default     string
-	ElemType    string
-	Deprecated  string
-	DocsLineNum int
-	Removed     string
+	Name         string
+	Type         string
+	Optional     string
+	Required     string
+	ForceNew     bool
+	Default      string
+	ElemType     string
+	Deprecated   string
+	DocsLineNum  int
+	Removed      string
+	FromTypeList bool
 }
 
 func main() {
@@ -1042,7 +1043,7 @@ func consistencyCheckAttributes(resourceName string, resourceAttributeFromDocs, 
 		// Argument Reference lines wrongly carried "(Optional)". Reject that
 		// direction too, so the docs cannot grant configuration capabilities
 		// the schema does not have.
-		if attributeValue.Optional != "true" && attributeValue.Required != "true" {
+		if !isConfigurableAttribute(attributeKey, attributeValue, resourceAttributes) {
 			if attributeDocsValue.Optional == "true" {
 				isConsistent = false
 				log.Errorf("'%v' is not configurable in the schema and should not be marked as Optional in the document", attributeKey)
@@ -1133,9 +1134,39 @@ func frameworkSchemaAttributes(parsed map[string]map[string]interface{}) map[str
 		if value, ok := props["Deprecated"].(string); ok {
 			attribute.Deprecated = value
 		}
+		if value, ok := props["FromTypeList"].(bool); ok {
+			attribute.FromTypeList = value
+		}
 		attributes[path] = attribute
 	}
 	return attributes
+}
+
+// isConfigurableAttribute reports whether an attribute can be set in HCL config.
+// Fields declared inside a Framework map[string]attr.Type (FromTypeList=true)
+// cannot carry per-field Optional/Required markers in Go source; their
+// configurability is inherited from their nearest enclosing schema attribute.
+func isConfigurableAttribute(path string, attr ResourceAttribute, all map[string]ResourceAttribute) bool {
+	if attr.Optional == "true" || attr.Required == "true" {
+		return true
+	}
+	if !attr.FromTypeList {
+		return false
+	}
+	for dot := strings.LastIndex(path, "."); dot > 0; dot = strings.LastIndex(path, ".") {
+		path = path[:dot]
+		parent, ok := all[path]
+		if !ok {
+			continue
+		}
+		if parent.Optional == "true" || parent.Required == "true" {
+			return true
+		}
+		if !parent.FromTypeList {
+			return false
+		}
+	}
+	return false
 }
 
 // frameworkSchemaKeySet mirrors schemaKeySet for a flattened Framework schema.
