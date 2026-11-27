@@ -294,7 +294,6 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 }
 
 // Case push_type 保持 master 语义（Required、非 ForceNew）；dm_attributes 的变更由计划期替换表达
-// lintignore: R001
 func TestUnitAliCloudMessageServiceSubscriptionPushTypeCompatibility(t *testing.T) {
 	schemaMap := sdkv2.Provider().ResourcesMap["alicloud_message_service_subscription"].Schema
 
@@ -559,6 +558,19 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				}),
 				ExpectError: regexp.MustCompile("`dm_attributes` is required when `push_type` is `dm`"),
 			},
+			{
+				// Omitting sts_role_arn while push_type stays dm must also fail at plan time.
+				Config: testAccConfig(map[string]interface{}{
+					"dm_attributes": []map[string]interface{}{
+						{
+							"account_name": "notify@example.com",
+							"subject":      name + "-updated",
+						},
+					},
+					"sts_role_arn": tfacctest.REMOVEKEY,
+				}),
+				ExpectError: regexp.MustCompile("`sts_role_arn` is required when `push_type` is `dm`"),
+			},
 		},
 	})
 }
@@ -590,6 +602,8 @@ func AliCloudMessageServiceSubscriptionBasicDependence9850(name string) string {
 `, name)
 }
 
+// Subscribe does not validate the DirectMail sender address or the STS role when the
+// subscription is created, so the dm case needs no account-level fixture for either.
 func AliCloudMessageServiceSubscriptionDmBasicDependence(name string) string {
 	return fmt.Sprintf(`
 	variable "name" {
