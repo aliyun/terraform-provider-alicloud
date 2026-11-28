@@ -11,7 +11,7 @@ description: |-
 
 This data source provides the NLB (Network Load Balancer) bindings of a Serverless App Engine (SAE) application.
 
--> **NOTE:** Available since v2.4.0.
+-> **NOTE:** Available since vTBD (to be confirmed).
 
 ## Example Usage
 
@@ -137,6 +137,8 @@ The following attributes are exported:
 * `id` - (String) The data source ID. The value is the same as `app_id`.
 * `instances` - (List) The NLB instances bound to the application. The list is empty when the application exists but no NLB instance is bound to it. See [`instances`](#instances) below.
 
+---
+
 ### `instances`
 
 The instances support the following:
@@ -145,6 +147,8 @@ The instances support the following:
 * `dns_name` - (String) The DNS name of the NLB instance.
 * `created_by_sae` - (Boolean) Whether the NLB instance is created by SAE.
 * `listeners` - (List) The listeners of the NLB instance. See [`listeners`](#instances-listeners) below.
+
+---
 
 ### `instances-listeners`
 

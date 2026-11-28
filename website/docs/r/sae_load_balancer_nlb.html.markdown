@@ -13,7 +13,7 @@ Provides an Alicloud Serverless App Engine (SAE) Application NLB (Network Load B
 
 For information about Serverless App Engine (SAE) NLB Attachment and how to use it, see [BindNlb](https://www.alibabacloud.com/help/en/sae/latest/bindnlb).
 
--> **NOTE:** Available since v2.4.0.
+-> **NOTE:** Available since vTBD (to be confirmed).
 
 -> **NOTE:** The NLB instance must be deployed in the same VPC and vSwitch zones as the application. A private network (`Intranet`) NLB instance is recommended for application access.
 
@@ -132,6 +132,8 @@ The following arguments are supported:
 * `address_type` - (Optional, ForceNew, Computed, String) The address type of the NLB instance. Valid values: `Internet`, `Intranet`. It defaults to the address type of the NLB instance when it is not specified. Omitting it after a value already exists in state preserves the current value instead of re-deriving it.
 * `zone_mappings` - (Optional, ForceNew, Computed, Set) The zone and vSwitch mappings used by the NLB instance. See [`zone_mappings`](#zone_mappings) below. It defaults to the zone mappings of the NLB instance when it is not specified. Two zone mappings are recommended when the region supports two or more zones. Omitting it after a value already exists in state preserves the current value. An explicitly empty set (`zone_mappings = []`) is invalid; configure at least one mapping or omit the argument.
 
+---
+
 ### `listeners`
 
 The listeners support the following:
@@ -142,6 +144,8 @@ The listeners support the following:
 * `cert_ids` - (Required, String) The IDs of the server certificates. Multiple certificate IDs are separated by commas (`,`). It must be set to an empty string (`""`) when `protocol` is not `TCPSSL`. For `TCPSSL`, upload a certificate with `alicloud_ssl_certificates_service_certificate` and reference its exported global identifier, for example `cert_ids = alicloud_ssl_certificates_service_certificate.default.cert_identifier`. The `cert_identifier` value has the `<certificate_id>-<region_id>` format.
 
   -> **NOTE:** Changing `protocol` or `port` unbinds the old listener and binds the new one. Changing `target_port` or `cert_ids` unbinds the listener and binds it again with the new value, so the listener is briefly unavailable.
+
+---
 
 ### `zone_mappings`
 
