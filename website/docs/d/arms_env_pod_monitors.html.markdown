@@ -147,11 +147,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of ARMS Env Pod Monitor names.
-* `monitors` - A list of ARMS Env Pod Monitors. Each element contains the following attributes:
-  * `id` - The ID of the PodMonitor. It formats as `<environment_id>:<namespace>:<env_pod_monitor_name>`.
-  * `config_yaml` - The YAML configuration string.
-  * `env_pod_monitor_name` - The name of the PodMonitor.
-  * `environment_id` - The environment ID.
-  * `namespace` - The namespace.
-  * `region_id` - The region ID.
-  * `status` - The status of the PodMonitor.
+* `monitors` - A list of ARMS Env Pod Monitors.
+
+---
+
+### `monitors`
+
+The monitors supports the following attributes:
+
+* `id` - The ID of the PodMonitor. It formats as `<environment_id>:<namespace>:<env_pod_monitor_name>`.
+* `config_yaml` - The YAML configuration string.
+* `env_pod_monitor_name` - The name of the PodMonitor.
+* `environment_id` - The environment ID.
+* `namespace` - The namespace.
+* `region_id` - The region ID.
+* `status` - The status of the PodMonitor.

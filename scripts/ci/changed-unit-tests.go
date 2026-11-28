@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"go/ast"
 	"go/build"
@@ -16,15 +17,17 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 )
 
 type unitCase struct {
-	Package string `json:"package"`
-	Name    string `json:"name"`
-	Result  string `json:"result"`
+	Package              string `json:"package"`
+	Name                 string `json:"name"`
+	Result               string `json:"result"`
+	requiresTerraformCLI bool
 }
 
 type unitSummary struct {
@@ -65,23 +68,33 @@ func changedFiles(base string) ([]string, error) {
 	return files, nil
 }
 
-func unitNames(file string) ([]string, error) {
-	ok, err := build.Default.MatchFile(filepath.Dir(file), filepath.Base(file))
+func unitCases(file string) ([]unitCase, error) {
+	dir := filepath.Dir(file)
+	ok, err := build.Default.MatchFile(dir, filepath.Base(file))
 	if err != nil || !ok {
 		return nil, err
 	}
-	f, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
+	f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ParseComments)
 	if err != nil {
 		return nil, err
 	}
-	var names []string
+	var cases []unitCase
 	for _, decl := range f.Decls {
 		fn, ok := decl.(*ast.FuncDecl)
-		if ok && fn.Recv == nil && strings.HasPrefix(fn.Name.Name, "TestUnit") {
-			names = append(names, fn.Name.Name)
+		if !ok || fn.Recv != nil || !strings.HasPrefix(fn.Name.Name, "TestUnit") {
+			continue
 		}
+		requiresCLI := fn.Doc != nil && slices.ContainsFunc(fn.Doc.List, func(comment *ast.Comment) bool {
+			return comment.Text == "// ci:terraform-cli"
+		})
+		cases = append(cases, unitCase{
+			Package:              "./" + filepath.ToSlash(dir),
+			Name:                 fn.Name.Name,
+			Result:               "MISSING",
+			requiresTerraformCLI: requiresCLI,
+		})
 	}
-	return names, nil
+	return cases, nil
 }
 
 // registrationMaps finds the two literal registration maps in Provider. Anything
@@ -433,17 +446,16 @@ func selectCases(files []string, bases ...string) ([]unitCase, []string, error) 
 	}
 	var cases []unitCase
 	seen := map[string]bool{}
-	for dir, tests := range selected {
+	for _, tests := range selected {
 		for file := range tests {
-			names, err := unitNames(file)
+			fileCases, err := unitCases(file)
 			if err != nil {
 				return nil, nil, err
 			}
-			for _, name := range names {
-				pkg := "./" + filepath.ToSlash(dir)
-				key := pkg + "\x00" + name
+			for _, c := range fileCases {
+				key := c.Package + "\x00" + c.Name
 				if !seen[key] {
-					cases = append(cases, unitCase{pkg, name, "MISSING"})
+					cases = append(cases, c)
 					seen[key] = true
 				}
 			}
@@ -527,6 +539,9 @@ func runCases(cases []unitCase) error {
 }
 
 func main() {
+	goOnly := flag.Bool("go-only", false, "exclude tests marked as requiring the Terraform CLI")
+	flag.Parse()
+
 	s := unitSummary{Schema: 1, Base: os.Getenv("CI_CHECK_BASE"), Status: "failed", Cases: []unitCase{}, ChangedFiles: []string{}, BroadenedPackages: []string{}}
 	var err error
 	if s.Base == "" {
@@ -537,6 +552,14 @@ func main() {
 	if err == nil {
 		s.Base = strings.TrimSpace(string(mustGitBase(s.Base)))
 		s.Cases, s.BroadenedPackages, err = selectCases(s.ChangedFiles, s.Base)
+	}
+	if *goOnly {
+		s.Cases = slices.DeleteFunc(s.Cases, func(c unitCase) bool {
+			if c.requiresTerraformCLI {
+				fmt.Printf("Terraform CLI test left to Quick: %s %s\n", c.Package, c.Name)
+			}
+			return c.requiresTerraformCLI
+		})
 	}
 	if s.Cases == nil {
 		s.Cases = []unitCase{}

@@ -42,6 +42,13 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Zone IDs.
-* `zones` - A list of Zone Entries. Each element contains the following attributes:
-  * `zone_id` - The zone ID.
-  * `zone_name` - The zone name.
+* `zones` - A list of Zone Entries.
+
+---
+
+### `zones`
+
+The zones supports the following attributes:
+
+* `zone_id` - The zone ID.
+* `zone_name` - The zone name.

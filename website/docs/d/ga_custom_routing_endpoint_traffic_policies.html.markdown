@@ -44,14 +44,28 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `custom_routing_endpoint_traffic_policies` - A list of Custom Routing Endpoint Traffic Policies. Each element contains the following attributes:
-  * `id` - The id of the Global Accelerator Custom Routing Endpoint Traffic Policy. It formats as `<endpoint_id>:<custom_routing_endpoint_traffic_policy_id>`.
-  * `endpoint_id` - The ID of the Custom Routing Endpoint.
-  * `custom_routing_endpoint_traffic_policy_id` - The ID of the Custom Routing Endpoint Traffic Policy.
-  * `accelerator_id` - The ID of the GA instance to which the endpoint belongs.
-  * `listener_id` - The ID of the custom routing listener to which the endpoint belongs.
-  * `endpoint_group_id` - The ID of the Custom Routing Endpoint Group.
-  * `address` - The IP address of the traffic policy.
-  * `port_ranges` - The port range of the traffic policy.
-    * `from_port` - The first port of the port range.
-    * `to_port` - The last port of the port range.
+* `custom_routing_endpoint_traffic_policies` - A list of Custom Routing Endpoint Traffic Policies.
+
+---
+
+### `custom_routing_endpoint_traffic_policies`
+
+The custom_routing_endpoint_traffic_policies supports the following attributes:
+
+* `id` - The id of the Global Accelerator Custom Routing Endpoint Traffic Policy. It formats as `<endpoint_id>:<custom_routing_endpoint_traffic_policy_id>`.
+* `endpoint_id` - The ID of the Custom Routing Endpoint.
+* `custom_routing_endpoint_traffic_policy_id` - The ID of the Custom Routing Endpoint Traffic Policy.
+* `accelerator_id` - The ID of the GA instance to which the endpoint belongs.
+* `listener_id` - The ID of the custom routing listener to which the endpoint belongs.
+* `endpoint_group_id` - The ID of the Custom Routing Endpoint Group.
+* `address` - The IP address of the traffic policy.
+* `port_ranges` - The port range of the traffic policy.
+
+---
+
+### `custom_routing_endpoint_traffic_policies.port_ranges`
+
+The port_ranges supports the following attributes:
+
+* `from_port` - The first port of the port range.
+* `to_port` - The last port of the port range.

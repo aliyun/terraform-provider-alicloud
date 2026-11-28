@@ -47,8 +47,15 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `infos` - A list of Cddc Dedicated Hosts. Each element contains the following attributes:
-  * `res_class_code` - The ApsaraDB RDS instance type of the host ecs level info.
-  * `ecs_class_code` - The Elastic Compute Service (ECS) instance type.
-  * `ecs_class` - The instance family of the host ecs level info.
-  * `description` - The description of the host ecs level info.
+* `infos` - A list of Cddc Dedicated Hosts.
+
+---
+
+### `infos`
+
+The infos supports the following attributes:
+
+* `res_class_code` - The ApsaraDB RDS instance type of the host ecs level info.
+* `ecs_class_code` - The Elastic Compute Service (ECS) instance type.
+* `ecs_class` - The instance family of the host ecs level info.
+* `description` - The description of the host ecs level info.

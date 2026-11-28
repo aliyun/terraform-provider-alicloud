@@ -44,12 +44,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Control Policy names.
-* `policies` - A list of Resource Manager Control Policies. Each element contains the following attributes:
-  * `attachment_count` - The count of policy attachment.
-  * `control_policy_name` - The name of policy.
-  * `description` - The description of policy.
-  * `effect_scope` - The effect scope.
-  * `id` - The ID of the Control Policy.
-  * `policy_document` - The policy document.
-  * `policy_id` - The ID of policy.
-  * `policy_type` - The type of policy.
+* `policies` - A list of Resource Manager Control Policies.
+
+---
+
+### `policies`
+
+The policies supports the following attributes:
+
+* `attachment_count` - The count of policy attachment.
+* `control_policy_name` - The name of policy.
+* `description` - The description of policy.
+* `effect_scope` - The effect scope.
+* `id` - The ID of the Control Policy.
+* `policy_document` - The policy document.
+* `policy_id` - The ID of policy.
+* `policy_type` - The type of policy.

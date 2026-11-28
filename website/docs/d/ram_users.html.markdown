@@ -100,7 +100,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of ram user IDs.
 * `names` - A list of ram user's name.
-* `users` - A list of users. Each element contains the following attributes:
-  * `id` - The original id is user's name, but it is user id in 1.37.0+.
-  * `name` - Name of the user.
-  * `create_date` - Creation date of the user.
+* `users` - A list of users.
+
+---
+
+### `users`
+
+The users supports the following attributes:
+
+* `id` - The original id is user's name, but it is user id in 1.37.0+.
+* `name` - Name of the user.
+* `create_date` - Creation date of the user.

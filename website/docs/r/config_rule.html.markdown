@@ -85,14 +85,21 @@ The following attributes are exported:
 * `id` - The `key` of the resource supplied above.
 * `account_id` - The ID of Alicloud account.
 * `compliance` - compliance information.
-  * `compliance_type` - The type of compliance. Valid values: `COMPLIANT`, `NON_COMPLIANT`, `NOT_APPLICABLE`, `INSUFFICIENT_DATA`.
-  * `count` - The count of compliance.
 * `compliance_pack_id` - Compliance Package ID.
 * `config_rule_arn` - config rule arn.
 * `config_rule_id` - The ID of the rule.
 * `create_time` - The timestamp when the rule was created.
 * `event_source` - The event source of the rule.
 * `modified_timestamp` - The timestamp when the rule was last modified.
+
+---
+
+### `compliance`
+
+The compliance supports the following attributes:
+
+* `compliance_type` - The type of compliance. Valid values: `COMPLIANT`, `NON_COMPLIANT`, `NOT_APPLICABLE`, `INSUFFICIENT_DATA`.
+* `count` - The count of compliance.
 
 ## Timeouts
 

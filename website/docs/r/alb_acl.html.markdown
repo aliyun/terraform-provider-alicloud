@@ -48,6 +48,8 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, ForceNew) The ID of the resource group.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
+---
+
 ### `acl_entries`
 
 The acl_entries supports the following:

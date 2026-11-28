@@ -45,11 +45,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of oss application names.
-* `applications` - A list of Oos Applications. Each element contains the following attributes:
-  * `application_name` - The name of the application.
-  * `create_time` - The Created time of the application.
-  * `update_time` - The Updated time of the application.
-  * `description` - Application group description information.
-  * `id` - The ID of the Application. The value is formate as <application_name>.
-  * `resource_group_id` - The ID of the resource group.
-  * `tags` - The tag of the resource.
+* `applications` - A list of Oos Applications.
+
+---
+
+### `applications`
+
+The applications supports the following attributes:
+
+* `application_name` - The name of the application.
+* `create_time` - The Created time of the application.
+* `update_time` - The Updated time of the application.
+* `description` - Application group description information.
+* `id` - The ID of the Application. The value is formate as <application_name>.
+* `resource_group_id` - The ID of the resource group.
+* `tags` - The tag of the resource.

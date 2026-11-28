@@ -47,8 +47,15 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `folders` - A list of Data Works Folders. Each element contains the following attributes:
-  * `folder_id` - The ID of the Folder.
-  * `id` - The Folder ID.
-  * `folder_path` - Folder Path.
-  * `project_id` - The ID of the project.
+* `folders` - A list of Data Works Folders.
+
+---
+
+### `folders`
+
+The folders supports the following attributes:
+
+* `folder_id` - The ID of the Folder.
+* `id` - The Folder ID.
+* `folder_path` - Folder Path.
+* `project_id` - The ID of the project.

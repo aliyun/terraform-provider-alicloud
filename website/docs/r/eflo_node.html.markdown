@@ -194,6 +194,8 @@ The default ManualRenewal.
 * `zone` - (Optional, ForceNew) Availability Zone
 * `data_disk` - (Optional, List, Available since v1.265.0) The data disk of the cloud disk to be attached to the node. See [`data_disk`](#data_disk) below.
 
+---
+
 ### `data_disk`
 
 The data_disk supports the following:
@@ -201,6 +203,8 @@ The data_disk supports the following:
 * `category` - (Optional) Data disk type
 * `performance_level` - (Optional) Performance level
 * `size` - (Optional, Int) Data disk size
+
+---
 
 ### `ip_allocation_policy`
 
@@ -210,6 +214,8 @@ The ip_allocation_policy supports the following:
 * `machine_type_policy` - (Optional, List, Available since v1.265.0) Model Assignment Policy See [`machine_type_policy`](#ip_allocation_policy-machine_type_policy) below.
 * `node_policy` - (Optional, List, Available since v1.265.0) Node allocation policy See [`node_policy`](#ip_allocation_policy-node_policy) below.
 
+---
+
 ### `ip_allocation_policy-bond_policy`
 
 The ip_allocation_policy-bond_policy supports the following:
@@ -217,12 +223,16 @@ The ip_allocation_policy-bond_policy supports the following:
 * `bond_default_subnet` - (Optional, Available since v1.265.0) Default bond cluster subnet
 * `bonds` - (Optional, List, Available since v1.265.0) Bond information See [`bonds`](#ip_allocation_policy-bond_policy-bonds) below.
 
+---
+
 ### `ip_allocation_policy-machine_type_policy`
 
 The ip_allocation_policy-machine_type_policy supports the following:
 
 * `bonds` - (Optional, List, Available since v1.265.0) Bond information See [`bonds`](#ip_allocation_policy-machine_type_policy-bonds) below.
 * `machine_type` - (Optional, Available since v1.265.0) Model
+
+---
 
 ### `ip_allocation_policy-node_policy`
 
@@ -232,6 +242,8 @@ The ip_allocation_policy-node_policy supports the following:
 * `hostname` - (Optional, Available since v1.265.0) Host name
 * `node_id` - (Optional, Available since v1.265.0) Node ID
 
+---
+
 ### `ip_allocation_policy-node_policy-bonds`
 
 The ip_allocation_policy-node_policy-bonds supports the following:
@@ -239,12 +251,16 @@ The ip_allocation_policy-node_policy-bonds supports the following:
 * `name` - (Optional, Available since v1.265.0) Bond Name
 * `subnet` - (Optional, Available since v1.265.0) IP source cluster subnet
 
+---
+
 ### `ip_allocation_policy-machine_type_policy-bonds`
 
 The ip_allocation_policy-machine_type_policy-bonds supports the following:
 
 * `name` - (Optional, Available since v1.265.0) Bond Name
 * `subnet` - (Optional, Available since v1.265.0) IP source cluster subnet
+
+---
 
 ### `ip_allocation_policy-bond_policy-bonds`
 

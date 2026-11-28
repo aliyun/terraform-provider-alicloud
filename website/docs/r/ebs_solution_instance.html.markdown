@@ -128,6 +128,8 @@ The following arguments are supported:
 * `solution_instance_name` - (Optional, Computed) Solution Instance Name.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
+---
+
 ### `parameters`
 
 The parameters supports the following:

@@ -38,8 +38,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of instance IDs.
 * `names` - A list of domain group names.
-* `groups` - A list of instances. Each element contains the following attributes:
-  * `id` - Id of the instance.
-  * `domain_count` - Number of domain names in the group.
-  * `group_id` - Id of the domain group.
-  * `group_name` - The name of the domain group.
+* `groups` - A list of instances.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `id` - Id of the instance.
+* `domain_count` - Number of domain names in the group.
+* `group_id` - Id of the domain group.
+* `group_name` - The name of the domain group.

@@ -55,6 +55,8 @@ The following arguments are supported:
 * `user_info` - (Optional, Available in 1.146.0+) The user information of the host synchronization task. See [`user_info`](#user_info) below.
 * `tags` - (Optional, Map) The tags of the Private Zone.
 
+---
+
 ### `user_info`
 
 The user_info supports the following:

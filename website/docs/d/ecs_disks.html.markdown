@@ -76,6 +76,8 @@ The following arguments are supported:
 * `tags` - (Optional) A map of tags assigned to the disks.
 * `operation_locks` - (Optional) The reasons why the disk was locked. See [`operation_locks`](#operation_locks) below for details.
 
+---
+
 ### `operation_locks`
 
 The operation_locks supports the following:
@@ -87,49 +89,70 @@ The operation_locks supports the following:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Disk names.
-* `disks` - A list of Ecs Disks. Each element contains the following attributes:
-  * `id` - ID of the disk.
-  * `disk_id` - ID of the disk.
-  * `name` - Disk name.
-  * `description` - Disk description.
-  * `region_id` - Region ID the disk belongs to.
-  * `availability_zone` - Availability zone of the disk.
-  * `zone_id` - The zone id.
-  * `status` - Current status.
-  * `type` - The type of the disk.
-  * `category` - Disk category.
-  * `encrypted` - Indicate whether the disk is encrypted or not.
-  * `size` - Disk size in GiB.
-  * `image_id` - ID of the image from which the disk is created. It is null unless the disk is created using an image.
-  * `snapshot_id` - Snapshot used to create the disk. It is null if no snapshot is used to create the disk.
-  * `instance_id` - ID of the related instance. It is `null` unless the `status` is `In_use`.
-  * `creation_time` - Disk creation time.
-  * `attached_time` - Disk attachment time.
-  * `detached_time` - Disk detachment time.
-  * `expiration_time` - The time when the subscription disk expires.
-  * `tags` - A map of tags assigned to the disk.
-  * `resource_group_id` - The Id of resource group.
-  * `auto_snapshot_policy_id` - Query cloud disks based on the automatic snapshot policy ID.
-  * `delete_auto_snapshot` - Indicates whether the automatic snapshot is deleted when the disk is released.
-  * `delete_with_instance` - Indicates whether the disk is released together with the instance.
-  * `device` - Cloud disk or the device name of the mounted instance on the site.
-  * `disk_name` - The disk name.
-  * `enable_auto_snapshot` - Whether the disk implements an automatic snapshot policy.
-  * `enable_automated_snapshot_policy` - Whether the disk implements an automatic snapshot policy.
-  * `payment_type` - Payment method for disk.
-  * `performance_level` - Performance levels of ESSD cloud disk.
-  * `portable` - Whether the disk is unmountable.
-  * `product_code` - The product logo of the cloud market.
-  * `expired_time` - The time when the subscription disk expires.
-  * `iops` - The maximum number of read and write operations per second.
-  * `iops_read` - The maximum number of read operations per second.
-  * `iops_write` - The maximum number of write operations per second.
-  * `kms_key_id` - The ID of the KMS key that is used for the cloud disk.
-  * `disk_type` - The type of the disk.
-  * `mount_instance_num` - Number of instances mounted on shared storage.
-  * `mount_instances` - Disk mount instances.
-    * `attached_time` - A mount of time.
-    * `device` - The mount point of the disk.
-    * `instance_id` - The instance ID of the disk mount.
-  * `operation_locks` - The reasons why the disk was locked.
-    * `lock_reason` - The reason why the disk was locked.
+* `disks` - A list of Ecs Disks.
+
+---
+
+### `disks`
+
+The disks supports the following attributes:
+
+* `id` - ID of the disk.
+* `disk_id` - ID of the disk.
+* `name` - Disk name.
+* `description` - Disk description.
+* `region_id` - Region ID the disk belongs to.
+* `availability_zone` - Availability zone of the disk.
+* `zone_id` - The zone id.
+* `status` - Current status.
+* `type` - The type of the disk.
+* `category` - Disk category.
+* `encrypted` - Indicate whether the disk is encrypted or not.
+* `size` - Disk size in GiB.
+* `image_id` - ID of the image from which the disk is created. It is null unless the disk is created using an image.
+* `snapshot_id` - Snapshot used to create the disk. It is null if no snapshot is used to create the disk.
+* `instance_id` - ID of the related instance. It is `null` unless the `status` is `In_use`.
+* `creation_time` - Disk creation time.
+* `attached_time` - Disk attachment time.
+* `detached_time` - Disk detachment time.
+* `expiration_time` - The time when the subscription disk expires.
+* `tags` - A map of tags assigned to the disk.
+* `resource_group_id` - The Id of resource group.
+* `auto_snapshot_policy_id` - Query cloud disks based on the automatic snapshot policy ID.
+* `delete_auto_snapshot` - Indicates whether the automatic snapshot is deleted when the disk is released.
+* `delete_with_instance` - Indicates whether the disk is released together with the instance.
+* `device` - Cloud disk or the device name of the mounted instance on the site.
+* `disk_name` - The disk name.
+* `enable_auto_snapshot` - Whether the disk implements an automatic snapshot policy.
+* `enable_automated_snapshot_policy` - Whether the disk implements an automatic snapshot policy.
+* `payment_type` - Payment method for disk.
+* `performance_level` - Performance levels of ESSD cloud disk.
+* `portable` - Whether the disk is unmountable.
+* `product_code` - The product logo of the cloud market.
+* `expired_time` - The time when the subscription disk expires.
+* `iops` - The maximum number of read and write operations per second.
+* `iops_read` - The maximum number of read operations per second.
+* `iops_write` - The maximum number of write operations per second.
+* `kms_key_id` - The ID of the KMS key that is used for the cloud disk.
+* `disk_type` - The type of the disk.
+* `mount_instance_num` - Number of instances mounted on shared storage.
+* `mount_instances` - Disk mount instances.
+* `operation_locks` - The reasons why the disk was locked.
+
+---
+
+### `disks.mount_instances`
+
+The mount_instances supports the following attributes:
+
+* `attached_time` - A mount of time.
+* `device` - The mount point of the disk.
+* `instance_id` - The instance ID of the disk mount.
+
+---
+
+### `disks.operation_locks`
+
+The operation_locks supports the following attributes:
+
+* `lock_reason` - The reason why the disk was locked.

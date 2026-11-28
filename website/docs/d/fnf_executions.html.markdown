@@ -43,12 +43,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Execution names.
-* `executions` - A list of Fn F Executions. Each element contains the following attributes:
-  * `execution_name` - The name of the execution.
-  * `flow_name` - The name of the flow.
-  * `id` - The ID of the Execution. The value formats as `<flow_name>:<execution_name>`.
-  * `input` - The Input information for this execution.
-  * `output` - The output of the execution.
-  * `started_time` - The started time of the execution.
-  * `status` - The status of the resource.
-  * `stopped_time` - The stopped time of the execution.
+* `executions` - A list of Fn F Executions.
+
+---
+
+### `executions`
+
+The executions supports the following attributes:
+
+* `execution_name` - The name of the execution.
+* `flow_name` - The name of the flow.
+* `id` - The ID of the Execution. The value formats as `<flow_name>:<execution_name>`.
+* `input` - The Input information for this execution.
+* `output` - The output of the execution.
+* `started_time` - The started time of the execution.
+* `status` - The status of the resource.
+* `stopped_time` - The stopped time of the execution.

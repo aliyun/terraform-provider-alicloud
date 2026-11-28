@@ -39,10 +39,17 @@ The following attributes are exported:
 
 * `ids` - A list of SSL-VPN client cert IDs.
 * `names` - A list of SSL-VPN client cert names.
-* `certs` - A list of SSL-VPN client certificates. Each element contains the following attributes:
-  * `id` - ID of the SSL-VPN client certificate.
-  * `ssl_vpn_server_id` - ID of the SSL-VPN Server.
-  * `name` - The name of the SSL-VPN client certificate.
-  * `create_time` - The time of creation.
-  * `end_time` - The expiration time of the client certificate.
-  * `status` - The status of the client certificate. valid value:expiring-soon, normal, expired.
+* `certs` - A list of SSL-VPN client certificates.
+
+---
+
+### `certs`
+
+The certs supports the following attributes:
+
+* `id` - ID of the SSL-VPN client certificate.
+* `ssl_vpn_server_id` - ID of the SSL-VPN Server.
+* `name` - The name of the SSL-VPN client certificate.
+* `create_time` - The time of creation.
+* `end_time` - The expiration time of the client certificate.
+* `status` - The status of the client certificate. valid value:expiring-soon, normal, expired.

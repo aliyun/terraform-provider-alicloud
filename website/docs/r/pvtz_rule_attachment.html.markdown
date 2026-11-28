@@ -111,6 +111,8 @@ The following arguments are supported:
 * `rule_id` - (Required, ForceNew) The ID of the rule.
 * `vpcs` - (Required) The List of the VPC. See [`vpcs`](#vpcs) below.
 
+---
+
 ### `vpcs`
 
 The vpcs supports the following:

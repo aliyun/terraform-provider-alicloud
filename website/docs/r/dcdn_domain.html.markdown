@@ -102,6 +102,8 @@ The following arguments are supported:
 * `tags` - (Optional, Map, Available since v1.204.1) The tag of the resource
 * `top_level_domain` - (Optional) The top-level domain.
 
+---
+
 ### `sources`
 
 The sources supports the following:

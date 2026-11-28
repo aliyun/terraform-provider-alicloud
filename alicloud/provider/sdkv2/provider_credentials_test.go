@@ -942,3 +942,17 @@ func TestProviderConfigure_AssumeRoleWithOIDCTokenFileConsumed(t *testing.T) {
 		t.Fatalf("DurationSeconds = %v, want [1800]", durations)
 	}
 }
+
+func TestUnitOtsV4RequiresV4Default(t *testing.T) {
+	clearCredentialEnv(t)
+	p, d := providerResourceData(t, map[string]interface{}{
+		"region":       "cn-hangzhou",
+		"access_key":   "test-ak",
+		"secret_key":   "test-secret",
+		"sign_version": []interface{}{map[string]interface{}{"ots": "v4"}},
+	})
+	_, diags := providerConfigure(context.Background(), d, p)
+	if !diags.HasError() || !strings.Contains(diags[0].Summary, "ots = v4 requires sign_version.default = v4") {
+		t.Fatalf("unexpected diagnostics: %v", diags)
+	}
+}

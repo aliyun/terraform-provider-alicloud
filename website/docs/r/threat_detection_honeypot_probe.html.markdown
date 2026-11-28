@@ -63,12 +63,16 @@ The following arguments are supported:
 * `uuid` - (ForceNew, Optional) Machine uuid, **probe_type** is `host_probe`. This value cannot be empty.
 * `vpc_id` - (ForceNew, Optional) The ID of the VPC. **probe_type** is `vpc_black_hole_probe`. This value cannot be empty.
 
+---
+
 ### `honeypot_bind_list`
 
 The HoneypotBindList supports the following:
 
 * `bind_port_list` - (Optional) List of listening ports.See the following [`bind_port_list`](#honeypot_bind_list-bind_port_list) below.
 * `honeypot_id` - (Optional) Honeypot ID.
+
+---
 
 ### `honeypot_bind_list-bind_port_list`
 

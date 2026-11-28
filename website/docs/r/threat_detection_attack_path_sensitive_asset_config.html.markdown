@@ -53,6 +53,8 @@ The following arguments are supported:
 
 * `attack_path_asset_list` - (Required, Set) The attack path sensitive asset configuration list. See [`attack_path_asset_list`](#attack_path_asset_list) below.
 
+---
+
 ### `attack_path_asset_list`
 
 The attack_path_asset_list supports the following:

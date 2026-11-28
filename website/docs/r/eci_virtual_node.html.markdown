@@ -95,6 +95,8 @@ The following arguments are supported:
 * `vswitch_id` - (Required, ForceNew) The vswitch id.
 * `zone_id` - (Optional, ForceNew) The Zone.
 
+---
+
 ### `taints`
 
 The taints supports the following:

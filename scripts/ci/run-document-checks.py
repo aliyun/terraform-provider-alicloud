@@ -165,10 +165,10 @@ def run_checks(checks, summary_path=None):
                     stream.seek(offset)
                     output = stream.read()
                 statuses = re.findall(r'^\s*\[[^\]]+\].*?Status:\s*(\d+)', output, re.MULTILINE)
-                # Same classifier as the per-page retry: one definition, so a
-                # transport word added there is never silently ignored here.
-                transient = (statuses and all(status == '0' for status in statuses)
-                             and re.search(r'\b(?:' + TRANSIENT_LINK_FAILURES + r')\b', output))
+                # The outer retry also covers a transient pinned-tool download
+                # failure, which has no per-link HTTP status.
+                transient = ((not statuses or all(status == '0' for status in statuses))
+                             and re.search(r'\b(?:' + TRANSIENT_LINK_FAILURES + r')\b', output) is not None)
                 if process.returncode == 0 or name != 'markdown-link' or not transient or attempt == 2:
                     break
                 delay = (2, 5)[attempt]

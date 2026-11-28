@@ -84,11 +84,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of API names.
-* `apis` - A list of APIs. Each element contains the following attributes:
-  * `id` - The resource ID in terraform of API. It formats as `<group_id>:<api_id>`.
-  * `group_id` - The ID of the API group.
-  * `api_id` - (Available since v1.224.0) The ID of the API.
-  * `name` - The name of the API.
-  * `description` - The description of the API.
-  * `group_name` - The name of the API group.
-  * `region_id` - The region ID of the API.
+* `apis` - A list of APIs.
+
+---
+
+### `apis`
+
+The apis supports the following attributes:
+
+* `id` - The resource ID in terraform of API. It formats as `<group_id>:<api_id>`.
+* `group_id` - The ID of the API group.
+* `api_id` - (Available since v1.224.0) The ID of the API.
+* `name` - The name of the API.
+* `description` - The description of the API.
+* `group_name` - The name of the API group.
+* `region_id` - The region ID of the API.

@@ -294,7 +294,11 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 			signVersion.Store(key, val)
 		}
 	}
-	if version, _ := signVersion.Load("default"); version == "v4" && strings.TrimSpace(region) == "" {
+	defaultVersion, _ := signVersion.Load("default")
+	if otsVersion, _ := signVersion.Load("ots"); otsVersion == "v4" && defaultVersion != "v4" {
+		return nil, diag.Errorf("sign_version.ots = v4 requires sign_version.default = v4")
+	}
+	if defaultVersion == "v4" && strings.TrimSpace(region) == "" {
 		return nil, diag.Errorf("sign_version.default = v4 requires a physical signing region; set region in the provider, environment, or CLI profile")
 	}
 	if region == "" {
@@ -1121,6 +1125,12 @@ func signVersionSchema() *schema.Schema {
 					Description:  "Default request signature version. V4 requires the physical signing region from provider configuration, the environment, or a CLI profile.",
 					ValidateFunc: validation.StringInSlice([]string{"v4"}, false),
 				},
+				// oss and sls stay unvalidated on purpose: their documented
+				// contract predates this block and accepts the v2 spelling
+				// leniently (treated as the default and answered with v4
+				// signing). The newer per-product keys are validated so a
+				// typo cannot silently select the default instead of the
+				// intended override.
 				"oss": {
 					Type:     schema.TypeString,
 					Optional: true,
@@ -1128,6 +1138,40 @@ func signVersionSchema() *schema.Schema {
 				"sls": {
 					Type:     schema.TypeString,
 					Optional: true,
+				},
+				"mns": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "MNS data plane request signature version. The legacy HMAC-SHA1 signature is kept unless this is set to v4 (or sign_version.default = v4 is set); set v1 to opt the MNS data plane out of a default v4 selection.",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
+				},
+				"ecs": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Overrides the default request signature version for ECS calls.",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
+				},
+				"cms": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Overrides the default request signature version for CMS calls.",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
+				},
+				"nas": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Overrides the default request signature version for NAS calls.",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
+				},
+				"ots": {
+					Type:     schema.TypeString,
+					Optional: true,
+				},
+				"vpc": {
+					Type:         schema.TypeString,
+					Optional:     true,
+					Description:  "Overrides the default request signature version for the VPC calls made by the provider's own products (including the cross-product vswitch, route table, NAT gateway, VPN gateway and router interface lookups).",
+					ValidateFunc: validation.StringInSlice([]string{"v1", "v4"}, false),
 				},
 			},
 		},

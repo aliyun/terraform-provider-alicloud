@@ -41,10 +41,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Control Policy Attachment IDs.
-* `attachments` - A list of Resource Manager Control Policy Attachments. Each element contains the following attributes:
-  * `attach_date` - The attach date.
-  * `description` - The description of policy.
-  * `id` - The ID of the Control Policy Attachment.
-  * `policy_id` - The ID of policy.
-  * `policy_name` - The name of policy.
-  * `policy_type` - The type of policy.
+* `attachments` - A list of Resource Manager Control Policy Attachments.
+
+---
+
+### `attachments`
+
+The attachments supports the following attributes:
+
+* `attach_date` - The attach date.
+* `description` - The description of policy.
+* `id` - The ID of the Control Policy Attachment.
+* `policy_id` - The ID of policy.
+* `policy_name` - The name of policy.
+* `policy_type` - The type of policy.

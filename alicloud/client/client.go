@@ -90,6 +90,7 @@ import (
 	"github.com/denverdino/aliyungo/cs"
 	"github.com/hashicorp/terraform-plugin-log/tflog"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
+	"gopkg.in/resty.v1"
 )
 
 type AliyunClient struct {
@@ -129,6 +130,7 @@ type AliyunClient struct {
 	otsconn                      *ots.Client
 	cmsconn                      *cms.Client
 	logconn                      *sls.Client
+	fcHTTP                       *resty.Client
 	fcconn                       *fc.Client
 	cenconn                      *cbn.Client
 	logpopconn                   *slsPop.Client
@@ -238,9 +240,6 @@ var loadSdkfromRemoteMutex = sync.Mutex{}
 var loadSdkEndpointMutex = sync.Mutex{}
 
 func (client *AliyunClient) WithEcsClient(do func(*ecs.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEcsClient")
-	}
 	if client.ecsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ecsconn)
 	}
@@ -286,9 +285,6 @@ func (client *AliyunClient) WithEcsClient(do func(*ecs.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithOfficalCSClient(do func(*officalCS.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithOfficalCSClient")
-	}
 	if client.officalCSConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.officalCSConn)
 	}
@@ -330,9 +326,6 @@ func (client *AliyunClient) WithOfficalCSClient(do func(*officalCS.Client) (inte
 }
 
 func (client *AliyunClient) WithPolarDBClient(do func(*polardb.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithPolarDBClient")
-	}
 	if client.polarDBconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.polarDBconn)
 	}
@@ -428,9 +421,6 @@ func (client *AliyunClient) NewPolarDBDynamoClient(endpoint, accessKey, secretKe
 }
 
 func (client *AliyunClient) WithSlbClient(do func(*slb.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithSlbClient")
-	}
 	if client.slbconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.slbconn)
 	}
@@ -472,9 +462,6 @@ func (client *AliyunClient) WithSlbClient(do func(*slb.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithVpcClient(do func(*vpc.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithVpcClient")
-	}
 	if client.vpcconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.vpcconn)
 	}
@@ -516,9 +503,6 @@ func (client *AliyunClient) WithVpcClient(do func(*vpc.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithEssClient(do func(*ess.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEssClient")
-	}
 	if client.essconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.essconn)
 	}
@@ -677,9 +661,6 @@ func withOssV2ClientTimeouts(cfg *ossv2.Config, connectTimeout, readTimeout int)
 }
 
 func (client *AliyunClient) WithDnsClient(do func(*alidns.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDnsClient")
-	}
 	if client.dnsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.dnsconn)
 	}
@@ -722,9 +703,6 @@ func (client *AliyunClient) WithDnsClient(do func(*alidns.Client) (interface{}, 
 }
 
 func (client *AliyunClient) WithRamClient(do func(*ram.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithRamClient")
-	}
 	if client.ramconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ramconn)
 	}
@@ -767,9 +745,6 @@ func (client *AliyunClient) WithRamClient(do func(*ram.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithCsClient(do func(*cs.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCsClient")
-	}
 	if client.csconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.csconn)
 	}
@@ -797,9 +772,6 @@ func (client *AliyunClient) WithCsClient(do func(*cs.Client) (interface{}, error
 }
 
 func (client *AliyunClient) NewRoaCsClient() (*roaCS.Client, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("NewRoaCsClient")
-	}
 	product := "cs"
 	endpoint, err := client.loadApiEndpoint(product)
 	if err != nil {
@@ -837,9 +809,6 @@ func (client *AliyunClient) NewRoaCsClient() (*roaCS.Client, error) {
 }
 
 func (client *AliyunClient) WithCrClient(do func(*cr.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCrClient")
-	}
 	if client.crconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.crconn)
 	}
@@ -882,9 +851,6 @@ func (client *AliyunClient) WithCrClient(do func(*cr.Client) (interface{}, error
 }
 
 func (client *AliyunClient) WithCrEEClient(do func(*cr_ee.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCrEEClient")
-	}
 	if client.creeconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.creeconn)
 	}
@@ -927,9 +893,6 @@ func (client *AliyunClient) WithCrEEClient(do func(*cr_ee.Client) (interface{}, 
 }
 
 func (client *AliyunClient) WithCdnClient(do func(*cdn.CdnClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCdnClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -952,9 +915,6 @@ func (client *AliyunClient) WithCdnClient(do func(*cdn.CdnClient) (interface{}, 
 }
 
 func (client *AliyunClient) WithCdnClient_new(do func(*cdn_new.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCdnClient_new")
-	}
 	if client.cdnconn_new != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cdnconn_new)
 	}
@@ -998,9 +958,8 @@ func (client *AliyunClient) WithCdnClient_new(do func(*cdn_new.Client) (interfac
 
 // WithOtsClient init ots openapi publish sdk client(if necessary), and exec do func by client
 func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithOtsClient")
-	}
+	// The legacy POP SDK client signs HMAC-SHA1 only; the V4 control-plane
+	// path goes through OtsPopV4 instead of this constructor.
 	if client.otsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.otsconn)
 	}
@@ -1044,9 +1003,8 @@ func (client *AliyunClient) WithOtsClient(do func(*ots.Client) (interface{}, err
 
 // NewOtsRoaClient rpc client for common sdk
 func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("NewOtsRoaClient")
-	}
+	// The legacy ROA client signs HMAC-SHA1 only; the V4 REST data-plane
+	// path goes through OtsRestV4 instead of this constructor.
 	// first, load endpoint by user setting
 	if v, ok := client.config.Endpoints.Load(productCode); !ok || v.(string) == "" {
 		// second,  load endpoint by serverside rule
@@ -1081,9 +1039,6 @@ func (client *AliyunClient) NewOtsRoaClient(productCode string) (*roa.Client, er
 }
 
 func (client *AliyunClient) WithCmsClient(do func(*cms.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCmsClient")
-	}
 	if client.cmsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cmsconn)
 	}
@@ -1126,9 +1081,6 @@ func (client *AliyunClient) WithCmsClient(do func(*cms.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithLogPopClient(do func(*slsPop.Client) (interface{}, error)) (interface{}, error) {
-	if client.useV4ForProduct("sls") {
-		return nil, unsupportedV4("WithLogPopClient")
-	}
 	if client.logpopconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.logpopconn)
 	}
@@ -1217,9 +1169,6 @@ func (client *AliyunClient) WithLogClient(do func(*sls.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithDrdsClient(do func(*drds.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDrdsClient")
-	}
 	if client.drdsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.drdsconn)
 	}
@@ -1261,9 +1210,6 @@ func (client *AliyunClient) WithDrdsClient(do func(*drds.Client) (interface{}, e
 }
 
 func (client *AliyunClient) WithDdsClient(do func(*dds.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDdsClient")
-	}
 	if client.ddsconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ddsconn)
 	}
@@ -1307,9 +1253,6 @@ func (client *AliyunClient) WithDdsClient(do func(*dds.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithGpdbClient(do func(*gpdb.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithGpdbClient")
-	}
 	if client.gpdbconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.gpdbconn)
 	}
@@ -1352,11 +1295,17 @@ func (client *AliyunClient) WithGpdbClient(do func(*gpdb.Client) (interface{}, e
 }
 
 func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithFcClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
+	// fc-go-sdk calls resty.R() and configures resty.DefaultClient even during
+	// construction. Bind this alias's HTTP client for the entire locked SDK
+	// callback, including cache hits, and restore the previous binding on exit.
+	if client.fcHTTP == nil {
+		client.fcHTTP = resty.New()
+	}
+	previous := resty.DefaultClient
+	resty.DefaultClient = client.fcHTTP
+	defer func() { resty.DefaultClient = previous }()
 	if client.fcconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.fcconn)
 	}
@@ -1373,8 +1322,25 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 	transport := cfg.HttpTransport
 	// Receiving proxy config from environment
 	transport.Proxy = http.ProxyFromEnvironment
-	clientOptions := []fc.ClientOption{fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport),
-		fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
+	// V4 requests are signed on the wire by the fc transport wrapper, so the
+	// legacy SDK client itself keeps no credentials: its HMAC output is
+	// discarded and the credential comes from the shared provider signer.
+	v4 := client.useV4ForProduct(product)
+	scheme := "https"
+	if v4 && strings.EqualFold(client.config.Protocol, "HTTP") {
+		scheme = "http"
+	}
+	var accessKey, secretKey, secretToken string
+	clientOptions := []fc.ClientOption{fc.WithRetryCount(config.DefaultClientRetryCountSmall)}
+	if v4 {
+		if client.config.RegionId == "" {
+			return nil, fmt.Errorf("sign_version.default = v4 requires a signing region")
+		}
+		clientOptions = append(clientOptions, fcV4ClientOption(client, string(config.ApiVersion20160815), endpoint, transport))
+	} else {
+		clientOptions = append(clientOptions, fc.WithSecurityToken(client.config.SecurityToken), fc.WithTransport(transport))
+		accessKey, secretKey, secretToken = client.config.GetRefreshCredential()
+	}
 	// The FC SDK takes the whole-request timeout in seconds and treats 0 as
 	// "no timeout": keep its default when the provider value is unset, and
 	// round a positive sub-second value up instead of dropping it to 0.
@@ -1382,8 +1348,7 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 		clientOptions = append(clientOptions, fc.WithTimeout(uint((client.config.ClientReadTimeout+999)/1000)))
 	}
 
-	accessKey, secretKey, secretToken := client.config.GetRefreshCredential()
-	fcconn, err := fc.NewClient(fmt.Sprintf("https://%s", endpoint), string(config.ApiVersion20160815), accessKey, secretKey, clientOptions...)
+	fcconn, err := fc.NewClient(fmt.Sprintf("%s://%s", scheme, endpoint), string(config.ApiVersion20160815), accessKey, secretKey, clientOptions...)
 	if err != nil {
 		return nil, fmt.Errorf("unable to initialize the FC client: %#v", err)
 	}
@@ -1396,9 +1361,6 @@ func (client *AliyunClient) WithFcClient(do func(*fc.Client) (interface{}, error
 }
 
 func (client *AliyunClient) WithCloudApiClient(do func(*cloudapi.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCloudApiClient")
-	}
 	if client.cloudapiconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cloudapiconn)
 	}
@@ -1441,9 +1403,6 @@ func (client *AliyunClient) WithCloudApiClient(do func(*cloudapi.Client) (interf
 }
 
 func (client *AliyunClient) NewTeaCommonClient(endpoint string) (*rpc.Client, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("NewTeaCommonClient")
-	}
 	sdkConfig := client.teaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
 	credential, err := client.config.Credential.GetCredential()
@@ -1463,9 +1422,6 @@ func (client *AliyunClient) NewTeaCommonClient(endpoint string) (*rpc.Client, er
 	return conn, nil
 }
 func (client *AliyunClient) NewTeaRoaCommonClient(endpoint string) (*roa.Client, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("NewTeaRoaCommonClient")
-	}
 	sdkConfig := client.teaRoaSdkConfig
 	sdkConfig.SetEndpoint(endpoint)
 	credential, err := client.config.Credential.GetCredential()
@@ -1489,9 +1445,6 @@ func (client *AliyunClient) NewTeaRoaCommonClient(endpoint string) (*roa.Client,
 }
 
 func (client *AliyunClient) WithDataHubClient(do func(api datahub.DataHubApi) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDataHubClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1524,9 +1477,6 @@ func (client *AliyunClient) WithDataHubClient(do func(api datahub.DataHubApi) (i
 }
 
 func (client *AliyunClient) WithElasticsearchClient(do func(*elasticsearch.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithElasticsearchClient")
-	}
 	if client.elasticsearchconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.elasticsearchconn)
 	}
@@ -1569,9 +1519,6 @@ func (client *AliyunClient) WithElasticsearchClient(do func(*elasticsearch.Clien
 }
 
 func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithMnsClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1594,7 +1541,21 @@ func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface
 		}
 		mnsUrl := fmt.Sprintf("https://%s.mns.%s", accountId, endpoint)
 		accessKey, secretKey, token := client.config.GetRefreshCredential()
-		mnsClient := ali_mns.NewAliMNSClientWithToken(mnsUrl, accessKey, secretKey, token)
+		// An explicit v4 selection (default = v4 without an mns = v1 override)
+		// signs the REST data plane with ACS4. The legacy SDK client stays
+		// embedded for its account/region parsing, but its 5-segment URL parser
+		// rejects station endpoints, so in v4 mode it is built from the
+		// synthetic public cloud shape while the wrapper sends to the resolved
+		// endpoint and reads credentials per request.
+		clientURL := mnsUrl
+		v4DataPlane := effectiveSignVersion(client.config.SignVersion, "mns") == "v4"
+		if v4DataPlane {
+			if client.config.RegionId == "" {
+				return nil, fmt.Errorf("sign_version.default = v4 requires a signing region")
+			}
+			clientURL = fmt.Sprintf("https://%s.mns.%s.aliyuncs.com", accountId, client.config.RegionId)
+		}
+		mnsClient := ali_mns.NewAliMNSClientWithToken(clientURL, accessKey, secretKey, token)
 		proxy, err := client.getHttpProxy()
 		if proxy != nil {
 			skip, err := client.skipProxy(endpoint)
@@ -1605,7 +1566,16 @@ func (client *AliyunClient) WithMnsClient(do func(*ali_mns.MNSClient) (interface
 				mnsClient.SetProxy(proxy.String())
 			}
 		}
-		client.mnsconn = &mnsClient
+		if !v4DataPlane {
+			client.mnsconn = &mnsClient
+		} else {
+			v4conn, err := newMnsV4Client(mnsClient, mnsUrl, client)
+			if err != nil {
+				return nil, err
+			}
+			var conn ali_mns.MNSClient = v4conn
+			client.mnsconn = &conn
+		}
 	}
 
 	return do(client.mnsconn)
@@ -1632,9 +1602,6 @@ func (client *AliyunClient) WithMnsSubscriptionManagerByTopicName(topicName stri
 }
 
 func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*tablestore.TableStoreClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithTableStoreClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1663,6 +1630,16 @@ func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*t
 	tableStoreConfig := getTableStoreConfig()
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
 	tableStoreClient = tablestore.NewClientWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, tableStoreConfig, externalHeaders)
+	if client.UseOtsV4() {
+		provider, err := client.newOtsV4CredentialsProvider()
+		if err != nil {
+			return nil, err
+		}
+		// The V4 credentials provider resolves the credential chain on every
+		// request, so the constructor credentials above only seed the default
+		// provider that is replaced here.
+		applyTableStoreV4(tableStoreClient, provider)
+	}
 	client.tablestoreconnByInstanceName[instanceName] = tableStoreClient
 
 	return do(tableStoreClient)
@@ -1675,9 +1652,6 @@ func getTableStoreConfig() *tablestore.TableStoreConfig {
 }
 
 func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do func(otsTunnel.TunnelClient) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithTableStoreTunnelClient")
-	}
 	goSdkMutex.Lock()
 	defer goSdkMutex.Unlock()
 
@@ -1705,7 +1679,20 @@ func (client *AliyunClient) WithTableStoreTunnelClient(instanceName string, do f
 		externalHeaders["x-ots-sourceip"] = client.config.SourceIp
 	}
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
-	tunnelClient = otsTunnel.NewTunnelClientWithConfigAndExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+	if client.UseOtsV4() {
+		// The SDK has no constructor combining a credentials provider with
+		// external headers, so the V4 path wires the provider into a
+		// TunnelApi and adapts it to the TunnelClient interface.
+		provider, err := client.newOtsV4CredentialsProvider()
+		if err != nil {
+			return nil, err
+		}
+		api := otsTunnel.NewTunnelApiWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+		otsTunnel.SetCredentialsProvider(provider)(api)
+		tunnelClient = &otsTunnelV4Client{api}
+	} else {
+		tunnelClient = otsTunnel.NewTunnelClientWithConfigAndExternalHeader(endpoint, instanceName, accessKey, secretKey, token, otsTunnel.DefaultTunnelConfig, externalHeaders)
+	}
 	client.otsTunnelConnByInstanceName[instanceName] = tunnelClient
 
 	return do(tunnelClient)
@@ -2038,9 +2025,6 @@ func (client *AliyunClient) GetCallerIdentity() (*sts.GetCallerIdentityResponse,
 	return identity, err
 }
 func (client *AliyunClient) WithDdosbgpClient(do func(*ddosbgp.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDdosbgpClient")
-	}
 	if client.ddosbgpconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.ddosbgpconn)
 	}
@@ -2082,9 +2066,6 @@ func (client *AliyunClient) WithDdosbgpClient(do func(*ddosbgp.Client) (interfac
 	return do(client.ddosbgpconn)
 }
 func (client *AliyunClient) WithAlikafkaClient(do func(*alikafka.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithAlikafkaClient")
-	}
 	if client.alikafkaconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.alikafkaconn)
 	}
@@ -2127,9 +2108,6 @@ func (client *AliyunClient) WithAlikafkaClient(do func(*alikafka.Client) (interf
 }
 
 func (client *AliyunClient) WithEmrClient(do func(*emr.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEmrClient")
-	}
 	if client.emrconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.emrconn)
 	}
@@ -2172,9 +2150,6 @@ func (client *AliyunClient) WithEmrClient(do func(*emr.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithSagClient(do func(*smartag.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithSagClient")
-	}
 	if client.sagconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.sagconn)
 	}
@@ -2217,9 +2192,6 @@ func (client *AliyunClient) WithSagClient(do func(*smartag.Client) (interface{},
 }
 
 func (client *AliyunClient) WithDbauditClient(do func(*yundun_dbaudit.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithDbauditClient")
-	}
 	if client.dbauditconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.dbauditconn)
 	}
@@ -2261,9 +2233,6 @@ func (client *AliyunClient) WithDbauditClient(do func(*yundun_dbaudit.Client) (i
 	return do(client.dbauditconn)
 }
 func (client *AliyunClient) WithMarketClient(do func(*market.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithMarketClient")
-	}
 	if client.marketconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.marketconn)
 	}
@@ -2306,9 +2275,6 @@ func (client *AliyunClient) WithMarketClient(do func(*market.Client) (interface{
 }
 
 func (client *AliyunClient) WithHbaseClient(do func(*hbase.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithHbaseClient")
-	}
 	if client.hbaseconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.hbaseconn)
 	}
@@ -2352,9 +2318,6 @@ func (client *AliyunClient) WithHbaseClient(do func(*hbase.Client) (interface{},
 }
 
 func (client *AliyunClient) WithAdbClient(do func(*adb.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithAdbClient")
-	}
 	if client.adbconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.adbconn)
 	}
@@ -2397,9 +2360,6 @@ func (client *AliyunClient) WithAdbClient(do func(*adb.Client) (interface{}, err
 	return do(client.adbconn)
 }
 func (client *AliyunClient) WithCbnClient(do func(*cbn.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCbnClient")
-	}
 	if client.cbnConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cbnConn)
 	}
@@ -2442,9 +2402,6 @@ func (client *AliyunClient) WithCbnClient(do func(*cbn.Client) (interface{}, err
 }
 
 func (client *AliyunClient) WithEdasClient(do func(*edas.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEdasClient")
-	}
 	if client.edasconn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.edasconn)
 	}
@@ -2487,9 +2444,6 @@ func (client *AliyunClient) WithEdasClient(do func(*edas.Client) (interface{}, e
 }
 
 func (client *AliyunClient) WithAlidnsClient(do func(*alidns.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithAlidnsClient")
-	}
 	if client.alidnsConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.alidnsConn)
 	}
@@ -2533,9 +2487,6 @@ func (client *AliyunClient) WithAlidnsClient(do func(*alidns.Client) (interface{
 }
 
 func (client *AliyunClient) WithCassandraClient(do func(*cassandra.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithCassandraClient")
-	}
 	if client.cassandraConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.cassandraConn)
 	}
@@ -2577,9 +2528,6 @@ func (client *AliyunClient) WithCassandraClient(do func(*cassandra.Client) (inte
 }
 
 func (client *AliyunClient) WithEciClient(do func(*eci.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithEciClient")
-	}
 	if client.eciConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.eciConn)
 	}
@@ -2622,9 +2570,6 @@ func (client *AliyunClient) WithEciClient(do func(*eci.Client) (interface{}, err
 	return do(client.eciConn)
 }
 func (client *AliyunClient) WithRKvstoreClient(do func(*r_kvstore.Client) (interface{}, error)) (interface{}, error) {
-	if client.defaultV4() {
-		return nil, unsupportedV4("WithRKvstoreClient")
-	}
 	if client.r_kvstoreConn != nil && !client.config.NeedRefreshCredential() {
 		return do(client.r_kvstoreConn)
 	}
@@ -2703,9 +2648,28 @@ func (client *AliyunClient) loadApiEndpoint(productCode string) (string, error) 
 
 // loadApiEndpointWithContext bounds cold Location discovery by the caller's operation context.
 func (client *AliyunClient) loadApiEndpointWithContext(ctx context.Context, productCode string) (string, error) {
-	return client.config.LoadAPIEndpointWithContext(ctx, productCode, client.RegionId, client.AccountId, func(ctx context.Context, productCode, _ string) (string, error) {
-		return client.describeEndpointForService(ctx, productCode)
-	})
+	return client.loadApiEndpointForRegion(ctx, productCode, client.RegionId)
+}
+
+// loadApiEndpointForRegion resolves the product endpoint for the region a
+// specific request targets, mirroring the legacy SDK clients that resolved
+// cross-region requests by the request's own region. A request for the
+// provider's own region keeps the shared per-product cache every other V4
+// entry uses. A request for another region must not read or write that
+// entry: it only holds the endpoint of whichever region resolved first — a
+// same-region call usually warms it during apply — while the V4 signature
+// embeds the request's region, so a warm shared cache would sign one region
+// against another region's host. Such requests resolve through the
+// region-scoped cache key instead, and their Location probe describes the
+// request's region.
+func (client *AliyunClient) loadApiEndpointForRegion(ctx context.Context, productCode, regionId string) (string, error) {
+	discover := func(ctx context.Context, productCode, regionId string) (string, error) {
+		return client.describeEndpointForService(ctx, productCode, regionId)
+	}
+	if regionId == "" || regionId == client.RegionId {
+		return client.config.LoadAPIEndpointWithContext(ctx, productCode, client.RegionId, client.AccountId, discover)
+	}
+	return client.config.LoadAPIEndpointForRegion(ctx, productCode, regionId, client.AccountId, discover)
 }
 
 // RpcPost invoking RPC API request with POST method
@@ -3138,7 +3102,20 @@ func decodeRpcResponseWithEmptyBody(response *tea.Response, allowEmpty bool) (ma
 			"_headers":   response.Headers,
 		})
 	}
-	return result, nil
+	payload := redactLogValue(result, false).(map[string]interface{})
+	for _, key := range []string{"Code", "code"} {
+		if value, ok := payload[key].(float64); ok {
+			payload[key] = json.Number(fmt.Sprint(value))
+		}
+	}
+	switch value := payload["StatusCode"].(type) {
+	case float64:
+		payload["StatusCode"] = tea.Int(int(value))
+	case *int:
+	default:
+		payload["StatusCode"] = tea.Int(status)
+	}
+	return result, formatError(payload, nil)
 }
 
 // rpcBusinessString returns a decoded JSON string field, or an empty string when

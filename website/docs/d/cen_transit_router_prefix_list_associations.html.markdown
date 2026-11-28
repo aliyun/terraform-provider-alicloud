@@ -44,13 +44,20 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `associations` - A list of Cen Transit Router Prefix List Associations. Each element contains the following attributes:
-  * `id` - The ID of the Cen Transit Router Prefix List Association. It formats as `<prefix_list_id>:<transit_router_id>:<transit_router_table_id>:<next_hop>`.
-  * `prefix_list_id` - The ID of the prefix list.
-  * `transit_router_id` - The ID of the transit router.
-  * `transit_router_table_id` - The ID of the route table of the transit router.
-  * `next_hop` - The ID of the next hop connection.
-  * `next_hop_type` - The type of the next hop.
-  * `next_hop_instance_id` - The ID of the network instance associated with the next hop connection.
-  * `owner_uid` - The ID of the Alibaba Cloud account to which the prefix list belongs.
-  * `status` - The status of the prefix list.
+* `associations` - A list of Cen Transit Router Prefix List Associations.
+
+---
+
+### `associations`
+
+The associations supports the following attributes:
+
+* `id` - The ID of the Cen Transit Router Prefix List Association. It formats as `<prefix_list_id>:<transit_router_id>:<transit_router_table_id>:<next_hop>`.
+* `prefix_list_id` - The ID of the prefix list.
+* `transit_router_id` - The ID of the transit router.
+* `transit_router_table_id` - The ID of the route table of the transit router.
+* `next_hop` - The ID of the next hop connection.
+* `next_hop_type` - The type of the next hop.
+* `next_hop_instance_id` - The ID of the network instance associated with the next hop connection.
+* `owner_uid` - The ID of the Alibaba Cloud account to which the prefix list belongs.
+* `status` - The status of the prefix list.

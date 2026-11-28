@@ -46,10 +46,17 @@ The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of Storage Bundle IDs.
 * `names` - A list of Storage Bundle names.
 * `total_count` - Total count of Storage Bundle.
-* `bundles` - A list of Cloud Storage Gateway Storage Bundles. Each element contains the following attributes:
-  * `description` - Storage Bundle description.
-  * `location` - Storage Bundle location.
-  * `id` - The ID of the Storage Bundle.
-  * `storage_bundle_id` - The ID of the Storage Bundle.
-  * `storage_bundle_name` - The name of the Storage Bundle.
-  * `create_time` - Storage Bundle created time.
+* `bundles` - A list of Cloud Storage Gateway Storage Bundles.
+
+---
+
+### `bundles`
+
+The bundles supports the following attributes:
+
+* `description` - Storage Bundle description.
+* `location` - Storage Bundle location.
+* `id` - The ID of the Storage Bundle.
+* `storage_bundle_id` - The ID of the Storage Bundle.
+* `storage_bundle_name` - The name of the Storage Bundle.
+* `create_time` - Storage Bundle created time.

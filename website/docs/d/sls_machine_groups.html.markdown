@@ -70,6 +70,13 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Machine Group IDs.
-* `groups` - A list of Machine Group Entries. Each element contains the following attributes:
-  * `group_name` - Machine Group name
-  * `id` - The ID of the resource supplied above.
+* `groups` - A list of Machine Group Entries.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `group_name` - Machine Group name
+* `id` - The ID of the resource supplied above.

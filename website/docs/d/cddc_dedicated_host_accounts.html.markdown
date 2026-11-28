@@ -38,7 +38,14 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Account names.
-* `accounts` - A list of Cddc Dedicated Host Accounts. Each element contains the following attributes:
-  * `account_name` - The name of the Dedicated host account.
-  * `dedicated_host_id` - The ID of the Dedicated host.
-  * `id` - The ID of the Dedicated Host Account. The value formats as `<dedicated_host_id>:<account_name>`.
+* `accounts` - A list of Cddc Dedicated Host Accounts.
+
+---
+
+### `accounts`
+
+The accounts supports the following attributes:
+
+* `account_name` - The name of the Dedicated host account.
+* `dedicated_host_id` - The ID of the Dedicated host.
+* `id` - The ID of the Dedicated Host Account. The value formats as `<dedicated_host_id>:<account_name>`.

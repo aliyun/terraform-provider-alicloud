@@ -53,10 +53,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Transit Router Multicast Domain names.
-* `domains` - A list of Cen Transit Router Multicast Domains. Each element contains the following attributes:
-  * `id` - The ID of the Transit Router Multicast Domain.
-  * `transit_router_id` - The ID of the transit router.
-  * `transit_router_multicast_domain_id` - The ID of the Transit Router Multicast Domain.
-  * `transit_router_multicast_domain_name` - The name of the Transit Router Multicast Domain.
-  * `transit_router_multicast_domain_description` - The description of the Transit Router Multicast Domain.
-  * `status` - The status of the Transit Router Multicast Domain.
+* `domains` - A list of Cen Transit Router Multicast Domains.
+
+---
+
+### `domains`
+
+The domains supports the following attributes:
+
+* `id` - The ID of the Transit Router Multicast Domain.
+* `transit_router_id` - The ID of the transit router.
+* `transit_router_multicast_domain_id` - The ID of the Transit Router Multicast Domain.
+* `transit_router_multicast_domain_name` - The name of the Transit Router Multicast Domain.
+* `transit_router_multicast_domain_description` - The description of the Transit Router Multicast Domain.
+* `status` - The status of the Transit Router Multicast Domain.

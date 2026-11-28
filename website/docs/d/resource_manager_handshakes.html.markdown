@@ -37,17 +37,24 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Resource Manager Handshake IDs.
-* `handshakes` - A list of Resource Manager Handshakes. Each element contains the following attributes:
-  * `id` - The ID of the resource.
-  * `handshake_id`- The ID of the invitation.
-  * `expire_time` - The time when the invitation expires.
-  * `master_account_id` - The ID of the master account of the resource directory.
-  * `master_account_name` - The name of the master account of the resource directory.
-  * `modify_time` - The time when the invitation was modified.
-  * `note` - The invitation note.
-  * `resource_directory_id` - The ID of the resource directory.
-  * `status` - The status of the invitation.
-  * `target_entity` - The ID or logon email address of the invited account.
-  * `target_type` - The type of the invited account.
-  * `invited_account_real_name` - (Available in v1.114.0+) The real name of the invited account.
-  * `master_account_real_name` - (Available in v1.114.0+) The real name of the master account of the resource directory.
+* `handshakes` - A list of Resource Manager Handshakes.
+
+---
+
+### `handshakes`
+
+The handshakes supports the following attributes:
+
+* `id` - The ID of the resource.
+* `handshake_id`- The ID of the invitation.
+* `expire_time` - The time when the invitation expires.
+* `master_account_id` - The ID of the master account of the resource directory.
+* `master_account_name` - The name of the master account of the resource directory.
+* `modify_time` - The time when the invitation was modified.
+* `note` - The invitation note.
+* `resource_directory_id` - The ID of the resource directory.
+* `status` - The status of the invitation.
+* `target_entity` - The ID or logon email address of the invited account.
+* `target_type` - The type of the invited account.
+* `invited_account_real_name` - (Available in v1.114.0+) The real name of the invited account.
+* `master_account_real_name` - (Available in v1.114.0+) The real name of the master account of the resource directory.

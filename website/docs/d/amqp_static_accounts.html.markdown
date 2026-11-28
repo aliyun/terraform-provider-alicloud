@@ -35,11 +35,18 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
-* `accounts` - A list of Static Account Entries. Each element contains the following attributes:
-  * `id` - The `key` of the resource supplied above.The value is formulated as `<instance_id>:<access_key>`.
-  * `access_key` - Access key.
-  * `create_time` - Create time stamp. Unix timestamp, to millisecond level.
-  * `instance_id` - Amqp instance ID.
-  * `master_uid` - The ID of the user's primary account.
-  * `password` - Static password.
-  * `user_name` - Static username.
+* `accounts` - A list of Static Account Entries.
+
+---
+
+### `accounts`
+
+The accounts supports the following attributes:
+
+* `id` - The `key` of the resource supplied above.The value is formulated as `<instance_id>:<access_key>`.
+* `access_key` - Access key.
+* `create_time` - Create time stamp. Unix timestamp, to millisecond level.
+* `instance_id` - Amqp instance ID.
+* `master_uid` - The ID of the user's primary account.
+* `password` - Static password.
+* `user_name` - Static username.

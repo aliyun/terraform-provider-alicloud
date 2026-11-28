@@ -57,26 +57,39 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Zone names.
-* `zones` - A list of Zone. Each element contains the following attributes:
-  * `id` - The ID of the Private Zone.
-  * `zone_id` - The ID of the Zone.
-  * `zone_name` - The Name of the Private Zone.
-  * `name` - The Name of the Zone.
-  * `proxy_pattern` - Indicates whether the recursive resolution proxy for subdomain names is enabled.
-  * `record_count` - The number of Domain Name System (DNS) records added in the zone.
-  * `resource_group_id` - The ID of the resource group to which the zone belongs.
-  * `remark` - The description of the zone.
-  * `is_ptr` - Indicates whether the zone is a reverse lookup zone.
-  * `create_timestamp` - The time when the zone was created.
-  * `update_timestamp` - The time when the DNS record was updated.
-  * `slave_dns` - Indicates whether the secondary Domain Name System (DNS) feature is enabled for the zone.
+* `zones` - A list of Zone.
 
-    -> **NOTE:** `slave_dns` takes effect only if `enable_details` is set to `true`.
-  * `bind_vpcs` - The VPCs associated with the zone.
+---
 
-    -> **NOTE:** `bind_vpcs` takes effect only if `enable_details` is set to `true`.
+### `zones`
 
-    * `vpc_id` - The ID of the VPC.
-    * `vpc_name` - The Name of the VPC.
-    * `region_id` - The region ID of the VPC.
-    * `region_name` - The name of the region where the VPC resides.
+The zones supports the following attributes:
+
+* `id` - The ID of the Private Zone.
+* `zone_id` - The ID of the Zone.
+* `zone_name` - The Name of the Private Zone.
+* `name` - The Name of the Zone.
+* `proxy_pattern` - Indicates whether the recursive resolution proxy for subdomain names is enabled.
+* `record_count` - The number of Domain Name System (DNS) records added in the zone.
+* `resource_group_id` - The ID of the resource group to which the zone belongs.
+* `remark` - The description of the zone.
+* `is_ptr` - Indicates whether the zone is a reverse lookup zone.
+* `create_timestamp` - The time when the zone was created.
+* `update_timestamp` - The time when the DNS record was updated.
+* `slave_dns` - Indicates whether the secondary Domain Name System (DNS) feature is enabled for the zone.
+
+  -> **NOTE:** `slave_dns` takes effect only if `enable_details` is set to `true`.
+* `bind_vpcs` - The VPCs associated with the zone.
+
+  -> **NOTE:** `bind_vpcs` takes effect only if `enable_details` is set to `true`.
+
+---
+
+### `zones.bind_vpcs`
+
+The bind_vpcs supports the following attributes:
+
+* `vpc_id` - The ID of the VPC.
+* `vpc_name` - The Name of the VPC.
+* `region_id` - The region ID of the VPC.
+* `region_name` - The name of the region where the VPC resides.

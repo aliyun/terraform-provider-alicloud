@@ -45,13 +45,27 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of resource group IDs.
 * `names` - A list of resource group identifiers.
-* `groups` - A list of resource groups. Each element contains the following attributes:
-  * `id` - The ID of the resource group.
-  * `name` - The unique identifier of the resource group.
-  * `resource_group_name` - (Available since v1.114.0) The unique identifier of the resource group.
-  * `display_name` - The display name of the resource group.
-  * `account_id` - The ID of the Alibaba Cloud account to which the resource group belongs.
-  * `status` - The status of the resource group.
-  * `region_statuses`- (Available since v1.114.0) The status of the resource group in all regions.
-    * `region_id` - The region ID.
-    * `status` - The status of the regional resource group.
+* `groups` - A list of resource groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `id` - The ID of the resource group.
+* `name` - The unique identifier of the resource group.
+* `resource_group_name` - (Available since v1.114.0) The unique identifier of the resource group.
+* `display_name` - The display name of the resource group.
+* `account_id` - The ID of the Alibaba Cloud account to which the resource group belongs.
+* `status` - The status of the resource group.
+* `region_statuses`- (Available since v1.114.0) The status of the resource group in all regions.
+
+---
+
+### `groups.region_statuses`
+
+The region_statuses supports the following attributes:
+
+* `region_id` - The region ID.
+* `status` - The status of the regional resource group.

@@ -111,6 +111,8 @@ The following arguments are supported:
 * `db_instance_endpoint_description` - (Optional) The user-defined description of the endpoint.
 * `node_items` - (Required) The information about the node that is configured for the endpoint.  It contains two sub-fields(node_id and weight). See [`node_items`](#node_items) below.
 
+---
+
 ### `node_items`
 
 The node_items mapping supports the following:

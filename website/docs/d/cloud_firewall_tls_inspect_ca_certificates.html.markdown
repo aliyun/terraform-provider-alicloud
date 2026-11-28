@@ -52,6 +52,13 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of Tls Inspect Ca Certificate IDs.
-* `certificates` - A list of Tls Inspect Ca Certificate Entries. Each element contains the following attributes:
-  * `ca_cert_id` - CA certificate ID
-  * `id` - The ID of the resource supplied above.
+* `certificates` - A list of Tls Inspect Ca Certificate Entries.
+
+---
+
+### `certificates`
+
+The certificates supports the following attributes:
+
+* `ca_cert_id` - CA certificate ID
+* `id` - The ID of the resource supplied above.

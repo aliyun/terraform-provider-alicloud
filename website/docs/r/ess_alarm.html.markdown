@@ -150,6 +150,8 @@ The following arguments are supported:
 * `expressions` - (Optional, Available since v1.225.1) Support multi alert rule. See [`expressions`](#expressions) below for details.
 * `expressions_logic_operator` - (Optional, Available since v1.225.1) The relationship between the trigger conditions in the multi-metric alert rule.
 
+---
+
 ### `expressions`
 
 The Expressions mapping supports the following:
@@ -159,6 +161,8 @@ The Expressions mapping supports the following:
 * `statistics` - (Optional) The statistic to apply to the alarm's associated metric. Supported value: Average, Minimum, Maximum. Defaults to Average.
 * `threshold` - (Optional) The value against which the specified statistics is compared.
 * `comparison_operator` - (Optional) The arithmetic operation to use when comparing the specified Statistic and Threshold. The specified Statistic value is used as the first operand. Supported value: >=, <=, >, <. Defaults to >=.
+
+---
 
 ### `dimensions`
 

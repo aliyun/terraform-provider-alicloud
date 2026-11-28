@@ -63,6 +63,8 @@ This parameter is required only if the PermissionModel is SERVICE_MANAGED. See [
 
 * `template_version` - (Optional) The version of the template.
 
+---
+
 ### `auto_deployment`
 
 The auto_deployment supports the following:
@@ -75,6 +77,8 @@ The auto_deployment supports the following:
   - `false`: delete the resource stack.
 
   -> **NOTE:** When Enabled is true, `retain_stacks_on_account_removal` is required.
+
+---
 
 ### `parameters`
 

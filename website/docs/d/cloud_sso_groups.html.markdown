@@ -52,11 +52,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Group names.
-* `groups` - A list of Cloud Sso Groups. Each element contains the following attributes:
-  * `create_time` - The Created Time of the Directory.
-  * `description` - The Description of the Directory.
-  * `directory_id` -  The ID of the Directory.
-  * `group_id` - The Group ID of the group.
-  * `group_name` - The Name of the group.
-  * `id` - The ID of the Group.
-  * `provision_type` - The Provision Type of the Group. Valid values: `Manual`, `Synchronized`.
+* `groups` - A list of Cloud Sso Groups.
+
+---
+
+### `groups`
+
+The groups supports the following attributes:
+
+* `create_time` - The Created Time of the Directory.
+* `description` - The Description of the Directory.
+* `directory_id` -  The ID of the Directory.
+* `group_id` - The Group ID of the group.
+* `group_name` - The Name of the group.
+* `id` - The ID of the Group.
+* `provision_type` - The Provision Type of the Group. Valid values: `Manual`, `Synchronized`.

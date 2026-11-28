@@ -45,9 +45,16 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Pid Project names.
-* `projects` - A list of Brain Industrial Pid Projects. Each element contains the following attributes:
-  * `id` - The ID of the Pid Project.
-  * `pid_organization_id` - The ID of Pid Organization.
-  * `pid_project_desc` - The description of Pid Project.
-  * `pid_project_id` - The ID of Pid Project.
-  * `pid_project_name` - The name of Pid Project.
+* `projects` - A list of Brain Industrial Pid Projects.
+
+---
+
+### `projects`
+
+The projects supports the following attributes:
+
+* `id` - The ID of the Pid Project.
+* `pid_organization_id` - The ID of Pid Organization.
+* `pid_project_desc` - The description of Pid Project.
+* `pid_project_id` - The ID of Pid Project.
+* `pid_project_name` - The name of Pid Project.

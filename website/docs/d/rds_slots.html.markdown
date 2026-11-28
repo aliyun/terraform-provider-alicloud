@@ -38,11 +38,18 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `slots` - A list of Rds Replication Slots. Each element contains the following attributes:
-  * `slot_name` - The Replication Slot name.
-  * `plugin` - The plugin used by Replication Slot.
-  * `slot_type` - The Replication Slot type.
-  * `database` - The name of the database where Replication Slot is located.
-  * `temporary` - Is the Replication Slot temporary.
-  * `slot_status` - The Replication Slot status.
-  * `wal_delay` - The amount of logs accumulated by Replication Slot.
+* `slots` - A list of Rds Replication Slots.
+
+---
+
+### `slots`
+
+The slots supports the following attributes:
+
+* `slot_name` - The Replication Slot name.
+* `plugin` - The plugin used by Replication Slot.
+* `slot_type` - The Replication Slot type.
+* `database` - The name of the database where Replication Slot is located.
+* `temporary` - Is the Replication Slot temporary.
+* `slot_status` - The Replication Slot status.
+* `wal_delay` - The amount of logs accumulated by Replication Slot.

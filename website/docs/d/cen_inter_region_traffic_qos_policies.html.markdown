@@ -58,11 +58,18 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Inter Region Traffic Qos Policy names.
-* `policies` - A list of Cen Inter Region Traffic Qos Policies. Each element contains the following attributes:
-  * `id` - The ID of the Inter Region Traffic Qos Policy.
-  * `transit_router_id` - The ID of the transit router.
-  * `transit_router_attachment_id` - The ID of the inter-region connection.
-  * `inter_region_traffic_qos_policy_id` - The ID of the Inter Region Traffic Qos Policy.
-  * `inter_region_traffic_qos_policy_name` - The name of the Inter Region Traffic Qos Policy.
-  * `inter_region_traffic_qos_policy_description` - The description of the Inter Region Traffic Qos Policy.
-  * `status` - The status of the Inter Region Traffic Qos Policy.
+* `policies` - A list of Cen Inter Region Traffic Qos Policies.
+
+---
+
+### `policies`
+
+The policies supports the following attributes:
+
+* `id` - The ID of the Inter Region Traffic Qos Policy.
+* `transit_router_id` - The ID of the transit router.
+* `transit_router_attachment_id` - The ID of the inter-region connection.
+* `inter_region_traffic_qos_policy_id` - The ID of the Inter Region Traffic Qos Policy.
+* `inter_region_traffic_qos_policy_name` - The name of the Inter Region Traffic Qos Policy.
+* `inter_region_traffic_qos_policy_description` - The description of the Inter Region Traffic Qos Policy.
+* `status` - The status of the Inter Region Traffic Qos Policy.

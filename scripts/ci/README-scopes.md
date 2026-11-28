@@ -36,8 +36,10 @@ package validation.
   pages already checked: each page makes at most three attempts when all its
   reported failures have no HTTP response and include a transient timeout,
   connection reset or DNS retry error. The selected pages keep their group
-  retry. Every attempt remains in the log. HTTP failures, tool failures and
-  failures after the last attempt still fail the check.
+  retry, which also covers those network errors during the pinned checker
+  download when no link status was emitted. Every attempt remains in the log.
+  HTTP failures, non-network tool failures and failures after the last attempt
+  still fail the check.
 
 Older PR heads missing these wrappers use workflow fallbacks that execute the
 previous checker instead of skipping it. Direct invocations of the existing Go
@@ -68,24 +70,36 @@ Configure the protected repository secret `ACUBE_PROVIDER_RUN_TOKEN` for
 `https://pre-acube.aliyun-inc.com`; cloud account keys stay in FC. The authenticated
 capabilities check must pass before submissions. Deploy the compatible server and
 isolated preproduction FC before enabling the YAML. Keep the ACube receipt IDs
-and private `.acube-ci/` evidence; the same CI Run/plan/item key returns the original
+and private `.acube-ci/` evidence; the same run, environment, plan and item return the original
 receipt after lost responses or process restarts. A new CI Run is an explicit new
 attempt. Do not rerun until the original cloud execution/cleanup is reconciled.
+
+When publishing a result returns HTTP 409, CI checks the current execution
+environment and revalidates the MR head and base. With the same identity, CI
+retries the original result for up to five minutes. If the environment changed,
+CI checks the MR revision again and runs the affected job once with fresh cloud
+tasks and separate submission receipts. The original diagnostics remain under
+`diagnostics/previous-environment/`. A stale MR revision or another environment
+change ends the attempt. Use the latest revision's check to see its result.
 
 ACC requires `accTestReuseQuery=complete-v1`. Each response declares its outcome:
 `complete-v1` means the lookup completed; `partial-time-budget-v1` or
 `partial-scan-limit-v1` means the lookup stopped but its returned case/task pairs
-have already passed source, runner, result and newer-failure validation. CI retains
-those pairs and submits only the remaining cases, recording `reuseQueryStatus`.
-A partial result is not proof that the remaining cases have no history.
+have already passed source, runner, result and newer-failure validation. CI keeps
+those pairs. When the lookup reaches its time budget, CI queries the unresolved
+cases in smaller groups, allowing up to five minutes to start follow-up queries.
+It records `reuseQueryStatus` and submits only cases without verified receipts
+after those queries. A partial result is not proof that the remaining cases have
+no history.
 The scan cap remains 1024 filtered candidates; scan-limit responses also carry
 `X-AccTest-Reuse-Scan-Limit: 1024`. The configurable query budget defaults to 60
 seconds, with a work cutoff at two thirds of that budget. Both soft and hard
 budget cutoffs preserve only fully verified pairs; in-flight candidates are excluded.
 Legacy `skipped-scan-limit-v1` and empty `skipped-time-budget-v1` remain supported.
 Unknown response markers, malformed receipts and storage/runner failures fail closed.
-Before delivery CI revalidates only the originally reused cases. It retains the
-original task references and never silently reruns revoked or unconfirmed evidence.
+Before delivery CI revalidates only the originally reused cases using the same
+lookup. It retains the original task references and never silently reruns revoked
+or unconfirmed evidence.
 A query-stage failure is reported as not submitted, with the planned case count
 and concrete cause, rather than an unexplained row of unknown execution counts.
 Server fingerprint caching uses bounded local memory, optional environment-scoped

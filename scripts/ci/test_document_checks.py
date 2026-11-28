@@ -40,6 +40,15 @@ class DocumentChecksTest(unittest.TestCase):
         self.assertIn('recovered', output)
         self.assertEqual(delays, [mock.call(2), mock.call(5)])
 
+    def test_npm_download_network_failure_recovers_and_keeps_failed_attempt_logs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            status, attempts, output, delays = self.run_link_failure(
+                directory, 'npm error code ETIMEDOUT', recover=True)
+            self.assertEqual((status, attempts), (0, 3))
+            self.assertEqual(output.count('npm error code ETIMEDOUT'), 2)
+            self.assertIn('recovered', output)
+            self.assertEqual(delays, [mock.call(2), mock.call(5)])
+
     def test_persistent_network_failure_still_fails_after_three_attempts(self):
         with tempfile.TemporaryDirectory() as directory:
             status, attempts, _, _ = self.run_link_failure(
@@ -64,7 +73,7 @@ class DocumentChecksTest(unittest.TestCase):
         self.assertEqual(delays, [])
 
     def test_tool_failure_and_other_checks_are_not_retried(self):
-        for name, message in [('markdown-link', 'npm error ETIMEDOUT'),
+        for name, message in [('markdown-link', 'npm error code EACCES'),
                               ('markdown-lint', '[✖] https://example.invalid/ -> Status: 0 ETIMEDOUT')]:
             with self.subTest(name=name, message=message), tempfile.TemporaryDirectory() as directory:
                 status, attempts, _, delays = self.run_link_failure(directory, message, name=name)

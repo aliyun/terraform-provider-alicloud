@@ -42,9 +42,16 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `policies` - A list of Cr Endpoint Acl Policies. Each element contains the following attributes:
-  * `description` - The description of the entry.
-  * `endpoint_type` - The type of endpoint.
-  * `entry` - The IP segment that allowed to access.
-  * `id` - The ID of the Endpoint Acl Policy.
-  * `instance_id` - The ID of the CR Instance.
+* `policies` - A list of Cr Endpoint Acl Policies.
+
+---
+
+### `policies`
+
+The policies supports the following attributes:
+
+* `description` - The description of the entry.
+* `endpoint_type` - The type of endpoint.
+* `entry` - The IP segment that allowed to access.
+* `id` - The ID of the Endpoint Acl Policy.
+* `instance_id` - The ID of the CR Instance.

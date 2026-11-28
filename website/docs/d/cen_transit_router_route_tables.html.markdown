@@ -67,10 +67,17 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Transit Router Route Table names.
-* `tables` - A list of Transit Router Route Tables. Each element contains the following attributes:
-  * `id` - The ID of the Transit Router Route Table.
-  * `transit_router_route_table_id` - The ID of the Transit Router Route Table.
-  * `transit_router_route_table_type` - The type of the route table.
-  * `transit_router_route_table_name` - The name of the route table.
-  * `transit_router_route_table_description` - The description of the route table.
-  * `status` - The status of the route table.
+* `tables` - A list of Transit Router Route Tables.
+
+---
+
+### `tables`
+
+The tables supports the following attributes:
+
+* `id` - The ID of the Transit Router Route Table.
+* `transit_router_route_table_id` - The ID of the Transit Router Route Table.
+* `transit_router_route_table_type` - The type of the route table.
+* `transit_router_route_table_name` - The name of the route table.
+* `transit_router_route_table_description` - The description of the route table.
+* `status` - The status of the route table.

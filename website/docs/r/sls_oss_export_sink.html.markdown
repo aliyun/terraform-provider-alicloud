@@ -95,6 +95,8 @@ The following arguments are supported:
 * `job_name` - (Required, ForceNew) The unique identifier of the OSS data shipping job.
 * `project` - (Required, ForceNew) The name of the project.
 
+---
+
 ### `configuration`
 
 The configuration supports the following:
@@ -105,6 +107,8 @@ The configuration supports the following:
 
 * `sink` - (Required, List) The configurations of the Object Storage Service (OSS) data shipping job. See [`sink`](#configuration-sink) below.
 * `to_time` - (Required, Int) The end of the time range to ship data. The value 0 specifies that the data shipping job continuously ships data until the job is manually stopped. Example value: 1718380800
+
+---
 
 ### `configuration-sink`
 

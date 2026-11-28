@@ -27,7 +27,7 @@ class IntegrationReceiptsTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             summary = output / 'ci.md'
-            def execute(*args):
+            def execute(*args, **kwargs):
                 append_summary('raw failure')
                 raise ValueError('failed')
             with patch.dict(os.environ, AONE_CI_SUMMARY_MD=str(summary)):
@@ -39,7 +39,7 @@ class IntegrationReceiptsTest(unittest.TestCase):
             self.assertEqual(3, client.call.call_count)
 
     def test_accepted_execution_publishes_original_failure_summary(self):
-        def execute(client, frozen, kind, run_id, output):
+        def execute(client, frozen, kind, run_id, output, **kwargs):
             (output / 'diagnostics').mkdir()
             (output / 'diagnostics/acc-verdict.json').write_text(json.dumps(dict(status='accepted')))
             append_summary('⚠️ one original failure; independent review accepted')
@@ -94,6 +94,80 @@ class IntegrationReceiptsTest(unittest.TestCase):
                     self.assertEqual(3, client.call.call_count)
                     execute.assert_not_called()
 
+    def test_environment_conflict_requires_fresh_execution_and_current_revision(self):
+        frozen = dict(mergeRequestId='12', head='a'*40, base='b'*40)
+        for outcome in ('passed', 'revision-changed', 'environment-changed-again'):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as root:
+                env = 'a' * 64
+                runs, submitted = [], []
+                def call(method, path, body=None):
+                    nonlocal env
+                    if path == '/capabilities':
+                        return {'integrationChecks': 'mr-pipeline-v1'}
+                    if path.endswith('/environment'):
+                        return env
+                    if path.endswith('/reusable'):
+                        if runs and outcome == 'revision-changed':
+                            raise receipts.ReceiptConflict()
+                        return {'reusable': False}
+                    self.assertEqual('/integration-checks/results', path)
+                    submitted.append(body.copy())
+                    if len(runs) == 1 or outcome == 'environment-changed-again':
+                        env = ('b' if len(runs) == 1 else 'c') * 64
+                        raise receipts.ReceiptConflict()
+                    return True
+
+                def execute(client, plan, kind, run_id, output, environment, recovery):
+                    runs.append((environment, recovery))
+                    append_summary('evidence for ' + env)
+
+                client = Mock()
+                client.call.side_effect = call
+                output = Path(root)
+                if outcome == 'passed':
+                    receipts.run(client, frozen, 'examples', '99', output, execute)
+                else:
+                    with self.assertRaises((receipts.ReceiptConflict, receipts.EnvironmentChanged)):
+                        receipts.run(client, frozen, 'examples', '99', output, execute)
+                self.assertEqual([('a'*64, False)] if outcome == 'revision-changed' else [('a'*64, False), ('b'*64, True)], runs)
+                self.assertTrue((output/'diagnostics/previous-environment/integration-result.json').exists())
+                for receipt in submitted:
+                    self.assertEqual('evidence for ' + receipt['environment'], receipt['summary'])
+                if len(submitted) == 2:
+                    self.assertNotEqual(submitted[0]['digest'], submitted[1]['digest'])
+
+    def test_receipt_replay_is_bounded_and_revalidates_identity(self):
+        for resolves in (True, False):
+            now, writes, checks = 0, [], []
+            result = dict(mr=12, head='aa', base='bb', kind='examples', runId='99',
+                          digest='digest', environment='env', status='passed', summary='ok')
+            def call(method, path, body=None):
+                if path.endswith('/results'):
+                    writes.append(body.copy())
+                    if not resolves or len(writes) == 1:
+                        raise receipts.ReceiptConflict()
+                    return True
+                if path.endswith('/environment'):
+                    return 'env'
+                self.assertTrue(path.endswith('/reusable'))
+                checks.append(body)
+                return {'reusable': False}
+            def sleep(delay):
+                nonlocal now
+                now += delay
+            client = Mock()
+            client.call.side_effect = call
+            with tempfile.TemporaryDirectory() as root, patch.object(receipts.time, 'sleep', sleep), \
+                    patch.object(receipts.time, 'monotonic', lambda: now):
+                if resolves:
+                    receipts.publish_result(client, result, Path(root))
+                else:
+                    with self.assertRaisesRegex(receipts.ReceiptConflict, 'five minutes'):
+                        receipts.publish_result(client, result, Path(root))
+            self.assertEqual(1 if resolves else 300, now)
+            self.assertTrue(all(body == result for body in writes))
+            self.assertEqual(len(writes) - int(resolves), len(checks))
+
     def test_large_utf8_report_is_preserved_and_receipt_is_bounded(self):
         report = '统计与失败原因\n' + '中文失败证据\n' * 60000
         with tempfile.TemporaryDirectory() as directory:
@@ -118,7 +192,7 @@ class IntegrationReceiptsTest(unittest.TestCase):
             with patch.dict(os.environ, AONE_CI_SUMMARY_MD=str(output / 'ci.md')):
                 with self.assertRaisesRegex(ValueError, 'ACube HTTP 503'):
                     receipts.run(client, dict(mergeRequestId='12', head='a'*40, base='b'*40),
-                                 'acctest', '99', output, lambda *args: append_summary('passed evidence'))
+                                 'acctest', '99', output, lambda *args, **kwargs: append_summary('passed evidence'))
             result = json.loads((output / 'diagnostics/integration-result.json').read_text())
             self.assertEqual('passed', result['status'])
             self.assertEqual('passed evidence', (output / 'diagnostics/summary.md').read_text())

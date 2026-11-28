@@ -42,15 +42,22 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of  CEN Transit Routers names.
-* `transit_routers` - A list of CEN Transit Routers. Each element contains the following attributes:
-  * `cen_id` - The ID of the CEN instance.
-  * `ali_uid` - The UID of the Aliyun.
-  * `transit_router_id` - The ID of the transit router.
-  * `transit_router_name` - The name of the transit router.
-  * `transit_router_description` - The description of the transit router.
-  * `status` - The status of the transit router attachment.
-  * `type` - The Type of the transit router.
-  * `xgw_vip` - The vip of the XGW.
-  * `id` - The ID of the resource, It is formatted to `<cen_id>:<transit_router_id>`.
+* `transit_routers` - A list of CEN Transit Routers.
 
-    -> **NOTE:** Before 1.151.0, It is formatted to `<transit_router_id>`.
+---
+
+### `transit_routers`
+
+The transit_routers supports the following attributes:
+
+* `cen_id` - The ID of the CEN instance.
+* `ali_uid` - The UID of the Aliyun.
+* `transit_router_id` - The ID of the transit router.
+* `transit_router_name` - The name of the transit router.
+* `transit_router_description` - The description of the transit router.
+* `status` - The status of the transit router attachment.
+* `type` - The Type of the transit router.
+* `xgw_vip` - The vip of the XGW.
+* `id` - The ID of the resource, It is formatted to `<cen_id>:<transit_router_id>`.
+
+  -> **NOTE:** Before 1.151.0, It is formatted to `<transit_router_id>`.

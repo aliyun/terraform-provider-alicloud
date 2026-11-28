@@ -101,6 +101,8 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is valid only when policy is of type `waf_group`.
 
+---
+
 ### `conditions`
 
 The conditions support the following:
@@ -109,6 +111,8 @@ The conditions support the following:
 * `op_value` - (Required) The logical symbol.
 * `sub_key` - (Optional) The match subfield.
 * `values` - (Optional) The match content. Separate multiple values with commas (,).
+
+---
 
 ### `rate_limit`
 
@@ -120,6 +124,8 @@ The rate_limit supports the following:
 * `target` - (Optional) The statistical field for frequency control. Currently, `IP`, `Header`, `Query String Parameter`, `Cookie Name`, `Session` is supported.
 * `threshold` - (Optional) The trigger threshold of rate limiting. Valid values: 2 to 500000. Unit: requests.
 * `ttl` - (Optional) The validity period of the blacklist. Valid values: 60 to 86400. Unit: seconds.
+
+---
 
 ### `rate_limit-status`
 

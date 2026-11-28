@@ -36,11 +36,18 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `specifications` - A list of Sae Instance Specifications. Each element contains the following attributes:
-  * `cpu` - CPU Size, Specifications for Micronucleus.
-  * `enable` - Whether the instance is available. `true` indicates that it is available, and `false` means unavailable.
-  * `id` - The ID of the Instance Specification.
-  * `instance_specification_id` - The first ID of the resource.
-  * `memory` - The Memory specifications for the MB.
-  * `spec_info` - The specification configuration name.
-  * `version` - The specification configuration version.
+* `specifications` - A list of Sae Instance Specifications.
+
+---
+
+### `specifications`
+
+The specifications supports the following attributes:
+
+* `cpu` - CPU Size, Specifications for Micronucleus.
+* `enable` - Whether the instance is available. `true` indicates that it is available, and `false` means unavailable.
+* `id` - The ID of the Instance Specification.
+* `instance_specification_id` - The first ID of the resource.
+* `memory` - The Memory specifications for the MB.
+* `spec_info` - The specification configuration name.
+* `version` - The specification configuration version.

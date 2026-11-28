@@ -74,24 +74,31 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of Secret Parameter names.
-* `parameters` - A list of Oos Secret Parameters. Each element contains the following attributes:
-  * `id` - The ID of the Secret Parameter.
-  * `secret_parameter_id` - The ID of the encryption parameter.
-  * `type` - The type of the parameter.
-  * `parameter_version` - The version number of the encryption parameter.
-  * `share_type` - The share type of the encryption parameter.
-  * `key_id` - The ID of the key of Key Management Service (KMS) that is used for encryption.
-  * `resource_group_id` - The ID of the Resource Group.
-  * `secret_parameter_name` - The name of the encryption parameter.
-  * `description` - The description of the encryption parameter.
-  * `tags` - The tags of the parameter.
-  * `constraints` - The constraints of the encryption parameter.
+* `parameters` - A list of Oos Secret Parameters.
 
-    -> **NOTE:** `constraints` takes effect only if `enable_details` is set to `true`.
-  * `value` - (Available since v1.231.0) The value of the encryption parameter.
+---
 
-    -> **NOTE:** `value` takes effect only if `with_decryption` is set to `true`.
-  * `created_by` - The user who created the encryption parameter.
-  * `create_time` - The time when the encryption parameter was created.
-  * `updated_by` - The user who updated the encryption parameter.
-  * `updated_date` - The time when the encryption parameter was updated.
+### `parameters`
+
+The parameters supports the following attributes:
+
+* `id` - The ID of the Secret Parameter.
+* `secret_parameter_id` - The ID of the encryption parameter.
+* `type` - The type of the parameter.
+* `parameter_version` - The version number of the encryption parameter.
+* `share_type` - The share type of the encryption parameter.
+* `key_id` - The ID of the key of Key Management Service (KMS) that is used for encryption.
+* `resource_group_id` - The ID of the Resource Group.
+* `secret_parameter_name` - The name of the encryption parameter.
+* `description` - The description of the encryption parameter.
+* `tags` - The tags of the parameter.
+* `constraints` - The constraints of the encryption parameter.
+
+  -> **NOTE:** `constraints` takes effect only if `enable_details` is set to `true`.
+* `value` - (Available since v1.231.0) The value of the encryption parameter.
+
+  -> **NOTE:** `value` takes effect only if `with_decryption` is set to `true`.
+* `created_by` - The user who created the encryption parameter.
+* `create_time` - The time when the encryption parameter was created.
+* `updated_by` - The user who updated the encryption parameter.
+* `updated_date` - The time when the encryption parameter was updated.

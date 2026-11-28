@@ -57,18 +57,25 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `names` - A list of App names.
-* `apps` - A list of Mhub Apps. Each element contains the following attributes:
-  * `app_key` - Application AppKey, which uniquely identifies an application when requested by the interface
-  * `app_name` - The Name of the App.
-  * `bundle_id` - iOS application ID. Required when creating an iOS app.
+* `apps` - A list of Mhub Apps.
 
-    -> **NOTE:** Either `bundle_id` or `package_name` must be set.
-  * `create_time` - The CreateTime of the App.
-  * `encoded_icon` - Base64 string of picture.
-  * `id` - The ID of the App.
-  * `industry_id` - The Industry ID of the app. For information about Industry and how to use it, MHUB[Industry](https://help.aliyun.com/document_detail/201638.html).
-  * `package_name` - Android App package name.
+---
 
-    -> **NOTE:** Either `bundle_id` or `package_name` must be set.
-  * `product_id` - The ID of the Product.
-  * `type` - The type of the App. Valid values: `Android` and `iOS`.
+### `apps`
+
+The apps supports the following attributes:
+
+* `app_key` - Application AppKey, which uniquely identifies an application when requested by the interface
+* `app_name` - The Name of the App.
+* `bundle_id` - iOS application ID. Required when creating an iOS app.
+
+  -> **NOTE:** Either `bundle_id` or `package_name` must be set.
+* `create_time` - The CreateTime of the App.
+* `encoded_icon` - Base64 string of picture.
+* `id` - The ID of the App.
+* `industry_id` - The Industry ID of the app. For information about Industry and how to use it, MHUB[Industry](https://help.aliyun.com/document_detail/201638.html).
+* `package_name` - Android App package name.
+
+  -> **NOTE:** Either `bundle_id` or `package_name` must be set.
+* `product_id` - The ID of the Product.
+* `type` - The type of the App. Valid values: `Android` and `iOS`.

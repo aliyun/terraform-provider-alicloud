@@ -81,11 +81,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - (Optional) A list of Snat Entries IDs.
 * `names` - A list of Snat Entries names.
-* `entries` - A list of Snat Entries. Each element contains the following attributes:
-  * `id` - The ID of the Snat Entry.
-  * `snat_ip` - The public IP of the Snat Entry.
-  * `source_cidr` - The source CIDR block of the Snat Entry.
-  * `status` - The status of the Snat Entry.
-  * `snat_entry_id` - The ID of snat entry.
-  * `snat_entry_name` - The name of snat entry.
-  * `source_vswitch_id` - The source vswitch ID.
+* `entries` - A list of Snat Entries.
+
+---
+
+### `entries`
+
+The entries supports the following attributes:
+
+* `id` - The ID of the Snat Entry.
+* `snat_ip` - The public IP of the Snat Entry.
+* `source_cidr` - The source CIDR block of the Snat Entry.
+* `status` - The status of the Snat Entry.
+* `snat_entry_id` - The ID of snat entry.
+* `snat_entry_name` - The name of snat entry.
+* `source_vswitch_id` - The source vswitch ID.

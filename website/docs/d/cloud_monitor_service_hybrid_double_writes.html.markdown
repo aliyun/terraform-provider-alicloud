@@ -59,9 +59,16 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `hybrid_double_writes` - A list of Hybrid Double Writes. Each element contains the following attributes:
-  * `id` - The ID of the Hybrid Double Write. It formats as `<source_namespace>:<source_user_id>`.
-  * `source_namespace` - Source Namespace.
-  * `source_user_id` - Source UserId.
-  * `namespace` - Target Namespace.
-  * `user_id` - Target UserId.
+* `hybrid_double_writes` - A list of Hybrid Double Writes.
+
+---
+
+### `hybrid_double_writes`
+
+The hybrid_double_writes supports the following attributes:
+
+* `id` - The ID of the Hybrid Double Write. It formats as `<source_namespace>:<source_user_id>`.
+* `source_namespace` - Source Namespace.
+* `source_user_id` - Source UserId.
+* `namespace` - Target Namespace.
+* `user_id` - Target UserId.

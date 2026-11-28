@@ -105,26 +105,12 @@ grep -q -- "-run '^\$'" "$check" || die "default command missing -run '^\$'"
 grep -q -- "-v" "$check" || die "default command missing -v"
 echo "ok - default command defeats cache and matches no test"
 
-# 10. The probe runs exactly once per quick, and --quick does not bypass it:
-#     local-ci-check.sh invokes initialization-check.sh exactly once (count
-#     actual command invocations, not doc mentions), outside any
-#     SKIP_BUILD/CHANGED_UNIT_TESTS gate that quick would skip.
-invocations="$(grep -nE 'ci/initialization-check\.sh' "$local_ci" | grep -vE '^[0-9]+:[[:space:]]*#' | wc -l | tr -d ' ')"
-[[ "$invocations" -eq 1 ]] ||
-        die "expected exactly one initialization-check.sh invocation in local-ci-check.sh, got $invocations"
-# The call must not live inside the SKIP_BUILD build-check block (quick sets
-# --skip-build, so a call gated by SKIP_BUILD=false would be bypassed).
-call_line="$(grep -nE 'ci/initialization-check\.sh' "$local_ci" | grep -vE '^[0-9]+:[[:space:]]*#' | head -1)"
-call_lineno="${call_line%%:*}"
-# Find the nearest preceding "if [ \"\$SKIP_BUILD\" = false ]" build gate and
-# ensure the init call is not between it and its closing fi.
-gate_line="$(grep -nE 'if \[ "\$SKIP_BUILD" = false \]' "$local_ci" | head -1 || true)"
-if [ -n "$gate_line" ]; then
-        gate_lineno="${gate_line%%:*}"
-        [[ "$call_lineno" -gt "$gate_lineno" ]] ||
-                die "init check call (line $call_lineno) precedes the SKIP_BUILD gate (line $gate_lineno); expected to be outside it"
-fi
-echo "ok - single probe, not gated by SKIP_BUILD (quick does not bypass)"
+# 10. Standalone opt-in only: local-ci-check.sh (--quick) must not invoke
+#     initialization-check.sh unconditionally.
+invocations="$({ grep -nE 'ci/initialization-check\.sh' "$local_ci" | grep -vE '^[0-9]+:[[:space:]]*#' || true; } | wc -l | tr -d ' ')"
+[[ "$invocations" -eq 0 ]] ||
+        die "expected no initialization-check.sh invocation in local-ci-check.sh, got $invocations"
+echo "ok - standalone only (not invoked by local-ci-check.sh)"
 
 # Optional real-toolchain smoke test. Off by default: the deterministic stub
 # cases above cover the decision logic; a real `go test` run is the remote

@@ -99,10 +99,17 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `propagations` - A list of Transit Router Route Table Propagations. Each element contains the following attributes:
-  * `id` - The ID of the network instance connection.
-  * `transit_router_attachment_id` - The ID of the network instance connection.
-  * `transit_router_route_table_id` - The ID of the route table of the Enterprise Edition transit router.
-  * `resource_id` - The ID of the network instance.
-  * `resource_type` - The type of the network instance.
-  * `status` - The status of the route learning correlation.
+* `propagations` - A list of Transit Router Route Table Propagations.
+
+---
+
+### `propagations`
+
+The propagations supports the following attributes:
+
+* `id` - The ID of the network instance connection.
+* `transit_router_attachment_id` - The ID of the network instance connection.
+* `transit_router_route_table_id` - The ID of the route table of the Enterprise Edition transit router.
+* `resource_id` - The ID of the network instance.
+* `resource_type` - The type of the network instance.
+* `status` - The status of the route learning correlation.

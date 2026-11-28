@@ -82,6 +82,8 @@ The following arguments are supported:
 * `traffic_mirror_filter_description` - (Optional) The description of the TrafficMirrorFilter.
 * `traffic_mirror_filter_name` - (Optional) The name of the TrafficMirrorFilter.
 
+---
+
 ### `egress_rules`
 
 The egress_rules supports the following:
@@ -104,6 +106,8 @@ The egress_rules supports the following:
 
   -> **NOTE:**  When egresrules. N.Protocol is set to ALL or ICMP, this parameter does not need to be configured, indicating that the port is not restricted.
 * `traffic_mirror_filter_rule_status` - (Computed) The status of the traffic mirror filter rule.
+
+---
 
 ### `ingress_rules`
 
