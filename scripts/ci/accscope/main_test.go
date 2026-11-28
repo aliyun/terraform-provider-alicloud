@@ -25,6 +25,103 @@ func fixture(t *testing.T, sources map[string]string) *snapshot {
 	return s
 }
 
+func TestAccScopeAccountSites(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/account_test.go"
+	const source = `package demo
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+import other "example.com/not-provider"
+type AccountSite string
+const IntlSite = AccountSite("International")
+func testAccPreCheckWithAccountSiteType(t *testing.T, site AccountSite) {
+	at.PreCheckWithAccountSiteType(t, at.AccountSite(site))
+}
+func TestAccDomestic(t *testing.T) { at.PreCheckWithAccountSiteType(t, at.DomesticSite) }
+func TestAccDeclared(t *testing.T) { run(func() { at.PreCheckWithAccountSiteType(t, at.IntlSite) }) }
+func TestAccLegacy(t *testing.T) { testAccPreCheckWithAccountSiteType(t, IntlSite) }
+func TestAccIntlRegion(t *testing.T) { other.PreCheckWithAccountSiteType(t, other.IntlSite) }
+func TestUnitAccountSite(t *testing.T) { at.PreCheckWithAccountSiteType(t, at.IntlSite) }
+`
+	before := fixture(t, map[string]string{file: "package demo"})
+	scope := selectScope(before, fixture(t, map[string]string{file: source}), []string{file})
+	wantCases := []string{"TestAccDeclared", "TestAccDomestic", "TestAccIntlRegion", "TestAccLegacy"}
+	if !reflect.DeepEqual(scope.Packages[dir], wantCases) || len(scope.Blocked) != 0 {
+		t.Fatalf("unexpected scope: %+v", scope)
+	}
+	if want := []string{"TestAccDeclared", "TestAccLegacy"}; !reflect.DeepEqual(scope.InternationalCases[dir], want) {
+		t.Fatalf("international cases = %v, want %v", scope.InternationalCases[dir], want)
+	}
+	for _, check := range []string{
+		"at.PreCheckWithAccountSiteType(t, selectedSite())",
+		"at.PreCheckWithAccountSiteType(t, at.DomesticSite); at.PreCheckWithAccountSiteType(t, at.IntlSite)",
+	} {
+		after := fixture(t, map[string]string{file: source + "func TestAccUnknown(t *testing.T) { " + check + " }"})
+		scope := selectScope(before, after, []string{file})
+		if len(scope.Blocked) != 1 || !reflect.DeepEqual(scope.Blocked, scope.AccOnlyBlockers) ||
+			!strings.Contains(scope.Blocked[0], "Cannot determine AccTest account site for "+file+":TestAccUnknown") {
+			t.Fatalf("unexpected scope for %s: %+v", check, scope)
+		}
+	}
+}
+
+func TestAccScopePackageAccountSites(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/account_test.go"
+	const aliasFile = dir + "/compat_enums_test.go"
+	const helperFile = dir + "/precheck_test.go"
+	const aliases = `package demo
+import "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+var DomesticSite = acctest.DomesticSite
+const internationalSite = acctest.IntlSite
+`
+	const helpers = `package demo
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+const helperSite = internationalSite
+func preCheck(t *testing.T) { configure(t) }
+func configure(t *testing.T) {
+	if t == nil { preCheck(t) }
+	at.PreCheckWithAccountSiteType(t, helperSite)
+}
+func callback() { at.PreCheckWithAccountSiteType(nil, internationalSite) }
+func dynamic(t *testing.T) { at.PreCheckWithAccountSiteType(t, selectedSite()) }
+`
+	const cases = `package demo
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+func TestAccAlias(t *testing.T) { at.PreCheckWithAccountSiteType(t, DomesticSite) }
+func TestAccHelper(t *testing.T) { run(TestCase{PreCheck: func() { preCheck(t) }}) }
+func TestAccCallback(t *testing.T) { run(TestCase{PreCheck: callback}) }
+func TestAccDefault(t *testing.T) {}
+`
+	before := fixture(t, map[string]string{file: "package demo", aliasFile: aliases, helperFile: helpers})
+	check := func(source string) accScope {
+		after := fixture(t, map[string]string{file: source, aliasFile: aliases, helperFile: helpers})
+		return selectScope(before, after, []string{file})
+	}
+	scope := check(cases)
+	if want := []string{"TestAccAlias", "TestAccCallback", "TestAccDefault", "TestAccHelper"}; !reflect.DeepEqual(scope.Packages[dir], want) || len(scope.Blocked) != 0 {
+		t.Fatalf("unexpected scope: %+v", scope)
+	}
+	if want := []string{"TestAccCallback", "TestAccHelper"}; !reflect.DeepEqual(scope.InternationalCases[dir], want) {
+		t.Fatalf("international cases = %v, want %v", scope.InternationalCases[dir], want)
+	}
+	for _, body := range []string{"dynamic(t)", "at.PreCheckWithAccountSiteType(t, DomesticSite); preCheck(t)"} {
+		scope := check(cases + "func TestAccUnresolved(t *testing.T) { " + body + " }")
+		if len(scope.Blocked) != 1 || !reflect.DeepEqual(scope.Blocked, scope.AccOnlyBlockers) ||
+			!strings.Contains(scope.Blocked[0], "TestAccUnresolved") {
+			t.Fatalf("unexpected scope for %s: %+v", body, scope)
+		}
+	}
+	for _, body := range []string{"DomesticSite = at.IntlSite", "_ = &DomesticSite"} {
+		writes := helpers + "func override() { " + body + " }"
+		before := fixture(t, map[string]string{file: "package demo", aliasFile: aliases, helperFile: writes})
+		after := fixture(t, map[string]string{file: cases, aliasFile: aliases, helperFile: writes})
+		scope := selectScope(before, after, []string{file})
+		if len(scope.AccOnlyBlockers) != 1 || !strings.Contains(scope.AccOnlyBlockers[0], "TestAccAlias") {
+			t.Fatalf("unexpected scope for %s: %+v", body, scope)
+		}
+	}
+}
+
 func TestAccScopeChangedTestAndTransitiveHelper(t *testing.T) {
 	file := "alicloud/service/demo/resource_demo_test.go"
 	old := `package demo_test
