@@ -144,9 +144,9 @@ The instances support the following:
 * `nlb_id` - (String) The ID of the NLB instance.
 * `dns_name` - (String) The DNS name of the NLB instance.
 * `created_by_sae` - (Boolean) Whether the NLB instance is created by SAE.
-* `listeners` - (List) The listeners of the NLB instance. See [`listeners`](#listeners) below.
+* `listeners` - (List) The listeners of the NLB instance. See [`listeners`](#instances-listeners) below.
 
-### `listeners`
+### `instances-listeners`
 
 The listeners support the following:
 
