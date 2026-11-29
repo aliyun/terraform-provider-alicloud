@@ -88,8 +88,8 @@ resource "alicloud_apig_policy" "default" {
 
 The following arguments are supported:
 
-* `attach_resource_ids` - (Required, ForceNew, List) The Mount point id list.
-* `attach_resource_type` - (Required, ForceNew) Policies support mount point types.
+* `attach_resource_ids` - (Required, ForceNew, List) The Mount point id list. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
+* `attach_resource_type` - (Required, ForceNew) Policies support mount point types. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
   - HttpApi:HttpApi.
   - Operation: the Operation of the HttpApi.
   - GatewayRoute: Gateway route.
