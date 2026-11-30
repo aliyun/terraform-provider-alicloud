@@ -595,7 +595,7 @@ data "alicloud_nlb_zones" "default" {
 }
 
 data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+  is_default = true
 }
 
 data "alicloud_vswitches" "default_0" {
