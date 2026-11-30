@@ -60,7 +60,7 @@ The launch_options supports the following attributes:
 
 ---
 
-### `launch_options.constraint_summaries`
+### `launch_options-constraint_summaries`
 
 The constraint_summaries supports the following attributes:
 
@@ -80,7 +80,7 @@ The options supports the following attributes:
 
 ---
 
-### `options.constraint_summaries`
+### `options-constraint_summaries`
 
 The constraint_summaries supports the following attributes:
 

@@ -106,7 +106,7 @@ The etls supports the following attributes:
 
 ---
 
-### `etls.configuration`
+### `etls-configuration`
 
 The configuration supports the following attributes:
 
@@ -121,7 +121,7 @@ The configuration supports the following attributes:
 
 ---
 
-### `etls.configuration.sink`
+### `etls-configuration-sink`
 
 The sink supports the following attributes:
 

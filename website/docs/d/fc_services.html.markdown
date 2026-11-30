@@ -60,7 +60,7 @@ The services supports the following attributes:
 
 ---
 
-### `services.log_config`
+### `services-log_config`
 
 The log_config supports the following attributes:
 
@@ -69,7 +69,7 @@ The log_config supports the following attributes:
 
 ---
 
-### `services.vpc_config`
+### `services-vpc_config`
 
 The vpc_config supports the following attributes:
 
@@ -79,7 +79,7 @@ The vpc_config supports the following attributes:
 
 ---
 
-### `services.nas_config`
+### `services-nas_config`
 
 The nas_config supports the following attributes:
 
@@ -89,7 +89,7 @@ The nas_config supports the following attributes:
 
 ---
 
-### `services.nas_config.mount_points`
+### `services-nas_config-mount_points`
 
 The mount_points supports the following attributes:
 

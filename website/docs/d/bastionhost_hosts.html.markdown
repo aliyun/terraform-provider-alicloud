@@ -80,7 +80,7 @@ The hosts supports the following attributes:
 
 ---
 
-### `hosts.protocols`
+### `hosts-protocols`
 
 The protocols supports the following attributes:
 

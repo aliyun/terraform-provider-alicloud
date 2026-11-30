@@ -63,7 +63,7 @@ The packs supports the following attributes:
 
 ---
 
-### `packs.config_rules`
+### `packs-config_rules`
 
 The config_rules supports the following attributes:
 
@@ -73,7 +73,7 @@ The config_rules supports the following attributes:
 
 ---
 
-### `packs.config_rules.config_rule_parameters`
+### `packs-config_rules-config_rule_parameters`
 
 The config_rule_parameters supports the following attributes:
 

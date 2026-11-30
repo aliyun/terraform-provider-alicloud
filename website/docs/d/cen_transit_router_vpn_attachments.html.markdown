@@ -169,7 +169,7 @@ The attachments supports the following attributes:
 
 ---
 
-### `attachments.zone`
+### `attachments-zone`
 
 The zone supports the following attributes:
 

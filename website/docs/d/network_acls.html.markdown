@@ -66,7 +66,7 @@ The acls supports the following attributes:
 
 ---
 
-### `acls.egress_acl_entries`
+### `acls-egress_acl_entries`
 
 The egress_acl_entries supports the following attributes:
 
@@ -79,7 +79,7 @@ The egress_acl_entries supports the following attributes:
 
 ---
 
-### `acls.ingress_acl_entries`
+### `acls-ingress_acl_entries`
 
 The ingress_acl_entries supports the following attributes:
 
@@ -92,7 +92,7 @@ The ingress_acl_entries supports the following attributes:
 
 ---
 
-### `acls.resources`
+### `acls-resources`
 
 The resources supports the following attributes:
 

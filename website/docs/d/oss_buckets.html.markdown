@@ -75,7 +75,7 @@ The buckets supports the following attributes:
 
 ---
 
-### `buckets.cors_rules`
+### `buckets-cors_rules`
 
 The cors_rules supports the following attributes:
 
@@ -87,7 +87,7 @@ The cors_rules supports the following attributes:
 
 ---
 
-### `buckets.website`
+### `buckets-website`
 
 The website supports the following attributes:
 
@@ -96,7 +96,7 @@ The website supports the following attributes:
 
 ---
 
-### `buckets.logging`
+### `buckets-logging`
 
 The logging supports the following attributes:
 
@@ -105,7 +105,7 @@ The logging supports the following attributes:
 
 ---
 
-### `buckets.referer_config`
+### `buckets-referer_config`
 
 The referer_config supports the following attributes:
 
@@ -114,7 +114,7 @@ The referer_config supports the following attributes:
 
 ---
 
-### `buckets.lifecycle_rule`
+### `buckets-lifecycle_rule`
 
 The lifecycle_rule supports the following attributes:
 
@@ -125,7 +125,7 @@ The lifecycle_rule supports the following attributes:
 
 ---
 
-### `buckets.lifecycle_rule.expiration`
+### `buckets-lifecycle_rule-expiration`
 
 The expiration supports the following attributes:
 
@@ -134,7 +134,7 @@ The expiration supports the following attributes:
 
 ---
 
-### `buckets.server_side_encryption_rule`
+### `buckets-server_side_encryption_rule`
 
 The server_side_encryption_rule supports the following attributes:
 
@@ -143,7 +143,7 @@ The server_side_encryption_rule supports the following attributes:
 
 ---
 
-### `buckets.versioning`
+### `buckets-versioning`
 
 The versioning supports the following attributes:
 

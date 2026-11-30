@@ -63,7 +63,7 @@ The custom_routing_endpoint_traffic_policies supports the following attributes:
 
 ---
 
-### `custom_routing_endpoint_traffic_policies.port_ranges`
+### `custom_routing_endpoint_traffic_policies-port_ranges`
 
 The port_ranges supports the following attributes:
 

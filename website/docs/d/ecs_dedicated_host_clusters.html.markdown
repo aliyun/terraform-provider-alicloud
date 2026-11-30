@@ -92,7 +92,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.dedicated_host_cluster_capacity`
+### `clusters-dedicated_host_cluster_capacity`
 
 The dedicated_host_cluster_capacity supports the following attributes:
 
@@ -104,7 +104,7 @@ The dedicated_host_cluster_capacity supports the following attributes:
 
 ---
 
-### `clusters.dedicated_host_cluster_capacity.local_storage_capacities`
+### `clusters-dedicated_host_cluster_capacity-local_storage_capacities`
 
 The local_storage_capacities supports the following attributes:
 

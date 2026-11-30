@@ -52,7 +52,7 @@ The regions supports the following attributes:
 
 ---
 
-### `regions.zone_ids`
+### `regions-zone_ids`
 
 The zone_ids supports the following attributes:
 

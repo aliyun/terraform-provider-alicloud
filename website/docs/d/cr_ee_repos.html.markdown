@@ -86,7 +86,7 @@ The repos supports the following attributes:
 
 ---
 
-### `repos.tags`
+### `repos-tags`
 
 The tags supports the following attributes:
 

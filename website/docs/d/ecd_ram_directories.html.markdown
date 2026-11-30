@@ -85,7 +85,7 @@ The directories supports the following attributes:
 
 ---
 
-### `directories.ad_connectors`
+### `directories-ad_connectors`
 
 The ad_connectors supports the following attributes:
 
@@ -96,7 +96,7 @@ The ad_connectors supports the following attributes:
 
 ---
 
-### `directories.logs`
+### `directories-logs`
 
 The logs supports the following attributes:
 

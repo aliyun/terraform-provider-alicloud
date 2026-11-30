@@ -58,7 +58,7 @@ The entries supports the following attributes:
 
 ---
 
-### `entries.conflicts`
+### `entries-conflicts`
 
 The conflicts supports the following attributes:
 

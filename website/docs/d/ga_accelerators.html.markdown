@@ -72,7 +72,7 @@ The accelerators supports the following attributes:
 
 ---
 
-### `accelerators.ip_set_config`
+### `accelerators-ip_set_config`
 
 The ip_set_config supports the following attributes:
 
@@ -80,7 +80,7 @@ The ip_set_config supports the following attributes:
 
 ---
 
-### `accelerators.basic_bandwidth_package`
+### `accelerators-basic_bandwidth_package`
 
 The basic_bandwidth_package supports the following attributes:
 
@@ -90,7 +90,7 @@ The basic_bandwidth_package supports the following attributes:
 
 ---
 
-### `accelerators.cross_domain_bandwidth_package`
+### `accelerators-cross_domain_bandwidth_package`
 
 The cross_domain_bandwidth_package supports the following attributes:
 

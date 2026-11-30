@@ -79,7 +79,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.dedicated_host_count_group_by_host_type`
+### `groups-dedicated_host_count_group_by_host_type`
 
 The dedicated_host_count_group_by_host_type supports the following attributes:
 
@@ -87,7 +87,7 @@ The dedicated_host_count_group_by_host_type supports the following attributes:
 
 ---
 
-### `groups.zone_id_list`
+### `groups-zone_id_list`
 
 The zone_id_list supports the following attributes:
 

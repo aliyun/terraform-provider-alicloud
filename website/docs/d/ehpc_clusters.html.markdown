@@ -102,7 +102,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.application`
+### `clusters-application`
 
 The application supports the following attributes:
 
@@ -110,7 +110,7 @@ The application supports the following attributes:
 
 ---
 
-### `clusters.post_install_script`
+### `clusters-post_install_script`
 
 The post_install_script supports the following attributes:
 

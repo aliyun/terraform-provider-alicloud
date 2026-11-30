@@ -128,7 +128,7 @@ The policies supports the following attributes:
 
 ---
 
-### `policies.notify_strategy`
+### `policies-notify_strategy`
 
 The notify_strategy supports the following attributes:
 
@@ -140,7 +140,7 @@ The notify_strategy supports the following attributes:
 
 ---
 
-### `policies.notify_strategy.custom_template_entries`
+### `policies-notify_strategy-custom_template_entries`
 
 The custom_template_entries supports the following attributes:
 
@@ -148,7 +148,7 @@ The custom_template_entries supports the following attributes:
 
 ---
 
-### `policies.notify_strategy.grouping_setting`
+### `policies-notify_strategy-grouping_setting`
 
 The grouping_setting supports the following attributes:
 
@@ -159,7 +159,7 @@ The grouping_setting supports the following attributes:
 
 ---
 
-### `policies.notify_strategy.routes`
+### `policies-notify_strategy-routes`
 
 The routes supports the following attributes:
 
@@ -171,7 +171,7 @@ The routes supports the following attributes:
 
 ---
 
-### `policies.notify_strategy.routes.channels`
+### `policies-notify_strategy-routes-channels`
 
 The channels supports the following attributes:
 
@@ -181,7 +181,7 @@ The channels supports the following attributes:
 
 ---
 
-### `policies.notify_strategy.routes.effect_time_range`
+### `policies-notify_strategy-routes-effect_time_range`
 
 The effect_time_range supports the following attributes:
 
@@ -192,7 +192,7 @@ The effect_time_range supports the following attributes:
 
 ---
 
-### `policies.notify_strategy.routes.filter_setting`
+### `policies-notify_strategy-routes-filter_setting`
 
 The filter_setting supports the following attributes:
 
@@ -202,7 +202,7 @@ The filter_setting supports the following attributes:
 
 ---
 
-### `policies.notify_strategy.routes.filter_setting.conditions`
+### `policies-notify_strategy-routes-filter_setting-conditions`
 
 The conditions supports the following attributes:
 
@@ -212,7 +212,7 @@ The conditions supports the following attributes:
 
 ---
 
-### `policies.response_plan`
+### `policies-response_plan`
 
 The response_plan supports the following attributes:
 
@@ -223,7 +223,7 @@ The response_plan supports the following attributes:
 
 ---
 
-### `policies.response_plan.pushing_setting`
+### `policies-response_plan-pushing_setting`
 
 The pushing_setting supports the following attributes:
 
@@ -232,7 +232,7 @@ The pushing_setting supports the following attributes:
 
 ---
 
-### `policies.response_plan.repeat_notify_setting`
+### `policies-response_plan-repeat_notify_setting`
 
 The repeat_notify_setting supports the following attributes:
 
@@ -241,7 +241,7 @@ The repeat_notify_setting supports the following attributes:
 
 ---
 
-### `policies.subscription`
+### `policies-subscription`
 
 The subscription supports the following attributes:
 
@@ -251,7 +251,7 @@ The subscription supports the following attributes:
 
 ---
 
-### `policies.subscription.filter_setting`
+### `policies-subscription-filter_setting`
 
 The filter_setting supports the following attributes:
 
@@ -261,7 +261,7 @@ The filter_setting supports the following attributes:
 
 ---
 
-### `policies.subscription.filter_setting.conditions`
+### `policies-subscription-filter_setting-conditions`
 
 The conditions supports the following attributes:
 
@@ -271,7 +271,7 @@ The conditions supports the following attributes:
 
 ---
 
-### `policies.subscription.workspace_filter_setting`
+### `policies-subscription-workspace_filter_setting`
 
 The workspace_filter_setting supports the following attributes:
 
@@ -280,7 +280,7 @@ The workspace_filter_setting supports the following attributes:
 
 ---
 
-### `policies.subscription.workspace_filter_setting.tag_selector`
+### `policies-subscription-workspace_filter_setting-tag_selector`
 
 The tag_selector supports the following attributes:
 
@@ -290,7 +290,7 @@ The tag_selector supports the following attributes:
 
 ---
 
-### `policies.subscription.workspace_filter_setting.tag_selector.conditions`
+### `policies-subscription-workspace_filter_setting-tag_selector-conditions`
 
 The conditions supports the following attributes:
 

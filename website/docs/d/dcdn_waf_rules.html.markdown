@@ -67,7 +67,7 @@ The waf_rules supports the following attributes:
 
 ---
 
-### `waf_rules.conditions`
+### `waf_rules-conditions`
 
 The conditions supports the following attributes:
 
@@ -78,7 +78,7 @@ The conditions supports the following attributes:
 
 ---
 
-### `waf_rules.rate_limit`
+### `waf_rules-rate_limit`
 
 The rate_limit supports the following attributes:
 
@@ -91,7 +91,7 @@ The rate_limit supports the following attributes:
 
 ---
 
-### `waf_rules.rate_limit.status`
+### `waf_rules-rate_limit-status`
 
 The status supports the following attributes:
 

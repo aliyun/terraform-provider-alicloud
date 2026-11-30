@@ -124,7 +124,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.step_adjustment`
+### `rules-step_adjustment`
 
 The step_adjustment supports the following attributes:
 
@@ -134,7 +134,7 @@ The step_adjustment supports the following attributes:
 
 ---
 
-### `rules.hybrid_metrics`
+### `rules-hybrid_metrics`
 
 The hybrid_metrics supports the following attributes:
 
@@ -146,7 +146,7 @@ The hybrid_metrics supports the following attributes:
 
 ---
 
-### `rules.hybrid_metrics.dimensions`
+### `rules-hybrid_metrics-dimensions`
 
 The dimensions supports the following attributes:
 

@@ -116,7 +116,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.mongos`
+### `instances-mongos`
 
 The mongos supports the following attributes:
 
@@ -126,7 +126,7 @@ The mongos supports the following attributes:
 
 ---
 
-### `instances.shards`
+### `instances-shards`
 
 The shards supports the following attributes:
 
@@ -137,7 +137,7 @@ The shards supports the following attributes:
 
 ---
 
-### `instances.restore_ranges`
+### `instances-restore_ranges`
 
 The restore_ranges supports the following attributes:
 

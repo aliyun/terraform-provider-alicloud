@@ -185,7 +185,7 @@ The nodepools supports the following attributes:
 
 ---
 
-### `nodepools.data_disks`
+### `nodepools-data_disks`
 
 The data_disks supports the following attributes:
 
@@ -206,7 +206,7 @@ The data_disks supports the following attributes:
 
 ---
 
-### `nodepools.kubelet_configuration`
+### `nodepools-kubelet_configuration`
 
 The kubelet_configuration supports the following attributes:
 
@@ -244,7 +244,7 @@ The kubelet_configuration supports the following attributes:
 
 ---
 
-### `nodepools.kubelet_configuration.reserved_memory`
+### `nodepools-kubelet_configuration-reserved_memory`
 
 The reserved_memory supports the following attributes:
 
@@ -253,7 +253,7 @@ The reserved_memory supports the following attributes:
 
 ---
 
-### `nodepools.kubelet_configuration.tracing`
+### `nodepools-kubelet_configuration-tracing`
 
 The tracing supports the following attributes:
 
@@ -262,7 +262,7 @@ The tracing supports the following attributes:
 
 ---
 
-### `nodepools.labels`
+### `nodepools-labels`
 
 The labels supports the following attributes:
 
@@ -271,7 +271,7 @@ The labels supports the following attributes:
 
 ---
 
-### `nodepools.management`
+### `nodepools-management`
 
 The management supports the following attributes:
 
@@ -288,7 +288,7 @@ The management supports the following attributes:
 
 ---
 
-### `nodepools.management.auto_repair_policy`
+### `nodepools-management-auto_repair_policy`
 
 The auto_repair_policy supports the following attributes:
 
@@ -296,7 +296,7 @@ The auto_repair_policy supports the following attributes:
 
 ---
 
-### `nodepools.management.auto_upgrade_policy`
+### `nodepools-management-auto_upgrade_policy`
 
 The auto_upgrade_policy supports the following attributes:
 
@@ -304,7 +304,7 @@ The auto_upgrade_policy supports the following attributes:
 
 ---
 
-### `nodepools.management.auto_vul_fix_policy`
+### `nodepools-management-auto_vul_fix_policy`
 
 The auto_vul_fix_policy supports the following attributes:
 
@@ -313,7 +313,7 @@ The auto_vul_fix_policy supports the following attributes:
 
 ---
 
-### `nodepools.private_pool_options`
+### `nodepools-private_pool_options`
 
 The private_pool_options supports the following attributes:
 
@@ -322,7 +322,7 @@ The private_pool_options supports the following attributes:
 
 ---
 
-### `nodepools.scaling_config`
+### `nodepools-scaling_config`
 
 The scaling_config supports the following attributes:
 
@@ -336,7 +336,7 @@ The scaling_config supports the following attributes:
 
 ---
 
-### `nodepools.spot_price_limit`
+### `nodepools-spot_price_limit`
 
 The spot_price_limit supports the following attributes:
 
@@ -345,7 +345,7 @@ The spot_price_limit supports the following attributes:
 
 ---
 
-### `nodepools.taints`
+### `nodepools-taints`
 
 The taints supports the following attributes:
 
@@ -355,7 +355,7 @@ The taints supports the following attributes:
 
 ---
 
-### `nodepools.tee_config`
+### `nodepools-tee_config`
 
 The tee_config supports the following attributes:
 

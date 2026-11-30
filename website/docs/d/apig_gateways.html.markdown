@@ -126,7 +126,7 @@ The gateways supports the following attributes:
 
 ---
 
-### `gateways.environments`
+### `gateways-environments`
 
 The environments supports the following attributes:
 
@@ -136,7 +136,7 @@ The environments supports the following attributes:
 
 ---
 
-### `gateways.load_balancers`
+### `gateways-load_balancers`
 
 The load_balancers supports the following attributes:
 
@@ -154,7 +154,7 @@ The load_balancers supports the following attributes:
 
 ---
 
-### `gateways.load_balancers.ports`
+### `gateways-load_balancers-ports`
 
 The ports supports the following attributes:
 
@@ -163,7 +163,7 @@ The ports supports the following attributes:
 
 ---
 
-### `gateways.security_group`
+### `gateways-security_group`
 
 The security_group supports the following attributes:
 
@@ -174,7 +174,7 @@ The security_group supports the following attributes:
 
 ---
 
-### `gateways.sub_domain_infos`
+### `gateways-sub_domain_infos`
 
 The sub_domain_infos supports the following attributes:
 
@@ -185,7 +185,7 @@ The sub_domain_infos supports the following attributes:
 
 ---
 
-### `gateways.vswitch`
+### `gateways-vswitch`
 
 The vswitch supports the following attributes:
 
@@ -194,7 +194,7 @@ The vswitch supports the following attributes:
 
 ---
 
-### `gateways.vpc`
+### `gateways-vpc`
 
 The vpc supports the following attributes:
 
@@ -205,7 +205,7 @@ The vpc supports the following attributes:
 
 ---
 
-### `gateways.zones`
+### `gateways-zones`
 
 The zones supports the following attributes:
 

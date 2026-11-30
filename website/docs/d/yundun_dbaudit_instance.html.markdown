@@ -32,7 +32,6 @@ The following arguments are supported:
 * `description_regex` - (Optional) A regex string to filter results by the instance description.
 * `ids` - (Optional) Matched instance IDs to filter data source result.
 * `output_file` - (Optional) File name to persist data source output.
-* `descriptions` - (Optional) Descriptions to filter data source result.
 * `tags` - (Optional, Available in v1.67.0+) A map of tags assigned to the dbaudit instance. It must be in the format:
 
   ```terraform
@@ -46,6 +45,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
+* `descriptions` - A list of instance descriptions.
 * `instances` - A list of apis.
 
 ---
@@ -58,7 +58,8 @@ The instances supports the following attributes:
 * `description` - The instance's remark.
 * `user_vswitch_id` - The instance's vSwitch ID.
 * `private_domain` - The instance's private domain name.
-* `public_domain` - The instance's public domain name.
+* `public_domain` - (Optional) The instance's public domain name.
 * `instance_status` - The instance's status.
+* `license_code` - The instance's license code.
 * `public_network_access` - The instance's public network access configuration.
-* `tags` - A map of tags assigned to the dbaudit instance.
+* `tags` - (Optional) A map of tags assigned to the dbaudit instance.

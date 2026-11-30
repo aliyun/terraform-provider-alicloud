@@ -336,7 +336,7 @@ The escalations supports the following attributes:
 
 ---
 
-### `escalations.critical`
+### `escalations-critical`
 
 The critical supports the following attributes:
 
@@ -344,7 +344,7 @@ The critical supports the following attributes:
 
 ---
 
-### `escalations.info`
+### `escalations-info`
 
 The info supports the following attributes:
 
@@ -352,7 +352,7 @@ The info supports the following attributes:
 
 ---
 
-### `escalations.warn`
+### `escalations-warn`
 
 The warn supports the following attributes:
 

@@ -94,7 +94,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.quota`
+### `groups-quota`
 
 The quota supports the following:
 

@@ -244,7 +244,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.access_info`
+### `clusters-access_info`
 
 The access_info supports the following attributes:
 
@@ -252,7 +252,7 @@ The access_info supports the following attributes:
 
 ---
 
-### `clusters.access_info.zk_links`
+### `clusters-access_info-zk_links`
 
 The zk_links supports the following attributes:
 
@@ -261,7 +261,7 @@ The zk_links supports the following attributes:
 
 ---
 
-### `clusters.bootstrap_action_list`
+### `clusters-bootstrap_action_list`
 
 The bootstrap_action_list supports the following attributes:
 
@@ -271,7 +271,7 @@ The bootstrap_action_list supports the following attributes:
 
 ---
 
-### `clusters.host_group_list`
+### `clusters-host_group_list`
 
 The host_group_list supports the following attributes:
 
@@ -293,7 +293,7 @@ The host_group_list supports the following attributes:
 
 ---
 
-### `clusters.host_group_list.nodes`
+### `clusters-host_group_list-nodes`
 
 The nodes supports the following attributes:
 
@@ -310,7 +310,7 @@ The nodes supports the following attributes:
 
 ---
 
-### `clusters.host_group_list.nodes.disk_infos`
+### `clusters-host_group_list-nodes-disk_infos`
 
 The disk_infos supports the following attributes:
 
@@ -322,7 +322,7 @@ The disk_infos supports the following attributes:
 
 ---
 
-### `clusters.host_pool_info`
+### `clusters-host_pool_info`
 
 The host_pool_info supports the following attributes:
 
@@ -331,7 +331,7 @@ The host_pool_info supports the following attributes:
 
 ---
 
-### `clusters.relate_cluster_info`
+### `clusters-relate_cluster_info`
 
 The relate_cluster_info supports the following attributes:
 
@@ -342,7 +342,7 @@ The relate_cluster_info supports the following attributes:
 
 ---
 
-### `clusters.software_info`
+### `clusters-software_info`
 
 The software_info supports the following attributes:
 
@@ -352,7 +352,7 @@ The software_info supports the following attributes:
 
 ---
 
-### `clusters.software_info.softwares`
+### `clusters-software_info-softwares`
 
 The softwares supports the following attributes:
 

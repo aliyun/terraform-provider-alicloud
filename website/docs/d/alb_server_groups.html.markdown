@@ -100,7 +100,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.sticky_session_config`
+### `groups-sticky_session_config`
 
 The sticky_session_config supports the following attributes:
 
@@ -111,7 +111,7 @@ The sticky_session_config supports the following attributes:
 
 ---
 
-### `groups.servers`
+### `groups-servers`
 
 The servers supports the following attributes:
 
@@ -125,7 +125,7 @@ The servers supports the following attributes:
 
 ---
 
-### `groups.health_check_config`
+### `groups-health_check_config`
 
 The health_check_config supports the following attributes:
 

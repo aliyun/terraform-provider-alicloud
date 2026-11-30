@@ -94,7 +94,7 @@ The domains supports the following attributes:
 
 ---
 
-### `domains.sources`
+### `domains-sources`
 
 The sources supports the following attributes:
 

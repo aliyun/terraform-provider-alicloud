@@ -95,7 +95,7 @@ The sites supports the following attributes:
 
 ---
 
-### `sites.ad_connectors`
+### `sites-ad_connectors`
 
 The ad_connectors supports the following attributes:
 
@@ -106,7 +106,7 @@ The ad_connectors supports the following attributes:
 
 ---
 
-### `sites.logs`
+### `sites-logs`
 
 The logs supports the following attributes:
 

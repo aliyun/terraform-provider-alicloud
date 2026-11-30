@@ -68,7 +68,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.forward_ips`
+### `rules-forward_ips`
 
 The forward_ips supports the following attributes:
 
@@ -77,7 +77,7 @@ The forward_ips supports the following attributes:
 
 ---
 
-### `rules.bind_vpcs`
+### `rules-bind_vpcs`
 
 The bind_vpcs supports the following attributes:
 

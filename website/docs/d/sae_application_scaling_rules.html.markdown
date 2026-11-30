@@ -58,7 +58,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_metric`
+### `rules-scaling_rule_metric`
 
 The scaling_rule_metric supports the following attributes:
 
@@ -71,7 +71,7 @@ The scaling_rule_metric supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_metric.metrics`
+### `rules-scaling_rule_metric-metrics`
 
 The metrics supports the following attributes:
 
@@ -80,7 +80,7 @@ The metrics supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_metric.metrics_status`
+### `rules-scaling_rule_metric-metrics_status`
 
 The metrics_status supports the following attributes:
 
@@ -95,7 +95,7 @@ The metrics_status supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_metric.metrics_status.current_metrics`
+### `rules-scaling_rule_metric-metrics_status-current_metrics`
 
 The current_metrics supports the following attributes:
 
@@ -105,7 +105,7 @@ The current_metrics supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_metric.metrics_status.next_scale_metrics`
+### `rules-scaling_rule_metric-metrics_status-next_scale_metrics`
 
 The next_scale_metrics supports the following attributes:
 
@@ -115,7 +115,7 @@ The next_scale_metrics supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_metric.scale_down_rules`
+### `rules-scaling_rule_metric-scale_down_rules`
 
 The scale_down_rules supports the following attributes:
 
@@ -125,7 +125,7 @@ The scale_down_rules supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_metric.scale_up_rules`
+### `rules-scaling_rule_metric-scale_up_rules`
 
 The scale_up_rules supports the following attributes:
 
@@ -135,7 +135,7 @@ The scale_up_rules supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_timer`
+### `rules-scaling_rule_timer`
 
 The scaling_rule_timer supports the following attributes:
 
@@ -146,7 +146,7 @@ The scaling_rule_timer supports the following attributes:
 
 ---
 
-### `rules.scaling_rule_timer.schedules`
+### `rules-scaling_rule_timer-schedules`
 
 The schedules supports the following attributes:
 

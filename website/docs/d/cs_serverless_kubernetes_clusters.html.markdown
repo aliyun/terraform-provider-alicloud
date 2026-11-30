@@ -69,7 +69,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.connections`
+### `clusters-connections`
 
 The connections supports the following attributes:
 

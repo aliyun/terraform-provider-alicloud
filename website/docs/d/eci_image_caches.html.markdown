@@ -64,7 +64,7 @@ The caches supports the following attributes:
 
 ---
 
-### `caches.events`
+### `caches-events`
 
 The events supports the following attributes:
 

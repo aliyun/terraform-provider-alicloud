@@ -149,7 +149,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.tags`
+### `instances-tags`
 
 The tags supports the following attributes:
 
@@ -158,7 +158,7 @@ The tags supports the following attributes:
 
 ---
 
-### `instances.product_info`
+### `instances-product_info`
 
 The product_info supports the following attributes:
 
