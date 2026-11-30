@@ -30,7 +30,7 @@ resource "alicloud_mns_topic_subscription" "subscription" {
   topic_name            = "tf-example-mnstopic"
   name                  = "tf-example-mnstopic-sub"
   filter_tag            = "test"
-  endpoint              = "http://www.xxx.com/xxx"
+  endpoint              = "http://www.example.com/xxx"
   notify_strategy       = "BACKOFF_RETRY"
   notify_content_format = "XML"
 }
@@ -48,7 +48,7 @@ The following arguments are supported:
 * `notify_content_format` - (Optional, ForceNew) The NotifyContentFormat attribute of Subscription. This attribute specifies the content format of the messages pushed to users. The valid values: `SIMPLIFIED`, `XML` and `JSON`. Default to `SIMPLIFIED`.
 * `endpoint` - (Required, ForceNew) The endpoint has three format. Available values format:
 
-* `HTTP Format`: `http://xxx.com/xxx`
+* `HTTP Format`: `http://www.example.com/xxx`
 * `Queue Format`: acs:mns:{REGION}:{AccountID}:queues/{QueueName}
 * `Email Format`: mail:directmail:{MailAddress}
 
