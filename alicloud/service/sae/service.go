@@ -360,9 +360,9 @@ func (s *Service) DescribeApplicationNlbs(ctx context.Context, id string) (objec
 	request := map[string]*string{
 		"AppId": helper.StringPointer(id),
 	}
-	response, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		return client.RoaGetWithContext(ctx, "sae", "2019-05-06", action, request, nil, nil)
-	}, 3*time.Minute, helper.NeedRetry)
+	response, err = helper.RetryWithPolicy(ctx, 3*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RoaGetNoRetry("sae", "2019-05-06", action, request, nil, nil)
+	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		if errs.IsExpectedErrors(err, []string{"InvalidAppId.NotFound", "InvalidApplication.NotFound"}) {

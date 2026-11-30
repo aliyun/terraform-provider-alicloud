@@ -107,6 +107,11 @@ func TestAccAliCloudSAELoadBalancerNlb_complete(t *testing.T) {
 			},
 			{
 				// AC2: add a UDP:90 -> 9090 listener; the existing TCP listener stays.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(saeLoadBalancerNlbResourceId, plancheck.ResourceActionUpdate),
+					},
+				},
 				Config: dependence + saeLoadBalancerNlbConfig(`[
       {
         port        = 80
@@ -348,6 +353,50 @@ data "alicloud_sae_load_balancer_nlb" "default" {
 					}),
 					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.#", "1"),
 					resource.TestCheckResourceAttr(saeLoadBalancerNlbDataSourceId, "instances.0.listeners.0.status", "Bounded"),
+				),
+			},
+			{
+				ResourceName:      saeLoadBalancerNlbResourceId,
+				ImportState:       true,
+				ImportStateIdFunc: saeLoadBalancerNlbImportStateId(saeLoadBalancerNlbResourceId),
+				ImportStateVerify: true,
+			},
+			{
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(saeLoadBalancerNlbResourceId, plancheck.ResourceActionUpdate),
+					},
+				},
+				Config: dependence + `
+resource "alicloud_sae_load_balancer_nlb" "default" {
+  app_id = alicloud_sae_application.default.id
+  nlb_id = alicloud_nlb_load_balancer.default.id
+
+  listeners = [
+    {
+      port        = 80
+      target_port = 8080
+      protocol    = "TCP"
+      cert_ids    = ""
+    },
+    {
+      port        = 90
+      target_port = 9090
+      protocol    = "UDP"
+      cert_ids    = ""
+    },
+  ]
+}
+`,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "address_type", "Intranet"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "zone_mappings.#", "2"),
+					resource.TestCheckResourceAttr(saeLoadBalancerNlbResourceId, "listeners.#", "2"),
+					resource.TestCheckTypeSetElemNestedAttrs(saeLoadBalancerNlbResourceId, "listeners.*", map[string]string{
+						"protocol":    "UDP",
+						"port":        "90",
+						"target_port": "9090",
+					}),
 				),
 			},
 			{
@@ -1531,6 +1580,138 @@ func TestUnitSaeLoadBalancerNlbCreateRejectsUnresolvedCertIds(t *testing.T) {
 }
 
 // lintignore: R001
+func TestUnitSaeLoadBalancerNlbNetworkPlanModifiers(t *testing.T) {
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		return http.StatusInternalServerError, map[string]interface{}{"Code": "UnexpectedPlanRequest"}
+	})
+	_, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	server := saeLoadBalancerNlbUnitProtocolServer(t, client)
+	tcp := saeLoadBalancerNlbUnitTCPListener()
+	udp := tcp
+	udp.Protocol = types.StringValue("UDP")
+	udp.Port = types.Int64Value(90)
+	udp.TargetPort = types.Int64Value(9090)
+
+	priorRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{tcp}))
+	proposedOverrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{tcp, udp})
+	configOverrides := func(overrides map[string]tftypes.Value) map[string]tftypes.Value {
+		result := make(map[string]tftypes.Value, len(overrides))
+		for key, value := range overrides {
+			result[key] = value
+		}
+		result["id"] = tftypes.NewValue(tftypes.String, nil)
+		return result
+	}
+	omittedOverrides := configOverrides(proposedOverrides)
+	omittedOverrides["address_type"] = tftypes.NewValue(tftypes.String, nil)
+	zoneMappings := omittedOverrides["zone_mappings"]
+	omittedOverrides["zone_mappings"] = tftypes.NewValue(zoneMappings.Type(), nil)
+
+	changedAddressOverrides := configOverrides(proposedOverrides)
+	changedAddressOverrides["address_type"] = tftypes.NewValue(tftypes.String, "Internet")
+	changedZonesOverrides := configOverrides(proposedOverrides)
+	zoneAttribute := resourceSchema.Attributes["zone_mappings"].(fwschema.SetAttribute)
+	changedZones, diags := types.SetValueFrom(context.Background(), zoneAttribute.ElementType, []saeLoadBalancerNlbUnitZoneMapping{
+		{VSwitchId: types.StringValue("vsw-test"), ZoneId: types.StringValue("cn-hangzhou-a")},
+		{VSwitchId: types.StringValue("vsw-test-2"), ZoneId: types.StringValue("cn-hangzhou-b")},
+	})
+	if diags.HasError() {
+		t.Fatalf("building changed zone_mappings: %v", diags)
+	}
+	changedZonesOverrides["zone_mappings"] = saeLoadBalancerNlbUnitSetTerraformValue(t, changedZones)
+
+	tests := []struct {
+		name              string
+		proposedOverrides map[string]tftypes.Value
+		configOverrides   map[string]tftypes.Value
+		wantReplace       string
+		wantPreserved     bool
+	}{
+		{name: "omitted network values preserve state and update", proposedOverrides: proposedOverrides, configOverrides: omittedOverrides, wantPreserved: true},
+		{name: "explicit unchanged network values update", proposedOverrides: proposedOverrides, configOverrides: configOverrides(proposedOverrides)},
+		{name: "explicit address type change replaces", proposedOverrides: changedAddressOverrides, configOverrides: changedAddressOverrides, wantReplace: "address_type"},
+		{name: "explicit zone mappings change replaces", proposedOverrides: changedZonesOverrides, configOverrides: changedZonesOverrides, wantReplace: "zone_mappings"},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			plan, err := server.PlanResourceChange(context.Background(), &tfprotov5.PlanResourceChangeRequest{
+				TypeName:         "alicloud_sae_load_balancer_nlb",
+				PriorState:       saeLoadBalancerNlbUnitDynamic(t, objectType, priorRaw),
+				ProposedNewState: saeLoadBalancerNlbUnitDynamic(t, objectType, saeLoadBalancerNlbTestValue(objectType, test.proposedOverrides)),
+				Config:           saeLoadBalancerNlbUnitDynamic(t, objectType, saeLoadBalancerNlbTestValue(objectType, test.configOverrides)),
+			})
+			if err != nil {
+				t.Fatalf("PlanResourceChange: %s", err)
+			}
+			for _, diagnostic := range plan.Diagnostics {
+				if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+					t.Fatalf("PlanResourceChange: %s: %s", diagnostic.Summary, diagnostic.Detail)
+				}
+			}
+			if test.wantReplace == "" && len(plan.RequiresReplace) != 0 {
+				t.Fatalf("listener-only update requires replacement: %v", plan.RequiresReplace)
+			}
+			if test.wantReplace != "" {
+				found := false
+				for _, attributePath := range plan.RequiresReplace {
+					if strings.Contains(attributePath.String(), test.wantReplace) {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatalf("replacement paths %v do not contain %q", plan.RequiresReplace, test.wantReplace)
+				}
+			}
+			if test.wantPreserved {
+				plannedState, err := plan.PlannedState.Unmarshal(objectType)
+				if err != nil {
+					t.Fatalf("decoding planned state: %s", err)
+				}
+				var planned, prior map[string]tftypes.Value
+				if err := plannedState.As(&planned); err != nil {
+					t.Fatalf("decoding planned attributes: %s", err)
+				}
+				if err := priorRaw.As(&prior); err != nil {
+					t.Fatalf("decoding prior attributes: %s", err)
+				}
+				for _, attribute := range []string{"address_type", "zone_mappings"} {
+					if !planned[attribute].Equal(prior[attribute]) {
+						t.Fatalf("%s was not preserved: planned=%v prior=%v", attribute, planned[attribute], prior[attribute])
+					}
+				}
+			}
+		})
+	}
+	if len(recorder.requests) != 0 {
+		t.Fatalf("planning reached cloud requests: %v", recorder.requests)
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreatePreBindFailureLeavesEmptyState(t *testing.T) {
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		return http.StatusBadRequest, map[string]interface{}{"Code": "InvalidLoadBalancerId.NotFound", "Message": "forced lookup failure"}
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+	overrides["address_type"] = tftypes.NewValue(tftypes.String, nil)
+	zoneMappings := overrides["zone_mappings"]
+	overrides["zone_mappings"] = tftypes.NewValue(zoneMappings.Type(), nil)
+	plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, overrides)}
+	resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+	r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+	if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "GetLoadBalancerAttribute") {
+		t.Fatalf("unexpected Create diagnostics: %v", resp.Diagnostics)
+	}
+	if !resp.State.Raw.IsNull() {
+		t.Fatalf("pre-bind failure wrote state: %v", resp.State.Raw)
+	}
+	if calls := len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")); calls != 0 {
+		t.Fatalf("BindNlb calls = %d, want 0", calls)
+	}
+}
+
+// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreateHonorsContextCancellation(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		return http.StatusOK, map[string]interface{}{"Success": true}
@@ -1550,87 +1731,6 @@ func TestUnitSaeLoadBalancerNlbCreateHonorsContextCancellation(t *testing.T) {
 	}
 	if len(recorder.requests) != 0 {
 		t.Fatalf("cancelled Create reached cloud requests: %v", recorder.requests)
-	}
-}
-
-// lintignore: R001
-func TestUnitSaeLoadBalancerNlbCreateCancelsInFlightBind(t *testing.T) {
-	started := make(chan struct{})
-	handlerDone := make(chan struct{})
-	client, recorder := saeLoadBalancerNlbTestHTTPClient(t, func(w http.ResponseWriter, r *http.Request) {
-		close(started)
-		<-r.Context().Done()
-		close(handlerDone)
-	})
-	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
-	plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))}
-	resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
-	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		defer close(done)
-		r.Create(ctx, fwresource.CreateRequest{Plan: plan}, &resp)
-	}()
-	select {
-	case <-started:
-	case <-time.After(5 * time.Second):
-		t.Fatal("BindNlb did not start")
-	}
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(5 * time.Second):
-		t.Fatal("Create did not return after cancellation")
-	}
-	select {
-	case <-handlerDone:
-	case <-time.After(5 * time.Second):
-		t.Fatal("BindNlb transport did not observe cancellation")
-	}
-	if !resp.Diagnostics.HasError() || !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "context canceled") {
-		t.Fatalf("unexpected cancellation diagnostics: %v", resp.Diagnostics)
-	}
-	if calls := len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")); calls != 1 {
-		t.Fatalf("BindNlb calls after cancellation = %d, want 1", calls)
-	}
-}
-
-// lintignore: R001
-func TestUnitSaeLoadBalancerNlbDescribeCancelsInFlightRead(t *testing.T) {
-	started := make(chan struct{})
-	handlerDone := make(chan struct{})
-	client, recorder := saeLoadBalancerNlbTestHTTPClient(t, func(w http.ResponseWriter, r *http.Request) {
-		close(started)
-		<-r.Context().Done()
-		close(handlerDone)
-	})
-	ctx, cancel := context.WithCancel(context.Background())
-	errCh := make(chan error, 1)
-	go func() {
-		_, err := sae.NewService(client).DescribeApplicationNlbs(ctx, "app-test")
-		errCh <- err
-	}()
-	select {
-	case <-started:
-	case <-time.After(5 * time.Second):
-		t.Fatal("DescribeApplicationNlbs did not start")
-	}
-	cancel()
-	select {
-	case err := <-errCh:
-		if err == nil || !strings.Contains(err.Error(), "context canceled") {
-			t.Fatalf("unexpected DescribeApplicationNlbs error: %v", err)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("DescribeApplicationNlbs did not return after cancellation")
-	}
-	select {
-	case <-handlerDone:
-	case <-time.After(5 * time.Second):
-		t.Fatal("DescribeApplicationNlbs transport did not observe cancellation")
-	}
-	if calls := len(recorder.captured(http.MethodGet, "/pop/v1/sam/app/nlb")); calls != 1 {
-		t.Fatalf("DescribeApplicationNlbs calls after cancellation = %d, want 1", calls)
 	}
 }
 

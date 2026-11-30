@@ -1,7 +1,6 @@
 package nlb
 
 import (
-	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -811,30 +810,6 @@ func (s *Service) DescribeNlbLoadBalancer(id string) (object map[string]interfac
 		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	return response, nil
-}
-
-func (s *Service) DescribeNlbLoadBalancerWithContext(ctx context.Context, id string) (object map[string]interface{}, err error) {
-	client := s.client
-	request := make(map[string]interface{})
-	query := make(map[string]interface{})
-	request["LoadBalancerId"] = id
-	request["RegionId"] = client.RegionId
-	action := "GetLoadBalancerAttribute"
-	request["ClientToken"] = helper.BuildClientToken(action)
-
-	var response map[string]interface{}
-	response, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		request["ClientToken"] = helper.BuildClientToken(action)
-		return client.RpcPostWithContext(ctx, "Nlb", "2022-04-30", action, query, request)
-	}, time.Minute, helper.NeedRetry)
-	logs.AddDebug(action, response, request)
-	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"ResourceNotFound.loadBalancer"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("LoadBalancer", id), errs.NotFoundMsg, response)
-		}
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
 	return response, nil
 }
 

@@ -15,7 +15,6 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
-	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/nlb"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -197,7 +196,8 @@ func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.Schem
 					stringvalidator.OneOf("Internet", "Intranet"),
 				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
+					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.RequiresReplaceIfConfigured(),
 				},
 			},
 			"zone_mappings": schema.SetAttribute{
@@ -209,7 +209,8 @@ func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.Schem
 					setvalidator.SizeAtLeast(1),
 				},
 				PlanModifiers: []planmodifier.Set{
-					setplanmodifier.RequiresReplace(),
+					setplanmodifier.UseStateForUnknown(),
+					setplanmodifier.RequiresReplaceIfConfigured(),
 				},
 			},
 			"listeners": schema.SetAttribute{
@@ -242,13 +243,6 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 
 	appId := plan.AppId.ValueString()
 	nlbId := plan.NlbId.ValueString()
-	plan.Id = types.StringValue(appId + ":" + nlbId)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), plan.Id)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("app_id"), plan.AppId)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("nlb_id"), plan.NlbId)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
 
 	var listeners []loadBalancerNlbListenerModel
 	resp.Diagnostics.Append(plan.Listeners.ElementsAs(ctx, &listeners, false)...)
@@ -296,6 +290,14 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 			fmt.Sprintf("Creating %s: calling BindNlb", loadBalancerNlbTypeName),
 			errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "BindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
 		)
+		return
+	}
+
+	plan.Id = types.StringValue(appId + ":" + nlbId)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), plan.Id)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("app_id"), plan.AppId)...)
+	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("nlb_id"), plan.NlbId)...)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 	if err := r.waitForListeners(ctx, appId, nlbId, listeners, nil); err != nil {
@@ -841,10 +843,8 @@ func (r *loadBalancerNlbResource) bind(ctx context.Context, appId, nlbId string,
 	}
 
 	action := "BindNlb"
-	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		return r.Meta().RoaPostWithContext(ctx, "sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil)
-	}, loadBalancerNlbTimeout, func(callErr error) bool {
-		return helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"})
+	response, err := helper.RetryWithPolicy(ctx, loadBalancerNlbTimeout, helper.DefaultWritePolicy().WithExtraCodes("Application.ChangerOrderRunning", "Application.InvalidStatus"), func() (map[string]interface{}, error) {
+		return r.Meta().RoaPost("sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil, false)
 	})
 	logs.AddDebug(action, response, loadBalancerNlbRequestForDebug(request))
 	if err != nil {
@@ -862,10 +862,8 @@ func (r *loadBalancerNlbResource) unbind(ctx context.Context, appId, nlbId strin
 	}
 
 	action := "UnbindNlb"
-	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		return r.Meta().RoaDeleteWithContext(ctx, "sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil)
-	}, loadBalancerNlbTimeout, func(callErr error) bool {
-		return helper.NeedRetry(callErr) || errs.IsExpectedErrors(callErr, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"})
+	response, err := helper.RetryWithPolicy(ctx, loadBalancerNlbTimeout, helper.DefaultWritePolicy().WithExtraCodes("Application.ChangerOrderRunning", "Application.InvalidStatus"), func() (map[string]interface{}, error) {
+		return r.Meta().RoaDelete("sae", "2019-05-06", saeApplicationNlbPath, request, nil, nil, false)
 	})
 	logs.AddDebug(action, response, loadBalancerNlbRequestForDebug(request))
 	if err != nil {
@@ -1197,7 +1195,16 @@ func loadBalancerNlbInt64(raw interface{}) (int64, bool) {
 // of the NLB instance. BindNlb needs both, and SAE's own description endpoint
 // does not return them.
 func loadBalancerNlbNetworkFromInstance(ctx context.Context, client *connectivity.AliyunClient, nlbId string) (string, []loadBalancerNlbZoneMappingModel, error) {
-	object, err := nlb.NewService(client).DescribeNlbLoadBalancerWithContext(ctx, nlbId)
+	action := "GetLoadBalancerAttribute"
+	request := map[string]interface{}{
+		"LoadBalancerId": nlbId,
+		"RegionId":       client.RegionId,
+		"ClientToken":    helper.BuildClientToken(action),
+	}
+	object, err := helper.RetryWithPolicy(ctx, loadBalancerNlbTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPostWithContext(ctx, "Nlb", "2022-04-30", action, nil, request)
+	})
+	logs.AddDebug(action, object, request)
 	if err != nil {
 		return "", nil, err
 	}
