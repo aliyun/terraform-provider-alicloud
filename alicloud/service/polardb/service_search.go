@@ -38,31 +38,21 @@ func SearchTruthy(value interface{}) bool {
 
 // searchRpcPost sends one Search write with the package-wide retry classifier.
 // ctx carries the lifecycle deadline, so a cancelled operation stops retrying.
+// The write toggles are idempotent, and the SDK layer keeps auto-retry off so
+// helper.RetryWithPolicy stays the single owner of retry decisions.
 func searchRpcPost(ctx context.Context, client *connectivity.AliyunClient, action string, request map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
-	return helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+	return helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraRetryable(polarDBRpcPostRetryable), func() (map[string]interface{}, error) {
 		return client.RpcPost("polardb", "2017-08-01", action, nil, request, false)
-	}, timeout, polarDBRpcPostRetryable)
+	})
 }
 
 // searchRpcGet sends one Search read. Read queries answer quickly and are
 // retried only on the shared transient classifier within the caller's budget.
+// RpcGetNoRetry keeps the SDK layer out of retrying for the same reason.
 func searchRpcGet(ctx context.Context, client *connectivity.AliyunClient, action string, query map[string]interface{}, timeout time.Duration) (map[string]interface{}, error) {
-	var response map[string]interface{}
-	err := retry.RetryContext(ctx, timeout, func() *retry.RetryError {
-		resp, err := client.RpcGet("polardb", "2017-08-01", action, query, nil)
-		if err != nil {
-			if polarDBRpcPostRetryable(err) {
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		response = resp
-		return nil
+	return helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy().WithExtraRetryable(polarDBRpcPostRetryable), func() (map[string]interface{}, error) {
+		return client.RpcGetNoRetry("polardb", "2017-08-01", action, query, nil)
 	})
-	if err != nil {
-		return nil, err
-	}
-	return response, nil
 }
 
 // searchData returns the "data" object of a Search response. A response without
