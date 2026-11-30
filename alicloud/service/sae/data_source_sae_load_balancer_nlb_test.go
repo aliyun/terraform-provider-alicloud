@@ -142,7 +142,7 @@ data "alicloud_sae_load_balancer_nlb" "multiple" {
 `,
 				Check: resource.ComposeTestCheckFunc(
 					resource.TestCheckResourceAttr("data.alicloud_sae_load_balancer_nlb.multiple", "instances.#", "2"),
-					testAccCheckSaeLoadBalancerNlbInstanceIds("data.alicloud_sae_load_balancer_nlb.multiple", "alicloud_nlb_load_balancer.default", "alicloud_nlb_load_balancer.second"),
+					testAccCheckSaeLoadBalancerNlbInstanceIds("data.alicloud_sae_load_balancer_nlb.multiple", "alicloud_sae_load_balancer_nlb.default", "alicloud_sae_load_balancer_nlb.second"),
 				),
 			},
 			{
