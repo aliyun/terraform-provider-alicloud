@@ -323,18 +323,29 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 	}
 	plan.ZoneMappings = resolvedZoneMappings
 
+	writeIdentity := func() {
+		plan.Id = types.StringValue(appId + ":" + nlbId)
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), plan.Id)...)
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("app_id"), plan.AppId)...)
+		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("nlb_id"), plan.NlbId)...)
+	}
 	if err := r.bind(ctx, appId, nlbId, listeners, zoneMappings, addressType); err != nil {
+		retainIdentity, confirmErr := r.loadBalancerNlbRetainIdentityAfterBindError(ctx, appId, nlbId, listeners)
+		if retainIdentity {
+			writeIdentity()
+		}
+		bindErr := errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "BindNlb", errs.AlibabaCloudSdkGoERROR)
+		if confirmErr != nil {
+			bindErr = errors.Join(bindErr, fmt.Errorf("confirming the binding after BindNlb failed: %w", confirmErr))
+		}
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s: calling BindNlb", loadBalancerNlbTypeName),
-			errs.WrapErrorf(err, errs.DefaultErrorMsg, appId, "BindNlb", errs.AlibabaCloudSdkGoERROR).Error(),
+			bindErr.Error(),
 		)
 		return
 	}
 
-	plan.Id = types.StringValue(appId + ":" + nlbId)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("id"), plan.Id)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("app_id"), plan.AppId)...)
-	resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("nlb_id"), plan.NlbId)...)
+	writeIdentity()
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -355,6 +366,29 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
+}
+
+func (r *loadBalancerNlbResource) loadBalancerNlbRetainIdentityAfterBindError(ctx context.Context, appId, nlbId string, listeners []loadBalancerNlbListenerModel) (bool, error) {
+	instance, _, found, err := r.describeInstance(ctx, appId, nlbId)
+	if err != nil {
+		if errs.NotFoundError(err) {
+			return false, nil
+		}
+		return true, err
+	}
+	if !found {
+		return false, nil
+	}
+	statuses, err := loadBalancerNlbListenerStatuses(instance)
+	if err != nil {
+		return true, err
+	}
+	for _, listener := range listeners {
+		if _, ok := statuses[loadBalancerNlbListenerKey(listener)]; ok {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (r *loadBalancerNlbResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {

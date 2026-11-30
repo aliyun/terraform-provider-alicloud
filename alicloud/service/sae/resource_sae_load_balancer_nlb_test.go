@@ -1828,6 +1828,53 @@ func TestUnitSaeLoadBalancerNlbUpdateRejectsUnresolvedValuesBeforeRequests(t *te
 }
 
 // lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreateBindErrorRecoversIdentity(t *testing.T) {
+	for _, test := range []struct {
+		name           string
+		describeStatus int
+		describeBody   func() map[string]interface{}
+		wantIdentity   bool
+	}{
+		{name: "accepted binding is visible", describeStatus: http.StatusOK, describeBody: func() map[string]interface{} {
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
+		}, wantIdentity: true},
+		{name: "rejected binding is absent", describeStatus: http.StatusOK, describeBody: func() map[string]interface{} {
+			return saeLoadBalancerNlbUnitData(map[string]interface{}{})
+		}},
+		{name: "unreadable binding outcome is preserved", describeStatus: http.StatusForbidden, describeBody: func() map[string]interface{} {
+			return map[string]interface{}{"Code": "AuthenticationFailed", "Message": "readback unavailable"}
+		}, wantIdentity: true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				if method == http.MethodPost {
+					return http.StatusBadRequest, map[string]interface{}{"Code": "InvalidParameter", "Message": "bind failed after submission"}
+				}
+				return test.describeStatus, test.describeBody()
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))}
+			resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+			r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+			if !resp.Diagnostics.HasError() {
+				t.Fatal("BindNlb failure was not returned")
+			}
+			var id types.String
+			resp.Diagnostics.Append(resp.State.GetAttribute(context.Background(), path.Root("id"), &id)...)
+			if got := id.ValueString() == "app-test:nlb-test"; got != test.wantIdentity {
+				t.Fatalf("identity retained = %t, want %t; id=%q state=%v", got, test.wantIdentity, id.ValueString(), resp.State.Raw)
+			}
+			if len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")) != 1 {
+				t.Fatal("Create did not call BindNlb exactly once")
+			}
+			if len(recorder.captured(http.MethodGet, "/pop/v1/sam/app/nlb")) == 0 {
+				t.Fatal("Create did not confirm the remote binding after the BindNlb error")
+			}
+		})
+	}
+}
+
+// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreatePreBindFailureLeavesEmptyState(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		return http.StatusBadRequest, map[string]interface{}{"Code": "InvalidLoadBalancerId.NotFound", "Message": "forced lookup failure"}
