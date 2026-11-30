@@ -137,6 +137,12 @@ func TestAccAlicloudEcpInstancesDataSource(t *testing.T) {
 			"status":        `"Stopping"`,
 			"zone_id":       `"${data.alicloud_ecp_zones.default.zones[local.count_size - 1].zone_id}"`,
 		}),
+		// The EIP is attached asynchronously after the instance reaches Running, so the
+		// very first data source read can still see an empty public_ip. Assert it on the
+		// last exist step, where the instance has been up for minutes.
+		ExistChangMap: map[string]string{
+			"instances.0.public_ip": acctest.REGEXMATCH + `^(\d{1,3}\.){3}\d{1,3}$`,
+		},
 	}
 	var existAlicloudEcpInstancesDataSourceNameMapFunc = func(rand int) map[string]string {
 		return map[string]string{
@@ -229,6 +235,7 @@ resource "alicloud_ecp_instance" "default" {
   vnc_password      = "Cp1234"
   force             = "true"
   payment_type      = "PayAsYouGo"
+  eip_bandwidth     = "20"
 }
 
 data "alicloud_ecp_instances" "default" {
