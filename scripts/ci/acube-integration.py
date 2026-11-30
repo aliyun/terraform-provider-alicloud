@@ -559,9 +559,13 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
                 item_file.chmod(0o600)
                 validation_error = None
                 failed_cases = []
+                reuse_proof = None
                 try:
                     request = record['request']
-                    validate_result(status, request, require_pass=request.get('variables', {}).get('TEST') in full_packages)
+                    reuse_proof = doc_examples.verify_compatible_receipt(record.get('receipt'), status, request, task_id)
+                    executed_request = {**request, **reuse_proof['origin']} if reuse_proof else request
+                    validate_result(status, executed_request,
+                                    require_pass=request.get('variables', {}).get('TEST') in full_packages)
                 except acctest_verdict.CaseFailures as error:
                     validation_error = str(error)
                     failed_cases = error.names
@@ -575,6 +579,10 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
                     report['taskError'] = report.pop('error')
                 if record.get('example') and not validation_error:
                     report['example'] = doc_examples.proof(record['example'], task_id)
+                    if reuse_proof:
+                        report['example']['reusedFrom'] = {
+                            'taskId': str(task_id), 'runId': str(reuse_proof['originRunId']), **reuse_proof['origin'],
+                        }
                 if log_warning:
                     report['diagnosticWarning'] = log_warning
                 publish_report(output, report)

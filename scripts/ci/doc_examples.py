@@ -587,6 +587,36 @@ def plan(base, head, full_docs, git, read):
     return result
 
 
+def verify_compatible_receipt(receipt, status, request, task_id):
+    """Verify ACube's approval and bind it to both the current request and the original task."""
+    if not receipt or 'compatibleHclReceipt' not in receipt:
+        return None
+    proof = receipt['compatibleHclReceipt']
+    authorization = re.fullmatch(r'code-ci:[1-9][0-9]*/mr/([1-9][0-9]*)', str(request.get('authorizationRef')))
+    keys = {'sourceId': 64, 'checkBaseSourceId': 64, 'commitSha': 40, 'baseCommitSha': 40}
+    candidate = {key: request.get(key) for key in keys}
+    if (not isinstance(proof, dict) or proof.get('policy') != 'verified-hcl-revision-v1'
+            or request.get('mode') != 'hcl' or authorization is None
+            or str(proof.get('mr')) != authorization[1] or receipt.get('reused') is not True
+            or str(proof.get('taskId')) != str(task_id) or str(status.get('taskId')) != str(task_id)
+            or receipt.get('sourceId') != request.get('sourceId') or proof.get('candidate') != candidate
+            or proof.get('hclAction') != request.get('hclAction')
+            or proof.get('mainTfSha256') != sha(request['mainTf'])):
+        raise ValueError('Invalid compatible HCL receipt')
+    origin = proof.get('origin')
+    run_id = str(proof.get('originRunId'))
+    executed = status.get('request')
+    if (not isinstance(origin, dict) or origin.keys() != keys.keys() or origin == candidate
+            or any(not isinstance(origin[key], str) or not re.fullmatch('[a-f0-9]{%d}' % size, origin[key])
+                   for key, size in keys.items())
+            or not re.fullmatch(r'[1-9][0-9]*', run_id) or not isinstance(executed, dict)
+            or executed.get('authorizationRef') != f'code-ci:{run_id}/mr/{authorization[1]}'
+            or any(executed.get(key) != value for key, value in origin.items())
+            or any(executed.get(key) != request.get(key) for key in ('mode', 'hclAction', 'headRepo', 'baseRepo'))):
+        raise ValueError('Compatible HCL origin does not match the original task')
+    return proof
+
+
 def validate_result(result, request):
     hcl = result.get('hcl') or {}
     if not isinstance(hcl, dict) or not isinstance(hcl.get('provider'), dict):
