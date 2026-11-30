@@ -142,10 +142,21 @@ func doRoaRequestWithContext(ctx context.Context, client *roa.Client, version st
 	if err != nil {
 		return nil, err
 	}
+	if response.Body != nil {
+		defer response.Body.Close()
+	}
 	if tea.BoolValue(util.EqualNumber(response.StatusCode, tea.Int(204))) {
 		result := make(map[string]interface{})
 		err = tea.Convert(map[string]map[string]*string{"headers": response.Headers}, &result)
 		return result, err
+	}
+	// The signed request is never followed across a redirect (see
+	// contextHTTPClient), so a 3xx answer is a non success receipt: the addressed
+	// endpoint did not perform the action. It is reported as an explicit
+	// rejection even when its body decodes, because treating it as a success
+	// would adopt a binding this request never applied.
+	if status := tea.IntValue(response.StatusCode); status >= 300 && status < 400 {
+		return nil, fmt.Errorf("a signed ROA request is not followed across a redirect: status %d", status)
 	}
 	payload, err := util.ReadAsJSON(response.Body)
 	if err != nil {
