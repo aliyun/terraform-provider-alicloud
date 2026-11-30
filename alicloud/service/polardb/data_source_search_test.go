@@ -10,6 +10,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/polardb"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
 	fwdatasourceschema "github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
@@ -141,6 +142,19 @@ func TestUnitAliCloudPolarDBSearchDataSourceSchema(t *testing.T) {
 	for _, name := range []string{"db_name", "type", "status", "white_list_type", "plugin_name", "dictionary_category", "file_names", "page_number", "page_size"} {
 		if _, ok := schemaResp.Schema.Attributes[name]; !ok {
 			t.Errorf("filter attribute %q is missing from the data source schema", name)
+		}
+	}
+	// The list attributes must stay flat ListAttributes of ObjectType: the
+	// provider is served through the protocol 5 muxed server, which rejects
+	// nested attributes and fails the whole provider schema load.
+	for _, name := range []string{"auto_etl_links", "group_items", "global_security_ip_group_relations", "dictionary_files", "plugins"} {
+		list, ok := schemaResp.Schema.Attributes[name].(fwdatasourceschema.ListAttribute)
+		if !ok {
+			t.Errorf("attribute %q must be a flat list attribute, not a nested attribute", name)
+			continue
+		}
+		if _, ok := list.ElementType.(types.ObjectType); !ok {
+			t.Errorf("attribute %q must be a list of objects, got element type %T", name, list.ElementType)
 		}
 	}
 }

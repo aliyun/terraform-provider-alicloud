@@ -213,6 +213,10 @@ func (d *searchDataSource) Metadata(ctx context.Context, req datasource.Metadata
 }
 
 func (d *searchDataSource) Schema(ctx context.Context, req datasource.SchemaRequest, resp *datasource.SchemaResponse) {
+	// The list attributes below are ListAttributes of ObjectType rather than
+	// NestedAttributes: protocol version 5 (what the SDKv2-shared muxed server
+	// serves) rejects nested attributes, and a schema that uses one fails the
+	// whole provider schema load.
 	resp.Schema = schema.Schema{
 		Description: "This data source provides the PolarDB Search engine information attached to a cluster: the AutoETL status and links, the access whitelist, the global security IP group relations, the upload access status, the dictionary files, the plugins and the Search version.",
 		Attributes: map[string]schema.Attribute{
@@ -296,27 +300,10 @@ func (d *searchDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 				Computed:    true,
 				Description: "The total number of AutoETL links matching the filters.",
 			},
-			"auto_etl_links": schema.ListNestedAttribute{
-				Computed: true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"sync_id":            schema.StringAttribute{Computed: true, Description: "The ID of the AutoETL link."},
-						"name":               schema.StringAttribute{Computed: true, Description: "The name of the AutoETL link."},
-						"status":             schema.StringAttribute{Computed: true, Description: "The status of the AutoETL link."},
-						"type":               schema.StringAttribute{Computed: true, Description: "The type of the AutoETL link."},
-						"flink_sql":          schema.StringAttribute{Computed: true, Description: "The Flink SQL of the AutoETL link."},
-						"source_tables":      schema.StringAttribute{Computed: true, Description: "The source tables of the AutoETL link, as returned."},
-						"sink_tables":        schema.StringAttribute{Computed: true, Description: "The sink tables of the AutoETL link, as returned."},
-						"external_instances": schema.StringAttribute{Computed: true, Description: "The external instances of the AutoETL link, as returned."},
-						"gdn_cluster":        schema.StringAttribute{Computed: true, Description: "The GDN cluster of the AutoETL link."},
-						"multi_instance":     schema.StringAttribute{Computed: true, Description: "Whether the AutoETL link spans multiple instances."},
-						"create_time":        schema.StringAttribute{Computed: true, Description: "The creation time of the AutoETL link."},
-						"update_time":        schema.StringAttribute{Computed: true, Description: "The last update time of the AutoETL link."},
-						"message":            schema.StringAttribute{Computed: true, Description: "The message of the AutoETL link."},
-						"sync_definition":    schema.StringAttribute{Computed: true, Description: "The sync definition of the AutoETL link, as returned."},
-					},
-				},
-				Description: "The AutoETL links returned by DescribeSearchAutoETLLinks.",
+			"auto_etl_links": schema.ListAttribute{
+				Computed:    true,
+				ElementType: types.ObjectType{AttrTypes: searchAutoETLLinkAttrTypes},
+				Description: "The AutoETL links returned by DescribeSearchAutoETLLinks. Each element carries sync_id, name, status, type, flink_sql, source_tables, sink_tables, external_instances, gdn_cluster, multi_instance, create_time, update_time, message and sync_definition as strings.",
 			},
 			"db_search_cluster_id": schema.StringAttribute{
 				Computed:    true,
@@ -326,34 +313,20 @@ func (d *searchDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 				Computed:    true,
 				Description: "Whether the whitelist is locked.",
 			},
-			"group_items": schema.ListNestedAttribute{
-				Computed: true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"group_name":       schema.StringAttribute{Computed: true, Description: "The name of the whitelist group."},
-						"group_tag":        schema.StringAttribute{Computed: true, Description: "The tag of the whitelist group."},
-						"security_ip_list": schema.StringAttribute{Computed: true, Description: "The IP list of the whitelist group."},
-					},
-				},
-				Description: "The whitelist groups returned by DescribeSearchAccessWhiteList.",
+			"group_items": schema.ListAttribute{
+				Computed:    true,
+				ElementType: types.ObjectType{AttrTypes: searchWhitelistGroupAttrTypes},
+				Description: "The whitelist groups returned by DescribeSearchAccessWhiteList. Each element carries group_name, group_tag and security_ip_list as strings.",
 			},
 			"security_group_names": schema.ListAttribute{
 				Computed:    true,
 				ElementType: types.StringType,
 				Description: "The names of the security groups bound to the Search cluster.",
 			},
-			"global_security_ip_group_relations": schema.ListNestedAttribute{
-				Computed: true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"g_ip_list":                schema.StringAttribute{Computed: true, Description: "The IP list of the global security IP group."},
-						"global_security_group_id": schema.StringAttribute{Computed: true, Description: "The ID of the global security IP group."},
-						"region_id":                schema.StringAttribute{Computed: true, Description: "The region of the global security IP group."},
-						"net_type":                 schema.StringAttribute{Computed: true, Description: "The network type of the relation."},
-						"global_ig_name":           schema.StringAttribute{Computed: true, Description: "The name of the global security IP group."},
-					},
-				},
-				Description: "The global security IP group relations returned by DescribeSearchGlobalSecurityIPGroupRelation.",
+			"global_security_ip_group_relations": schema.ListAttribute{
+				Computed:    true,
+				ElementType: types.ObjectType{AttrTypes: searchGlobalSecurityIPGroupRelationAttrTypes},
+				Description: "The global security IP group relations returned by DescribeSearchGlobalSecurityIPGroupRelation. Each element carries g_ip_list, global_security_group_id, region_id, net_type and global_ig_name as strings.",
 			},
 			"upload_enabled": schema.StringAttribute{
 				Computed:    true,
@@ -415,35 +388,15 @@ func (d *searchDataSource) Schema(ctx context.Context, req datasource.SchemaRequ
 				Computed:    true,
 				Description: "The authorized user IDs reported by the upload access status, as returned.",
 			},
-			"dictionary_files": schema.ListNestedAttribute{
-				Computed: true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"file_name":    schema.StringAttribute{Computed: true, Description: "The name of the dictionary file."},
-						"file_id":      schema.StringAttribute{Computed: true, Description: "The ID of the dictionary file."},
-						"category":     schema.StringAttribute{Computed: true, Description: "The category of the dictionary file."},
-						"object_key":   schema.StringAttribute{Computed: true, Description: "The object key of the dictionary file."},
-						"size":         schema.StringAttribute{Computed: true, Description: "The size of the dictionary file."},
-						"status":       schema.StringAttribute{Computed: true, Description: "The status of the dictionary file."},
-						"gmt_created":  schema.StringAttribute{Computed: true, Description: "The creation time of the dictionary file."},
-						"gmt_modified": schema.StringAttribute{Computed: true, Description: "The last modification time of the dictionary file."},
-					},
-				},
-				Description: "The dictionary files returned by DescribeSearchDictionaryFileList.",
+			"dictionary_files": schema.ListAttribute{
+				Computed:    true,
+				ElementType: types.ObjectType{AttrTypes: searchDictionaryFileAttrTypes},
+				Description: "The dictionary files returned by DescribeSearchDictionaryFileList. Each element carries file_name, file_id, category, object_key, size, status, gmt_created and gmt_modified as strings.",
 			},
-			"plugins": schema.ListNestedAttribute{
-				Computed: true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"plugin_name":        schema.StringAttribute{Computed: true, Description: "The name of the Search plugin."},
-						"display_name":       schema.StringAttribute{Computed: true, Description: "The display name of the Search plugin."},
-						"description":        schema.StringAttribute{Computed: true, Description: "The description of the Search plugin."},
-						"status":             schema.StringAttribute{Computed: true, Description: "The status of the Search plugin."},
-						"source_type":        schema.StringAttribute{Computed: true, Description: "The source type of the Search plugin."},
-						"can_upload_package": schema.StringAttribute{Computed: true, Description: "Whether the Search plugin accepts uploaded packages."},
-					},
-				},
-				Description: "The plugins returned by DescribeSearchPluginList.",
+			"plugins": schema.ListAttribute{
+				Computed:    true,
+				ElementType: types.ObjectType{AttrTypes: searchPluginAttrTypes},
+				Description: "The plugins returned by DescribeSearchPluginList. Each element carries plugin_name, display_name, description, status, source_type and can_upload_package as strings.",
 			},
 			"engine": schema.StringAttribute{
 				Computed:    true,
