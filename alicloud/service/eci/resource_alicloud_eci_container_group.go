@@ -117,6 +117,12 @@ func ResourceEciContainerGroup() *schema.Resource {
 				Type:     schema.TypeString,
 				Optional: true,
 			},
+			"private_ip_address": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 			"dns_policy": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -1245,6 +1251,10 @@ func resourceAliCloudEciContainerGroupCreate(d *schema.ResourceData, meta interf
 		request["EipInstanceId"] = v
 	}
 
+	if v, ok := d.GetOk("private_ip_address"); ok {
+		request["PrivateIpAddress"] = v
+	}
+
 	if v, ok := d.GetOk("plain_http_registry"); ok {
 		request["PlainHttpRegistry"] = v
 	}
@@ -1273,6 +1283,12 @@ func resourceAliCloudEciContainerGroupCreate(d *schema.ResourceData, meta interf
 				wait()
 				return retry.RetryableError(err)
 			}
+			if isEciPrivateIpAddressInUse(request, err) {
+				// The request was rejected, so no group was created; use a new token for the next attempt.
+				request["ClientToken"] = helper.BuildClientToken("CreateContainerGroup")
+				wait()
+				return retry.RetryableError(err)
+			}
 			return retry.NonRetryableError(err)
 		}
 		return nil
@@ -1291,6 +1307,17 @@ func resourceAliCloudEciContainerGroupCreate(d *schema.ResourceData, meta interf
 	}
 
 	return resourceAliCloudEciContainerGroupRead(d, meta)
+}
+
+// isEciPrivateIpAddressInUse reports whether CreateContainerGroup failed only because the
+// requested private_ip_address is still held. With a fixed private_ip_address, replacing a
+// container group (destroy, then create) hits this while the previous group's address is
+// being released asynchronously, so the create is retried until the create timeout.
+func isEciPrivateIpAddressInUse(request map[string]interface{}, err error) bool {
+	if _, ok := request["PrivateIpAddress"]; !ok {
+		return false
+	}
+	return errs.IsExpectedErrors(err, []string{"PrivateIpAddress.Already.InUse"})
 }
 
 // buildEciAcrRegistryInfoRequest converts the acr_registry_info blocks into the
@@ -1331,6 +1358,7 @@ func resourceAliCloudEciContainerGroupRead(d *schema.ResourceData, meta interfac
 	d.Set("container_group_name", object["ContainerGroupName"])
 	d.Set("internet_ip", object["InternetIp"])
 	d.Set("intranet_ip", object["IntranetIp"])
+	d.Set("private_ip_address", object["IntranetIp"])
 	d.Set("ephemeral_storage", object["EphemeralStorage"])
 
 	containers := make([]map[string]interface{}, 0)
