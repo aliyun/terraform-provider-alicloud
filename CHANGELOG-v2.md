@@ -1,3 +1,9 @@
+## 2.5.0 (Unreleased)
+
+ENHANCEMENTS:
+
+- docs: correct alicloud_eflo_cluster and alicloud_eflo_node_group `system_disk` and `file_system_mount_enabled` version annotations to v2.4.0.
+
 ## 2.4.0 (November 27, 2026)
 
 FEATURES:

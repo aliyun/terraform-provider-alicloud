@@ -122,6 +122,99 @@ func (r *demoResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 	}
 }
 
+func TestUnitParseResolvesFunctionReturnedAttributeProperties(t *testing.T) {
+	source := `package dts
+
+import (
+	"context"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
+)
+
+func requiredReplaceableString() schema.StringAttribute {
+	return schema.StringAttribute{
+		Required: true,
+		PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+	}
+}
+
+func computedReplaceableString() schema.StringAttribute {
+	return schema.StringAttribute{
+		Optional: true,
+		Computed: true,
+		PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+	}
+}
+
+func sensitiveString() schema.StringAttribute {
+	return schema.StringAttribute{Optional: true, Sensitive: true}
+}
+
+func (r *checkJobResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"db_list": requiredReplaceableString(),
+			"checkpoint": computedReplaceableString(),
+			"password": sensitiveString(),
+		},
+	}
+}
+`
+	fields := Parse(source)
+	for _, test := range []struct {
+		path     string
+		property string
+		want     interface{}
+	}{
+		{"db_list", "Type", "TypeString"},
+		{"db_list", "Required", true},
+		{"db_list", "ForceNew", true},
+		{"checkpoint", "Optional", true},
+		{"checkpoint", "Computed", true},
+		{"checkpoint", "ForceNew", true},
+		{"password", "Optional", true},
+		{"password", "Sensitive", true},
+	} {
+		if got := fields[test.path][test.property]; got != test.want {
+			t.Errorf("%s %s = %v, want %v", test.path, test.property, got, test.want)
+		}
+	}
+}
+
+func TestUnitParseRequiredBlockValidator(t *testing.T) {
+	source := `package privatezone
+
+import (
+	"context"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+)
+
+type ipConfigsRequiredValidator struct{}
+
+func (r *inboundEndpointResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
+	resp.Schema = schema.Schema{
+		Blocks: map[string]schema.Block{
+			"ip_configs": schema.SetNestedBlock{
+				Validators: []validator.Set{ipConfigsRequiredValidator{}, setvalidator.SizeAtLeast(2)},
+			},
+			"size_limited": schema.SetNestedBlock{
+				Validators: []validator.Set{setvalidator.SizeAtLeast(2)},
+			},
+		},
+	}
+}
+`
+	fields := Parse(source)
+	if got := fields["ip_configs"]["Required"]; got != true {
+		t.Errorf("ip_configs Required = %v, want true from its explicit required validator", got)
+	}
+	if got := fields["size_limited"]["Required"]; got == true {
+		t.Error("SizeAtLeast alone must not mark a block Required because it skips a null value")
+	}
+}
+
 func TestUnitParseCyclicHelperFunctionsTerminate(t *testing.T) {
 	source := `package demo
 
