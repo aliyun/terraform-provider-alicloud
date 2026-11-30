@@ -774,6 +774,8 @@ type saeLoadBalancerNlbCapturedRequest struct {
 	method string
 	path   string
 	form   url.Values
+	query  url.Values
+	body   url.Values
 }
 
 type saeLoadBalancerNlbRequestRecorder struct {
@@ -781,10 +783,10 @@ type saeLoadBalancerNlbRequestRecorder struct {
 	requests []saeLoadBalancerNlbCapturedRequest
 }
 
-func (r *saeLoadBalancerNlbRequestRecorder) record(method, path string, form url.Values) {
+func (r *saeLoadBalancerNlbRequestRecorder) record(method, path string, form, query, body url.Values) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	r.requests = append(r.requests, saeLoadBalancerNlbCapturedRequest{method: method, path: path, form: form})
+	r.requests = append(r.requests, saeLoadBalancerNlbCapturedRequest{method: method, path: path, form: form, query: query, body: body})
 }
 
 func (r *saeLoadBalancerNlbRequestRecorder) captured(method, path string) []saeLoadBalancerNlbCapturedRequest {
@@ -820,7 +822,7 @@ func saeLoadBalancerNlbTestHTTPClient(t *testing.T, handler http.HandlerFunc) (*
 		if err := r.ParseForm(); err != nil {
 			t.Error(err)
 		}
-		recorder.record(r.Method, r.URL.Path, r.Form)
+		recorder.record(r.Method, r.URL.Path, r.Form, r.URL.Query(), r.PostForm)
 		handler(w, r)
 	}))
 	t.Cleanup(server.Close)
@@ -925,6 +927,9 @@ func saeLoadBalancerNlbUnitZoneSet(t *testing.T, resourceSchema fwschema.Schema)
 	value, diags := types.SetValueFrom(context.Background(), attribute.ElementType, []saeLoadBalancerNlbUnitZoneMapping{{
 		VSwitchId: types.StringValue("vsw-test"),
 		ZoneId:    types.StringValue("cn-hangzhou-a"),
+	}, {
+		VSwitchId: types.StringValue("vsw-test-2"),
+		ZoneId:    types.StringValue("cn-hangzhou-b"),
 	}})
 	if diags.HasError() {
 		t.Fatalf("building zone_mappings: %v", diags)
@@ -981,6 +986,14 @@ func saeLoadBalancerNlbUnitInstance(targetPort interface{}) map[string]interface
 
 func saeLoadBalancerNlbUnitData(instances map[string]interface{}) map[string]interface{} {
 	return map[string]interface{}{"Data": map[string]interface{}{"Instances": instances}}
+}
+
+func saeLoadBalancerNlbUnitNLB(zoneCount int) map[string]interface{} {
+	zones := []interface{}{
+		map[string]interface{}{"VSwitchId": "vsw-test", "ZoneId": "cn-hangzhou-a"},
+		map[string]interface{}{"VSwitchId": "vsw-test-2", "ZoneId": "cn-hangzhou-b"},
+	}
+	return map[string]interface{}{"AddressType": "Intranet", "ZoneMappings": zones[:zoneCount]}
 }
 
 // lintignore: R001
@@ -1613,7 +1626,7 @@ func TestUnitSaeLoadBalancerNlbNetworkPlanModifiers(t *testing.T) {
 	zoneAttribute := resourceSchema.Attributes["zone_mappings"].(fwschema.SetAttribute)
 	changedZones, diags := types.SetValueFrom(context.Background(), zoneAttribute.ElementType, []saeLoadBalancerNlbUnitZoneMapping{
 		{VSwitchId: types.StringValue("vsw-test"), ZoneId: types.StringValue("cn-hangzhou-a")},
-		{VSwitchId: types.StringValue("vsw-test-2"), ZoneId: types.StringValue("cn-hangzhou-b")},
+		{VSwitchId: types.StringValue("vsw-test-changed"), ZoneId: types.StringValue("cn-hangzhou-b")},
 	})
 	if diags.HasError() {
 		t.Fatalf("building changed zone_mappings: %v", diags)
@@ -1688,6 +1701,133 @@ func TestUnitSaeLoadBalancerNlbNetworkPlanModifiers(t *testing.T) {
 }
 
 // lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreateRejectsUnresolvedValuesBeforeRequests(t *testing.T) {
+	listenerTests := []struct {
+		name   string
+		mutate func(*saeLoadBalancerNlbUnitListener)
+	}{
+		{name: "protocol", mutate: func(v *saeLoadBalancerNlbUnitListener) { v.Protocol = types.StringUnknown() }},
+		{name: "port", mutate: func(v *saeLoadBalancerNlbUnitListener) { v.Port = types.Int64Unknown() }},
+		{name: "target port", mutate: func(v *saeLoadBalancerNlbUnitListener) { v.TargetPort = types.Int64Unknown() }},
+		{name: "cert ids", mutate: func(v *saeLoadBalancerNlbUnitListener) { v.CertIds = types.StringUnknown() }},
+	}
+	for _, test := range listenerTests {
+		t.Run(test.name, func(t *testing.T) {
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedRequest"}
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			listener := saeLoadBalancerNlbUnitTCPListener()
+			test.mutate(&listener)
+			plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{listener}))}
+			resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+			r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+			if !resp.Diagnostics.HasError() {
+				t.Fatal("unknown listener member was accepted")
+			}
+			if len(recorder.requests) != 0 {
+				t.Fatalf("unknown listener member reached cloud requests: %v", recorder.requests)
+			}
+		})
+	}
+	zoneTests := []struct {
+		name   string
+		mutate func(*saeLoadBalancerNlbUnitZoneMapping)
+	}{
+		{name: "vswitch id", mutate: func(v *saeLoadBalancerNlbUnitZoneMapping) { v.VSwitchId = types.StringUnknown() }},
+		{name: "zone id", mutate: func(v *saeLoadBalancerNlbUnitZoneMapping) { v.ZoneId = types.StringUnknown() }},
+	}
+	for _, test := range zoneTests {
+		t.Run(test.name, func(t *testing.T) {
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedRequest"}
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+			zones := []saeLoadBalancerNlbUnitZoneMapping{
+				{VSwitchId: types.StringValue("vsw-test"), ZoneId: types.StringValue("cn-hangzhou-a")},
+				{VSwitchId: types.StringValue("vsw-test-2"), ZoneId: types.StringValue("cn-hangzhou-b")},
+			}
+			test.mutate(&zones[0])
+			zoneAttribute := resourceSchema.Attributes["zone_mappings"].(fwschema.SetAttribute)
+			zoneSet, diags := types.SetValueFrom(context.Background(), zoneAttribute.ElementType, zones)
+			if diags.HasError() {
+				t.Fatalf("building zone_mappings: %v", diags)
+			}
+			overrides["zone_mappings"] = saeLoadBalancerNlbUnitSetTerraformValue(t, zoneSet)
+			plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, overrides)}
+			resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+			r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+			if !resp.Diagnostics.HasError() {
+				t.Fatal("unknown zone member was accepted")
+			}
+			if len(recorder.requests) != 0 {
+				t.Fatalf("unknown zone member reached cloud requests: %v", recorder.requests)
+			}
+		})
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbUpdateRejectsUnresolvedValuesBeforeRequests(t *testing.T) {
+	tests := []struct {
+		name   string
+		mutate func(*saeLoadBalancerNlbUnitListener)
+	}{
+		{name: "protocol", mutate: func(v *saeLoadBalancerNlbUnitListener) { v.Protocol = types.StringUnknown() }},
+		{name: "port", mutate: func(v *saeLoadBalancerNlbUnitListener) { v.Port = types.Int64Unknown() }},
+		{name: "target port", mutate: func(v *saeLoadBalancerNlbUnitListener) { v.TargetPort = types.Int64Unknown() }},
+		{name: "cert ids", mutate: func(v *saeLoadBalancerNlbUnitListener) { v.CertIds = types.StringUnknown() }},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedRequest"}
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			stateRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))
+			listener := saeLoadBalancerNlbUnitTCPListener()
+			test.mutate(&listener)
+			planRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{listener}))
+			resp := fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}}
+			r.Update(context.Background(), fwresource.UpdateRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planRaw}}, &resp)
+			if !resp.Diagnostics.HasError() {
+				t.Fatal("unknown listener member was accepted")
+			}
+			if len(recorder.requests) != 0 {
+				t.Fatalf("unknown listener member reached Describe/Unbind/Bind: %v", recorder.requests)
+			}
+		})
+	}
+	t.Run("zone member", func(t *testing.T) {
+		client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+			return http.StatusBadRequest, map[string]interface{}{"Code": "UnexpectedRequest"}
+		})
+		r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+		stateRaw := saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()}))
+		overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+		zoneAttribute := resourceSchema.Attributes["zone_mappings"].(fwschema.SetAttribute)
+		zoneSet, diags := types.SetValueFrom(context.Background(), zoneAttribute.ElementType, []saeLoadBalancerNlbUnitZoneMapping{
+			{VSwitchId: types.StringUnknown(), ZoneId: types.StringValue("cn-hangzhou-a")},
+			{VSwitchId: types.StringValue("vsw-test-2"), ZoneId: types.StringValue("cn-hangzhou-b")},
+		})
+		if diags.HasError() {
+			t.Fatalf("building zone_mappings: %v", diags)
+		}
+		overrides["zone_mappings"] = saeLoadBalancerNlbUnitSetTerraformValue(t, zoneSet)
+		planRaw := saeLoadBalancerNlbTestValue(objectType, overrides)
+		resp := fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}}
+		r.Update(context.Background(), fwresource.UpdateRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateRaw}, Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planRaw}}, &resp)
+		if !resp.Diagnostics.HasError() {
+			t.Fatal("unknown zone member was accepted")
+		}
+		if len(recorder.requests) != 0 {
+			t.Fatalf("unknown zone member reached Describe/Unbind/Bind: %v", recorder.requests)
+		}
+	})
+}
+
+// lintignore: R001
 func TestUnitSaeLoadBalancerNlbCreatePreBindFailureLeavesEmptyState(t *testing.T) {
 	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
 		return http.StatusBadRequest, map[string]interface{}{"Code": "InvalidLoadBalancerId.NotFound", "Message": "forced lookup failure"}
@@ -1708,6 +1848,130 @@ func TestUnitSaeLoadBalancerNlbCreatePreBindFailureLeavesEmptyState(t *testing.T
 	}
 	if calls := len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")); calls != 0 {
 		t.Fatalf("BindNlb calls = %d, want 0", calls)
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreateRetriesProvisioningNLB(t *testing.T) {
+	nlbCalls := 0
+	var tokens []string
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		if form.Get("Action") == "GetLoadBalancerAttribute" {
+			nlbCalls++
+			tokens = append(tokens, form.Get("ClientToken"))
+			if nlbCalls == 1 {
+				return http.StatusBadRequest, map[string]interface{}{"Code": "OperationFailed.GetXipFailed", "Message": "the load balancer is being created"}
+			}
+			return http.StatusOK, saeLoadBalancerNlbUnitNLB(2)
+		}
+		if method == http.MethodPost {
+			return http.StatusOK, map[string]interface{}{"Success": true}
+		}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+	overrides["address_type"] = tftypes.NewValue(tftypes.String, nil)
+	zoneMappings := overrides["zone_mappings"]
+	overrides["zone_mappings"] = tftypes.NewValue(zoneMappings.Type(), nil)
+	plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, overrides)}
+	resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+	r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("retrying a provisioning NLB: %v", resp.Diagnostics)
+	}
+	if nlbCalls != 2 || len(tokens) != 2 || tokens[0] == "" || tokens[0] != tokens[1] {
+		t.Fatalf("NLB calls = %d, ClientTokens = %v; want one retry with a stable token", nlbCalls, tokens)
+	}
+	var nlbRequests []saeLoadBalancerNlbCapturedRequest
+	for _, request := range recorder.requests {
+		if request.form.Get("Action") == "GetLoadBalancerAttribute" {
+			nlbRequests = append(nlbRequests, request)
+		}
+	}
+	if len(nlbRequests) != 2 {
+		t.Fatalf("captured NLB requests = %d, want 2", len(nlbRequests))
+	}
+	for _, request := range nlbRequests {
+		if request.query.Get("LoadBalancerId") != "" || request.body.Get("LoadBalancerId") != "nlb-test" || request.body.Get("RegionId") != "cn-hangzhou" {
+			t.Fatalf("NLB request query/body mismatch: query=%v body=%v", request.query, request.body)
+		}
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreateSendsKnownZeroPorts(t *testing.T) {
+	client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+		if method == http.MethodPost {
+			return http.StatusOK, map[string]interface{}{"Success": true}
+		}
+		instance := saeLoadBalancerNlbUnitInstance(float64(0))
+		instance["Listeners"] = map[string]interface{}{"TCP:0": map[string]interface{}{
+			"Port": float64(0), "Protocol": "TCP", "TargetPort": float64(0), "Status": "Bounded",
+		}}
+		return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": instance})
+	})
+	r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+	listener := saeLoadBalancerNlbUnitTCPListener()
+	listener.Port = types.Int64Value(0)
+	listener.TargetPort = types.Int64Value(0)
+	plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{listener}))}
+	resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+	r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("creating with known zero ports: %v", resp.Diagnostics)
+	}
+	bindRequests := recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb")
+	if len(bindRequests) != 1 || !strings.Contains(bindRequests[0].form.Get("Listeners"), `"Port":0`) || !strings.Contains(bindRequests[0].form.Get("Listeners"), `"TargetPort":0`) {
+		t.Fatalf("known zero ports were not sent: %v", bindRequests)
+	}
+}
+
+// lintignore: R001
+func TestUnitSaeLoadBalancerNlbCreateValidatesConditionalZoneCount(t *testing.T) {
+	for _, test := range []struct {
+		name          string
+		instanceZones int
+		wantError     bool
+	}{
+		{name: "multi-zone NLB rejects one mapping", instanceZones: 2, wantError: true},
+		{name: "single-zone NLB accepts one mapping", instanceZones: 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			client, recorder := saeLoadBalancerNlbTestClient(t, func(method, path string, form url.Values) (int, interface{}) {
+				if form.Get("Action") == "GetLoadBalancerAttribute" {
+					return http.StatusOK, saeLoadBalancerNlbUnitNLB(test.instanceZones)
+				}
+				if method == http.MethodPost {
+					return http.StatusOK, map[string]interface{}{"Success": true}
+				}
+				return http.StatusOK, saeLoadBalancerNlbUnitData(map[string]interface{}{"nlb-test": saeLoadBalancerNlbUnitInstance(float64(8080))})
+			})
+			r, resourceSchema, objectType := saeLoadBalancerNlbUnitResource(t, client)
+			overrides := saeLoadBalancerNlbUnitOverrides(t, resourceSchema, []saeLoadBalancerNlbUnitListener{saeLoadBalancerNlbUnitTCPListener()})
+			zoneAttribute := resourceSchema.Attributes["zone_mappings"].(fwschema.SetAttribute)
+			zoneSet, diags := types.SetValueFrom(context.Background(), zoneAttribute.ElementType, []saeLoadBalancerNlbUnitZoneMapping{{
+				VSwitchId: types.StringValue("vsw-test"), ZoneId: types.StringValue("cn-hangzhou-a"),
+			}})
+			if diags.HasError() {
+				t.Fatalf("building one zone mapping: %v", diags)
+			}
+			overrides["zone_mappings"] = saeLoadBalancerNlbUnitSetTerraformValue(t, zoneSet)
+			plan := tfsdk.Plan{Schema: resourceSchema, Raw: saeLoadBalancerNlbTestValue(objectType, overrides)}
+			resp := fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: tftypes.NewValue(objectType, nil)}}
+			r.Create(context.Background(), fwresource.CreateRequest{Plan: plan}, &resp)
+			if got := resp.Diagnostics.HasError(); got != test.wantError {
+				t.Fatalf("Create error = %t, want %t; diagnostics=%v", got, test.wantError, resp.Diagnostics)
+			}
+			bindCalls := len(recorder.captured(http.MethodPost, "/pop/v1/sam/app/nlb"))
+			if test.wantError {
+				if !strings.Contains(saeLoadBalancerNlbUnitDiagnosticsText(resp.Diagnostics), "at least two") || bindCalls != 0 {
+					t.Fatalf("invalid zone count reached BindNlb or returned wrong error: diagnostics=%v calls=%d", resp.Diagnostics, bindCalls)
+				}
+			} else if bindCalls != 1 {
+				t.Fatalf("single-zone BindNlb calls = %d, want 1", bindCalls)
+			}
+		})
 	}
 }
 

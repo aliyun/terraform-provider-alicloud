@@ -11,7 +11,7 @@ description: |-
 
 This data source provides the NLB (Network Load Balancer) bindings of a Serverless App Engine (SAE) application.
 
--> **NOTE:** Available since vTBD (to be confirmed).
+-> **NOTE:** Available since v2.5.0.
 
 ## Example Usage
 

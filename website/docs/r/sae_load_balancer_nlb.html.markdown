@@ -13,7 +13,7 @@ Provides an Alicloud Serverless App Engine (SAE) Application NLB (Network Load B
 
 For information about Serverless App Engine (SAE) NLB Attachment and how to use it, see [BindNlb](https://www.alibabacloud.com/help/en/sae/latest/bindnlb).
 
--> **NOTE:** Available since vTBD (to be confirmed).
+-> **NOTE:** Available since v2.5.0.
 
 -> **NOTE:** The NLB instance must be deployed in the same VPC and vSwitch zones as the application. A private network (`Intranet`) NLB instance is recommended for application access.
 
@@ -130,7 +130,7 @@ The following arguments are supported:
 * `nlb_id` - (Required, ForceNew, String) The ID of the NLB instance bound to the application.
 * `listeners` - (Required, Set) The listeners of the NLB instance. It must contain at least one item. See [`listeners`](#listeners) below.
 * `address_type` - (Optional, ForceNew, Computed, String) The address type of the NLB instance. Valid values: `Internet`, `Intranet`. It defaults to the address type of the NLB instance when it is not specified. Omitting it after a value already exists in state preserves the current value instead of re-deriving it.
-* `zone_mappings` - (Optional, ForceNew, Computed, Set) The zone and vSwitch mappings used by the NLB instance. See [`zone_mappings`](#zone_mappings) below. It defaults to the zone mappings of the NLB instance when it is not specified. Two zone mappings are recommended when the region supports two or more zones. Omitting it after a value already exists in state preserves the current value. An explicitly empty set (`zone_mappings = []`) is invalid; configure at least one mapping or omit the argument.
+* `zone_mappings` - (Optional, ForceNew, Computed, Set) The zone and vSwitch mappings used by the NLB instance. See [`zone_mappings`](#zone_mappings) below. It defaults to the zone mappings of the NLB instance when it is not specified. When the region supports two or more zones, `BindNlb` requires at least two mappings; one mapping is valid only for a single-zone region. The Provider checks an explicitly configured single mapping against the NLB instance and rejects it when the instance has multiple mappings. Omitting this argument after a value already exists in state preserves the current value. An explicitly empty set (`zone_mappings = []`) is invalid; configure the required mappings or omit the argument.
 
 ---
 

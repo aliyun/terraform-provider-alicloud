@@ -171,7 +171,11 @@ func testAccCheckSaeLoadBalancerNlbInstanceIds(dataSourceName string, expectedRe
 			if !ok || binding.Primary == nil || binding.Primary.ID == "" {
 				return fmt.Errorf("expected NLB resource %s is missing from the test state", resourceName)
 			}
-			expected[binding.Primary.ID] = true
+			nlbId := binding.Primary.Attributes["nlb_id"]
+			if nlbId == "" {
+				return fmt.Errorf("expected NLB resource %s has an empty nlb_id", resourceName)
+			}
+			expected[nlbId] = true
 		}
 		for index := range expectedResources {
 			id := dataSource.Primary.Attributes[fmt.Sprintf("instances.%d.nlb_id", index)]

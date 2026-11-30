@@ -159,6 +159,37 @@ func validateLoadBalancerNlbListeners(listeners []loadBalancerNlbListenerModel) 
 	return nil
 }
 
+func validateLoadBalancerNlbListenersKnown(listeners []loadBalancerNlbListenerModel) error {
+	if err := validateLoadBalancerNlbListeners(listeners); err != nil {
+		return err
+	}
+	for index, listener := range listeners {
+		if listener.Protocol.IsNull() || listener.Protocol.IsUnknown() {
+			return fmt.Errorf("listener %d protocol must be known and configured before the lifecycle operation", index)
+		}
+		for name, port := range map[string]types.Int64{"port": listener.Port, "target_port": listener.TargetPort} {
+			if port.IsNull() || port.IsUnknown() {
+				return fmt.Errorf("listener %d %s must be known and configured before the lifecycle operation", index, name)
+			}
+		}
+		if listener.CertIds.IsNull() || listener.CertIds.IsUnknown() {
+			return fmt.Errorf("listener %d cert_ids must be known and configured before the lifecycle operation", index)
+		}
+	}
+	return nil
+}
+
+func validateLoadBalancerNlbZoneMappingsKnown(zoneMappings []loadBalancerNlbZoneMappingModel) error {
+	for index, zoneMapping := range zoneMappings {
+		for name, value := range map[string]types.String{"vswitch_id": zoneMapping.VSwitchId, "zone_id": zoneMapping.ZoneId} {
+			if value.IsNull() || value.IsUnknown() || value.ValueString() == "" {
+				return fmt.Errorf("zone_mappings %d %s must be known, configured and non-empty before the lifecycle operation", index, name)
+			}
+		}
+	}
+	return nil
+}
+
 func (r *loadBalancerNlbResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = loadBalancerNlbTypeName
 }
@@ -204,7 +235,7 @@ func (r *loadBalancerNlbResource) Schema(ctx context.Context, req resource.Schem
 				Optional:    true,
 				Computed:    true,
 				ElementType: loadBalancerNlbZoneMappingObjectType(),
-				Description: "The zone and vSwitch mappings sent to `BindNlb`. Two zone mappings are recommended when the region supports two or more zones. It is only read back from the NLB instance when it is absent from the state, for example after an import.",
+				Description: "The zone and vSwitch mappings sent to `BindNlb`. When the region supports multiple zones, at least two mappings are required; one mapping is valid only for a single-zone region. It is only read back from the NLB instance when it is absent from the state, for example after an import.",
 				Validators: []validator.Set{
 					setvalidator.SizeAtLeast(1),
 				},
@@ -256,6 +287,10 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 		)
 		return
 	}
+	if err := validateLoadBalancerNlbListenersKnown(listeners); err != nil {
+		resp.Diagnostics.AddAttributeError(path.Root("listeners"), fmt.Sprintf("Creating %s: invalid listeners", loadBalancerNlbTypeName), err.Error())
+		return
+	}
 
 	var addressType string
 	var zoneMappings []loadBalancerNlbZoneMappingModel
@@ -267,23 +302,26 @@ func (r *loadBalancerNlbResource) Create(ctx context.Context, req resource.Creat
 		if resp.Diagnostics.HasError() {
 			return
 		}
-	}
-	if addressType == "" || len(zoneMappings) == 0 {
-		nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(ctx, r.Meta(), nlbId)
-		if err != nil {
-			resp.Diagnostics.AddError(
-				fmt.Sprintf("Creating %s: reading NLB instance %s", loadBalancerNlbTypeName, nlbId),
-				errs.WrapErrorf(err, errs.DefaultErrorMsg, nlbId, "GetLoadBalancerAttribute", errs.AlibabaCloudSdkGoERROR).Error(),
-			)
+		if err := validateLoadBalancerNlbZoneMappingsKnown(zoneMappings); err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("zone_mappings"), fmt.Sprintf("Creating %s: invalid zone_mappings", loadBalancerNlbTypeName), err.Error())
 			return
 		}
-		if addressType == "" {
-			addressType = nlbAddressType
-		}
-		if len(zoneMappings) == 0 {
-			zoneMappings = nlbZoneMappings
-		}
 	}
+	addressType, zoneMappings, err := loadBalancerNlbResolveNetwork(ctx, r.Meta(), nlbId, addressType, zoneMappings)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Creating %s: reading NLB instance %s", loadBalancerNlbTypeName, nlbId),
+			errs.WrapErrorf(err, errs.DefaultErrorMsg, nlbId, "GetLoadBalancerAttribute", errs.AlibabaCloudSdkGoERROR).Error(),
+		)
+		return
+	}
+	plan.AddressType = types.StringValue(addressType)
+	resolvedZoneMappings, diags := types.SetValueFrom(ctx, loadBalancerNlbZoneMappingObjectType(), zoneMappings)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	plan.ZoneMappings = resolvedZoneMappings
 
 	if err := r.bind(ctx, appId, nlbId, listeners, zoneMappings, addressType); err != nil {
 		resp.Diagnostics.AddError(
@@ -371,9 +409,25 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 		)
 		return
 	}
-	if err := validateLoadBalancerNlbListeners(desired); err != nil {
+	if err := validateLoadBalancerNlbListenersKnown(desired); err != nil {
 		resp.Diagnostics.AddAttributeError(path.Root("listeners"), fmt.Sprintf("Updating %s: invalid listeners", loadBalancerNlbTypeName), err.Error())
 		return
+	}
+
+	var addressType string
+	var zoneMappings []loadBalancerNlbZoneMappingModel
+	if !plan.AddressType.IsNull() && !plan.AddressType.IsUnknown() {
+		addressType = plan.AddressType.ValueString()
+	}
+	if !plan.ZoneMappings.IsNull() && !plan.ZoneMappings.IsUnknown() {
+		resp.Diagnostics.Append(plan.ZoneMappings.ElementsAs(ctx, &zoneMappings, false)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		if err := validateLoadBalancerNlbZoneMappingsKnown(zoneMappings); err != nil {
+			resp.Diagnostics.AddAttributeError(path.Root("zone_mappings"), fmt.Sprintf("Updating %s: invalid zone_mappings", loadBalancerNlbTypeName), err.Error())
+			return
+		}
 	}
 
 	instance, _, found, err := r.describeInstance(ctx, appId, nlbId)
@@ -440,8 +494,23 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 			removedListeners = append(removedListeners, listener)
 		}
 	}
-	var addressType string
-	var zoneMappings []loadBalancerNlbZoneMappingModel
+	if len(toBind) > 0 {
+		addressType, zoneMappings, err = loadBalancerNlbResolveNetwork(ctx, r.Meta(), nlbId, addressType, zoneMappings)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Updating %s: reading NLB instance %s", loadBalancerNlbTypeName, nlbId),
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, nlbId, "GetLoadBalancerAttribute", errs.AlibabaCloudSdkGoERROR).Error(),
+			)
+			return
+		}
+		plan.AddressType = types.StringValue(addressType)
+		resolvedZoneMappings, diags := types.SetValueFrom(ctx, loadBalancerNlbZoneMappingObjectType(), zoneMappings)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		plan.ZoneMappings = resolvedZoneMappings
+	}
 
 	if len(removedKeys) > 0 {
 		for _, key := range removedKeys {
@@ -469,31 +538,6 @@ func (r *loadBalancerNlbResource) Update(ctx context.Context, req resource.Updat
 	}
 
 	if len(toBind) > 0 {
-		if !plan.AddressType.IsNull() && !plan.AddressType.IsUnknown() {
-			addressType = plan.AddressType.ValueString()
-		}
-		if !plan.ZoneMappings.IsNull() && !plan.ZoneMappings.IsUnknown() {
-			resp.Diagnostics.Append(plan.ZoneMappings.ElementsAs(ctx, &zoneMappings, false)...)
-			if resp.Diagnostics.HasError() {
-				return
-			}
-		}
-		if addressType == "" || len(zoneMappings) == 0 {
-			nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(ctx, r.Meta(), nlbId)
-			if err != nil {
-				resp.Diagnostics.AddError(
-					fmt.Sprintf("Updating %s: reading NLB instance %s", loadBalancerNlbTypeName, nlbId),
-					errs.WrapErrorf(err, errs.DefaultErrorMsg, nlbId, "GetLoadBalancerAttribute", errs.AlibabaCloudSdkGoERROR).Error(),
-				)
-				return
-			}
-			if addressType == "" {
-				addressType = nlbAddressType
-			}
-			if len(zoneMappings) == 0 {
-				zoneMappings = nlbZoneMappings
-			}
-		}
 		if err := r.bind(ctx, appId, nlbId, toBind, zoneMappings, addressType); err != nil {
 			rollbackErr := r.rollbackUpdate(ctx, appId, nlbId, toBind, removedListeners, zoneMappings, addressType)
 			resp.Diagnostics.AddError(
@@ -559,17 +603,9 @@ func (r *loadBalancerNlbResource) rollbackUpdate(ctx context.Context, appId, nlb
 	if len(removed) == 0 {
 		return rollbackErr
 	}
-	if addressType == "" || len(zoneMappings) == 0 {
-		nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(ctx, r.Meta(), nlbId)
-		if err != nil {
-			return errors.Join(rollbackErr, err)
-		}
-		if addressType == "" {
-			addressType = nlbAddressType
-		}
-		if len(zoneMappings) == 0 {
-			zoneMappings = nlbZoneMappings
-		}
+	addressType, zoneMappings, err = loadBalancerNlbResolveNetwork(ctx, r.Meta(), nlbId, addressType, zoneMappings)
+	if err != nil {
+		return errors.Join(rollbackErr, err)
 	}
 	if err := r.bind(ctx, appId, nlbId, removed, zoneMappings, addressType); err != nil {
 		return errors.Join(rollbackErr, err)
@@ -1191,6 +1227,26 @@ func loadBalancerNlbInt64(raw interface{}) (int64, bool) {
 	return 0, false
 }
 
+func loadBalancerNlbResolveNetwork(ctx context.Context, client *connectivity.AliyunClient, nlbId, addressType string, zoneMappings []loadBalancerNlbZoneMappingModel) (string, []loadBalancerNlbZoneMappingModel, error) {
+	if addressType != "" && len(zoneMappings) >= 2 {
+		return addressType, zoneMappings, nil
+	}
+	nlbAddressType, nlbZoneMappings, err := loadBalancerNlbNetworkFromInstance(ctx, client, nlbId)
+	if err != nil {
+		return "", nil, err
+	}
+	if addressType == "" {
+		addressType = nlbAddressType
+	}
+	if len(zoneMappings) == 0 {
+		zoneMappings = nlbZoneMappings
+	}
+	if len(zoneMappings) == 1 && len(nlbZoneMappings) >= 2 {
+		return "", nil, fmt.Errorf("NLB instance %s has %d zone mappings; BindNlb requires at least two zone_mappings when the region supports multiple zones", nlbId, len(nlbZoneMappings))
+	}
+	return addressType, zoneMappings, nil
+}
+
 // loadBalancerNlbNetworkFromInstance reads the address type and zone mappings
 // of the NLB instance. BindNlb needs both, and SAE's own description endpoint
 // does not return them.
@@ -1201,7 +1257,7 @@ func loadBalancerNlbNetworkFromInstance(ctx context.Context, client *connectivit
 		"RegionId":       client.RegionId,
 		"ClientToken":    helper.BuildClientToken(action),
 	}
-	object, err := helper.RetryWithPolicy(ctx, loadBalancerNlbTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+	object, err := helper.RetryWithPolicy(ctx, loadBalancerNlbTimeout, helper.DefaultReadPolicy().WithExtraCodes("OperationFailed.GetXipFailed"), func() (map[string]interface{}, error) {
 		return client.RpcPostWithContext(ctx, "Nlb", "2022-04-30", action, nil, request)
 	})
 	logs.AddDebug(action, object, request)
