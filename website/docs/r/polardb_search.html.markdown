@@ -15,6 +15,10 @@ Provides a PolarDB Search AutoETL resource. The resource enables the Search engi
 
 -> **NOTE:** The Search APIs of PolarDB are released group by group. The AutoETL lifecycle (EnableSearchAutoETL, DescribeSearchAutoETLStatus, DisableSearchAutoETL and UpgradeSearchVersion) requires the Search group approval of the target cluster; the resource reports API errors verbatim while the group is not approved for the account.
 
+## Example Usage
+
+Declare the cluster database whose Search engine AutoETL is managed by setting `db_cluster_id` and `db_name`; the cluster must have the Search engine available for the account. Set `upgrade_policy` only when the Search version should be upgraded with the resource.
+
 ## Argument Reference
 
 The following arguments are supported:
