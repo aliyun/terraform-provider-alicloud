@@ -4721,7 +4721,67 @@ func TestAccAliCloudECSInstanceCpuOptionsAccelerators(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run", "cpu_options.0.accelerators"},
+				ImportStateVerifyIgnore: []string{"security_enhancement_strategy", "dry_run", "role_name", "cpu_options.0.accelerators"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudECSInstanceSecurityOptions(t *testing.T) {
+	var v ecs.Instance
+	resourceId := "alicloud_instance.default"
+	ra := resourceAttrInit(resourceId, testAccInstanceCheckMap)
+	serviceFunc := func() interface{} {
+		return ecssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := resourceCheckInit(resourceId, &v, serviceFunc)
+	rac := resourceAttrCheckInit(rc, ra)
+	rand := tfacctest.RandIntRange(1000, 9999)
+	testAccCheck := rac.resourceAttrMapUpdateSet()
+	name := fmt.Sprintf("tf-testAcc%sEcsInstance%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := resourceTestAccConfigFunc(resourceId, name, resourceInstanceSecurityOptionsDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, connectivity.TestSalveRegions)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.checkResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"image_id":                   "${data.alicloud_images.default.images.0.id}",
+					"instance_type":              "${data.alicloud_instance_types.default.instance_types.0.id}",
+					"availability_zone":          "${data.alicloud_instance_types.default.instance_types.0.availability_zones.0}",
+					"internet_charge_type":       "PayByTraffic",
+					"vswitch_id":                 "${alicloud_vswitch.default.id}",
+					"internet_max_bandwidth_out": "10",
+					"system_disk_category":       "cloud_essd",
+					"instance_name":              "${var.name}",
+					"security_groups":            []string{"${alicloud_security_group.default.id}"},
+					"security_options": []map[string]interface{}{
+						{
+							"trusted_system_mode": "vTPM",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"instance_name":                          name,
+						"internet_max_bandwidth_out":             "10",
+						"system_disk_category":                   "cloud_essd",
+						"public_ip":                              CHECKSET,
+						"user_data":                              REMOVEKEY,
+						"security_options.#":                     "1",
+						"security_options.0.trusted_system_mode": "vTPM",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"role_name", "security_enhancement_strategy", "dry_run"},
 			},
 		},
 	})
@@ -6543,4 +6603,34 @@ func TestAccAliCloudECSInstanceAdditionalAttributes(t *testing.T) {
 			},
 		},
 	})
+}
+
+func resourceInstanceSecurityOptionsDependence(name string) string {
+	return fmt.Sprintf(`
+data "alicloud_instance_types" "default" {
+  instance_type_family = "ecs.g7"
+}
+data "alicloud_images" "default" {
+  instance_type = data.alicloud_instance_types.default.instance_types.0.id
+  most_recent   = true
+  owners        = "system"
+}
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "192.168.0.0/16"
+}
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = cidrsubnet(alicloud_vpc.default.cidr_block, 8, 2)
+  zone_id      = data.alicloud_instance_types.default.instance_types.0.availability_zones.0
+  vswitch_name = var.name
+}
+resource "alicloud_security_group" "default" {
+  name   = var.name
+  vpc_id = alicloud_vpc.default.id
+}
+variable "name" {
+  default = "%s"
+}
+`, name)
 }

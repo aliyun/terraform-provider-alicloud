@@ -794,6 +794,21 @@ func resourceAliCloudInstance() *schema.Resource {
 					},
 				},
 			},
+			"security_options": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"trusted_system_mode": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+						},
+					},
+				},
+			},
 			"allocate_public_ip": {
 				Type:       schema.TypeBool,
 				Optional:   true,
@@ -1307,6 +1322,10 @@ func resourceAliCloudInstanceCreate(d *schema.ResourceData, meta interface{}) er
 		}
 	}
 
+	if trustedSystemMode, ok := d.GetOk("security_options.0.trusted_system_mode"); ok {
+		request["SecurityOptions.TrustedSystemMode"] = trustedSystemMode
+	}
+
 	wait := incrementalWait(1*time.Second, 1*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
@@ -1759,6 +1778,23 @@ func resourceAliCloudInstanceRead(d *schema.ResourceData, meta interface{}) erro
 		cpuOptionsMaps = append(cpuOptionsMaps, cpuOptionsMap)
 
 		d.Set("cpu_options", cpuOptionsMaps)
+	}
+
+	if securityOptions, ok := ecsInstanceAttribute["SecurityOptions"]; ok {
+		securityOptionsMaps := make([]map[string]interface{}, 0)
+		securityOptionsMap := map[string]interface{}{}
+
+		if securityOptionsArg, ok := securityOptions.(map[string]interface{}); ok {
+			if rustedSystemMode, ok := securityOptionsArg["TrustedSystemMode"]; ok {
+				securityOptionsMap["trusted_system_mode"] = rustedSystemMode
+			}
+		}
+
+		if len(securityOptionsMap) > 0 {
+			securityOptionsMaps = append(securityOptionsMaps, securityOptionsMap)
+		}
+
+		d.Set("security_options", securityOptionsMaps)
 	}
 
 	// InstanceMetadataTags is returned by DescribeInstances under MetadataOptions when
