@@ -572,20 +572,27 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	// removal that leaves its page behind is not visible here. This pass covers
 	// the direction that does surface in a diff — the page going away first.
 	//
-	// registered is deliberately name-level across all kinds: removing a page
-	// must be blocked by ANY entity of that name still being registered, which
-	// is what the name-only check always did.
-	registered := func(entity string) bool {
-		for _, names := range frameworkNames {
-			if _, ok := names[entity]; ok {
+	// A deleted page is guarded by registrations of its own kind. In
+	// particular, a same-named resource must not block renaming a data source's
+	// page. List resources share r/ with managed resources, so that directory
+	// checks both kinds.
+	registered := func(kind splitlayout.Kind, entity string) bool {
+		kinds := []splitlayout.Kind{kind}
+		if kind == splitlayout.KindResource {
+			kinds = append(kinds, splitlayout.KindListResource)
+		}
+		for _, candidate := range kinds {
+			if _, ok := frameworkNames[candidate][entity]; ok {
 				return true
 			}
 		}
-		if resource, ok := sdkProvider.ResourcesMap[entity]; ok && resource != nil {
-			return true
+		if kind == splitlayout.KindResource {
+			resource, ok := sdkProvider.ResourcesMap[entity]
+			return ok && resource != nil
 		}
-		if dataSource, ok := sdkProvider.DataSourcesMap[entity]; ok && dataSource != nil {
-			return true
+		if kind == splitlayout.KindDataSource {
+			dataSource, ok := sdkProvider.DataSourcesMap[entity]
+			return ok && dataSource != nil
 		}
 		return false
 	}
@@ -597,12 +604,20 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 		if !fileDocsRegex.MatchString(file.OrigName) {
 			continue
 		}
-		entity := entityFromDocsPage(file.OrigName)
-		if _, ok := deletedPages[entity]; ok {
+		kind, ok := kindFromDocsDir(file.OrigName)
+		if !ok {
+			log.Errorf("deleted docs page %s lives in no directory this checker maps to a kind", file.OrigName)
+			report.fail(file.OrigName)
+			exitCode = 1
 			continue
 		}
-		deletedPages[entity] = struct{}{}
-		if !registered(entity) {
+		entity := entityFromDocsPage(file.OrigName)
+		dedupKey := string(kind) + "\x00" + entity
+		if _, ok := deletedPages[dedupKey]; ok {
+			continue
+		}
+		deletedPages[dedupKey] = struct{}{}
+		if !registered(kind, entity) {
 			log.Infof("==> %s and its docs page %s are both removed, nothing to compare", entity, file.OrigName)
 			continue
 		}
