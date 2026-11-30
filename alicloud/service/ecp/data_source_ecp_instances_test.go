@@ -150,6 +150,7 @@ func TestAccAlicloudEcpInstancesDataSource(t *testing.T) {
 			"instances.0.key_pair_name":     name,
 			"instances.0.resolution":        acctest.CHECKSET,
 			"instances.0.security_group_id": acctest.CHECKSET,
+			"instances.0.private_ip":        acctest.CHECKSET,
 			"instances.0.vswitch_id":        acctest.CHECKSET,
 			"instances.0.payment_type":      acctest.CHECKSET,
 			"instances.0.zone_id":           acctest.CHECKSET,
