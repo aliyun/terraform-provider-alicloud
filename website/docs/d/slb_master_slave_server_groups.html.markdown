@@ -145,7 +145,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.servers`
+### `groups-servers`
 
 The servers supports the following attributes:
 

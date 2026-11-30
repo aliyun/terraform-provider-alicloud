@@ -215,7 +215,7 @@ The load_balancers supports the following attributes:
 
 ---
 
-### `load_balancers.ports`
+### `load_balancers-ports`
 
 The ports supports the following attributes:
 

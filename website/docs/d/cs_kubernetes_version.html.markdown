@@ -101,7 +101,7 @@ The metadata supports the following attributes:
 
 ---
 
-### `metadata.runtime`
+### `metadata-runtime`
 
 The runtime supports the following attributes:
 

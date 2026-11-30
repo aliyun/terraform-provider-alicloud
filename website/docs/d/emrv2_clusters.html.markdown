@@ -218,7 +218,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.tags`
+### `clusters-tags`
 
 The tags supports the following attributes:
 

@@ -89,7 +89,7 @@ The systems supports the following attributes:
 
 ---
 
-### `systems.auto_upgrade_config`
+### `systems-auto_upgrade_config`
 
 The auto_upgrade_config supports the following attributes:
 

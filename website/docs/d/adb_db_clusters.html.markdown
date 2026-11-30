@@ -100,7 +100,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.available_kernel_versions`
+### `clusters-available_kernel_versions`
 
 The available_kernel_versions supports the following attributes:
 

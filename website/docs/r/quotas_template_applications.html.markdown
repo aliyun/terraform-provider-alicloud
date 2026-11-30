@@ -126,7 +126,7 @@ The quota_application_details supports the following attributes:
 * `dimensions` - Quota dimension.
 * `env_language` - The language of the quota alert notification. Value: zh: Chinese, en: English.
 * `notice_type` - Whether to notify the quota increase application result. Value: 0: No, 3: Yes.
-* `period` - Quota calculation period. See [`period`](#quota_application_detailsperiod) below.
+* `period` - Quota calculation period. See [`period`](#quota_application_details-period) below.
 * `quota_arn` - Quota ARN.
 * `quota_description` - The quota description.
 * `quota_name` - The quota name.
@@ -140,7 +140,7 @@ The quota_application_details supports the following attributes:
 
 ---
 
-### `quota_application_details.period`
+### `quota_application_details-period`
 
 The period supports the following attributes:
 

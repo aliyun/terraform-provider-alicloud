@@ -67,7 +67,7 @@ The plans supports the following attributes:
 
 ---
 
-### `plans.ots_detail`
+### `plans-ots_detail`
 
 The ots_detail supports the following attributes:
 

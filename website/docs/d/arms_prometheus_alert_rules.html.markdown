@@ -77,7 +77,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.annotations`
+### `rules-annotations`
 
 The annotations supports the following attributes:
 
@@ -86,7 +86,7 @@ The annotations supports the following attributes:
 
 ---
 
-### `rules.labels`
+### `rules-labels`
 
 The labels supports the following attributes:
 

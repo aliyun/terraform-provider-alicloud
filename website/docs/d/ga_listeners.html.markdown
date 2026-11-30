@@ -64,7 +64,7 @@ The listeners supports the following attributes:
 
 ---
 
-### `listeners.certificates`
+### `listeners-certificates`
 
 The certificates supports the following attributes:
 
@@ -73,7 +73,7 @@ The certificates supports the following attributes:
 
 ---
 
-### `listeners.port_ranges`
+### `listeners-port_ranges`
 
 The port_ranges supports the following attributes:
 

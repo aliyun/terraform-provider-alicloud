@@ -61,7 +61,7 @@ The classes supports the following attributes:
 
 ---
 
-### `classes.supported_engines`
+### `classes-supported_engines`
 
 The supported_engines supports the following attributes:
 
@@ -70,7 +70,7 @@ The supported_engines supports the following attributes:
 
 ---
 
-### `classes.supported_engines.available_resources`
+### `classes-supported_engines-available_resources`
 
 The available_resources supports the following attributes:
 

@@ -61,7 +61,7 @@ The instance_engines supports the following attributes:
 
 ---
 
-### `instance_engines.zone_ids`
+### `instance_engines-zone_ids`
 
 The zone_ids supports the following attributes:
 

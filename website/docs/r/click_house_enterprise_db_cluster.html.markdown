@@ -176,7 +176,7 @@ The endpoints supports the following attributes:
 
 ---
 
-### `endpoints.ports`
+### `endpoints-ports`
 
 The ports supports the following attributes:
 

@@ -60,7 +60,7 @@ The structures supports the following attributes:
 
 ---
 
-### `structures.standards`
+### `structures-standards`
 
 The standards supports the following attributes:
 
@@ -71,7 +71,7 @@ The standards supports the following attributes:
 
 ---
 
-### `structures.standards.requirements`
+### `structures-standards-requirements`
 
 The requirements supports the following attributes:
 
@@ -82,7 +82,7 @@ The requirements supports the following attributes:
 
 ---
 
-### `structures.standards.requirements.sections`
+### `structures-standards-requirements-sections`
 
 The sections supports the following attributes:
 

@@ -70,7 +70,7 @@ The functions supports the following attributes:
 
 ---
 
-### `functions.custom_container_config`
+### `functions-custom_container_config`
 
 The custom_container_config supports the following attributes:
 

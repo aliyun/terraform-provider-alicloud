@@ -97,7 +97,7 @@ The users supports the following attributes:
 
 ---
 
-### `users.mfa_devices`
+### `users-mfa_devices`
 
 The mfa_devices supports the following attributes:
 

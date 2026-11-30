@@ -66,7 +66,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.param_detail`
+### `groups-param_detail`
 
 The param_detail supports the following attributes:
 

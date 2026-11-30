@@ -85,7 +85,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.vscs`
+### `instances-vscs`
 
 The vscs supports the following attributes:
 

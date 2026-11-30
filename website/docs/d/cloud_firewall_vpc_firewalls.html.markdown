@@ -69,7 +69,7 @@ The firewalls supports the following attributes:
 
 ---
 
-### `firewalls.local_vpc`
+### `firewalls-local_vpc`
 
 The local_vpc supports the following attributes:
 
@@ -83,7 +83,7 @@ The local_vpc supports the following attributes:
 
 ---
 
-### `firewalls.local_vpc.local_vpc_cidr_table_list`
+### `firewalls-local_vpc-local_vpc_cidr_table_list`
 
 The local_vpc_cidr_table_list supports the following attributes:
 
@@ -92,7 +92,7 @@ The local_vpc_cidr_table_list supports the following attributes:
 
 ---
 
-### `firewalls.local_vpc.local_vpc_cidr_table_list.local_route_entry_list`
+### `firewalls-local_vpc-local_vpc_cidr_table_list-local_route_entry_list`
 
 The local_route_entry_list supports the following attributes:
 
@@ -101,7 +101,7 @@ The local_route_entry_list supports the following attributes:
 
 ---
 
-### `firewalls.peer_vpc`
+### `firewalls-peer_vpc`
 
 The peer_vpc supports the following attributes:
 
@@ -115,7 +115,7 @@ The peer_vpc supports the following attributes:
 
 ---
 
-### `firewalls.peer_vpc.peer_vpc_cidr_table_list`
+### `firewalls-peer_vpc-peer_vpc_cidr_table_list`
 
 The peer_vpc_cidr_table_list supports the following attributes:
 
@@ -124,7 +124,7 @@ The peer_vpc_cidr_table_list supports the following attributes:
 
 ---
 
-### `firewalls.peer_vpc.peer_vpc_cidr_table_list.peer_route_entry_list`
+### `firewalls-peer_vpc-peer_vpc_cidr_table_list-peer_route_entry_list`
 
 The peer_route_entry_list supports the following attributes:
 

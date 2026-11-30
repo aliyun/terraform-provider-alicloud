@@ -108,7 +108,7 @@ The triggers supports the following attributes:
 
 ---
 
-### `triggers.http_trigger`
+### `triggers-http_trigger`
 
 The http_trigger supports the following attributes:
 

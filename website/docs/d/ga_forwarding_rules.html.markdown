@@ -62,7 +62,7 @@ The forwarding_rules supports the following attributes:
 
 ---
 
-### `forwarding_rules.rule_conditions`
+### `forwarding_rules-rule_conditions`
 
 The rule_conditions supports the following attributes:
 
@@ -72,7 +72,7 @@ The rule_conditions supports the following attributes:
 
 ---
 
-### `forwarding_rules.rule_conditions.path_config`
+### `forwarding_rules-rule_conditions-path_config`
 
 The path_config supports the following attributes:
 
@@ -80,7 +80,7 @@ The path_config supports the following attributes:
 
 ---
 
-### `forwarding_rules.rule_conditions.host_config`
+### `forwarding_rules-rule_conditions-host_config`
 
 The host_config supports the following attributes:
 
@@ -88,7 +88,7 @@ The host_config supports the following attributes:
 
 ---
 
-### `forwarding_rules.rule_actions`
+### `forwarding_rules-rule_actions`
 
 The rule_actions supports the following attributes:
 
@@ -98,7 +98,7 @@ The rule_actions supports the following attributes:
 
 ---
 
-### `forwarding_rules.rule_actions.forward_group_config`
+### `forwarding_rules-rule_actions-forward_group_config`
 
 The forward_group_config supports the following attributes:
 
@@ -106,7 +106,7 @@ The forward_group_config supports the following attributes:
 
 ---
 
-### `forwarding_rules.rule_actions.forward_group_config.server_group_tuples`
+### `forwarding_rules-rule_actions-forward_group_config-server_group_tuples`
 
 The server_group_tuples supports the following attributes:
 

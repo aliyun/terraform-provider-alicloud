@@ -137,7 +137,7 @@ The desktops supports the following attributes:
 
 ---
 
-### `desktops.disks`
+### `desktops-disks`
 
 The disks supports the following attributes:
 

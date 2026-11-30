@@ -114,7 +114,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.upgrade_service_detail_info`
+### `instances-upgrade_service_detail_info`
 
 The upgrade_service_detail_info supports the following attributes:
 
@@ -122,7 +122,7 @@ The upgrade_service_detail_info supports the following attributes:
 
 ---
 
-### `instances.allowed_list`
+### `instances-allowed_list`
 
 The allowed_list supports the following attributes:
 
@@ -132,7 +132,7 @@ The allowed_list supports the following attributes:
 
 ---
 
-### `instances.allowed_list.vpc_list`
+### `instances-allowed_list-vpc_list`
 
 The vpc_list supports the following attributes:
 
@@ -141,7 +141,7 @@ The vpc_list supports the following attributes:
 
 ---
 
-### `instances.allowed_list.internet_list`
+### `instances-allowed_list-internet_list`
 
 The internet_list supports the following attributes:
 

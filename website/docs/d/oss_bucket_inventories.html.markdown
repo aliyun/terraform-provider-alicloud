@@ -93,7 +93,7 @@ The inventories supports the following attributes:
 
 ---
 
-### `inventories.destination`
+### `inventories-destination`
 
 The destination supports the following attributes:
 
@@ -101,7 +101,7 @@ The destination supports the following attributes:
 
 ---
 
-### `inventories.destination.oss_bucket_destination`
+### `inventories-destination-oss_bucket_destination`
 
 The oss_bucket_destination supports the following attributes:
 
@@ -114,7 +114,7 @@ The oss_bucket_destination supports the following attributes:
 
 ---
 
-### `inventories.destination.oss_bucket_destination.encryption`
+### `inventories-destination-oss_bucket_destination-encryption`
 
 The encryption supports the following attributes:
 
@@ -123,7 +123,7 @@ The encryption supports the following attributes:
 
 ---
 
-### `inventories.destination.oss_bucket_destination.encryption.ssekms`
+### `inventories-destination-oss_bucket_destination-encryption-ssekms`
 
 The ssekms supports the following attributes:
 
@@ -131,7 +131,7 @@ The ssekms supports the following attributes:
 
 ---
 
-### `inventories.filter`
+### `inventories-filter`
 
 The filter supports the following attributes:
 
@@ -144,7 +144,7 @@ The filter supports the following attributes:
 
 ---
 
-### `inventories.incremental_inventory`
+### `inventories-incremental_inventory`
 
 The incremental_inventory supports the following attributes:
 
@@ -154,7 +154,7 @@ The incremental_inventory supports the following attributes:
 
 ---
 
-### `inventories.incremental_inventory.optional_fields`
+### `inventories-incremental_inventory-optional_fields`
 
 The optional_fields supports the following attributes:
 
@@ -162,7 +162,7 @@ The optional_fields supports the following attributes:
 
 ---
 
-### `inventories.incremental_inventory.schedule`
+### `inventories-incremental_inventory-schedule`
 
 The schedule supports the following attributes:
 
@@ -170,7 +170,7 @@ The schedule supports the following attributes:
 
 ---
 
-### `inventories.optional_fields`
+### `inventories-optional_fields`
 
 The optional_fields supports the following attributes:
 
@@ -178,7 +178,7 @@ The optional_fields supports the following attributes:
 
 ---
 
-### `inventories.schedule`
+### `inventories-schedule`
 
 The schedule supports the following attributes:
 

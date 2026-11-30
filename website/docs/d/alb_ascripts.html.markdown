@@ -67,7 +67,7 @@ The ascripts supports the following attributes:
 
 ---
 
-### `ascripts.ext_attributes`
+### `ascripts-ext_attributes`
 
 The ext_attributes supports the following attributes:
 

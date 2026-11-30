@@ -154,7 +154,7 @@ The configurations supports the following attributes:
 
 ---
 
-### `configurations.acr_registry_infos`
+### `configurations-acr_registry_infos`
 
 The acr_registry_infos supports the following attributes:
 
@@ -165,7 +165,7 @@ The acr_registry_infos supports the following attributes:
 
 ---
 
-### `configurations.image_registry_credentials`
+### `configurations-image_registry_credentials`
 
 The image_registry_credentials supports the following attributes:
 
@@ -175,7 +175,7 @@ The image_registry_credentials supports the following attributes:
 
 ---
 
-### `configurations.dns_config_options`
+### `configurations-dns_config_options`
 
 The dns_config_options supports the following attributes:
 
@@ -184,7 +184,7 @@ The dns_config_options supports the following attributes:
 
 ---
 
-### `configurations.security_context_sysctls`
+### `configurations-security_context_sysctls`
 
 The security_context_sysctls supports the following attributes:
 
@@ -193,7 +193,7 @@ The security_context_sysctls supports the following attributes:
 
 ---
 
-### `configurations.containers`
+### `configurations-containers`
 
 The containers supports the following attributes:
 
@@ -238,7 +238,7 @@ The containers supports the following attributes:
 
 ---
 
-### `configurations.containers.ports`
+### `configurations-containers-ports`
 
 The ports supports the following attributes:
 
@@ -247,7 +247,7 @@ The ports supports the following attributes:
 
 ---
 
-### `configurations.containers.environment_vars`
+### `configurations-containers-environment_vars`
 
 The environment_vars supports the following attributes:
 
@@ -257,7 +257,7 @@ The environment_vars supports the following attributes:
 
 ---
 
-### `configurations.containers.volume_mounts`
+### `configurations-containers-volume_mounts`
 
 The volume_mounts supports the following attributes:
 
@@ -269,7 +269,7 @@ The volume_mounts supports the following attributes:
 
 ---
 
-### `configurations.init_containers`
+### `configurations-init_containers`
 
 The init_containers supports the following attributes:
 
@@ -291,7 +291,7 @@ The init_containers supports the following attributes:
 
 ---
 
-### `configurations.init_containers.ports`
+### `configurations-init_containers-ports`
 
 The ports supports the following attributes:
 
@@ -300,7 +300,7 @@ The ports supports the following attributes:
 
 ---
 
-### `configurations.init_containers.environment_vars`
+### `configurations-init_containers-environment_vars`
 
 The environment_vars supports the following attributes:
 
@@ -310,7 +310,7 @@ The environment_vars supports the following attributes:
 
 ---
 
-### `configurations.init_containers.volume_mounts`
+### `configurations-init_containers-volume_mounts`
 
 The volume_mounts supports the following attributes:
 
@@ -322,7 +322,7 @@ The volume_mounts supports the following attributes:
 
 ---
 
-### `configurations.volumes`
+### `configurations-volumes`
 
 The volumes supports the following attributes:
 
@@ -346,7 +346,7 @@ The volumes supports the following attributes:
 
 ---
 
-### `configurations.volumes.config_file_volume_config_file_to_paths`
+### `configurations-volumes-config_file_volume_config_file_to_paths`
 
 The config_file_volume_config_file_to_paths supports the following attributes:
 
@@ -356,7 +356,7 @@ The config_file_volume_config_file_to_paths supports the following attributes:
 
 ---
 
-### `configurations.host_aliases`
+### `configurations-host_aliases`
 
 The host_aliases supports the following attributes:
 

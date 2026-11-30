@@ -79,7 +79,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.stats`
+### `groups-stats`
 
 The stats supports the following attributes:
 

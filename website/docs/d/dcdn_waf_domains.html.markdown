@@ -52,7 +52,7 @@ The domains supports the following attributes:
 
 ---
 
-### `domains.defense_scenes`
+### `domains-defense_scenes`
 
 The defense_scenes supports the following attributes:
 

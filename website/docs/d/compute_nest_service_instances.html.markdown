@@ -85,7 +85,7 @@ The service_instances supports the following attributes:
 
 ---
 
-### `service_instances.service`
+### `service_instances-service`
 
 The service supports the following attributes:
 
@@ -102,7 +102,7 @@ The service supports the following attributes:
 
 ---
 
-### `service_instances.service.service_infos`
+### `service_instances-service-service_infos`
 
 The service_infos supports the following attributes:
 

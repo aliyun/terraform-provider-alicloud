@@ -72,7 +72,7 @@ The domains supports the following attributes:
 
 ---
 
-### `domains.log_headers`
+### `domains-log_headers`
 
 The log_headers supports the following attributes:
 

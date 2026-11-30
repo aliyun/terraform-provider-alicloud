@@ -167,7 +167,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.action_integration_config`
+### `rules-action_integration_config`
 
 The action_integration_config supports the following attributes:
 
@@ -176,7 +176,7 @@ The action_integration_config supports the following attributes:
 
 ---
 
-### `rules.arms_integration_config`
+### `rules-arms_integration_config`
 
 The arms_integration_config supports the following attributes:
 
@@ -227,7 +227,7 @@ The condition_config supports the following attributes:
 
 ---
 
-### `rules.condition_config.compare_list`
+### `rules-condition_config-compare_list`
 
 The compare_list supports the following attributes:
 
@@ -239,7 +239,7 @@ The compare_list supports the following attributes:
 
 ---
 
-### `rules.condition_config.composite_escalation`
+### `rules-condition_config-composite_escalation`
 
 The composite_escalation supports the following attributes:
 
@@ -250,7 +250,7 @@ The composite_escalation supports the following attributes:
 
 ---
 
-### `rules.condition_config.composite_escalation.escalations`
+### `rules-condition_config-composite_escalation-escalations`
 
 The escalations supports the following attributes:
 
@@ -263,7 +263,7 @@ The escalations supports the following attributes:
 
 ---
 
-### `rules.condition_config.express_escalation`
+### `rules-condition_config-express_escalation`
 
 The express_escalation supports the following attributes:
 
@@ -273,7 +273,7 @@ The express_escalation supports the following attributes:
 
 ---
 
-### `rules.condition_config.prometheus`
+### `rules-condition_config-prometheus`
 
 The prometheus supports the following attributes:
 
@@ -283,7 +283,7 @@ The prometheus supports the following attributes:
 
 ---
 
-### `rules.condition_config.simple_escalation`
+### `rules-condition_config-simple_escalation`
 
 The simple_escalation supports the following attributes:
 
@@ -293,7 +293,7 @@ The simple_escalation supports the following attributes:
 
 ---
 
-### `rules.condition_config.simple_escalation.escalations`
+### `rules-condition_config-simple_escalation-escalations`
 
 The escalations supports the following attributes:
 
@@ -306,7 +306,7 @@ The escalations supports the following attributes:
 
 ---
 
-### `rules.condition_config.threshold_list`
+### `rules-condition_config-threshold_list`
 
 The threshold_list supports the following attributes:
 
@@ -379,7 +379,7 @@ The stores supports the following attributes:
 
 ---
 
-### `rules.notify_config`
+### `rules-notify_config`
 
 The notify_config supports the following attributes:
 
@@ -394,7 +394,7 @@ The notify_config supports the following attributes:
 
 ---
 
-### `rules.notify_config.channels`
+### `rules-notify_config-channels`
 
 The channels supports the following attributes:
 
@@ -453,7 +453,7 @@ The current service returns `ParameterInvalid` for `aggregate`, `window_secs`, a
 
 ---
 
-### `rules.query_config.entity_fields`
+### `rules-query_config-entity_fields`
 
 The entity_fields supports the following attributes:
 
@@ -462,7 +462,7 @@ The entity_fields supports the following attributes:
 
 ---
 
-### `rules.query_config.entity_filters`
+### `rules-query_config-entity_filters`
 
 The entity_filters supports the following attributes:
 
@@ -472,7 +472,7 @@ The entity_filters supports the following attributes:
 
 ---
 
-### `rules.query_config.filter_list`
+### `rules-query_config-filter_list`
 
 The filter_list supports the following attributes:
 
@@ -482,7 +482,7 @@ The filter_list supports the following attributes:
 
 ---
 
-### `rules.query_config.label_filters`
+### `rules-query_config-label_filters`
 
 The label_filters supports the following attributes:
 
@@ -537,7 +537,7 @@ The label_filters supports the following attributes:
 
 ---
 
-### `rules.query_config.measure_list`
+### `rules-query_config-measure_list`
 
 The measure_list supports the following attributes:
 
@@ -556,7 +556,7 @@ The rca_config supports the following attributes:
 
 ---
 
-### `rules.schedule_config`
+### `rules-schedule_config`
 
 The schedule_config supports the following attributes:
 

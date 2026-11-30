@@ -101,7 +101,7 @@ The commands supports the following attributes:
 
 ---
 
-### `commands.invoke_desktops`
+### `commands-invoke_desktops`
 
 The invoke_desktops supports the following attributes:
 

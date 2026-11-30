@@ -263,7 +263,7 @@ The engine_list supports the following attributes:
 
 ---
 
-### `engine_list.connect_address_list`
+### `engine_list-connect_address_list`
 
 The connect_address_list supports the following attributes:
 
@@ -273,7 +273,7 @@ The connect_address_list supports the following attributes:
 
 ---
 
-### `engine_list.node_group`
+### `engine_list-node_group`
 
 The node_group supports the following attributes:
 

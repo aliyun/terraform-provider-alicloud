@@ -218,7 +218,7 @@ The firewalls supports the following attributes:
 
 ---
 
-### `firewalls.ips_config`
+### `firewalls-ips_config`
 
 The ips_config supports the following attributes:
 

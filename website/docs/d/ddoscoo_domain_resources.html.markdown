@@ -69,7 +69,7 @@ The resources supports the following attributes:
 
 ---
 
-### `resources.proxy_types`
+### `resources-proxy_types`
 
 The proxy_types supports the following attributes:
 

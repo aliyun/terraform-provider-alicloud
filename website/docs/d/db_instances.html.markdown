@@ -148,7 +148,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.parameters`
+### `instances-parameters`
 
 The parameters supports the following attributes:
 
@@ -161,7 +161,7 @@ The parameters supports the following attributes:
 
 ---
 
-### `instances.host_instance_infos`
+### `instances-host_instance_infos`
 
 The host_instance_infos supports the following attributes:
 

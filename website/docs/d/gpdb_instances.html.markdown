@@ -90,7 +90,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.ip_whitelist`
+### `instances-ip_whitelist`
 
 The ip_whitelist supports the following attributes:
 

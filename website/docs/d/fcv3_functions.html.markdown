@@ -102,7 +102,7 @@ The functions supports the following attributes:
 
 ---
 
-### `functions.custom_container_config`
+### `functions-custom_container_config`
 
 The custom_container_config supports the following attributes:
 
@@ -119,7 +119,7 @@ The custom_container_config supports the following attributes:
 
 ---
 
-### `functions.custom_container_config.acceleration_info`
+### `functions-custom_container_config-acceleration_info`
 
 The acceleration_info supports the following attributes:
 
@@ -127,7 +127,7 @@ The acceleration_info supports the following attributes:
 
 ---
 
-### `functions.custom_container_config.health_check_config`
+### `functions-custom_container_config-health_check_config`
 
 The health_check_config supports the following attributes:
 
@@ -140,7 +140,7 @@ The health_check_config supports the following attributes:
 
 ---
 
-### `functions.custom_container_config.registry_config`
+### `functions-custom_container_config-registry_config`
 
 The registry_config supports the following attributes:
 
@@ -149,7 +149,7 @@ The registry_config supports the following attributes:
 
 ---
 
-### `functions.custom_container_config.registry_config.cert_config`
+### `functions-custom_container_config-registry_config-cert_config`
 
 The cert_config supports the following attributes:
 
@@ -158,7 +158,7 @@ The cert_config supports the following attributes:
 
 ---
 
-### `functions.custom_container_config.registry_config.network_config`
+### `functions-custom_container_config-registry_config-network_config`
 
 The network_config supports the following attributes:
 
@@ -168,7 +168,7 @@ The network_config supports the following attributes:
 
 ---
 
-### `functions.custom_dns`
+### `functions-custom_dns`
 
 The custom_dns supports the following attributes:
 
@@ -178,7 +178,7 @@ The custom_dns supports the following attributes:
 
 ---
 
-### `functions.custom_dns.dns_options`
+### `functions-custom_dns-dns_options`
 
 The dns_options supports the following attributes:
 
@@ -187,7 +187,7 @@ The dns_options supports the following attributes:
 
 ---
 
-### `functions.custom_runtime_config`
+### `functions-custom_runtime_config`
 
 The custom_runtime_config supports the following attributes:
 
@@ -198,7 +198,7 @@ The custom_runtime_config supports the following attributes:
 
 ---
 
-### `functions.custom_runtime_config.health_check_config`
+### `functions-custom_runtime_config-health_check_config`
 
 The health_check_config supports the following attributes:
 
@@ -211,7 +211,7 @@ The health_check_config supports the following attributes:
 
 ---
 
-### `functions.gpu_config`
+### `functions-gpu_config`
 
 The gpu_config supports the following attributes:
 
@@ -220,7 +220,7 @@ The gpu_config supports the following attributes:
 
 ---
 
-### `functions.instance_lifecycle_config`
+### `functions-instance_lifecycle_config`
 
 The instance_lifecycle_config supports the following attributes:
 
@@ -229,7 +229,7 @@ The instance_lifecycle_config supports the following attributes:
 
 ---
 
-### `functions.instance_lifecycle_config.initializer`
+### `functions-instance_lifecycle_config-initializer`
 
 The initializer supports the following attributes:
 
@@ -239,7 +239,7 @@ The initializer supports the following attributes:
 
 ---
 
-### `functions.instance_lifecycle_config.pre_stop`
+### `functions-instance_lifecycle_config-pre_stop`
 
 The pre_stop supports the following attributes:
 
@@ -248,7 +248,7 @@ The pre_stop supports the following attributes:
 
 ---
 
-### `functions.invocation_restriction`
+### `functions-invocation_restriction`
 
 The invocation_restriction supports the following attributes:
 
@@ -258,7 +258,7 @@ The invocation_restriction supports the following attributes:
 
 ---
 
-### `functions.layers`
+### `functions-layers`
 
 The layers supports the following attributes:
 
@@ -267,7 +267,7 @@ The layers supports the following attributes:
 
 ---
 
-### `functions.log_config`
+### `functions-log_config`
 
 The log_config supports the following attributes:
 
@@ -279,7 +279,7 @@ The log_config supports the following attributes:
 
 ---
 
-### `functions.nas_config`
+### `functions-nas_config`
 
 The nas_config supports the following attributes:
 
@@ -289,7 +289,7 @@ The nas_config supports the following attributes:
 
 ---
 
-### `functions.nas_config.mount_points`
+### `functions-nas_config-mount_points`
 
 The mount_points supports the following attributes:
 
@@ -299,7 +299,7 @@ The mount_points supports the following attributes:
 
 ---
 
-### `functions.oss_mount_config`
+### `functions-oss_mount_config`
 
 The oss_mount_config supports the following attributes:
 
@@ -307,7 +307,7 @@ The oss_mount_config supports the following attributes:
 
 ---
 
-### `functions.oss_mount_config.mount_points`
+### `functions-oss_mount_config-mount_points`
 
 The mount_points supports the following attributes:
 
@@ -319,7 +319,7 @@ The mount_points supports the following attributes:
 
 ---
 
-### `functions.tracing_config`
+### `functions-tracing_config`
 
 The tracing_config supports the following attributes:
 
@@ -328,7 +328,7 @@ The tracing_config supports the following attributes:
 
 ---
 
-### `functions.vpc_config`
+### `functions-vpc_config`
 
 The vpc_config supports the following attributes:
 

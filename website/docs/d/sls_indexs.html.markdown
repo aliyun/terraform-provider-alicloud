@@ -135,7 +135,7 @@ The indexs supports the following attributes:
 
 ---
 
-### `indexs.line`
+### `indexs-line`
 
 The line supports the following attributes:
 

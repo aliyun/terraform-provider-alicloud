@@ -123,7 +123,7 @@ The secrets supports the following attributes:
 
 ---
 
-### `secrets.kms_config`
+### `secrets-kms_config`
 
 The kms_config supports the following attributes:
 
