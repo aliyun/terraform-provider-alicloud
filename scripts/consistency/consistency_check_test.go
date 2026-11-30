@@ -596,3 +596,42 @@ func TestUnitConsistencyCheckSslVpnClientCertCorrectedDocsPass(t *testing.T) {
 		t.Error("corrected ssl_vpn_client_cert docs should PASS")
 	}
 }
+
+func TestUnitFrameworkObjectTypeFieldsInheritParentConfigurability(t *testing.T) {
+	// Configurable parent (SetAttribute with Required=true, ElementType=ObjectType)
+	// allows (Required)/(Optional) on its attr.Type child fields, whereas a
+	// Computed-only parent still rejects (Optional)/(Required) on its children.
+	schemaAttrs := frameworkSchemaAttributes(map[string]map[string]interface{}{
+		"listeners":                {"Name": "listeners", "Type": "TypeSet", "Required": true},
+		"listeners.port":           {"Name": "port", "Type": "TypeInt", "FromTypeList": true},
+		"instances":                {"Name": "instances", "Type": "TypeList", "Computed": true},
+		"instances.listeners":      {"Name": "listeners", "Type": "TypeList", "FromTypeList": true},
+		"instances.listeners.port": {"Name": "port", "Type": "TypeInt", "FromTypeList": true},
+	})
+	validDocs := map[string]ResourceAttribute{
+		"listeners":                {Name: "listeners", Required: "true"},
+		"listeners.port":           {Name: "listeners.port", Required: "true"},
+		"instances":                {Name: "instances"},
+		"instances.listeners":      {Name: "instances.listeners"},
+		"instances.listeners.port": {Name: "instances.listeners.port"},
+	}
+	if !consistencyCheckAttributes("alicloud_sae_load_balancer_nlb", validDocs, schemaAttrs) {
+		t.Fatal("configurable ObjectType child with (Required) and computed ObjectType child without modifiers should PASS")
+	}
+
+	invalidDocs := map[string]ResourceAttribute{
+		"listeners":                {Name: "listeners", Required: "true"},
+		"listeners.port":           {Name: "listeners.port", Required: "true"},
+		"instances":                {Name: "instances"},
+		"instances.listeners":      {Name: "instances.listeners"},
+		"instances.listeners.port": {Name: "instances.listeners.port", Optional: "true"},
+	}
+	out := captureConsistencyLogs(t, func() {
+		if consistencyCheckAttributes("alicloud_sae_load_balancer_nlb", invalidDocs, schemaAttrs) {
+			t.Fatal("computed ObjectType child wrongly marked (Optional) must FAIL")
+		}
+	})
+	if !strings.Contains(out, "'instances.listeners.port'") {
+		t.Errorf("expected failure naming instances.listeners.port, got: %s", out)
+	}
+}

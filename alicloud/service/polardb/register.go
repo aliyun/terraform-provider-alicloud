@@ -22,6 +22,10 @@ func ServicePackage() conns.ServicePackage {
 		},
 		SDKDataSources: []conns.SDKDataSource{
 			{
+				TypeName: "alicloud_polardb_network_channels",
+				Factory:  DataSourceNetworkChannels,
+			},
+			{
 				TypeName: "alicloud_polardb_node_classes",
 				Factory:  DataSourceNodeClasses,
 			},
