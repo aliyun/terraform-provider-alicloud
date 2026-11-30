@@ -286,18 +286,18 @@ The networks-ip_allocation_policy-bond_policy-bonds supports the following:
 
 The node_groups supports the following:
 
-* `file_system_mount_enabled` - (Optional, Bool, Available since v1.295.0) Whether to enable file system mounting.
+* `file_system_mount_enabled` - (Optional, Bool, Available since v2.4.0) Whether to enable file system mounting.
 * `image_id` - (Optional) System Image ID
-* `key_pair_name` - (Optional, Available since v1.295.0) The name of the key pair.
-* `login_password` - (Optional, Sensitive, Available since v1.295.0) The login password for the node group.
+* `key_pair_name` - (Optional, Available since v2.4.0) The name of the key pair.
+* `login_password` - (Optional, Sensitive, Available since v2.4.0) The login password for the node group.
 * `machine_type` - (Optional) Model
 * `node_group_description` - (Optional) Node Group Description
 * `node_group_name` - (Optional) Node Group Name
 * `nodes` - (Optional, List) Node List See [`nodes`](#node_groups-nodes) below.
-* `ram_role_name` - (Optional, Available since v1.295.0) The RAM role name of the node.
-* `system_disk` - (Optional, List, Available since v1.295.0) System disk configuration. See [`system_disk`](#node_groups-system_disk) below.
+* `ram_role_name` - (Optional, Available since v2.4.0) The RAM role name of the node.
+* `system_disk` - (Optional, List, Available since v2.4.0) System disk configuration. See [`system_disk`](#node_groups-system_disk) below.
 * `user_data` - (Optional) Instance custom data. It needs to be encoded in Base64 mode, and the original data is at most 16KB.
-* `virtual_gpu_enabled` - (Optional, Bool, Available since v1.295.0) Whether to enable GPU splitting.
+* `virtual_gpu_enabled` - (Optional, Bool, Available since v2.4.0) Whether to enable GPU splitting.
 * `zone_id` - (Optional) Zone ID
 
 ---
@@ -315,9 +315,9 @@ The node_groups-nodes supports the following:
 ### `node_groups-system_disk`
 
 The node_groups-system_disk supports the following:
-* `category` - (Optional, Available since v1.295.0) The category of the system disk. Valid values: `cloud_essd`.
-* `performance_level` - (Optional, Available since v1.295.0) The performance level of the system disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
-* `size` - (Optional, Int, Available since v1.295.0) The size of the system disk, in GB.
+* `category` - (Optional, Available since v2.4.0) The category of the system disk. Valid values: `cloud_essd`.
+* `performance_level` - (Optional, Available since v2.4.0) The performance level of the system disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
+* `size` - (Optional, Int, Available since v2.4.0) The size of the system disk, in GB.
 
 ## Attributes Reference
 
