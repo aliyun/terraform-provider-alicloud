@@ -15,15 +15,6 @@ Provides the PolarDB Search engine information attached to a cluster: the AutoET
 
 -> **NOTE:** The Search APIs of PolarDB are released group by group. A `db_cluster_id` whose cluster no longer exists fails the data source read through the status query's not-found verdict, instead of returning an all-null result with a filled `id`. A section whose query answers a not-found error for an absent feature is returned null, and every other API error, including an API of a group not approved for the account yet, fails the data source read.
 
-## Example Usage
-
-```terraform
-data "alicloud_polardb_search" "default" {
-  db_cluster_id = "pc-xxxxxxxxx"
-  db_name       = "db_search"
-}
-```
-
 ## Argument Reference
 
 The following arguments are supported:

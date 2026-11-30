@@ -15,15 +15,6 @@ Provides a PolarDB Search AutoETL resource. The resource enables the Search engi
 
 -> **NOTE:** The Search APIs of PolarDB are released group by group. The AutoETL lifecycle (EnableSearchAutoETL, DescribeSearchAutoETLStatus, DisableSearchAutoETL and UpgradeSearchVersion) requires the Search group approval of the target cluster; the resource reports API errors verbatim while the group is not approved for the account.
 
-## Example Usage
-
-```terraform
-resource "alicloud_polardb_search" "default" {
-  db_cluster_id = "pc-xxxxxxxxx"
-  db_name       = "db_search"
-}
-```
-
 ## Argument Reference
 
 The following arguments are supported:

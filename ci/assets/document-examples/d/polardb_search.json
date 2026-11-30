@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "cases": [],
+  "notApplicableReason": "The Search engine read APIs answer InvalidDBClusterId.NotFound for every PolarDB cluster reachable in the documentation test account: they only know Search-capable clusters and the account has none, so no runnable alicloud_polardb_search data-source scenario exists. Restore the example with a runnable manifest once a Search-engine fixture cluster is available in the test account."
+}
