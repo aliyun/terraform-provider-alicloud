@@ -84,7 +84,7 @@ The slb_server_groups supports the following attributes:
 
 ---
 
-### `slb_server_groups.servers`
+### `slb_server_groups-servers`
 
 The servers supports the following attributes:
 

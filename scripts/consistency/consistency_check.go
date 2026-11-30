@@ -68,6 +68,13 @@ var (
 	// rejected; multi-token groups and Deprecated's legacy Contains behavior
 	// are preserved.
 	attrModifierGroupRe = regexp.MustCompile(`\(\s*(?:Optional|Required|ForceNew|Deprecated)(?:\s*,\s*(?:Optional|Required|ForceNew|Deprecated))*\s*\)`)
+	// Argument lines carry additional metadata such as Computed, List and
+	// Available since. Parse only the first closed parenthesized group; later
+	// prose such as "Required when ..." is not a schema modifier. Modifiers may
+	// carry version or condition suffixes, and existing docs use both comma
+	// variants, but a modifier must still end at a whitespace boundary.
+	argumentModifierGroupRe = regexp.MustCompile(`^\(([^)]*)\)`)
+	argumentModifierRe      = regexp.MustCompile(`^(?:\*\*)?(Optional|Required|ForceNew)(?:\*\*)?(?:\s|$)`)
 )
 
 // checkReport aggregates the per-entity outcome. A diff can touch more than a
@@ -109,16 +116,17 @@ func (r *checkReport) print() {
 }
 
 type ResourceAttribute struct {
-	Name        string
-	Type        string
-	Optional    string
-	Required    string
-	ForceNew    bool
-	Default     string
-	ElemType    string
-	Deprecated  string
-	DocsLineNum int
-	Removed     string
+	Name         string
+	Type         string
+	Optional     string
+	Required     string
+	ForceNew     bool
+	Default      string
+	ElemType     string
+	Deprecated   string
+	DocsLineNum  int
+	Removed      string
+	FromTypeList bool
 }
 
 func main() {
@@ -564,20 +572,27 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 	// removal that leaves its page behind is not visible here. This pass covers
 	// the direction that does surface in a diff — the page going away first.
 	//
-	// registered is deliberately name-level across all kinds: removing a page
-	// must be blocked by ANY entity of that name still being registered, which
-	// is what the name-only check always did.
-	registered := func(entity string) bool {
-		for _, names := range frameworkNames {
-			if _, ok := names[entity]; ok {
+	// A deleted page is guarded by registrations of its own kind. In
+	// particular, a same-named resource must not block renaming a data source's
+	// page. List resources share r/ with managed resources, so that directory
+	// checks both kinds.
+	registered := func(kind splitlayout.Kind, entity string) bool {
+		kinds := []splitlayout.Kind{kind}
+		if kind == splitlayout.KindResource {
+			kinds = append(kinds, splitlayout.KindListResource)
+		}
+		for _, candidate := range kinds {
+			if _, ok := frameworkNames[candidate][entity]; ok {
 				return true
 			}
 		}
-		if resource, ok := sdkProvider.ResourcesMap[entity]; ok && resource != nil {
-			return true
+		if kind == splitlayout.KindResource {
+			resource, ok := sdkProvider.ResourcesMap[entity]
+			return ok && resource != nil
 		}
-		if dataSource, ok := sdkProvider.DataSourcesMap[entity]; ok && dataSource != nil {
-			return true
+		if kind == splitlayout.KindDataSource {
+			dataSource, ok := sdkProvider.DataSourcesMap[entity]
+			return ok && dataSource != nil
 		}
 		return false
 	}
@@ -589,12 +604,20 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 		if !fileDocsRegex.MatchString(file.OrigName) {
 			continue
 		}
-		entity := entityFromDocsPage(file.OrigName)
-		if _, ok := deletedPages[entity]; ok {
+		kind, ok := kindFromDocsDir(file.OrigName)
+		if !ok {
+			log.Errorf("deleted docs page %s lives in no directory this checker maps to a kind", file.OrigName)
+			report.fail(file.OrigName)
+			exitCode = 1
 			continue
 		}
-		deletedPages[entity] = struct{}{}
-		if !registered(entity) {
+		entity := entityFromDocsPage(file.OrigName)
+		dedupKey := string(kind) + "\x00" + entity
+		if _, ok := deletedPages[dedupKey]; ok {
+			continue
+		}
+		deletedPages[dedupKey] = struct{}{}
+		if !registered(kind, entity) {
 			log.Infof("==> %s and its docs page %s are both removed, nothing to compare", entity, file.OrigName)
 			continue
 		}
@@ -766,12 +789,19 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 		if secondLevelRegex.MatchString(strings.TrimSpace(text)) {
 			record = true
 			parts := strings.Split(strings.TrimSpace(text), " ")
-			block := strings.Replace(strings.Trim(parts[len(parts)-1], "`"), "-", ".", -1)
+			heading := strings.Trim(parts[len(parts)-1], "`")
+			block := strings.Replace(heading, "-", ".", -1)
+			ownsScope := headingOwnsScope(block, schemaKeys)
+			// Keep dots in the heading regexp so a schema-backed dotted path gets
+			// a format diagnostic instead of silently losing its nested scope.
+			if strings.Contains(heading, ".") && ownsScope {
+				return nil, fmt.Errorf("nested block heading %q at %s:%d must use '-' instead of '.' as the schema path separator; use %q", heading, filePath, line, strings.ReplaceAll(heading, ".", "-"))
+			}
 			// Only a heading that names a schema attribute opens a nested path
 			// scope. This is what fixes the false positives: a block heading that is
 			// not in the schema is a documentation grouping and must not prefix the
 			// bullets below it.
-			if headingOwnsScope(block, schemaKeys) {
+			if ownsScope {
 				subAttributeName = block
 			} else {
 				subAttributeName = ""
@@ -914,14 +944,22 @@ func parseMatchLine(words []string, phase, rootName string) *ResourceAttribute {
 			result.Name = words[1]
 		}
 		//result["Description"] = words[3]
-		if strings.Contains(words[2], "Optional") {
-			result.Optional = "true"
-		}
-		if strings.Contains(words[2], "Required") {
-			result.Required = "true"
-		}
-		if strings.Contains(words[2], "ForceNew") {
-			result.ForceNew = true
+		if group := argumentModifierGroupRe.FindStringSubmatch(words[2]); len(group) == 2 {
+			modifiers := strings.ReplaceAll(group[1], "，", ",")
+			for _, modifier := range strings.Split(modifiers, ",") {
+				match := argumentModifierRe.FindStringSubmatch(strings.TrimSpace(modifier))
+				if len(match) != 2 {
+					continue
+				}
+				switch match[1] {
+				case "Optional":
+					result.Optional = "true"
+				case "Required":
+					result.Required = "true"
+				case "ForceNew":
+					result.ForceNew = true
+				}
+			}
 		}
 		if strings.Contains(words[2], "Deprecated") {
 			result.Deprecated = "Deprecated since"
@@ -1042,7 +1080,7 @@ func consistencyCheckAttributes(resourceName string, resourceAttributeFromDocs, 
 		// Argument Reference lines wrongly carried "(Optional)". Reject that
 		// direction too, so the docs cannot grant configuration capabilities
 		// the schema does not have.
-		if attributeValue.Optional != "true" && attributeValue.Required != "true" {
+		if !isConfigurableAttribute(attributeKey, attributeValue, resourceAttributes) {
 			if attributeDocsValue.Optional == "true" {
 				isConsistent = false
 				log.Errorf("'%v' is not configurable in the schema and should not be marked as Optional in the document", attributeKey)
@@ -1133,9 +1171,39 @@ func frameworkSchemaAttributes(parsed map[string]map[string]interface{}) map[str
 		if value, ok := props["Deprecated"].(string); ok {
 			attribute.Deprecated = value
 		}
+		if value, ok := props["FromTypeList"].(bool); ok {
+			attribute.FromTypeList = value
+		}
 		attributes[path] = attribute
 	}
 	return attributes
+}
+
+// isConfigurableAttribute reports whether an attribute can be set in HCL config.
+// Fields declared inside a Framework map[string]attr.Type (FromTypeList=true)
+// cannot carry per-field Optional/Required markers in Go source; their
+// configurability is inherited from their nearest enclosing schema attribute.
+func isConfigurableAttribute(path string, attr ResourceAttribute, all map[string]ResourceAttribute) bool {
+	if attr.Optional == "true" || attr.Required == "true" {
+		return true
+	}
+	if !attr.FromTypeList {
+		return false
+	}
+	for dot := strings.LastIndex(path, "."); dot > 0; dot = strings.LastIndex(path, ".") {
+		path = path[:dot]
+		parent, ok := all[path]
+		if !ok {
+			continue
+		}
+		if parent.Optional == "true" || parent.Required == "true" {
+			return true
+		}
+		if !parent.FromTypeList {
+			return false
+		}
+	}
+	return false
 }
 
 // frameworkSchemaKeySet mirrors schemaKeySet for a flattened Framework schema.

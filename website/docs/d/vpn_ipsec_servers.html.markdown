@@ -76,7 +76,7 @@ The servers supports the following attributes:
 
 ---
 
-### `servers.ike_config`
+### `servers-ike_config`
 
 The ike_config supports the following attributes:
 
@@ -91,7 +91,7 @@ The ike_config supports the following attributes:
 
 ---
 
-### `servers.ipsec_config`
+### `servers-ipsec_config`
 
 The ipsec_config supports the following attributes:
 

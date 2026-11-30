@@ -62,7 +62,7 @@ The aggregators supports the following attributes:
 
 ---
 
-### `aggregators.aggregator_accounts`
+### `aggregators-aggregator_accounts`
 
 The aggregator_accounts supports the following attributes:
 

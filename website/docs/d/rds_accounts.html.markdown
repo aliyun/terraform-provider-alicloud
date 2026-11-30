@@ -62,7 +62,7 @@ The accounts supports the following attributes:
 
 ---
 
-### `accounts.database_privileges`
+### `accounts-database_privileges`
 
 The database_privileges supports the following attributes:
 

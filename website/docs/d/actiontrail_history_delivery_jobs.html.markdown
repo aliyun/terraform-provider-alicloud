@@ -69,7 +69,7 @@ The jobs supports the following attributes:
 
 ---
 
-### `jobs.job_status`
+### `jobs-job_status`
 
 The job_status supports the following attributes:
 

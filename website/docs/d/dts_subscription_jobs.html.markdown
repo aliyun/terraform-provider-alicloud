@@ -80,7 +80,7 @@ The jobs supports the following attributes:
 
 ---
 
-### `jobs.subscription_host`
+### `jobs-subscription_host`
 
 The subscription_host supports the following attributes:
 

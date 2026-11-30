@@ -180,7 +180,7 @@ The attachments supports the following attributes:
 
 ---
 
-### `attachments.bgp_config`
+### `attachments-bgp_config`
 
 The bgp_config supports the following attributes:
 
@@ -191,7 +191,7 @@ The bgp_config supports the following attributes:
 
 ---
 
-### `attachments.health_check_config`
+### `attachments-health_check_config`
 
 The health_check_config supports the following attributes:
 
@@ -205,7 +205,7 @@ The health_check_config supports the following attributes:
 
 ---
 
-### `attachments.ike_config`
+### `attachments-ike_config`
 
 The ike_config supports the following attributes:
 
@@ -221,7 +221,7 @@ The ike_config supports the following attributes:
 
 ---
 
-### `attachments.ipsec_config`
+### `attachments-ipsec_config`
 
 The ipsec_config supports the following attributes:
 
@@ -232,7 +232,7 @@ The ipsec_config supports the following attributes:
 
 ---
 
-### `attachments.tunnel_options_specification`
+### `attachments-tunnel_options_specification`
 
 The tunnel_options_specification supports the following attributes:
 
@@ -252,7 +252,7 @@ The tunnel_options_specification supports the following attributes:
 
 ---
 
-### `attachments.tunnel_options_specification.tunnel_bgp_config`
+### `attachments-tunnel_options_specification-tunnel_bgp_config`
 
 The tunnel_bgp_config supports the following attributes:
 
@@ -265,7 +265,7 @@ The tunnel_bgp_config supports the following attributes:
 
 ---
 
-### `attachments.tunnel_options_specification.tunnel_ike_config`
+### `attachments-tunnel_options_specification-tunnel_ike_config`
 
 The tunnel_ike_config supports the following attributes:
 
@@ -281,7 +281,7 @@ The tunnel_ike_config supports the following attributes:
 
 ---
 
-### `attachments.tunnel_options_specification.tunnel_ipsec_config`
+### `attachments-tunnel_options_specification-tunnel_ipsec_config`
 
 The tunnel_ipsec_config supports the following attributes:
 

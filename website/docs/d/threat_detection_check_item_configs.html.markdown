@@ -96,7 +96,7 @@ The configs supports the following attributes:
 
 ---
 
-### `configs.custom_configs`
+### `configs-custom_configs`
 
 The custom_configs supports the following attributes:
 
@@ -108,7 +108,7 @@ The custom_configs supports the following attributes:
 
 ---
 
-### `configs.description`
+### `configs-description`
 
 The description supports the following attributes:
 

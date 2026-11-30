@@ -69,7 +69,7 @@ The endpoints supports the following attributes:
 
 ---
 
-### `endpoints.ip_configs`
+### `endpoints-ip_configs`
 
 The ip_configs supports the following attributes:
 

@@ -58,7 +58,7 @@ The acls supports the following attributes:
 
 ---
 
-### `acls.entry_list`
+### `acls-entry_list`
 
 The entry mapping supports the following:
 
@@ -67,7 +67,7 @@ The entry mapping supports the following:
 
 ---
 
-### `acls.related_listeners`
+### `acls-related_listeners`
 
 The listener mapping supports the following:
 

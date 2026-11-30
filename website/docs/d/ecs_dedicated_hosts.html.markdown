@@ -114,7 +114,7 @@ The hosts supports the following attributes:
 
 ---
 
-### `hosts.capacity`
+### `hosts-capacity`
 
 The capacity supports the following attributes:
 
@@ -130,7 +130,7 @@ The capacity supports the following attributes:
 
 ---
 
-### `hosts.network_attributes`
+### `hosts-network_attributes`
 
 The network_attributes supports the following attributes:
 
@@ -139,7 +139,7 @@ The network_attributes supports the following attributes:
 
 ---
 
-### `hosts.operation_locks`
+### `hosts-operation_locks`
 
 The operation_locks supports the following attributes:
 
@@ -147,7 +147,7 @@ The operation_locks supports the following attributes:
 
 ---
 
-### `hosts.instances`
+### `hosts-instances`
 
 The instances supports the following attributes:
 

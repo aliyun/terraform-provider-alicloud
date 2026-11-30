@@ -2,9 +2,12 @@ package helper
 
 import (
 	"context"
+	"log"
 	"math"
 	"math/rand"
+	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -19,6 +22,308 @@ import (
 // ServiceUnavailable is a retryable error code returned by several
 // Alibaba Cloud APIs.
 const ServiceUnavailable = "ServiceUnavailable"
+
+// RetryUnlimited marks a RetryPolicy error class budget as unbounded by attempt
+// count (still bounded by the operation timeout and context cancellation).
+const RetryUnlimited = -1
+
+// EnvRetryMax5xx is an optional environment variable (primarily for ACC test
+// runners) that caps MaxServer5xxRetries downward to a non-negative integer.
+// It never increases a stricter policy budget (e.g. 0 stays 0).
+const EnvRetryMax5xx = "ALICLOUD_RETRY_MAX_5XX"
+
+var (
+	retryPostRegex       = regexp.MustCompile(`^Post ["]*https://.*`)
+	retryThrottlingRegex = regexp.MustCompile(`Throttling`)
+	retryStatusCodeRegex = regexp.MustCompile(`^code:\s*(\d{3})`)
+)
+
+// RetryErrorClass categorizes an API error so RetryWithPolicy can apply
+// distinct retry budgets to throttling, infrastructure blips, and generic 5xx.
+type RetryErrorClass int
+
+const (
+	RetryClassNonRetryable RetryErrorClass = iota
+	RetryClassCustom
+	RetryClassThrottling
+	RetryClassTransientInfra
+	RetryClassServer5xx
+)
+
+func (c RetryErrorClass) String() string {
+	switch c {
+	case RetryClassNonRetryable:
+		return "non_retryable"
+	case RetryClassCustom:
+		return "custom"
+	case RetryClassThrottling:
+		return "throttling"
+	case RetryClassTransientInfra:
+		return "transient_infra"
+	case RetryClassServer5xx:
+		return "server_5xx"
+	default:
+		return "unknown"
+	}
+}
+
+// RetryPolicy configures per-class retry budgets and backoff for RetryWithPolicy.
+// For Max*Retries fields:
+//   - RetryUnlimited (-1) retries until timeout or ctx cancellation
+//   - 0 means no retries (single attempt)
+//   - N > 0 means at most N retries (N+1 total attempts) for that error class
+type RetryPolicy struct {
+	MaxThrottlingRetries     int
+	MaxTransientInfraRetries int
+	MaxServer5xxRetries      int
+
+	InitialBackoff time.Duration
+	BackoffStep    time.Duration
+	MaxBackoff     time.Duration
+
+	// ExtraRetryable allows callers to retry domain-specific conflict errors
+	// (e.g. IncorrectInstanceStatus) within the operation timeout without
+	// consuming the 5xx budget.
+	ExtraRetryable func(error) bool
+}
+
+// DefaultReadPolicy returns the standard retry policy for idempotent read/list
+// operations: unbounded throttling retries within timeout, up to 3 retries for
+// transient infrastructure/network errors, and up to 2 retries for generic 500s.
+func DefaultReadPolicy() RetryPolicy {
+	return RetryPolicy{
+		MaxThrottlingRetries:     RetryUnlimited,
+		MaxTransientInfraRetries: 3,
+		MaxServer5xxRetries:      2,
+		InitialBackoff:           3 * time.Second,
+		BackoffStep:              5 * time.Second,
+		MaxBackoff:               20 * time.Second,
+	}
+}
+
+// DefaultWritePolicy returns the standard retry policy for idempotent write
+// operations (e.g. updates, deletes, or creates guarded by ClientToken):
+// unbounded throttling retries within timeout, up to 3 retries for transient
+// infrastructure errors, and at most 1 retry for generic 500s.
+func DefaultWritePolicy() RetryPolicy {
+	return RetryPolicy{
+		MaxThrottlingRetries:     RetryUnlimited,
+		MaxTransientInfraRetries: 3,
+		MaxServer5xxRetries:      1,
+		InitialBackoff:           3 * time.Second,
+		BackoffStep:              5 * time.Second,
+		MaxBackoff:               20 * time.Second,
+	}
+}
+
+// NonIdempotentWritePolicy returns a conservative retry policy for write APIs
+// without idempotency protection (e.g. Create without ClientToken): only
+// pre-execution throttling rejections (and caller-specified ExtraCodes) are
+// retried; 5xx and transport/timeout errors fail immediately to avoid duplicate
+// resource creation.
+func NonIdempotentWritePolicy() RetryPolicy {
+	return RetryPolicy{
+		MaxThrottlingRetries:     RetryUnlimited,
+		MaxTransientInfraRetries: 0,
+		MaxServer5xxRetries:      0,
+		InitialBackoff:           3 * time.Second,
+		BackoffStep:              5 * time.Second,
+		MaxBackoff:               20 * time.Second,
+	}
+}
+
+// WithExtraRetryable returns a copy of p that additionally retries errors
+// accepted by fn as RetryClassCustom.
+func (p RetryPolicy) WithExtraRetryable(fn func(error) bool) RetryPolicy {
+	if fn == nil {
+		return p
+	}
+	prev := p.ExtraRetryable
+	if prev == nil {
+		p.ExtraRetryable = fn
+		return p
+	}
+	p.ExtraRetryable = func(err error) bool {
+		return prev(err) || fn(err)
+	}
+	return p
+}
+
+// WithExtraCodes returns a copy of p that additionally retries errors matching
+// any of the supplied Alibaba Cloud error codes as RetryClassCustom.
+func (p RetryPolicy) WithExtraCodes(codes ...string) RetryPolicy {
+	if len(codes) == 0 {
+		return p
+	}
+	copied := append([]string(nil), codes...)
+	return p.WithExtraRetryable(func(err error) bool {
+		return matchRetryErrorCodes(err, copied)
+	})
+}
+
+func unwrapComplexError(err error) error {
+	for {
+		ce, ok := err.(*errs.ComplexError)
+		if !ok || ce.Cause == nil {
+			return err
+		}
+		err = ce.Cause
+	}
+}
+
+func matchRetryErrorCodes(err error, expectCodes []string) bool {
+	if err == nil || len(expectCodes) == 0 {
+		return false
+	}
+	err = unwrapComplexError(err)
+
+	switch e := err.(type) {
+	case *tea.SDKError:
+		codeVal := tea.StringValue(e.Code)
+		dataVal := tea.StringValue(e.Data)
+		for _, expected := range expectCodes {
+			if codeVal == expected || (codeVal != "" && strings.HasPrefix(expected, codeVal)) || (dataVal != "" && strings.Contains(dataVal, expected)) {
+				return true
+			}
+		}
+		return false
+	case *errors.ServerError:
+		for _, expected := range expectCodes {
+			if e.ErrorCode() == expected || strings.Contains(e.Message(), expected) {
+				return true
+			}
+		}
+		return false
+	case *errs.ProviderError:
+		for _, expected := range expectCodes {
+			if e.ErrorCode() == expected || strings.Contains(e.Message(), expected) {
+				return true
+			}
+		}
+		return false
+	case *common.Error:
+		for _, expected := range expectCodes {
+			if e.Code == expected || strconv.Itoa(e.StatusCode) == expected || strings.Contains(e.Message, expected) {
+				return true
+			}
+		}
+		return false
+	default:
+		return errs.IsExpectedErrors(err, expectCodes)
+	}
+}
+
+func extractStatusCodeFromMessage(msg string) int {
+	matches := retryStatusCodeRegex.FindStringSubmatch(msg)
+	if len(matches) < 2 {
+		return 0
+	}
+	code, err := strconv.Atoi(matches[1])
+	if err != nil {
+		return 0
+	}
+	return code
+}
+
+// ClassifyRetryError classifies err into a RetryErrorClass.
+// Precedence: extra predicate -> transport/client-timeout -> structured API error
+// (explicit terminal exclusions -> throttling -> transient infra -> generic 5xx).
+func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
+	if err == nil {
+		return RetryClassNonRetryable
+	}
+
+	unwrapped := unwrapComplexError(err)
+	if extra != nil && (extra(err) || (unwrapped != err && extra(unwrapped))) {
+		return RetryClassCustom
+	}
+
+	if retryPostRegex.MatchString(unwrapped.Error()) {
+		return RetryClassTransientInfra
+	}
+
+	if e, ok := unwrapped.(*errors.ClientError); ok && e.ErrorCode() == errors.TimeoutErrorCode {
+		return RetryClassTransientInfra
+	}
+
+	var code, msg string
+	var statusCode int
+	var matched bool
+
+	switch e := unwrapped.(type) {
+	case *tea.SDKError:
+		matched = true
+		code = tea.StringValue(e.Code)
+		msg = tea.StringValue(e.Message)
+		statusCode = tea.IntValue(e.StatusCode)
+	case *errors.ServerError:
+		matched = true
+		code = e.ErrorCode()
+		msg = e.Message()
+		statusCode = e.HttpStatus()
+	case *common.Error:
+		matched = true
+		code = e.Code
+		msg = e.Message
+		statusCode = e.StatusCode
+	}
+
+	if !matched {
+		return RetryClassNonRetryable
+	}
+
+	if statusCode == 0 {
+		statusCode = extractStatusCodeFromMessage(msg)
+	}
+
+	if strings.Contains(msg, "code: 500, 您已开通过") {
+		return RetryClassNonRetryable
+	}
+
+	if statusCode == 429 || code == "Rejected.Throttling" || retryThrottlingRegex.MatchString(code) {
+		return RetryClassThrottling
+	}
+
+	if code == ServiceUnavailable || statusCode == 502 || statusCode == 503 || statusCode == 504 || strings.Contains(msg, "Client.Timeout") {
+		return RetryClassTransientInfra
+	}
+
+	if statusCode >= 500 && statusCode <= 599 {
+		return RetryClassServer5xx
+	}
+
+	return RetryClassNonRetryable
+}
+
+func effectiveServer5xxBudget(policyBudget int) int {
+	raw, ok := os.LookupEnv(EnvRetryMax5xx)
+	if !ok || strings.TrimSpace(raw) == "" {
+		return policyBudget
+	}
+	override, err := strconv.Atoi(strings.TrimSpace(raw))
+	if err != nil || override < 0 {
+		return policyBudget
+	}
+	if policyBudget < 0 || override < policyBudget {
+		return override
+	}
+	return policyBudget
+}
+
+func (p RetryPolicy) budgetForClass(class RetryErrorClass) int {
+	switch class {
+	case RetryClassCustom:
+		return RetryUnlimited
+	case RetryClassThrottling:
+		return p.MaxThrottlingRetries
+	case RetryClassTransientInfra:
+		return p.MaxTransientInfraRetries
+	case RetryClassServer5xx:
+		return effectiveServer5xxBudget(p.MaxServer5xxRetries)
+	default:
+		return 0
+	}
+}
 
 // NeedRetry reports whether err is transient and the caller should retry.
 // It is reused verbatim from the root package (alicloud/errors.go).
@@ -70,9 +375,19 @@ var incrementalWaitJitter = rand.Float64
 
 // incrementalBackoff returns the jittered wait before the (retryCount+1)-th retry.
 func incrementalBackoff(retryCount int, firstDuration time.Duration, increaseDuration time.Duration) time.Duration {
+	return incrementalBackoffWithCap(retryCount, firstDuration, increaseDuration, 20*time.Second)
+}
+
+func incrementalBackoffWithCap(retryCount int, firstDuration time.Duration, increaseDuration time.Duration, maxDuration time.Duration) time.Duration {
+	if maxDuration <= 0 {
+		maxDuration = 20 * time.Second
+	}
 	upper := float64(firstDuration) + (math.Pow(2, float64(retryCount))-1)*float64(increaseDuration)
-	if upper > float64(20*time.Second) {
-		upper = float64(20 * time.Second)
+	if upper > float64(maxDuration) {
+		upper = float64(maxDuration)
+	}
+	if upper < 0 {
+		upper = 0
 	}
 	return time.Duration(upper * incrementalWaitJitter())
 }
@@ -91,11 +406,19 @@ func IncrementalWait(firstDuration time.Duration, increaseDuration time.Duration
 // abandoned as soon as ctx is done and the function reports that it did not wait, so a cancelled
 // Terraform operation stops retrying instead of blocking on the next backoff.
 func incrementalWaitContext(ctx context.Context, firstDuration time.Duration, increaseDuration time.Duration) func() bool {
+	return incrementalWaitContextWithCap(ctx, firstDuration, increaseDuration, 20*time.Second)
+}
+
+func incrementalWaitContextWithCap(ctx context.Context, firstDuration time.Duration, increaseDuration time.Duration, maxDuration time.Duration) func() bool {
 	retryCount := 0
 	return func() bool {
-		timer := time.NewTimer(incrementalBackoff(retryCount, firstDuration, increaseDuration))
-		defer timer.Stop()
+		delay := incrementalBackoffWithCap(retryCount, firstDuration, increaseDuration, maxDuration)
 		retryCount++
+		if delay <= 0 {
+			return ctx.Err() == nil
+		}
+		timer := time.NewTimer(delay)
+		defer timer.Stop()
 		select {
 		case <-ctx.Done():
 			return false
@@ -113,11 +436,87 @@ func retryContextError(ctx context.Context, fallback error) error {
 	return fallback
 }
 
+// RetryWithPolicy executes call with per-class retry budgets and context-aware
+// exponential backoff bounded by timeout. Callers should disable SDK-layer
+// autoRetry (e.g. RpcPost(..., false) or RpcGetNoRetry) so RetryWithPolicy is the
+// single owner of retry decisions.
+//
+// Unlike RetryRpcPost, RetryWithPolicy returns the raw response and error so
+// callers retain full control over errs.WrapErrorf and NotFound checks.
+func RetryWithPolicy[T any](ctx context.Context, timeout time.Duration, policy RetryPolicy, call func() (T, error)) (T, error) {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+
+	opCtx := ctx
+	var cancel context.CancelFunc
+	if timeout > 0 {
+		opCtx, cancel = context.WithTimeout(ctx, timeout)
+		defer cancel()
+	}
+
+	initial := policy.InitialBackoff
+	if initial <= 0 {
+		initial = 3 * time.Second
+	}
+	step := policy.BackoffStep
+	if step <= 0 {
+		step = 5 * time.Second
+	}
+	maxBackoff := policy.MaxBackoff
+	if maxBackoff <= 0 {
+		maxBackoff = 20 * time.Second
+	}
+
+	wait := incrementalWaitContextWithCap(opCtx, initial, step, maxBackoff)
+	retriesUsed := map[RetryErrorClass]int{}
+
+	var response T
+	for {
+		resp, err := call()
+		response = resp
+		if err == nil {
+			return response, nil
+		}
+
+		class := ClassifyRetryError(err, policy.ExtraRetryable)
+		if class == RetryClassNonRetryable {
+			return response, err
+		}
+
+		budget := policy.budgetForClass(class)
+		if budget >= 0 && retriesUsed[class] >= budget {
+			log.Printf("[WARN] RetryWithPolicy: %s retry budget exhausted (%d/%d retries); stopping retry. Last error: %v",
+				class, retriesUsed[class], budget, err)
+			return response, err
+		}
+
+		retriesUsed[class]++
+		if !wait() {
+			if ctx.Err() != nil {
+				return response, ctx.Err()
+			}
+			return response, err
+		}
+	}
+}
+
+// Retry is a convenience wrapper around RetryWithPolicy for calls that do not
+// return a response value.
+func Retry(ctx context.Context, timeout time.Duration, policy RetryPolicy, call func() error) error {
+	_, err := RetryWithPolicy(ctx, timeout, policy, func() (struct{}, error) {
+		return struct{}{}, call()
+	})
+	return err
+}
+
 // RetryRpcPost runs call under retry.RetryContext with the shared incremental backoff, then wraps
 // the final error with the action name. retryable decides which errors are transient. The call closure
 // keeps the client, endpoint and request in the calling package, so this shared wrapper does not
 // depend on connectivity and product packages keep one retrying write path instead of one each.
 // ctx is the lifecycle context: cancelling it aborts the backoff and prevents further calls.
+//
+// Deprecated: Use RetryWithPolicy with DefaultReadPolicy/DefaultWritePolicy/NonIdempotentWritePolicy instead.
 func RetryRpcPost(ctx context.Context, action string, call func() (map[string]interface{}, error), timeout time.Duration, retryable func(error) bool) (map[string]interface{}, error) {
 	wait := incrementalWaitContext(ctx, 3*time.Second, 5*time.Second)
 	var (

@@ -60,7 +60,7 @@ The lines supports the following attributes:
 
 ---
 
-### `lines.ip_segment_list`
+### `lines-ip_segment_list`
 
 The ip_segment_list supports the following attributes:
 

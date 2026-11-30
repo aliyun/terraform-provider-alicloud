@@ -117,7 +117,7 @@ The attachments supports the following attributes:
 
 ---
 
-### `attachments.options`
+### `attachments-options`
 
 The options supports the following attributes:
 
@@ -126,7 +126,7 @@ The options supports the following attributes:
 
 ---
 
-### `attachments.zone_mappings`
+### `attachments-zone_mappings`
 
 The zone_mappings supports the following attributes:
 

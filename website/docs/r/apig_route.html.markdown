@@ -215,7 +215,7 @@ The backend supports the following attributes:
 
 ---
 
-### `backend.services`
+### `backend-services`
 
 The services supports the following attributes:
 
@@ -234,7 +234,7 @@ The environment_info supports the following attributes:
 
 ---
 
-### `environment_info.gateway_info`
+### `environment_info-gateway_info`
 
 The gateway_info supports the following attributes:
 
@@ -244,7 +244,7 @@ The gateway_info supports the following attributes:
 
 ---
 
-### `environment_info.sub_domains`
+### `environment_info-sub_domains`
 
 The sub_domains supports the following attributes:
 

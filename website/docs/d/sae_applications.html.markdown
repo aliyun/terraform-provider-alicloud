@@ -146,7 +146,7 @@ The applications supports the following attributes:
 
 ---
 
-### `applications.mount_desc`
+### `applications-mount_desc`
 
 The mount_desc supports the following attributes:
 
@@ -155,7 +155,7 @@ The mount_desc supports the following attributes:
 
 ---
 
-### `applications.oss_mount_details`
+### `applications-oss_mount_details`
 
 The oss_mount_details supports the following attributes:
 

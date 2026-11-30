@@ -108,7 +108,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.db_nodes`
+### `clusters-db_nodes`
 
 The db_nodes supports the following attributes:
 

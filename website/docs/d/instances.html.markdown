@@ -98,7 +98,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.disk_device_mappings`
+### `instances-disk_device_mappings`
 
 The disk_device_mappings supports the following attributes:
 

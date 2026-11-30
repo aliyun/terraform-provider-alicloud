@@ -71,7 +71,7 @@ The gateways supports the following attributes:
 
 ---
 
-### `gateways.gateway_instances`
+### `gateways-gateway_instances`
 
 The gateway_instances supports the following attributes:
 

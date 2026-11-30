@@ -81,7 +81,7 @@ The listeners supports the following attributes:
 
 ---
 
-### `listeners.access_log_tracing_config`
+### `listeners-access_log_tracing_config`
 
 The access_log_tracing_config supports the following attributes:
 
@@ -97,7 +97,7 @@ The access_log_tracing_config supports the following attributes:
 
 ---
 
-### `listeners.acl_config`
+### `listeners-acl_config`
 
 The acl_config supports the following attributes:
 
@@ -106,7 +106,7 @@ The acl_config supports the following attributes:
 
 ---
 
-### `listeners.acl_config.acl_relations`
+### `listeners-acl_config-acl_relations`
 
 The acl_relations supports the following attributes:
 
@@ -115,7 +115,7 @@ The acl_relations supports the following attributes:
 
 ---
 
-### `listeners.certificates`
+### `listeners-certificates`
 
 The certificates supports the following attributes:
 
@@ -123,7 +123,7 @@ The certificates supports the following attributes:
 
 ---
 
-### `listeners.default_actions`
+### `listeners-default_actions`
 
 The default_actions supports the following attributes:
 
@@ -132,7 +132,7 @@ The default_actions supports the following attributes:
 
 ---
 
-### `listeners.default_actions.forward_group_config`
+### `listeners-default_actions-forward_group_config`
 
 The forward_group_config supports the following attributes:
 
@@ -140,7 +140,7 @@ The forward_group_config supports the following attributes:
 
 ---
 
-### `listeners.default_actions.forward_group_config.server_group_tuples`
+### `listeners-default_actions-forward_group_config-server_group_tuples`
 
 The server_group_tuples supports the following attributes:
 
@@ -148,7 +148,7 @@ The server_group_tuples supports the following attributes:
 
 ---
 
-### `listeners.quic_config`
+### `listeners-quic_config`
 
 The quic_config supports the following attributes:
 
@@ -157,7 +157,7 @@ The quic_config supports the following attributes:
 
 ---
 
-### `listeners.xforwarded_for_config`
+### `listeners-xforwarded_for_config`
 
 The xforwarded_for_config supports the following attributes:
 

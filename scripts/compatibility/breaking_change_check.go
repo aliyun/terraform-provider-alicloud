@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/aliyun/terraform-provider-alicloud/scripts/internal/frameworkschema"
@@ -254,7 +255,7 @@ func checkBreakingChange(filePath, fullTypeName, legacyStem, oldRevision, newRev
 						log.Warningf("Cannot get new version of %s: %v", filePath, nerr)
 						return false
 					}
-					return compareBreakingChange(legacyContent, newContent)
+					return compareBreakingChange(fullTypeName, legacyContent, newContent)
 				}
 			}
 			log.Infof("This is a new file, checking for new entity requirements...")
@@ -275,17 +276,18 @@ func checkBreakingChange(filePath, fullTypeName, legacyStem, oldRevision, newRev
 		return false
 	}
 
-	return compareBreakingChange(oldContent, newContent)
+	return compareBreakingChange(fullTypeName, oldContent, newContent)
 }
 
 // compareBreakingChange compares two resource file versions for schema and
 // retry-code breaking changes.
-func compareBreakingChange(oldContent, newContent string) bool {
+func compareBreakingChange(resourceName, oldContent, newContent string) bool {
 	// Parse schemas using AST; the SDKv2 and framework shapes are disjoint,
 	// so parsing both covers migrated files on either side of the split.
 	oldAttrs := parseSchemas(oldContent)
 	newAttrs := parseSchemas(newContent)
-	schemaBreaking := IsBreakingChange(oldAttrs, newAttrs)
+	ctx := analyzeForceNewContext(resourceName, oldContent)
+	schemaBreaking := isBreakingChangeWithContext(oldAttrs, newAttrs, ctx)
 
 	// Check retry error codes changes - parse from full file content
 	oldRetryCodes := ParseRetryErrorCodesFromContent(oldContent)
@@ -325,7 +327,494 @@ func nestedFieldUnresolved(fieldName string, oldAttr map[string]interface{}, new
 	return true
 }
 
+// forceNewCorrectionRegistry holds maintainer-approved (resourceType, attrPath)
+// exemptions for Non-ForceNew -> ForceNew transitions that static Update
+// analysis cannot automatically prove safe (for example, when old Update sent
+// the attribute to an API that always rejected updates, or delegated through an
+// external helper). Because CI pins scripts/compatibility from master via
+// PinChecker, entries require maintainer review on master and fail closed when
+// absent. Remove entries once the change has been merged and released.
+var forceNewCorrectionRegistry = map[string]map[string]string{}
+
+type forceNewCheckContext struct {
+	resourceName    string
+	noUpdateHandler bool
+	updateAnalyzed  bool
+	updateAccessed  map[string]struct{}
+}
+
+func isBoolTrue(v interface{}) bool {
+	b, ok := v.(bool)
+	return ok && b
+}
+
+func forceNewAdditionAllowed(fieldName string, oldAttr map[string]interface{}, oldAttrs map[string]map[string]interface{}, ctx *forceNewCheckContext) (string, bool) {
+	// Computed-only attributes cannot be configured by users, so ForceNew has no
+	// behavioral effect.
+	if !isBoolTrue(oldAttr["Optional"]) && !isBoolTrue(oldAttr["Required"]) && isBoolTrue(oldAttr["Computed"]) {
+		return "computed-only attribute", true
+	}
+
+	// If any ancestor block was already ForceNew in the old schema, marking a
+	// nested child ForceNew does not introduce new replacement behavior.
+	parts := strings.Split(fieldName, ".")
+	for i := 1; i < len(parts); i++ {
+		ancestor := strings.Join(parts[:i], ".")
+		if parentAttr, ok := oldAttrs[ancestor]; ok && isBoolTrue(parentAttr["ForceNew"]) {
+			return fmt.Sprintf("ancestor %q was already ForceNew", ancestor), true
+		}
+	}
+
+	if ctx == nil {
+		return "", false
+	}
+
+	if ctx.resourceName != "" {
+		if attrs, ok := forceNewCorrectionRegistry[ctx.resourceName]; ok {
+			if reason, ok := attrs[fieldName]; ok {
+				return fmt.Sprintf("registered ForceNew correction: %s", reason), true
+			}
+		}
+	}
+
+	if ctx.noUpdateHandler {
+		return "previous resource had no Update handler", true
+	}
+
+	if ctx.updateAnalyzed && !isAttrAccessedInUpdate(fieldName, ctx.updateAccessed) {
+		return "attribute was not handled in previous Update", true
+	}
+
+	return "", false
+}
+
+func isAttrAccessedInUpdate(fieldPath string, accessed map[string]struct{}) bool {
+	for key := range accessed {
+		if key == fieldPath || strings.HasPrefix(fieldPath, key+".") || strings.HasPrefix(key, fieldPath+".") {
+			return true
+		}
+	}
+	return false
+}
+
+// normalizeAttrPath drops SDKv2 numeric indices and collection count suffixes
+// (e.g. "dlq_policy.0.enabled" -> "dlq_policy.enabled", "tags.%" -> "tags") so
+// runtime state keys align with schema attribute paths.
+func normalizeAttrPath(raw string) string {
+	if raw == "" {
+		return ""
+	}
+	segments := strings.Split(raw, ".")
+	out := make([]string, 0, len(segments))
+	for _, seg := range segments {
+		if seg == "" || seg == "#" || seg == "%" {
+			continue
+		}
+		if n, err := strconv.Atoi(seg); err == nil && n >= 0 {
+			continue
+		}
+		out = append(out, seg)
+	}
+	return strings.Join(out, ".")
+}
+
+func analyzeForceNewContext(resourceName, oldContent string) *forceNewCheckContext {
+	ctx := &forceNewCheckContext{resourceName: resourceName}
+	if strings.TrimSpace(oldContent) == "" {
+		return ctx
+	}
+
+	fset := token.NewFileSet()
+	file, err := parser.ParseFile(fset, "", oldContent, 0)
+	if err != nil {
+		return ctx
+	}
+
+	localFuncs := make(map[string]*ast.FuncDecl)
+	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name != nil && fn.Body != nil {
+			localFuncs[fn.Name.Name] = fn
+		}
+	}
+
+	var managedResources []*ast.CompositeLit
+	ast.Inspect(file, func(n ast.Node) bool {
+		compLit, ok := n.(*ast.CompositeLit)
+		if !ok || !isSDKResourceLit(compLit) {
+			return true
+		}
+		if hasManagedResourceHooks(compLit) {
+			managedResources = append(managedResources, compLit)
+		}
+		return true
+	})
+
+	// Fail closed when zero or multiple top-level managed SDKv2 resources are
+	// present (e.g. framework-native resources or multi-resource files).
+	if len(managedResources) != 1 {
+		return ctx
+	}
+
+	resLit := managedResources[0]
+	updateExpr, hasUpdateField := findCompositeField(resLit, "Update", "UpdateContext", "UpdateWithoutTimeout")
+	if !hasUpdateField || isNoopOrNilUpdateExpr(updateExpr) {
+		ctx.noUpdateHandler = true
+		return ctx
+	}
+
+	readFnName := ""
+	if readExpr, ok := findCompositeField(resLit, "Read", "ReadContext", "ReadWithoutTimeout"); ok {
+		if ident, ok := readExpr.(*ast.Ident); ok {
+			readFnName = ident.Name
+		}
+	}
+
+	var (
+		updateType *ast.FuncType
+		updateBody *ast.BlockStmt
+	)
+	switch expr := updateExpr.(type) {
+	case *ast.Ident:
+		fn, ok := localFuncs[expr.Name]
+		if !ok || fn.Body == nil {
+			return ctx
+		}
+		updateType = fn.Type
+		updateBody = fn.Body
+	case *ast.FuncLit:
+		updateType = expr.Type
+		updateBody = expr.Body
+	default:
+		return ctx
+	}
+
+	dName, foundParam := findResourceDataParam(updateType)
+	if !foundParam {
+		return ctx
+	}
+
+	accessed := make(map[string]struct{})
+	if dName == "" || dName == "_" {
+		// ResourceData parameter is explicitly ignored, so Update cannot read
+		// any schema attribute.
+		ctx.updateAnalyzed = true
+		ctx.updateAccessed = accessed
+		return ctx
+	}
+
+	visited := make(map[string]bool)
+	if !collectUpdateAccessedAttrs(updateBody, dName, localFuncs, readFnName, accessed, visited) {
+		return ctx
+	}
+
+	ctx.updateAnalyzed = true
+	ctx.updateAccessed = accessed
+	return ctx
+}
+
+func isSDKResourceLit(compLit *ast.CompositeLit) bool {
+	sel, ok := compLit.Type.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	ident, ok := sel.X.(*ast.Ident)
+	return ok && ident.Name == "schema" && sel.Sel.Name == "Resource"
+}
+
+func hasManagedResourceHooks(compLit *ast.CompositeLit) bool {
+	_, ok := findCompositeField(
+		compLit,
+		"Create", "CreateContext", "CreateWithoutTimeout",
+		"Update", "UpdateContext", "UpdateWithoutTimeout",
+		"Delete", "DeleteContext", "DeleteWithoutTimeout",
+	)
+	return ok
+}
+
+func findCompositeField(compLit *ast.CompositeLit, names ...string) (ast.Expr, bool) {
+	for _, elt := range compLit.Elts {
+		kv, ok := elt.(*ast.KeyValueExpr)
+		if !ok {
+			continue
+		}
+		key, ok := kv.Key.(*ast.Ident)
+		if !ok {
+			continue
+		}
+		for _, name := range names {
+			if key.Name == name {
+				return kv.Value, true
+			}
+		}
+	}
+	return nil, false
+}
+
+func isNoopOrNilUpdateExpr(expr ast.Expr) bool {
+	switch v := expr.(type) {
+	case *ast.Ident:
+		return v.Name == "nil"
+	case *ast.SelectorExpr:
+		if x, ok := v.X.(*ast.Ident); ok && x.Name == "schema" {
+			return v.Sel.Name == "Noop" || v.Sel.Name == "NoopContext"
+		}
+	}
+	return false
+}
+
+func findResourceDataParam(fnType *ast.FuncType) (string, bool) {
+	if fnType == nil || fnType.Params == nil {
+		return "", false
+	}
+	for _, field := range fnType.Params.List {
+		if !isResourceDataType(field.Type) {
+			continue
+		}
+		if len(field.Names) == 0 {
+			return "", true
+		}
+		return field.Names[0].Name, true
+	}
+	return "", false
+}
+
+func isResourceDataType(expr ast.Expr) bool {
+	star, ok := expr.(*ast.StarExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := star.X.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	x, ok := sel.X.(*ast.Ident)
+	return ok && x.Name == "schema" && sel.Sel.Name == "ResourceData"
+}
+
+func paramNameAt(fnType *ast.FuncType, index int) (string, bool) {
+	if fnType == nil || fnType.Params == nil || index < 0 {
+		return "", false
+	}
+	pos := 0
+	for _, field := range fnType.Params.List {
+		if _, isVariadic := field.Type.(*ast.Ellipsis); isVariadic {
+			return "", false
+		}
+		if len(field.Names) == 0 {
+			if pos == index {
+				return "", true
+			}
+			pos++
+			continue
+		}
+		for _, name := range field.Names {
+			if pos == index {
+				return name.Name, true
+			}
+			pos++
+		}
+	}
+	return "", false
+}
+
+func collectUpdateAccessedAttrs(
+	body *ast.BlockStmt,
+	dName string,
+	localFuncs map[string]*ast.FuncDecl,
+	readFnName string,
+	accessed map[string]struct{},
+	visited map[string]bool,
+) bool {
+	if body == nil {
+		return false
+	}
+	opaque := false
+
+	ast.PreorderStack(body, nil, func(n ast.Node, stack []ast.Node) bool {
+		if opaque {
+			return false
+		}
+		// Fail closed if an inner closure or declaration shadows/reassigns dName.
+		switch stmt := n.(type) {
+		case *ast.FuncLit:
+			if stmt.Type != nil && stmt.Type.Params != nil {
+				for _, field := range stmt.Type.Params.List {
+					for _, name := range field.Names {
+						if name.Name == dName {
+							opaque = true
+							return false
+						}
+					}
+				}
+			}
+		case *ast.ValueSpec:
+			for _, name := range stmt.Names {
+				if name.Name == dName {
+					opaque = true
+					return false
+				}
+			}
+		case *ast.AssignStmt:
+			for _, lhs := range stmt.Lhs {
+				if id, ok := lhs.(*ast.Ident); ok && id.Name == dName {
+					opaque = true
+					return false
+				}
+			}
+		case *ast.RangeStmt:
+			if id, ok := stmt.Key.(*ast.Ident); ok && id.Name == dName {
+				opaque = true
+				return false
+			}
+			if id, ok := stmt.Value.(*ast.Ident); ok && id.Name == dName {
+				opaque = true
+				return false
+			}
+		}
+
+		ident, ok := n.(*ast.Ident)
+		if !ok || ident.Name != dName {
+			return true
+		}
+
+		if len(stack) == 0 {
+			opaque = true
+			return false
+		}
+		parent := stack[len(stack)-1]
+
+		switch p := parent.(type) {
+		case *ast.SelectorExpr:
+			if p.Sel == ident {
+				// Struct field or method name happens to match dName.
+				return true
+			}
+			if p.X != ident || len(stack) < 2 {
+				opaque = true
+				return false
+			}
+			call, ok := stack[len(stack)-2].(*ast.CallExpr)
+			if !ok || call.Fun != p {
+				opaque = true
+				return false
+			}
+			switch p.Sel.Name {
+			case "Id", "IsNewResource", "Timeout", "Partial", "SetPartial",
+				"SetId", "MarkNewResource", "Set", "ConnInfo", "SetConnInfo",
+				"SetType", "NewForceNew":
+				return true
+			case "HasChange", "HasChanges", "Get", "GetOk", "GetOkExists", "GetChange":
+				if len(call.Args) == 0 {
+					opaque = true
+					return false
+				}
+				for _, arg := range call.Args {
+					lit, ok := arg.(*ast.BasicLit)
+					if !ok || lit.Kind != token.STRING {
+						opaque = true
+						return false
+					}
+					key, err := strconv.Unquote(lit.Value)
+					if err != nil {
+						opaque = true
+						return false
+					}
+					if normalized := normalizeAttrPath(key); normalized != "" {
+						accessed[normalized] = struct{}{}
+					} else {
+						opaque = true
+						return false
+					}
+				}
+				return true
+			default:
+				// Any other method on ResourceData (e.g. HasChangeExcept,
+				// GetRawConfig, GetRawPlan, State) fails closed.
+				opaque = true
+				return false
+			}
+
+		case *ast.KeyValueExpr:
+			if p.Key == ident {
+				return true
+			}
+			opaque = true
+			return false
+
+		case *ast.Field:
+			return true
+
+		case *ast.CallExpr:
+			argIdx := -1
+			for i, arg := range p.Args {
+				if arg == ident {
+					argIdx = i
+					break
+				}
+			}
+			if argIdx < 0 {
+				opaque = true
+				return false
+			}
+			switch callee := p.Fun.(type) {
+			case *ast.Ident:
+				if readFnName != "" && callee.Name == readFnName {
+					return true
+				}
+				if callee.Name == "setTags" {
+					accessed["tags"] = struct{}{}
+					return true
+				}
+				target, ok := localFuncs[callee.Name]
+				if !ok || target.Body == nil {
+					opaque = true
+					return false
+				}
+				paramName, ok := paramNameAt(target.Type, argIdx)
+				if !ok {
+					opaque = true
+					return false
+				}
+				if paramName == "" || paramName == "_" {
+					return true
+				}
+				visitKey := callee.Name + ":" + paramName
+				if visited[visitKey] {
+					return true
+				}
+				visited[visitKey] = true
+				if !collectUpdateAccessedAttrs(target.Body, paramName, localFuncs, readFnName, accessed, visited) {
+					opaque = true
+					return false
+				}
+				return true
+			case *ast.SelectorExpr:
+				// Standard repo tag helpers exclusively update the "tags" attribute.
+				if callee.Sel.Name == "SetResourceTags" || callee.Sel.Name == "SetTags" {
+					accessed["tags"] = struct{}{}
+					return true
+				}
+				opaque = true
+				return false
+			default:
+				opaque = true
+				return false
+			}
+
+		default:
+			opaque = true
+			return false
+		}
+	})
+
+	return !opaque
+}
+
 func IsBreakingChange(oldAttrs, newAttrs map[string]map[string]interface{}) (res bool) {
+	return isBreakingChangeWithContext(oldAttrs, newAttrs, nil)
+}
+
+func isBreakingChangeWithContext(oldAttrs, newAttrs map[string]map[string]interface{}, ctx *forceNewCheckContext) (res bool) {
 	// First check for removed attributes
 	for filedName, oldAttr := range oldAttrs {
 		// Check if attribute was deleted
@@ -381,11 +870,15 @@ func IsBreakingChange(oldAttrs, newAttrs map[string]map[string]interface{}) (res
 		}
 
 		// Non-ForceNew -> ForceNew
-		_, exist1 = oldAttr["ForceNew"]
-		_, exist2 = newAttr["ForceNew"]
-		if !exist1 && exist2 {
-			res = true
-			log.Errorf("[Breaking Change]: '%v' should not been changed to ForceNew!", filedName)
+		oldForceNew := isBoolTrue(oldAttr["ForceNew"])
+		newForceNew := isBoolTrue(newAttr["ForceNew"])
+		if !oldForceNew && newForceNew {
+			if reason, ok := forceNewAdditionAllowed(filedName, oldAttr, oldAttrs, ctx); ok {
+				log.Infof("[Info]: '%v' changed to ForceNew is allowed (%s)", filedName, reason)
+			} else {
+				res = true
+				log.Errorf("[Breaking Change]: '%v' should not been changed to ForceNew!", filedName)
+			}
 		}
 
 		// Type string/int: valid values

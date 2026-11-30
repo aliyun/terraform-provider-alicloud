@@ -29,7 +29,6 @@ output "alidns_gtm_instance_id_1" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed)  A list of Gtm Instance IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `lang` - (Optional) The lang.
 * `resource_group_id` - (Optional) The ID of the resource group.
 
@@ -37,6 +36,7 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
+* `output_file` - File name where to save data source results (after running `terraform plan`).
 * `instances` - A list of Alidns Gtm Instances.
 
 ---
@@ -65,7 +65,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.alert_config`
+### `instances-alert_config`
 
 The alert_config supports the following attributes:
 

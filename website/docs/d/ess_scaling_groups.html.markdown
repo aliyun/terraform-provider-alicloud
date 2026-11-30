@@ -146,7 +146,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.launch_template_override`
+### `groups-launch_template_override`
 
 The launch_template_override supports the following attributes:
 

@@ -105,7 +105,7 @@ The balancers supports the following attributes:
 
 ---
 
-### `balancers.backend_servers`
+### `balancers-backend_servers`
 
 The backend_servers supports the following attributes:
 
@@ -116,7 +116,7 @@ The backend_servers supports the following attributes:
 
 ---
 
-### `balancers.listener_ports_and_protocal`
+### `balancers-listener_ports_and_protocal`
 
 The listener_ports_and_protocal supports the following attributes:
 
@@ -125,7 +125,7 @@ The listener_ports_and_protocal supports the following attributes:
 
 ---
 
-### `balancers.listener_ports_and_protocol`
+### `balancers-listener_ports_and_protocol`
 
 The listener_ports_and_protocol supports the following attributes:
 

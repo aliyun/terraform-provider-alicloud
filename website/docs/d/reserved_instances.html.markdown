@@ -96,7 +96,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.operation_locks`
+### `instances-operation_locks`
 
 The operation_locks supports the following attributes:
 

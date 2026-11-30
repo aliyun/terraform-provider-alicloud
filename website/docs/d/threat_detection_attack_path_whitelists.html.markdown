@@ -90,7 +90,7 @@ The whitelists supports the following attributes:
 
 ---
 
-### `whitelists.attack_path_asset_list`
+### `whitelists-attack_path_asset_list`
 
 The attack_path_asset_list supports the following attributes:
 

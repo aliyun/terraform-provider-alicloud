@@ -619,7 +619,7 @@ class IntegrationTest(unittest.TestCase):
         request = self.request()
         package = request['variables']['TEST']
         cases = [f'TestAccDemo{i:04}' for i in range(501)]
-        self.assertEqual(list(m.acc_batches({package: cases[:500]})), [(package, package, cases[:500])])
+        self.assertEqual(list(m.acc_batches({package: cases[:500]}, {})), [(package, package, cases[:500], 'domestic')])
         frozen = {'head': request['commitSha'], 'base': request['baseCommitSha'], 'packages': {package: cases},
                   'scope': {'fullPackages': {package: ['uncertain receiver']}}}
         for skipped in (None, cases[0], cases[-1]):

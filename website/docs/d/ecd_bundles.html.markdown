@@ -61,7 +61,7 @@ The bundles supports the following attributes:
 
 ---
 
-### `bundles.desktop_type_attribute`
+### `bundles-desktop_type_attribute`
 
 The desktop_type_attribute supports the following attributes:
 
@@ -72,7 +72,7 @@ The desktop_type_attribute supports the following attributes:
 
 ---
 
-### `bundles.disks`
+### `bundles-disks`
 
 The disks supports the following attributes:
 

@@ -1331,6 +1331,44 @@ func TestUnitRunDiffCheckDeletedDocsPage(t *testing.T) {
 			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sameNameEntity)
 		}
 	})
+	t.Run("data source page renamed while same-named resource remains", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+
+		diff := &diffparser.Diff{Files: []*diffparser.DiffFile{{
+			Mode:     diffparser.DELETED,
+			OrigName: sameNameDocsDPath,
+		}}}
+		provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{
+			sameNameEntity: {},
+		}}
+		report, exitCode := runDiffCheck(diff, map[splitlayout.Kind]map[string]struct{}{}, provider)
+
+		if exitCode != 0 {
+			t.Fatalf("exitCode = %d, want 0 (a resource registration must not block a data source page rename)", exitCode)
+		}
+		if len(report.failedNames) != 0 {
+			t.Errorf("failedNames = %v, want none", report.failedNames)
+		}
+	})
+	t.Run("data source still registered", func(t *testing.T) {
+		t.Chdir(t.TempDir())
+
+		diff := &diffparser.Diff{Files: []*diffparser.DiffFile{{
+			Mode:     diffparser.DELETED,
+			OrigName: sameNameDocsDPath,
+		}}}
+		provider := &schema.Provider{DataSourcesMap: map[string]*schema.Resource{
+			sameNameEntity: {},
+		}}
+		report, exitCode := runDiffCheck(diff, map[splitlayout.Kind]map[string]struct{}{}, provider)
+
+		if exitCode != 1 {
+			t.Fatalf("exitCode = %d, want 1 (the data source page is deleted while the data source is registered)", exitCode)
+		}
+		if len(report.failedNames) != 1 || report.failedNames[0] != sameNameEntity {
+			t.Errorf("failedNames = %v, want [%s]", report.failedNames, sameNameEntity)
+		}
+	})
 	t.Run("entity removed with its page", func(t *testing.T) {
 		t.Chdir(t.TempDir())
 

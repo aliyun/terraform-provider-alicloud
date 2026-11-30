@@ -63,7 +63,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.region_statuses`
+### `groups-region_statuses`
 
 The region_statuses supports the following attributes:
 

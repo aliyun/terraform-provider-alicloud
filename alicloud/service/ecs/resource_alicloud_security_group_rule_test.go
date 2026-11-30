@@ -17,6 +17,7 @@ import (
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/ecs"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -136,6 +137,380 @@ func TestAccAliCloudECSSecurityGroupRuleEgress(t *testing.T) {
 		},
 	})
 
+}
+
+// TestAccAliCloudECSSecurityGroupRuleDeleteDriftedRule reproduces the reported
+// destroy failure scenario: the rule is still in effect but its priority was
+// modified out of band, so RevokeSecurityGroup answers with a rule-not-exist
+// error. The destroy must keep failing instead of silently succeeding while
+// the rule remains active, and must destroy normally once the drift is
+// restored. Every plan skips the refresh on purpose: the destroy has to revoke
+// with the stale state tuple, so the revoke itself fails and the Delete guard
+// decides under exactly the classification under test (the default-refresh
+// destroy, which refreshes the tuple before revoking, is covered separately
+// by TestAccAliCloudECSSecurityGroupRuleReadDriftedRule).
+func TestAccAliCloudECSSecurityGroupRuleDeleteDriftedRule(t *testing.T) {
+	resourceId := "alicloud_security_group_rule.test"
+	name := tfacctest.RandString(4)
+	var securityGroupId, cloudRuleId string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		AdditionalCLIOptions: &resource.AdditionalCLIOptions{
+			Plan: resource.PlanOptions{NoRefresh: true},
+		},
+		CheckDestroy: testAccCheckSecurityGroupRuleDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: hclSecurityGroupRuleDeleteDrifted(name),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "type", "ingress"),
+					resource.TestCheckResourceAttr(resourceId, "ip_protocol", "tcp"),
+					resource.TestCheckResourceAttr(resourceId, "port_range", "80/80"),
+					resource.TestCheckResourceAttr(resourceId, "cidr_ip", "0.0.0.0/0"),
+					resource.TestCheckResourceAttr(resourceId, "policy", "accept"),
+					resource.TestCheckResourceAttr(resourceId, "priority", "1"),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok {
+							return fmt.Errorf("resource %s not found in state", resourceId)
+						}
+						securityGroupId = rs.Primary.Attributes["security_group_id"]
+						cloudRuleId = rs.Primary.Attributes["security_group_rule_id"]
+						if securityGroupId == "" || cloudRuleId == "" {
+							return fmt.Errorf("state has no security_group_id / security_group_rule_id for %s", resourceId)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				// Drift the priority out of band: the rule stays in effect while
+				// the state tuple no longer matches it, so the revoke answers
+				// with the rule-not-exist code.
+				PreConfig: func() {
+					testAccModifySecurityGroupRulePriority(t, securityGroupId, cloudRuleId, "2")
+				},
+				Config:      hclSecurityGroupRuleDeleteDrifted(name),
+				Destroy:     true,
+				ExpectError: regexp.MustCompile(`InvalidSecurityGroupRule\.RuleNotExist`),
+			},
+			{
+				// Restore the priority so the rule matches the state tuple again:
+				// the destroy must now revoke the rule and the security group
+				// normally, leaving nothing behind.
+				PreConfig: func() {
+					testAccModifySecurityGroupRulePriority(t, securityGroupId, cloudRuleId, "1")
+				},
+				Config:  hclSecurityGroupRuleDeleteDrifted(name),
+				Destroy: true,
+			},
+		},
+	})
+
+}
+
+// TestAccAliCloudECSSecurityGroupRuleReadDriftedRule pins the Read fix on the
+// default refresh path: the full-tuple lookup misses a rule
+// whose priority drifted out of band, so the ordinary refresh must not drop
+// the rule from state — a later default-refresh destroy would then report
+// success without ever reaching Delete, leaving the still-effective rule
+// behind and the new Delete guard unreachable. The refresh-only step asserts
+// the resource survives the refresh with the cloud tuple and a rebuilt ID,
+// and the final destroy step (default refresh, no NoRefresh) then revokes the
+// drifted rule: Delete parses the refreshed priority out of the rebuilt ID, so
+// the revoke matches the rule actually in effect and the cloud ends up clean.
+// The rule id itself is compared against the cloud at check time, not against
+// the id captured before the drift: ModifySecurityGroupRule re-materializes
+// the entry, so the SecurityGroupRuleId legitimately changes across the drift.
+// The rebuilt ID is likewise derived from the cloud rule the state points at:
+// the re-materialized entry has been observed to come back on policy drop
+// even when the modify pins accept, so the assertion checks the tuple the
+// cloud reports instead of assuming the policy the modify requested.
+func TestAccAliCloudECSSecurityGroupRuleReadDriftedRule(t *testing.T) {
+	resourceId := "alicloud_security_group_rule.test"
+	name := tfacctest.RandString(4)
+	var securityGroupId, cloudRuleId, driftedId string
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             testAccCheckSecurityGroupRuleCidrIpDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: hclSecurityGroupRuleDeleteDrifted(name),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "priority", "1"),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok {
+							return fmt.Errorf("resource %s not found in state", resourceId)
+						}
+						securityGroupId = rs.Primary.Attributes["security_group_id"]
+						cloudRuleId = rs.Primary.Attributes["security_group_rule_id"]
+						if securityGroupId == "" || cloudRuleId == "" {
+							return fmt.Errorf("state has no security_group_id / security_group_rule_id for %s", resourceId)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				// Drift the priority out of band and only refresh the state:
+				// the resource must survive the refresh with the cloud tuple
+				// and a rebuilt ID instead of being dropped from state, and
+				// the follow-up plan must surface the drift as an update.
+				PreConfig: func() {
+					testAccModifySecurityGroupRulePriority(t, securityGroupId, cloudRuleId, "2")
+				},
+				RefreshState:       true,
+				ExpectNonEmptyPlan: true,
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "priority", "2"),
+					func(s *terraform.State) error {
+						rs, ok := s.RootModule().Resources[resourceId]
+						if !ok || rs.Primary == nil {
+							return fmt.Errorf("resource %s was dropped from state by the refresh: a default-refresh destroy would report success without ever revoking the still-effective rule", resourceId)
+						}
+						// The refreshed state must carry the rule id actually in
+						// effect: an out-of-band ModifySecurityGroupRule
+						// re-materializes the entry with a new
+						// SecurityGroupRuleId, so the id after the drift is
+						// legitimately different from the one step 1 captured
+						// and is compared against the cloud as it is now. The
+						// re-materialized entry is also observed to come back
+						// on policy drop even when the modify pins accept, so
+						// the expected ID is derived from the cloud rule the
+						// state points at instead of assuming the policy the
+						// modify asked for.
+						stateRuleId := rs.Primary.Attributes["security_group_rule_id"]
+						if stateRuleId == "" {
+							return fmt.Errorf("refreshed state carries no security_group_rule_id for %s", resourceId)
+						}
+						inEffect := testAccSecurityGroupRulesByIdentity(t, securityGroupId)
+						var cloudRule *ecs.Permission
+						for i := range inEffect {
+							if inEffect[i].SecurityGroupRuleId == stateRuleId {
+								cloudRule = &inEffect[i]
+								break
+							}
+						}
+						if cloudRule == nil {
+							ids := make([]string, 0, len(inEffect))
+							for _, ru := range inEffect {
+								ids = append(ids, ru.SecurityGroupRuleId+" (priority "+ru.Priority+")")
+							}
+							return fmt.Errorf("refreshed state carries security_group_rule_id %s, but the rules in effect for the identity are %v", stateRuleId, ids)
+						}
+						if cloudRule.Priority != "2" {
+							return fmt.Errorf("expected the cloud rule %s to report the drifted priority 2, got %s", stateRuleId, cloudRule.Priority)
+						}
+						driftedId = securityGroupId + ":ingress:tcp:80/80:intranet:0.0.0.0/0:" + strings.ToLower(cloudRule.Policy) + ":" + cloudRule.Priority
+						if rs.Primary.ID != driftedId {
+							return fmt.Errorf("expected the refresh to rebuild the ID on the cloud tuple %s, got %s", driftedId, rs.Primary.ID)
+						}
+						return nil
+					},
+				),
+			},
+			{
+				// Destroy with the default refresh (no NoRefresh): the refresh
+				// keeps the drifted rule in state with the cloud tuple, so
+				// Delete revokes the rule actually in effect. The check runs
+				// against the pre-destroy state snapshot, which must still
+				// carry the refreshed rule, and then confirms on the cloud
+				// that the revoke really removed it. Both the state assertion
+				// and the revoked wait use the ID derived from the cloud rule
+				// in step 2, so the wait polls the full tuple actually in
+				// effect instead of a hardcoded one that would return
+				// not-found immediately even with the rule still present.
+				Config:  hclSecurityGroupRuleDeleteDrifted(name),
+				Destroy: true,
+				Check: func(s *terraform.State) error {
+					rs, ok := s.RootModule().Resources[resourceId]
+					if !ok || rs.Primary == nil {
+						return fmt.Errorf("resource %s was dropped from state before the destroy: the destroy would silently pass over the still-effective rule", resourceId)
+					}
+					if rs.Primary.ID != driftedId {
+						return fmt.Errorf("expected the pre-destroy state to carry the refreshed ID %s, got %s", driftedId, rs.Primary.ID)
+					}
+					return testAccWaitSecurityGroupRuleRevoked(t, driftedId)
+				},
+			},
+		},
+	})
+
+}
+
+// testAccWaitSecurityGroupRuleRevoked polls until the rule is no longer
+// readable from the cloud, so the destroy-step check tolerates the rule list
+// API's eventual consistency right after the revoke.
+func testAccWaitSecurityGroupRuleRevoked(t *testing.T, ruleId string) error {
+	t.Helper()
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	ecsService := ecssvc.NewService(client)
+	return retry.Retry(2*time.Minute, func() *retry.RetryError {
+		_, err := ecsService.DescribeSecurityGroupRule(ruleId)
+		if err == nil {
+			return retry.RetryableError(fmt.Errorf("security group rule %s is still readable after the destroy", ruleId))
+		}
+		if NotFoundError(err) {
+			return nil
+		}
+		return retry.NonRetryableError(err)
+	})
+}
+
+// testAccModifySecurityGroupRulePriority drifts or restores the cloud priority
+// of one rule out of band, exactly like a console or CLI change done outside
+// Terraform, and waits until the new priority is visible so the following step
+// observes a real drift. The modify request still
+// sends the policy per the documented contract, but the cloud has been observed
+// to re-materialize the entry on policy drop regardless — even when the request
+// pins accept — so callers asserting on the durable post-drift tuple must read
+// it back from the cloud instead of assuming accept. The wait matches the
+// identity tuple instead of the rule id because ModifySecurityGroupRule
+// re-materializes the entry under a fresh rule id.
+func testAccModifySecurityGroupRulePriority(t *testing.T, securityGroupId, securityGroupRuleId, priority string) {
+	t.Helper()
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	err := retry.Retry(5*time.Minute, func() *retry.RetryError {
+		request := ecs.CreateModifySecurityGroupRuleRequest()
+		request.SecurityGroupId = securityGroupId
+		request.SecurityGroupRuleId = securityGroupRuleId
+		// Send the policy per the documented contract. Empirically the
+		// modify patches the entry in place honoring it, then re-materializes
+		// the entry under a fresh SecurityGroupRuleId on policy drop — even
+		// when the request pins accept — so the durable post-drift tuple must
+		// be read back from the cloud instead of assumed (see the
+		// ReadDriftedRule checks). NicType is deliberately not sent: the API
+		// does not support modifying it by rule id.
+		request.Policy = "accept"
+		request.Priority = priority
+		_, err := client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
+			return ecsClient.ModifySecurityGroupRule(request)
+		})
+		if err != nil {
+			if helper.NeedRetry(err) {
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("modifying the priority of security group rule %s to %s failed: %v", securityGroupRuleId, priority, err)
+	}
+
+	// Wait on the identity tuple rather than the rule id: the modify
+	// re-materializes the entry with a fresh SecurityGroupRuleId shortly
+	// after patching it in place, so a wait keyed on the id captured before
+	// the drift would race the swap. The identity match mirrors
+	// testAccSecurityGroupRulesByIdentity and the production
+	// DescribeSecurityGroupRuleByIdentity.
+	err = retry.Retry(2*time.Minute, func() *retry.RetryError {
+		request := ecs.CreateDescribeSecurityGroupAttributeRequest()
+		request.RegionId = client.RegionId
+		request.SecurityGroupId = securityGroupId
+		request.Direction = "ingress"
+		request.NicType = "intranet"
+		request.MaxResults = requests.NewInteger(1000)
+		raw, err := client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
+			return ecsClient.DescribeSecurityGroupAttribute(request)
+		})
+		if err != nil {
+			return retry.NonRetryableError(err)
+		}
+		response, ok := raw.(*ecs.DescribeSecurityGroupAttributeResponse)
+		if !ok || response == nil {
+			return retry.NonRetryableError(fmt.Errorf("DescribeSecurityGroupAttribute returned no response for security group %s", securityGroupId))
+		}
+		for _, ru := range response.Permissions.Permission {
+			if testAccDriftedSecurityGroupRuleIdentity(ru) && ru.Priority == priority {
+				return nil
+			}
+		}
+		return retry.RetryableError(fmt.Errorf("no rule for the drift identity in security group %s reports priority %s yet", securityGroupId, priority))
+	})
+	if err != nil {
+		t.Fatalf("the new priority %s of security group rule %s never became visible: %v", priority, securityGroupRuleId, err)
+	}
+}
+
+// testAccDriftedSecurityGroupRuleIdentity reports whether the cloud permission
+// carries this suite's drift identity — TCP 80/80 from 0.0.0.0/0 — the same
+// tuple Service.DescribeSecurityGroupRuleByIdentity matches in production,
+// deliberately ignoring the mutable policy and priority. Callers scope the
+// DescribeSecurityGroupAttribute request to ingress intranet rules first.
+func testAccDriftedSecurityGroupRuleIdentity(ru ecs.Permission) bool {
+	return strings.EqualFold(ru.IpProtocol, "tcp") && ru.PortRange == "80/80" && ru.SourceCidrIp == "0.0.0.0/0"
+}
+
+// testAccSecurityGroupRulesByIdentity returns the rules currently in effect
+// for this test's identity tuple — ingress TCP 80/80 intranet from
+// 0.0.0.0/0 — ignoring the mutable policy and priority, the same match
+// Service.DescribeSecurityGroupRuleByIdentity performs. The drift-step check
+// compares the refreshed state against this cloud truth instead of against
+// the rule id captured before the drift: ModifySecurityGroupRule
+// re-materializes the entry, so its SecurityGroupRuleId changes across the
+// out-of-band modification.
+func testAccSecurityGroupRulesByIdentity(t *testing.T, securityGroupId string) []ecs.Permission {
+	t.Helper()
+	client := acctest.Provider.Meta().(*connectivity.AliyunClient)
+	request := ecs.CreateDescribeSecurityGroupAttributeRequest()
+	request.RegionId = client.RegionId
+	request.SecurityGroupId = securityGroupId
+	request.Direction = "ingress"
+	request.NicType = "intranet"
+	request.MaxResults = requests.NewInteger(1000)
+	raw, err := client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
+		return ecsClient.DescribeSecurityGroupAttribute(request)
+	})
+	if err != nil {
+		t.Fatalf("describing security group %s failed: %v", securityGroupId, err)
+	}
+	response, ok := raw.(*ecs.DescribeSecurityGroupAttributeResponse)
+	if !ok || response == nil {
+		t.Fatalf("DescribeSecurityGroupAttribute returned no response for security group %s", securityGroupId)
+	}
+	matched := make([]ecs.Permission, 0)
+	for _, ru := range response.Permissions.Permission {
+		if testAccDriftedSecurityGroupRuleIdentity(ru) {
+			matched = append(matched, ru)
+		}
+	}
+	return matched
+}
+
+func hclSecurityGroupRuleDeleteDrifted(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "tf-testAccSGRDrift%s"
+}
+
+data "alicloud_vpcs" "test" {
+  name_regex = "^default-NODELETING$"
+}
+
+resource "alicloud_security_group" "test" {
+  vpc_id              = data.alicloud_vpcs.test.ids.0
+  security_group_name = var.name
+}
+
+resource "alicloud_security_group_rule" "test" {
+  type              = "ingress"
+  ip_protocol       = "tcp"
+  nic_type          = "intranet"
+  policy            = "accept"
+  port_range        = "80/80"
+  priority          = 1
+  security_group_id = alicloud_security_group.test.id
+  cidr_ip           = "0.0.0.0/0"
+}
+`, name)
 }
 
 func TestAccAliCloudECSSecurityGroupRuleMulti(t *testing.T) {

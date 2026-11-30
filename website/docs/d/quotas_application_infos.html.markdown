@@ -82,7 +82,7 @@ The applications supports the following attributes:
 * `approve_value` - The approve value.
 * `audit_reason` - The audit reason.
 * `desire_value` - The desire value of the quota application.
-* `dimensions` - The quota dimensions. See [`dimensions`](#applicationsdimensions) below.
+* `dimensions` - The quota dimensions. See [`dimensions`](#applications-dimensions) below.
 * `effective_time` - The effective time.
 * `expire_time` - The expire time.
 * `id` - The ID of the Application Info.
@@ -97,7 +97,7 @@ The applications supports the following attributes:
 
 ---
 
-### `applications.dimensions`
+### `applications-dimensions`
 
 The dimensions supports the following:
 

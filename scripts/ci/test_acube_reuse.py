@@ -121,6 +121,40 @@ class ReuseTest(unittest.TestCase):
         self.assertEqual(record['status']['status'], 'success')
         self.assertEqual(reports[0]['status'], 'success')
 
+    def test_28562_mixed_site_suite_uses_intl_reuse_or_submits_only_the_intl_remainder(self):
+        domestic = [f'TestAccDomestic{i}' for i in range(9)]
+        international = 'TestAccIntlAccount'
+        frozen = self.frozen()
+        frozen['packages'] = {PACKAGE: [*domestic, international]}
+        frozen['scope']['internationalCases'] = {PACKAGE: [international]}
+        domestic_hits = {name: 41 for name in domestic}
+        for reused in (True, False):
+            with self.subTest(reused=reused), tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()):
+                intl_hits = {international: 40516} if reused else {}
+                lookups = [domestic_hits, intl_hits, domestic_hits] + ([intl_hits] if reused else [])
+                client = Client(lookups)
+                output = Path(root)
+                m.execute(client, frozen, 'acctest', '28562', output)
+                self.assertEqual(
+                    [(q.get('accountSite', 'domestic'), q['testCases']) for q in client.queries],
+                    [('domestic', domestic), ('intl', [international]), ('domestic', domestic)]
+                    + ([('intl', [international])] if reused else []))
+                record = json.loads((output / (m.digest(PACKAGE + '#intl') + '.json')).read_text())
+                self.assertEqual(record['candidateRequest'], client.queries[1])
+                self.assertEqual(len(client.submissions), 0 if reused else 1)
+                if reused:
+                    self.assertEqual(record['reusedCases'], {international: '40516'})
+                else:
+                    self.assertEqual(client.submissions[0], client.queries[1])
+
+    def test_intl_result_requires_an_intl_account(self):
+        request = {'mode': 'acctest', 'sourceId': 'a'*64, 'checkBaseSourceId': 'b'*64,
+                   'commitSha': 'c'*40, 'baseCommitSha': 'd'*40, 'accountSite': 'intl'}
+        for site in ('domestic', None):
+            with self.subTest(site=site), self.assertRaisesRegex(ValueError, 'AccTest account site mismatch'):
+                result = {**request, 'exitCode': 0, 'accountSite': site}
+                m.validate_result({'status': 'success', 'result': result}, request)
+
     def test_scan_limit_runs_every_case_and_preserves_skip_reason_when_resuming(self):
         client = Client([m.ReuseScanLimitReached()])
         with tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()) as log:

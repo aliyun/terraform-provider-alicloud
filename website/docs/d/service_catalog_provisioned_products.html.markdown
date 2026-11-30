@@ -81,7 +81,7 @@ The provisioned_products supports the following attributes:
 
 ---
 
-### `provisioned_products.outputs`
+### `provisioned_products-outputs`
 
 The outputs supports the following attributes:
 
@@ -91,7 +91,7 @@ The outputs supports the following attributes:
 
 ---
 
-### `provisioned_products.parameters`
+### `provisioned_products-parameters`
 
 The parameters supports the following attributes:
 
@@ -130,7 +130,7 @@ The products supports the following attributes:
 
 ---
 
-### `products.outputs`
+### `products-outputs`
 
 The outputs supports the following attributes:
 
@@ -140,7 +140,7 @@ The outputs supports the following attributes:
 
 ---
 
-### `products.parameters`
+### `products-parameters`
 
 The parameters supports the following attributes:
 

@@ -98,7 +98,7 @@ func TestUnitFrameworkNestedAttributeHeadingStillPrefixes(t *testing.T) {
 		"instances.tags.key": {Name: "instances.tags.key"},
 	}
 	body := "## Attributes Reference\n\n" +
-		"### `instances.tags`\n\n" +
+		"### `instances-tags`\n\n" +
 		"The tags support the following:\n\n" +
 		"* `key` - The key of the tag.\n" +
 		"## Timeouts\n"

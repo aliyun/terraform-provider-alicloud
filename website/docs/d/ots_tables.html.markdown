@@ -60,7 +60,7 @@ The tables supports the following attributes:
 
 ---
 
-### `tables.primary_key`
+### `tables-primary_key`
 
 The primary_key supports the following attributes:
 
@@ -69,7 +69,7 @@ The primary_key supports the following attributes:
 
 ---
 
-### `tables.defined_column`
+### `tables-defined_column`
 
 The defined_column supports the following attributes:
 
