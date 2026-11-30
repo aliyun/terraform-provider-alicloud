@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -51,6 +52,33 @@ func TestUnitRoaGetWithContextResponseBodyShape(t *testing.T) {
 				t.Fatalf("object response was not unwrapped: %#v", result)
 			}
 		})
+	}
+}
+
+func TestUnitRoaGetWithContextRedirectResponse(t *testing.T) {
+	// The transport never follows a signed redirect (see contextHTTPClient), so
+	// every 3xx answer must be reported as an error instead of a success.
+	for _, status := range []int{http.StatusMovedPermanently, http.StatusFound, http.StatusTemporaryRedirect, http.StatusPermanentRedirect} {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			w.Header().Set("Location", "https://elsewhere.example.com")
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"Success":true}`))
+		}))
+		t.Cleanup(server.Close)
+		client := newContextRPCTestClient(t, server.URL)
+
+		result, err := client.RoaGetWithContext(context.Background(), "foasconsole", "2019-06-01", "/test", nil, nil, nil)
+		if err == nil {
+			t.Fatalf("status %d: redirect was treated as success: %#v", status, result)
+		}
+		if !strings.Contains(err.Error(), "not followed across a redirect") || !strings.Contains(err.Error(), fmt.Sprintf("status %d", status)) {
+			t.Fatalf("status %d: error = %v, want redirect rejection with status", status, err)
+		}
+		var sdkErr *tea.SDKError
+		if errors.As(err, &sdkErr) {
+			t.Fatalf("status %d: redirect rejection should not be a business SDKError: %v", status, err)
+		}
 	}
 }
 
