@@ -275,12 +275,28 @@ class DocumentExamplesTest(unittest.TestCase):
         # Templates and heredocs do not add duplicate declarations to real HCL.
         docs.check_provider_source(CONFIG + 'locals { text = <<EOT\n' + PROVIDER + 'EOT\n}\n')
 
+    def test_random_integer_in_standalone_document_example(self):
+        resource = 'resource "random_integer" "suffix" {\n  min = 10000\n  max = 99999\n}\n'
+        site = 'resource "alicloud_esa_site" "example" { site_name = "compression-${random_integer.suffix.result}.com" }\n'
+        for declaration in ('', 'random = { source = "hashicorp/random", version = "= 3.7.2" }',
+                            'random = { source = "registry.terraform.io/hashicorp/random" }'):
+            with self.subTest(declaration=declaration):
+                provider = PROVIDER.replace('    alicloud =', '    ' + declaration + '\n    alicloud =')
+                source = provider + 'provider "random" {}\n' + resource + site
+                result = Repository({}, {DOC: page(source)}).plan()
+                self.assertEqual(result['blocked'], [])
+                self.assertEqual(len(result['examples']), 1)
+
+        missing = CONFIG + 'output "suffix" { value = random_integer.missing.result }\n'
+        self.assertIn('random_integer.missing', str(Repository({}, {DOC: page(missing)}).plan()['blocked']))
+
     def test_modules_backends_extra_providers_inputs_and_placeholders_block(self):
         inputs = [
             CONFIG + 'module "external" { source = "./elsewhere" }\n',
             CONFIG + 'terraform { backend "oss" {} }\n',
-            CONFIG + 'provider "random" {}\n',
-            CONFIG + 'resource "random_pet" "extra" {}\n',
+            CONFIG + 'provider "external" {}\n',
+            CONFIG + 'resource "local_file" "extra" {}\n',
+            CONFIG.replace('    alicloud =', '    random = { source = "other/random" }\n    alicloud ='),
             CONFIG + 'variable "required" { type = string }\n',
             CONFIG + 'locals { input = file("cert.pem") }\n',
             CONFIG.replace('"one"', '"<instance-name>"'),

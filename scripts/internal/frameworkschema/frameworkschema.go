@@ -210,9 +210,7 @@ func (e *extractor) extractFields(lit *ast.CompositeLit, prefix string) {
 		}
 
 		props := map[string]interface{}{"Name": name}
-		if body, ok := kv.Value.(*ast.CompositeLit); ok {
-			extractProperties(body, props)
-		}
+		e.extractFieldProperties(kv.Value, props, 0)
 		e.fields[prefix+name] = props
 		// The field's own value carries its nested object: a nested attribute's
 		// Attributes map, or a List/Set/Map attribute whose ElementType is an
@@ -221,6 +219,47 @@ func (e *extractor) extractFields(lit *ast.CompositeLit, prefix string) {
 		// under this field.
 		e.extractObject(kv.Value, prefix+name+".", 0)
 	}
+}
+
+// extractFieldProperties reads a field declaration even when a same-file helper
+// returns it. The helper carries the same Optional/Required/Computed and plan
+// modifier contract as an inline composite literal.
+func (e *extractor) extractFieldProperties(expr ast.Expr, props map[string]interface{}, depth int) {
+	if depth > maxObjectDepth {
+		return
+	}
+	switch node := expr.(type) {
+	case *ast.CompositeLit:
+		extractProperties(node, props)
+	case *ast.CallExpr:
+		if fn := e.resolveCall(node); fn != nil {
+			e.extractFieldFunc(fn, props, depth+1)
+		}
+	case *ast.Ident:
+		if value, ok := e.decls[node.Name]; ok {
+			e.extractFieldProperties(value, props, depth+1)
+		}
+	case *ast.ParenExpr:
+		e.extractFieldProperties(node.X, props, depth+1)
+	}
+}
+
+func (e *extractor) extractFieldFunc(fn *ast.FuncDecl, props map[string]interface{}, depth int) {
+	if fn == nil || fn.Body == nil || depth > maxObjectDepth {
+		return
+	}
+	local := e.withLocalDecls(fn.Body)
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if _, ok := n.(*ast.FuncLit); ok {
+			return false
+		}
+		ret, ok := n.(*ast.ReturnStmt)
+		if !ok || len(ret.Results) != 1 {
+			return true
+		}
+		local.extractFieldProperties(ret.Results[0], props, depth)
+		return false
+	})
 }
 
 // extractObject records the fields of every object declared inside expr under
@@ -456,8 +495,44 @@ func extractProperties(lit *ast.CompositeLit, props map[string]interface{}) {
 			if requiresReplace(kv.Value) {
 				props["ForceNew"] = true
 			}
+		case "Validators":
+			// Nested blocks have no Required field. An explicit RequiredValidator
+			// is the project's contract for rejecting a null block; size validators
+			// alone do not qualify because they skip null values.
+			if hasRequiredValidator(kv.Value) {
+				props["Required"] = true
+			}
 		}
 	}
+}
+
+func hasRequiredValidator(expr ast.Expr) bool {
+	compLit, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return false
+	}
+	for _, elt := range compLit.Elts {
+		if strings.HasSuffix(validatorTypeName(elt), "RequiredValidator") {
+			return true
+		}
+	}
+	return false
+}
+
+func validatorTypeName(expr ast.Expr) string {
+	switch node := expr.(type) {
+	case *ast.CompositeLit:
+		return validatorTypeName(node.Type)
+	case *ast.CallExpr:
+		return validatorTypeName(node.Fun)
+	case *ast.UnaryExpr:
+		return validatorTypeName(node.X)
+	case *ast.Ident:
+		return node.Name
+	case *ast.SelectorExpr:
+		return node.Sel.Name
+	}
+	return ""
 }
 
 // requiresReplace reports whether a PlanModifiers list contains a

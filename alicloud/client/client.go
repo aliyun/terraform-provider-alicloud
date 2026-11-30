@@ -3400,6 +3400,12 @@ func (client *AliyunClient) RpcGet(apiProductCode string, apiVersion string, api
 	return client.rpcRequest("GET", apiProductCode, apiVersion, apiName, query, body, true, "")
 }
 
+// RpcGetNoRetry invokes an RPC API request with GET method and SDK auto-retry disabled,
+// leaving retry classification and budgeting to the caller (e.g. helper.RetryWithPolicy).
+func (client *AliyunClient) RpcGetNoRetry(apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequest("GET", apiProductCode, apiVersion, apiName, query, body, false, "")
+}
+
 func (client *AliyunClient) rpcRequest(method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool, endpoint string) (map[string]interface{}, error) {
 	return client.rpcRequestWithTimeouts(method, apiProductCode, apiVersion, apiName, query, body, autoRetry, endpoint)
 }
@@ -3491,6 +3497,12 @@ func (client *AliyunClient) RoaGet(apiProductCode string, apiVersion string, pat
 	return client.roaRequest("GET", apiProductCode, apiVersion, "", pathName, query, headers, body, true)
 }
 
+// RoaGetNoRetry invokes a ROA API request with GET method and SDK auto-retry disabled,
+// leaving retry classification and budgeting to the caller (e.g. helper.RetryWithPolicy).
+func (client *AliyunClient) RoaGetNoRetry(apiProductCode string, apiVersion string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error) {
+	return client.roaRequest("GET", apiProductCode, apiVersion, "", pathName, query, headers, body, false)
+}
+
 // RoaDelete invoking ROA API request with DELETE method
 // parameters:
 //
@@ -3561,6 +3573,12 @@ func (client *AliyunClient) RoaPutWithApiName(apiProductCode string, apiVersion 
 //	body - API parameters in body
 func (client *AliyunClient) RoaGetWithApiName(apiProductCode string, apiVersion string, apiName string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error) {
 	return client.roaRequest("GET", apiProductCode, apiVersion, apiName, pathName, query, headers, body, true)
+}
+
+// RoaGetWithApiNameNoRetry invokes a ROA API request with GET method, explicit action name,
+// and SDK auto-retry disabled, leaving retry classification and budgeting to the caller.
+func (client *AliyunClient) RoaGetWithApiNameNoRetry(apiProductCode string, apiVersion string, apiName string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error) {
+	return client.roaRequest("GET", apiProductCode, apiVersion, apiName, pathName, query, headers, body, false)
 }
 
 // RoaDeleteWithApiName invoking ROA API request with DELETE method
