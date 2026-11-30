@@ -150,7 +150,7 @@ func buildMessageServiceSubscriptionDmAttributes(get func(string) interface{}) (
 
 	if pushType, _ := get("push_type").(string); pushType == "dm" {
 		if len(dmAttributesMap) == 0 {
-			return nil, tferrs.WrapError(fmt.Errorf("`dm_attributes` is required when `push_type` is `dm`"))
+			return nil, tferrs.WrapError(fmt.Errorf("`dm_attributes` must set `account_name` or `subject` when `push_type` is `dm`"))
 		}
 		if stsRoleArn, _ := get("sts_role_arn").(string); stsRoleArn == "" {
 			return nil, tferrs.WrapError(fmt.Errorf("`sts_role_arn` is required when `push_type` is `dm`"))
@@ -201,7 +201,9 @@ func buildMessageServiceSubscriptionRequest(get func(string) interface{}, getOk 
 	if err != nil {
 		return nil, err
 	}
-	if len(dmAttributesMap) > 0 {
+	// DmAttributes is only meaningful for dm push; a dm_attributes block that is set
+	// while push_type is not dm must not be sent to Subscribe.
+	if pushType, _ := get("push_type").(string); pushType == "dm" && len(dmAttributesMap) > 0 {
 		dmAttributesMapJson, err := json.Marshal(dmAttributesMap)
 		if err != nil {
 			return nil, tferrs.WrapError(err)

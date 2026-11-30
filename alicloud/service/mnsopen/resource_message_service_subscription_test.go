@@ -109,8 +109,11 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	errorCodes := []string{"NonRetryableError", "Throttling", "nil"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1 // a counter used to cover retry scenario; the same below
-		patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, query map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "Subscribe" {
+				// push_type is not dm in this fixture, so the dm_attributes block must not be sent.
+				assert.NotContains(t, query, "DmAttributes")
+				assert.NotContains(t, body, "DmAttributes")
 				switch errorCode {
 				case "NonRetryableError":
 					return failedResponseMock(errorCode)
@@ -556,7 +559,15 @@ func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"dm_attributes": tfacctest.REMOVEKEY,
 				}),
-				ExpectError: regexp.MustCompile("`dm_attributes` is required when `push_type` is `dm`"),
+				ExpectError: regexp.MustCompile("`dm_attributes` must set `account_name` or `subject` when `push_type` is `dm`"),
+			},
+			{
+				// A present but empty dm_attributes block must fail with a field-level message
+				// instead of the generic "required" one.
+				Config: testAccConfig(map[string]interface{}{
+					"dm_attributes": []map[string]interface{}{{}},
+				}),
+				ExpectError: regexp.MustCompile("`dm_attributes` must set `account_name` or `subject`"),
 			},
 			{
 				// Omitting sts_role_arn while push_type stays dm must also fail at plan time.
