@@ -161,7 +161,7 @@ The following arguments are supported:
 * `volume_mountpoint` - (Optional, ForceNew) The mount target of the file system. Take note of the following information:
   - If you do not specify the VolumeId parameter, you can leave the VolumeMountpoint parameter empty. A mount target is created by default.
   - If you specify the VolumeId parameter, the VolumeMountpoint parameter is required.
-* `volume_protocol` - (Optional, ForceNew) The type of the protocol that is used by the file system. Valid values: `NFS`, `SMB`. Default value: `NFS`.
+* `volume_protocol` - (Optional, ForceNew) The type of the protocol that is used by the file system. Valid values: `nfs`, `smb`.
 * `volume_type` - (Optional, ForceNew) The type of the shared storage. Only Apsara File Storage NAS file systems are supported.
 * `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch. E-HPC supports only VPC networks.
 * `without_agent` - (Optional) Specifies whether not to install the agent. Default value: `false`.
@@ -200,7 +200,7 @@ The additional_volumes supports the following:
 * `volume_id` - (Optional) The ID of the additional file system.
 * `volume_mount_option` - (Optional) The mount options of the file system.
 * `volume_mountpoint` - (Optional) The mount target of the additional file system.
-* `volume_protocol` - (Optional) The type of the protocol that is used by the additional file system. Valid values: `NFS`, `SMB`. Default value: `NFS`
+* `volume_protocol` - (Optional) The type of the protocol that is used by the additional file system. Valid values: `nfs`, `smb`.
 * `volume_type` - (Optional) The type of the additional shared storage. Only NAS file systems are supported.
 
 ---

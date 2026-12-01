@@ -184,7 +184,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.auto_mode`
+### `clusters-auto_mode`
 
 The auto_mode supports the following attributes:
 
@@ -192,7 +192,7 @@ The auto_mode supports the following attributes:
 
 ---
 
-### `clusters.connections`
+### `clusters-connections`
 
 The connections supports the following attributes:
 
@@ -203,7 +203,7 @@ The connections supports the following attributes:
 
 ---
 
-### `clusters.maintenance_window`
+### `clusters-maintenance_window`
 
 The maintenance_window supports the following attributes:
 
@@ -215,7 +215,7 @@ The maintenance_window supports the following attributes:
 
 ---
 
-### `clusters.operation_policy`
+### `clusters-operation_policy`
 
 The operation_policy supports the following attributes:
 
@@ -223,7 +223,7 @@ The operation_policy supports the following attributes:
 
 ---
 
-### `clusters.operation_policy.cluster_auto_upgrade`
+### `clusters-operation_policy-cluster_auto_upgrade`
 
 The cluster_auto_upgrade supports the following attributes:
 

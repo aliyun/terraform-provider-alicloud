@@ -150,7 +150,7 @@ The configurations supports the following attributes:
 
 ---
 
-### `configurations.data_disks`
+### `configurations-data_disks`
 
 The data_disks supports the following attributes:
 
@@ -163,7 +163,7 @@ The data_disks supports the following attributes:
 
 ---
 
-### `configurations.spot_price_limit`
+### `configurations-spot_price_limit`
 
 The spot_price_limit supports the following attributes:
 
@@ -172,7 +172,7 @@ The spot_price_limit supports the following attributes:
 
 ---
 
-### `configurations.instance_pattern_info`
+### `configurations-instance_pattern_info`
 
 The instance_pattern_info supports the following attributes:
 

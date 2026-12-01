@@ -189,7 +189,7 @@ The alerts supports the following attributes:
 
 ---
 
-### `alerts.configuration`
+### `alerts-configuration`
 
 The configuration supports the following attributes:
 
@@ -218,7 +218,7 @@ The configuration supports the following attributes:
 
 ---
 
-### `alerts.configuration.annotations`
+### `alerts-configuration-annotations`
 
 The annotations supports the following attributes:
 
@@ -227,7 +227,7 @@ The annotations supports the following attributes:
 
 ---
 
-### `alerts.configuration.condition_configuration`
+### `alerts-configuration-condition_configuration`
 
 The condition_configuration supports the following attributes:
 
@@ -236,7 +236,7 @@ The condition_configuration supports the following attributes:
 
 ---
 
-### `alerts.configuration.group_configuration`
+### `alerts-configuration-group_configuration`
 
 The group_configuration supports the following attributes:
 
@@ -245,7 +245,7 @@ The group_configuration supports the following attributes:
 
 ---
 
-### `alerts.configuration.join_configurations`
+### `alerts-configuration-join_configurations`
 
 The join_configurations supports the following attributes:
 
@@ -254,7 +254,7 @@ The join_configurations supports the following attributes:
 
 ---
 
-### `alerts.configuration.labels`
+### `alerts-configuration-labels`
 
 The labels supports the following attributes:
 
@@ -263,7 +263,7 @@ The labels supports the following attributes:
 
 ---
 
-### `alerts.configuration.policy_configuration`
+### `alerts-configuration-policy_configuration`
 
 The policy_configuration supports the following attributes:
 
@@ -273,7 +273,7 @@ The policy_configuration supports the following attributes:
 
 ---
 
-### `alerts.configuration.query_list`
+### `alerts-configuration-query_list`
 
 The query_list supports the following attributes:
 
@@ -293,7 +293,7 @@ The query_list supports the following attributes:
 
 ---
 
-### `alerts.configuration.severity_configurations`
+### `alerts-configuration-severity_configurations`
 
 The severity_configurations supports the following attributes:
 
@@ -302,7 +302,7 @@ The severity_configurations supports the following attributes:
 
 ---
 
-### `alerts.configuration.severity_configurations.eval_condition`
+### `alerts-configuration-severity_configurations-eval_condition`
 
 The eval_condition supports the following attributes:
 
@@ -311,7 +311,7 @@ The eval_condition supports the following attributes:
 
 ---
 
-### `alerts.configuration.sink_alerthub`
+### `alerts-configuration-sink_alerthub`
 
 The sink_alerthub supports the following attributes:
 
@@ -319,7 +319,7 @@ The sink_alerthub supports the following attributes:
 
 ---
 
-### `alerts.configuration.sink_cms`
+### `alerts-configuration-sink_cms`
 
 The sink_cms supports the following attributes:
 
@@ -327,7 +327,7 @@ The sink_cms supports the following attributes:
 
 ---
 
-### `alerts.configuration.sink_event_store`
+### `alerts-configuration-sink_event_store`
 
 The sink_event_store supports the following attributes:
 
@@ -339,7 +339,7 @@ The sink_event_store supports the following attributes:
 
 ---
 
-### `alerts.configuration.template_configuration`
+### `alerts-configuration-template_configuration`
 
 The template_configuration supports the following attributes:
 
@@ -352,7 +352,7 @@ The template_configuration supports the following attributes:
 
 ---
 
-### `alerts.schedule`
+### `alerts-schedule`
 
 The schedule supports the following attributes:
 

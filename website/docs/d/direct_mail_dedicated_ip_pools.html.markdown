@@ -58,7 +58,7 @@ The pools supports the following attributes:
 
 ---
 
-### `pools.ips`
+### `pools-ips`
 
 The ips supports the following attributes:
 

@@ -85,7 +85,7 @@ The templates supports the following attributes:
 
 ---
 
-### `templates.alert_templates`
+### `templates-alert_templates`
 
 The alert_templates supports the following attributes:
 
@@ -99,7 +99,7 @@ The alert_templates supports the following attributes:
 
 ---
 
-### `templates.alert_templates.escalations`
+### `templates-alert_templates-escalations`
 
 The escalations supports the following attributes:
 
@@ -109,7 +109,7 @@ The escalations supports the following attributes:
 
 ---
 
-### `templates.alert_templates.escalations.critical`
+### `templates-alert_templates-escalations-critical`
 
 The critical supports the following attributes:
 
@@ -120,7 +120,7 @@ The critical supports the following attributes:
 
 ---
 
-### `templates.alert_templates.escalations.info`
+### `templates-alert_templates-escalations-info`
 
 The info supports the following attributes:
 
@@ -131,7 +131,7 @@ The info supports the following attributes:
 
 ---
 
-### `templates.alert_templates.escalations.warn`
+### `templates-alert_templates-escalations-warn`
 
 The warn supports the following attributes:
 

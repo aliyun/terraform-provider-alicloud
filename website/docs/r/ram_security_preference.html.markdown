@@ -108,5 +108,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 RAM Security Preference can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_ram_security_preference.example 
+$ terraform import alicloud_ram_security_preference.example
 ```

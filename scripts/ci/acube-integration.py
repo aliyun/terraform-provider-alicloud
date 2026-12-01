@@ -264,6 +264,8 @@ def validate_result(status, request, *, require_pass=False):
     if type(result.get('exitCode')) not in (int, float) or (result['exitCode'] != 0 and not case_failure) or result.get('timedOut') is True:
         raise ValueError('Invalid successful result')
     if request['mode'] == 'acctest':
+        if (result.get('accountSite') or 'domestic') != request.get('accountSite', 'domestic'):
+            raise ValueError('AccTest account site mismatch')
         tests = result.get('tests') or {}
         cases = tests.get('cases') if isinstance(tests, dict) else None
         if (not isinstance(cases, list) or any(not isinstance(c, dict) for c in cases)
@@ -344,13 +346,17 @@ def reusable_cases(client, request, split_deadline=None):
     return matches
 
 
-def acc_batches(packages):
+def acc_batches(packages, international_cases):
     for package, cases in packages.items():
         if not cases:
             raise ValueError('Empty AccTest package selection: ' + package)
-        for start in range(0, len(cases), MAX_CASES_PER_TASK):
-            name = package if len(cases) <= MAX_CASES_PER_TASK else f'{package}#{start // MAX_CASES_PER_TASK + 1}'
-            yield name, package, cases[start:start + MAX_CASES_PER_TASK]
+        international = set(international_cases.get(package, []))
+        groups = ((package, 'domestic', [case for case in cases if case not in international]),
+                  (package + '#intl', 'intl', [case for case in cases if case in international]))
+        for group, site, selected in groups:
+            for start in range(0, len(selected), MAX_CASES_PER_TASK):
+                name = group if len(selected) <= MAX_CASES_PER_TASK else f'{group}#{start // MAX_CASES_PER_TASK + 1}'
+                yield name, package, selected[start:start + MAX_CASES_PER_TASK], site
 
 
 def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environment=None, recovery=False):
@@ -361,9 +367,9 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
     report_directory(output)
     items = []
     if kind == 'acctest':
-        items = list(acc_batches(frozen['packages']))
+        items = list(acc_batches(frozen['packages'], frozen.get('scope', {}).get('internationalCases', {})))
     else:
-        items = [(e['name'], None, e) for e in frozen['examples']]
+        items = [(e['name'], None, e, None) for e in frozen['examples']]
     (output / 'plan.json').write_text(json.dumps(frozen, indent=2))
     (output / 'plan.json').chmod(0o600)
     scope_errors = scope_blockers(frozen.get('scope', {}), kind)
@@ -413,7 +419,7 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
     if (capabilities.get('submissionIdempotency') != 'oss-admission-v1'
             or kind == 'acctest' and capabilities.get('accTestReuseQuery') != 'complete-v1'
             or kind == 'examples' and not {doc_examples.example_action(value['document'])
-                                           for _, _, value in items} <= set(capabilities.get('hclActions', []))):
+                                           for _, _, value, _ in items} <= set(capabilities.get('hclActions', []))):
         raise ValueError('ACube CI capability is not deployed; no cloud task submission authorized')
     sources = [client.call('POST', '/sources/import', {'repository': REPOSITORY, 'commitSha': frozen[key]}) for key in ('head','base')]
     if any(not re.fullmatch('[a-f0-9]{64}', s.get('sourceId', '')) for s in sources): raise ValueError('Invalid source import')
@@ -424,19 +430,22 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
     acc_rows = {name: dict(name=name, total=len(cases), reused=None, toRun=None,
                           reuseValidation='unconfirmed', originalTaskIds=[], stage='reuse-query',
                           executed=0, passed=0, failed=0, skipped=0, unknown=len(cases))
-                for name, _, cases in items} if kind == 'acctest' else {}
+                for name, _, cases, _ in items} if kind == 'acctest' else {}
     receipt_directory = output
     if environment:
         receipt_directory = output / ('receipts-' + environment)
         receipt_directory.mkdir(exist_ok=True, mode=0o700)
-    for name, package, value in items:
+    for name, package, value, site in items:
         request = {'sourceId': sources[0]['sourceId'], 'checkBaseSourceId': sources[1]['sourceId'],
                    'commitSha': frozen['head'], 'baseCommitSha': frozen['base'], 'headRepo': REPOSITORY, 'baseRepo': REPOSITORY,
                    'mode': 'acctest' if kind == 'acctest' else 'hcl', 'timeoutSeconds': 21600,
                    'authorizationRef': 'code-ci:' + run_id + '/mr/' + str(frozen.get('mergeRequestId') or 'none')}
-        if kind == 'acctest': request.update(testCases=value, variables={'TEST':package},
-                                           testConcurrency=2)
-        else: request.update(mainTf=value['mainTf'], hclAction=doc_examples.example_action(value['document']))
+        if kind == 'acctest':
+            request.update(testCases=value, variables={'TEST': package}, testConcurrency=2)
+            if site == 'intl':
+                request['accountSite'] = site
+        else:
+            request.update(mainTf=value['mainTf'], hclAction=doc_examples.example_action(value['document']))
         # A documentation inventory/contract cannot change an identical ACC submission key.
         identity = {'run':run_id, 'kind':kind, 'name':name, 'request':request}
         if environment:
@@ -550,9 +559,13 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
                 item_file.chmod(0o600)
                 validation_error = None
                 failed_cases = []
+                reuse_proof = None
                 try:
                     request = record['request']
-                    validate_result(status, request, require_pass=request.get('variables', {}).get('TEST') in full_packages)
+                    reuse_proof = doc_examples.verify_compatible_receipt(record.get('receipt'), status, request, task_id)
+                    executed_request = {**request, **reuse_proof['origin']} if reuse_proof else request
+                    validate_result(status, executed_request,
+                                    require_pass=request.get('variables', {}).get('TEST') in full_packages)
                 except acctest_verdict.CaseFailures as error:
                     validation_error = str(error)
                     failed_cases = error.names
@@ -566,6 +579,10 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
                     report['taskError'] = report.pop('error')
                 if record.get('example') and not validation_error:
                     report['example'] = doc_examples.proof(record['example'], task_id)
+                    if reuse_proof:
+                        report['example']['reusedFrom'] = {
+                            'taskId': str(task_id), 'runId': str(reuse_proof['originRunId']), **reuse_proof['origin'],
+                        }
                 if log_warning:
                     report['diagnosticWarning'] = log_warning
                 publish_report(output, report)

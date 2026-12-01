@@ -55,7 +55,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 ---
 
-### `routes.dubbo_rules`
+### `routes-dubbo_rules`
 
 * `method_name` - The method name
 * `service_name` - The service name.
@@ -66,7 +66,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 ---
 
-### `routes.dubbo_rules.items`
+### `routes-dubbo_rules-items`
 
 * `index` - The parameter number.
 * `expr` - The parameter value gets the expression.
@@ -76,7 +76,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 ---
 
-### `routes.sc_rules`
+### `routes-sc_rules`
 
 * `path` - The path corresponding to the grayscale rule.
 * `condition` - The Conditional Patterns for Grayscale Rules.
@@ -84,7 +84,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 ---
 
-### `routes.sc_rules.items`
+### `routes-sc_rules-items`
 
 * `name` - The name of the parameter.
 * `cond` - The comparison operator.

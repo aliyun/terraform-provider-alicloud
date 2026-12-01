@@ -76,7 +76,7 @@ The stacks supports the following attributes:
 
 ---
 
-### `stacks.parameters`
+### `stacks-parameters`
 
 The parameters supports the following attributes:
 

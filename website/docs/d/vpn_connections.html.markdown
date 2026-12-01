@@ -68,7 +68,7 @@ The connections supports the following attributes:
 
 ---
 
-### `connections.ike_config`
+### `connections-ike_config`
 
 The ike_config supports the following attributes:
 
@@ -84,7 +84,7 @@ The ike_config supports the following attributes:
 
 ---
 
-### `connections.ipsec_config`
+### `connections-ipsec_config`
 
 The ipsec_config supports the following attributes:
 
@@ -95,7 +95,7 @@ The ipsec_config supports the following attributes:
 
 ---
 
-### `connections.vco_health_check`
+### `connections-vco_health_check`
 
 The vco_health_check supports the following attributes:
 
@@ -108,7 +108,7 @@ The vco_health_check supports the following attributes:
 
 ---
 
-### `connections.vpn_bgp_config`
+### `connections-vpn_bgp_config`
 
 The vpn_bgp_config supports the following attributes:
 
@@ -122,7 +122,7 @@ The vpn_bgp_config supports the following attributes:
 
 ---
 
-### `connections.tunnel_options_specification`
+### `connections-tunnel_options_specification`
 
 The tunnel_options_specification supports the following attributes:
 
@@ -141,7 +141,7 @@ The tunnel_options_specification supports the following attributes:
 
 ---
 
-### `connections.tunnel_options_specification.tunnel_bgp_config`
+### `connections-tunnel_options_specification-tunnel_bgp_config`
 
 The tunnel_bgp_config supports the following attributes:
 
@@ -154,7 +154,7 @@ The tunnel_bgp_config supports the following attributes:
 
 ---
 
-### `connections.tunnel_options_specification.tunnel_ike_config`
+### `connections-tunnel_options_specification-tunnel_ike_config`
 
 The tunnel_ike_config supports the following attributes:
 
@@ -170,7 +170,7 @@ The tunnel_ike_config supports the following attributes:
 
 ---
 
-### `connections.tunnel_options_specification.tunnel_ipsec_config`
+### `connections-tunnel_options_specification-tunnel_ipsec_config`
 
 The tunnel_ipsec_config supports the following attributes:
 

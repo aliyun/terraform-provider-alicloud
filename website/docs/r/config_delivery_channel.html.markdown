@@ -76,7 +76,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - This ID of Config Delivery Channel.  
+* `id` - This ID of Config Delivery Channel.
 
 ## Timeouts
 

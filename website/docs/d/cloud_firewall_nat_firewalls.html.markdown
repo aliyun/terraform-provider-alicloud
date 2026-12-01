@@ -145,7 +145,7 @@ The firewalls supports the following attributes:
 
 ---
 
-### `firewalls.nat_route_entry_list`
+### `firewalls-nat_route_entry_list`
 
 The nat_route_entry_list supports the following attributes:
 

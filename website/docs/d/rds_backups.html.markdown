@@ -37,7 +37,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of Backup IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `start_time` - (Optional) The start time.
-* `backup_status` - (Optional) Backup task status. Valid values: `Automated` and `Manual`.
+* `backup_status` - (Optional) Backup task status. Valid values: `Success` and `Failed`.
 
 ## Attributes Reference
 

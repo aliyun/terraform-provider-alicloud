@@ -79,7 +79,7 @@ The books supports the following attributes:
 
 ---
 
-### `books.asset_region_resource_types`
+### `books-asset_region_resource_types`
 
 The asset_region_resource_types supports the following attributes:
 
@@ -88,7 +88,7 @@ The asset_region_resource_types supports the following attributes:
 
 ---
 
-### `books.asset_region_resource_types.resource_type`
+### `books-asset_region_resource_types-resource_type`
 
 The resource_type supports the following attributes:
 
@@ -97,7 +97,7 @@ The resource_type supports the following attributes:
 
 ---
 
-### `books.asset_region_resource_types.resource_type.ipv4`
+### `books-asset_region_resource_types-resource_type-ipv4`
 
 The ipv4 supports the following attributes:
 
@@ -121,7 +121,7 @@ The ipv4 supports the following attributes:
 
 ---
 
-### `books.asset_region_resource_types.resource_type.ipv6`
+### `books-asset_region_resource_types-resource_type-ipv6`
 
 The ipv6 supports the following attributes:
 
@@ -136,7 +136,7 @@ The ipv6 supports the following attributes:
 
 ---
 
-### `books.ecs_tags`
+### `books-ecs_tags`
 
 The ecs_tags supports the following attributes:
 

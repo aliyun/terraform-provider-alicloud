@@ -98,6 +98,17 @@ func (client *AliyunClient) legacySdkRpc(request requests.AcsRequest, apiPathnam
 	if apiPathname == "" {
 		apiPathname = "/"
 	}
+	if strings.EqualFold(product, "vpc") && regionId != "" && regionId != client.RegionId {
+		endpoint := client.config.VpcEndpoint
+		if endpoint == "" {
+			var err error
+			endpoint, err = client.loadApiEndpointForRegion(context.Background(), "vpc", regionId)
+			if err != nil {
+				return nil, err
+			}
+		}
+		return client.rpcV4WithScopeRegion(context.Background(), product, stripEndpointScheme(endpoint), apiPathname, regionId, request.GetMethod(), request.GetVersion(), request.GetActionName(), query, body, retryV4)
+	}
 	endpoint, err := client.loadApiEndpoint(strings.ToLower(ConvertKebabToSnake(product)))
 	if err != nil {
 		return nil, err

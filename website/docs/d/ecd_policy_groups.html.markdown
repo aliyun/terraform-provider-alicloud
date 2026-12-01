@@ -100,7 +100,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.authorize_access_policy_rules`
+### `groups-authorize_access_policy_rules`
 
 The authorize_access_policy_rules supports the following attributes:
 
@@ -109,7 +109,7 @@ The authorize_access_policy_rules supports the following attributes:
 
 ---
 
-### `groups.authorize_security_policy_rules`
+### `groups-authorize_security_policy_rules`
 
 The authorize_security_policy_rules supports the following attributes:
 

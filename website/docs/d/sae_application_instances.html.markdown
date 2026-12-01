@@ -87,7 +87,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.sidecar_containers_status`
+### `instances-sidecar_containers_status`
 
 The sidecar_containers_status supports the following attributes:
 

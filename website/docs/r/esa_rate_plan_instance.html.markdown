@@ -74,7 +74,7 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `plan_name` - (Optional) Package name.  
+* `plan_name` - (Optional) Package name.
 
 For China site accounts:
 

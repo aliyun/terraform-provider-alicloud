@@ -31,7 +31,7 @@ func resourceAlicloudRdsParameterGroup() *schema.Resource {
 				Type:         schema.TypeString,
 				Required:     true,
 				ForceNew:     true,
-				ValidateFunc: validation.StringInSlice([]string{"10.3", "5.1", "5.5", "5.6", "5.7", "8.0", "10.0", "11.0", "12.0", "13.0", "14.0", "15.0"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"10.3", "5.1", "5.5", "5.6", "5.7", "8.0", "8.4", "10.0", "11.0", "12.0", "13.0", "14.0", "15.0"}, false),
 			},
 			"param_detail": {
 				Type:     schema.TypeSet,
@@ -110,7 +110,10 @@ func resourceAlicloudRdsParameterGroupRead(d *schema.ResourceData, meta interfac
 	rdsService := RdsService{client}
 	object, err := rdsService.DescribeRdsParameterGroup(d.Id())
 	if err != nil {
-		if NotFoundError(err) {
+		// A not-found during the create read-back must not clear the ID of a
+		// group CreateParameterGroup just reported; only a previously existing
+		// resource disappearing is treated as deleted.
+		if !d.IsNewResource() && NotFoundError(err) {
 			log.Printf("[DEBUG] Resource alicloud_rds_parameter_group rdsService.DescribeRdsParameterGroup Failed!!! %s", err)
 			d.SetId("")
 			return nil
@@ -211,6 +214,12 @@ func resourceAlicloudRdsParameterGroupDelete(d *schema.ResourceData, meta interf
 		return nil
 	})
 	if err != nil {
+		// DeleteParameterGroup reports an already-deleted group with the
+		// ParamGroupsNotExist code; absence makes delete idempotent, so the
+		// resource is removed from state instead of failing destroy.
+		if NotFoundError(err) || rdsErrorHasCode(err, "ParamGroupsNotExist") {
+			return nil
+		}
 		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
 	}
 	return nil

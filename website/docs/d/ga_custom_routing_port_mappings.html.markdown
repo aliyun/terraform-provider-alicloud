@@ -62,7 +62,7 @@ The custom_routing_port_mappings supports the following attributes:
 
 ---
 
-### `custom_routing_port_mappings.destination_socket_address`
+### `custom_routing_port_mappings-destination_socket_address`
 
 The destination_socket_address supports the following attributes:
 

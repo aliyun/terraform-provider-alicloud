@@ -2648,9 +2648,28 @@ func (client *AliyunClient) loadApiEndpoint(productCode string) (string, error) 
 
 // loadApiEndpointWithContext bounds cold Location discovery by the caller's operation context.
 func (client *AliyunClient) loadApiEndpointWithContext(ctx context.Context, productCode string) (string, error) {
-	return client.config.LoadAPIEndpointWithContext(ctx, productCode, client.RegionId, client.AccountId, func(ctx context.Context, productCode, _ string) (string, error) {
-		return client.describeEndpointForService(ctx, productCode)
-	})
+	return client.loadApiEndpointForRegion(ctx, productCode, client.RegionId)
+}
+
+// loadApiEndpointForRegion resolves the product endpoint for the region a
+// specific request targets, mirroring the legacy SDK clients that resolved
+// cross-region requests by the request's own region. A request for the
+// provider's own region keeps the shared per-product cache every other V4
+// entry uses. A request for another region must not read or write that
+// entry: it only holds the endpoint of whichever region resolved first — a
+// same-region call usually warms it during apply — while the V4 signature
+// embeds the request's region, so a warm shared cache would sign one region
+// against another region's host. Such requests resolve through the
+// region-scoped cache key instead, and their Location probe describes the
+// request's region.
+func (client *AliyunClient) loadApiEndpointForRegion(ctx context.Context, productCode, regionId string) (string, error) {
+	discover := func(ctx context.Context, productCode, regionId string) (string, error) {
+		return client.describeEndpointForService(ctx, productCode, regionId)
+	}
+	if regionId == "" || regionId == client.RegionId {
+		return client.config.LoadAPIEndpointWithContext(ctx, productCode, client.RegionId, client.AccountId, discover)
+	}
+	return client.config.LoadAPIEndpointForRegion(ctx, productCode, regionId, client.AccountId, discover)
 }
 
 // RpcPost invoking RPC API request with POST method
@@ -2755,6 +2774,8 @@ func (e *UnreadableResponseError) Error() string {
 }
 
 func (e *UnreadableResponseError) Unwrap() error { return e.Cause }
+
+func (e *UnreadableResponseError) HTTPStatusCode() int { return e.StatusCode }
 
 // ErrRpcRejectedResponse reports that the service explicitly rejected the
 // request. Both a 3xx status that a signed request never follows and a 4xx
@@ -3381,6 +3402,17 @@ func (client *AliyunClient) RpcGet(apiProductCode string, apiVersion string, api
 	return client.rpcRequest("GET", apiProductCode, apiVersion, apiName, query, body, true, "")
 }
 
+// RpcGetWithContext invokes an RPC GET request with the caller's lifecycle context.
+func (client *AliyunClient) RpcGetWithContext(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequestWithContext(ctx, "GET", apiProductCode, apiVersion, apiName, query, body)
+}
+
+// RpcGetNoRetry invokes an RPC API request with GET method and SDK auto-retry disabled,
+// leaving retry classification and budgeting to the caller (e.g. helper.RetryWithPolicy).
+func (client *AliyunClient) RpcGetNoRetry(apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequest("GET", apiProductCode, apiVersion, apiName, query, body, false, "")
+}
+
 func (client *AliyunClient) rpcRequest(method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, autoRetry bool, endpoint string) (map[string]interface{}, error) {
 	return client.rpcRequestWithTimeouts(method, apiProductCode, apiVersion, apiName, query, body, autoRetry, endpoint)
 }
@@ -3472,6 +3504,12 @@ func (client *AliyunClient) RoaGet(apiProductCode string, apiVersion string, pat
 	return client.roaRequest("GET", apiProductCode, apiVersion, "", pathName, query, headers, body, true)
 }
 
+// RoaGetNoRetry invokes a ROA API request with GET method and SDK auto-retry disabled,
+// leaving retry classification and budgeting to the caller (e.g. helper.RetryWithPolicy).
+func (client *AliyunClient) RoaGetNoRetry(apiProductCode string, apiVersion string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error) {
+	return client.roaRequest("GET", apiProductCode, apiVersion, "", pathName, query, headers, body, false)
+}
+
 // RoaDelete invoking ROA API request with DELETE method
 // parameters:
 //
@@ -3542,6 +3580,12 @@ func (client *AliyunClient) RoaPutWithApiName(apiProductCode string, apiVersion 
 //	body - API parameters in body
 func (client *AliyunClient) RoaGetWithApiName(apiProductCode string, apiVersion string, apiName string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error) {
 	return client.roaRequest("GET", apiProductCode, apiVersion, apiName, pathName, query, headers, body, true)
+}
+
+// RoaGetWithApiNameNoRetry invokes a ROA API request with GET method, explicit action name,
+// and SDK auto-retry disabled, leaving retry classification and budgeting to the caller.
+func (client *AliyunClient) RoaGetWithApiNameNoRetry(apiProductCode string, apiVersion string, apiName string, pathName string, query map[string]*string, headers map[string]*string, body interface{}) (map[string]interface{}, error) {
+	return client.roaRequest("GET", apiProductCode, apiVersion, apiName, pathName, query, headers, body, false)
 }
 
 // RoaDeleteWithApiName invoking ROA API request with DELETE method

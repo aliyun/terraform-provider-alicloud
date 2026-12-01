@@ -89,7 +89,7 @@ The endpoints supports the following attributes:
 
 ---
 
-### `endpoints.address_items`
+### `endpoints-address_items`
 
 The address_items supports the following attributes:
 

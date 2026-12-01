@@ -66,7 +66,7 @@ The lists supports the following attributes:
 
 ---
 
-### `lists.entrys`
+### `lists-entrys`
 
 The entrys supports the following attributes:
 

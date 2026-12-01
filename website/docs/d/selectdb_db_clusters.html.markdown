@@ -102,7 +102,7 @@ The clusters supports the following:
 
 ---
 
-### `clusters.params`
+### `clusters-params`
 
 The params supports the following:
 
@@ -117,7 +117,7 @@ The params supports the following:
 
 ---
 
-### `clusters.param_change_logs`
+### `clusters-param_change_logs`
 
 The param_change_logs supports the following:
 

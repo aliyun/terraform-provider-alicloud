@@ -59,7 +59,7 @@ The domains supports the following attributes:
 
 ---
 
-### `domains.route_config`
+### `domains-route_config`
 
 The route_config supports the following attributes:
 
@@ -71,7 +71,7 @@ The route_config supports the following attributes:
 
 ---
 
-### `domains.cert_config`
+### `domains-cert_config`
 
 The cert_config supports the following attributes:
 

@@ -109,5 +109,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Threat Detection Check Config can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_threat_detection_check_config.example 
+$ terraform import alicloud_threat_detection_check_config.example
 ```

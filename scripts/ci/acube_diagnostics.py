@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -12,6 +13,7 @@ import urllib.request
 MAX_LOG_BYTES = 2 * 1024 * 1024
 REUSE_SCAN_LIMIT = 1024
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
+TEST_CASE_TOKEN = re.compile(r'\bTestAcc[A-Za-z0-9_]+\b')
 SENSITIVE = re.compile(
     r'(?i)access[_-]?key|secret[_-]?key|password|authorization|cookie|'
     r'private[_-]?key|security[_-]?token|session[_-]?token|provider[_-]?run[_-]?token|'
@@ -28,7 +30,7 @@ def redact(value, limit=8000, *, line_limit=1000):
     text = re.sub(r'\bLTAI[A-Za-z0-9]{12,}\b', '[redacted]', text)
     lines = []
     for line in text.splitlines():
-        if SENSITIVE.search(line):
+        if SENSITIVE.search(TEST_CASE_TOKEN.sub('', line)):
             lines.append('[credential-bearing line omitted]')
         elif not re.match(r'^\s*(?:Data:|(?:GET|POST|PUT|PATCH|DELETE) /|X-Acs-)', line, re.I):
             lines.append(re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', line).replace('```', "'''")[:line_limit])
@@ -81,18 +83,79 @@ def error_excerpt(stdout):
     return text
 
 
-def case_errors(stdout, failures):
-    """Scope Go test output before extracting errors, including -parallel switches."""
+def test_source_index(commit, package):
+    """Map *_test.go basenames to sorted (line_number, func_name) anchors at commit."""
+    if not commit or not package or not re.fullmatch(r'[0-9a-f]{40}', str(commit)):
+        return None
+    try:
+        out = subprocess.check_output(
+            ['git', 'grep', '-n', '-E', r'^func TestAcc[A-Za-z0-9_]+\(', commit, '--', package + '/*_test.go'],
+            text=True, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    index = {}
+    for line in out.splitlines():
+        parts = line.split(':', 3)
+        if len(parts) < 4 or not parts[2].isdigit():
+            continue
+        match = re.match(r'^func\s+(TestAcc[A-Za-z0-9_]+)\(', parts[3])
+        if match:
+            index.setdefault(Path(parts[1]).name, []).append((int(parts[2]), match.group(1)))
+    for entries in index.values():
+        entries.sort()
+    return index or None
+
+
+def _owner_from_location(line, source_index):
+    if not source_index:
+        return None
+    match = re.match(r'^\s*([A-Za-z0-9_]+_test\.go):(\d+):', line)
+    if not match:
+        return None
+    entries = source_index.get(match.group(1))
+    if not entries:
+        return None
+    lineno = int(match.group(2))
+    owner = None
+    for start, name in entries:
+        if start <= lineno:
+            owner = name
+        else:
+            break
+    return owner
+
+
+def case_errors(stdout, failures, *, source_index=None):
+    """Scope Go test output before extracting errors, handling -parallel and multi-process pools."""
     sections = {case: [] for case in failures}
+    active = []
     current = None
     for line in ANSI.sub('', stdout).splitlines():
         marker = re.match(r'^\s*(?:=== (RUN|CONT|NAME|PAUSE)|--- (PASS|FAIL|SKIP):)\s+(\S+)', line)
         if marker:
-            current = marker[3].split('/')[0]
+            name = marker[3].split('/')[0]
+            if marker[1] in ('RUN', 'CONT', 'NAME'):
+                current = name
+                if name not in active:
+                    active.append(name)
+            elif marker[1] == 'PAUSE':
+                current = name
+                if name in active:
+                    active.remove(name)
+            else:
+                current = name
+                if name in active:
+                    active.remove(name)
+        else:
+            anchored = _owner_from_location(line, source_index)
+            if anchored and anchored in sections:
+                current = anchored
         if current in sections:
             sections[current].append(line)
         if marker and (marker[2] or marker[1] == 'PAUSE'):
-            current = None
+            # When an independent concurrent worker exits, attribute subsequent lines to
+            # the sole remaining active worker instead of dropping them into current=None.
+            current = active[0] if (marker[2] and len(active) == 1) else None
     return {case: error_excerpt('\n'.join(lines)) for case, lines in sections.items()}
 
 
@@ -161,8 +224,11 @@ def terminal_report(name, task_id, status, request, validation_error=None, logs=
             stdout = read_stdout(logs['stdout.log'], task_id)
             report['logExcerpt'] = error_excerpt(stdout)
             if tests:
+                package = (request.get('variables') or {}).get('TEST')
+                source_index = test_source_index(request.get('commitSha'), package)
                 report['caseErrors'] = case_errors(stdout, [c['name'] for c in tests.get('cases', [])
-                                                            if c.get('result') == 'FAIL'])
+                                                            if c.get('result') == 'FAIL'],
+                                                   source_index=source_index)
         except (ValueError, OSError, urllib.error.URLError):
             # Diagnostic transport must not mask the original validation failure.
             report['diagnosticWarning'] = 'Remote stdout unavailable; original task failure retained'

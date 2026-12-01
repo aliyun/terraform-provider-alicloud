@@ -76,7 +76,7 @@ The following arguments are supported:
 * `db_cluster_class` - (Required) The DBCluster class. db_cluster_class has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
 * `cache_size` - (Required) The desired cache size on creating cluster. The number should be divided by 100.
 * `db_cluster_description` - (Required) The DBCluster description.
-* `desired_status` - (Optional) The desired status for the resource. Valid values: `ACTIVATION`,`STOPPED`,`STARTING`,`RESTART`.
+* `desired_status` - (Optional) The desired status for the resource. Valid values: `STOPPING`, `STARTING`, `RESTART`.
 * `desired_params` - (Optional) The modified parameter in DBCluster. See [`desired_params`](#desired_params) below.
 
 ---

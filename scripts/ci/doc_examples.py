@@ -155,7 +155,10 @@ def hcl_entries(tokens, *, openings=None):
     return attrs, blocks
 
 
-def check_provider_source(main_tf, *, snapshot=True, allow_random=False):
+MIRRORED_TYPE_PREFIXES = ('alicloud_', 'random_')
+
+
+def check_provider_source(main_tf, *, snapshot=True):
     """Conservative source/mirror check, not a replacement for terraform validate."""
     _, root = hcl_entries(hcl_tokens(main_tf))
     declarations = []
@@ -173,9 +176,8 @@ def check_provider_source(main_tf, *, snapshot=True, allow_random=False):
                 if kind != 'required_providers' or provider_labels:
                     continue
                 attrs, nested = hcl_entries(providers)
-                allowed = {'alicloud', 'random'} if allow_random else {'alicloud'}
-                if nested or not set(attrs) <= allowed:
-                    raise ValueError('Require only the static alicloud Provider declaration')
+                if nested or not set(attrs) <= {'alicloud', 'random'}:
+                    raise ValueError('Only the mirrored alicloud and random Providers are supported')
                 if 'random' in attrs:
                     random = attrs['random']
                     if not random or random[0] != ('symbol', '{') or random[-1] != ('symbol', '}'):
@@ -331,10 +333,10 @@ def validate_configuration(text, *, snapshot):
             raise ValueError('Review unsupported example block: ' + name)
         if name == 'terraform' and any(child[0] in ('backend', 'cloud') for child in children):
             raise ValueError('Do not execute an example with remote/shared Terraform state')
-        if name == 'provider' and labels != ['alicloud']:
-            raise ValueError('Only the declared alicloud Provider is supported')
+        if name == 'provider' and labels not in (['alicloud'], ['random']):
+            raise ValueError('Only the mirrored alicloud and random Providers are supported')
         if name in ('resource', 'data'):
-            if len(labels) != 2 or not labels[0].startswith('alicloud_'):
+            if len(labels) != 2 or not isinstance(labels[0], str) or not labels[0].startswith(MIRRORED_TYPE_PREFIXES):
                 raise ValueError('Review implicit/extra Provider or dynamic resource type')
             executable = True
         if snapshot and name == 'variable' and 'default' not in attrs:
@@ -454,7 +456,7 @@ def validate_standalone_dependencies(text):
     for index, (kind, name) in enumerate(tokens):
         if kind != 'identifier' or index and tokens[index-1] == ('symbol', '.'):
             continue
-        if name not in ('data', 'var', 'local') and not name.startswith('alicloud_'):
+        if name not in ('data', 'var', 'local') and not name.startswith(MIRRORED_TYPE_PREFIXES):
             continue
         width = 3 if name == 'data' else 2
         parts = tokens[index:index+width*2-1]
@@ -583,6 +585,36 @@ def plan(base, head, full_docs, git, read):
             else:
                 result['blocked'].append(reason)
     return result
+
+
+def verify_compatible_receipt(receipt, status, request, task_id):
+    """Verify ACube's approval and bind it to both the current request and the original task."""
+    if not receipt or 'compatibleHclReceipt' not in receipt:
+        return None
+    proof = receipt['compatibleHclReceipt']
+    authorization = re.fullmatch(r'code-ci:[1-9][0-9]*/mr/([1-9][0-9]*)', str(request.get('authorizationRef')))
+    keys = {'sourceId': 64, 'checkBaseSourceId': 64, 'commitSha': 40, 'baseCommitSha': 40}
+    candidate = {key: request.get(key) for key in keys}
+    if (not isinstance(proof, dict) or proof.get('policy') != 'verified-hcl-revision-v1'
+            or request.get('mode') != 'hcl' or authorization is None
+            or str(proof.get('mr')) != authorization[1] or receipt.get('reused') is not True
+            or str(proof.get('taskId')) != str(task_id) or str(status.get('taskId')) != str(task_id)
+            or receipt.get('sourceId') != request.get('sourceId') or proof.get('candidate') != candidate
+            or proof.get('hclAction') != request.get('hclAction')
+            or proof.get('mainTfSha256') != sha(request['mainTf'])):
+        raise ValueError('Invalid compatible HCL receipt')
+    origin = proof.get('origin')
+    run_id = str(proof.get('originRunId'))
+    executed = status.get('request')
+    if (not isinstance(origin, dict) or origin.keys() != keys.keys() or origin == candidate
+            or any(not isinstance(origin[key], str) or not re.fullmatch('[a-f0-9]{%d}' % size, origin[key])
+                   for key, size in keys.items())
+            or not re.fullmatch(r'[1-9][0-9]*', run_id) or not isinstance(executed, dict)
+            or executed.get('authorizationRef') != f'code-ci:{run_id}/mr/{authorization[1]}'
+            or any(executed.get(key) != value for key, value in origin.items())
+            or any(executed.get(key) != request.get(key) for key in ('mode', 'hclAction', 'headRepo', 'baseRepo'))):
+        raise ValueError('Compatible HCL origin does not match the original task')
+    return proof
 
 
 def validate_result(result, request):

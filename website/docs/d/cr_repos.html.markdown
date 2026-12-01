@@ -61,7 +61,7 @@ The repos supports the following attributes:
 
 ---
 
-### `repos.domain_list`
+### `repos-domain_list`
 
 The domain_list supports the following attributes:
 
@@ -71,7 +71,7 @@ The domain_list supports the following attributes:
 
 ---
 
-### `repos.tags`
+### `repos-tags`
 
 The tags supports the following attributes:
 

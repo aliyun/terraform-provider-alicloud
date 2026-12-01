@@ -80,7 +80,7 @@ The instance_classes supports the following attributes:
 
 ---
 
-### `instance_classes.zone_ids`
+### `instance_classes-zone_ids`
 
 The zone_ids supports the following attributes:
 
@@ -89,7 +89,7 @@ The zone_ids supports the following attributes:
 
 ---
 
-### `instance_classes.storage_range`
+### `instance_classes-storage_range`
 
 The storage_range supports the following attributes:
 

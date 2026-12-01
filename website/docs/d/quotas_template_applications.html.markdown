@@ -95,7 +95,7 @@ The applications supports the following attributes:
 
 ---
 
-### `applications.audit_status_vos`
+### `applications-audit_status_vos`
 
 The audit_status_vos supports the following attributes:
 
@@ -104,7 +104,7 @@ The audit_status_vos supports the following attributes:
 
 ---
 
-### `applications.dimensions`
+### `applications-dimensions`
 
 The dimensions supports the following attributes:
 

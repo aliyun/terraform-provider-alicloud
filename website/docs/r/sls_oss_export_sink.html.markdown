@@ -73,7 +73,7 @@ resource "alicloud_sls_oss_export_sink" "default" {
       content_detail   = jsonencode({ "enableTag" : false })
       buffer_interval  = "300"
       buffer_size      = "256"
-      endpoint         = "https://oss-cn-shanghai-internal.aliyuncs.com"
+      endpoint         = "https://oss-cn-hangzhou-internal.aliyuncs.com"
     }
     from_time = "1732165733"
     to_time   = "1732166733"

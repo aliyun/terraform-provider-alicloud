@@ -416,7 +416,7 @@ The custom_container_config supports the following attributes:
 
 ---
 
-### `custom_container_config.acceleration_info`
+### `custom_container_config-acceleration_info`
 
 The acceleration_info supports the following attributes:
 

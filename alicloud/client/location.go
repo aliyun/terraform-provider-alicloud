@@ -61,8 +61,8 @@ func (t *locationContextTransport) RoundTrip(request *http.Request) (*http.Respo
 }
 
 func (client *AliyunClient) loadEndpoint(ctx context.Context, productCode string) error {
-	return client.config.LoadEndpointWithContext(ctx, productCode, client.RegionId, func(ctx context.Context, productCode, _ string) (string, error) {
-		return client.describeEndpointForService(ctx, productCode)
+	return client.config.LoadEndpointWithContext(ctx, productCode, client.RegionId, func(ctx context.Context, productCode, regionId string) (string, error) {
+		return client.describeEndpointForService(ctx, productCode, regionId)
 	})
 }
 
@@ -89,20 +89,24 @@ var describeLocationEndpoints = func(ctx context.Context, locationClient *locati
 	return locationClient.DescribeEndpoints(args)
 }
 
-func (client *AliyunClient) describeEndpointForService(ctx context.Context, productCode string) (string, error) {
+// describeEndpointForService probes Location for the endpoints of the region
+// the request targets. The provider's client region only applies when the
+// request itself carries no region; a cross-region request must describe its
+// own region, or Location would answer with the client region's host.
+func (client *AliyunClient) describeEndpointForService(ctx context.Context, productCode, regionId string) (string, error) {
 	args := location.CreateDescribeEndpointsRequest()
 	args.ServiceCode = config.LocationCodeForProduct(productCode)
-	args.Id = client.config.RegionId
+	args.Id = regionId
 	args.Domain = client.config.LocationEndpoint
 	if args.Domain == "" {
-		args.Domain = config.LoadEndpoint(client.RegionId, config.LOCATIONCode)
+		args.Domain = config.LoadEndpoint(regionId, config.LOCATIONCode)
 	}
 	if args.Domain == "" {
 		args.Domain = "location.aliyuncs.com"
 	}
 
 	sdkConfig := client.getSdkConfig()
-	locationClient, err := location.NewClientWithOptions(client.config.RegionId, sdkConfig, client.config.AuthCredential(true))
+	locationClient, err := location.NewClientWithOptions(regionId, sdkConfig, client.config.AuthCredential(true))
 	if err != nil {
 		return "", fmt.Errorf("unable to initialize the location client: %w", err)
 	}
@@ -161,10 +165,10 @@ func (client *AliyunClient) describeEndpointForService(ctx context.Context, prod
 		return nil
 	})
 	if err != nil {
-		return "", fmt.Errorf("Describe %s endpoint using region: %v got an error: %w.", productCode, client.RegionId, err)
+		return "", fmt.Errorf("Describe %s endpoint using region: %v got an error: %w.", productCode, regionId, err)
 	}
 	if endpointResult == "" {
-		return "", fmt.Errorf("There is no any available endpoint for %s in region %s.", productCode, client.RegionId)
+		return "", fmt.Errorf("There is no any available endpoint for %s in region %s.", productCode, regionId)
 	}
 	return endpointResult, nil
 }

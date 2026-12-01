@@ -85,7 +85,7 @@ The zones supports the following attributes:
 
 ---
 
-### `zones.bind_vpcs`
+### `zones-bind_vpcs`
 
 The bind_vpcs supports the following attributes:
 

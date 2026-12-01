@@ -128,7 +128,7 @@ The meshes supports the following attributes:
 
 ---
 
-### `meshes.endpoints`
+### `meshes-endpoints`
 
 The endpoints supports the following attributes:
 
@@ -139,7 +139,7 @@ The endpoints supports the following attributes:
 
 ---
 
-### `meshes.load_balancer`
+### `meshes-load_balancer`
 
 The load_balancer supports the following attributes:
 
@@ -150,7 +150,7 @@ The load_balancer supports the following attributes:
 
 ---
 
-### `meshes.network`
+### `meshes-network`
 
 The network supports the following attributes:
 
@@ -160,7 +160,7 @@ The network supports the following attributes:
 
 ---
 
-### `meshes.mesh_config`
+### `meshes-mesh_config`
 
 The mesh_config supports the following attributes:
 
@@ -182,7 +182,7 @@ The mesh_config supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.access_log`
+### `meshes-mesh_config-access_log`
 
 The access_log supports the following attributes:
 
@@ -191,7 +191,7 @@ The access_log supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.control_plane_log`
+### `meshes-mesh_config-control_plane_log`
 
 The control_plane_log supports the following attributes:
 
@@ -200,7 +200,7 @@ The control_plane_log supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.audit`
+### `meshes-mesh_config-audit`
 
 The audit supports the following attributes:
 
@@ -209,7 +209,7 @@ The audit supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.kiali`
+### `meshes-mesh_config-kiali`
 
 The kiali supports the following attributes:
 
@@ -218,7 +218,7 @@ The kiali supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.pilot`
+### `meshes-mesh_config-pilot`
 
 The pilot supports the following attributes:
 
@@ -227,7 +227,7 @@ The pilot supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.prometheus`
+### `meshes-mesh_config-prometheus`
 
 The prometheus supports the following attributes:
 
@@ -236,7 +236,7 @@ The prometheus supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.opa`
+### `meshes-mesh_config-opa`
 
 The opa supports the following attributes:
 
@@ -249,7 +249,7 @@ The opa supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.proxy`
+### `meshes-mesh_config-proxy`
 
 The proxy supports the following attributes:
 
@@ -261,7 +261,7 @@ The proxy supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.sidecar_injector`
+### `meshes-mesh_config-sidecar_injector`
 
 The sidecar_injector supports the following attributes:
 
@@ -276,7 +276,7 @@ The sidecar_injector supports the following attributes:
 
 ---
 
-### `meshes.mesh_config.sidecar_injector.init_cni_configuration`
+### `meshes-mesh_config-sidecar_injector-init_cni_configuration`
 
 The init_cni_configuration supports the following attributes:
 

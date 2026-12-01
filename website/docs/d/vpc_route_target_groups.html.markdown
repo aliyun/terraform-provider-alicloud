@@ -223,7 +223,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.route_target_member_list`
+### `groups-route_target_member_list`
 
 The route_target_member_list supports the following attributes:
 

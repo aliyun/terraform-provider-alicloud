@@ -77,7 +77,7 @@ The chains supports the following attributes:
 
 ---
 
-### `chains.chain_config`
+### `chains-chain_config`
 
 The chain_config supports the following attributes:
 
@@ -86,7 +86,7 @@ The chain_config supports the following attributes:
 
 ---
 
-### `chains.chain_config.routers`
+### `chains-chain_config-routers`
 
 The routers supports the following attributes:
 
@@ -95,7 +95,7 @@ The routers supports the following attributes:
 
 ---
 
-### `chains.chain_config.routers.from`
+### `chains-chain_config-routers-from`
 
 The from supports the following attributes:
 
@@ -103,7 +103,7 @@ The from supports the following attributes:
 
 ---
 
-### `chains.chain_config.routers.to`
+### `chains-chain_config-routers-to`
 
 The to supports the following attributes:
 
@@ -111,7 +111,7 @@ The to supports the following attributes:
 
 ---
 
-### `chains.chain_config.nodes`
+### `chains-chain_config-nodes`
 
 The nodes supports the following attributes:
 
@@ -121,7 +121,7 @@ The nodes supports the following attributes:
 
 ---
 
-### `chains.chain_config.nodes.node_config`
+### `chains-chain_config-nodes-node_config`
 
 The node_config supports the following attributes:
 
@@ -131,7 +131,7 @@ The node_config supports the following attributes:
 
 ---
 
-### `chains.chain_config.nodes.node_config.deny_policy`
+### `chains-chain_config-nodes-node_config-deny_policy`
 
 The deny_policy supports the following attributes:
 

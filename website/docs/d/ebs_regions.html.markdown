@@ -51,7 +51,7 @@ The regions supports the following attributes:
 
 ---
 
-### `regions.zones`
+### `regions-zones`
 
 The zones supports the following attributes:
 

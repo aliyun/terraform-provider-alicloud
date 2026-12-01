@@ -45,7 +45,7 @@ The zones supports the following attributes:
 
 ---
 
-### `zones.options`
+### `zones-options`
 
 The options supports the following attributes:
 

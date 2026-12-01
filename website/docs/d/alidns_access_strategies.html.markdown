@@ -84,7 +84,7 @@ The strategies supports the following attributes:
 
 ---
 
-### `strategies.default_addr_pools`
+### `strategies-default_addr_pools`
 
 The default_addr_pools supports the following attributes:
 
@@ -95,7 +95,7 @@ The default_addr_pools supports the following attributes:
 
 ---
 
-### `strategies.failover_addr_pools`
+### `strategies-failover_addr_pools`
 
 The failover_addr_pools supports the following attributes:
 
@@ -106,7 +106,7 @@ The failover_addr_pools supports the following attributes:
 
 ---
 
-### `strategies.lines`
+### `strategies-lines`
 
 The lines supports the following attributes:
 

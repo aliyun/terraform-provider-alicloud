@@ -93,7 +93,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.launch_template_configs`
+### `groups-launch_template_configs`
 
 The launch_template_configs supports the following attributes:
 
@@ -105,7 +105,7 @@ The launch_template_configs supports the following attributes:
 
 ---
 
-### `groups.target_capacity_specification`
+### `groups-target_capacity_specification`
 
 The target_capacity_specification supports the following attributes:
 
@@ -116,7 +116,7 @@ The target_capacity_specification supports the following attributes:
 
 ---
 
-### `groups.spot_options`
+### `groups-spot_options`
 
 The spot_options supports the following attributes:
 
@@ -126,7 +126,7 @@ The spot_options supports the following attributes:
 
 ---
 
-### `groups.pay_as_you_go_options`
+### `groups-pay_as_you_go_options`
 
 The pay_as_you_go_options supports the following attributes:
 
@@ -134,7 +134,7 @@ The pay_as_you_go_options supports the following attributes:
 
 ---
 
-### `groups.candidate_options`
+### `groups-candidate_options`
 
 The candidate_options supports the following attributes:
 
@@ -142,7 +142,7 @@ The candidate_options supports the following attributes:
 
 ---
 
-### `groups.capacity_specification`
+### `groups-capacity_specification`
 
 The capacity_specification supports the following attributes:
 

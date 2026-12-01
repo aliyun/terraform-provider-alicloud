@@ -47,7 +47,7 @@ The following arguments are supported:
 * `integration_mode` - (Optional, ForceNew) Integration mode. Valid values:
   * paasSDK: Integrated SDK.
   * standardRoom: Model Room.
-  
+
 * `scene` - (Optional, ForceNew) Application Template scenario. Valid values: ["business", "classroom"].
 
 ---

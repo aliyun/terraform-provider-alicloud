@@ -71,5 +71,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Cloud Firewall Ai Traffic Analysis Status can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_cloud_firewall_ai_traffic_analysis_status.example 
+$ terraform import alicloud_cloud_firewall_ai_traffic_analysis_status.example
 ```

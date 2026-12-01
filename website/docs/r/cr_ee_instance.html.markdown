@@ -149,7 +149,7 @@ The instance_endpoints supports the following attributes:
 
 ---
 
-### `instance_endpoints.acl_entries`
+### `instance_endpoints-acl_entries`
 
 The acl_entries supports the following attributes:
 
@@ -157,7 +157,7 @@ The acl_entries supports the following attributes:
 
 ---
 
-### `instance_endpoints.domains`
+### `instance_endpoints-domains`
 
 The domains supports the following attributes:
 
@@ -166,7 +166,7 @@ The domains supports the following attributes:
 
 ---
 
-### `instance_endpoints.linked_vpcs`
+### `instance_endpoints-linked_vpcs`
 
 The linked_vpcs supports the following attributes:
 

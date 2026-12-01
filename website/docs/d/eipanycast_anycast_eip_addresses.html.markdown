@@ -74,7 +74,7 @@ The addresses supports the following attributes:
 
 ---
 
-### `addresses.anycast_eip_bind_info_list`
+### `addresses-anycast_eip_bind_info_list`
 
 The anycast_eip_bind_info_list supports the following attributes:
 

@@ -69,5 +69,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Threat Detection File Upload Limit can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_threat_detection_file_upload_limit.example 
+$ terraform import alicloud_threat_detection_file_upload_limit.example
 ```

@@ -327,7 +327,7 @@ func (s *Service) DescribeLogtailConfig(id string) (*sls.LogConfig, error) {
 			return slsClient.GetConfig(projectName, configName)
 		})
 		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"unconvertable", "Unconvertable"}) {
+			if errs.IsExpectedErrors(err, errs.LogtailConfigUnconvertableCodes) {
 				return retry.NonRetryableError(err)
 			}
 			if errs.IsExpectedErrors(err, []string{"InternalServerError"}) {

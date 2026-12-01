@@ -360,7 +360,7 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
 * `tcp_connection_type` - (Optional) The availability check method of the instance. Valid values:
   - **SHORT**: Alibaba Cloud uses short-lived connections to check the availability of the instance.
   - **LONG**: Alibaba Cloud uses persistent connections to check the availability of the instance.
-  
+
 * `pg_hba_conf` - (Optional) The configuration of [AD domain](https://www.alibabacloud.com/help/en/doc-detail/349288.htm) . See [`pg_hba_conf`](#pg_hba_conf) below.
 * `vpc_id` - (Optional) The VPC ID of the instance.
 

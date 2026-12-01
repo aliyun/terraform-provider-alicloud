@@ -73,5 +73,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Cloud Firewall Policy Advanced Config can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_cloud_firewall_policy_advanced_config.example 
+$ terraform import alicloud_cloud_firewall_policy_advanced_config.example
 ```

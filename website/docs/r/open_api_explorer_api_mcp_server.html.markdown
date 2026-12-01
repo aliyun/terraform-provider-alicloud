@@ -207,10 +207,10 @@ resource "alicloud_vpc" "default" {
 The following arguments are supported:
 
 * `additional_api_descriptions` - (Optional, Set) Additional OpenAPI description information that can override the default behavior of APIs, including:
-  - API name  
-  - Modification or removal of API parameter names  
-  - Whether to exclude the API from the output API response structure definition  
-  - Whether to return a CLI execution command instead of directly executing the API  
+  - API name
+  - Modification or removal of API parameter names
+  - Whether to exclude the API from the output API response structure definition
+  - Whether to return a CLI execution command instead of directly executing the API
   - Configuration of constant values for API parameters; parameters set as constants will not have their definitions returned in the tool list   See [`additional_api_descriptions`](#additional_api_descriptions) below.
 * `apis` - (Required, Set) The list of APIs to be included in the API MCP Server. See [`apis`](#apis) below.
 * `assume_role_extra_policy` - (Optional, JsonString) When multi-account access is enabled, this field defines an additional policy for role assumption. If specified, this policy overrides the original permissions defined for the role, and the assumed role’s permissions are determined solely by this policy.
@@ -218,7 +218,7 @@ The following arguments are supported:
 * `description` - (Optional) Description of the API MCP service.
 * `enable_assume_role` - (Optional) Specifies whether to enable multi-account access. When enabled, the MCP Server exposes the x_assume_account_id parameter by default. When this parameter is provided, the MCP Server switches to the specified account to perform operations.
 * `enable_custom_vpc_whitelist` - (Optional) Whether to enable a custom VPC whitelist. If disabled, the configuration follows the account-level setting.
-* `instructions` - (Optional) MCP instructions that guide the large language model on how to use this MCP. The client must support the Instructions field defined in the MCP standard protocol.  
+* `instructions` - (Optional) MCP instructions that guide the large language model on how to use this MCP. The client must support the Instructions field defined in the MCP standard protocol.
 * `language` - (Optional) Documentation language for the API MCP service. You can select either Chinese or English API documentation. The choice of language may affect the AI's response quality due to differences in prompt wording. Supported values are EN_US and ZH_CN.
 * `name` - (Required, ForceNew) Name of the MCP Server. It can contain digits, English letters, and hyphens (-).
 * `oauth_client_id` - (Optional) The custom OAuth Client ID when selecting a custom OAuth configuration.
@@ -238,27 +238,27 @@ The following arguments are supported:
 
 The additional_api_descriptions supports the following:
 
-* `api_name` - (Optional) The API name, such as ListApiMcpServers.  
+* `api_name` - (Optional) The API name, such as ListApiMcpServers.
 * `api_override_json` - (Optional, JsonString) API structure definition information. You can use this parameter to directly modify the API description and parameter list. You can obtain the API definition information from an API endpoint such as <https://api.aliyun.com/meta/v1/products/Ecs/versions/2014-05-26/apis/DescribeInstances/api.json>.
 
   -> **NOTE:** Note that required parameters must not be removed; otherwise, calls by the large model will continuously fail due to missing required parameters.>
 
-* `api_version` - (Optional) API version information, typically in date format, such as 2014-05-26.  
-* `const_parameters` - (Optional, Set) Constant configuration information. When the MCP Server needs to fix certain tool parameters to specific values, you can configure this parameter to enforce those fixed values.  
+* `api_version` - (Optional) API version information, typically in date format, such as 2014-05-26.
+* `const_parameters` - (Optional, Set) Constant configuration information. When the MCP Server needs to fix certain tool parameters to specific values, you can configure this parameter to enforce those fixed values.
 Parameters configured as constants will not be returned as tool parameters through the MCP protocol. Large models cannot define these parameters. During execution, the MCP Server merges these constant values into the API call parameters.   See [`const_parameters`](#additional_api_descriptions-const_parameters) below.
-* `enable_output_schema` - (Optional) By default, this feature is disabled, and the MCP Server returns only the structure definition of input parameters. When enabled, the MCP Server returns the output parameter structure definition via the MCP protocol.  
+* `enable_output_schema` - (Optional) By default, this feature is disabled, and the MCP Server returns only the structure definition of input parameters. When enabled, the MCP Server returns the output parameter structure definition via the MCP protocol.
 
   -> **NOTE:** The output parameter structure may be complex. Enabling this feature significantly increases the MCP context size. Use this feature with caution.>
 
-* `execute_cli_command` - (Optional) Call interception. When this parameter is enabled, the MCP Server returns the complete CLI command name instead of directly executing the API call. Use this option when the API call is long-running or requires interaction with local files. The MCP Server enforces theoretical time limits for single-tool invocations:  
-  - SSE protocol: up to 30 minutes  
-  - Streamable HTTP protocol: up to 1 minute  
+* `execute_cli_command` - (Optional) Call interception. When this parameter is enabled, the MCP Server returns the complete CLI command name instead of directly executing the API call. Use this option when the API call is long-running or requires interaction with local files. The MCP Server enforces theoretical time limits for single-tool invocations:
+  - SSE protocol: up to 30 minutes
+  - Streamable HTTP protocol: up to 1 minute
 
-For tools whose single API execution exceeds 30 minutes, we recommend enabling this parameter. Install the CLI and complete account authentication on the machine initiating the call, then combine it with this tool for optimal results.  
+For tools whose single API execution exceeds 30 minutes, we recommend enabling this parameter. Install the CLI and complete account authentication on the machine initiating the call, then combine it with this tool for optimal results.
 
--> **NOTE:** The identity used to execute the CLI differs from the identity used by the MCP Server. Pay attention to the associated security risks.>  
+-> **NOTE:** The identity used to execute the CLI differs from the identity used by the MCP Server. Pay attention to the associated security risks.>
 
-* `product` - (Optional) The name of the cloud product, such as Ecs.  
+* `product` - (Optional) The name of the cloud product, such as Ecs.
 
 ---
 
@@ -266,20 +266,20 @@ For tools whose single API execution exceeds 30 minutes, we recommend enabling t
 
 The additional_api_descriptions-const_parameters supports the following:
 
-* `key` - (Optional) Parameter location. Currently, except for ROA-style body parameters (which support up to two levels), nested parameter configurations beyond two levels are not supported. If you need to configure a composite data structure, set the Value to a JSON object.  
+* `key` - (Optional) Parameter location. Currently, except for ROA-style body parameters (which support up to two levels), nested parameter configurations beyond two levels are not supported. If you need to configure a composite data structure, set the Value to a JSON object.
 
-For RPC-style APIs, examples include:  
+For RPC-style APIs, examples include:
 
 - Name: sets the Name parameter to a fixed value.
 
-For ROA-style APIs, examples include:  
+For ROA-style APIs, examples include:
 
 - Name: sets a query or path parameter named Name to a fixed value;
 - body.Name: sets the Name field within the request body to a fixed value.
 
-Configurations such as body.Name.Sub are not supported. If you need to set body.Name as a composite structure, specify the Value as a JSON object—for example, {"Sub": "xxx"}.  
+Configurations such as body.Name.Sub are not supported. If you need to set body.Name as a composite structure, specify the Value as a JSON object—for example, {"Sub": "xxx"}.
 
--> **NOTE:** x_mcp_region_id is a built-in MCP parameter used to control the region and can also be configured as a fixed value to invoke services in a specified region.>  
+-> **NOTE:** x_mcp_region_id is a built-in MCP parameter used to control the region and can also be configured as a fixed value to invoke services in a specified region.>
 
 * `value` - (Optional) This property does not have a description in the spec, please add it before generating code.
 
@@ -334,7 +334,7 @@ The terraform_tools supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - MCP Server creation time in China Standard Time (CST), for example, 2025-12-04 19:46:52.  
+* `create_time` - MCP Server creation time in China Standard Time (CST), for example, 2025-12-04 19:46:52.
 
 ## Timeouts
 
