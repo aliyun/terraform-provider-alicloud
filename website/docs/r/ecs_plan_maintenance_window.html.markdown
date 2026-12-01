@@ -42,17 +42,17 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   enable                     = true
   support_maintenance_action = "Redeploy"
 
-  time_period {
+  time_period = [{
     period_unit = "Daily"
-    range_list {
+    range_list = [{
       start_time = "01:00"
       end_time   = "03:00"
-    }
-  }
+    }]
+  }]
 
-  target_resource {
+  target_resource = [{
     scope = "All"
-  }
+  }]
 
   min_maintenance_interval = 24
 }
@@ -66,21 +66,21 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   enable                     = true
   support_maintenance_action = "PerformanceImpact"
 
-  time_period {
+  time_period = [{
     period_unit = "Weekly"
-    range_list {
+    range_list = [{
       start_time = "Monday,01:00"
       end_time   = "Monday,03:00"
-    }
-  }
+    }]
+  }]
 
-  target_resource {
+  target_resource = [{
     scope = "Tag"
-    tags {
+    tags = [{
       key   = "Environment"
       value = "Production"
-    }
-  }
+    }]
+  }]
 }
 ```
 
@@ -91,8 +91,8 @@ The following arguments are supported:
 * `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`.
 * `plan_window_name` - (Required, String) The name of the plan maintenance window.
 * `support_maintenance_action` - (Required, String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
-* `target_resource` - (Required, Object) The target resources that the plan maintenance window applies to. See [`target_resource`](#target_resource) below.
-* `time_period` - (Required, Object) The period and time ranges of the plan maintenance window. Time values are in UTC. See [`time_period`](#time_period) below.
+* `target_resource` - (Required, List of Object) The target resources that the plan maintenance window applies to, given as a one-element list. See [`target_resource`](#target_resource) below.
+* `time_period` - (Required, List of Object) The period and time ranges of the plan maintenance window, given as a one-element list. Time values are in UTC. See [`time_period`](#time_period) below.
 
 ### `target_resource`
 

@@ -90,11 +90,11 @@ func TestAccAliCloudEcsPlanMaintenanceWindow_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceId, "plan_window_name", name),
 					resource.TestCheckResourceAttr(resourceId, "enable", "true"),
 					resource.TestCheckResourceAttr(resourceId, "support_maintenance_action", "Redeploy"),
-					resource.TestCheckResourceAttr(resourceId, "time_period.period_unit", "Daily"),
-					resource.TestCheckResourceAttr(resourceId, "time_period.range_list.#", "1"),
-					resource.TestCheckResourceAttr(resourceId, "time_period.range_list.0.start_time", "01:00"),
-					resource.TestCheckResourceAttr(resourceId, "time_period.range_list.0.end_time", "03:00"),
-					resource.TestCheckResourceAttr(resourceId, "target_resource.scope", "All"),
+					resource.TestCheckResourceAttr(resourceId, "time_period.0.period_unit", "Daily"),
+					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.#", "1"),
+					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.0.start_time", "01:00"),
+					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.0.end_time", "03:00"),
+					resource.TestCheckResourceAttr(resourceId, "target_resource.0.scope", "All"),
 					resource.TestCheckResourceAttr(resourceId, "min_maintenance_interval", "24"),
 					resource.TestCheckResourceAttrSet(resourceId, "create_time"),
 					resource.TestCheckResourceAttrSet(resourceId, "modified_time"),
@@ -106,11 +106,11 @@ func TestAccAliCloudEcsPlanMaintenanceWindow_basic(t *testing.T) {
 					resource.TestCheckResourceAttrSet(resourceId, "plan_window_id"),
 					resource.TestCheckResourceAttr(resourceId, "plan_window_name", fmt.Sprintf("%s-upd", name)),
 					resource.TestCheckResourceAttr(resourceId, "support_maintenance_action", "PerformanceImpact"),
-					resource.TestCheckResourceAttr(resourceId, "time_period.period_unit", "Weekly"),
-					resource.TestCheckResourceAttr(resourceId, "time_period.range_list.0.start_time", "Monday,01:00"),
-					resource.TestCheckResourceAttr(resourceId, "time_period.range_list.0.end_time", "Monday,03:00"),
-					resource.TestCheckResourceAttr(resourceId, "target_resource.scope", "Tag"),
-					resource.TestCheckResourceAttr(resourceId, "target_resource.tags.#", "1"),
+					resource.TestCheckResourceAttr(resourceId, "time_period.0.period_unit", "Weekly"),
+					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.0.start_time", "Monday,01:00"),
+					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.0.end_time", "Monday,03:00"),
+					resource.TestCheckResourceAttr(resourceId, "target_resource.0.scope", "Tag"),
+					resource.TestCheckResourceAttr(resourceId, "target_resource.0.tags.#", "1"),
 					resource.TestCheckResourceAttr(resourceId, "min_maintenance_interval", "48"),
 				),
 			},
@@ -152,17 +152,17 @@ func testAccAliCloudEcsPlanMaintenanceWindowBasic(name string) string {
 		enable                     = true
 		support_maintenance_action = "Redeploy"
 
-		time_period {
+		time_period = [{
 			period_unit = "Daily"
-			range_list {
+			range_list = [{
 				start_time = "01:00"
 				end_time   = "03:00"
-			}
-		}
+			}]
+		}]
 
-		target_resource {
+		target_resource = [{
 			scope = "All"
-		}
+		}]
 
 		min_maintenance_interval = 24
 	}
@@ -180,21 +180,21 @@ func testAccAliCloudEcsPlanMaintenanceWindowUpdate(name string) string {
 		enable                     = true
 		support_maintenance_action = "PerformanceImpact"
 
-		time_period {
+		time_period = [{
 			period_unit = "Weekly"
-			range_list {
+			range_list = [{
 				start_time = "Monday,01:00"
 				end_time   = "Monday,03:00"
-			}
-		}
+			}]
+		}]
 
-		target_resource {
+		target_resource = [{
 			scope = "Tag"
-			tags {
+			tags = [{
 				key   = "tf-testacc"
 				value = var.name
-			}
-		}
+			}]
+		}]
 
 		min_maintenance_interval = 48
 	}

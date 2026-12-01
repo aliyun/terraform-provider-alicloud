@@ -65,17 +65,17 @@ func testAccAliCloudEcsPlanMaintenanceWindowsDataSourceConfig(name string) strin
 		enable                     = true
 		support_maintenance_action = "Redeploy"
 
-		time_period {
+		time_period = [{
 			period_unit = "Daily"
-			range_list {
+			range_list = [{
 				start_time = "01:00"
 				end_time   = "03:00"
-			}
-		}
+			}]
+		}]
 
-		target_resource {
+		target_resource = [{
 			scope = "All"
-		}
+		}]
 
 		min_maintenance_interval = 24
 	}
@@ -97,17 +97,17 @@ func testAccAliCloudEcsPlanMaintenanceWindowsDataSourceEnableFilter(name string)
 		enable                     = true
 		support_maintenance_action = "Redeploy"
 
-		time_period {
+		time_period = [{
 			period_unit = "Daily"
-			range_list {
+			range_list = [{
 				start_time = "01:00"
 				end_time   = "03:00"
-			}
-		}
+			}]
+		}]
 
-		target_resource {
+		target_resource = [{
 			scope = "All"
-		}
+		}]
 
 		min_maintenance_interval = 24
 	}

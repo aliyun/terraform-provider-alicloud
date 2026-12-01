@@ -9,6 +9,7 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -16,6 +17,53 @@ import (
 )
 
 const planMaintenanceWindowsTypeName = "alicloud_ecs_plan_maintenance_windows"
+
+// The provider serves protocol 5 through the tf5muxserver, which cannot carry
+// nested attributes, so `windows` is a ListAttribute of ObjectType rather than a
+// ListNestedAttribute. The state paths (windows.0.time_period.range_list.0.*)
+// stay the same.
+var planMaintenanceWindowRangeItemAttrTypes = map[string]attr.Type{
+	"start_time": types.StringType,
+	"end_time":   types.StringType,
+}
+
+var planMaintenanceWindowRangeItemType = types.ObjectType{AttrTypes: planMaintenanceWindowRangeItemAttrTypes}
+
+var planMaintenanceWindowTimePeriodItemAttrTypes = map[string]attr.Type{
+	"period_unit": types.StringType,
+	"range_list":  types.ListType{ElemType: planMaintenanceWindowRangeItemType},
+}
+
+var planMaintenanceWindowTimePeriodItemType = types.ObjectType{AttrTypes: planMaintenanceWindowTimePeriodItemAttrTypes}
+
+var planMaintenanceWindowTagItemAttrTypes = map[string]attr.Type{
+	"key":   types.StringType,
+	"value": types.StringType,
+}
+
+var planMaintenanceWindowTagItemType = types.ObjectType{AttrTypes: planMaintenanceWindowTagItemAttrTypes}
+
+var planMaintenanceWindowTargetItemAttrTypes = map[string]attr.Type{
+	"scope":             types.StringType,
+	"resource_group_id": types.StringType,
+	"tags":              types.ListType{ElemType: planMaintenanceWindowTagItemType},
+}
+
+var planMaintenanceWindowTargetItemType = types.ObjectType{AttrTypes: planMaintenanceWindowTargetItemAttrTypes}
+
+var planMaintenanceWindowItemAttrTypes = map[string]attr.Type{
+	"plan_window_id":             types.StringType,
+	"plan_window_name":           types.StringType,
+	"enable":                     types.BoolType,
+	"support_maintenance_action": types.StringType,
+	"min_maintenance_interval":   types.Int64Type,
+	"create_time":                types.StringType,
+	"modified_time":              types.StringType,
+	"time_period":                planMaintenanceWindowTimePeriodItemType,
+	"target_resource":            planMaintenanceWindowTargetItemType,
+}
+
+var planMaintenanceWindowItemType = types.ObjectType{AttrTypes: planMaintenanceWindowItemAttrTypes}
 
 var (
 	_ datasource.DataSource              = &planMaintenanceWindowsDataSource{}
@@ -31,48 +79,12 @@ type planMaintenanceWindowsDataSource struct {
 }
 
 type planMaintenanceWindowsModel struct {
-	Id         types.String                     `tfsdk:"id"`
-	NameRegex  types.String                     `tfsdk:"name_regex"`
-	Enable     types.Bool                       `tfsdk:"enable"`
-	OutputFile types.String                     `tfsdk:"output_file"`
-	Ids        types.List                       `tfsdk:"ids"`
-	Windows    []planMaintenanceWindowItemModel `tfsdk:"windows"`
-}
-
-// planMaintenanceWindowItemModel mirrors one DescribePlanMaintenanceWindows
-// item; unlike the resource model, the data source keeps the response layout,
-// so TargetResource.ResourceGroupId stays nested.
-type planMaintenanceWindowItemModel struct {
-	PlanWindowId             types.String                              `tfsdk:"plan_window_id"`
-	PlanWindowName           types.String                              `tfsdk:"plan_window_name"`
-	Enable                   types.Bool                                `tfsdk:"enable"`
-	SupportMaintenanceAction types.String                              `tfsdk:"support_maintenance_action"`
-	TimePeriod               *planMaintenanceWindowTimePeriodItemModel `tfsdk:"time_period"`
-	TargetResource           *planMaintenanceWindowTargetItemModel     `tfsdk:"target_resource"`
-	MinMaintenanceInterval   types.Int64                               `tfsdk:"min_maintenance_interval"`
-	CreateTime               types.String                              `tfsdk:"create_time"`
-	ModifiedTime             types.String                              `tfsdk:"modified_time"`
-}
-
-type planMaintenanceWindowTimePeriodItemModel struct {
-	PeriodUnit types.String                          `tfsdk:"period_unit"`
-	RangeList  []planMaintenanceWindowRangeItemModel `tfsdk:"range_list"`
-}
-
-type planMaintenanceWindowRangeItemModel struct {
-	StartTime types.String `tfsdk:"start_time"`
-	EndTime   types.String `tfsdk:"end_time"`
-}
-
-type planMaintenanceWindowTargetItemModel struct {
-	Scope           types.String                        `tfsdk:"scope"`
-	ResourceGroupId types.String                        `tfsdk:"resource_group_id"`
-	Tags            []planMaintenanceWindowTagItemModel `tfsdk:"tags"`
-}
-
-type planMaintenanceWindowTagItemModel struct {
-	Key   types.String `tfsdk:"key"`
-	Value types.String `tfsdk:"value"`
+	Id         types.String `tfsdk:"id"`
+	NameRegex  types.String `tfsdk:"name_regex"`
+	Enable     types.Bool   `tfsdk:"enable"`
+	OutputFile types.String `tfsdk:"output_file"`
+	Ids        types.List   `tfsdk:"ids"`
+	Windows    types.List   `tfsdk:"windows"`
 }
 
 // planMaintenanceWindowsNameRegexValidator rejects a `name_regex` that cannot
@@ -128,97 +140,10 @@ func (d *planMaintenanceWindowsDataSource) Schema(ctx context.Context, req datas
 				ElementType: types.StringType,
 				Description: "A list of plan maintenance window IDs that match the filters.",
 			},
-			"windows": schema.ListNestedAttribute{
+			"windows": schema.ListAttribute{
 				Computed:    true,
+				ElementType: planMaintenanceWindowItemType,
 				Description: "A list of plan maintenance windows that match the filters. Each element contains the fields returned by DescribePlanMaintenanceWindows.",
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"plan_window_id": schema.StringAttribute{
-							Computed:    true,
-							Description: "The unique ID of the plan maintenance window.",
-						},
-						"plan_window_name": schema.StringAttribute{
-							Computed:    true,
-							Description: "The name of the plan maintenance window.",
-						},
-						"enable": schema.BoolAttribute{
-							Computed:    true,
-							Description: "Whether the plan maintenance window is enabled.",
-						},
-						"support_maintenance_action": schema.StringAttribute{
-							Computed:    true,
-							Description: "The maintenance action supported by the window.",
-						},
-						"min_maintenance_interval": schema.Int64Attribute{
-							Computed:    true,
-							Description: "The minimum interval between planned maintenance actions on the same instance, in hours.",
-						},
-						"create_time": schema.StringAttribute{
-							Computed:    true,
-							Description: "The creation time of the window.",
-						},
-						"modified_time": schema.StringAttribute{
-							Computed:    true,
-							Description: "The last modification time of the window.",
-						},
-						"time_period": schema.SingleNestedAttribute{
-							Computed:    true,
-							Description: "The period and time ranges of the window.",
-							Attributes: map[string]schema.Attribute{
-								"period_unit": schema.StringAttribute{
-									Computed:    true,
-									Description: "The period unit of the window.",
-								},
-								"range_list": schema.ListNestedAttribute{
-									Computed:    true,
-									Description: "The time ranges in which the window takes effect.",
-									NestedObject: schema.NestedAttributeObject{
-										Attributes: map[string]schema.Attribute{
-											"start_time": schema.StringAttribute{
-												Computed:    true,
-												Description: "The start time of the window (UTC).",
-											},
-											"end_time": schema.StringAttribute{
-												Computed:    true,
-												Description: "The end time of the window (UTC).",
-											},
-										},
-									},
-								},
-							},
-						},
-						"target_resource": schema.SingleNestedAttribute{
-							Computed:    true,
-							Description: "The target resources that the window applies to.",
-							Attributes: map[string]schema.Attribute{
-								"scope": schema.StringAttribute{
-									Computed:    true,
-									Description: "The scope type of the target resources.",
-								},
-								"resource_group_id": schema.StringAttribute{
-									Computed:    true,
-									Description: "The ID of the resource group that the window applies to.",
-								},
-								"tags": schema.ListNestedAttribute{
-									Computed:    true,
-									Description: "The tag key-value pairs that the window applies to.",
-									NestedObject: schema.NestedAttributeObject{
-										Attributes: map[string]schema.Attribute{
-											"key": schema.StringAttribute{
-												Computed:    true,
-												Description: "The key of the tag used to filter the target resources.",
-											},
-											"value": schema.StringAttribute{
-												Computed:    true,
-												Description: "The value of the tag used to filter the target resources.",
-											},
-										},
-									},
-								},
-							},
-						},
-					},
-				},
 			},
 		},
 	}
@@ -260,7 +185,8 @@ func (d *planMaintenanceWindowsDataSource) Read(ctx context.Context, req datasou
 	}
 
 	ids := make([]string, 0, len(items))
-	windows := make([]planMaintenanceWindowItemModel, 0, len(items))
+	windows := make([]attr.Value, 0, len(items))
+	output := make([]map[string]interface{}, 0, len(items))
 	for _, item := range items {
 		name := planMaintenanceWindowsString(item, "PlanWindowName")
 		if nameRegex != nil && !nameRegex.MatchString(name) {
@@ -273,7 +199,8 @@ func (d *planMaintenanceWindowsDataSource) Read(ctx context.Context, req datasou
 			}
 		}
 		ids = append(ids, planMaintenanceWindowsString(item, "PlanWindowId"))
-		windows = append(windows, planMaintenanceWindowItemState(item))
+		windows = append(windows, planMaintenanceWindowItemValue(item))
+		output = append(output, item)
 	}
 
 	idsList, diags := types.ListValueFrom(ctx, types.StringType, ids)
@@ -291,10 +218,10 @@ func (d *planMaintenanceWindowsDataSource) Read(ctx context.Context, req datasou
 		enableFilter,
 	}))
 	config.Ids = idsList
-	config.Windows = windows
+	config.Windows = types.ListValueMust(planMaintenanceWindowItemType, windows)
 
 	if !config.OutputFile.IsNull() && !config.OutputFile.IsUnknown() {
-		if err := helper.WriteToFile(config.OutputFile.ValueString(), windows); err != nil {
+		if err := helper.WriteToFile(config.OutputFile.ValueString(), output); err != nil {
 			resp.Diagnostics.AddError(
 				fmt.Sprintf("Reading %s: writing output file", planMaintenanceWindowsTypeName),
 				err.Error(),
@@ -345,80 +272,92 @@ func planMaintenanceWindowsInt64(item map[string]interface{}, key string) types.
 	return types.Int64Null()
 }
 
-// planMaintenanceWindowItemState maps a DescribePlanMaintenanceWindows item
-// onto the data source model, keeping the response layout intact.
-func planMaintenanceWindowItemState(item map[string]interface{}) planMaintenanceWindowItemModel {
-	str := func(key string) types.String {
-		if v, ok := item[key].(string); ok && v != "" {
-			return types.StringValue(v)
-		}
-		return types.StringNull()
+func planMaintenanceWindowsStringAttr(item map[string]interface{}, key string) attr.Value {
+	if v, ok := item[key].(string); ok && v != "" {
+		return types.StringValue(v)
+	}
+	return types.StringNull()
+}
+
+// planMaintenanceWindowItemValue maps one DescribePlanMaintenanceWindows item
+// onto the ObjectType element used by the `windows` list.
+func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
+	enable := types.BoolNull()
+	if b, ok := planMaintenanceWindowsBool(item, "Enable"); ok {
+		enable = types.BoolValue(b)
 	}
 
-	window := planMaintenanceWindowItemModel{
-		PlanWindowId:             str("PlanWindowId"),
-		PlanWindowName:           str("PlanWindowName"),
-		SupportMaintenanceAction: str("SupportMaintenanceAction"),
-		MinMaintenanceInterval:   planMaintenanceWindowsInt64(item, "MinMaintenanceInterval"),
-		CreateTime:               str("CreateTime"),
-		ModifiedTime:             str("ModifiedTime"),
-	}
-	if enabled, ok := planMaintenanceWindowsBool(item, "Enable"); ok {
-		window.Enable = types.BoolValue(enabled)
-	}
-
+	timePeriod := types.ObjectNull(planMaintenanceWindowTimePeriodItemAttrTypes)
 	if tp, ok := item["TimePeriod"].(map[string]interface{}); ok {
-		timePeriod := &planMaintenanceWindowTimePeriodItemModel{}
-		if v, ok := tp["PeriodUnit"].(string); ok && v != "" {
-			timePeriod.PeriodUnit = types.StringValue(v)
+		periodUnit := ""
+		if v, ok := tp["PeriodUnit"].(string); ok {
+			periodUnit = v
 		}
+		rangeValues := make([]attr.Value, 0)
 		if ranges, ok := tp["RangeList"].([]interface{}); ok {
-			rangeList := make([]planMaintenanceWindowRangeItemModel, 0, len(ranges))
 			for _, raw := range ranges {
 				entry, ok := raw.(map[string]interface{})
 				if !ok {
 					continue
 				}
-				startTime, endTime := types.StringNull(), types.StringNull()
-				if v, ok := entry["StartTime"].(string); ok && v != "" {
-					startTime = types.StringValue(v)
+				startTime, endTime := "", ""
+				if v, ok := entry["StartTime"].(string); ok {
+					startTime = v
 				}
-				if v, ok := entry["EndTime"].(string); ok && v != "" {
-					endTime = types.StringValue(v)
+				if v, ok := entry["EndTime"].(string); ok {
+					endTime = v
 				}
-				rangeList = append(rangeList, planMaintenanceWindowRangeItemModel{
-					StartTime: startTime,
-					EndTime:   endTime,
-				})
+				rangeValues = append(rangeValues, types.ObjectValueMust(planMaintenanceWindowRangeItemAttrTypes, map[string]attr.Value{
+					"start_time": types.StringValue(startTime),
+					"end_time":   types.StringValue(endTime),
+				}))
 			}
-			timePeriod.RangeList = rangeList
 		}
-		window.TimePeriod = timePeriod
+		timePeriod = types.ObjectValueMust(planMaintenanceWindowTimePeriodItemAttrTypes, map[string]attr.Value{
+			"period_unit": types.StringValue(periodUnit),
+			"range_list":  types.ListValueMust(planMaintenanceWindowRangeItemType, rangeValues),
+		})
 	}
 
+	targetResource := types.ObjectNull(planMaintenanceWindowTargetItemAttrTypes)
 	if tr, ok := item["TargetResource"].(map[string]interface{}); ok {
-		target := &planMaintenanceWindowTargetItemModel{}
-		if v, ok := tr["Scope"].(string); ok && v != "" {
-			target.Scope = types.StringValue(v)
+		scope := ""
+		if v, ok := tr["Scope"].(string); ok {
+			scope = v
 		}
+		resourceGroupId := types.StringNull()
 		if v, ok := tr["ResourceGroupId"].(string); ok && v != "" {
-			target.ResourceGroupId = types.StringValue(v)
+			resourceGroupId = types.StringValue(v)
 		}
+		tagValues := make([]attr.Value, 0)
 		if tags, ok := tr["Tags"].([]interface{}); ok {
-			tagList := make([]planMaintenanceWindowTagItemModel, 0, len(tags))
 			for _, raw := range tags {
 				entry, ok := raw.(map[string]interface{})
 				if !ok {
 					continue
 				}
-				tagList = append(tagList, planMaintenanceWindowTagItemModel{
-					Key:   types.StringValue(planMaintenanceWindowsString(entry, "Key")),
-					Value: types.StringValue(planMaintenanceWindowsString(entry, "Value")),
-				})
+				tagValues = append(tagValues, types.ObjectValueMust(planMaintenanceWindowTagItemAttrTypes, map[string]attr.Value{
+					"key":   types.StringValue(planMaintenanceWindowsString(entry, "Key")),
+					"value": types.StringValue(planMaintenanceWindowsString(entry, "Value")),
+				}))
 			}
-			target.Tags = tagList
 		}
-		window.TargetResource = target
+		targetResource = types.ObjectValueMust(planMaintenanceWindowTargetItemAttrTypes, map[string]attr.Value{
+			"scope":             types.StringValue(scope),
+			"resource_group_id": resourceGroupId,
+			"tags":              types.ListValueMust(planMaintenanceWindowTagItemType, tagValues),
+		})
 	}
-	return window
+
+	return types.ObjectValueMust(planMaintenanceWindowItemAttrTypes, map[string]attr.Value{
+		"plan_window_id":             planMaintenanceWindowsStringAttr(item, "PlanWindowId"),
+		"plan_window_name":           planMaintenanceWindowsStringAttr(item, "PlanWindowName"),
+		"enable":                     enable,
+		"support_maintenance_action": planMaintenanceWindowsStringAttr(item, "SupportMaintenanceAction"),
+		"min_maintenance_interval":   planMaintenanceWindowsInt64(item, "MinMaintenanceInterval"),
+		"create_time":                planMaintenanceWindowsStringAttr(item, "CreateTime"),
+		"modified_time":              planMaintenanceWindowsStringAttr(item, "ModifiedTime"),
+		"time_period":                timePeriod,
+		"target_resource":            targetResource,
+	})
 }

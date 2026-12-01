@@ -38,17 +38,17 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   enable                     = true
   support_maintenance_action = "Redeploy"
 
-  time_period {
+  time_period = [{
     period_unit = "Daily"
-    range_list {
+    range_list = [{
       start_time = "01:00"
       end_time   = "03:00"
-    }
-  }
+    }]
+  }]
 
-  target_resource {
+  target_resource = [{
     scope = "All"
-  }
+  }]
 }
 
 data "alicloud_ecs_plan_maintenance_windows" "default" {
