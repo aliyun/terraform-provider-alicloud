@@ -1,12 +1,14 @@
 package rds
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -293,19 +295,13 @@ func modifyRdsBackupSetExpireTime(d *schema.ResourceData, meta interface{}, time
 	request["BackupId"] = backupId
 	request["ExpectExpireTime"] = convertExpectExpireTimeForModify(expectExpireTime)
 
-	wait := incrementalWait(3*time.Second, 5*time.Second)
+	// autoRetry=false keeps helper.RetryWithPolicy the single retry owner. The
+	// write is idempotent (it only extends an expire time), so DefaultWritePolicy
+	// applies: unbounded throttling retries, transient infra errors up to 3,
+	// generic 500s at most 1, 3s/5s incremental backoff capped at 20s.
 	var err error
-	err = retry.Retry(timeout, func() *retry.RetryError {
-		// autoRetry=false: the retry.Retry wrapper below is the single retry owner.
-		response, err = client.RpcPost("Rds", "2014-08-15", action, query, request, false)
-		if err != nil {
-			if NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	response, err = helper.RetryWithPolicy(context.Background(), timeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("Rds", "2014-08-15", action, query, request, false)
 	})
 	addDebug(action, response, request)
 

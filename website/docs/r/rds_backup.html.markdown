@@ -110,7 +110,7 @@ Default value: `Physical`.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `expect_expire_time` - (Optional, Computed, String, Available since v2.4.0) The expire time to extend the backup set to, in UTC format `yyyy-MM-ddTHH:mmZ`. Values with non-zero seconds are rejected at plan time: the API truncates them, which would leave a permanent diff. When set at creation, the provider calls ModifyBackupSetExpireTime right after the backup set is created; changing it afterwards updates the expire time in place.
+* `expect_expire_time` - (Optional, Computed, String, Available since v2.5.0) The expire time to extend the backup set to, in UTC format `yyyy-MM-ddTHH:mmZ`. Values with non-zero seconds are rejected at plan time: the API truncates them, which would leave a permanent diff. When set at creation, the provider calls ModifyBackupSetExpireTime right after the backup set is created; changing it afterwards updates the expire time in place.
 
   -> **NOTE:** This parameter is supported only when the database engine is SQL Server, `BackupStrategy` is `db`, `BackupMethod` is `Physical`, `BackupType` is `FullBackup` and the backup set is in the `Success` state, which also requires `backup_retention_period` to be set. The provider rejects `expect_expire_time` at plan time when `backup_retention_period` is not set.
 
@@ -185,7 +185,7 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `backup_id` - The backup set ID.
 * `backup_job_id` - (String, Available since v2.2.0) The backup job ID. This is a create-only attribute returned by the CreateBackup API. It cannot be recovered via Read or Import because DescribeBackups does not return this field.
-* `expect_expire_time` - (String) The expire time of the backup set, in UTC format. Only returned for SQL Server single-database backups with a retention period set.
+* `expect_expire_time` - (String, Available since v2.5.0) The expire time of the backup set, in UTC format. Only returned for SQL Server single-database backups with a retention period set.
 * `status` - The status of the resource.
 * `store_status` - Indicates whether the backup can be deleted.
 
