@@ -296,7 +296,8 @@ func modifyRdsBackupSetExpireTime(d *schema.ResourceData, meta interface{}, time
 	wait := incrementalWait(3*time.Second, 5*time.Second)
 	var err error
 	err = retry.Retry(timeout, func() *retry.RetryError {
-		response, err = client.RpcPost("Rds", "2014-08-15", action, query, request, true)
+		// autoRetry=false: the retry.Retry wrapper below is the single retry owner.
+		response, err = client.RpcPost("Rds", "2014-08-15", action, query, request, false)
 		if err != nil {
 			if NeedRetry(err) {
 				wait()
