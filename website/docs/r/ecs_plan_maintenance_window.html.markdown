@@ -14,7 +14,7 @@ For information about ECS Plan Maintenance Window and how to use it, see [What i
 
 -> **NOTE:** Available since v2.5.0.
 
--> **NOTE:** The `start_time` and `end_time` values of `time_period.range_list` are in UTC, and each range must span at least 2 hours. Hours range from `00` to `23`; minutes support only `00`.
+-> **NOTE:** The `start_time` and `end_time` values of `time_period.0.range_list` are in UTC, and each range must span at least 2 hours. Hours range from `00` to `23`; minutes support only `00`.
 
 -> **NOTE:** For `Weekly` windows, the time format is `Monday,01:00` (weekday is substitutable, Sunday included); for `Daily` windows, it is `01:00`.
 
@@ -86,29 +86,38 @@ The following arguments are supported:
 * `enable` - (Required, Bool) Specifies whether to enable the plan maintenance window. `true` enables it, `false` disables it.
 * `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`.
 * `plan_window_name` - (Required, String) The name of the plan maintenance window.
-* `support_maintenance_action` - (Required, String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
-* `scope` - (Required, String) The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. `Tag` requires `tags`; `ResourceGroup` requires `resource_group_id`.
-* `tags` - (Optional, Set) The tag key-value pairs that the window applies to. Required when `scope` is `Tag`. See [`tags`](#tags) below.
 * `resource_group_id` - (Optional, String) The ID of the resource group that the window applies to. Required when `scope` is `ResourceGroup`.
+* `scope` - (Required, String) The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. `Tag` requires `tags`; `ResourceGroup` requires `resource_group_id`.
+* `support_maintenance_action` - (Required, String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
+* `tags` - (Optional, Set) The tag key-value pairs that the window applies to. Required when `scope` is `Tag`. See [`tags`](#tags) below.
 * `time_period` - (Required, List of Object) The period and time ranges of the plan maintenance window, given as a one-element list. Time values are in UTC. See [`time_period`](#time_period) below.
+
+---
 
 ### `tags`
 
-The `tags` block supports the following:
-* `key` - (Required, String) The key of the tag used to filter the target resources.
-* `value` - (Required, String) The value of the tag used to filter the target resources.
+The tags supports the following attributes:
+
+* `key` - (String) The key of the tag used to filter the target resources.
+* `value` - (String) The value of the tag used to filter the target resources.
+
+---
 
 ### `time_period`
 
-The `time_period` object supports the following:
-* `period_unit` - (Required, String) The period unit of the window. Valid values: `Daily`, `Weekly`.
-* `range_list` - (Required, List) The time ranges in which the window takes effect within the period. See [`range_list`](#range_list) below.
+The time_period supports the following attributes:
 
-### `range_list`
+* `period_unit` - (String) The period unit of the window. Valid values: `Daily`, `Weekly`.
+* `range_list` - (List of Object) The time ranges in which the window takes effect within the period. See [`range_list`](#time_period-range_list) below.
 
-The `range_list` block supports the following:
-* `start_time` - (Required, String) The start time of the window (UTC). `Weekly` format: `Monday,22:00` (weekday substitutable, Sunday included); `Daily` format: `22:00`. Hours: `00`-`23`; minutes: only `00` is supported.
-* `end_time` - (Required, String) The end time of the window (UTC), in the same format as `start_time`. Each range must span at least 2 hours; 1-hour ranges are rejected.
+---
+
+### `time_period-range_list`
+
+The range_list supports the following attributes:
+
+* `start_time` - (String) The start time of the window (UTC). `Weekly` format: `Monday,22:00` (weekday substitutable, Sunday included); `Daily` format: `22:00`. Hours: `00`-`23`; minutes: only `00` is supported.
+* `end_time` - (String) The end time of the window (UTC), in the same format as `start_time`. Each range must span at least 2 hours; 1-hour ranges are rejected.
 
 ## Attributes Reference
 

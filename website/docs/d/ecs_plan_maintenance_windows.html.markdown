@@ -74,15 +74,49 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments above:
 * `id` - The ID of the data source, derived from the filters.
 * `ids` - (Computed, List of String) A list of plan maintenance window IDs that match the filters.
-* `windows` - (Computed, List of Object) A list of plan maintenance windows that match the filters. Each element contains the following attributes:
-  * `plan_window_id` - The unique ID of the plan maintenance window.
-  * `plan_window_name` - The name of the plan maintenance window.
-  * `enable` - Whether the plan maintenance window is enabled.
-  * `support_maintenance_action` - The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
-  * `time_period` - The period and time ranges of the window, with `period_unit` (`Daily` or `Weekly`) and a `range_list` of `start_time`/`end_time` pairs in UTC.
-  * `scope` - The scope of the target resources (`All`, `Tag` or `ResourceGroup`).
-  * `resource_group_id` - The ID of the resource group that the window applies to.
-  * `tags` - The tag key-value pairs used to filter the target resources.
-  * `min_maintenance_interval` - The minimum interval between planned maintenance actions on the same instance, in hours.
-  * `create_time` - The creation time of the window, in ISO 8601 UTC format `yyyy-MM-ddTHH:mm:ssZ`.
-  * `modified_time` - The last modification time of the window.
+* `windows` - (Computed, List of Object) A list of plan maintenance windows that match the filters.
+
+---
+
+### `windows`
+
+The windows supports the following attributes:
+
+* `plan_window_id` - (String) The unique ID of the plan maintenance window.
+* `plan_window_name` - (String) The name of the plan maintenance window.
+* `enable` - (Bool) Whether the plan maintenance window is enabled.
+* `support_maintenance_action` - (String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
+* `min_maintenance_interval` - (Int) The minimum interval between planned maintenance actions on the same instance, in hours.
+* `create_time` - (String) The creation time of the window, in ISO 8601 UTC format.
+* `modified_time` - (String) The last modification time of the window.
+* `time_period` - (Object) The period and time ranges of the window. See [`windows-time_period`](#windows-time_period) below.
+* `scope` - (String) The scope of the target resources (`All`, `Tag` or `ResourceGroup`).
+* `resource_group_id` - (String) The ID of the resource group that the window applies to.
+* `tags` - (Set of Object) The tag key-value pairs used to filter the target resources. See [`windows-tags`](#windows-tags) below.
+
+---
+
+### `windows-time_period`
+
+The time_period supports the following attributes:
+
+* `period_unit` - (String) The period unit of the window (`Daily` or `Weekly`).
+* `range_list` - (List of Object) The time ranges in which the window takes effect. See [`windows-time_period-range_list`](#windows-time_period-range_list) below.
+
+---
+
+### `windows-time_period-range_list`
+
+The range_list supports the following attributes:
+
+* `start_time` - (String) The start time of the window (UTC).
+* `end_time` - (String) The end time of the window (UTC).
+
+---
+
+### `windows-tags`
+
+The tags supports the following attributes:
+
+* `key` - (String) The key of the tag.
+* `value` - (String) The value of the tag.
