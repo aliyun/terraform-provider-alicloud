@@ -24,8 +24,8 @@ import (
 )
 
 // resourceClusterDefaultModifyType is the schema default of `modify_type`.
-// The API never returns this local update policy, so Import seeds the default
-// instead of leaving it empty and planning a spurious update.
+// The API never returns this local update policy, so Import and Read seed the
+// default instead of leaving it empty and planning a spurious update.
 const resourceClusterDefaultModifyType = "Upgrade"
 
 func ResourceCluster() *schema.Resource {
@@ -36,9 +36,9 @@ func ResourceCluster() *schema.Resource {
 		Delete: resourceClusterDelete,
 		Importer: &schema.ResourceImporter{
 			State: func(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
-				// `modify_type` only rides Create/Update requests and is not
-				// read back by resourceClusterRead; seed the default so the
-				// post-import plan stays clean.
+				// `modify_type` only rides Create/Update requests; seed the
+				// default so the post-import plan stays clean even before
+				// the first Read refresh.
 				if err := d.Set("modify_type", resourceClusterDefaultModifyType); err != nil {
 					return nil, err
 				}
@@ -115,7 +115,7 @@ func ResourceCluster() *schema.Resource {
 			},
 			"modify_type": {
 				Type:         schema.TypeString,
-				ValidateFunc: validators.StringInSlice([]string{"Upgrade", "Downgrade"}, false),
+				ValidateFunc: validators.StringInSlice([]string{resourceClusterDefaultModifyType, "Downgrade"}, false),
 				Optional:     true,
 				Default:      resourceClusterDefaultModifyType,
 			},
@@ -1902,6 +1902,12 @@ func resourceClusterRead(d *schema.ResourceData, meta interface{}) error {
 
 	d.Set("vswitch_id", clusterAttribute.VSwitchId)
 	d.Set("pay_type", getChargeType(clusterAttribute.PayType))
+	// `modify_type` only rides Create/Update requests and is never returned by
+	// the API; seed the default so states created or imported before it was
+	// tracked keep a clean plan too.
+	if d.Get("modify_type").(string) == "" {
+		d.Set("modify_type", resourceClusterDefaultModifyType)
+	}
 	d.Set("description", clusterAttribute.DBClusterDescription)
 	d.Set("db_type", clusterAttribute.DBType)
 	d.Set("db_version", clusterAttribute.DBVersion)
