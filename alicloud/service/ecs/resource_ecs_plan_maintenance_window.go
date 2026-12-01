@@ -284,7 +284,7 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 		return
 	}
 
-	object, err := NewService(r.Meta()).DescribePlanMaintenanceWindow(ctx, state.Id.ValueString())
+	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindowUpdate(ctx, state.Id.ValueString(), planMaintenanceWindowUpdateMatcher(&plan))
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling DescribePlanMaintenanceWindows", planMaintenanceWindowTypeName),
@@ -488,6 +488,50 @@ func planMaintenanceWindowAsSlice(v interface{}) ([]interface{}, bool) {
 		}
 	}
 	return nil, false
+}
+
+// planMaintenanceWindowUpdateMatcher reports whether a Describe item already
+// reflects the requested update; it waits out the eventual consistency between
+// ModifyPlanMaintenanceWindow and DescribePlanMaintenanceWindows.
+func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel) func(map[string]interface{}) bool {
+	wantName := plan.PlanWindowName.ValueString()
+	wantAction := plan.SupportMaintenanceAction.ValueString()
+	wantEnable := plan.Enable.ValueBool()
+	wantScope := plan.Scope.ValueString()
+	wantPeriodUnit := ""
+	if elements := plan.TimePeriod.Elements(); len(elements) > 0 {
+		if object, ok := elements[0].(types.Object); ok {
+			if attribute, ok := object.Attributes()["period_unit"].(types.String); ok {
+				wantPeriodUnit = attribute.ValueString()
+			}
+		}
+	}
+	return func(object map[string]interface{}) bool {
+		if planMaintenanceWindowsString(object, "PlanWindowName") != wantName {
+			return false
+		}
+		if planMaintenanceWindowsString(object, "SupportMaintenanceAction") != wantAction {
+			return false
+		}
+		if enabled, ok := planMaintenanceWindowsBool(object, "Enable"); !ok || enabled != wantEnable {
+			return false
+		}
+		target, ok := planMaintenanceWindowAsMap(object["TargetResource"])
+		if !ok {
+			return false
+		}
+		if scope, _ := target["Scope"].(string); scope != wantScope {
+			return false
+		}
+		timePeriod, ok := planMaintenanceWindowAsMap(object["TimePeriod"])
+		if !ok {
+			return false
+		}
+		if periodUnit, _ := timePeriod["PeriodUnit"].(string); periodUnit != wantPeriodUnit {
+			return false
+		}
+		return true
+	}
 }
 
 // planMaintenanceWindowState maps a DescribePlanMaintenanceWindows item onto
