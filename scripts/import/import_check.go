@@ -129,6 +129,14 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 			log.Printf("[SKIP] import %s: registered resource has no Importer; apply and destroy remain required", address)
 			continue
 		}
+		providerRef, err := importProviderReference(res.Provider)
+		if err != nil {
+			return fmt.Errorf("import %s.%s: %w", res.Type, res.Name, err)
+		}
+		providerLine := ""
+		if providerRef != "" {
+			providerLine = " provider = " + providerRef + "\n"
+		}
 		for _, instance := range res.Instances {
 			item := instance.(map[string]interface{})
 			id := item["attributes"].(map[string]interface{})["id"]
@@ -157,9 +165,9 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 import {
  id = "%s"
  to = %s
-}
+%s}
 
-`, id, to))
+`, id, to, providerLine))
 		}
 	}
 
@@ -182,6 +190,25 @@ import {
 	}
 	log.Printf("[import-capabilities] selected=%d skipped=%d (unsupported); import execution is verified separately", len(report.Selected), len(report.Skipped))
 	return nil
+}
+
+// Generated resource addresses are new, so Terraform cannot infer their alias
+// from the original configuration. Preserve the state binding explicitly.
+func importProviderReference(address string) (string, error) {
+	if address == "" {
+		return "", nil // Older fixture/state without an explicit provider address.
+	}
+	const root = `provider["registry.terraform.io/aliyun/alicloud"]`
+	if address == root {
+		return "alicloud", nil
+	}
+	if strings.HasPrefix(address, root+".") {
+		alias := strings.TrimPrefix(address, root+".")
+		if hclsyntax.ValidIdentifier(alias) {
+			return "alicloud." + alias, nil
+		}
+	}
+	return "", fmt.Errorf("unsupported provider binding %q; refusing to import with the default account", address)
 }
 
 type ImportSkip struct {

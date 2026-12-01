@@ -114,6 +114,57 @@ func TestImportCapabilitiesFailClosed(t *testing.T) {
 	}
 }
 
+func TestImportPreservesAccountAlias(t *testing.T) {
+	dir := t.TempDir()
+	state := `{"resources":[
+{"mode":"managed","type":"alicloud_test","name":"owner","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"].owner","instances":[{"attributes":{"id":"share"}}]},
+{"mode":"managed","type":"alicloud_test","name":"receiver","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"].receiver","instances":[{"attributes":{"id":"accept"}}]}
+]}`
+	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateImportConfigWithCapabilities(dir, dir, map[string]bool{"alicloud_test": true}); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	parsed, diags := hclsyntax.ParseConfig(got, "import.tf", hcl.InitialPos)
+	if diags.HasErrors() {
+		t.Fatal(diags.Error())
+	}
+	blocks := parsed.Body.(*hclsyntax.Body).Blocks
+	if len(blocks) != 2 {
+		t.Fatalf("expected two imports: %s", got)
+	}
+	for i, alias := range []string{"owner", "receiver"} {
+		attr := blocks[i].Body.Attributes["provider"]
+		if attr == nil {
+			t.Fatalf("missing provider: %s", got)
+		}
+		traversal, d := hcl.AbsTraversalForExpr(attr.Expr)
+		if d.HasErrors() || len(traversal) != 2 || traversal.RootName() != "alicloud" || traversal[1].(hcl.TraverseAttr).Name != alias {
+			t.Fatalf("wrong binding: %s", got)
+		}
+	}
+	after, _ := os.ReadFile(filepath.Join(dir, "terraform.tfstate"))
+	if string(after) != state {
+		t.Fatal("cleanup state was modified")
+	}
+}
+
+func TestImportProviderReferenceRejectsUnrepresentableBindings(t *testing.T) {
+	for _, address := range []string{`module.child.provider["registry.terraform.io/aliyun/alicloud"].receiver`, `provider["registry.terraform.io/aliyun/alicloud"].bad.alias`, `provider["example.com/other/cloud"]`} {
+		if _, err := importProviderReference(address); err == nil {
+			t.Fatalf("accepted %q", address)
+		}
+	}
+	if got, err := importProviderReference(`provider["registry.terraform.io/aliyun/alicloud"]`); err != nil || got != "alicloud" {
+		t.Fatalf("default binding: %q %v", got, err)
+	}
+}
+
 func TestParseDocumentedManualImportFields(t *testing.T) {
 	md := `
 # alicloud_apig_gateway
