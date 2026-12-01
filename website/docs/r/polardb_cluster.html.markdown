@@ -167,7 +167,7 @@ resource "alicloud_ram_role" "default" {
         "Version": "1"
     }
 DEFINITION
-  description = "RDS使用此角色来访问您在其他云产品中的资源"
+  description                 = "RDS使用此角色来访问您在其他云产品中的资源"
 }
 
 resource "alicloud_resource_manager_policy_attachment" "default" {
