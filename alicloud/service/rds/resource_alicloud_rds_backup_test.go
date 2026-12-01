@@ -104,30 +104,36 @@ data "alicloud_vpcs" "default" {
 	is_default = true
 }
 
+# The vswitch lookup is zone-wide on purpose: the shared VPC carries vswitches
+# only in some of the engine's zones, so a zone-filtered lookup comes back
+# empty and the conditional creation below kicks in - but a vswitch created by
+# this run then appears in the next plan's lookup, which flips the count back
+# to 0 and leaves a non-empty destroy plan, so the test never converges on that
+# path (observed as "the non-refresh plan was not empty"). Reusing an existing
+# vswitch from any engine zone avoids the creation branch entirely and its
+# zone drives the instance placement; creation only remains as the fallback
+# for a VPC without a usable vswitch.
 data "alicloud_vswitches" "default" {
 	vpc_id = local.vpc_id
-	zone_id      = data.alicloud_db_zones.default.ids[0]
 }
 
 resource "alicloud_vswitch" "vswitch" {
-  count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vpc_id            = local.vpc_id
-  cidr_block        = cidrsubnet(local.vpc_cidr, 8, 8)
-  zone_id           = data.alicloud_db_zones.default.ids[0]
-  vswitch_name      = var.name
+  count        = length(local.usable_vswitches) > 0 ? 0 : 1
+  vpc_id       = local.vpc_id
+  cidr_block   = cidrsubnet(local.vpc_cidr, 8, 8)
+  zone_id      = local.zone_id
+  vswitch_name = var.name
 }
 
 locals {
-  vpc_ids    = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
-  vpc_cidrs  = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
-  vpc_id     = local.vpc_ids[0]
-  vpc_cidr   = local.vpc_cidrs[0]
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
-}
-
-resource "alicloud_resource_manager_resource_group" "default" {
-	resource_group_name = var.name
-	display_name        = var.name
+  vpc_ids          = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
+  vpc_cidrs        = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
+  vpc_id           = local.vpc_ids[0]
+  vpc_cidr         = local.vpc_cidrs[0]
+  db_zone_ids      = data.alicloud_db_zones.default.ids
+  usable_vswitches = [for v in data.alicloud_vswitches.default.vswitches : v if contains(local.db_zone_ids, v.zone_id)]
+  zone_id          = length(local.usable_vswitches) > 0 ? local.usable_vswitches[0].zone_id : local.db_zone_ids[0]
+  vswitch_id       = length(local.usable_vswitches) > 0 ? local.usable_vswitches[0].id : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
@@ -161,8 +167,11 @@ func TestAccAliCloudRdsBackup_PostgreSQL(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsBackupBasicDependencePostgreSQL0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			// The inherited cn-hangzhou pin is dropped: that region carries no
+			// VPC usable by this fixture on the ACC runner account (the vpcs
+			// lookups come back empty there), while the default region works
+			// for every other engine variant of this test file.
 			acctest.PreCheck(t)
-			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      testAccCheckAlicloudRdsBackupDestroy,
@@ -208,7 +217,7 @@ data "alicloud_db_zones" "default" {
 }
 
 data "alicloud_db_instance_classes" "default" {
-  zone_id                  = data.alicloud_db_zones.default.zones[0].id
+  zone_id                  = local.zone_id
   engine                   = "PostgreSQL"
   engine_version           = "14.0"
   category                 = "HighAvailability"
@@ -228,25 +237,37 @@ data "alicloud_vpcs" "default" {
 	is_default = true
 }
 
+# The vswitch lookup is zone-wide on purpose: the shared VPC carries vswitches
+# only in some of the engine's zones, so a zone-filtered lookup comes back
+# empty and the conditional creation below kicks in - but a vswitch created by
+# this run then appears in the next plan's lookup, which flips the count back
+# to 0 and leaves a non-empty destroy plan, so the test never converges on that
+# path. Reusing an existing vswitch from any engine zone avoids the creation
+# branch entirely and its zone drives the instance placement and class lookup;
+# creation only remains as the fallback for a VPC without a usable vswitch.
+# The fallback subnet index differs from the MySQL fixture's so their
+# concurrent fallback creations do not collide.
 data "alicloud_vswitches" "default" {
 	vpc_id = local.vpc_id
-	zone_id      = data.alicloud_db_zones.default.ids[0]
 }
 
 resource "alicloud_vswitch" "vswitch" {
-  count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vpc_id            = local.vpc_id
-  cidr_block        = cidrsubnet(local.vpc_cidr, 8, 8)
-  zone_id           = data.alicloud_db_zones.default.ids[0]
-  vswitch_name      = var.name
+  count        = length(local.usable_vswitches) > 0 ? 0 : 1
+  vpc_id       = local.vpc_id
+  cidr_block   = cidrsubnet(local.vpc_cidr, 8, 9)
+  zone_id      = local.zone_id
+  vswitch_name = var.name
 }
 
 locals {
-  vpc_ids    = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
-  vpc_cidrs  = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
-  vpc_id     = local.vpc_ids[0]
-  vpc_cidr   = local.vpc_cidrs[0]
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
+  vpc_ids          = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
+  vpc_cidrs        = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
+  vpc_id           = local.vpc_ids[0]
+  vpc_cidr         = local.vpc_cidrs[0]
+  db_zone_ids      = data.alicloud_db_zones.default.ids
+  usable_vswitches = [for v in data.alicloud_vswitches.default.vswitches : v if contains(local.db_zone_ids, v.zone_id)]
+  zone_id          = length(local.usable_vswitches) > 0 ? local.usable_vswitches[0].zone_id : local.db_zone_ids[0]
+  vswitch_id       = length(local.usable_vswitches) > 0 ? local.usable_vswitches[0].id : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
