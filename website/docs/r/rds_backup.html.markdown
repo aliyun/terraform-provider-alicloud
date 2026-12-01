@@ -128,19 +128,16 @@ Default value: `Physical`.
     category                 = "AlwaysOn"
     db_instance_storage_type = "cloud_essd"
   }
-  
   resource "alicloud_vpc" "example" {
     vpc_name   = "terraform-example"
     cidr_block = "172.16.0.0/16"
   }
-  
   resource "alicloud_vswitch" "example" {
     vpc_id       = alicloud_vpc.example.id
     cidr_block   = "172.16.0.0/24"
     zone_id      = data.alicloud_db_zones.example.zones.0.id
     vswitch_name = "terraform-example"
   }
-  
   resource "alicloud_db_instance" "example" {
     engine                     = "SQLServer"
     engine_version             = "2019_ent"
@@ -153,13 +150,11 @@ Default value: `Physical`.
     sql_collector_status       = "Enabled"
     sql_collector_config_value = 30
   }
-  
   resource "alicloud_db_database" "example" {
     instance_id    = alicloud_db_instance.example.id
     data_base_name = "exampledb"
     character_set  = "Chinese_PRC_CI_AS"
   }
-  
   # expect_expire_time only extends the expire time: the new point must be
   # later than the current expire time and no more than 730 days beyond it.
   # Use a fixed UTC time point inside that window; timestamp()-based
