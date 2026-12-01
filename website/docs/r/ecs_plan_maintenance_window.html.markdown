@@ -18,7 +18,9 @@ For information about ECS Plan Maintenance Window and how to use it, see [What i
 
 -> **NOTE:** For `Weekly` windows, the time format is `Monday,01:00` (weekday is substitutable, Sunday included); for `Daily` windows, it is `01:00`.
 
--> **NOTE:** `min_maintenance_interval` accepts values from `1` to `48` hours.
+-> **NOTE:** `min_maintenance_interval` accepts values from `1` to `48` hours and defaults to `1` hour. It is only supported when `support_maintenance_action` is `Reboot` or `Redeploy`; it cannot be set when `support_maintenance_action` is `PerformanceImpact`.
+
+-> **NOTE:** Each window targets exactly one resource type through `scope`. `scope = "Tag"` requires `tags` and forbids `resource_group_id`; `scope = "ResourceGroup"` requires `resource_group_id` and forbids `tags`; `scope = "All"` forbids both.
 
 ## Example Usage
 
@@ -84,12 +86,12 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
 
 The following arguments are supported:
 * `enable` - (Required, Bool) Specifies whether to enable the plan maintenance window. `true` enables it, `false` disables it.
-* `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`.
-* `plan_window_name` - (Required, String) The name of the plan maintenance window.
-* `resource_group_id` - (Optional, String) The ID of the resource group that the window applies to. Required when `scope` is `ResourceGroup`.
-* `scope` - (Required, String) The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. `Tag` requires `tags`; `ResourceGroup` requires `resource_group_id`.
+* `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`; the default is `1`. Only supported when `support_maintenance_action` is `Reboot` or `Redeploy`, not `PerformanceImpact`.
+* `plan_window_name` - (Required, String) The name of the plan maintenance window. It must be 2 to 200 characters long and may contain Unicode letters and digits, plus the half-width colon (`:`), underscore (`_`), period (`.`) and hyphen (`-`).
+* `resource_group_id` - (Optional, String) The ID of the resource group that the window applies to. Required when `scope` is `ResourceGroup`; must not be set for any other `scope`.
+* `scope` - (Required, String) The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. Exactly one target type is allowed: `Tag` requires `tags` and forbids `resource_group_id`; `ResourceGroup` requires `resource_group_id` and forbids `tags`; `All` forbids both.
 * `support_maintenance_action` - (Required, String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
-* `tags` - (Optional, Set) The tag key-value pairs that the window applies to. Required when `scope` is `Tag`. See [`tags`](#tags) below.
+* `tags` - (Optional, Set) The tag key-value pairs that the window applies to. Required when `scope` is `Tag`; must not be set for any other `scope`. See [`tags`](#tags) below.
 * `time_period` - (Required, List of Object) The period and time ranges of the plan maintenance window, given as a one-element list. Time values are in UTC. See [`time_period`](#time_period) below.
 
 ---
@@ -124,6 +126,7 @@ The range_list supports the following attributes:
 The following attributes are exported:
 * `id` - The ID of the resource. It is the same as `plan_window_id`.
 * `plan_window_id` - (Computed, String) The unique ID of the plan maintenance window, returned by CreatePlanMaintenanceWindow.
+* `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Defaults to `1`; only set for `Reboot`/`Redeploy` windows.
 * `create_time` - (Computed, String) The creation time of the plan maintenance window, in ISO 8601 UTC format `yyyy-MM-ddTHH:mm:ssZ`.
 * `modified_time` - (Computed, String) The last modification time of the plan maintenance window.
 

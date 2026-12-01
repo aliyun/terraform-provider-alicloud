@@ -61,8 +61,9 @@ var planMaintenanceWindowTagAttrTypes = map[string]attr.Type{
 var planMaintenanceWindowTagType = types.ObjectType{AttrTypes: planMaintenanceWindowTagAttrTypes}
 
 var (
-	_ resource.Resource                = &planMaintenanceWindowResource{}
-	_ resource.ResourceWithImportState = &planMaintenanceWindowResource{}
+	_ resource.Resource                     = &planMaintenanceWindowResource{}
+	_ resource.ResourceWithImportState      = &planMaintenanceWindowResource{}
+	_ resource.ResourceWithConfigValidators = &planMaintenanceWindowResource{}
 )
 
 func NewPlanMaintenanceWindowResource() resource.Resource {
@@ -92,6 +93,88 @@ func (r *planMaintenanceWindowResource) Metadata(ctx context.Context, req resour
 	resp.TypeName = planMaintenanceWindowTypeName
 }
 
+func (r *planMaintenanceWindowResource) ConfigValidators(ctx context.Context) []resource.ConfigValidator {
+	return []resource.ConfigValidator{planMaintenanceWindowTargetConfigValidator{}}
+}
+
+// planMaintenanceWindowTargetConfigValidator enforces the two cross-field
+// contracts the API documents but the per-attribute schema cannot express:
+// each window targets exactly one resource type (scope), and the minimum
+// maintenance interval is only valid for Reboot/Redeploy, not PerformanceImpact.
+type planMaintenanceWindowTargetConfigValidator struct{}
+
+func (v planMaintenanceWindowTargetConfigValidator) Description(context.Context) string {
+	return "Each window targets exactly one resource type (scope), and min_maintenance_interval is not supported for PerformanceImpact."
+}
+
+func (v planMaintenanceWindowTargetConfigValidator) MarkdownDescription(ctx context.Context) string {
+	return v.Description(ctx)
+}
+
+func (v planMaintenanceWindowTargetConfigValidator) ValidateResource(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
+	var scope, resourceGroupId, action types.String
+	var tags types.Set
+	var minInterval types.Int64
+	for _, item := range []struct {
+		path   path.Path
+		target interface{}
+	}{
+		{path: path.Root("scope"), target: &scope},
+		{path: path.Root("tags"), target: &tags},
+		{path: path.Root("resource_group_id"), target: &resourceGroupId},
+		{path: path.Root("support_maintenance_action"), target: &action},
+		{path: path.Root("min_maintenance_interval"), target: &minInterval},
+	} {
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, item.path, item.target)...)
+	}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	tagsUnknown := tags.IsUnknown()
+	resourceGroupUnknown := resourceGroupId.IsUnknown()
+	hasTags := !tags.IsNull() && !tagsUnknown && len(tags.Elements()) > 0
+	hasResourceGroup := !resourceGroupId.IsNull() && !resourceGroupUnknown && resourceGroupId.ValueString() != ""
+
+	if !scope.IsNull() && !scope.IsUnknown() {
+		switch scope.ValueString() {
+		case "All":
+			if hasTags {
+				resp.Diagnostics.AddAttributeError(path.Root("tags"), "Invalid target resource scope",
+					"When scope is \"All\", tags must not be set. Only one target type may be configured per window.")
+			}
+			if hasResourceGroup {
+				resp.Diagnostics.AddAttributeError(path.Root("resource_group_id"), "Invalid target resource scope",
+					"When scope is \"All\", resource_group_id must not be set. Only one target type may be configured per window.")
+			}
+		case "Tag":
+			if !hasTags && !tagsUnknown {
+				resp.Diagnostics.AddAttributeError(path.Root("tags"), "Missing target resource tags",
+					"When scope is \"Tag\", tags must contain at least one key-value pair.")
+			}
+			if hasResourceGroup {
+				resp.Diagnostics.AddAttributeError(path.Root("resource_group_id"), "Invalid target resource scope",
+					"When scope is \"Tag\", resource_group_id must not be set. Only one target type may be configured per window.")
+			}
+		case "ResourceGroup":
+			if !hasResourceGroup && !resourceGroupUnknown {
+				resp.Diagnostics.AddAttributeError(path.Root("resource_group_id"), "Missing resource group id",
+					"When scope is \"ResourceGroup\", resource_group_id is required.")
+			}
+			if hasTags {
+				resp.Diagnostics.AddAttributeError(path.Root("tags"), "Invalid target resource scope",
+					"When scope is \"ResourceGroup\", tags must not be set. Only one target type may be configured per window.")
+			}
+		}
+	}
+
+	if !action.IsNull() && !action.IsUnknown() && action.ValueString() == "PerformanceImpact" &&
+		!minInterval.IsNull() && !minInterval.IsUnknown() {
+		resp.Diagnostics.AddAttributeError(path.Root("min_maintenance_interval"), "Unsupported maintenance interval",
+			"min_maintenance_interval is only supported when support_maintenance_action is \"Reboot\" or \"Redeploy\", not \"PerformanceImpact\".")
+	}
+}
+
 func (r *planMaintenanceWindowResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
 		Description: "Provides an ECS Plan Maintenance Window resource. A plan maintenance window tells ECS when planned maintenance actions (Redeploy, PerformanceImpact, Reboot) may run on the instances matched by its target-resource filter.",
@@ -112,7 +195,7 @@ func (r *planMaintenanceWindowResource) Schema(ctx context.Context, req resource
 			},
 			"plan_window_name": schema.StringAttribute{
 				Required:    true,
-				Description: "The name of the plan maintenance window.",
+				Description: "The name of the plan maintenance window. It must be 2 to 200 characters long and may contain Unicode letters and digits, plus the half-width colon (`:`), underscore (`_`), period (`.`) and hyphen (`-`).",
 			},
 			"enable": schema.BoolAttribute{
 				Required:    true,
@@ -136,7 +219,7 @@ func (r *planMaintenanceWindowResource) Schema(ctx context.Context, req resource
 			},
 			"scope": schema.StringAttribute{
 				Required:    true,
-				Description: "The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. `Tag` requires `tags`; `ResourceGroup` requires `resource_group_id`.",
+				Description: "The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. Exactly one target type is allowed per window: `Tag` requires `tags` and forbids `resource_group_id`, `ResourceGroup` requires `resource_group_id` and forbids `tags`, and `All` forbids both.",
 				Validators: []validator.String{
 					stringvalidator.OneOf("All", "Tag", "ResourceGroup"),
 				},
@@ -153,7 +236,7 @@ func (r *planMaintenanceWindowResource) Schema(ctx context.Context, req resource
 			"min_maintenance_interval": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`.",
+				Description: "The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`; the default is `1`. It is only supported when `support_maintenance_action` is `Reboot` or `Redeploy`, not `PerformanceImpact`.",
 				Validators: []validator.Int64{
 					int64validator.Between(1, 48),
 				},
@@ -383,7 +466,12 @@ func planMaintenanceWindowWriteRequest(plan *planMaintenanceWindowResourceModel,
 	}
 	request["TargetResource"] = string(targetResourceJson)
 
-	if !plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown() {
+	// The minimum interval only applies to Reboot/Redeploy; PerformanceImpact does
+	// not support it. Describe reports 0 when no interval is configured, so only a
+	// real 1..48 value is sent; 0/null/unknown leave the server value untouched.
+	if plan.SupportMaintenanceAction.ValueString() != "PerformanceImpact" &&
+		!plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown() &&
+		plan.MinMaintenanceInterval.ValueInt64() >= 1 {
 		request["MinMaintenanceInterval"] = plan.MinMaintenanceInterval.ValueInt64()
 	}
 
@@ -436,37 +524,57 @@ func planMaintenanceWindowTimePeriodFromList(list types.List) (map[string]interf
 	}, nil
 }
 
+// planMaintenanceWindowTargetResource builds the TargetResource object for exactly
+// one target type. Only the field belonging to the chosen scope is sent: All sends
+// neither tags nor a resource group, Tag sends only tags, ResourceGroup sends only
+// resource_group_id. This mirrors the product contract that a window targets one
+// resource type, so an inconsistent config can never leak an extra field.
 func planMaintenanceWindowTargetResource(plan *planMaintenanceWindowResourceModel) (map[string]interface{}, error) {
 	scope := plan.Scope.ValueString()
 	target := map[string]interface{}{"Scope": scope}
 
-	tags := make([]interface{}, 0)
-	if !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {
-		for _, raw := range plan.Tags.Elements() {
-			item, ok := raw.(types.Object)
-			if !ok || item.IsNull() {
-				continue
-			}
-			tagAttrs := item.Attributes()
-			key, _ := tagAttrs["key"].(types.String)
-			value, _ := tagAttrs["value"].(types.String)
-			tags = append(tags, map[string]interface{}{
-				"Key":   key.ValueString(),
-				"Value": value.ValueString(),
-			})
+	hasTags := !plan.Tags.IsNull() && !plan.Tags.IsUnknown()
+	hasResourceGroup := !plan.ResourceGroupId.IsNull() && !plan.ResourceGroupId.IsUnknown()
+
+	switch scope {
+	case "All":
+		if hasTags || hasResourceGroup {
+			return nil, fmt.Errorf("when scope is All, tags and resource_group_id must not be set")
 		}
-	}
-	if scope == "Tag" && len(tags) == 0 {
-		return nil, fmt.Errorf("tags is required when scope is Tag")
-	}
-	if len(tags) > 0 {
+	case "Tag":
+		tags := make([]interface{}, 0)
+		if hasTags {
+			for _, raw := range plan.Tags.Elements() {
+				item, ok := raw.(types.Object)
+				if !ok || item.IsNull() {
+					continue
+				}
+				tagAttrs := item.Attributes()
+				key, _ := tagAttrs["key"].(types.String)
+				value, _ := tagAttrs["value"].(types.String)
+				tags = append(tags, map[string]interface{}{
+					"Key":   key.ValueString(),
+					"Value": value.ValueString(),
+				})
+			}
+		}
+		if len(tags) == 0 {
+			return nil, fmt.Errorf("tags is required when scope is Tag")
+		}
+		if hasResourceGroup {
+			return nil, fmt.Errorf("resource_group_id must not be set when scope is Tag")
+		}
 		target["Tags"] = tags
-	}
-	if scope == "ResourceGroup" && plan.ResourceGroupId.IsNull() {
-		return nil, fmt.Errorf("resource_group_id is required when scope is ResourceGroup")
-	}
-	if !plan.ResourceGroupId.IsNull() && !plan.ResourceGroupId.IsUnknown() {
+	case "ResourceGroup":
+		if !hasResourceGroup {
+			return nil, fmt.Errorf("resource_group_id is required when scope is ResourceGroup")
+		}
+		if hasTags {
+			return nil, fmt.Errorf("tags must not be set when scope is ResourceGroup")
+		}
 		target["ResourceGroupId"] = plan.ResourceGroupId.ValueString()
+	default:
+		return nil, fmt.Errorf("scope must be one of All, Tag, ResourceGroup")
 	}
 	return target, nil
 }
@@ -538,7 +646,7 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 		}
 	}
 
-	hasMin := !plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown()
+	hasMin := !plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown() && plan.MinMaintenanceInterval.ValueInt64() >= 1
 	wantMin := plan.MinMaintenanceInterval.ValueInt64()
 	hasResourceGroup := !plan.ResourceGroupId.IsNull() && !plan.ResourceGroupId.IsUnknown()
 	wantResourceGroup := plan.ResourceGroupId.ValueString()

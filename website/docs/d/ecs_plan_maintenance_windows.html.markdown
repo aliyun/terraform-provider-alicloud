@@ -8,7 +8,7 @@ description: |-
 
 # alicloud_ecs_plan_maintenance_windows
 
-The `alicloud_ecs_plan_maintenance_windows` data source provides a collection of plan maintenance windows in the current region. You can filter the results by enablement on the server side, and by a regular expression on the provider side.
+The `alicloud_ecs_plan_maintenance_windows` data source provides the account's plan maintenance windows that match the filters. The list is account-wide: `DescribePlanMaintenanceWindows` treats `RegionId` only as an SDK routing parameter and returns matching windows across all regions, so the results are not limited to the provider region. You can filter the results by enablement on the server side, and by a regular expression on the provider side.
 
 For information on the API and its fields, see [DescribePlanMaintenanceWindows](https://next.api.alibabacloud.com/document/Ecs/2014-05-26/DescribePlanMaintenanceWindows).
 
@@ -86,7 +86,7 @@ The windows supports the following attributes:
 * `plan_window_name` - (String) The name of the plan maintenance window.
 * `enable` - (Bool) Whether the plan maintenance window is enabled.
 * `support_maintenance_action` - (String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
-* `min_maintenance_interval` - (Int) The minimum interval between planned maintenance actions on the same instance, in hours.
+* `min_maintenance_interval` - (Int) The minimum interval between planned maintenance actions on the same instance, in hours. Defaults to `1` when not configured; only `Reboot`/`Redeploy` windows can carry a non-default value.
 * `create_time` - (String) The creation time of the window, in ISO 8601 UTC format.
 * `modified_time` - (String) The last modification time of the window.
 * `time_period` - (Object) The period and time ranges of the window. See [`windows-time_period`](#windows-time_period) below.

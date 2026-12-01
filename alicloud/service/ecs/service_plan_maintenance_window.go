@@ -13,35 +13,22 @@ import (
 
 const planMaintenanceWindowReadTimeout = 1 * time.Minute
 
+// DescribePlanMaintenanceWindow finds a single window by ID. DescribePlanMaintenanceWindows
+// paginates with NextToken and does not guarantee the requested PlanWindowId is on the
+// first page, so the whole cursor chain is walked and the item is matched by ID; a
+// window that is absent from every page is reported as NotFound.
 func (s *Service) DescribePlanMaintenanceWindow(ctx context.Context, id string) (object map[string]interface{}, err error) {
-	client := s.client
-	request := map[string]interface{}{
-		"PlanWindowId": id,
-		"RegionId":     client.RegionId,
-	}
-	query := map[string]interface{}{}
-	action := "DescribePlanMaintenanceWindows"
-
-	response, err := helper.RetryWithPolicy(ctx, planMaintenanceWindowReadTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
-		return client.RpcPost("Ecs", "2014-05-26", action, query, request, false)
-	})
-	addDebug(action, response, request)
+	object = map[string]interface{}{}
+	items, err := s.listPlanMaintenanceWindows(ctx, map[string]interface{}{"PlanWindowId": id})
 	if err != nil {
-		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+		return object, err
 	}
-
-	v, err := jsonpath.Get("$.PlanMaintenanceWindowList[*]", response)
-	if err != nil {
-		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.PlanMaintenanceWindowList[*]", response)
-	}
-
-	for _, row := range v.([]interface{}) {
-		if item, ok := row.(map[string]interface{}); ok && fmt.Sprint(item["PlanWindowId"]) == id {
+	for _, item := range items {
+		if fmt.Sprint(item["PlanWindowId"]) == id {
 			return item, nil
 		}
 	}
-
-	return object, WrapErrorf(NotFoundErr("PlanMaintenanceWindow", id), NotFoundMsg, response)
+	return object, WrapErrorf(NotFoundErr("PlanMaintenanceWindow", id), NotFoundMsg, id)
 }
 
 // DescribePlanMaintenanceWindow >>>
@@ -53,10 +40,16 @@ func (s *Service) DescribePlanMaintenanceWindow(ctx context.Context, id string) 
 const planMaintenanceWindowMaxPages = 100
 
 // ListPlanMaintenanceWindows returns every plan maintenance window matching the
-// given filters. The Describe API paginates with NextToken and a MaxResults cap
-// of 100, so the whole cursor chain is followed; a fresh cursor that repeats the
-// previous one or the page guard stop the traversal instead of looping forever.
+// given filters.
 func (s *Service) ListPlanMaintenanceWindows(ctx context.Context, filters map[string]interface{}) (objects []map[string]interface{}, err error) {
+	return s.listPlanMaintenanceWindows(ctx, filters)
+}
+
+// listPlanMaintenanceWindows follows the whole NextToken cursor chain. The
+// Describe API paginates with NextToken and a MaxResults cap of 100; a fresh
+// cursor that repeats the previous one or the page guard stop the traversal
+// instead of looping forever.
+func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[string]interface{}) (objects []map[string]interface{}, err error) {
 	client := s.client
 	action := "DescribePlanMaintenanceWindows"
 	request := make(map[string]interface{})
@@ -101,6 +94,8 @@ func (s *Service) ListPlanMaintenanceWindows(ctx context.Context, filters map[st
 	}
 	return nil, WrapErrorf(fmt.Errorf("the pagination did not end within %d pages", planMaintenanceWindowMaxPages), DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)
 }
+
+// ListPlanMaintenanceWindows >>>
 
 // WaitForPlanMaintenanceWindowDeletion polls DescribePlanMaintenanceWindows until
 // the deleted window is gone, since Describe can still list it briefly after
