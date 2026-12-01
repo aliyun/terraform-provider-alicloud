@@ -208,6 +208,16 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 		return
 	}
 
+	// Persist the window identity before the fallible readback so that a
+	// readback failure still leaves a tracked resource instead of an orphan.
+	planned := plan
+	planned.Id = types.StringValue(windowId)
+	planned.PlanWindowId = types.StringValue(windowId)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &planned)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindow(ctx, windowId)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -303,9 +313,14 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
-		// DescribePlanMaintenanceWindows reports a deleted window as an empty
-		// list, so a not-found error here means the window is already gone.
+		// DeletePlanMaintenanceWindow documents no not-found error code, so a
+		// not-found error means the window is already gone. Any other error is
+		// confirmed against Describe before failing, so an "already deleted"
+		// answer in any encoding still makes destroy idempotent.
 		if errs.NotFoundError(err) {
+			return
+		}
+		if _, descErr := NewService(r.Meta()).DescribePlanMaintenanceWindow(ctx, state.Id.ValueString()); descErr != nil && errs.NotFoundError(descErr) {
 			return
 		}
 		resp.Diagnostics.AddError(
