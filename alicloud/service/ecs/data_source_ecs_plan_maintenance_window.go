@@ -213,14 +213,15 @@ func (d *planMaintenanceWindowsDataSource) Read(ctx context.Context, req datasou
 	config.Ids = idsList
 	config.Windows = types.ListValueMust(planMaintenanceWindowItemType, windows)
 
-	if !config.OutputFile.IsNull() && !config.OutputFile.IsUnknown() {
-		if err := helper.WriteToFile(config.OutputFile.ValueString(), output); err != nil {
-			resp.Diagnostics.AddError(
-				fmt.Sprintf("Reading %s: writing output file", planMaintenanceWindowsTypeName),
-				err.Error(),
-			)
-			return
-		}
+	// DataResourceWriteOutputFile skips a null, unknown or empty-string
+	// output_file; WriteToFile("") would otherwise fail with
+	// "open : no such file or directory".
+	if err := helper.DataResourceWriteOutputFile(config.OutputFile, output); err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: writing output file", planMaintenanceWindowsTypeName),
+			err.Error(),
+		)
+		return
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &config)...)

@@ -79,8 +79,9 @@ func testAccAliCloudEcsPlanMaintenanceWindowsDataSourceConfig(name string) strin
 	}
 
 	data "alicloud_ecs_plan_maintenance_windows" "default" {
-		name_regex = "^${var.name}$"
-		depends_on = [alicloud_ecs_plan_maintenance_window.default]
+		name_regex  = "^${var.name}$"
+		output_file = ""
+		depends_on  = [alicloud_ecs_plan_maintenance_window.default]
 	}
 	`, name)
 }
