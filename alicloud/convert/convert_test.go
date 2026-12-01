@@ -715,6 +715,23 @@ func TestUnitCommonConvertMapFloat64ToJsonString(t *testing.T) {
 			expected: `{"largeFloat":123456.789012,"largeInt":1234567890}`,
 			wantErr:  false,
 		},
+		{
+			name: "GoNumericValues",
+			input: map[string]interface{}{
+				"intValue":   3,
+				"floatValue": 0.5,
+			},
+			expected: `{"floatValue":0.5,"intValue":3}`,
+			wantErr:  false,
+		},
+		{
+			name: "UnsupportedValue",
+			input: map[string]interface{}{
+				"boolValue": true,
+			},
+			expected: "",
+			wantErr:  true,
+		},
 	}
 
 	for _, tt := range tests {
