@@ -100,6 +100,7 @@ The following arguments are supported:
 * `ip_white` - (Optional, Available in 1.105.0+) The white ip list of the cluster.
 * `security_groups` - (Optional, Available in 1.105.0+) The security group resource of the cluster.
 * `vpc_id` - (Optional, ForceNew, Available in v1.185.0+) The id of the VPC.
+* `ip_whitelist` - (Optional, Set, Available since v2.5.0) The ip whitelist. See [`ip_whitelist`](#ip_whitelist) below.
 
   -> **NOTE:** Now only instance name can be change. The others(instance_type, disk_size, core_instance_quantity and so on) will be supported in the furture.
 
@@ -148,6 +149,18 @@ The slb_conn_addrs supports the following:
 * `net_type` - (Computed) The type of the network. Valid values:
   - `2`: The instance is connected over an internal network.
   - `0`: The instance is connected over the Internet.
+
+---
+
+### `ip_whitelist`
+
+The `ip_whitelist` block supports the following:
+
+* `group_name` - (Optional) The name of the whitelist group for the target instance. It must be configured for every block.
+* `ip_version` - (Optional) The IP version of the group Valid values:
+  - `4`: IPv4.
+  - `6`: IPv6.
+* `ip_list` - (Optional, List) The IP addresses or CIDR blocks in this group. At least one value must be configured for every block. The order of values does not affect the plan.
 
 ## Timeouts
 

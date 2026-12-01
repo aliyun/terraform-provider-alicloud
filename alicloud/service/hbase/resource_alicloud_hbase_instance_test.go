@@ -475,12 +475,11 @@ func TestAccAliCloudHBaseInstance_VpcId(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(1000000, 9999999)
 	name := fmt.Sprintf("tf-testAcc%sVpc%d", acctest.DefaultRegionToTest, rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudHbaseBasicDependence)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudHbaseBasicDependence1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
-			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou, connectivity.Shanghai, connectivity.Shenzhen})
 		},
-
 		ProviderFactories: acctest.SDKProviderFactories,
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
@@ -510,7 +509,7 @@ func TestAccAliCloudHBaseInstance_VpcId(t *testing.T) {
 						"core_instance_quantity":   "2",
 						"cold_storage_size":        "800",
 						"deletion_protection":      "true",
-						"zone_id":                  acctest.CHECKSET,
+						"zone_id":                  "cn-hangzhou-i",
 						"master_instance_quantity": acctest.CHECKSET,
 						"maintain_start_time":      acctest.CHECKSET,
 						"maintain_end_time":        acctest.CHECKSET,
@@ -525,10 +524,82 @@ func TestAccAliCloudHBaseInstance_VpcId(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"immediate_delete_flag"},
+				Config: testAccConfig(map[string]interface{}{
+					"ip_whitelist": []map[string]interface{}{
+						{
+							"group_name": "tf_acc_v4",
+							"ip_version": "4",
+							"ip_list":    []string{"192.168.100.1", "192.168.100.2", "192.168.100.3"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ip_whitelist.#": "1",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_whitelist": []map[string]interface{}{
+						{
+							"group_name": "tf_acc_shared",
+							"ip_version": "4",
+							"ip_list":    []string{"192.168.100.3"},
+						},
+						{
+							"group_name": "tf_acc_shared",
+							"ip_version": "6",
+							"ip_list":    []string{"2001:db8::1", "2001:db8::2", "2001:db8::3"},
+						},
+						{
+							"group_name": "tf_acc_4",
+							"ip_version": "4",
+							"ip_list":    []string{"192.168.100.3", "192.168.100.2", "192.168.101.3"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ip_whitelist.#": "3",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_whitelist": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ip_whitelist.#": "0",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_whitelist": []map[string]interface{}{
+						{
+							"group_name": "tf_acc_shared",
+							"ip_version": "4",
+							"ip_list":    []string{"192.168.100.3"},
+						},
+						{
+							"group_name": "tf_acc_shared",
+							"ip_version": "6",
+							"ip_list":    []string{"2001:db8::1"},
+						},
+						{
+							"group_name": "tf_acc_4",
+							"ip_version": "4",
+							"ip_list":    []string{"192.168.100.3", "192.168.100.2", "192.168.101.3"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ip_whitelist.#": "3",
+					}),
+				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -540,6 +611,136 @@ func TestAccAliCloudHBaseInstance_VpcId(t *testing.T) {
 					}),
 				),
 			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"immediate_delete_flag"},
+			},
 		},
 	})
+}
+
+func TestAccAliCloudHBaseInstance_VpcIdTwin(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_hbase_instance.default"
+	ra := acctest.ResourceAttrInit(resourceId, nil)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return hbaseSvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeHBaseInstance")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAcc%sVpc%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudHbaseBasicDependence1)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.Hangzhou, connectivity.Shanghai, connectivity.Shenzhen})
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"name":                  "${var.name}",
+					"engine":                "hbaseue",
+					"engine_version":        "2.0",
+					"master_instance_type":  "hbase.sn1.2xlarge",
+					"core_instance_type":    "hbase.sn1.2xlarge",
+					"core_disk_type":        "cloud_ssd",
+					"vswitch_id":            "${local.vswitch_id}",
+					"immediate_delete_flag": "true",
+					"ip_white":              "192.168.0.1",
+					"cold_storage_size":     "800",
+					"deletion_protection":   "false",
+					"vpc_id":                "${data.alicloud_vpcs.default.ids.0}",
+					"ip_whitelist": []map[string]interface{}{
+						{
+							"group_name": "tf_acc_shared",
+							"ip_version": "4",
+							"ip_list":    []string{"192.168.100.3"},
+						},
+						{
+							"group_name": "tf_acc_shared",
+							"ip_version": "6",
+							"ip_list":    []string{"2001:db8::1", "2001:db8::2", "2001:db8::3"},
+						},
+						{
+							"group_name": "tf_acc_4",
+							"ip_version": "4",
+							"ip_list":    []string{"192.168.100.3", "192.168.100.2", "192.168.101.3"},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"name":                     name,
+						"engine":                   "hbaseue",
+						"engine_version":           "2.0",
+						"core_instance_type":       "hbase.sn1.2xlarge",
+						"core_disk_type":           "cloud_ssd",
+						"vswitch_id":               acctest.CHECKSET,
+						"immediate_delete_flag":    "true",
+						"core_instance_quantity":   "2",
+						"cold_storage_size":        "800",
+						"deletion_protection":      "false",
+						"zone_id":                  acctest.CHECKSET,
+						"master_instance_quantity": acctest.CHECKSET,
+						"maintain_start_time":      acctest.CHECKSET,
+						"maintain_end_time":        acctest.CHECKSET,
+						"pay_type":                 "PostPaid",
+						"ip_white":                 "192.168.0.1",
+						"security_groups.#":        "0",
+						"ui_proxy_conn_addrs.#":    acctest.CHECKSET,
+						"zk_conn_addrs.#":          acctest.CHECKSET,
+						"slb_conn_addrs.#":         acctest.CHECKSET,
+						"vpc_id":                   acctest.CHECKSET,
+						"ip_whitelist.#":           "3",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"immediate_delete_flag"},
+			},
+		},
+	})
+}
+
+func AlicloudHbaseBasicDependence1(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+	default = "%s"
+}
+data "alicloud_vpcs" "default" {
+	name_regex = "^default-NODELETING$"
+}
+data "alicloud_vswitches" "default" {
+  vpc_id = data.alicloud_vpcs.default.ids.0
+  zone_id = "cn-hangzhou-i"
+}
+resource "alicloud_vswitch" "vswitch" {
+  count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+  vpc_id            = data.alicloud_vpcs.default.ids.0
+  # Test-infra adaptation: the flat-suite baseline used cidrsubnet offset 8,
+  # which persistently overlaps an existing subnet in the shared
+  # ^default-NODELETING$ VPC (InvalidCidrBlock.Overlapped) and blocks the
+  # whole lifecycle ACC. Offset 200 picks a high /24 segment unlikely to be
+  # allocated; hbase lifecycle assertions are unchanged.
+  cidr_block        = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 200)
+  zone_id = "cn-hangzhou-i"
+  vswitch_name              = var.name
+}
+
+locals {
+  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
+}
+resource "alicloud_security_group" "default" {
+	count = 2
+	vpc_id = data.alicloud_vpcs.default.ids.0
+	name = var.name
+}
+`, name)
 }
