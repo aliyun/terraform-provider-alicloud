@@ -91,14 +91,14 @@ The following arguments are supported:
 * `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`.
 * `plan_window_name` - (Required, String) The name of the plan maintenance window.
 * `support_maintenance_action` - (Required, String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
-* `target_resource` - (Required, Object) The target resources that the plan maintenance window applies to. See `target_resource` below.
-* `time_period` - (Required, Object) The period and time ranges of the plan maintenance window. Time values are in UTC. See `time_period` below.
+* `target_resource` - (Required, Object) The target resources that the plan maintenance window applies to. See [`target_resource`](#target_resource) below.
+* `time_period` - (Required, Object) The period and time ranges of the plan maintenance window. Time values are in UTC. See [`time_period`](#time_period) below.
 
 ### `target_resource`
 
 The `target_resource` object supports the following:
 * `scope` - (Required, String) The scope type of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`.
-* `tags` - (Optional, Set) The tag key-value pairs that the window applies to. Required when `scope` is `Tag`. See `tags` below.
+* `tags` - (Optional, Set) The tag key-value pairs that the window applies to. Required when `scope` is `Tag`. See [`tags`](#tags) below.
 
 -> **NOTE:** When `scope` is `ResourceGroup`, set the top-level `resource_group_id` attribute; it is sent to the API as `TargetResource.ResourceGroupId`.
 
@@ -112,7 +112,7 @@ The `tags` block supports the following:
 
 The `time_period` object supports the following:
 * `period_unit` - (Required, String) The period unit of the window. Valid values: `Daily`, `Weekly`.
-* `range_list` - (Required, List) The time ranges in which the window takes effect within the period. See `range_list` below.
+* `range_list` - (Required, List) The time ranges in which the window takes effect within the period. See [`range_list`](#range_list) below.
 
 ### `range_list`
 
