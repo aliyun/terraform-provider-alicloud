@@ -250,7 +250,14 @@ func (r *planMaintenanceWindowResource) Read(ctx context.Context, req resource.R
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, planMaintenanceWindowPreserveOptional(planMaintenanceWindowState(object), state))...)
+	newState := planMaintenanceWindowState(object)
+	// On import the prior state holds only the ID (plan_window_name is null), so
+	// every attribute is read from the API; for a managed refresh, keep Optional
+	// attributes that the configuration left unset to avoid server-default drift.
+	if !state.PlanWindowName.IsNull() {
+		newState = planMaintenanceWindowPreserveOptional(newState, state)
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, newState)...)
 }
 
 func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -623,13 +630,15 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 	}
 }
 
-// planMaintenanceWindowPreserveOptional keeps resource_group_id null when the
-// configuration (or prior state) left it unset, so a server-side default does
-// not create persistent drift. Tags are read from Describe because they are
-// user-controlled and must be restored on import; the API does not invent them.
+// planMaintenanceWindowPreserveOptional keeps an Optional non-Computed
+// attribute null when the configuration (or prior state) left it unset, so a
+// server-side default does not create persistent drift.
 func planMaintenanceWindowPreserveOptional(state planMaintenanceWindowResourceModel, preserve planMaintenanceWindowResourceModel) planMaintenanceWindowResourceModel {
 	if preserve.ResourceGroupId.IsNull() || preserve.ResourceGroupId.IsUnknown() {
 		state.ResourceGroupId = types.StringNull()
+	}
+	if preserve.Tags.IsNull() || preserve.Tags.IsUnknown() {
+		state.Tags = types.SetNull(planMaintenanceWindowTagType)
 	}
 	return state
 }
