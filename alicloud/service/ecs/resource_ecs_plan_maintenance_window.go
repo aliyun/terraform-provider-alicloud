@@ -313,19 +313,26 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
-		// DeletePlanMaintenanceWindow documents no not-found error code, so a
-		// not-found error means the window is already gone. Any other error is
-		// confirmed against Describe before failing, so an "already deleted"
-		// answer in any encoding still makes destroy idempotent.
-		if errs.NotFoundError(err) {
-			return
+		// DeletePlanMaintenanceWindow documents no not-found error code. Treat a
+		// delete error as "already gone" only when Describe confirms absence;
+		// otherwise keep the error.
+		if !errs.NotFoundError(err) {
+			if _, descErr := NewService(r.Meta()).DescribePlanMaintenanceWindow(ctx, state.Id.ValueString()); descErr == nil || !errs.NotFoundError(descErr) {
+				resp.Diagnostics.AddError(
+					fmt.Sprintf("Deleting %s: calling DeletePlanMaintenanceWindow", planMaintenanceWindowTypeName),
+					errs.WrapErrorf(err, "Deleting %s: calling DeletePlanMaintenanceWindow", planMaintenanceWindowTypeName).Error(),
+				)
+				return
+			}
 		}
-		if _, descErr := NewService(r.Meta()).DescribePlanMaintenanceWindow(ctx, state.Id.ValueString()); descErr != nil && errs.NotFoundError(descErr) {
-			return
-		}
+	}
+
+	// Confirm the window is gone so a following refresh or destroy does not
+	// still observe it; Describe can lag behind DeletePlanMaintenanceWindow.
+	if waitErr := NewService(r.Meta()).WaitForPlanMaintenanceWindowDeletion(ctx, state.Id.ValueString()); waitErr != nil {
 		resp.Diagnostics.AddError(
-			fmt.Sprintf("Deleting %s: calling DeletePlanMaintenanceWindow", planMaintenanceWindowTypeName),
-			errs.WrapErrorf(err, "Deleting %s: calling DeletePlanMaintenanceWindow", planMaintenanceWindowTypeName).Error(),
+			fmt.Sprintf("Deleting %s: waiting for removal", planMaintenanceWindowTypeName),
+			errs.WrapErrorf(waitErr, "Deleting %s: waiting for removal", planMaintenanceWindowTypeName).Error(),
 		)
 		return
 	}

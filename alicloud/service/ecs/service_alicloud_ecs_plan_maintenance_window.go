@@ -102,6 +102,34 @@ func (s *Service) ListPlanMaintenanceWindows(ctx context.Context, filters map[st
 	return nil, WrapErrorf(fmt.Errorf("the pagination did not end within %d pages", planMaintenanceWindowMaxPages), DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)
 }
 
+// WaitForPlanMaintenanceWindowDeletion polls DescribePlanMaintenanceWindows until
+// the deleted window is gone, since Describe can still list it briefly after
+// DeletePlanMaintenanceWindow succeeds.
+func (s *Service) WaitForPlanMaintenanceWindowDeletion(ctx context.Context, id string) error {
+	deadline := time.Now().Add(planMaintenanceWindowTimeout)
+	var lastErr error
+	for {
+		_, err := s.DescribePlanMaintenanceWindow(ctx, id)
+		if err != nil && NotFoundError(err) {
+			return nil
+		}
+		if err != nil {
+			lastErr = err
+		}
+		if time.Now().After(deadline) {
+			if lastErr != nil {
+				return lastErr
+			}
+			return fmt.Errorf("plan maintenance window %s still exists after delete", id)
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(3 * time.Second):
+		}
+	}
+}
+
 // WaitForPlanMaintenanceWindowUpdate polls DescribePlanMaintenanceWindows until
 // the modified window reflects the requested values, since ModifyPlanMaintenanceWindow
 // can return before the change is visible to Describe.
