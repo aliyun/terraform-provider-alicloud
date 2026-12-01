@@ -865,7 +865,7 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 		}
 	}
 
-	return planMaintenanceWindowResourceModel{
+	model := planMaintenanceWindowResourceModel{
 		Id:                       str("PlanWindowId"),
 		PlanWindowId:             str("PlanWindowId"),
 		PlanWindowName:           str("PlanWindowName"),
@@ -879,4 +879,12 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 		CreateTime:               str("CreateTime"),
 		ModifiedTime:             str("ModifiedTime"),
 	}
+	// The minimum interval does not apply to PerformanceImpact; Describe still
+	// reports the server default (1) for such windows, so it must not be surfaced
+	// as a configured value or every import of a PerformanceImpact window would
+	// generate a min_maintenance_interval that the config validator rejects.
+	if model.SupportMaintenanceAction.ValueString() == "PerformanceImpact" {
+		model.MinMaintenanceInterval = types.Int64Null()
+	}
+	return model
 }
