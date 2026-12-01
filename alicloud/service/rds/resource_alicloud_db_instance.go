@@ -2430,6 +2430,15 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	if len(groups) > 0 {
 		d.Set("security_group_id", strings.Join(groups, COMMA_SEPARATED))
 		d.Set("security_group_ids", groups)
+	} else if _, exists := d.GetOkExists("security_group_ids"); !exists {
+		// security_group_ids is Optional+Computed and is only set when the API
+		// reports attached groups, so an imported instance is left with a null
+		// value while the generated config omits the attribute. A null state
+		// value plans as unknown for Optional+Computed attributes, which marks
+		// the imported resource as permanently updated in place. Persist an
+		// empty set only in that case so the import converges; a configured or
+		// persisted value keeps taking effect.
+		d.Set("security_group_ids", []interface{}{})
 	}
 
 	sslAction, err := rdsService.DescribeDBInstanceSSL(d.Id())
