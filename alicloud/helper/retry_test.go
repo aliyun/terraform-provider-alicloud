@@ -3,6 +3,8 @@ package helper
 import (
 	"context"
 	"errors"
+	"io"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -10,6 +12,11 @@ import (
 	"github.com/alibabacloud-go/tea/tea"
 	sdkErrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
 )
+
+type retryPolicyHTTPStatusError int
+
+func (e retryPolicyHTTPStatusError) Error() string       { return "unreadable response" }
+func (e retryPolicyHTTPStatusError) HTTPStatusCode() int { return int(e) }
 
 func TestNeedRetry(t *testing.T) {
 	testCases := []struct {
@@ -209,6 +216,41 @@ func TestUnitClassifyRetryError(t *testing.T) {
 			name: "terminal 400 error",
 			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InvalidParameter"), Message: tea.String("code: 400, bad input")},
 			want: RetryClassNonRetryable,
+		},
+		{
+			name: "unreadable 503 exposes HTTP status",
+			err:  retryPolicyHTTPStatusError(503),
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "unreadable 500 exposes HTTP status",
+			err:  retryPolicyHTTPStatusError(500),
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "unreadable 400 remains terminal",
+			err:  retryPolicyHTTPStatusError(400),
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "unexpected EOF is transient infrastructure",
+			err:  io.ErrUnexpectedEOF,
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "caller cancellation is terminal",
+			err:  context.Canceled,
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "operation deadline is terminal",
+			err:  context.DeadlineExceeded,
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "per request deadline is transient infrastructure",
+			err:  &url.Error{Op: "Get", URL: "https://example.invalid", Err: context.DeadlineExceeded},
+			want: RetryClassTransientInfra,
 		},
 		{
 			name:  "custom extra retryable overrides 400",
