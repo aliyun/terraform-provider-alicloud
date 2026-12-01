@@ -66,6 +66,19 @@ so an AccTest failure cannot hide the Example result. The YAML declares the MR
 `accepted` event and master pushes. Provider paths include all of `alicloud/**`,
 including shared test-support packages and fixtures. GitHub workflows are unchanged.
 
+Example Import selection reads the candidate Provider's registered SDK resources,
+not a manually maintained unsupported-resource list. A resource without a callable
+Importer is explicitly logged as `[SKIP] import <address>` and recorded in
+`import-capabilities.json`; its original state and apply/destroy checks are kept.
+Supported resources in the same example still undergo generated-config, zero-mutation
+plan and import-apply checks. Unknown registrations, unreadable documentation, or
+a resource whose docs declare `## Import` but whose Importer is missing fail closed.
+The selection summary is not an execution PASS; inspect the subsequent import
+phases and cleanup evidence. For example, the FC function example skips Import
+only for its OSS object while still importing the function and OSS bucket.
+Run `go test ./scripts/import` to check this selection against actual registration
+and verify that missing/documented import capabilities cannot silently pass.
+
 Configure the protected repository secret `ACUBE_PROVIDER_RUN_TOKEN` for
 `https://pre-acube.aliyun-inc.com`; cloud account keys stay in FC. The authenticated
 capabilities check must pass before submissions. Deploy the compatible server and

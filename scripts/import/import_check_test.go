@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -9,6 +10,83 @@ import (
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 )
+
+func TestImportCapabilitiesFCExample(t *testing.T) {
+	dir := t.TempDir()
+	state := `{"resources":[
+{"mode":"managed","type":"alicloud_oss_bucket_object","name":"code","instances":[{"attributes":{"id":"code.zip"}}]},
+{"mode":"managed","type":"alicloud_fcv3_function","name":"default","instances":[{"attributes":{"id":"function-id"}}]}
+]}`
+	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// Exercise real provider registration and real documentation, without credentials.
+	oldDir, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chdir(filepath.Join("..", "..")); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = os.Chdir(oldDir) })
+	if err := generateImportConfig(dir); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(got), "oss_bucket_object") || !strings.Contains(string(got), "alicloud_fcv3_function.default-import") {
+		t.Fatalf("wrong import selection: %s", got)
+	}
+	raw, err := os.ReadFile(filepath.Join(dir, "import-capabilities.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var report ImportCapabilityReport
+	if err := json.Unmarshal(raw, &report); err != nil {
+		t.Fatal(err)
+	}
+	if len(report.Selected) != 1 || len(report.Skipped) != 1 || report.Skipped[0].Address != "alicloud_oss_bucket_object.code" {
+		t.Fatalf("unexpected capability report: %+v", report)
+	}
+	after, err := os.ReadFile(filepath.Join(dir, "terraform.tfstate"))
+	if err != nil || string(after) != state {
+		t.Fatal("import selection changed cleanup state")
+	}
+}
+
+func TestImportCapabilitiesFailClosed(t *testing.T) {
+	for _, tc := range []struct {
+		name         string
+		capabilities map[string]bool
+		doc          string
+		want         string
+	}{
+		{"unknown", map[string]bool{}, "", "capability unknown"},
+		{"lost importer", map[string]bool{"alicloud_test": false}, "## Import\n", "documents Import support"},
+		{"missing docs", map[string]bool{"alicloud_test": false}, "", "checking import contract"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(`{"resources":[{"mode":"managed","type":"alicloud_test","name":"example"}]}`), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if tc.doc != "" {
+				if err := os.WriteFile(filepath.Join(dir, "test.html.markdown"), []byte(tc.doc), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			err := generateImportConfigWithCapabilities(dir, dir, tc.capabilities)
+			if err == nil || !strings.Contains(err.Error(), tc.want) {
+				t.Fatalf("got %v, want %s", err, tc.want)
+			}
+			if _, err := os.Stat(filepath.Join(dir, "import.tf")); !os.IsNotExist(err) {
+				t.Fatal("failure emitted import configuration")
+			}
+		})
+	}
+}
 
 func TestParseDocumentedManualImportFields(t *testing.T) {
 	md := `
