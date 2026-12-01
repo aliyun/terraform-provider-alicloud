@@ -15,7 +15,7 @@ func TestImportCapabilitiesFCExample(t *testing.T) {
 	dir := t.TempDir()
 	state := `{"resources":[
 {"mode":"managed","type":"alicloud_oss_bucket_object","name":"code","instances":[{"attributes":{"id":"code.zip"}}]},
-{"mode":"managed","type":"alicloud_fcv3_function","name":"default","instances":[{"attributes":{"id":"function-id"}}]}
+{"mode":"managed","type":"alicloud_fcv3_function","name":"default","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":"function-id"}}]}
 ]}`
 	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
 		t.Fatal(err)
@@ -59,7 +59,7 @@ func TestImportCapabilitiesFCExample(t *testing.T) {
 func TestFrameworkAndLegacyImportSelection(t *testing.T) {
 	dir := t.TempDir()
 	state := `{"resources":[
-{"mode":"managed","type":"alicloud_ecs_snapshot_lock","name":"example","instances":[{"attributes":{"id":"lock-id"}}]},
+{"mode":"managed","type":"alicloud_ecs_snapshot_lock","name":"example","provider":"provider[\"registry.terraform.io/aliyun/alicloud\"]","instances":[{"attributes":{"id":"lock-id"}}]},
 {"mode":"managed","type":"alicloud_maxcompute_project","name":"example","instances":[{"attributes":{"id":"project-id"}}]},
 {"mode":"managed","type":"alicloud_oss_bucket_object","name":"code","instances":[{"attributes":{"id":"code.zip"}}]}
 ]}`
@@ -155,7 +155,7 @@ func TestImportPreservesAccountAlias(t *testing.T) {
 }
 
 func TestImportProviderReferenceRejectsUnrepresentableBindings(t *testing.T) {
-	for _, address := range []string{`module.child.provider["registry.terraform.io/aliyun/alicloud"].receiver`, `provider["registry.terraform.io/aliyun/alicloud"].bad.alias`, `provider["example.com/other/cloud"]`} {
+	for _, address := range []string{"", `module.child.provider["registry.terraform.io/aliyun/alicloud"].receiver`, `provider["registry.terraform.io/aliyun/alicloud"].bad.alias`, `provider["example.com/other/cloud"]`} {
 		if _, err := importProviderReference(address); err == nil {
 			t.Fatalf("accepted %q", address)
 		}

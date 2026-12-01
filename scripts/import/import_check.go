@@ -195,9 +195,6 @@ import {
 // Generated resource addresses are new, so Terraform cannot infer their alias
 // from the original configuration. Preserve the state binding explicitly.
 func importProviderReference(address string) (string, error) {
-	if address == "" {
-		return "", nil // Older fixture/state without an explicit provider address.
-	}
 	const root = `provider["registry.terraform.io/aliyun/alicloud"]`
 	if address == root {
 		return "alicloud", nil
