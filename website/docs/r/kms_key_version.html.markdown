@@ -44,7 +44,6 @@ The following arguments are supported:
 
 ## Attributes Reference
 
-* `key_id` - The id of the master key (CMK).
 * `key_version_id` - The id of the Alikms key version.
 
 ## Import

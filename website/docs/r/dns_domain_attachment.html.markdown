@@ -39,7 +39,6 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - This ID of this resource. The value is same as `instance_id`.
-* `domain_names` - Domain names bound to DNS instance.
 
 ## Import
 
