@@ -157,7 +157,7 @@ The following arguments will be discarded. Please use new fields as soon as poss
 * `client_node_spec` - (Optional, Deprecated since v1.261.0) The client node spec. If specified, client node will be created.
 * `client_node_amount` - (Optional, Deprecated since v1.261.0) The Elasticsearch cluster's client node quantity, between 2 and 25.
 * `master_node_spec` - (Optional, Deprecated since v1.261.0) The dedicated master node spec. If specified, dedicated master node will be created.
-* `master_node_disk_type` - (Optional, Deprecated since v1.261.0) The single master node storage space. Valid values are `PrePaid`, `PostPaid`.
+* `master_node_disk_type` - (Optional, Deprecated since v1.261.0) The single master node storage space. Valid values are `cloud_ssd`, `cloud_essd`.
 * `warm_node_spec` - (Optional, Deprecated since v.1.261.0) The warm node specifications of the Elasticsearch instance.
 * `warm_node_amount` - (Optional, Deprecated since v1.261.0) The Elasticsearch cluster's warm node quantity, between 3 and 50.
 * `warm_node_disk_encrypted` - (Optional, Deprecated since v1.261.0) If encrypt the warm node disk. Valid values are `true`, `false`. Default to `false`.
