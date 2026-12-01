@@ -120,6 +120,7 @@ type ResourceAttribute struct {
 	Type         string
 	Optional     string
 	Required     string
+	Computed     bool
 	ForceNew     bool
 	Default      string
 	ElemType     string
@@ -235,6 +236,19 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 			return "website/docs/actions/"
 		default:
 			return "website/docs/r/"
+		}
+	}
+	// recordDuplicates warns only about input-only fields repeated as outputs.
+	// Optional+Computed fields are configurable and populated by Read, so both
+	// their argument and exported-attribute documentation are required.
+	recordDuplicates := func(duplicates []string, schemaAttributes map[string]ResourceAttribute) {
+		for _, name := range duplicates {
+			attribute, ok := schemaAttributes[name]
+			if ok && attribute.Optional == "true" && attribute.Computed {
+				continue
+			}
+			log.Warnf("'%v' has been set in the `## Argument Reference` and it should be removed from `## Attributes Reference`", name)
+			report.duplicates++
 		}
 	}
 	// finish records the outcome of one comparison. Both schema dialects end
@@ -365,7 +379,7 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 			exitCode = 1
 			return
 		} else {
-			report.duplicates += len(duplicates)
+			recordDuplicates(duplicates, schemaAttributes)
 		}
 		finish(resourceName, consistencyCheckAttributes(resourceName, docsAttributes, schemaAttributes))
 	}
@@ -477,6 +491,8 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 			return
 		}
 		resourceSchema := resource.Schema
+		schemaAttributes := make(map[string]ResourceAttribute)
+		getResourceAttributes("", schemaAttributes, resourceSchema, "")
 		resourceSchemaFromDocs := make(map[string]ResourceAttribute)
 		// A docs page the parser cannot read or parse leaves the entity entirely
 		// unchecked. That used to be logged and then skipped with a green exit,
@@ -490,10 +506,10 @@ func runDiffCheck(diff *diffparser.Diff, frameworkNames map[splitlayout.Kind]map
 			exitCode = 1
 			return
 		} else {
-			report.duplicates += len(duplicates)
+			recordDuplicates(duplicates, schemaAttributes)
 		}
 
-		finish(resourceName, consistencyCheck(resourceName, resourceSchemaFromDocs, resourceSchema))
+		finish(resourceName, consistencyCheckAttributes(resourceName, resourceSchemaFromDocs, schemaAttributes))
 	}
 	// One split stem resolves once: the implementation and its test share it.
 	splitSeen := make(map[string]bool)
@@ -720,12 +736,11 @@ func headingOwnsScope(name string, schemaKeys map[string]struct{}) bool {
 var attributeNameRe = regexp.MustCompile(`^[a-zA-Z_0-9]+$`)
 
 // parseResourceDocs reads one docs page into resourceAttributes. It returns the
-// attributes documented in both reference sections: those are reported as
-// warnings, not failures, because a repo-wide census on the current tree finds a
-// handful of long-standing pages that list an input again as an output, and
-// failing the gate on them would block every unrelated change to those pages.
-// Returning them keeps the warning out of the silent "logged an error, exited 0"
-// bucket: the summary carries the count.
+// attributes documented in both reference sections so the caller can classify
+// them against the schema. Input-only repeats are warnings, not failures,
+// because a repo-wide census on the current tree finds a handful of
+// long-standing pages that list an input again as an output, and failing the
+// gate on them would block every unrelated change to those pages.
 func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceAttributes map[string]ResourceAttribute, schemaKeys map[string]struct{}) ([]string, error) {
 	splitRes := strings.Split(resourceName, "alicloud_")
 	if len(splitRes) < 2 {
@@ -912,13 +927,6 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 		}
 	}
 
-	// A duplicate is counted, not failed: the run must stay green so an unrelated
-	// edit to one of the long-standing pages still passes. Logging it at error
-	// level contradicted that — the job exited 0 while the log said ERRO — so it
-	// is a warning, matching the summary line below.
-	for key := range extraResourceAttribute {
-		log.Warnf("'%v' has been set in the `## Argument Reference` and it should be removed from `## Attributes Reference`", key)
-	}
 	duplicates := make([]string, 0, len(extraResourceAttribute))
 	for key := range extraResourceAttribute {
 		duplicates = append(duplicates, key)
@@ -1117,6 +1125,7 @@ func getResourceAttributes(rootName string, resourceAttributeMap map[string]Reso
 				Type:       value.Type.String(),
 				Optional:   fmt.Sprint(value.Optional),
 				Required:   fmt.Sprint(value.Required),
+				Computed:   value.Computed,
 				ForceNew:   value.ForceNew,
 				Default:    fmt.Sprint(value.Default),
 				Deprecated: value.Deprecated,
@@ -1164,6 +1173,9 @@ func frameworkSchemaAttributes(parsed map[string]map[string]interface{}) map[str
 		}
 		if value, ok := props["Required"].(bool); ok {
 			attribute.Required = fmt.Sprint(value)
+		}
+		if value, ok := props["Computed"].(bool); ok {
+			attribute.Computed = value
 		}
 		if value, ok := props["ForceNew"].(bool); ok {
 			attribute.ForceNew = value

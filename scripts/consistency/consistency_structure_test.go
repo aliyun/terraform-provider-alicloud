@@ -5,6 +5,9 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/aliyun/terraform-provider-alicloud/scripts/internal/splitlayout"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // structureFixtureDocs parses a docs body through parseResourceDocs with the
@@ -219,6 +222,54 @@ func TestUnitAttributesRepeatIsDuplicate(t *testing.T) {
 	got := structureFixtureDuplicates(t, "fixture_repeat_attributes", body, keySet("instance_name"))
 	if len(got) != 1 || got[0] != "instance_name" {
 		t.Errorf("duplicates = %v, want [instance_name]", got)
+	}
+}
+
+// TestUnitRunDiffCheckDuplicateArguments distinguishes a configurable,
+// service-populated attribute from an input that is wrongly repeated as an
+// output. Optional+Computed attributes need both reference entries.
+func TestUnitRunDiffCheckDuplicateArguments(t *testing.T) {
+	for _, tc := range []struct {
+		name           string
+		computed       bool
+		wantDuplicates int
+	}{
+		{name: "optional computed", computed: true, wantDuplicates: 0},
+		{name: "optional only", computed: false, wantDuplicates: 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			docsPath := "website/docs/r/widget.html.markdown"
+			if err := os.MkdirAll(filepath.Dir(docsPath), 0755); err != nil {
+				t.Fatal(err)
+			}
+			docs := "## Argument Reference\n\n" +
+				"* `name` - (Optional, Computed) The name.\n" +
+				"## Attributes Reference\n\n" +
+				"* `id` - The ID.\n" +
+				"* `name` - The name.\n"
+			if err := os.WriteFile(docsPath, []byte(docs), 0644); err != nil {
+				t.Fatal(err)
+			}
+			provider := &schema.Provider{ResourcesMap: map[string]*schema.Resource{
+				"alicloud_widget": {Schema: map[string]*schema.Schema{
+					"name": {Type: schema.TypeString, Optional: true, Computed: tc.computed},
+				}},
+			}}
+
+			report, exitCode := runDiffCheck(
+				modifiedDiff(docsPath),
+				map[splitlayout.Kind]map[string]struct{}{},
+				provider,
+			)
+
+			if exitCode != 0 {
+				t.Fatalf("exitCode = %d, want 0", exitCode)
+			}
+			if report.duplicates != tc.wantDuplicates {
+				t.Errorf("duplicates = %d, want %d", report.duplicates, tc.wantDuplicates)
+			}
+		})
 	}
 }
 
