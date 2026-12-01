@@ -61,6 +61,10 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
 Filter the target resources by tag:
 
 ```terraform
+variable "name" {
+  default = "terraform-example"
+}
+
 resource "alicloud_ecs_plan_maintenance_window" "default" {
   plan_window_name           = var.name
   enable                     = true
