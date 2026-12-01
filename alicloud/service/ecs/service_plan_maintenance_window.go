@@ -45,10 +45,9 @@ func (s *Service) ListPlanMaintenanceWindows(ctx context.Context, filters map[st
 	return s.listPlanMaintenanceWindows(ctx, filters)
 }
 
-// listPlanMaintenanceWindows follows the whole NextToken cursor chain. The
-// Describe API paginates with NextToken and a MaxResults cap of 100; a fresh
-// cursor that repeats the previous one or the page guard stop the traversal
-// instead of looping forever.
+// listPlanMaintenanceWindows follows the whole NextToken cursor chain. Only an
+// empty token is a normal end; a repeated token or the page guard returns an
+// error so incomplete results cannot be mistaken for a complete collection.
 func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[string]interface{}) (objects []map[string]interface{}, err error) {
 	client := s.client
 	action := "DescribePlanMaintenanceWindows"
@@ -61,6 +60,7 @@ func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[st
 	objects = make([]map[string]interface{}, 0)
 
 	nextToken := ""
+	seenTokens := make(map[string]struct{})
 	for page := 0; page < planMaintenanceWindowMaxPages; page++ {
 		if nextToken == "" {
 			delete(request, "NextToken")
@@ -87,9 +87,13 @@ func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[st
 		}
 
 		reported, _ := response["NextToken"].(string)
-		if reported == "" || reported == nextToken {
+		if reported == "" {
 			return objects, nil
 		}
+		if _, seen := seenTokens[reported]; seen {
+			return nil, WrapErrorf(fmt.Errorf("pagination returned repeated NextToken %q", reported), DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)
+		}
+		seenTokens[reported] = struct{}{}
 		nextToken = reported
 	}
 	return nil, WrapErrorf(fmt.Errorf("the pagination did not end within %d pages", planMaintenanceWindowMaxPages), DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)

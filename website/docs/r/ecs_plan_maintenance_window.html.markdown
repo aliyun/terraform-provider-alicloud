@@ -90,7 +90,7 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
 
 The following arguments are supported:
 * `enable` - (Required, Bool) Specifies whether to enable the plan maintenance window. `true` enables it, `false` disables it.
-* `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`; the default is `1`. Only supported when `support_maintenance_action` is `Reboot` or `Redeploy`, not `PerformanceImpact`.
+* `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`. Defaults to `1`. Only supported when `support_maintenance_action` is `Reboot` or `Redeploy`, not `PerformanceImpact`.
 * `plan_window_name` - (Required, String) The name of the plan maintenance window. It must be 2 to 200 characters long and may contain Unicode letters and digits, plus the half-width colon (`:`), underscore (`_`), period (`.`) and hyphen (`-`).
 * `resource_group_id` - (Optional, String) The ID of the resource group that the window applies to. Required when `scope` is `ResourceGroup`; must not be set for any other `scope`.
 * `scope` - (Required, String) The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. Exactly one target type is allowed: `Tag` requires `tags` and forbids `resource_group_id`; `ResourceGroup` requires `resource_group_id` and forbids `tags`; `All` forbids both.

@@ -133,17 +133,19 @@ func (v planMaintenanceWindowTargetConfigValidator) ValidateResource(ctx context
 
 	tagsUnknown := tags.IsUnknown()
 	resourceGroupUnknown := resourceGroupId.IsUnknown()
-	hasTags := !tags.IsNull() && !tagsUnknown && len(tags.Elements()) > 0
-	hasResourceGroup := !resourceGroupId.IsNull() && !resourceGroupUnknown && resourceGroupId.ValueString() != ""
+	tagsConfigured := !tags.IsNull() && !tagsUnknown
+	resourceGroupConfigured := !resourceGroupId.IsNull() && !resourceGroupUnknown
+	hasTags := tagsConfigured && planMaintenanceWindowHasValidTag(tags)
+	hasResourceGroup := resourceGroupConfigured && resourceGroupId.ValueString() != ""
 
 	if !scope.IsNull() && !scope.IsUnknown() {
 		switch scope.ValueString() {
 		case "All":
-			if hasTags {
+			if tagsConfigured {
 				resp.Diagnostics.AddAttributeError(path.Root("tags"), "Invalid target resource scope",
 					"When scope is \"All\", tags must not be set. Only one target type may be configured per window.")
 			}
-			if hasResourceGroup {
+			if resourceGroupConfigured {
 				resp.Diagnostics.AddAttributeError(path.Root("resource_group_id"), "Invalid target resource scope",
 					"When scope is \"All\", resource_group_id must not be set. Only one target type may be configured per window.")
 			}
@@ -152,7 +154,7 @@ func (v planMaintenanceWindowTargetConfigValidator) ValidateResource(ctx context
 				resp.Diagnostics.AddAttributeError(path.Root("tags"), "Missing target resource tags",
 					"When scope is \"Tag\", tags must contain at least one key-value pair.")
 			}
-			if hasResourceGroup {
+			if resourceGroupConfigured {
 				resp.Diagnostics.AddAttributeError(path.Root("resource_group_id"), "Invalid target resource scope",
 					"When scope is \"Tag\", resource_group_id must not be set. Only one target type may be configured per window.")
 			}
@@ -161,7 +163,7 @@ func (v planMaintenanceWindowTargetConfigValidator) ValidateResource(ctx context
 				resp.Diagnostics.AddAttributeError(path.Root("resource_group_id"), "Missing resource group id",
 					"When scope is \"ResourceGroup\", resource_group_id is required.")
 			}
-			if hasTags {
+			if tagsConfigured {
 				resp.Diagnostics.AddAttributeError(path.Root("tags"), "Invalid target resource scope",
 					"When scope is \"ResourceGroup\", tags must not be set. Only one target type may be configured per window.")
 			}
@@ -173,6 +175,16 @@ func (v planMaintenanceWindowTargetConfigValidator) ValidateResource(ctx context
 		resp.Diagnostics.AddAttributeError(path.Root("min_maintenance_interval"), "Unsupported maintenance interval",
 			"min_maintenance_interval is only supported when support_maintenance_action is \"Reboot\" or \"Redeploy\", not \"PerformanceImpact\".")
 	}
+}
+
+func planMaintenanceWindowHasValidTag(tags types.Set) bool {
+	for _, raw := range tags.Elements() {
+		item, ok := raw.(types.Object)
+		if ok && !item.IsNull() && !item.IsUnknown() {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *planMaintenanceWindowResource) Schema(ctx context.Context, req resource.SchemaRequest, resp *resource.SchemaResponse) {
@@ -294,9 +306,16 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 
 	// Persist the window identity before the fallible readback so that a
 	// readback failure still leaves a tracked resource instead of an orphan.
+	// Computed values must be known nulls in this early state; returning unknown
+	// values with a failed Apply can prevent Core from persisting the identity.
 	planned := plan
 	planned.Id = types.StringValue(windowId)
 	planned.PlanWindowId = types.StringValue(windowId)
+	planned.CreateTime = types.StringNull()
+	planned.ModifiedTime = types.StringNull()
+	if planned.MinMaintenanceInterval.IsUnknown() {
+		planned.MinMaintenanceInterval = types.Int64Null()
+	}
 	resp.Diagnostics.Append(resp.State.Set(ctx, &planned)...)
 	if resp.Diagnostics.HasError() {
 		return
@@ -466,13 +485,16 @@ func planMaintenanceWindowWriteRequest(plan *planMaintenanceWindowResourceModel,
 	}
 	request["TargetResource"] = string(targetResourceJson)
 
-	// The minimum interval only applies to Reboot/Redeploy; PerformanceImpact does
-	// not support it. Describe reports 0 when no interval is configured, so only a
-	// real 1..48 value is sent; 0/null/unknown leave the server value untouched.
-	if plan.SupportMaintenanceAction.ValueString() != "PerformanceImpact" &&
-		!plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown() &&
-		plan.MinMaintenanceInterval.ValueInt64() >= 1 {
-		request["MinMaintenanceInterval"] = plan.MinMaintenanceInterval.ValueInt64()
+	// The minimum interval only applies to Reboot/Redeploy. Sending the documented
+	// default when configuration removes the value also resets a prior Modify value;
+	// omitting the parameter would leave the previous server value unchanged.
+	if plan.SupportMaintenanceAction.ValueString() != "PerformanceImpact" {
+		minInterval := int64(1)
+		if !plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown() &&
+			plan.MinMaintenanceInterval.ValueInt64() >= 1 {
+			minInterval = plan.MinMaintenanceInterval.ValueInt64()
+		}
+		request["MinMaintenanceInterval"] = minInterval
 	}
 
 	return request, nil
@@ -533,20 +555,21 @@ func planMaintenanceWindowTargetResource(plan *planMaintenanceWindowResourceMode
 	scope := plan.Scope.ValueString()
 	target := map[string]interface{}{"Scope": scope}
 
-	hasTags := !plan.Tags.IsNull() && !plan.Tags.IsUnknown()
-	hasResourceGroup := !plan.ResourceGroupId.IsNull() && !plan.ResourceGroupId.IsUnknown()
+	tagsConfigured := !plan.Tags.IsNull() && !plan.Tags.IsUnknown()
+	resourceGroupConfigured := !plan.ResourceGroupId.IsNull() && !plan.ResourceGroupId.IsUnknown()
+	hasResourceGroup := resourceGroupConfigured && plan.ResourceGroupId.ValueString() != ""
 
 	switch scope {
 	case "All":
-		if hasTags || hasResourceGroup {
+		if tagsConfigured || resourceGroupConfigured {
 			return nil, fmt.Errorf("when scope is All, tags and resource_group_id must not be set")
 		}
 	case "Tag":
 		tags := make([]interface{}, 0)
-		if hasTags {
+		if tagsConfigured {
 			for _, raw := range plan.Tags.Elements() {
 				item, ok := raw.(types.Object)
-				if !ok || item.IsNull() {
+				if !ok || item.IsNull() || item.IsUnknown() {
 					continue
 				}
 				tagAttrs := item.Attributes()
@@ -561,7 +584,7 @@ func planMaintenanceWindowTargetResource(plan *planMaintenanceWindowResourceMode
 		if len(tags) == 0 {
 			return nil, fmt.Errorf("tags is required when scope is Tag")
 		}
-		if hasResourceGroup {
+		if resourceGroupConfigured {
 			return nil, fmt.Errorf("resource_group_id must not be set when scope is Tag")
 		}
 		target["Tags"] = tags
@@ -569,7 +592,7 @@ func planMaintenanceWindowTargetResource(plan *planMaintenanceWindowResourceMode
 		if !hasResourceGroup {
 			return nil, fmt.Errorf("resource_group_id is required when scope is ResourceGroup")
 		}
-		if hasTags {
+		if tagsConfigured {
 			return nil, fmt.Errorf("tags must not be set when scope is ResourceGroup")
 		}
 		target["ResourceGroupId"] = plan.ResourceGroupId.ValueString()
@@ -646,8 +669,11 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 		}
 	}
 
-	hasMin := !plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown() && plan.MinMaintenanceInterval.ValueInt64() >= 1
-	wantMin := plan.MinMaintenanceInterval.ValueInt64()
+	wantMin := int64(1)
+	if !plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown() &&
+		plan.MinMaintenanceInterval.ValueInt64() >= 1 {
+		wantMin = plan.MinMaintenanceInterval.ValueInt64()
+	}
 	hasResourceGroup := !plan.ResourceGroupId.IsNull() && !plan.ResourceGroupId.IsUnknown()
 	wantResourceGroup := plan.ResourceGroupId.ValueString()
 	hasTags := !plan.Tags.IsNull() && !plan.Tags.IsUnknown()
@@ -698,7 +724,7 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 				return false
 			}
 		}
-		if hasMin {
+		if wantAction != "PerformanceImpact" {
 			got := planMaintenanceWindowsInt64(object, "MinMaintenanceInterval")
 			if got.IsNull() || got.ValueInt64() != wantMin {
 				return false

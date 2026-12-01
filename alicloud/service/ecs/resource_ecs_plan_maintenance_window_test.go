@@ -4,14 +4,23 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"reflect"
 	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
+	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
+	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
+	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
+	"github.com/hashicorp/terraform-plugin-framework/providerserver"
+	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -105,6 +114,7 @@ func TestAccAliCloudECSPlanMaintenanceWindow_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "time_period.0.range_list.0.start_time", "01:00"),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "time_period.0.range_list.0.end_time", "03:00"),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "scope", "All"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "min_maintenance_interval", "1"),
 					resource.TestCheckNoResourceAttr(planMaintenanceWindowResourceId, "tags.#"),
 					resource.TestCheckNoResourceAttr(planMaintenanceWindowResourceId, "resource_group_id"),
 					resource.TestCheckResourceAttrSet(planMaintenanceWindowResourceId, "create_time"),
@@ -135,9 +145,10 @@ func TestAccAliCloudECSPlanMaintenanceWindow_basic(t *testing.T) {
 
 // TestAccAliCloudECSPlanMaintenanceWindow_complete covers the full legal config
 // (scope=Tag with tags, Weekly period with two ranges, explicit min interval on
-// Reboot) and in-place updates of min interval and tags, then an in-place change
-// of the target scope from Tag to All while keeping the window identity. The
-// last step is the same-version evidence that DescribePlanMaintenanceWindows
+// Reboot) and in-place updates of min interval and tags. It then changes the
+// action and time period, removes the explicit interval to verify the default,
+// and changes the target scope from Tag to All while keeping the window identity.
+// The last step is the same-version evidence that DescribePlanMaintenanceWindows
 // reflects a ModifyPlanMaintenanceWindow TargetResource change on the same window.
 func TestAccAliCloudECSPlanMaintenanceWindow_complete(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
@@ -196,10 +207,32 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete(t *testing.T) {
 				ImportStateVerify: true,
 			},
 			{
+				Config: testAccPlanMaintenanceWindowConfigCompleteActionPeriodDefaults(name),
+				Check: resource.ComposeTestCheckFunc(
+					checkPlanMaintenanceWindowIdStable(&windowId),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "support_maintenance_action", "Redeploy"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "time_period.0.period_unit", "Daily"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "time_period.0.range_list.#", "1"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "time_period.0.range_list.0.start_time", "02:00"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "time_period.0.range_list.0.end_time", "05:00"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "min_maintenance_interval", "1"),
+					resource.TestCheckTypeSetElemNestedAttrs(planMaintenanceWindowResourceId, "tags.*", map[string]string{
+						"key":   "Team",
+						"value": "CoreInfra",
+					}),
+				),
+			},
+			{
+				ResourceName:      planMaintenanceWindowResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccPlanMaintenanceWindowConfigCompleteScopeAll(name),
 				Check: resource.ComposeTestCheckFunc(
 					checkPlanMaintenanceWindowIdStable(&windowId),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "scope", "All"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "min_maintenance_interval", "1"),
 					resource.TestCheckNoResourceAttr(planMaintenanceWindowResourceId, "tags.#"),
 				),
 			},
@@ -217,6 +250,7 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete(t *testing.T) {
 func TestAccAliCloudECSPlanMaintenanceWindow_complete_resourceGroup(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testAcc%secsplanmwrg%d", planMaintenanceWindowTestRegion(), rand)
+	var windowId string
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -226,6 +260,7 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete_resourceGroup(t *testing.T
 			{
 				Config: testAccPlanMaintenanceWindowConfigResourceGroup(name, "first"),
 				Check: resource.ComposeTestCheckFunc(
+					capturePlanMaintenanceWindowId(&windowId),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "scope", "ResourceGroup"),
 					resource.TestCheckResourceAttrPair(planMaintenanceWindowResourceId, "resource_group_id", "alicloud_resource_manager_resource_group.first", "id"),
 					resource.TestCheckNoResourceAttr(planMaintenanceWindowResourceId, "tags.#"),
@@ -241,8 +276,23 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete_resourceGroup(t *testing.T
 				// Change the resource group the window targets, in place.
 				Config: testAccPlanMaintenanceWindowConfigResourceGroup(name, "second"),
 				Check: resource.ComposeTestCheckFunc(
+					checkPlanMaintenanceWindowIdStable(&windowId),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "scope", "ResourceGroup"),
 					resource.TestCheckResourceAttrPair(planMaintenanceWindowResourceId, "resource_group_id", "alicloud_resource_manager_resource_group.second", "id"),
+				),
+			},
+			{
+				ResourceName:      planMaintenanceWindowResourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
+				Config: testAccPlanMaintenanceWindowConfigResourceGroupScopeAll(name),
+				Check: resource.ComposeTestCheckFunc(
+					checkPlanMaintenanceWindowIdStable(&windowId),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "scope", "All"),
+					resource.TestCheckNoResourceAttr(planMaintenanceWindowResourceId, "resource_group_id"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "min_maintenance_interval", "12"),
 				),
 			},
 			{
@@ -268,6 +318,26 @@ func TestAccAliCloudECSPlanMaintenanceWindow_invalidTargets(t *testing.T) {
 				Config:      testAccPlanMaintenanceWindowConfigInvalidAllWithTags(name),
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`When scope is "All", tags must not be set`),
+			},
+			{
+				Config:      testAccPlanMaintenanceWindowConfigInvalidTargetFields(name, "scope = \"All\"\n  tags  = []"),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`When scope is "All", tags must not be set`),
+			},
+			{
+				Config:      testAccPlanMaintenanceWindowConfigInvalidTargetFields(name, "scope = \"All\"\n  resource_group_id = \"\""),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`When scope is "All", resource_group_id must not be set`),
+			},
+			{
+				Config:      testAccPlanMaintenanceWindowConfigInvalidTargetFields(name, "scope = \"ResourceGroup\"\n  resource_group_id = \"rg-unused\"\n  tags = []"),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`When scope is "ResourceGroup", tags must not be set`),
+			},
+			{
+				Config:      testAccPlanMaintenanceWindowConfigInvalidTargetFields(name, "scope = \"ResourceGroup\"\n  resource_group_id = \"\""),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`When scope is "ResourceGroup", resource_group_id is required`),
 			},
 			{
 				Config:      testAccPlanMaintenanceWindowConfigInvalidTagMissingTags(name),
@@ -366,6 +436,168 @@ func TestAccAliCloudECSPlanMaintenanceWindow_identity(t *testing.T) {
 			},
 		},
 	})
+}
+
+type planMaintenanceWindowProtocolProvider struct {
+	client *connectivity.AliyunClient
+}
+
+func (p *planMaintenanceWindowProtocolProvider) Metadata(_ context.Context, _ fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
+	resp.TypeName = "alicloud"
+}
+
+func (p *planMaintenanceWindowProtocolProvider) Schema(_ context.Context, _ fwprovider.SchemaRequest, resp *fwprovider.SchemaResponse) {
+	resp.Schema = providerschema.Schema{}
+}
+
+func (p *planMaintenanceWindowProtocolProvider) Configure(_ context.Context, _ fwprovider.ConfigureRequest, resp *fwprovider.ConfigureResponse) {
+	resp.ResourceData = p.client
+	resp.DataSourceData = p.client
+}
+
+func (p *planMaintenanceWindowProtocolProvider) Resources(context.Context) []func() fwresource.Resource {
+	return []func() fwresource.Resource{ecs.NewPlanMaintenanceWindowResource}
+}
+
+func (p *planMaintenanceWindowProtocolProvider) DataSources(context.Context) []func() fwdatasource.DataSource {
+	return nil
+}
+
+func planMaintenanceWindowProtocolDynamic(t *testing.T, objectType tftypes.Object, value tftypes.Value) *tfprotov5.DynamicValue {
+	t.Helper()
+	dynamic, err := tfprotov5.NewDynamicValue(objectType, value)
+	if err != nil {
+		t.Fatalf("encoding protocol value: %s", err)
+	}
+	return &dynamic
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowProtocolCreateReadFailurePreservesId(t *testing.T) {
+	client := newPlanMaintenanceWindowTestClient()
+	createCalls, describeCalls := 0, 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
+		func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			switch action {
+			case "CreatePlanMaintenanceWindow":
+				createCalls++
+				return map[string]interface{}{"PlanWindowId": "pw-created"}, nil
+			case "DescribePlanMaintenanceWindows":
+				describeCalls++
+				return nil, fmt.Errorf("injected read failure")
+			default:
+				return nil, fmt.Errorf("unexpected action %s", action)
+			}
+		})
+	defer patches.Reset()
+
+	resourceImpl := ecs.NewPlanMaintenanceWindowResource()
+	var schemaResponse fwresource.SchemaResponse
+	resourceImpl.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResponse)
+	if schemaResponse.Diagnostics.HasError() {
+		t.Fatalf("Schema diagnostics: %+v", schemaResponse.Diagnostics)
+	}
+	objectType, ok := schemaResponse.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("unexpected resource schema type %T", schemaResponse.Schema.Type().TerraformType(context.Background()))
+	}
+
+	periodListType := objectType.AttributeTypes["time_period"].(tftypes.List)
+	periodObjectType := periodListType.ElementType.(tftypes.Object)
+	rangeListType := periodObjectType.AttributeTypes["range_list"].(tftypes.List)
+	rangeObjectType := rangeListType.ElementType.(tftypes.Object)
+	rangeValue := tftypes.NewValue(rangeObjectType, map[string]tftypes.Value{
+		"start_time": tftypes.NewValue(tftypes.String, "01:00"),
+		"end_time":   tftypes.NewValue(tftypes.String, "03:00"),
+	})
+	periodValue := tftypes.NewValue(periodObjectType, map[string]tftypes.Value{
+		"period_unit": tftypes.NewValue(tftypes.String, "Daily"),
+		"range_list":  tftypes.NewValue(rangeListType, []tftypes.Value{rangeValue}),
+	})
+
+	configAttributes := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attributeType := range objectType.AttributeTypes {
+		configAttributes[name] = tftypes.NewValue(attributeType, nil)
+	}
+	configAttributes["plan_window_name"] = tftypes.NewValue(tftypes.String, "tf-testAcc-protocol-create")
+	configAttributes["enable"] = tftypes.NewValue(tftypes.Bool, true)
+	configAttributes["support_maintenance_action"] = tftypes.NewValue(tftypes.String, "Redeploy")
+	configAttributes["time_period"] = tftypes.NewValue(periodListType, []tftypes.Value{periodValue})
+	configAttributes["scope"] = tftypes.NewValue(tftypes.String, "All")
+	planAttributes := make(map[string]tftypes.Value, len(configAttributes))
+	for name, value := range configAttributes {
+		planAttributes[name] = value
+	}
+	for _, name := range []string{"id", "plan_window_id", "create_time", "modified_time", "min_maintenance_interval"} {
+		planAttributes[name] = tftypes.NewValue(objectType.AttributeTypes[name], tftypes.UnknownValue)
+	}
+
+	server := providerserver.NewProtocol5(&planMaintenanceWindowProtocolProvider{client: client})()
+	providerType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}
+	providerConfig, err := tfprotov5.NewDynamicValue(providerType, tftypes.NewValue(providerType, map[string]tftypes.Value{}))
+	if err != nil {
+		t.Fatalf("encoding provider config: %s", err)
+	}
+	configureResponse, err := server.ConfigureProvider(context.Background(), &tfprotov5.ConfigureProviderRequest{Config: &providerConfig})
+	if err != nil {
+		t.Fatalf("ConfigureProvider: %s", err)
+	}
+	for _, diagnostic := range configureResponse.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError {
+			t.Fatalf("ConfigureProvider: %s: %s", diagnostic.Summary, diagnostic.Detail)
+		}
+	}
+
+	response, err := server.ApplyResourceChange(context.Background(), &tfprotov5.ApplyResourceChangeRequest{
+		TypeName:     "alicloud_ecs_plan_maintenance_window",
+		PriorState:   planMaintenanceWindowProtocolDynamic(t, objectType, tftypes.NewValue(objectType, nil)),
+		PlannedState: planMaintenanceWindowProtocolDynamic(t, objectType, tftypes.NewValue(objectType, planAttributes)),
+		Config:       planMaintenanceWindowProtocolDynamic(t, objectType, tftypes.NewValue(objectType, configAttributes)),
+	})
+	if err != nil {
+		t.Fatalf("ApplyResourceChange: %s", err)
+	}
+	foundReadFailure := false
+	for _, diagnostic := range response.Diagnostics {
+		if diagnostic.Severity == tfprotov5.DiagnosticSeverityError && strings.Contains(diagnostic.Detail, "injected read failure") {
+			foundReadFailure = true
+		}
+	}
+	if !foundReadFailure {
+		t.Fatalf("expected the injected read failure, got: %+v", response.Diagnostics)
+	}
+	if createCalls != 1 || describeCalls != 1 {
+		t.Fatalf("expected one Create and one Describe call, got %d and %d", createCalls, describeCalls)
+	}
+	if response.NewState == nil {
+		t.Fatalf("expected failed Apply to return the early state with the created identity")
+	}
+	newState, err := response.NewState.Unmarshal(objectType)
+	if err != nil {
+		t.Fatalf("decoding new state: %s", err)
+	}
+	var values map[string]tftypes.Value
+	if err := newState.As(&values); err != nil {
+		t.Fatalf("decoding new state attributes: %s", err)
+	}
+	for name, value := range values {
+		if !value.IsKnown() {
+			t.Errorf("failed Apply state attribute %s is unknown", name)
+		}
+	}
+	for _, name := range []string{"id", "plan_window_id"} {
+		var value string
+		if err := values[name].As(&value); err != nil {
+			t.Fatalf("decoding %s: %s", name, err)
+		}
+		if value != "pw-created" {
+			t.Errorf("%s = %q, want pw-created", name, value)
+		}
+	}
+	for _, name := range []string{"create_time", "modified_time", "min_maintenance_interval"} {
+		if !values[name].IsNull() {
+			t.Errorf("failed Apply state attribute %s must be a known null", name)
+		}
+	}
 }
 
 func capturePlanMaintenanceWindowId(id *string) resource.TestCheckFunc {
@@ -540,6 +772,37 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
 `, name)
 }
 
+func testAccPlanMaintenanceWindowConfigCompleteActionPeriodDefaults(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+resource "alicloud_ecs_plan_maintenance_window" "default" {
+  plan_window_name           = "${var.name}-upd"
+  enable                     = true
+  support_maintenance_action = "Redeploy"
+
+  time_period = [{
+    period_unit = "Daily"
+    range_list = [{
+      start_time = "02:00"
+      end_time   = "05:00"
+    }]
+  }]
+
+  scope = "Tag"
+  tags = [{
+    key   = "Environment"
+    value = "Production"
+    }, {
+    key   = "Team"
+    value = "CoreInfra"
+  }]
+}
+`, name)
+}
+
 func testAccPlanMaintenanceWindowConfigCompleteScopeAll(name string) string {
 	return fmt.Sprintf(`
 variable "name" {
@@ -549,22 +812,17 @@ variable "name" {
 resource "alicloud_ecs_plan_maintenance_window" "default" {
   plan_window_name           = "${var.name}-upd"
   enable                     = true
-  support_maintenance_action = "Reboot"
+  support_maintenance_action = "Redeploy"
 
   time_period = [{
-    period_unit = "Weekly"
+    period_unit = "Daily"
     range_list = [{
-      start_time = "Monday,01:00"
-      end_time   = "Monday,03:00"
-      }, {
-      start_time = "Monday,04:00"
-      end_time   = "Monday,06:00"
+      start_time = "02:00"
+      end_time   = "05:00"
     }]
   }]
 
   scope = "All"
-
-  min_maintenance_interval = 12
 }
 `, name)
 }
@@ -609,6 +867,67 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   min_maintenance_interval = 12
 }
 `, name, rgName, rgName, groupRef)
+}
+
+func testAccPlanMaintenanceWindowConfigResourceGroupScopeAll(name string) string {
+	rgName := strings.ToLower(name)
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+resource "alicloud_resource_manager_resource_group" "first" {
+  display_name        = "${var.name}-1"
+  resource_group_name = "%s-1"
+}
+
+resource "alicloud_resource_manager_resource_group" "second" {
+  display_name        = "${var.name}-2"
+  resource_group_name = "%s-2"
+}
+
+resource "alicloud_ecs_plan_maintenance_window" "default" {
+  plan_window_name           = var.name
+  enable                     = true
+  support_maintenance_action = "Redeploy"
+
+  time_period = [{
+    period_unit = "Daily"
+    range_list = [{
+      start_time = "01:00"
+      end_time   = "03:00"
+    }]
+  }]
+
+  scope = "All"
+
+  min_maintenance_interval = 12
+}
+`, name, rgName, rgName)
+}
+
+func testAccPlanMaintenanceWindowConfigInvalidTargetFields(name, targetFields string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+resource "alicloud_ecs_plan_maintenance_window" "default" {
+  plan_window_name           = var.name
+  enable                     = true
+  support_maintenance_action = "Redeploy"
+
+  time_period = [{
+    period_unit = "Daily"
+    range_list = [{
+      start_time = "01:00"
+      end_time   = "03:00"
+    }]
+  }]
+
+  %s
+}
+`, name, targetFields)
 }
 
 func testAccPlanMaintenanceWindowConfigInvalidAllWithTags(name string) string {

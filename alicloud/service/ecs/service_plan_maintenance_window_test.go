@@ -1,22 +1,33 @@
-package ecs
+package ecs_test
 
-// White-box unit tests for the DescribePlanMaintenanceWindows pagination used by
+// Unit tests for the DescribePlanMaintenanceWindows pagination used by
 // alicloud_ecs_plan_maintenance_window. Constructing more than one page of real
 // windows is impractical in ACC, so the cursor-traversal boundaries (later-page
-// hit, traversal end with no match, repeated token termination) are pinned here
-// with a patched RpcPost; real cloud behaviour is still covered by the ACC.
+// hit, traversal end with no match, repeated/cyclic token errors and data-source
+// propagation) are pinned here with a patched RpcPost; real cloud behaviour is
+// still covered by the ACC.
 
 import (
 	"context"
 	"reflect"
+	"strings"
 	"testing"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
-func newPlanMaintenanceWindowTestService() *Service {
-	return NewService(&connectivity.AliyunClient{RegionId: "cn-test"})
+func newPlanMaintenanceWindowTestClient() *connectivity.AliyunClient {
+	return &connectivity.AliyunClient{RegionId: "cn-test"}
+}
+
+func newPlanMaintenanceWindowTestService() *ecs.Service {
+	return ecs.NewService(newPlanMaintenanceWindowTestClient())
 }
 
 func planMaintenanceWindowItemFixture(id, name string) map[string]interface{} {
@@ -90,12 +101,12 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowDescribePaginationEndNotFound(t *te
 	if err == nil {
 		t.Fatalf("expected NotFound when the target is absent from every page")
 	}
-	if !NotFoundError(err) {
+	if !errs.NotFoundError(err) {
 		t.Fatalf("expected a NotFound error, got: %s", err)
 	}
 }
 
-func TestUnitAliCloudEcsPlanMaintenanceWindowListRepeatedTokenStops(t *testing.T) {
+func TestUnitAliCloudEcsPlanMaintenanceWindowListRepeatedTokenReturnsError(t *testing.T) {
 	pages := map[string]map[string]interface{}{
 		"": {
 			"PlanMaintenanceWindowList": []interface{}{
@@ -115,13 +126,117 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowListRepeatedTokenStops(t *testing.T
 	defer patches.Reset()
 
 	objects, err := newPlanMaintenanceWindowTestService().ListPlanMaintenanceWindows(context.Background(), nil)
-	if err != nil {
-		t.Fatalf("expected the repeated-token traversal to stop cleanly, got error: %s", err)
+	if err == nil {
+		t.Fatalf("expected a repeated cursor to return an error instead of partial success")
 	}
-	if len(objects) != 2 {
-		t.Fatalf("expected 2 windows across the two read pages, got %d", len(objects))
+	if errs.NotFoundError(err) {
+		t.Fatalf("a repeated cursor must not be classified as NotFound: %s", err)
+	}
+	if len(objects) != 0 {
+		t.Fatalf("expected no partial result on a repeated cursor, got %d windows", len(objects))
 	}
 	if calls != 2 {
 		t.Fatalf("expected a repeated cursor to stop after 2 calls, made %d", calls)
+	}
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowDescribePaginationCycleIsNotNotFound(t *testing.T) {
+	pages := map[string]map[string]interface{}{
+		"": {
+			"PlanMaintenanceWindowList": []interface{}{planMaintenanceWindowItemFixture("pw-a", "a")},
+			"NextToken":                 "page-2",
+		},
+		"page-2": {
+			"PlanMaintenanceWindowList": []interface{}{planMaintenanceWindowItemFixture("pw-b", "b")},
+			"NextToken":                 "page-3",
+		},
+		"page-3": {
+			"PlanMaintenanceWindowList": []interface{}{planMaintenanceWindowItemFixture("pw-c", "c")},
+			"NextToken":                 "page-2",
+		},
+		"page-4": {
+			"PlanMaintenanceWindowList": []interface{}{planMaintenanceWindowItemFixture("pw-target", "target")},
+			"NextToken":                 "",
+		},
+	}
+	calls := 0
+	patches := patchRpcPostPlanMaintenanceWindowsPages(pages, &calls)
+	defer patches.Reset()
+
+	_, err := newPlanMaintenanceWindowTestService().DescribePlanMaintenanceWindow(context.Background(), "pw-target")
+	if err == nil {
+		t.Fatalf("expected a cursor cycle before the target page to return an error")
+	}
+	if errs.NotFoundError(err) {
+		t.Fatalf("an unread target page must not become NotFound: %s", err)
+	}
+	if calls != 3 {
+		t.Fatalf("expected the cycle to be detected after 3 calls, made %d", calls)
+	}
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceRepeatedTokenReturnsError(t *testing.T) {
+	pages := map[string]map[string]interface{}{
+		"": {
+			"PlanMaintenanceWindowList": []interface{}{planMaintenanceWindowItemFixture("pw-a", "a")},
+			"NextToken":                 "stuck",
+		},
+		"stuck": {
+			"PlanMaintenanceWindowList": []interface{}{planMaintenanceWindowItemFixture("pw-b", "b")},
+			"NextToken":                 "stuck",
+		},
+	}
+	calls := 0
+	patches := patchRpcPostPlanMaintenanceWindowsPages(pages, &calls)
+	defer patches.Reset()
+
+	client := newPlanMaintenanceWindowTestClient()
+	dataSource := ecs.NewPlanMaintenanceWindowsDataSource()
+	configurable, ok := dataSource.(datasource.DataSourceWithConfigure)
+	if !ok {
+		t.Fatalf("data source does not support Configure")
+	}
+	var configureResponse datasource.ConfigureResponse
+	configurable.Configure(context.Background(), datasource.ConfigureRequest{ProviderData: client}, &configureResponse)
+	if configureResponse.Diagnostics.HasError() {
+		t.Fatalf("Configure diagnostics: %+v", configureResponse.Diagnostics)
+	}
+
+	var schemaResponse datasource.SchemaResponse
+	dataSource.Schema(context.Background(), datasource.SchemaRequest{}, &schemaResponse)
+	if schemaResponse.Diagnostics.HasError() {
+		t.Fatalf("Schema diagnostics: %+v", schemaResponse.Diagnostics)
+	}
+	objectType, ok := schemaResponse.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("unexpected data source schema type %T", schemaResponse.Schema.Type().TerraformType(context.Background()))
+	}
+	raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attributeType := range objectType.AttributeTypes {
+		raw[name] = tftypes.NewValue(attributeType, nil)
+	}
+
+	response := &datasource.ReadResponse{State: tfsdk.State{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, nil),
+	}}
+	dataSource.Read(context.Background(), datasource.ReadRequest{Config: tfsdk.Config{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, raw),
+	}}, response)
+	if !response.Diagnostics.HasError() {
+		t.Fatalf("expected the data source to propagate the repeated-cursor error")
+	}
+	foundPaginationError := false
+	for _, diagnostic := range response.Diagnostics.Errors() {
+		if strings.Contains(diagnostic.Detail(), "repeated NextToken") {
+			foundPaginationError = true
+		}
+	}
+	if !foundPaginationError {
+		t.Fatalf("expected a repeated NextToken diagnostic, got: %+v", response.Diagnostics)
+	}
+	if calls != 2 {
+		t.Fatalf("expected the data source read to stop after 2 calls, made %d", calls)
 	}
 }
