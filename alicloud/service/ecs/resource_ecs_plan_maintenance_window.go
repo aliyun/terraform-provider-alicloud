@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -336,13 +337,21 @@ func planMaintenanceWindowWriteRequest(plan *planMaintenanceWindowResourceModel,
 	if err != nil {
 		return nil, err
 	}
-	request["TimePeriod"] = timePeriod
+	timePeriodJson, err := json.Marshal(timePeriod)
+	if err != nil {
+		return nil, fmt.Errorf("encoding TimePeriod: %v", err)
+	}
+	request["TimePeriod"] = string(timePeriodJson)
 
 	targetResource, err := planMaintenanceWindowTargetResource(plan)
 	if err != nil {
 		return nil, err
 	}
-	request["TargetResource"] = targetResource
+	targetResourceJson, err := json.Marshal(targetResource)
+	if err != nil {
+		return nil, fmt.Errorf("encoding TargetResource: %v", err)
+	}
+	request["TargetResource"] = string(targetResourceJson)
 
 	if !plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown() {
 		request["MinMaintenanceInterval"] = plan.MinMaintenanceInterval.ValueInt64()
@@ -432,6 +441,40 @@ func planMaintenanceWindowTargetResource(plan *planMaintenanceWindowResourceMode
 	return target, nil
 }
 
+// planMaintenanceWindowAsMap accepts either an already-decoded object or a JSON
+// string, because style=json response fields may arrive as either encoding.
+func planMaintenanceWindowAsMap(v interface{}) (map[string]interface{}, bool) {
+	switch typed := v.(type) {
+	case map[string]interface{}:
+		return typed, true
+	case string:
+		if strings.TrimSpace(typed) == "" {
+			return nil, false
+		}
+		var decoded map[string]interface{}
+		if err := json.Unmarshal([]byte(typed), &decoded); err == nil {
+			return decoded, true
+		}
+	}
+	return nil, false
+}
+
+func planMaintenanceWindowAsSlice(v interface{}) ([]interface{}, bool) {
+	switch typed := v.(type) {
+	case []interface{}:
+		return typed, true
+	case string:
+		if strings.TrimSpace(typed) == "" {
+			return nil, false
+		}
+		var decoded []interface{}
+		if err := json.Unmarshal([]byte(typed), &decoded); err == nil {
+			return decoded, true
+		}
+	}
+	return nil, false
+}
+
 // planMaintenanceWindowState maps a DescribePlanMaintenanceWindows item onto
 // the resource model.
 func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWindowResourceModel {
@@ -479,13 +522,13 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 	}
 
 	timePeriod := types.ListNull(planMaintenanceWindowTimePeriodType)
-	if tp, ok := object["TimePeriod"].(map[string]interface{}); ok {
+	if tp, ok := planMaintenanceWindowAsMap(object["TimePeriod"]); ok {
 		periodUnit := ""
 		if v, ok := tp["PeriodUnit"].(string); ok {
 			periodUnit = v
 		}
 		rangeValues := make([]attr.Value, 0)
-		if ranges, ok := tp["RangeList"].([]interface{}); ok {
+		if ranges, ok := planMaintenanceWindowAsSlice(tp["RangeList"]); ok {
 			for _, raw := range ranges {
 				item, ok := raw.(map[string]interface{})
 				if !ok {
@@ -514,12 +557,12 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 	scope := types.StringNull()
 	tags := types.SetNull(planMaintenanceWindowTagType)
 	resourceGroupId := types.StringNull()
-	if tr, ok := object["TargetResource"].(map[string]interface{}); ok {
+	if tr, ok := planMaintenanceWindowAsMap(object["TargetResource"]); ok {
 		if v, ok := tr["Scope"].(string); ok && v != "" {
 			scope = types.StringValue(v)
 		}
 		tagValues := make([]attr.Value, 0)
-		if trTags, ok := tr["Tags"].([]interface{}); ok {
+		if trTags, ok := planMaintenanceWindowAsSlice(tr["Tags"]); ok {
 			for _, raw := range trTags {
 				item, ok := raw.(map[string]interface{})
 				if !ok {

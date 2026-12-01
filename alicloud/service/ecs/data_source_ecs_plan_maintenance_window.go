@@ -281,13 +281,13 @@ func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
 	}
 
 	timePeriod := types.ObjectNull(planMaintenanceWindowTimePeriodItemAttrTypes)
-	if tp, ok := item["TimePeriod"].(map[string]interface{}); ok {
+	if tp, ok := planMaintenanceWindowAsMap(item["TimePeriod"]); ok {
 		periodUnit := ""
 		if v, ok := tp["PeriodUnit"].(string); ok {
 			periodUnit = v
 		}
 		rangeValues := make([]attr.Value, 0)
-		if ranges, ok := tp["RangeList"].([]interface{}); ok {
+		if ranges, ok := planMaintenanceWindowAsSlice(tp["RangeList"]); ok {
 			for _, raw := range ranges {
 				entry, ok := raw.(map[string]interface{})
 				if !ok {
@@ -315,7 +315,7 @@ func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
 	scope := types.StringNull()
 	resourceGroupId := types.StringNull()
 	tags := types.SetNull(planMaintenanceWindowTagItemType)
-	if tr, ok := item["TargetResource"].(map[string]interface{}); ok {
+	if tr, ok := planMaintenanceWindowAsMap(item["TargetResource"]); ok {
 		if v, ok := tr["Scope"].(string); ok && v != "" {
 			scope = types.StringValue(v)
 		}
@@ -323,7 +323,7 @@ func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
 			resourceGroupId = types.StringValue(v)
 		}
 		tagValues := make([]attr.Value, 0)
-		if trTags, ok := tr["Tags"].([]interface{}); ok {
+		if trTags, ok := planMaintenanceWindowAsSlice(tr["Tags"]); ok {
 			for _, raw := range trTags {
 				entry, ok := raw.(map[string]interface{})
 				if !ok {
