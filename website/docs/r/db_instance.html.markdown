@@ -794,7 +794,7 @@ The following arguments are supported:
   * If the instance is attached with a read-only instance, you can use this parameter to synchronize the IP address whitelist to the read-only instance. If the instance is attached with multiple read-only instances, the read-only instances must be separated by commas (,).
   * If the instance is not attached with a read-only instance, this parameter is empty.
 * `parameters` - (Optional) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm) . See [`parameters`](#parameters) below.
-  
+
   ~> **NOTE:** The system will use `520` or `532` connections from `max_connections` depending on your instance type.
 
 * `force_restart` - (Optional, Available since v1.75.0) Set it to true to make some parameter efficient when modifying them. Default to false.
@@ -817,9 +817,9 @@ The following arguments are supported:
   - false: not to upgrade
 
   -> **NOTE:** Database Engine and Version: Supports only MySQL `5.7` or `8.0` instances.
-  
+
   -> **NOTE:** Storage Type: Supports only ESSD cloud disks and general-purpose cloud disks.
-  
+
   -> **NOTE:** Activation Stage: Supports only during instance creation or when enabling write optimization features for existing  (high-availability/cluster series) instances.
 
 * `optimized_writes` - (Optional, Available since v1.245.0) Write optimization function switch. supported engine type: `MySQL`. Valid values:
@@ -848,7 +848,7 @@ The following arguments are supported:
   `Close`: turn off SSL encryption;
   `Update`: update SSL certificate.
   See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26254.htm).
-  
+
   -> **NOTE:** The attribute `ssl_action` will be ignored when setting `instance_charge_type = "Serverless"` for SQLServer, PostgreSQL or MariaDB.
 * `ssl_connection_string` - (Optional, Available since v1.198.0) The internal or public endpoint for which the server certificate needs to be created or updated.
 * `tde_status` - (Optional, Available since v1.90.0) The TDE(Transparent Data Encryption) status. After TDE is turned on, it cannot be turned off. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm).
@@ -980,7 +980,7 @@ The following arguments are supported:
   * **serverless_basic**: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.200.0)
   * **serverless_standard**: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.204.0)
   * **serverless_ha**: RDS Serverless High-availability Edition for SQL Server. (Available since v1.204.0)
-  
+
   -> **NOTE:** `zone_id_slave_a` and `zone_id_slave_b` can specify slave zone ids when creating the high-availability or enterprise edition instances. Meanwhile, `vswitch_id` needs to pass in the corresponding vswitch id to the slave zone by order (If the `vswitch_id` is not specified, the classic network version will be created). For example, `zone_id` = "zone-a" and `zone_id_slave_a` = "zone-c", `zone_id_slave_b` = "zone-b", then the `vswitch_id` must be "vsw-zone-a,vsw-zone-c,vsw-zone-b". Of course, you can also choose automatic allocation , for example, `zone_id` = "zone-a" and `zone_id_slave_a` = "Auto",`zone_id_slave_b` = "Auto", then the `vswitch_id` must be "vsw-zone-a,Auto,Auto". The list contains up to 2 slave zone ids , separated by commas.
 * `pg_hba_conf` - (Optional, Available since v1.155.0) The configuration of [AD domain](https://www.alibabacloud.com/help/en/doc-detail/349288.htm) . See [`pg_hba_conf`](#pg_hba_conf) below.
 * `babelfish_port` - (Optional, Available since v1.176.0) The TDS port of the instance for which Babelfish is enabled.

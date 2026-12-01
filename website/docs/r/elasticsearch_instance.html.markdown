@@ -70,21 +70,21 @@ The following arguments are supported:
 * `kms_encrypted_password` - (Optional, Available since v1.57.1) An KMS encrypts password used to an instance. If the `password` is filled in, this field will be ignored, but you have to specify one of `password` and `kms_encrypted_password` fields.
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
 * `period` - (Optional) The duration that you will buy Elasticsearch instance (in month). It is valid when PaymentType is `Subscription`. Valid values: [1~9], 12, 24, 36. Default to 1. From version 1.69.2, when to modify this value, the resource can renewal a `PrePaid` instance.
-* `auto_renew_duration` - (Optional, Int) Number of auto-renewal periods.  
+* `auto_renew_duration` - (Optional, Int) Number of auto-renewal periods.
 * `client_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Configuration of dedicated coordinating nodes in the Elasticsearch cluster.   See [`client_node_configuration`](#client_node_configuration) below.
 * `data_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Elasticsearch data node information. See [`data_node_configuration`](#data_node_configuration) below.
 * `description` - (Optional, Computed) Instance name, which supports fuzzy search. For example, searching for all instances containing `abc` may return instances named `abc`, `abcde`, `xyabc`, or `xabcy`.
-* `enable_kibana_private_network` - (Optional, Computed, Available since v1.87.0) Indicates whether private network access to Kibana is enabled. Valid values:  
-  - true: Enabled  
-  - false: Disabled  
-* `enable_kibana_public_network` - (Optional, Computed, Available since v1.87.0) Specifies whether to enable public access to Kibana. Valid values:  
-  - true: Enables public access.  
-  - false: Disables public access.  
+* `enable_kibana_private_network` - (Optional, Computed, Available since v1.87.0) Indicates whether private network access to Kibana is enabled. Valid values:
+  - true: Enabled
+  - false: Disabled
+* `enable_kibana_public_network` - (Optional, Computed, Available since v1.87.0) Specifies whether to enable public access to Kibana. Valid values:
+  - true: Enables public access.
+  - false: Disables public access.
 * `enable_public` - (Optional, Computed, Available since v1.87.0) Specifies whether to enable a public endpoint for the instance. Valid values:
   - true: Enables the public endpoint.
   - false: Disables the public endpoint.
 * `force` - (Optional, Available since v1.267.0) Whether to force a restart:
-  - true: Yes  
+  - true: Yes
   - false (default): No.
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
@@ -95,7 +95,7 @@ The following arguments are supported:
 * `index_node_configuration` - (Optional, Computed, Set, Available since v1.295.0) Configuration of index nodes for the Elasticsearch cluster. Search (query) and index nodes are supported only on Elasticsearch `9.99` instances and cannot coexist with data nodes, cold nodes, or coordinator nodes; a `9.99` instance is composed of these node roles and they are set at creation. **Note: The `spec` parameter is immutable after resource creation.** See [`index_node_configuration`](#index_node_configuration) below.
 * `kibana_configuration` - (Optional, Computed, Set, Available since v1.267.0) The configuration of Elasticsearch Kibana nodes. See [`kibana_configuration`](#kibana_configuration) below.
 * `kibana_private_security_group_id` - (Optional) List of security groups.
-* `kibana_private_whitelist` - (Optional, Computed, List, Available since v1.87.0) List of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.  
+* `kibana_private_whitelist` - (Optional, Computed, List, Available since v1.87.0) List of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and is used to modify the default group's whitelist.
 * `kibana_whitelist` - (Optional, Computed, List) The list of IP addresses in the whitelist. This parameter is available when whiteIpGroup is empty and modifies the default group's whitelist.
 * `master_configuration` - (Optional, Computed, Set, Available since v1.267.0) Configuration information for Elasticsearch dedicated master nodes. See [`master_configuration`](#master_configuration) below.
 * `order_action_type` - (Optional, Available since v1.267.0) Configuration change type. Valid values:
@@ -104,7 +104,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only takes effect when other resource properties are also modified. Changing this parameter alone will not trigger a resource update.
 
-* `password` - (Optional) The access password for the instance. It must be 8 to 32 characters in length and contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters (!@#$%^&*()_+-=).  
+* `password` - (Optional) The access password for the instance. It must be 8 to 32 characters in length and contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters (!@#$%^&*()_+-=).
 * `password_wo` - (Optional, Available since v2.2.0) The write-only password of the account. It is only sent to the server when the resource is created or the `password_wo_version` changes and is never stored in the state or plan.
 * `password_wo_version` - (Optional, Available since v2.2.0) The version of the write-only password. The write-only password is re-sent to the server only when this argument changes, so it must be changed whenever `password_wo` changes.
 * `payment_type` - (Optional, Computed, Available since v1.267.0) The billing method of the instance. Supported values:
@@ -119,9 +119,9 @@ The following arguments are supported:
   - AutoRenewal: Auto-renewal.
   - ManualRenewal: Manual renewal.
   - NotRenewal: No renewal.
-* `renewal_duration_unit` - (Optional, Computed) The unit of the auto-renewal period. Valid values:  
-  - M: Month.  
-  - Y: Year.  
+* `renewal_duration_unit` - (Optional, Computed) The unit of the auto-renewal period. Valid values:
+  - M: Month.
+  - Y: Year.
 
   -> **NOTE:**  This parameter is required when RenewalStatus is set to AutoRenewal.
 
@@ -149,7 +149,7 @@ The following arguments are supported:
   -> **NOTE:**  The versions listed above might not include all versions supported by Elasticsearch instances. You can call the [GetRegionConfiguration](https://help.aliyun.com/document_detail/254099.html) operation to view the actual supported versions.
 
 * `warm_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Cold data node configuration for the Elasticsearch cluster. See [`warm_node_configuration`](#warm_node_configuration) below.
-* `zone_count` - (Optional, ForceNew, Computed, Int) The number of zones for the instance. Valid values: 1, 2, and 3. Default value: 1.  
+* `zone_count` - (Optional, ForceNew, Computed, Int) The number of zones for the instance. Valid values: 1, 2, and 3. Default value: 1.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
@@ -179,9 +179,9 @@ The following arguments will be discarded. Please use new fields as soon as poss
 
 The client_node_configuration supports the following:
 
-* `amount` - (Optional, Int, Available since v1.267.0) Number of nodes.  
+* `amount` - (Optional, Int, Available since v1.267.0) Number of nodes.
 * `disk` - (Optional, ForceNew, Computed, Int, Available since v1.267.0) Node storage capacity, in GB.
-* `disk_type` - (Optional, ForceNew, Available since v1.267.0) Storage type of the node. Only ultra disk (cloud_efficiency) is supported.  
+* `disk_type` - (Optional, ForceNew, Available since v1.267.0) Storage type of the node. Only ultra disk (cloud_efficiency) is supported.
 * `spec` - (Optional) Node specification. You can view specification details in [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ---

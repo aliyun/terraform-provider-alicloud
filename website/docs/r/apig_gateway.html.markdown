@@ -100,8 +100,8 @@ The following arguments are supported:
   - PayAsYouGo: Pay-as-you-go.
   - Subscription: Subscription.
 * `resource_group_id` - (Optional, Computed) The ID of the destination resource group.
-* `spec` - (Optional, ForceNew) Gateway specification:  
-  - apigw.small.x1: Small specification.  
+* `spec` - (Optional, ForceNew) Gateway specification:
+  - apigw.small.x1: Small specification.
 * `tags` - (Optional, Map) The tag of the resource
 * `vswitch` - (Optional, ForceNew, Set) The vSwitch associated with the gateway. See [`vswitch`](#vswitch) below.
 * `vpc` - (Optional, ForceNew, Set) The Virtual Private Cloud (VPC) associated with the gateway. See [`vpc`](#vpc) below.

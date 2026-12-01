@@ -773,7 +773,7 @@ resource "alicloud_cs_kubernetes_node_pool" "upgrade_nodepool" {
   image_id        = "aliyun_3_x64_20G_container_optimized_alibase_20250629.vhd"
 
   # upgrade_policy configuration - This is a process parameter used during update
-  # Note: Parameters in upgrade_policy (runtime, image_id, runtime_version) must match 
+  # Note: Parameters in upgrade_policy (runtime, image_id, runtime_version) must match
   # the corresponding node pool configuration settings (runtime_name, image_id, runtime_version)
   # to ensure consistency during the upgrade process
   upgrade_policy {
@@ -805,7 +805,7 @@ resource "alicloud_cs_kubernetes_node_pool" "upgrade_nodepool" {
     # Pause policy for the rolling upgrade process
     pause_policy = "NotPause"
 
-    # Specific node names to be upgraded 
+    # Specific node names to be upgraded
     # node_names = []
   }
 }

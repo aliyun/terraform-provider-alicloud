@@ -37,7 +37,7 @@ The following arguments are supported:
   * `VBR`: virtual border router (VBR)
   * `TR`: transit router
   * `VPN`: VPN attachment
-  
+
 * `status` - (Optional) The status of the route table, including `Active`, `Associating`, `Dissociating`.
 * `ids` - (Optional) A list of CEN Transit Router Route Table Association IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).

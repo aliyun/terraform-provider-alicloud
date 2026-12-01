@@ -69,5 +69,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Dcdn Kv Namespace can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_dcdn_kv_namespace.example 
+$ terraform import alicloud_dcdn_kv_namespace.example
 ```

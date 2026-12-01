@@ -73,5 +73,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Quotas Template Service can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_quotas_template_service.example 
+$ terraform import alicloud_quotas_template_service.example
 ```

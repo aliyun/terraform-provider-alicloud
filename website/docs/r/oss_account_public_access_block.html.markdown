@@ -66,5 +66,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 OSS Account Public Access Block can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_oss_account_public_access_block.example 
+$ terraform import alicloud_oss_account_public_access_block.example
 ```

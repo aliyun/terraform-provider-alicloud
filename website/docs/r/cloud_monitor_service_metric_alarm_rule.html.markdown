@@ -244,21 +244,21 @@ The escalations-info supports the following:
 
 The escalations-warn supports the following:
 
-* `comparison_operator` - (Optional) Comparison operator for the Warn-level threshold. Valid values:  
-  - GreaterThanOrEqualToThreshold: greater than or equal to  
-  - GreaterThanThreshold: greater than  
-  - LessThanOrEqualToThreshold: less than or equal to  
-  - LessThanThreshold: less than  
-  - NotEqualToThreshold: not equal to  
-  - GreaterThanYesterday: higher than the same time yesterday  
-  - LessThanYesterday: lower than the same time yesterday  
-  - GreaterThanLastWeek: higher than the same time last week  
-  - LessThanLastWeek: lower than the same time last week  
-  - GreaterThanLastPeriod: higher than the previous period  
-  - LessThanLastPeriod: lower than the previous period  
+* `comparison_operator` - (Optional) Comparison operator for the Warn-level threshold. Valid values:
+  - GreaterThanOrEqualToThreshold: greater than or equal to
+  - GreaterThanThreshold: greater than
+  - LessThanOrEqualToThreshold: less than or equal to
+  - LessThanThreshold: less than
+  - NotEqualToThreshold: not equal to
+  - GreaterThanYesterday: higher than the same time yesterday
+  - LessThanYesterday: lower than the same time yesterday
+  - GreaterThanLastWeek: higher than the same time last week
+  - LessThanLastWeek: lower than the same time last week
+  - GreaterThanLastPeriod: higher than the previous period
+  - LessThanLastPeriod: lower than the previous period
 * `statistics` - (Optional) Statistical method for Warn-level alerts.
 * `threshold` - (Optional) Threshold for Warn-level alerts.
-* `times` - (Optional, Int) Number of consecutive occurrences required to trigger a Warn-level alert. The alert is triggered only if the metric exceeds the threshold for this number of consecutive times.  
+* `times` - (Optional, Int) Number of consecutive occurrences required to trigger a Warn-level alert. The alert is triggered only if the metric exceeds the threshold for this number of consecutive times.
 
 ---
 

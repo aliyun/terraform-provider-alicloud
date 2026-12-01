@@ -116,7 +116,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The PolarDB zonal cluster ID.
-* `create_time` - PolarDB zonal cluster creation time.  
+* `create_time` - PolarDB zonal cluster creation time.
 * `cluster_latest_version` - PolarDB zonal cluster latest version.
 * `db_cluster_nodes_attributes` - Cache of the relationship between node key and node ID for PolarDB zonal Cluster
 * `db_cluster_nodes_ids` - Cache of node ID for PolarDB zonal Cluster

@@ -72,14 +72,14 @@ For country codes, see the **International Codes** section in [Managing Company 
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `extended_key_usages` - (Optional, List, Available since v1.269.0) Extended attributes of the certificate, used to define extended key usages.  
+* `extended_key_usages` - (Optional, List, Available since v1.269.0) Extended attributes of the certificate, used to define extended key usages.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `locality` - (Required, ForceNew) The name of the city where the organization is located.  
+* `locality` - (Required, ForceNew) The name of the city where the organization is located.
 * `organization` - (Required, ForceNew) The name of the organization associated with the CA certificate.
 * `organization_unit` - (Required, ForceNew) The name of the department or branch within the organization
-* `parent_identifier` - (Optional, ForceNew, Available since v1.269.0) Parent node identifier.  
+* `parent_identifier` - (Optional, ForceNew, Available since v1.269.0) Parent node identifier.
 * `path_len_constraint` - (Optional, Int, Available since v1.269.0) The maximum depth of subordinate CA levels allowed under this CA.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.

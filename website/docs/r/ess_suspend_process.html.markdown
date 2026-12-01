@@ -127,5 +127,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 ESS suspend process can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_suspend_process.example asg-xxx:sgp-xxx:5000 
+$ terraform import alicloud_suspend_process.example asg-xxx:sgp-xxx:5000
 ```
