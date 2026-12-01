@@ -11,10 +11,12 @@ import (
 	"regexp"
 	"strings"
 
+	providerregistry "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/registry"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 const (
@@ -24,8 +26,9 @@ const (
 )
 
 var (
-	argBulletRe = regexp.MustCompile(`^\*\s+` + "`" + `([a-zA-Z0-9_]+)` + "`" + `\s*-\s*\(([^)]*)\)(.*)$`)
-	requiredRe  = regexp.MustCompile(`\bRequired\b`)
+	argBulletRe     = regexp.MustCompile(`^\*\s+` + "`" + `([a-zA-Z0-9_]+)` + "`" + `\s*-\s*\(([^)]*)\)(.*)$`)
+	requiredRe      = regexp.MustCompile(`\bRequired\b`)
+	importHeadingRe = regexp.MustCompile(`(?mi)^##\s+Import\s*$`)
 )
 
 func main() {
@@ -60,18 +63,24 @@ func main() {
 		return
 	}
 
-	if err := generateImportConfig(dir); err != nil {
+	if err := generateImportConfig(dir, *docsDir); err != nil {
 		log.Println(err)
 		os.Exit(1)
 	}
 }
 
-func generateImportConfig(stateFilePath string) error {
+func generateImportConfig(stateFilePath, docsDir string) error {
 	capabilities := make(map[string]bool)
 	for name, resource := range sdkv2.Provider().ResourcesMap {
 		capabilities[name] = resource.Importer != nil && (resource.Importer.State != nil || resource.Importer.StateContext != nil)
 	}
-	return generateImportConfigWithCapabilities(stateFilePath, filepath.Join("website", "docs", "r"), capabilities)
+	for _, service := range providerregistry.ServicePackages() {
+		for _, registration := range service.Resources {
+			_, supported := registration.Factory().(resource.ResourceWithImportState)
+			capabilities[registration.TypeName] = supported
+		}
+	}
+	return generateImportConfigWithCapabilities(stateFilePath, docsDir, capabilities)
 }
 
 // Capability discovery uses the same registered resources as the tested binary.
@@ -96,14 +105,23 @@ func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabil
 		}
 		supported, known := capabilities[res.Type]
 		if !known {
-			return fmt.Errorf("import capability unknown for registered resource %s", res.Type)
+			return fmt.Errorf("import capability unknown: %s is not registered in the provider", res.Type)
+		}
+		// Preserve the existing generated-config exception independently of capability.
+		// ImportStateVerifyIgnore includes product_type and is_logical for this resource.
+		if res.Type == "alicloud_maxcompute_project" {
+			address := res.Type + "." + res.Name
+			reason := "existing generated-config exception: product_type and is_logical are not restored by import"
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
+			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
+			continue
 		}
 		if !supported {
 			doc, err := os.ReadFile(filepath.Join(docsDir, strings.TrimPrefix(res.Type, "alicloud_")+".html.markdown"))
 			if err != nil {
 				return fmt.Errorf("checking import contract for %s: %w", res.Type, err)
 			}
-			if regexp.MustCompile(`(?mi)^##\s+Import\s*$`).Match(doc) {
+			if importHeadingRe.Match(doc) {
 				return fmt.Errorf("%s documents Import support but its registered resource has no Importer", res.Type)
 			}
 			address := res.Type + "." + res.Name

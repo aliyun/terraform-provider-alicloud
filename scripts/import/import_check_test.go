@@ -29,7 +29,7 @@ func TestImportCapabilitiesFCExample(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chdir(oldDir) })
-	if err := generateImportConfig(dir); err != nil {
+	if err := generateImportConfig(dir, filepath.Join("website", "docs", "r")); err != nil {
 		t.Fatal(err)
 	}
 	got, err := os.ReadFile(filepath.Join(dir, "import.tf"))
@@ -53,6 +53,32 @@ func TestImportCapabilitiesFCExample(t *testing.T) {
 	after, err := os.ReadFile(filepath.Join(dir, "terraform.tfstate"))
 	if err != nil || string(after) != state {
 		t.Fatal("import selection changed cleanup state")
+	}
+}
+
+func TestFrameworkAndLegacyImportSelection(t *testing.T) {
+	dir := t.TempDir()
+	state := `{"resources":[
+{"mode":"managed","type":"alicloud_ecs_snapshot_lock","name":"example","instances":[{"attributes":{"id":"lock-id"}}]},
+{"mode":"managed","type":"alicloud_maxcompute_project","name":"example","instances":[{"attributes":{"id":"project-id"}}]},
+{"mode":"managed","type":"alicloud_oss_bucket_object","name":"code","instances":[{"attributes":{"id":"code.zip"}}]}
+]}`
+	if err := os.WriteFile(filepath.Join(dir, "terraform.tfstate"), []byte(state), 0600); err != nil {
+		t.Fatal(err)
+	}
+	// A custom directory must be honored even when cwd is not the repository root.
+	if err := os.WriteFile(filepath.Join(dir, "oss_bucket_object.html.markdown"), []byte("# OSS Object\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := generateImportConfig(dir, dir); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(filepath.Join(dir, "import.tf"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(got), "alicloud_ecs_snapshot_lock.example-import") || strings.Contains(string(got), "maxcompute") || strings.Contains(string(got), "oss_bucket_object") {
+		t.Fatalf("unexpected imports: %s", got)
 	}
 }
 
