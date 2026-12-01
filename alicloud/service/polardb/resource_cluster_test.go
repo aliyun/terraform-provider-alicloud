@@ -27,6 +27,11 @@ import (
 
 var clusterConnectionStringRegexp = "^[a-z-A-Z-0-9]+.rwlb.([a-z-A-Z-0-9]+.){0,1}rds.aliyuncs.com"
 
+// testClusterDefaultModifyType mirrors the schema default of `modify_type`
+// in package polardb; the API never returns this local update policy, so
+// import seeds the default and these tests assert the seeded value.
+const testClusterDefaultModifyType = "Upgrade"
+
 func init() {
 	resource.AddTestSweepers("alicloud_polardb_cluster", &resource.Sweeper{
 		Name: "alicloud_polardb_cluster",
@@ -155,7 +160,7 @@ func TestAccAliCloudPolarDBCluster_Distributed(t *testing.T) {
 				// mismatch and assert the seeded value below.
 				ImportStateVerifyIgnore: []string{"modify_type"},
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(resourceId, "modify_type", resourceClusterDefaultModifyType),
+					resource.TestCheckResourceAttr(resourceId, "modify_type", testClusterDefaultModifyType),
 				),
 			},
 		},
@@ -1996,7 +2001,7 @@ func TestAccAliCloudPolarDBCluster_Serverless(t *testing.T) {
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"modify_type"},
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(resourceId, "modify_type", resourceClusterDefaultModifyType),
+					resource.TestCheckResourceAttr(resourceId, "modify_type", testClusterDefaultModifyType),
 				),
 			},
 			{
@@ -2117,7 +2122,7 @@ func TestAccAliCloudPolarDBCluster_SteadyServerless(t *testing.T) {
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"modify_type"},
 				Check: resource.ComposeTestCheckFunc(
-					resource.TestCheckResourceAttr(resourceId, "modify_type", resourceClusterDefaultModifyType),
+					resource.TestCheckResourceAttr(resourceId, "modify_type", testClusterDefaultModifyType),
 				),
 			},
 			{
