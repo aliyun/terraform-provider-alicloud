@@ -26,7 +26,7 @@ provider "alicloud" {
 
 resource "alicloud_ram_role" "role" {
   name        = "roleName"
-  document    = <<EOF
+  document    = <<-EOF
     {
       "Statement": [
         {
@@ -34,7 +34,7 @@ resource "alicloud_ram_role" "role" {
           "Effect": "Allow",
           "Principal": {
             "Service": [
-              "apigateway.aliyuncs.com", 
+              "apigateway.aliyuncs.com",
               "ecs.aliyuncs.com"
             ]
           }
@@ -53,7 +53,7 @@ resource "random_integer" "default" {
 
 resource "alicloud_ram_policy" "policy" {
   policy_name     = "tf-example-${random_integer.default.result}"
-  policy_document = <<EOF
+  policy_document = <<-EOF
   {
     "Statement": [
       {

@@ -2775,6 +2775,8 @@ func (e *UnreadableResponseError) Error() string {
 
 func (e *UnreadableResponseError) Unwrap() error { return e.Cause }
 
+func (e *UnreadableResponseError) HTTPStatusCode() int { return e.StatusCode }
+
 // ErrRpcRejectedResponse reports that the service explicitly rejected the
 // request. Both a 3xx status that a signed request never follows and a 4xx
 // status whose body could not be decoded are explicit rejections: the addressed
@@ -3398,6 +3400,11 @@ func signedRpcRequestURL(request *tea.Request) string {
 //	body - API parameters in body
 func (client *AliyunClient) RpcGet(apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
 	return client.rpcRequest("GET", apiProductCode, apiVersion, apiName, query, body, true, "")
+}
+
+// RpcGetWithContext invokes an RPC GET request with the caller's lifecycle context.
+func (client *AliyunClient) RpcGetWithContext(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequestWithContext(ctx, "GET", apiProductCode, apiVersion, apiName, query, body)
 }
 
 // RpcGetNoRetry invokes an RPC API request with GET method and SDK auto-retry disabled,

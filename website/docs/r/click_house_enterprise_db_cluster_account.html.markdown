@@ -16,6 +16,8 @@ For information about Click House Enterprise Db Cluster Account and how to use i
 
 -> **NOTE:** Available since v1.247.0.
 
+-> **NOTE:** The cloud side does not support deleting a privileged account (`SuperAccount`) alone. When both the cluster and a `SuperAccount` are managed by Terraform, `terraform destroy` deletes the account first and fails with an `IncorrectAccountType` error. To destroy the cluster, remove the account resource from the state (for example, `terraform state rm alicloud_click_house_enterprise_db_cluster_account.example`) and run `terraform destroy` again.
+
 ## Example Usage
 
 Basic Usage

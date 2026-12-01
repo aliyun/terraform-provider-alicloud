@@ -136,7 +136,7 @@ resource "alicloud_fc_trigger" "default" {
         },
         "enable": true
     }
-  
+
 EOF
 }
 ```

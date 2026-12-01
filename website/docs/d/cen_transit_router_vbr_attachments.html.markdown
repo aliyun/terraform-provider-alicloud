@@ -31,7 +31,7 @@ The following arguments are supported:
 
 * `cen_id` - (Required) ID of the CEN instance.
 * `ids` - (Optional) A list of resource id. The element value is same as `transit_router_id`.
-* `status` - (Optional) The status of the resource. Valid values `Attached`, `Attaching` and `Detaching`.  
+* `status` - (Optional) The status of the resource. Valid values `Attached`, `Attaching` and `Detaching`.
 * `transit_router_id` - (Optional) ID of the transit router.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

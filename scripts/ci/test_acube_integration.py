@@ -705,6 +705,58 @@ class IntegrationTest(unittest.TestCase):
         self.assertIn('second failed', errors['TestAccSecond'])
         self.assertNotIn('first failed', errors['TestAccSecond'])
 
+    def test_multiprocess_case_errors_retain_remaining_active_worker_and_anchor_by_line(self):
+        stdout = '\n'.join([
+            '=== RUN   TestAccAlpha',
+            '=== RUN   TestAccBeta',
+            '    resource_demo_test.go:120: Step 1/2 error: Error: beta failed',
+            '    resource_demo_test.go:40: Step 2/2 error: Error: alpha failed',
+            '--- FAIL: TestAccAlpha (10.00s)',
+            '--- FAIL: TestAccBeta (11.00s)',
+            '=== RUN   TestAccNeighborPass',
+            '=== RUN   TestAccStillRunning',
+            '--- PASS: TestAccNeighborPass (2.00s)',
+            '    resource_demo_test.go:220: Step 1/3 error: Error: still running failed',
+            '--- FAIL: TestAccStillRunning (8.00s)',
+        ])
+        source_index = {
+            'resource_demo_test.go': [
+                (10, 'TestAccAlpha'),
+                (100, 'TestAccBeta'),
+                (200, 'TestAccStillRunning'),
+            ]
+        }
+        errors = diagnostics.case_errors(
+            stdout,
+            ['TestAccAlpha', 'TestAccBeta', 'TestAccStillRunning'],
+            source_index=source_index,
+        )
+        self.assertIn('alpha failed', errors['TestAccAlpha'])
+        self.assertNotIn('beta failed', errors['TestAccAlpha'])
+        self.assertIn('beta failed', errors['TestAccBeta'])
+        self.assertNotIn('alpha failed', errors['TestAccBeta'])
+        self.assertIn('still running failed', errors['TestAccStillRunning'])
+
+    def test_redact_preserves_testacc_names_with_sensitive_words_but_redacts_secrets(self):
+        name = 'TestAccAliCloudInstanceImageOptionsAndKmsPassword'
+        self.assertEqual(diagnostics.redact(name), name)
+        self.assertEqual(
+            diagnostics.redact('--- FAIL: ' + name + ' (42.00s)'),
+            '--- FAIL: ' + name + ' (42.00s)',
+        )
+        self.assertEqual(
+            diagnostics.redact('AccTest returned a failed case result: ' + name),
+            'AccTest returned a failed case result: ' + name,
+        )
+        self.assertEqual(
+            diagnostics.redact(name + ': password="super-secret"'),
+            '[credential-bearing line omitted]',
+        )
+        self.assertEqual(
+            diagnostics.redact('ALICLOUD_ACCESS_KEY=LTAI12345678901234'),
+            '[credential-bearing line omitted]',
+        )
+
     def test_partial_case_failure_review_is_bound_to_complete_batch_and_verdict(self):
         request = self.request()
         request['testCases'].append('TestAccThree')

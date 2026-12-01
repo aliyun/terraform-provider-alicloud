@@ -121,7 +121,7 @@ The following arguments are supported:
 * `instance_type` - (Optional) The type of instance to start. When it is changed, the instance will reboot to make the change take effect. If you do not use `launch_template_id` or `launch_template_name` to specify a launch template, you must specify `instance_type`.
 * `is_outdated` - (Optional) Whether to use outdated instance type. **Note: The parameter is immutable after resource creation.** It only controls the I/O optimization option sent when creating the instance.
 * `network_interface_id` - (Optional, ForceNew, Available since v1.284.0) The ID of the Primary ENI.
-  
+
   -> **NOTE:** From version 1.284.0, `network_interface_id` can be set.
 
 * `security_groups` - (Optional) A list of security group ids to associate with.

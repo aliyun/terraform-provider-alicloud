@@ -567,7 +567,7 @@ for example:
 
 ### `operation_policy-cluster_auto_upgrade`
 
-Automatic cluster upgrade policy. If `enabled` is set to `true`, ACK will automatically upgrade cluster depends on the `channel` value. The `version` field may show diffs if set in config, please remove the field or ignore it.  
+Automatic cluster upgrade policy. If `enabled` is set to `true`, ACK will automatically upgrade cluster depends on the `channel` value. The `version` field may show diffs if set in config, please remove the field or ignore it.
 
 * `enabled` - (Optional) Whether to enable automatic cluster upgrade.
 * `channel` - (Optional) The automatic cluster upgrade channel. Valid values: `patch`, `stable`, `rapid`.
@@ -587,7 +587,7 @@ for example:
 
 ### `audit_log_config`
 
-Audit log config. If `enabled` is set to `true`, a Logstore is created in the specified Simple Log Service project(SLS) to store cluster audit logs.  
+Audit log config. If `enabled` is set to `true`, a Logstore is created in the specified Simple Log Service project(SLS) to store cluster audit logs.
 
 * `enabled` - (Optional) Whether to enable audit logging. Valid values: `true`, `false`.
 * `sls_project_name` - (Optional) The SLS project to which the Logstore storing the cluster audit logs belongs.
@@ -639,7 +639,7 @@ for example:
 ```text
   # Upgrade cluster version with control plane only
   version = "1.32.1-aliyun.1"
-  
+
   upgrade_policy {
     control_plane_only = true
   }
@@ -769,7 +769,7 @@ The following arguments are supported in the `delete_options` configuration bloc
   - `delete`: delete resources created by the cluster.
   - `retain`: retain resources created by the cluster.
 * `resource_type` - (Optional) The type of resources that are created by cluster. Valid values:
-  - `SLB`: SLB resources created by the Nginx Ingress Service, default behavior is to delete, option to retain is available.  
+  - `SLB`: SLB resources created by the Nginx Ingress Service, default behavior is to delete, option to retain is available.
   - `ALB`: ALB resources created by the ALB Ingress Controller, default behavior is to retain, option to delete is available.
   - `SLS_Data`: SLS Project used by the cluster logging feature, default behavior is to retain, option to delete is available.
   - `SLS_ControlPlane`: SLS Project used for the managed cluster control plane logs, default behavior is to retain, option to delete is available.

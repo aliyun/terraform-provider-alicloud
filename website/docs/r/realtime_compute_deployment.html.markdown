@@ -137,9 +137,9 @@ The artifact-jar_artifact supports the following:
 
 The artifact-python_artifact supports the following:
 
-* `additional_dependencies` - (Optional, List) Full URL paths of additional dependencies  
-* `additional_python_archives` - (Optional, List) URL paths of dependent Python archive files  
-* `additional_python_libraries` - (Optional, List) URL paths of dependent Python library files  
+* `additional_dependencies` - (Optional, List) Full URL paths of additional dependencies
+* `additional_python_archives` - (Optional, List) URL paths of dependent Python archive files
+* `additional_python_libraries` - (Optional, List) URL paths of dependent Python library files
 * `entry_module` - (Optional) Entry module for Python
 * `main_args` - (Optional) Startup arguments
 * `python_artifact_uri` - (Optional) Full URL path of the Python job
@@ -214,10 +214,10 @@ The local_variables supports the following:
 
 The logging supports the following:
 
-* `log4j2_configuration_template` - (Optional, Computed) Custom log template  
+* `log4j2_configuration_template` - (Optional, Computed) Custom log template
 * `log4j_loggers` - (Optional, Computed, Set) log4j configuration   See [`log4j_loggers`](#logging-log4j_loggers) below.
 * `log_reserve_policy` - (Optional, Computed, List) Log retention policy   See [`log_reserve_policy`](#logging-log_reserve_policy) below.
-* `logging_profile` - (Optional, Computed) Default system log template  
+* `logging_profile` - (Optional, Computed) Default system log template
 
 ---
 
@@ -225,8 +225,8 @@ The logging supports the following:
 
 The logging-log4j_loggers supports the following:
 
-* `logger_level` - (Optional, Computed) Log output level  
-* `logger_name` - (Optional, Computed) Class name for log output  
+* `logger_level` - (Optional, Computed) Log output level
+* `logger_name` - (Optional, Computed) Class name for log output
 
 ---
 

@@ -34,7 +34,7 @@ The following arguments are supported:
 * `ids` - (Optional) A list of ids to filter results by instance id.
 * `name_regex` - (Optional) A regex string to filter results by instance name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional, Available in 1.132.0+) Default to `true`. Set it to true can output instance authorization token.
+* `enable_details` - (Optional, Available in 1.132.0+) Default to `false`. Set it to true can output instance authorization token.
 * `tags` - (Optional, Available since v1.288.0) A mapping of tags to filter results by. An instance is returned only when it carries every tag listed here with the same value.
 
 ## Attributes Reference

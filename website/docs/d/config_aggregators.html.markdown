@@ -36,7 +36,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of aggregator ids.
 * `name_regex` - (Optional) A regex string to filter results by aggregator name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid Values:  `0`: creating `1`: normal `2`: deleting.
+* `status` - (Optional) The status of the resource. Valid values: `Creating`, `Deleting`, `Normal`.
 
 ## Attributes Reference
 

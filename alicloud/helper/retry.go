@@ -2,14 +2,19 @@ package helper
 
 import (
 	"context"
+	stdErrors "errors"
+	"io"
 	"log"
 	"math"
 	"math/rand"
+	"net"
+	"net/url"
 	"os"
 	"regexp"
 	"strconv"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
@@ -238,6 +243,22 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 		return RetryClassCustom
 	}
 
+	if stdErrors.Is(unwrapped, context.Canceled) {
+		return RetryClassNonRetryable
+	}
+	if stdErrors.Is(unwrapped, context.DeadlineExceeded) {
+		var urlErr *url.Error
+		if !stdErrors.As(unwrapped, &urlErr) {
+			return RetryClassNonRetryable
+		}
+	}
+	if stdErrors.Is(unwrapped, io.EOF) || stdErrors.Is(unwrapped, io.ErrUnexpectedEOF) || stdErrors.Is(unwrapped, syscall.ECONNRESET) {
+		return RetryClassTransientInfra
+	}
+	var netErr net.Error
+	if stdErrors.As(unwrapped, &netErr) && (netErr.Timeout() || netErr.Temporary()) {
+		return RetryClassTransientInfra
+	}
 	if retryPostRegex.MatchString(unwrapped.Error()) {
 		return RetryClassTransientInfra
 	}
@@ -268,6 +289,12 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 		statusCode = e.StatusCode
 	}
 
+	if !matched {
+		if e, ok := unwrapped.(interface{ HTTPStatusCode() int }); ok {
+			matched = true
+			statusCode = e.HTTPStatusCode()
+		}
+	}
 	if !matched {
 		return RetryClassNonRetryable
 	}

@@ -773,7 +773,7 @@ resource "alicloud_cs_kubernetes_node_pool" "upgrade_nodepool" {
   image_id        = "aliyun_3_x64_20G_container_optimized_alibase_20250629.vhd"
 
   # upgrade_policy configuration - This is a process parameter used during update
-  # Note: Parameters in upgrade_policy (runtime, image_id, runtime_version) must match 
+  # Note: Parameters in upgrade_policy (runtime, image_id, runtime_version) must match
   # the corresponding node pool configuration settings (runtime_name, image_id, runtime_version)
   # to ensure consistency during the upgrade process
   upgrade_policy {
@@ -805,7 +805,7 @@ resource "alicloud_cs_kubernetes_node_pool" "upgrade_nodepool" {
     # Pause policy for the rolling upgrade process
     pause_policy = "NotPause"
 
-    # Specific node names to be upgraded 
+    # Specific node names to be upgraded
     # node_names = []
   }
 }
@@ -860,7 +860,7 @@ The following arguments are supported:
   - `AliyunLinux4Arm64`: Alinux4 image ARM version.
   - `AliyunLinux4Security`: Alinux4 security-hardened image.
   - `AliyunLinux4ContainerOptimizedArm64`: Alinux4 container-optimized image ARM version.
-* `install_cloud_monitor` - (Optional) Whether to install cloud monitoring on the ECS node. After installation, you can view the monitoring information of the created ECS instance in the cloud monitoring console and recommend enable it. Default value: `false`. Valid values:
+* `install_cloud_monitor` - (Optional) Whether to install cloud monitoring on the ECS node. After installation, you can view the monitoring information of the created ECS instance in the cloud monitoring console and recommend enable it. Default value: `true`. Valid values:
   - `true` : install cloud monitoring on the ECS node.
   - `false` : does not install cloud monitoring on the ECS node.
 * `instance_charge_type` - (Optional, Computed) Node payment type. Valid values: `PostPaid`, `PrePaid`, default is `PostPaid`. If value is `PrePaid`, the arguments `period`, `period_unit`, `auto_renew` and `auto_renew_period` are required.

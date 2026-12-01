@@ -107,7 +107,7 @@ The following arguments are supported:
     - xcluster: The instance runs MySQL 5.7 on RDS Enterprise Edition.
     - xcluster80: The instance runs MySQL 8.0 on RDS Enterprise Edition.
   - SQLServer: <Minor engine version>. Example: 15.0.4073.23.
-  
+
   -> **NOTE:** For more information about minor engine versions, see Release notes of minor AliPG versions, Release notes of minor AliSQL versions, and Release notes of minor engine versions of ApsaraDB RDS for SQL Server.
 * `ssl_enabled` - (Optional, Available since v1.124.4) Specifies whether to enable or disable SSL encryption. Valid values:
   - 1: enables SSL encryption

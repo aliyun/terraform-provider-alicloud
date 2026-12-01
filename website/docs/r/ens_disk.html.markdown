@@ -45,7 +45,7 @@ resource "alicloud_ens_disk" "default" {
 
 The following arguments are supported:
 
-* `category` - (Required, ForceNew) The category of the disk. Valid values: `cloud_efficiency` (high-efficiency cloud disk), `cloud_ssd` (full Flash cloud disk), `local_hdd` (local HDD), `local_ssd` (local ssd).
+* `category` - (Required, ForceNew) The category of the disk. Valid values: `cloud_efficiency` (high-efficiency cloud disk), `cloud_ssd` (full Flash cloud disk).
 * `disk_name` - (Optional) The name of the disk.
 * `encrypted` - (Optional, ForceNew) Specifies whether to encrypt the new system disk. Valid values: `true`, `false`(default).
 * `ens_region_id` - (Required, ForceNew) The ID of the edge node.
