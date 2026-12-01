@@ -92,23 +92,36 @@ data "alicloud_db_zones" "default" {
   db_instance_storage_type = "cloud_essd"
 }
 
-data "alicloud_vpcs" "default" {
+data "alicloud_vpcs" "named" {
 	name_regex = "^default-NODELETING$"
 }
+
+# The ACC runner account does not carry the renamed "default-NODELETING" VPC
+# the other RDS tests rely on, and its VPC creation quota is saturated by the
+# concurrent suites, so the region default VPC serves as the fallback:
+# whichever of the two lists is non-empty wins.
+data "alicloud_vpcs" "default" {
+	is_default = true
+}
+
 data "alicloud_vswitches" "default" {
-	vpc_id = data.alicloud_vpcs.default.ids[0]
+	vpc_id = local.vpc_id
 	zone_id      = data.alicloud_db_zones.default.ids[0]
 }
 
 resource "alicloud_vswitch" "vswitch" {
   count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vpc_id            = data.alicloud_vpcs.default.ids[0]
-  cidr_block        = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
+  vpc_id            = local.vpc_id
+  cidr_block        = cidrsubnet(local.vpc_cidr, 8, 8)
   zone_id           = data.alicloud_db_zones.default.ids[0]
   vswitch_name      = var.name
 }
 
 locals {
+  vpc_ids    = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
+  vpc_cidrs  = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
+  vpc_id     = local.vpc_ids[0]
+  vpc_cidr   = local.vpc_cidrs[0]
   vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
 }
 
@@ -203,23 +216,36 @@ data "alicloud_db_instance_classes" "default" {
   instance_charge_type     = "PostPaid"
 }
 
-data "alicloud_vpcs" "default" {
+data "alicloud_vpcs" "named" {
 	name_regex = "^default-NODELETING$"
 }
+
+# The ACC runner account does not carry the renamed "default-NODELETING" VPC
+# the other RDS tests rely on, and its VPC creation quota is saturated by the
+# concurrent suites, so the region default VPC serves as the fallback:
+# whichever of the two lists is non-empty wins.
+data "alicloud_vpcs" "default" {
+	is_default = true
+}
+
 data "alicloud_vswitches" "default" {
-	vpc_id = data.alicloud_vpcs.default.ids[0]
+	vpc_id = local.vpc_id
 	zone_id      = data.alicloud_db_zones.default.ids[0]
 }
 
 resource "alicloud_vswitch" "vswitch" {
   count             = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
-  vpc_id            = data.alicloud_vpcs.default.ids[0]
-  cidr_block        = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
+  vpc_id            = local.vpc_id
+  cidr_block        = cidrsubnet(local.vpc_cidr, 8, 8)
   zone_id           = data.alicloud_db_zones.default.ids[0]
   vswitch_name      = var.name
 }
 
 locals {
+  vpc_ids    = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
+  vpc_cidrs  = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
+  vpc_id     = local.vpc_ids[0]
+  vpc_cidr   = local.vpc_cidrs[0]
   vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.vswitch.*.id, [""])[0]
 }
 
@@ -298,7 +324,7 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 	// values stay well inside the now+737d ceiling.
 	expectExpireTimeFirst := time.Now().UTC().Add(100 * 24 * time.Hour).Format("2006-01-02T15:04Z07:00")
 	expectExpireTimeSecond := time.Now().UTC().Add(300 * 24 * time.Hour).Format("2006-01-02T15:04Z07:00")
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsBackupBasicDependenceSQLServer0)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsBackupBasicDependenceSQLServer1)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -405,9 +431,26 @@ func TestAccAliCloudRdsBackup_SQLServer1(t *testing.T) {
 }
 
 func AlicloudRdsBackupBasicDependenceSQLServer0(name string) string {
+	return alicloudRdsBackupBasicDependenceSQLServer(name, 12)
+}
+
+func AlicloudRdsBackupBasicDependenceSQLServer1(name string) string {
+	return alicloudRdsBackupBasicDependenceSQLServer(name, 13)
+}
+
+// The instance is placed in an existing VPC instead of a per-run one: the ACC
+// runner account's per-region VPC quota is saturated by the concurrent
+// suites, so creating an own VPC fails the whole plan with QuotaExceeded.Vpc.
+// The shared "default-NODELETING" VPC the other RDS tests of this package use
+// is looked up first; when the account does not carry it, the region default
+// VPC is the fallback, so the lookup works on either account. A vswitch is
+// created in the target zone only when the chosen VPC has none there; the
+// subnet index differs between the two SQLServer test functions so their
+// concurrent fallback creations do not collide.
+func alicloudRdsBackupBasicDependenceSQLServer(name string, subnetIndex int) string {
 	return fmt.Sprintf(`
 variable "name" {
-  default = "%s"
+  default = "%[1]s"
 }
 
 data "alicloud_db_zones" "default" {
@@ -418,21 +461,37 @@ data "alicloud_db_zones" "default" {
   db_instance_storage_type = "cloud_essd"
 }
 
-// The fixture creates its own VPC and vswitch instead of looking up the
-// pre-stored "default-NODELETING" VPC used elsewhere in this package: the
-// remote AccTest runner account does not have that VPC, which made the plan
-// fail at data.alicloud_vpcs.default.ids[0] before the resource under test
-// was ever created (see MR comments for the two failed attempts).
-resource "alicloud_vpc" "default" {
-  vpc_name   = var.name
-  cidr_block = "172.16.0.0/16"
+data "alicloud_vpcs" "named" {
+  name_regex = "^default-NODELETING$"
+}
+
+# The ACC runner account does not carry the renamed "default-NODELETING" VPC
+# the other RDS tests rely on, and its VPC creation quota is saturated by the
+# concurrent suites, so the region default VPC serves as the fallback:
+# whichever of the two lists is non-empty wins.
+data "alicloud_vpcs" "default" {
+  is_default = true
+}
+
+data "alicloud_vswitches" "default" {
+  vpc_id  = local.vpc_id
+  zone_id = data.alicloud_db_zones.default.ids[0]
 }
 
 resource "alicloud_vswitch" "default" {
-  vpc_id       = alicloud_vpc.default.id
-  cidr_block   = "172.16.0.0/24"
-  zone_id      = data.alicloud_db_zones.default.ids[0]
+  count        = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
   vswitch_name = var.name
+  vpc_id       = local.vpc_id
+  zone_id      = data.alicloud_db_zones.default.ids[0]
+  cidr_block   = cidrsubnet(local.vpc_cidr, 8, %[2]d)
+}
+
+locals {
+  vpc_ids    = concat(data.alicloud_vpcs.named.ids, data.alicloud_vpcs.default.ids)
+  vpc_cidrs  = concat(data.alicloud_vpcs.named.vpcs.*.cidr_block, data.alicloud_vpcs.default.vpcs.*.cidr_block)
+  vpc_id     = local.vpc_ids[0]
+  vpc_cidr   = local.vpc_cidrs[0]
+  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.default.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
@@ -441,7 +500,7 @@ resource "alicloud_db_instance" "default" {
   db_instance_storage_type = "cloud_essd"
   instance_type            = "mssql.x4.medium.e2"
   instance_storage         = 20
-  vswitch_id               = alicloud_vswitch.default.id
+  vswitch_id               = local.vswitch_id
   instance_name            = var.name
   category                 = "AlwaysOn"
 }
@@ -451,7 +510,7 @@ resource "alicloud_db_database" "default" {
   name          = "tftestdatabase"
   character_set = "Chinese_PRC_CI_AS"
 }
-`, name)
+`, name, subnetIndex)
 }
 
 // lintignore: R001
