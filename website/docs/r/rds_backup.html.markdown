@@ -27,17 +27,43 @@ Basic Usage
 </div></div>
 
 ```terraform
-resource "alicloud_db_instance" "example" {
+data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
-  engine_version           = "5.6"
-  instance_type            = "rds.mysql.t1.small"
-  instance_storage         = "30"
-  instance_charge_type     = "Postpaid"
-  db_instance_storage_type = "local_ssd"
+  engine_version           = "8.0"
+  instance_charge_type     = "PostPaid"
+  category                 = "HighAvailability"
+  db_instance_storage_type = "cloud_essd"
+}
+
+resource "alicloud_vpc" "example" {
+  vpc_name   = "terraform-example"
+  cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_vswitch" "example" {
+  vpc_id       = alicloud_vpc.example.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_db_zones.example.zones.0.id
+  vswitch_name = "terraform-example"
+}
+
+resource "alicloud_db_instance" "example" {
+  engine                     = "MySQL"
+  engine_version             = "8.0"
+  instance_type              = "mysql.x2.large.2c"
+  instance_storage           = 20
+  instance_charge_type       = "Postpaid"
+  instance_name              = "terraform-example"
+  vswitch_id                 = alicloud_vswitch.example.id
+  db_instance_storage_type   = "cloud_essd"
+  sql_collector_status       = "Enabled"
+  sql_collector_config_value = 30
 }
 
 resource "alicloud_rds_backup" "example" {
-  db_instance_id = alicloud_db_instance.example.id
+  db_instance_id    = alicloud_db_instance.example.id
+  backup_method     = "Snapshot"
+  remove_from_state = true
 }
 ```
 
@@ -88,24 +114,65 @@ Default value: `Physical`.
 
   -> **NOTE:** This parameter is supported only when the database engine is SQL Server, `BackupStrategy` is `db`, `BackupMethod` is `Physical`, `BackupType` is `FullBackup` and the backup set is in the `Success` state, which also requires `backup_retention_period` to be set. The provider rejects `expect_expire_time` at plan time when `backup_retention_period` is not set.
 
-  -> **NOTE:** The specified time point cannot be earlier than the current expire time, nor more than 730 days later than it. This ceiling is not a fixed date: it rolls with the backup's current expire time, so a static far-future value eventually becomes invalid. Build the value from the current time (see the example below) instead of hard-coding a date.
+  -> **NOTE:** The specified time point cannot be earlier than the current expire time and cannot be more than 730 days later than it; the expire time can only be extended, never shortened. Use a fixed UTC time point at minute precision, as in the example below; expressions based on `timestamp()` are re-evaluated on every plan and never converge to a stable value.
 
   -> **NOTE:** This attribute cannot be removed from the configuration once set. The API only supports extending the expire time.
 
   SQL Server single-database physical full backup with a retention period and an extended expire time:
 
   ```terraform
+  data "alicloud_db_zones" "example" {
+    engine                   = "SQLServer"
+    engine_version           = "2019_ent"
+    instance_charge_type     = "PostPaid"
+    category                 = "AlwaysOn"
+    db_instance_storage_type = "cloud_essd"
+  }
+
+  resource "alicloud_vpc" "example" {
+    vpc_name   = "terraform-example"
+    cidr_block = "172.16.0.0/16"
+  }
+
+  resource "alicloud_vswitch" "example" {
+    vpc_id       = alicloud_vpc.example.id
+    cidr_block   = "172.16.0.0/24"
+    zone_id      = data.alicloud_db_zones.example.zones.0.id
+    vswitch_name = "terraform-example"
+  }
+
+  resource "alicloud_db_instance" "example" {
+    engine                     = "SQLServer"
+    engine_version             = "2019_ent"
+    db_instance_storage_type   = "cloud_essd"
+    instance_type              = "mssql.x4.medium.e2"
+    instance_storage           = 20
+    vswitch_id                 = alicloud_vswitch.example.id
+    instance_name              = "terraform-example"
+    category                   = "AlwaysOn"
+    sql_collector_status       = "Enabled"
+    sql_collector_config_value = 30
+  }
+
+  resource "alicloud_db_database" "example" {
+    instance_id    = alicloud_db_instance.example.id
+    data_base_name = "exampledb"
+    character_set  = "Chinese_PRC_CI_AS"
+  }
+
+  # expect_expire_time only extends the expire time: the new point must be
+  # later than the current expire time and no more than 730 days beyond it.
+  # Use a fixed UTC time point inside that window; timestamp()-based
+  # expressions change on every plan and never converge.
   resource "alicloud_rds_backup" "example" {
     db_instance_id          = alicloud_db_instance.example.id
     backup_strategy         = "db"
     backup_method           = "Physical"
     backup_type             = "FullBackup"
     backup_retention_period = 7
-    db_name                 = "exampledb"
-    # The expire time must stay between the backup's current expire time
-    # (creation + 7 days here) and 730 days later; deriving it from
-    # timestamp() keeps the example inside that rolling window.
-    expect_expire_time = formatdate("YYYY-MM-DD'T'HH:mm'Z'", timeadd(timestamp(), "720h"))
+    db_name                 = alicloud_db_database.example.data_base_name
+    expect_expire_time      = "2028-11-01T00:00Z"
+    remove_from_state       = true
   }
   ```
 

@@ -2317,6 +2317,16 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("deletion_protection", instance["DeletionProtection"])
 	d.Set("vpc_id", instance["VpcId"])
 	d.Set("category", instance["Category"])
+	// force_restart is a configuration-only switch consumed by ModifyParameters
+	// and never reported by the API, so Read does not backfill it. When the
+	// instance is imported the attribute is missing from state, and the schema
+	// default (false) then makes every plan report a null-to-false update, so
+	// the imported state never converges. Backfill the default only when the
+	// key is absent from state; a value configured or persisted by a normal
+	// apply keeps taking effect.
+	if _, exists := d.GetOkExists("force_restart"); !exists {
+		d.Set("force_restart", false)
+	}
 	slaveZones := instance["SlaveZones"].(map[string]interface{})["SlaveZone"].([]interface{})
 	if len(slaveZones) == 2 {
 		d.Set("zone_id_slave_a", slaveZones[0].(map[string]interface{})["ZoneId"])
