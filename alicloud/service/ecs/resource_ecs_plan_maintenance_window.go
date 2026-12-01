@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -226,7 +227,7 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 		)
 		return
 	}
-	state := planMaintenanceWindowState(object)
+	state := planMaintenanceWindowPreserveOptional(planMaintenanceWindowState(object), plan)
 	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 }
 
@@ -249,7 +250,7 @@ func (r *planMaintenanceWindowResource) Read(ctx context.Context, req resource.R
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, planMaintenanceWindowState(object))...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, planMaintenanceWindowPreserveOptional(planMaintenanceWindowState(object), state))...)
 }
 
 func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
@@ -292,7 +293,7 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, planMaintenanceWindowState(object))...)
+	resp.Diagnostics.Append(resp.State.Set(ctx, planMaintenanceWindowPreserveOptional(planMaintenanceWindowState(object), plan))...)
 }
 
 func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -498,36 +499,66 @@ func planMaintenanceWindowAsSlice(v interface{}) ([]interface{}, bool) {
 }
 
 // planMaintenanceWindowUpdateMatcher reports whether a Describe item already
-// reflects the requested update; it waits out the eventual consistency between
-// ModifyPlanMaintenanceWindow and DescribePlanMaintenanceWindows.
+// reflects every field the update wrote, so the readback waits out the eventual
+// consistency between ModifyPlanMaintenanceWindow and DescribePlanMaintenanceWindows
+// for all mutable fields, not just a subset.
 func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel) func(map[string]interface{}) bool {
 	wantName := plan.PlanWindowName.ValueString()
-	wantAction := plan.SupportMaintenanceAction.ValueString()
 	wantEnable := plan.Enable.ValueBool()
+	wantAction := plan.SupportMaintenanceAction.ValueString()
 	wantScope := plan.Scope.ValueString()
+
 	wantPeriodUnit := ""
+	wantRanges := make([][2]string, 0)
 	if elements := plan.TimePeriod.Elements(); len(elements) > 0 {
 		if object, ok := elements[0].(types.Object); ok {
-			if attribute, ok := object.Attributes()["period_unit"].(types.String); ok {
-				wantPeriodUnit = attribute.ValueString()
+			attributes := object.Attributes()
+			if periodUnit, ok := attributes["period_unit"].(types.String); ok {
+				wantPeriodUnit = periodUnit.ValueString()
+			}
+			if rangeList, ok := attributes["range_list"].(types.List); ok {
+				for _, raw := range rangeList.Elements() {
+					item, ok := raw.(types.Object)
+					if !ok {
+						continue
+					}
+					attrs := item.Attributes()
+					start, _ := attrs["start_time"].(types.String)
+					end, _ := attrs["end_time"].(types.String)
+					wantRanges = append(wantRanges, [2]string{start.ValueString(), end.ValueString()})
+				}
 			}
 		}
 	}
+
+	hasMin := !plan.MinMaintenanceInterval.IsNull() && !plan.MinMaintenanceInterval.IsUnknown()
+	wantMin := plan.MinMaintenanceInterval.ValueInt64()
+	hasResourceGroup := !plan.ResourceGroupId.IsNull() && !plan.ResourceGroupId.IsUnknown()
+	wantResourceGroup := plan.ResourceGroupId.ValueString()
+	hasTags := !plan.Tags.IsNull() && !plan.Tags.IsUnknown()
+	wantTags := make([]string, 0)
+	if hasTags {
+		for _, raw := range plan.Tags.Elements() {
+			item, ok := raw.(types.Object)
+			if !ok {
+				continue
+			}
+			attrs := item.Attributes()
+			key, _ := attrs["key"].(types.String)
+			value, _ := attrs["value"].(types.String)
+			wantTags = append(wantTags, key.ValueString()+"="+value.ValueString())
+		}
+		sort.Strings(wantTags)
+	}
+
 	return func(object map[string]interface{}) bool {
 		if planMaintenanceWindowsString(object, "PlanWindowName") != wantName {
-			return false
-		}
-		if planMaintenanceWindowsString(object, "SupportMaintenanceAction") != wantAction {
 			return false
 		}
 		if enabled, ok := planMaintenanceWindowsBool(object, "Enable"); !ok || enabled != wantEnable {
 			return false
 		}
-		target, ok := planMaintenanceWindowAsMap(object["TargetResource"])
-		if !ok {
-			return false
-		}
-		if scope, _ := target["Scope"].(string); scope != wantScope {
+		if planMaintenanceWindowsString(object, "SupportMaintenanceAction") != wantAction {
 			return false
 		}
 		timePeriod, ok := planMaintenanceWindowAsMap(object["TimePeriod"])
@@ -537,8 +568,72 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 		if periodUnit, _ := timePeriod["PeriodUnit"].(string); periodUnit != wantPeriodUnit {
 			return false
 		}
+		ranges, _ := planMaintenanceWindowAsSlice(timePeriod["RangeList"])
+		if len(ranges) != len(wantRanges) {
+			return false
+		}
+		for index, raw := range ranges {
+			item, ok := raw.(map[string]interface{})
+			if !ok {
+				return false
+			}
+			start, _ := item["StartTime"].(string)
+			end, _ := item["EndTime"].(string)
+			if start != wantRanges[index][0] || end != wantRanges[index][1] {
+				return false
+			}
+		}
+		if hasMin {
+			got := planMaintenanceWindowsInt64(object, "MinMaintenanceInterval")
+			if got.IsNull() || got.ValueInt64() != wantMin {
+				return false
+			}
+		}
+		target, ok := planMaintenanceWindowAsMap(object["TargetResource"])
+		if !ok {
+			return false
+		}
+		if scope, _ := target["Scope"].(string); scope != wantScope {
+			return false
+		}
+		if hasResourceGroup {
+			if resourceGroup, _ := target["ResourceGroupId"].(string); resourceGroup != wantResourceGroup {
+				return false
+			}
+		}
+		if hasTags {
+			gotTags := make([]string, 0)
+			if tagSlice, ok := planMaintenanceWindowAsSlice(target["Tags"]); ok {
+				for _, raw := range tagSlice {
+					item, ok := raw.(map[string]interface{})
+					if !ok {
+						continue
+					}
+					key, _ := item["Key"].(string)
+					value, _ := item["Value"].(string)
+					gotTags = append(gotTags, key+"="+value)
+				}
+			}
+			sort.Strings(gotTags)
+			if strings.Join(gotTags, ",") != strings.Join(wantTags, ",") {
+				return false
+			}
+		}
 		return true
 	}
+}
+
+// planMaintenanceWindowPreserveOptional keeps an Optional non-Computed attribute
+// null when the configuration (or prior state) left it unset, so a server-side
+// default does not create persistent drift.
+func planMaintenanceWindowPreserveOptional(state planMaintenanceWindowResourceModel, preserve planMaintenanceWindowResourceModel) planMaintenanceWindowResourceModel {
+	if preserve.ResourceGroupId.IsNull() || preserve.ResourceGroupId.IsUnknown() {
+		state.ResourceGroupId = types.StringNull()
+	}
+	if preserve.Tags.IsNull() || preserve.Tags.IsUnknown() {
+		state.Tags = types.SetNull(planMaintenanceWindowTagType)
+	}
+	return state
 }
 
 // planMaintenanceWindowState maps a DescribePlanMaintenanceWindows item onto
