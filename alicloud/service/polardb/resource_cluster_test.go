@@ -146,10 +146,17 @@ func TestAccAliCloudPolarDBCluster_Distributed(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
-				ImportStateVerify:       true,
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+				// The last step leaves the local policy `modify_type` at
+				// Downgrade in state; Import reseeds the schema default
+				// instead of the configured value, so keep ignoring the
+				// mismatch and assert the seeded value below.
 				ImportStateVerifyIgnore: []string{"modify_type"},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "modify_type", resourceClusterDefaultModifyType),
+				),
 			},
 		},
 	})
@@ -1988,6 +1995,9 @@ func TestAccAliCloudPolarDBCluster_Serverless(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"modify_type"},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "modify_type", resourceClusterDefaultModifyType),
+				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
@@ -2106,6 +2116,9 @@ func TestAccAliCloudPolarDBCluster_SteadyServerless(t *testing.T) {
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"modify_type"},
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(resourceId, "modify_type", resourceClusterDefaultModifyType),
+				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{

@@ -23,6 +23,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+// resourceClusterDefaultModifyType is the schema default of `modify_type`.
+// The API never returns this local update policy, so Import seeds the default
+// instead of leaving it empty and planning a spurious update.
+const resourceClusterDefaultModifyType = "Upgrade"
+
 func ResourceCluster() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceClusterCreate,
@@ -30,7 +35,15 @@ func ResourceCluster() *schema.Resource {
 		Update: resourceClusterUpdate,
 		Delete: resourceClusterDelete,
 		Importer: &schema.ResourceImporter{
-			State: schema.ImportStatePassthrough,
+			State: func(d *schema.ResourceData, meta interface{}) ([]*schema.ResourceData, error) {
+				// `modify_type` only rides Create/Update requests and is not
+				// read back by resourceClusterRead; seed the default so the
+				// post-import plan stays clean.
+				if err := d.Set("modify_type", resourceClusterDefaultModifyType); err != nil {
+					return nil, err
+				}
+				return []*schema.ResourceData{d}, nil
+			},
 		},
 
 		Timeouts: &schema.ResourceTimeout{
@@ -104,7 +117,7 @@ func ResourceCluster() *schema.Resource {
 				Type:         schema.TypeString,
 				ValidateFunc: validators.StringInSlice([]string{"Upgrade", "Downgrade"}, false),
 				Optional:     true,
-				Default:      "Upgrade",
+				Default:      resourceClusterDefaultModifyType,
 			},
 			"db_node_count": {
 				Type:          schema.TypeInt,
