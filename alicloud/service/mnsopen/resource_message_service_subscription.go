@@ -2,6 +2,7 @@
 package mnsopen
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -30,6 +31,22 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 			Update: schema.DefaultTimeout(5 * time.Minute),
 			Delete: schema.DefaultTimeout(5 * time.Minute),
 		},
+		CustomizeDiff: func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+			// Values that are still unknown at plan time (for example, derived from another
+			// resource) must not be validated here: they read as empty and would reject a
+			// valid plan. Apply performs the same validation when building the request.
+			raw := d.GetRawConfig()
+			if raw.IsNull() || !raw.Type().IsObjectType() {
+				return nil
+			}
+			for _, key := range []string{"push_type", "sts_role_arn", "dm_attributes"} {
+				if !raw.Type().HasAttribute(key) || !raw.GetAttr(key).IsWhollyKnown() {
+					return nil
+				}
+			}
+			_, err := buildMessageServiceSubscriptionDmAttributes(d.Get)
+			return err
+		},
 		Schema: map[string]*schema.Schema{
 			"create_time": {
 				Type:     schema.TypeInt,
@@ -49,6 +66,26 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 						"enabled": {
 							Type:     schema.TypeBool,
 							Optional: true,
+						},
+					},
+				},
+			},
+			"dm_attributes": {
+				Type:     schema.TypeList,
+				Optional: true,
+				ForceNew: true,
+				MaxItems: 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"account_name": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
+						},
+						"subject": {
+							Type:     schema.TypeString,
+							Optional: true,
+							ForceNew: true,
 						},
 					},
 				},
@@ -97,36 +134,54 @@ func resourceAliCloudMessageServiceSubscription() *schema.Resource {
 	}
 }
 
-func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error {
+func buildMessageServiceSubscriptionDmAttributes(get func(string) interface{}) (map[string]interface{}, error) {
+	dmAttributesMap := make(map[string]interface{})
 
-	client := meta.(*connectivity.AliyunClient)
+	if v := get("dm_attributes"); !tfhelper.IsNil(v) {
+		accountName1, _ := jsonpath.Get("$[0].account_name", v)
+		if accountName1 != nil && accountName1 != "" {
+			dmAttributesMap["AccountName"] = accountName1
+		}
+		subject1, _ := jsonpath.Get("$[0].subject", v)
+		if subject1 != nil && subject1 != "" {
+			dmAttributesMap["Subject"] = subject1
+		}
+	}
 
-	action := "Subscribe"
-	var request map[string]interface{}
-	var response map[string]interface{}
-	query := make(map[string]interface{})
-	var err error
-	request = make(map[string]interface{})
-	request["TopicName"] = d.Get("topic_name")
-	request["SubscriptionName"] = d.Get("subscription_name")
+	if pushType, _ := get("push_type").(string); pushType == "dm" {
+		if len(dmAttributesMap) == 0 {
+			return nil, tferrs.WrapError(fmt.Errorf("`dm_attributes` must set `account_name` or `subject` when `push_type` is `dm`"))
+		}
+		if stsRoleArn, _ := get("sts_role_arn").(string); stsRoleArn == "" {
+			return nil, tferrs.WrapError(fmt.Errorf("`sts_role_arn` is required when `push_type` is `dm`"))
+		}
+	}
 
-	if v, ok := d.GetOk("notify_strategy"); ok {
+	return dmAttributesMap, nil
+}
+
+func buildMessageServiceSubscriptionRequest(get func(string) interface{}, getOk func(string) (interface{}, bool)) (map[string]interface{}, error) {
+	request := make(map[string]interface{})
+	request["TopicName"] = get("topic_name")
+	request["SubscriptionName"] = get("subscription_name")
+
+	if v, ok := getOk("notify_strategy"); ok {
 		request["NotifyStrategy"] = v
 	}
-	if v, ok := d.GetOk("notify_content_format"); ok {
+	if v, ok := getOk("notify_content_format"); ok {
 		request["NotifyContentFormat"] = v
 	}
-	if v, ok := d.GetOk("filter_tag"); ok {
+	if v, ok := getOk("filter_tag"); ok {
 		request["MessageTag"] = v
 	}
-	request["Endpoint"] = d.Get("endpoint")
-	if v, ok := d.GetOk("sts_role_arn"); ok {
+	request["Endpoint"] = get("endpoint")
+	if v, ok := getOk("sts_role_arn"); ok {
 		request["StsRoleArn"] = v
 	}
-	request["PushType"] = d.Get("push_type")
-	objectDataLocalMap := make(map[string]interface{})
+	request["PushType"] = get("push_type")
 
-	if v := d.Get("dlq_policy"); !tfhelper.IsNil(v) {
+	objectDataLocalMap := make(map[string]interface{})
+	if v := get("dlq_policy"); !tfhelper.IsNil(v) {
 		deadLetterTargetQueue1, _ := jsonpath.Get("$[0].dead_letter_target_queue", v)
 		if deadLetterTargetQueue1 != nil && deadLetterTargetQueue1 != "" {
 			objectDataLocalMap["DeadLetterTargetQueue"] = deadLetterTargetQueue1
@@ -135,16 +190,37 @@ func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, me
 		if enabled1 != nil && enabled1 != "" {
 			objectDataLocalMap["Enabled"] = enabled1
 		}
-
 		objectDataLocalMapJson, err := json.Marshal(objectDataLocalMap)
 		if err != nil {
-			return tferrs.WrapError(err)
+			return nil, tferrs.WrapError(err)
 		}
 		request["DlqPolicy"] = string(objectDataLocalMapJson)
 	}
 
+	dmAttributesMap, err := buildMessageServiceSubscriptionDmAttributes(get)
+	if err != nil {
+		return nil, err
+	}
+	// DmAttributes is only meaningful for dm push; a dm_attributes block that is set
+	// while push_type is not dm must not be sent to Subscribe.
+	if pushType, _ := get("push_type").(string); pushType == "dm" && len(dmAttributesMap) > 0 {
+		dmAttributesMapJson, err := json.Marshal(dmAttributesMap)
+		if err != nil {
+			return nil, tferrs.WrapError(err)
+		}
+		request["DmAttributes"] = string(dmAttributesMapJson)
+	}
+
+	return request, nil
+}
+
+func subscribeMessageServiceSubscription(client *connectivity.AliyunClient, d *schema.ResourceData, request map[string]interface{}) (map[string]interface{}, error) {
+	action := "Subscribe"
+	query := make(map[string]interface{})
+	var response map[string]interface{}
 	wait := tfhelper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
+	err := retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
+		var err error
 		response, err = client.RpcPost("Mns-open", "2022-01-19", action, query, request, true)
 		if err != nil {
 			if tfhelper.NeedRetry(err) {
@@ -156,9 +232,21 @@ func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, me
 		return nil
 	})
 	tflogs.AddDebug(action, response, request)
+	return response, err
+}
 
+func ResourceAliCloudMessageServiceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error {
+
+	client := meta.(*connectivity.AliyunClient)
+
+	request, err := buildMessageServiceSubscriptionRequest(d.Get, func(key string) (interface{}, bool) { return d.GetOk(key) })
 	if err != nil {
-		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, "alicloud_message_service_subscription", action, tferrs.AlibabaCloudSdkGoERROR)
+		return err
+	}
+
+	_, err = subscribeMessageServiceSubscription(client, d, request)
+	if err != nil {
+		return tferrs.WrapErrorf(err, tferrs.DefaultErrorMsg, "alicloud_message_service_subscription", "Subscribe", tferrs.AlibabaCloudSdkGoERROR)
 	}
 
 	d.SetId(fmt.Sprintf("%v:%v", request["TopicName"], request["SubscriptionName"]))
