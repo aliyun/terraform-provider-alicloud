@@ -623,15 +623,13 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 	}
 }
 
-// planMaintenanceWindowPreserveOptional keeps an Optional non-Computed attribute
-// null when the configuration (or prior state) left it unset, so a server-side
-// default does not create persistent drift.
+// planMaintenanceWindowPreserveOptional keeps resource_group_id null when the
+// configuration (or prior state) left it unset, so a server-side default does
+// not create persistent drift. Tags are read from Describe because they are
+// user-controlled and must be restored on import; the API does not invent them.
 func planMaintenanceWindowPreserveOptional(state planMaintenanceWindowResourceModel, preserve planMaintenanceWindowResourceModel) planMaintenanceWindowResourceModel {
 	if preserve.ResourceGroupId.IsNull() || preserve.ResourceGroupId.IsUnknown() {
 		state.ResourceGroupId = types.StringNull()
-	}
-	if preserve.Tags.IsNull() || preserve.Tags.IsUnknown() {
-		state.Tags = types.SetNull(planMaintenanceWindowTagType)
 	}
 	return state
 }
