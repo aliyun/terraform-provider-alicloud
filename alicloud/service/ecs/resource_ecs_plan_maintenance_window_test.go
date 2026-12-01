@@ -574,17 +574,20 @@ func testAccPlanMaintenanceWindowConfigResourceGroup(name, target string) string
 	if target == "second" {
 		groupRef = "alicloud_resource_manager_resource_group.second.id"
 	}
+	rgName := strings.ToLower(name)
 	return fmt.Sprintf(`
 variable "name" {
   default = "%s"
 }
 
 resource "alicloud_resource_manager_resource_group" "first" {
-  display_name = "${var.name}-1"
+  display_name        = "${var.name}-1"
+  resource_group_name = "%s-1"
 }
 
 resource "alicloud_resource_manager_resource_group" "second" {
-  display_name = "${var.name}-2"
+  display_name        = "${var.name}-2"
+  resource_group_name = "%s-2"
 }
 
 resource "alicloud_ecs_plan_maintenance_window" "default" {
@@ -605,7 +608,7 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
 
   min_maintenance_interval = 12
 }
-`, name, groupRef)
+`, name, rgName, rgName, groupRef)
 }
 
 func testAccPlanMaintenanceWindowConfigInvalidAllWithTags(name string) string {
