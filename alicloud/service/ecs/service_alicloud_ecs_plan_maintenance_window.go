@@ -1,0 +1,105 @@
+package ecs
+
+import (
+	"context"
+	"fmt"
+	"time"
+
+	"github.com/PaesslerAG/jsonpath"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+)
+
+// DescribePlanMaintenanceWindow <<< Encapsulated get interface for Ecs PlanMaintenanceWindow.
+
+const planMaintenanceWindowReadTimeout = 1 * time.Minute
+
+func (s *Service) DescribePlanMaintenanceWindow(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	client := s.client
+	request := map[string]interface{}{
+		"PlanWindowId": id,
+		"RegionId":     client.RegionId,
+	}
+	query := map[string]interface{}{}
+	action := "DescribePlanMaintenanceWindows"
+
+	response, err := helper.RetryWithPolicy(ctx, planMaintenanceWindowReadTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("Ecs", "2014-05-26", action, query, request, false)
+	})
+	addDebug(action, response, request)
+	if err != nil {
+		return object, WrapErrorf(err, DefaultErrorMsg, id, action, AlibabaCloudSdkGoERROR)
+	}
+
+	v, err := jsonpath.Get("$.PlanMaintenanceWindowList[*]", response)
+	if err != nil {
+		return object, WrapErrorf(err, FailedGetAttributeMsg, id, "$.PlanMaintenanceWindowList[*]", response)
+	}
+
+	for _, row := range v.([]interface{}) {
+		if item, ok := row.(map[string]interface{}); ok && fmt.Sprint(item["PlanWindowId"]) == id {
+			return item, nil
+		}
+	}
+
+	return object, WrapErrorf(NotFoundErr("PlanMaintenanceWindow", id), NotFoundMsg, response)
+}
+
+// DescribePlanMaintenanceWindow >>>
+
+// ListPlanMaintenanceWindows <<< Encapsulated list interface for Ecs PlanMaintenanceWindow.
+
+// DescribePlanMaintenanceWindows has no documented not-found error code; an empty
+// PlanMaintenanceWindowList means no window matches the filters.
+const planMaintenanceWindowMaxPages = 100
+
+// ListPlanMaintenanceWindows returns every plan maintenance window matching the
+// given filters. The Describe API paginates with NextToken and a MaxResults cap
+// of 100, so the whole cursor chain is followed; a fresh cursor that repeats the
+// previous one or the page guard stop the traversal instead of looping forever.
+func (s *Service) ListPlanMaintenanceWindows(ctx context.Context, filters map[string]interface{}) (objects []map[string]interface{}, err error) {
+	client := s.client
+	action := "DescribePlanMaintenanceWindows"
+	request := make(map[string]interface{})
+	for key, value := range filters {
+		request[key] = value
+	}
+	request["RegionId"] = client.RegionId
+	request["MaxResults"] = 100
+	objects = make([]map[string]interface{}, 0)
+
+	nextToken := ""
+	for page := 0; page < planMaintenanceWindowMaxPages; page++ {
+		if nextToken == "" {
+			delete(request, "NextToken")
+		} else {
+			request["NextToken"] = nextToken
+		}
+		var response map[string]interface{}
+		response, err = helper.RetryWithPolicy(ctx, planMaintenanceWindowReadTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
+		})
+		addDebug(action, response, request)
+		if err != nil {
+			return nil, WrapErrorf(err, DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)
+		}
+
+		v, err := jsonpath.Get("$.PlanMaintenanceWindowList[*]", response)
+		if err != nil {
+			return nil, WrapErrorf(err, FailedGetAttributeMsg, "list", "$.PlanMaintenanceWindowList[*]", response)
+		}
+		for _, row := range v.([]interface{}) {
+			if item, ok := row.(map[string]interface{}); ok {
+				objects = append(objects, item)
+			}
+		}
+
+		reported, _ := response["NextToken"].(string)
+		if reported == "" || reported == nextToken {
+			return objects, nil
+		}
+		nextToken = reported
+	}
+	return nil, WrapErrorf(fmt.Errorf("the pagination did not end within %d pages", planMaintenanceWindowMaxPages), DefaultErrorMsg, "list", action, AlibabaCloudSdkGoERROR)
+}
+
+// ListPlanMaintenanceWindows >>>
