@@ -208,7 +208,7 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 		return
 	}
 
-	object, err := NewService(r.Meta()).DescribePlanMaintenanceWindow(ctx, windowId)
+	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindow(ctx, windowId)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling DescribePlanMaintenanceWindows", planMaintenanceWindowTypeName),

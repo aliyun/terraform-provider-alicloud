@@ -103,3 +103,34 @@ func (s *Service) ListPlanMaintenanceWindows(ctx context.Context, filters map[st
 }
 
 // ListPlanMaintenanceWindows >>>
+
+// WaitForPlanMaintenanceWindow polls DescribePlanMaintenanceWindows until the
+// just-created window is visible. CreatePlanMaintenanceWindow can return the ID
+// before the window is queryable, so an immediate Describe may report it absent.
+func (s *Service) WaitForPlanMaintenanceWindow(ctx context.Context, id string) (map[string]interface{}, error) {
+	deadline := time.Now().Add(planMaintenanceWindowTimeout)
+	var lastErr error
+	for {
+		object, err := s.DescribePlanMaintenanceWindow(ctx, id)
+		if err == nil && len(object) > 0 {
+			return object, nil
+		}
+		if err != nil {
+			if !NotFoundError(err) {
+				return nil, err
+			}
+			lastErr = err
+		}
+		if time.Now().After(deadline) {
+			if lastErr != nil {
+				return nil, lastErr
+			}
+			return nil, fmt.Errorf("plan maintenance window %s is not visible after creation", id)
+		}
+		select {
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		case <-time.After(3 * time.Second):
+		}
+	}
+}
