@@ -39,7 +39,7 @@ func TestAccAliCloudEcsPlanMaintenanceWindowsDataSource(t *testing.T) {
 					resource.TestCheckResourceAttr(dataSourceId, "windows.0.time_period.period_unit", "Daily"),
 					resource.TestCheckResourceAttr(dataSourceId, "windows.0.time_period.range_list.0.start_time", "01:00"),
 					resource.TestCheckResourceAttr(dataSourceId, "windows.0.time_period.range_list.0.end_time", "03:00"),
-					resource.TestCheckResourceAttr(dataSourceId, "windows.0.target_resource.scope", "All"),
+					resource.TestCheckResourceAttr(dataSourceId, "windows.0.scope", "All"),
 					resource.TestCheckResourceAttr(dataSourceId, "windows.0.min_maintenance_interval", "24"),
 				),
 			},
@@ -73,9 +73,7 @@ func testAccAliCloudEcsPlanMaintenanceWindowsDataSourceConfig(name string) strin
 			}]
 		}]
 
-		target_resource = [{
-			scope = "All"
-		}]
+		scope = "All"
 
 		min_maintenance_interval = 24
 	}
@@ -105,9 +103,7 @@ func testAccAliCloudEcsPlanMaintenanceWindowsDataSourceEnableFilter(name string)
 			}]
 		}]
 
-		target_resource = [{
-			scope = "All"
-		}]
+		scope = "All"
 
 		min_maintenance_interval = 24
 	}

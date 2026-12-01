@@ -94,7 +94,7 @@ func TestAccAliCloudEcsPlanMaintenanceWindow_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.#", "1"),
 					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.0.start_time", "01:00"),
 					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.0.end_time", "03:00"),
-					resource.TestCheckResourceAttr(resourceId, "target_resource.0.scope", "All"),
+					resource.TestCheckResourceAttr(resourceId, "scope", "All"),
 					resource.TestCheckResourceAttr(resourceId, "min_maintenance_interval", "24"),
 					resource.TestCheckResourceAttrSet(resourceId, "create_time"),
 					resource.TestCheckResourceAttrSet(resourceId, "modified_time"),
@@ -109,8 +109,8 @@ func TestAccAliCloudEcsPlanMaintenanceWindow_basic(t *testing.T) {
 					resource.TestCheckResourceAttr(resourceId, "time_period.0.period_unit", "Weekly"),
 					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.0.start_time", "Monday,01:00"),
 					resource.TestCheckResourceAttr(resourceId, "time_period.0.range_list.0.end_time", "Monday,03:00"),
-					resource.TestCheckResourceAttr(resourceId, "target_resource.0.scope", "Tag"),
-					resource.TestCheckResourceAttr(resourceId, "target_resource.0.tags.#", "1"),
+					resource.TestCheckResourceAttr(resourceId, "scope", "Tag"),
+					resource.TestCheckResourceAttr(resourceId, "tags.#", "1"),
 					resource.TestCheckResourceAttr(resourceId, "min_maintenance_interval", "48"),
 				),
 			},
@@ -160,9 +160,7 @@ func testAccAliCloudEcsPlanMaintenanceWindowBasic(name string) string {
 			}]
 		}]
 
-		target_resource = [{
-			scope = "All"
-		}]
+		scope = "All"
 
 		min_maintenance_interval = 24
 	}
@@ -188,12 +186,10 @@ func testAccAliCloudEcsPlanMaintenanceWindowUpdate(name string) string {
 			}]
 		}]
 
-		target_resource = [{
-			scope = "Tag"
-			tags = [{
-				key   = "tf-testacc"
-				value = var.name
-			}]
+		scope = "Tag"
+		tags = [{
+			key   = "tf-testacc"
+			value = var.name
 		}]
 
 		min_maintenance_interval = 48

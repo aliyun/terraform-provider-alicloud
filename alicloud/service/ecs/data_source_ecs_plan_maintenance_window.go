@@ -19,9 +19,8 @@ import (
 const planMaintenanceWindowsTypeName = "alicloud_ecs_plan_maintenance_windows"
 
 // The provider serves protocol 5 through the tf5muxserver, which cannot carry
-// nested attributes, so `windows` is a ListAttribute of ObjectType rather than a
-// ListNestedAttribute. The state paths (windows.0.time_period.range_list.0.*)
-// stay the same.
+// nested attributes, so `windows` is a ListAttribute of ObjectType. State paths
+// stay flat (windows.0.time_period.range_list.0.start_time).
 var planMaintenanceWindowRangeItemAttrTypes = map[string]attr.Type{
 	"start_time": types.StringType,
 	"end_time":   types.StringType,
@@ -43,14 +42,6 @@ var planMaintenanceWindowTagItemAttrTypes = map[string]attr.Type{
 
 var planMaintenanceWindowTagItemType = types.ObjectType{AttrTypes: planMaintenanceWindowTagItemAttrTypes}
 
-var planMaintenanceWindowTargetItemAttrTypes = map[string]attr.Type{
-	"scope":             types.StringType,
-	"resource_group_id": types.StringType,
-	"tags":              types.ListType{ElemType: planMaintenanceWindowTagItemType},
-}
-
-var planMaintenanceWindowTargetItemType = types.ObjectType{AttrTypes: planMaintenanceWindowTargetItemAttrTypes}
-
 var planMaintenanceWindowItemAttrTypes = map[string]attr.Type{
 	"plan_window_id":             types.StringType,
 	"plan_window_name":           types.StringType,
@@ -60,7 +51,9 @@ var planMaintenanceWindowItemAttrTypes = map[string]attr.Type{
 	"create_time":                types.StringType,
 	"modified_time":              types.StringType,
 	"time_period":                planMaintenanceWindowTimePeriodItemType,
-	"target_resource":            planMaintenanceWindowTargetItemType,
+	"scope":                      types.StringType,
+	"resource_group_id":          types.StringType,
+	"tags":                       types.SetType{ElemType: planMaintenanceWindowTagItemType},
 }
 
 var planMaintenanceWindowItemType = types.ObjectType{AttrTypes: planMaintenanceWindowItemAttrTypes}
@@ -319,19 +312,19 @@ func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
 		})
 	}
 
-	targetResource := types.ObjectNull(planMaintenanceWindowTargetItemAttrTypes)
+	scope := types.StringNull()
+	resourceGroupId := types.StringNull()
+	tags := types.SetNull(planMaintenanceWindowTagItemType)
 	if tr, ok := item["TargetResource"].(map[string]interface{}); ok {
-		scope := ""
-		if v, ok := tr["Scope"].(string); ok {
-			scope = v
+		if v, ok := tr["Scope"].(string); ok && v != "" {
+			scope = types.StringValue(v)
 		}
-		resourceGroupId := types.StringNull()
 		if v, ok := tr["ResourceGroupId"].(string); ok && v != "" {
 			resourceGroupId = types.StringValue(v)
 		}
 		tagValues := make([]attr.Value, 0)
-		if tags, ok := tr["Tags"].([]interface{}); ok {
-			for _, raw := range tags {
+		if trTags, ok := tr["Tags"].([]interface{}); ok {
+			for _, raw := range trTags {
 				entry, ok := raw.(map[string]interface{})
 				if !ok {
 					continue
@@ -342,11 +335,9 @@ func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
 				}))
 			}
 		}
-		targetResource = types.ObjectValueMust(planMaintenanceWindowTargetItemAttrTypes, map[string]attr.Value{
-			"scope":             types.StringValue(scope),
-			"resource_group_id": resourceGroupId,
-			"tags":              types.ListValueMust(planMaintenanceWindowTagItemType, tagValues),
-		})
+		if len(tagValues) > 0 {
+			tags = types.SetValueMust(planMaintenanceWindowTagItemType, tagValues)
+		}
 	}
 
 	return types.ObjectValueMust(planMaintenanceWindowItemAttrTypes, map[string]attr.Value{
@@ -358,6 +349,8 @@ func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
 		"create_time":                planMaintenanceWindowsStringAttr(item, "CreateTime"),
 		"modified_time":              planMaintenanceWindowsStringAttr(item, "ModifiedTime"),
 		"time_period":                timePeriod,
-		"target_resource":            targetResource,
+		"scope":                      scope,
+		"resource_group_id":          resourceGroupId,
+		"tags":                       tags,
 	})
 }

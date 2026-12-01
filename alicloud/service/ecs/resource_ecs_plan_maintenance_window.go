@@ -32,10 +32,11 @@ const planMaintenanceWindowTypeName = "alicloud_ecs_plan_maintenance_window"
 const planMaintenanceWindowTimeout = 5 * time.Minute
 
 // The provider serves protocol 5 through the tf5muxserver, which cannot carry
-// nested attributes. time_period and target_resource are therefore modelled as
-// ListAttribute of ObjectType (exactly one element each) rather than
-// SingleNestedAttribute; the state paths (time_period.0.range_list.0.start_time)
-// stay the same and only the configuration form is `time_period = [{ ... }]`.
+// nested attributes. time_period is modelled as a one-element ListAttribute of
+// ObjectType (both of its fields are required), and the target-resource filter
+// (scope, tags, resource_group_id) is flattened to top-level attributes so its
+// optional parts need not be supplied together. State paths stay flat
+// (time_period.0.range_list.0.start_time).
 var planMaintenanceWindowRangeAttrTypes = map[string]attr.Type{
 	"start_time": types.StringType,
 	"end_time":   types.StringType,
@@ -57,13 +58,6 @@ var planMaintenanceWindowTagAttrTypes = map[string]attr.Type{
 
 var planMaintenanceWindowTagType = types.ObjectType{AttrTypes: planMaintenanceWindowTagAttrTypes}
 
-var planMaintenanceWindowTargetResourceAttrTypes = map[string]attr.Type{
-	"scope": types.StringType,
-	"tags":  types.SetType{ElemType: planMaintenanceWindowTagType},
-}
-
-var planMaintenanceWindowTargetResourceType = types.ObjectType{AttrTypes: planMaintenanceWindowTargetResourceAttrTypes}
-
 var (
 	_ resource.Resource                = &planMaintenanceWindowResource{}
 	_ resource.ResourceWithImportState = &planMaintenanceWindowResource{}
@@ -84,7 +78,8 @@ type planMaintenanceWindowResourceModel struct {
 	Enable                   types.Bool   `tfsdk:"enable"`
 	SupportMaintenanceAction types.String `tfsdk:"support_maintenance_action"`
 	TimePeriod               types.List   `tfsdk:"time_period"`
-	TargetResource           types.List   `tfsdk:"target_resource"`
+	Scope                    types.String `tfsdk:"scope"`
+	Tags                     types.Set    `tfsdk:"tags"`
 	ResourceGroupId          types.String `tfsdk:"resource_group_id"`
 	MinMaintenanceInterval   types.Int64  `tfsdk:"min_maintenance_interval"`
 	CreateTime               types.String `tfsdk:"create_time"`
@@ -137,18 +132,21 @@ func (r *planMaintenanceWindowResource) Schema(ctx context.Context, req resource
 					listvalidator.SizeAtMost(1),
 				},
 			},
-			"target_resource": schema.ListAttribute{
+			"scope": schema.StringAttribute{
 				Required:    true,
-				ElementType: planMaintenanceWindowTargetResourceType,
-				Description: "A one-element list holding the target resources that the plan maintenance window applies to. Each element has `scope` and an optional `tags` set.",
-				Validators: []validator.List{
-					listvalidator.SizeAtLeast(1),
-					listvalidator.SizeAtMost(1),
+				Description: "The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. `Tag` requires `tags`; `ResourceGroup` requires `resource_group_id`.",
+				Validators: []validator.String{
+					stringvalidator.OneOf("All", "Tag", "ResourceGroup"),
 				},
+			},
+			"tags": schema.SetAttribute{
+				Optional:    true,
+				ElementType: planMaintenanceWindowTagType,
+				Description: "The tag key-value pairs that the window applies to. Required when `scope` is `Tag`. See [`tags`](#tags) below.",
 			},
 			"resource_group_id": schema.StringAttribute{
 				Optional:    true,
-				Description: "The ID of the resource group that the window applies to. Required when `target_resource.0.scope` is `ResourceGroup`.",
+				Description: "The ID of the resource group that the window applies to. Required when `scope` is `ResourceGroup`.",
 			},
 			"min_maintenance_interval": schema.Int64Attribute{
 				Optional:    true,
@@ -323,8 +321,9 @@ func (r *planMaintenanceWindowResource) ImportState(ctx context.Context, req res
 
 // planMaintenanceWindowWriteRequest builds the CreatePlanMaintenanceWindow /
 // ModifyPlanMaintenanceWindow request body. RegionId is SDK-routing only and
-// comes from the provider region. TargetResource.ResourceGroupId carries the
-// top-level resource_group_id attribute. Neither write API takes a ClientToken.
+// comes from the provider region. The flattened scope/tags/resource_group_id
+// attributes are grouped into the API TargetResource object. Neither write API
+// takes a ClientToken.
 func planMaintenanceWindowWriteRequest(plan *planMaintenanceWindowResourceModel, regionId string) (map[string]interface{}, error) {
 	request := map[string]interface{}{
 		"RegionId":                 regionId,
@@ -339,7 +338,7 @@ func planMaintenanceWindowWriteRequest(plan *planMaintenanceWindowResourceModel,
 	}
 	request["TimePeriod"] = timePeriod
 
-	targetResource, err := planMaintenanceWindowTargetResourceFromList(plan.TargetResource, plan.ResourceGroupId)
+	targetResource, err := planMaintenanceWindowTargetResource(plan)
 	if err != nil {
 		return nil, err
 	}
@@ -365,15 +364,15 @@ func planMaintenanceWindowTimePeriodFromList(list types.List) (map[string]interf
 	periodUnit, _ := attrs["period_unit"].(types.String)
 	unit := periodUnit.ValueString()
 	if periodUnit.IsNull() || periodUnit.IsUnknown() || unit == "" {
-		return nil, fmt.Errorf("time_period.period_unit is required")
+		return nil, fmt.Errorf("time_period.0.period_unit is required")
 	}
 	if unit != "Daily" && unit != "Weekly" {
-		return nil, fmt.Errorf("time_period.period_unit must be one of Daily, Weekly")
+		return nil, fmt.Errorf("time_period.0.period_unit must be one of Daily, Weekly")
 	}
 
 	rangeList, _ := attrs["range_list"].(types.List)
 	if rangeList.IsNull() || rangeList.IsUnknown() || len(rangeList.Elements()) == 0 {
-		return nil, fmt.Errorf("time_period.range_list is required")
+		return nil, fmt.Errorf("time_period.0.range_list is required")
 	}
 	ranges := make([]interface{}, 0, len(rangeList.Elements()))
 	for _, raw := range rangeList.Elements() {
@@ -390,7 +389,7 @@ func planMaintenanceWindowTimePeriodFromList(list types.List) (map[string]interf
 		})
 	}
 	if len(ranges) == 0 {
-		return nil, fmt.Errorf("time_period.range_list is required")
+		return nil, fmt.Errorf("time_period.0.range_list is required")
 	}
 	return map[string]interface{}{
 		"PeriodUnit": unit,
@@ -398,27 +397,13 @@ func planMaintenanceWindowTimePeriodFromList(list types.List) (map[string]interf
 	}, nil
 }
 
-func planMaintenanceWindowTargetResourceFromList(list types.List, resourceGroupId types.String) (map[string]interface{}, error) {
-	if list.IsNull() || list.IsUnknown() || len(list.Elements()) == 0 {
-		return nil, fmt.Errorf("target_resource is required")
-	}
-	obj, ok := list.Elements()[0].(types.Object)
-	if !ok || obj.IsNull() {
-		return nil, fmt.Errorf("target_resource is required")
-	}
-	attrs := obj.Attributes()
-
-	scope, _ := attrs["scope"].(types.String)
-	scopeValue := scope.ValueString()
-	if scopeValue != "All" && scopeValue != "Tag" && scopeValue != "ResourceGroup" {
-		return nil, fmt.Errorf("target_resource.0.scope must be one of All, Tag, ResourceGroup")
-	}
-
-	target := map[string]interface{}{"Scope": scopeValue}
+func planMaintenanceWindowTargetResource(plan *planMaintenanceWindowResourceModel) (map[string]interface{}, error) {
+	scope := plan.Scope.ValueString()
+	target := map[string]interface{}{"Scope": scope}
 
 	tags := make([]interface{}, 0)
-	if tagSet, ok := attrs["tags"].(types.Set); ok && !tagSet.IsNull() && !tagSet.IsUnknown() {
-		for _, raw := range tagSet.Elements() {
+	if !plan.Tags.IsNull() && !plan.Tags.IsUnknown() {
+		for _, raw := range plan.Tags.Elements() {
 			item, ok := raw.(types.Object)
 			if !ok || item.IsNull() {
 				continue
@@ -432,17 +417,17 @@ func planMaintenanceWindowTargetResourceFromList(list types.List, resourceGroupI
 			})
 		}
 	}
-	if scopeValue == "Tag" && len(tags) == 0 {
-		return nil, fmt.Errorf("target_resource.0.tags is required when target_resource.0.scope is Tag")
+	if scope == "Tag" && len(tags) == 0 {
+		return nil, fmt.Errorf("tags is required when scope is Tag")
 	}
 	if len(tags) > 0 {
 		target["Tags"] = tags
 	}
-	if scopeValue == "ResourceGroup" && resourceGroupId.IsNull() {
-		return nil, fmt.Errorf("resource_group_id is required when target_resource.0.scope is ResourceGroup")
+	if scope == "ResourceGroup" && plan.ResourceGroupId.IsNull() {
+		return nil, fmt.Errorf("resource_group_id is required when scope is ResourceGroup")
 	}
-	if !resourceGroupId.IsNull() && !resourceGroupId.IsUnknown() {
-		target["ResourceGroupId"] = resourceGroupId.ValueString()
+	if !plan.ResourceGroupId.IsNull() && !plan.ResourceGroupId.IsUnknown() {
+		target["ResourceGroupId"] = plan.ResourceGroupId.ValueString()
 	}
 	return target, nil
 }
@@ -526,16 +511,16 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 		timePeriod = types.ListValueMust(planMaintenanceWindowTimePeriodType, []attr.Value{timePeriodValue})
 	}
 
-	targetResource := types.ListNull(planMaintenanceWindowTargetResourceType)
+	scope := types.StringNull()
+	tags := types.SetNull(planMaintenanceWindowTagType)
 	resourceGroupId := types.StringNull()
 	if tr, ok := object["TargetResource"].(map[string]interface{}); ok {
-		scope := ""
-		if v, ok := tr["Scope"].(string); ok {
-			scope = v
+		if v, ok := tr["Scope"].(string); ok && v != "" {
+			scope = types.StringValue(v)
 		}
 		tagValues := make([]attr.Value, 0)
-		if tags, ok := tr["Tags"].([]interface{}); ok {
-			for _, raw := range tags {
+		if trTags, ok := tr["Tags"].([]interface{}); ok {
+			for _, raw := range trTags {
 				item, ok := raw.(map[string]interface{})
 				if !ok {
 					continue
@@ -553,15 +538,9 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 				}))
 			}
 		}
-		tagsValue := types.SetNull(planMaintenanceWindowTagType)
 		if len(tagValues) > 0 {
-			tagsValue = types.SetValueMust(planMaintenanceWindowTagType, tagValues)
+			tags = types.SetValueMust(planMaintenanceWindowTagType, tagValues)
 		}
-		targetResourceValue := types.ObjectValueMust(planMaintenanceWindowTargetResourceAttrTypes, map[string]attr.Value{
-			"scope": types.StringValue(scope),
-			"tags":  tagsValue,
-		})
-		targetResource = types.ListValueMust(planMaintenanceWindowTargetResourceType, []attr.Value{targetResourceValue})
 		if v, ok := tr["ResourceGroupId"].(string); ok && v != "" {
 			resourceGroupId = types.StringValue(v)
 		}
@@ -574,7 +553,8 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 		Enable:                   boolVal("Enable"),
 		SupportMaintenanceAction: str("SupportMaintenanceAction"),
 		TimePeriod:               timePeriod,
-		TargetResource:           targetResource,
+		Scope:                    scope,
+		Tags:                     tags,
 		ResourceGroupId:          resourceGroupId,
 		MinMaintenanceInterval:   int64Val("MinMaintenanceInterval"),
 		CreateTime:               str("CreateTime"),

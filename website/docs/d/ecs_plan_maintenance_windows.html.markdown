@@ -46,9 +46,7 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
     }]
   }]
 
-  target_resource = [{
-    scope = "All"
-  }]
+  scope = "All"
 }
 
 data "alicloud_ecs_plan_maintenance_windows" "default" {
@@ -82,7 +80,9 @@ The following attributes are exported in addition to the arguments above:
   * `enable` - Whether the plan maintenance window is enabled.
   * `support_maintenance_action` - The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
   * `time_period` - The period and time ranges of the window, with `period_unit` (`Daily` or `Weekly`) and a `range_list` of `start_time`/`end_time` pairs in UTC.
-  * `target_resource` - The target resources that the window applies to, with `scope` (`All`, `Tag` or `ResourceGroup`), `resource_group_id` and the `tags` key-value pairs used to filter them.
+  * `scope` - The scope of the target resources (`All`, `Tag` or `ResourceGroup`).
+  * `resource_group_id` - The ID of the resource group that the window applies to.
+  * `tags` - The tag key-value pairs used to filter the target resources.
   * `min_maintenance_interval` - The minimum interval between planned maintenance actions on the same instance, in hours.
   * `create_time` - The creation time of the window, in ISO 8601 UTC format `yyyy-MM-ddTHH:mm:ssZ`.
   * `modified_time` - The last modification time of the window.

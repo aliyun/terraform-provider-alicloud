@@ -50,9 +50,7 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
     }]
   }]
 
-  target_resource = [{
-    scope = "All"
-  }]
+  scope = "All"
 
   min_maintenance_interval = 24
 }
@@ -74,12 +72,10 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
     }]
   }]
 
-  target_resource = [{
-    scope = "Tag"
-    tags = [{
-      key   = "Environment"
-      value = "Production"
-    }]
+  scope = "Tag"
+  tags = [{
+    key   = "Environment"
+    value = "Production"
   }]
 }
 ```
@@ -91,16 +87,10 @@ The following arguments are supported:
 * `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`.
 * `plan_window_name` - (Required, String) The name of the plan maintenance window.
 * `support_maintenance_action` - (Required, String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
-* `target_resource` - (Required, List of Object) The target resources that the plan maintenance window applies to, given as a one-element list. See [`target_resource`](#target_resource) below.
-* `time_period` - (Required, List of Object) The period and time ranges of the plan maintenance window, given as a one-element list. Time values are in UTC. See [`time_period`](#time_period) below.
-
-### `target_resource`
-
-The `target_resource` object supports the following:
-* `scope` - (Required, String) The scope type of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`.
+* `scope` - (Required, String) The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. `Tag` requires `tags`; `ResourceGroup` requires `resource_group_id`.
 * `tags` - (Optional, Set) The tag key-value pairs that the window applies to. Required when `scope` is `Tag`. See [`tags`](#tags) below.
-
--> **NOTE:** When `scope` is `ResourceGroup`, set the top-level `resource_group_id` attribute; it is sent to the API as `TargetResource.ResourceGroupId`.
+* `resource_group_id` - (Optional, String) The ID of the resource group that the window applies to. Required when `scope` is `ResourceGroup`.
+* `time_period` - (Required, List of Object) The period and time ranges of the plan maintenance window, given as a one-element list. Time values are in UTC. See [`time_period`](#time_period) below.
 
 ### `tags`
 
