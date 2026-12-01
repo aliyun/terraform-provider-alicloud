@@ -149,9 +149,9 @@ data "alicloud_ram_roles" "roles" {
 }
 
 resource "alicloud_ram_role" "default" {
-  count       = length(data.alicloud_ram_roles.roles.roles) > 0 ? 0 : 1
-  name        = "AliyunRDSInstanceEncryptionDefaultRole"
-  document    = <<DEFINITION
+  count                       = length(data.alicloud_ram_roles.roles.roles) > 0 ? 0 : 1
+  role_name                   = "AliyunRDSInstanceEncryptionDefaultRole"
+  assume_role_policy_document = <<DEFINITION
     {
         "Statement": [
             {
@@ -174,7 +174,7 @@ resource "alicloud_resource_manager_policy_attachment" "default" {
   count             = length(data.alicloud_ram_roles.roles.roles) > 0 ? 0 : 1
   policy_name       = "AliyunRDSInstanceEncryptionRolePolicy"
   policy_type       = "System"
-  principal_name    = length(data.alicloud_ram_roles.roles.roles) > 0 ? "${data.alicloud_ram_roles.roles.roles.0.name}@role.${data.alicloud_account.current.id}.onaliyunservice.com" : "${alicloud_ram_role.default[0].name}@role.${data.alicloud_account.current.id}.onaliyunservice.com"
+  principal_name    = length(data.alicloud_ram_roles.roles.roles) > 0 ? "${data.alicloud_ram_roles.roles.roles.0.name}@role.${data.alicloud_account.current.id}.onaliyunservice.com" : "${alicloud_ram_role.default[0].role_name}@role.${data.alicloud_account.current.id}.onaliyunservice.com"
   principal_type    = "ServiceRole"
   resource_group_id = "${data.alicloud_account.current.id}"
 }
