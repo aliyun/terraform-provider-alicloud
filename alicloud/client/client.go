@@ -1138,6 +1138,11 @@ func (client *AliyunClient) WithLogClient(do func(*sls.Client) (interface{}, err
 	if !strings.HasPrefix(endpoint, "http") {
 		endpoint = fmt.Sprintf("https://%s", strings.TrimPrefix(endpoint, "://"))
 	}
+	// Keep the resolved endpoint in the log: a SLS project lives in one region,
+	// and a request sent to another region answers 404 ProjectNotExist with no
+	// endpoint in the response body, so without this line the failing region is
+	// not observable.
+	log.Printf("[DEBUG] SLS client endpoint: %s, provider region: %s", endpoint, client.config.RegionId)
 	accessKey, secretKey, securityToken := client.config.GetRefreshCredential()
 	client.logconn = &sls.Client{
 		AccessKeyID:     accessKey,
