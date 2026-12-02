@@ -43,6 +43,11 @@ func TestAccAliCloudGaIpSet_basic(t *testing.T) {
 				),
 			},
 			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+			{
 				Config: testAccConfig(map[string]interface{}{
 					"bandwidth": `10`,
 				}),
@@ -96,6 +101,11 @@ func TestAccAliCloudGaIpSet_basic1(t *testing.T) {
 						"isp_type":             "BGP",
 					}),
 				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
