@@ -7,7 +7,7 @@ description: |-
   Provides a list of HBR Replication Vault Regions to the user.
 ---
 
-# alicloud\_hbr\_replication\_vault\_regions
+# alicloud_hbr_replication_vault_regions
 
 This data source provides the HBR Replication Vault Regions of the current Alibaba Cloud user.
 
@@ -35,5 +35,12 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `regions` - A list of Ros Regions. Each element contains the following attributes:
-  * `replication_region_id` - The ID of the replication region.
+* `regions` - A list of Ros Regions.
+
+---
+
+### `regions`
+
+The regions supports the following attributes:
+
+* `replication_region_id` - The ID of the replication region.

@@ -7,52 +7,74 @@ description: |-
   Provides an ECS Launch Template resource.
 ---
 
-# alicloud\_launch\_template
+# alicloud_launch_template
 
 Provides an ECS Launch Template resource.
 
 For information about Launch Template and how to use it, see [Launch Template](https://www.alibabacloud.com/help/doc-detail/73916.html).
 
--> **DEPRECATED:**  This resource  has been deprecated from version `1.120.0`. Please use new resource [alicloud_ecs_launch_template](https://www.terraform.io/docs/providers/alicloud/r/ecs_launch_template).
+-> **DEPRECATED:**  This resource  has been deprecated from version `1.120.0`. Please use new resource [alicloud_ecs_launch_template](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/ecs_launch_template).
 
 ## Example Usage
 
 ```terraform
-data "alicloud_images" "images" {
-  owners = "system"
+data "alicloud_zones" "default" {
+  available_disk_category     = "cloud_efficiency"
+  available_resource_creation = "VSwitch"
 }
 
-data "alicloud_instances" "instances" {
+data "alicloud_images" "images" {
+  name_regex = "^ubuntu_18.*64"
+  owners     = "system"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = "terraform-example"
+  cidr_block = "172.17.3.0/24"
+}
+
+resource "alicloud_vswitch" "default" {
+  vswitch_name = "terraform-example"
+  cidr_block   = "172.17.3.0/24"
+  vpc_id       = alicloud_vpc.default.id
+  zone_id      = data.alicloud_zones.default.zones.0.id
+}
+
+resource "alicloud_security_group" "default" {
+  security_group_name = "terraform-example"
+  vpc_id              = alicloud_vpc.default.id
 }
 
 resource "alicloud_launch_template" "template" {
-  name                          = "tf-template"
+  launch_template_name          = "tf-template"
   description                   = "test1"
   image_id                      = data.alicloud_images.images.images[0].id
   host_name                     = "tf-host"
   instance_charge_type          = "PrePaid"
   instance_name                 = "tf-instance-name"
-  instance_type                 = data.alicloud_instances.instances.instances[0].instance_type
+  instance_type                 = "ecs.s6-c1m1.small"
   internet_charge_type          = "PayByBandwidth"
   internet_max_bandwidth_in     = 5
-  internet_max_bandwidth_out    = 0
-  io_optimized                  = "none"
+  internet_max_bandwidth_out    = 5
+  io_optimized                  = "optimized"
   key_pair_name                 = "tf-key-pair"
   ram_role_name                 = "xxxxx"
   network_type                  = "vpc"
   security_enhancement_strategy = "Active"
   spot_price_limit              = 5
   spot_strategy                 = "SpotWithPriceLimit"
-  security_group_id             = "sg-zxcvj0lasdf102350asdf9a"
-  system_disk_category          = "cloud_ssd"
-  system_disk_description       = "test disk"
-  system_disk_name              = "hello"
-  system_disk_size              = 40
-  resource_group_id             = "rg-zkdfjahg9zxncv0"
-  userdata                      = "xxxxxxxxxxxxxx"
-  vswitch_id                    = "sw-ljkngaksdjfj0nnasdf"
-  vpc_id                        = "vpc-asdfnbg0as8dfk1nb2"
-  zone_id                       = "beijing-a"
+  security_group_id             = alicloud_security_group.default.id
+  vswitch_id                    = alicloud_vswitch.default.id
+  vpc_id                        = alicloud_vpc.default.id
+  zone_id                       = data.alicloud_zones.default.zones.0.id
+  user_data                     = "xxxxxxxxxxxxxx"
+
+  system_disk {
+    category    = "cloud_ssd"
+    description = "test disk"
+    name        = "hello"
+    size        = 40
+  }
 
   tags = {
     tag1 = "hello"
@@ -62,8 +84,8 @@ resource "alicloud_launch_template" "template" {
     name              = "eth0"
     description       = "hello1"
     primary_ip        = "10.0.0.2"
-    security_group_id = "xxxx"
-    vswitch_id        = "xxxxxxx"
+    security_group_id = alicloud_security_group.default.id
+    vswitch_id        = alicloud_vswitch.default.id
   }
   data_disks {
     name        = "disk1"
@@ -150,6 +172,8 @@ The following arguments are supported:
 * `data_disks` - (Optional) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
 * `image_options` - (Optional) The options of images. See [`image_options`](#image_options) below.
 
+---
+
 ### `system_disk`
 
 The system_disk supports the following:
@@ -164,6 +188,8 @@ The system_disk supports the following:
 * `encrypted` - (Optional) Whether the system disk is encrypted.
 * `kms_key_id` - (Optional) The ID of the KMS key to use for the system disk.
 
+---
+
 ### `network_interfaces`
 
 The network_interfaces supports the following:
@@ -174,6 +200,8 @@ The network_interfaces supports the following:
 * `security_group_id` - (Optional) The security group ID must be one in the same VPC.
 * `vswitch_id` - (Optional) The VSwitch ID for ENI. The instance must be in the same zone of the same VPC network as the ENI, but they may belong to different VSwitches.
 * `delete_on_release` - (Optional) Whether to release the ENI when the instance is released.
+
+---
 
 ### `data_disks`
 
@@ -189,6 +217,8 @@ The data_disks supports the following:
 * `snapshot_id` - (Optional) The snapshot ID used to initialize the data disk.
 * `device` - (Optional) The mount point of the data disk.
 * `kms_key_id` - (Optional) The ID of the KMS key used for the data disk.
+
+---
 
 ### `image_options`
 

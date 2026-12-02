@@ -86,45 +86,59 @@ resource "alicloud_apig_source" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_apig_source&spm=docs.r.apig_source.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `gateway_id` - (Required, ForceNew) The ID of the gateway instance.
 * `k8s_source_info` - (Optional, ForceNew, Set) The ACK cluster source information. Required when `type` is `K8S`. See [`k8s_source_info`](#k8s_source_info) below.
 * `nacos_source_info` - (Optional, ForceNew, Set) The MSE Nacos source information. Required when `type` is `MSE_NACOS`. See [`nacos_source_info`](#nacos_source_info) below.
 * `resource_group_id` - (Optional, Computed) The ID of the resource group.
 * `type` - (Required, ForceNew) The type of the source. Valid values: `K8S` (Container Service for Kubernetes), `MSE_NACOS` (MSE Nacos).
 
+---
+
 ### `k8s_source_info`
 
 The k8s_source_info supports the following:
+
 * `cluster_id` - (Optional, ForceNew) The ID of the ACK cluster.
+
+---
 
 ### `nacos_source_info`
 
 The nacos_source_info supports the following:
+
 * `instance_id` - (Optional, ForceNew) The ID of the MSE Nacos instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 * `association_reason` - The reason for the association status.
 * `association_status` - The association status of the source.
 * `create_time` - The creation timestamp of the source.
 * `nacos_source_info` - The MSE Nacos source information.
-  * `address` - The access address of the Nacos instance.
-  * `cluster_id` - The ID of the Nacos cluster.
 * `source_name` - The name of the source.
 * `update_time` - The update timestamp of the source.
 
+---
+
+### `nacos_source_info`
+
+The nacos_source_info supports the following attributes:
+
+* `address` - The access address of the Nacos instance.
+* `cluster_id` - The ID of the Nacos cluster.
+
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax/operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Source.
 * `delete` - (Defaults to 5 mins) Used when delete the Source.
 * `update` - (Defaults to 6 mins) Used when update the Source.

@@ -14,7 +14,7 @@ For information about Cloud Firewall Nat Firewall Control Policy and how to use 
 
 -> **NOTE:** Available since v1.224.0.
 
-~> **NOTE** Since v1.276.0. Set `new_order = -1` or omit the argument to let the Cloud Backend manage policy ordering automatically. You can also use `alicloud_cloud_firewall_nat_firewall_control_policy_order` to manage the policy ordering.<br>
+~> **NOTE:** Since v1.276.0. Set `new_order = -1` or omit the argument to let the Cloud Backend manage policy ordering automatically. You can also use `alicloud_cloud_firewall_nat_firewall_control_policy_order` to manage the policy ordering.<br>
 If you want manged the policy order in parallel, **do not** set the `new_order`, instead use `alicloud_cloud_firewall_nat_firewall_control_policy_order` manage the policy order.
 
 ## Example Usage
@@ -128,6 +128,7 @@ resource "alicloud_cloud_firewall_nat_firewall_control_policy" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `acl_action` - (Required) The method (action) of access traffic passing through Cloud Firewall in the security access control policy. Valid values:
   - `accept`: Release
   - `drop`: Refused
@@ -136,11 +137,11 @@ The following arguments are supported:
 * `description` - (Required) The description of the access control policy.
 * `dest_port` - (Optional) The destination port of traffic access in the access control policy. Value:
   - When the protocol type is set to ICMP, the value of DestPort is null.
-  
+
   -> **NOTE:**  When the protocol type is ICMP, access control on the destination port is not supported.
 
   - When the protocol type is TCP, UDP, or ANY, and the destination port type (DestPortType) IS group, the value of DestPort is null.
-  
+
   -> **NOTE:**  When you select group (destination port address book) for the destination port type of the access control policy, you do not need to set a specific destination port number. All ports that need to be controlled by this access control policy are included in the destination port address book.
 
   - When the protocol type is TCP, UDP, or ANY, and the destination port type (DestPortType) is port, the value of DestPort is the destination port number.
@@ -214,6 +215,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<acl_uuid>:<nat_gateway_id>:<direction>`.
 * `acl_uuid` - The unique ID of the security access control policy.
 
@@ -223,7 +225,8 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Nat Firewall Control Policy.
 * `delete` - (Defaults to 5 mins) Used when delete the Nat Firewall Control Policy.
 * `update` - (Defaults to 5 mins) Used when update the Nat Firewall Control Policy.

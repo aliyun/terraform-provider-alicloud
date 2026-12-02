@@ -10,8 +10,6 @@ description: |-
 
 Provides a ESA Compression Rule resource.
 
-
-
 For information about ESA Compression Rule and how to use it, see [What is Compression Rule](https://next.api.alibabacloud.com/document/ESA/2024-09-10/CreateCompressionRule).
 
 -> **NOTE:** Available since v1.244.0.
@@ -27,15 +25,39 @@ Basic Usage
 </div></div>
 
 ```terraform
-data "alicloud_esa_sites" "default" {
-  plan_subscribe_type = "enterpriseplan"
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+resource "alicloud_esa_rate_plan_instance" "example" {
+  type         = "NS"
+  auto_renew   = "false"
+  period       = "1"
+  payment_type = "Subscription"
+  coverage     = "overseas"
+  auto_pay     = "true"
+  plan_name    = "high"
+}
+
+resource "random_integer" "default" {
+  min = 10000
+  max = 99999
 }
 
 resource "alicloud_esa_site" "example" {
-  site_name   = "compression.example.com"
-  instance_id = data.alicloud_esa_sites.default.sites.0.instance_id
-  coverage    = "domestic"
-  access_type = "NS"
+  site_name    = "compression-${random_integer.default.result}.com"
+  instance_id  = alicloud_esa_rate_plan_instance.example.id
+  coverage     = "overseas"
+  access_type  = "NS"
+  flatten_mode = "flatten_at_root"
 }
 
 resource "alicloud_esa_compression_rule" "default" {
@@ -55,6 +77,7 @@ resource "alicloud_esa_compression_rule" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `brotli` - (Optional) Brotli compression. Value range:
   - `on`: on.
   - `off`: off.
@@ -64,7 +87,7 @@ The following arguments are supported:
 * `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
-* `rule_enable` - (Optional) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
+* `rule_enable` - (Optional, Computed) Rule switch. When adding global configuration, this parameter does not need to be set. When the configuration leaves it out, the current server value is kept instead of sending an empty value, so an update never overwrites it with an invalid empty rule switch. Value range:
   - `on`: open.
   - `off`: close
 * `rule_name` - (Optional) Rule name. When adding global configuration, this parameter does not need to be set.
@@ -78,12 +101,14 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<config_id>`.
 * `config_id` - Config Id
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Compression Rule.
 * `delete` - (Defaults to 5 mins) Used when delete the Compression Rule.
 * `update` - (Defaults to 5 mins) Used when update the Compression Rule.

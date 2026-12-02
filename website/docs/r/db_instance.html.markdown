@@ -30,6 +30,14 @@ For information about RDS and how to use it, see [What is ApsaraDB for RDS](http
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -68,7 +76,7 @@ resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = "terraform-example"
   vswitch_id               = alicloud_vswitch.example.id
@@ -88,6 +96,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -126,7 +142,7 @@ resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = "terraform-example"
   vswitch_id               = alicloud_vswitch.example.id
@@ -153,6 +169,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 data "alicloud_db_zones" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
@@ -192,7 +216,7 @@ resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = "terraform-example"
   vswitch_id               = join(",", alicloud_vswitch.example.*.id)
@@ -214,6 +238,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf_example"
 }
@@ -249,8 +281,8 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = var.name
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
@@ -258,7 +290,7 @@ resource "alicloud_db_instance" "example" {
   engine_version           = "8.0"
   category                 = "HighAvailability"
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_charge_type     = "Postpaid"
   instance_name            = var.name
   vswitch_id               = join(",", alicloud_vswitch.example.*.id)
@@ -278,6 +310,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-example"
 }
@@ -311,8 +351,8 @@ resource "alicloud_vswitch" "example" {
 }
 
 resource "alicloud_security_group" "example" {
-  name   = var.name
-  vpc_id = alicloud_vpc.example.id
+  security_group_name = var.name
+  vpc_id              = alicloud_vpc.example.id
 }
 
 resource "alicloud_db_instance" "example" {
@@ -340,6 +380,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-accdbinstance"
 }
@@ -381,7 +429,7 @@ resource "alicloud_vswitch" "example" {
 resource "alicloud_db_instance" "example" {
   engine                   = "MySQL"
   engine_version           = "8.0"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
   instance_charge_type     = "Serverless"
   instance_name            = var.name
@@ -408,6 +456,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-accdbinstance"
 }
@@ -445,7 +501,7 @@ data "alicloud_vswitches" "default" {
 resource "alicloud_db_instance" "example" {
   engine                   = "PostgreSQL"
   engine_version           = "14.0"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
   instance_charge_type     = "Serverless"
   instance_name            = var.name
@@ -469,6 +525,14 @@ resource "alicloud_db_instance" "example" {
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-accdbinstance"
 }
@@ -510,7 +574,7 @@ resource "alicloud_vswitch" "example" {
 resource "alicloud_db_instance" "example" {
   engine                   = "SQLServer"
   engine_version           = "2019_std_sl"
-  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.min
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
   instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
   instance_charge_type     = "Serverless"
   instance_name            = var.name
@@ -525,6 +589,82 @@ resource "alicloud_db_instance" "example" {
   }
 }
 
+```
+
+### Create a RDS MySQL instance with multiple whitelist groups
+
+```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+variable "name" {
+  default = "terraform-example"
+}
+
+data "alicloud_db_zones" "example" {
+  engine                   = "MySQL"
+  engine_version           = "8.0"
+  instance_charge_type     = "PostPaid"
+  category                 = "HighAvailability"
+  db_instance_storage_type = "cloud_essd"
+}
+
+data "alicloud_db_instance_classes" "example" {
+  zone_id                  = data.alicloud_db_zones.example.zones.0.id
+  engine                   = "MySQL"
+  engine_version           = "8.0"
+  category                 = "HighAvailability"
+  db_instance_storage_type = "cloud_essd"
+  instance_charge_type     = "PostPaid"
+}
+
+data "alicloud_vpcs" "default" {
+  name_regex = "^default-NODELETING$"
+}
+
+data "alicloud_vswitches" "default" {
+  vpc_id  = data.alicloud_vpcs.default.ids.0
+  zone_id = data.alicloud_db_zones.example.zones.0.id
+}
+
+resource "alicloud_vswitch" "this" {
+  count        = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
+  vswitch_name = var.name
+  vpc_id       = data.alicloud_vpcs.default.ids.0
+  zone_id      = data.alicloud_db_zones.example.zones.0.id
+  cidr_block   = cidrsubnet(data.alicloud_vpcs.default.vpcs.0.cidr_block, 8, 4)
+}
+
+locals {
+  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids.0 : concat(alicloud_vswitch.this[*].id, [""])[0]
+}
+
+resource "alicloud_db_instance" "example" {
+  engine                   = "MySQL"
+  engine_version           = "8.0"
+  db_instance_storage_type = "cloud_essd"
+  instance_type            = data.alicloud_db_instance_classes.example.instance_classes.0.instance_class
+  instance_storage         = data.alicloud_db_instance_classes.example.instance_classes.0.storage_range.0.min
+  instance_charge_type     = "Postpaid"
+  instance_name            = var.name
+  vswitch_id               = local.vswitch_id
+  security_ips             = ["10.0.0.1"]
+
+  db_instance_ip_arrays {
+    name         = "office"
+    security_ips = ["10.10.10.0/24"]
+  }
+
+  db_instance_ip_arrays {
+    name         = "partner"
+    security_ips = ["172.16.0.0/24", "192.168.1.10"]
+  }
+}
 ```
 
 ### Deleting `alicloud_db_instance` or removing it from your configuration
@@ -615,13 +755,26 @@ The following arguments are supported:
   The multiple zone ID can be retrieved by setting `multi` to "true" in the data source `alicloud_zones`.
 * `vswitch_id` - (ForceNew, Optional) The virtual switch ID to launch DB instances in one VPC. If there are multiple vswitches, separate them with commas.
 * `private_ip_address` - (Optional, Available since v1.125.0) The private IP address of the instance. The private IP address must be within the Classless Inter-Domain Routing (CIDR) block of the vSwitch that is specified by the VSwitchId parameter.
-* `security_ips` - (Optional) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
-* `db_instance_ip_array_name` - (Optional, Available since v1.125.0) The name of the IP address whitelist. Default value: Default.
+* `security_ips` - (Optional, Set) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]). The provider retains the legacy serialization behavior for these entries; the API may reject malformed values. When `modify_mode` is `Cover` or unset (the API default), applying `security_ips = []` to an existing instance writes `127.0.0.1` to the selected whitelist group. Read returns that address, and subsequent plans treat the explicit empty list as converged with the `127.0.0.1` state without rewriting the whitelist. Explicit `Append` preserves existing addresses while adding `127.0.0.1`, and `Delete` requests removal of `127.0.0.1`; these modes follow their API semantics and do not guarantee a localhost-only state or the convergence behavior above. During instance creation, if `db_instance_ip_array_name` selects a non-default group that does not already exist, `security_ips = []` does not create or converge that named group: the create request uses `127.0.0.1` without selecting the group, and the legacy-group update is skipped for the new resource. Ensure that the named group exists before relying on the empty-list behavior in a subsequent update. Leaving `security_ips` unset preserves the cloud value.
+* `db_instance_ip_array_name` - (Optional, Available since v1.125.0) The name of the IP address whitelist. Default value: Default. The whitelist group is matched case-insensitively when the whitelist is read back, so a group whose name differs from this value only in letter case still reads back its addresses instead of appearing empty.
 
   -> **NOTE:** A maximum of 200 IP address whitelists can be configured for each instance.
 * `db_instance_ip_array_attribute` - (Optional, Available since v1.125.0) The attribute of the IP address whitelist. By default, this parameter is empty.
 
   -> **NOTE:** The IP address whitelists that have the hidden attribute are not displayed in the ApsaraDB RDS console. These IP address whitelists are used to access Alibaba Cloud services, such as Data Transmission Service (DTS).
+* `db_instance_ip_arrays` - (Optional, Set, Available since v2.4.0) A set of IP address whitelist group blocks for MySQL, PostgreSQL and SQL Server instances. Each block manages one whitelist group, and all configured groups are created, updated or deleted within a single apply. The ModifySecurityIps API contract documents a maximum of 200 whitelist groups per instance, subject to engine- and account-specific quotas. The undeletable `default` group always uses one group, and a `db_instance_ip_array_name` other than `default` uses a second one. The schema allows at most 199 blocks as a static upper bound, and the plan refuses a configuration beyond what this reserved-group occupancy leaves. See [`db_instance_ip_arrays`](#db_instance_ip_arrays) below.
+
+  -> **NOTE:** The ModifySecurityIps API contract also covers MariaDB, but this resource does not support MariaDB groups. Engine- and account-specific quotas can be lower than the API contract's 200-group maximum; in particular, the SQL Server and PostgreSQL console documentation separately reports a limit of 50 whitelist groups per instance. The provider enforces the 199-block schema limit and the plan-time reserved-group check, but does not preflight engine- or account-specific quotas. Hidden system groups used by Alibaba Cloud services (such as DMS, DTS and DAS) and groups created outside Terraform also occupy the instance quota but cannot be counted during plan. The ModifySecurityIps call enforces the effective limit at apply time, so a plan that passes the provider's checks can still fail when the available quota is exhausted or lower than the static upper bound.
+
+  -> **NOTE:** Group names must be unique and must differ from `db_instance_ip_array_name`. Group names are compared case-insensitively, so names that differ only in letter case (for example `office` and `Office`) name the same group: they are rejected as duplicates, and a case variant of `default` or of `db_instance_ip_array_name` is reserved. The ModifySecurityIps contract documents the default group as `Default` while its own examples and the console use `default`, and how the service treats names that differ only in case is not documented, so the provider refuses ambiguous case variants during plan instead of writing, adopting or deleting a group whose identity is uncertain. The group configured through `security_ips` is managed separately and is not managed by `db_instance_ip_arrays`. Removing a block removes that group from the instance and renaming a block removes the old group and creates the new one, except that a rename which differs only in letter case (for example `office` to `Office`) is rejected during the plan, because the service would treat it as a delete and re-create of the same group; remove the group and apply first, then re-add it with the new name. The ModifySecurityIps API has no documented delete-group operation: its `Delete` mode removes the specified IP addresses from a group and requires at least one address to remain, and no group-removal API is documented for any engine. Removal first tries `ModifyMode=Cover` with an empty IP list; if the group remains, the provider tries `ModifyMode=Delete` with the group's current IP list, then requires consistent absence read-backs. This fallback is not a deletion guarantee for every engine or combination. If the write or read-back fails, or absence is not confirmed, the apply returns the original error and the group must be checked outside Terraform. The `default` group and groups that are not managed by this resource are never deleted. Groups with a nonempty `DBInstanceIPArrayAttribute`, including system- or template-provided groups, are protected: they are not adopted, modified or deleted through `db_instance_ip_arrays`. If a previously managed group acquires a nonempty attribute, direct management stops with an error instead of removing its ownership record or changing the group.
+
+  -> **NOTE:** This resource never takes over an existing whitelist group that was created outside Terraform. When a declared group already exists on the instance and is not present in `db_instance_ip_arrays_managed`, the plan fails before any change is made. Delete the group outside Terraform or choose another name. Ownership is recorded only after the API write and a read-back confirm the group, and a failed apply never grants ownership of the declared groups.
+
+  -> **NOTE:** Import does not populate `db_instance_ip_arrays` or `db_instance_ip_arrays_managed`, so whitelist groups created outside Terraform are not adopted. A plan that declares an already existing group after import is refused; remove the group outside Terraform before declaring it.
+
+  -> **NOTE:** The group name must be unique within the block and is validated by the API; it is limited to 1 to 64 characters, and names the API rejects (for example, names containing spaces) are not created. If the API rejects a group during apply, other field updates may already have taken effect. The provider attempts to remove groups created in the same apply and to restore confirmed changes and deletions of previously managed groups, so the recorded prior whitelist matches the cloud; other completed field changes are not restored, and any group whose write outcome is unknown must be checked outside Terraform. The original error is returned.
+
+  -> **NOTE:** `db_instance_ip_arrays` and `template_id_list` are mutually exclusive. Remove all directly managed groups before attaching a whitelist template, and detach the template before declaring directly managed groups. Before creating, modifying or finally removing direct groups, the provider also checks for externally linked whitelist templates and rejects the change if any are linked, so direct writes cannot interfere with template-managed groups.
 * `security_ip_type` - (Optional, Available since v1.125.0) The type of IP address in the IP address whitelist.
 * `db_is_ignore_case` - (Optional, Available since v1.168.0) Specifies whether table names on the instance are case-sensitive. Valid values: `true`, `false`.
   * `true` - Table names are not case-sensitive. This is the default value.
@@ -641,7 +794,7 @@ The following arguments are supported:
   * If the instance is attached with a read-only instance, you can use this parameter to synchronize the IP address whitelist to the read-only instance. If the instance is attached with multiple read-only instances, the read-only instances must be separated by commas (,).
   * If the instance is not attached with a read-only instance, this parameter is empty.
 * `parameters` - (Optional) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm) . See [`parameters`](#parameters) below.
-  
+
   ~> **NOTE:** The system will use `520` or `532` connections from `max_connections` depending on your instance type.
 
 * `force_restart` - (Optional, Available since v1.75.0) Set it to true to make some parameter efficient when modifying them. Default to false.
@@ -649,7 +802,7 @@ The following arguments are supported:
   - Key: It can be up to 64 characters in length. It cannot begin with `aliyun`, `acs:`, `aliyun`, or `https://`. It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with `aliyun`, `acs:`, `http://`, or `https://`. It can be a null string.
 
-  ~> **Note:** From 1.63.0, the tag key and value are case sensitive. Before that, they are not case sensitive.
+  ~> **NOTE:** From 1.63.0, the tag key and value are case sensitive. Before that, they are not case sensitive.
 
 * `security_group_id` - (Deprecated) It has been deprecated from 1.69.0 and use `security_group_ids` instead.
 * `security_group_ids` - (Optional, List(string), Available since v1.69.0) The list IDs to join ECS Security Group. At most supports three security groups.
@@ -664,9 +817,9 @@ The following arguments are supported:
   - false: not to upgrade
 
   -> **NOTE:** Database Engine and Version: Supports only MySQL `5.7` or `8.0` instances.
-  
+
   -> **NOTE:** Storage Type: Supports only ESSD cloud disks and general-purpose cloud disks.
-  
+
   -> **NOTE:** Activation Stage: Supports only during instance creation or when enabling write optimization features for existing  (high-availability/cluster series) instances.
 
 * `optimized_writes` - (Optional, Available since v1.245.0) Write optimization function switch. supported engine type: `MySQL`. Valid values:
@@ -690,12 +843,12 @@ The following arguments are supported:
   -> **NOTE:** For more information about minor engine versions, see Release notes of minor AliPG versions, Release notes of minor AliSQL versions, and Release notes of minor engine versions of ApsaraDB RDS for SQL Server.
 * `zone_id_slave_a` - (Optional, ForceNew, Available since v1.101.0) The region ID of the secondary instance if you create a secondary instance. If you set this parameter to the same value as the ZoneId parameter, the instance is deployed in a single zone. Otherwise, the instance is deployed in multiple zones.
 * `zone_id_slave_b` - (Optional, ForceNew, Available since v1.232.0) RDS MySQL Cluster series instances support creating 1 to 2 secondary nodes at the same time when establishing a new instance. If you have this requirement, you can use this parameter to specify the availability zone for the second secondary node.
-* `ssl_action` - (Optional, Available since v1.90.0) Actions performed on SSL functions. Valid values: 
-  `Open`: turn on SSL encryption; 
-  `Close`: turn off SSL encryption; 
-  `Update`: update SSL certificate. 
+* `ssl_action` - (Optional, Available since v1.90.0) Actions performed on SSL functions. Valid values:
+  `Open`: turn on SSL encryption;
+  `Close`: turn off SSL encryption;
+  `Update`: update SSL certificate.
   See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26254.htm).
-  
+
   -> **NOTE:** The attribute `ssl_action` will be ignored when setting `instance_charge_type = "Serverless"` for SQLServer, PostgreSQL or MariaDB.
 * `ssl_connection_string` - (Optional, Available since v1.198.0) The internal or public endpoint for which the server certificate needs to be created or updated.
 * `tde_status` - (Optional, Available since v1.90.0) The TDE(Transparent Data Encryption) status. After TDE is turned on, it cannot be turned off. See more [engine and engineVersion limitation](https://www.alibabacloud.com/help/zh/doc-detail/26256.htm).
@@ -709,7 +862,10 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is available when the instance runs MySQL.
 * `tde_encryption_key` - (Optional, Available since v1.240.0) The ID of the custom key.
-* `ca_type` - (Optional, Available since v1.124.1) The type of the server certificate. This parameter is supported only when the instance runs PostgreSQL or MySQL with standard or enhanced SSDs. If you set the SSLEnabled parameter to 1, the default value of this parameter is aliyun. **NOTE:** From version 1.231.0, `ca_type` start  support `MySQL` engine. Value range:
+* `ca_type` - (Optional, Available since v1.124.1) The type of the server certificate. This parameter is supported only when the instance runs PostgreSQL or MySQL with standard or enhanced SSDs. If you set the SSLEnabled parameter to 1, the default value of this parameter is aliyun.
+
+  -> **NOTE:** From version 1.231.0, `ca_type` starts to support `MySQL` engine. Value range:
+
   - aliyun: a cloud certificate
   - custom: a custom certificate
 * `collect_stat_mode` - (Optional, Available since v1.277.0) Specify the point in time at which the system collects the statistics of the instance.
@@ -740,19 +896,23 @@ The following arguments are supported:
 * `force_encryption` - (Optional, Available since v1.277.0) Specifies whether to enable the forceful SSL encryption feature. This parameter is supported for ApsaraDB RDS for MySQL, PostgreSQL and SQL Server instances. Valid values:
   - 1: enables the feature.
   - 0: disables the feature.
-* `ssl_certificate` -(Optional, Available in 1.277.0) The custom certificate.
+* `ssl_certificate` - (Optional, Available in 1.277.0) The custom certificate.
   - Public endpoint: oss-<The ID of the region>.aliyuncs.com:<The name of the bucket>:<The name of the certificate file (The file name contains the extension.)>.
   - Internal endpoint: oss-<The ID of the region>-internal.aliyuncs.com:<The name of the bucket>:<The name of the certificate file (The file name contains the extension.)>.
-* `ssl_password` -(Optional, Available in 1.277.0) The password of the certificate.
-* `tde_private_key` -(Optional, Available in 1.277.0) The file that contains the private key of the certificate.<a class="workbench-show-detail toggle-down">.
-* `tde_certificate` -(Optional, Available in 1.277.0) The file that contains the certificate.<a class="workbench-show-detail toggle-down">.
-* `tde_password` -(Optional, Available in 1.277.0) The password of the certificate.
-* `tde_db_name` -(Optional, Available in 1.277.0) The name of the database for which you want to enable TDE. You can specify up to 50 database names in a single request. If you specify multiple database names, separate the database names with commas (,).
+* `ssl_password` - (Optional, Available in 1.277.0) The password of the certificate.
+* `tde_private_key` - (Optional, Available in 1.277.0) The file that contains the private key of the certificate.<a class="workbench-show-detail toggle-down">.
+* `tde_certificate` - (Optional, Available in 1.277.0) The file that contains the certificate.<a class="workbench-show-detail toggle-down">.
+* `tde_password` - (Optional, Available in 1.277.0) The password of the certificate.
+* `tde_db_name` - (Optional, Available in 1.277.0) The name of the database for which you want to enable TDE. You can specify up to 50 database names in a single request. If you specify multiple database names, separate the database names with commas (,).
 
   -> **NOTE:** This parameter is available and must be specified only when the instance runs SQL Server 2019 SE or an Enterprise Edition of SQL Server.
 
-* `server_cert` - (Optional, Available since v1.124.1) The content of the server certificate. This parameter is supported only when the instance runs PostgreSQL or MySQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter. **NOTE:** From version 1.231.0, `server_cert` start  support `MySQL` engine.
-* `server_key` - (Optional, Available since v1.124.1) The private key of the server certificate. This parameter is supported only when the instance runs PostgreSQL or MySQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter. **NOTE:** From version 1.231.0, `server_key` start support `MySQL` engine.
+* `server_cert` - (Optional, Available since v1.124.1) The content of the server certificate. This parameter is supported only when the instance runs PostgreSQL or MySQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter.
+
+  -> **NOTE:** From version 1.231.0, `server_cert` start  support `MySQL` engine.
+* `server_key` - (Optional, Available since v1.124.1) The private key of the server certificate. This parameter is supported only when the instance runs PostgreSQL or MySQL with standard or enhanced SSDs. If you set the CAType parameter to custom, you must also specify this parameter.
+
+  -> **NOTE:** From version 1.231.0, `server_key` start support `MySQL` engine.
 * `client_ca_enabled` - (Optional, Available since v1.124.1) Specifies whether to enable the public key of the CA that issues client certificates. This parameter is supported only when the instance runs PostgreSQL with standard or enhanced SSDs. Valid values:
   - 1: enables the public key
   - 0: disables the public key
@@ -820,7 +980,7 @@ The following arguments are supported:
   * **serverless_basic**: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.200.0)
   * **serverless_standard**: RDS Serverless Basic Edition. This edition is available only for instances that run MySQL and PostgreSQL. (Available since v1.204.0)
   * **serverless_ha**: RDS Serverless High-availability Edition for SQL Server. (Available since v1.204.0)
-  
+
   -> **NOTE:** `zone_id_slave_a` and `zone_id_slave_b` can specify slave zone ids when creating the high-availability or enterprise edition instances. Meanwhile, `vswitch_id` needs to pass in the corresponding vswitch id to the slave zone by order (If the `vswitch_id` is not specified, the classic network version will be created). For example, `zone_id` = "zone-a" and `zone_id_slave_a` = "zone-c", `zone_id_slave_b` = "zone-b", then the `vswitch_id` must be "vsw-zone-a,vsw-zone-c,vsw-zone-b". Of course, you can also choose automatic allocation , for example, `zone_id` = "zone-a" and `zone_id_slave_a` = "Auto",`zone_id_slave_b` = "Auto", then the `vswitch_id` must be "vsw-zone-a,Auto,Auto". The list contains up to 2 slave zone ids , separated by commas.
 * `pg_hba_conf` - (Optional, Available since v1.155.0) The configuration of [AD domain](https://www.alibabacloud.com/help/en/doc-detail/349288.htm) . See [`pg_hba_conf`](#pg_hba_conf) below.
 * `babelfish_port` - (Optional, Available since v1.176.0) The TDS port of the instance for which Babelfish is enabled.
@@ -830,7 +990,6 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter takes effect only when you create an ApsaraDB RDS for PostgreSQL instance. For more information, see [Introduction to Babelfish](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/babelfish-for-pg).
 * `vpc_id` - (Optional, ForceNew, Available since v1.185.0) The VPC ID of the instance.
-
 
   -> **NOTE:** This parameter applies only to ApsaraDB RDS for MySQL instances. For more information about Upgrade the major engine version of an ApsaraDB RDS for MySQL instance, see [Upgrade the major engine version of an RDS instance in the ApsaraDB RDS console](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/upgrade-the-major-engine-version-of-an-apsaradb-rds-for-mysql-instance-1).
 * `effective_time` - (Optional, Available since v1.191.0) The method to update the engine version and change.  Default value: Immediate. Valid values:
@@ -849,11 +1008,20 @@ The following arguments are supported:
   - false
 
 * `node_id` - (Optional, Available since v1.213.1) The globally unique identifier (GUID) of the secondary instance. You can call the DescribeDBInstanceHAConfig operation to query the GUID of the secondary instance.
-* `force` - (Optional, ForceNew, Available since v1.213.1) Specifies whether to enable forcible switching. Valid values:
+* `force` - (Optional, Available since v1.213.1) Specifies whether to enable forcible switching. Valid values:
   - Yes
   - No
 
 * `db_param_group_id` - (Optional, Available since v1.222.0) Parameter template ID. Only MySQL and PostgreSQL support this parameter. If this parameter is not specified, the default parameter template is used. You can also customize a parameter template and use it here.
+
+### `db_instance_ip_arrays`
+
+The db_instance_ip_arrays mapping supports the following:
+
+* `name` - (Optional, String, Available since v2.4.0) The name of the IP address whitelist group. When a `db_instance_ip_arrays` block is declared, `name` must be explicitly set to a non-empty string; omitting it or setting it to `""` fails during plan before any whitelist change. It must be 1 to 64 characters long, must be unique within this block set, and must differ from `db_instance_ip_array_name`. Group names are compared case-insensitively, so `Office` and `office` are the same group name and are rejected as a duplicate. The service also validates the group-name characters: on RDS MySQL, writing a group whose name contains uppercase letters is rejected by ModifySecurityIps with the `InvalidGroupName.Malformed` error, so use lowercase letters, digits and underscores. Renaming the group deletes the old group and creates the new one, except that a rename which differs only in letter case is rejected during the plan; remove the group and apply first, then re-add it with the new name.
+* `security_ips` - (Optional, Set, Available since v2.4.0) A set of IP addresses or CIDR blocks in the group. At least one entry is required; a group without any entry is rejected during plan. Each element must contain exactly one IP address or CIDR block as a non-empty string without leading or trailing whitespace. Use separate set elements for multiple entries; a comma-separated list within one element is rejected. This restriction applies only to `db_instance_ip_arrays[*].security_ips`; the legacy top-level `security_ips` attribute continues to accept comma-separated entries.
+
+---
 
 ### `parameters`
 
@@ -861,6 +1029,8 @@ The parameters mapping supports the following:
 
 * `name` - (Required) The parameter name.
 * `value` - (Required) The parameter value.
+
+---
 
 ### `pg_hba_conf`
 
@@ -880,6 +1050,8 @@ The pg_hba_conf mapping supports the following:
 * `method` - (Required) The authentication method of Lightweight Directory Access Protocol (LDAP). Valid values: `trust`, `reject`, `scram-sha-256`, `md5`, `password`, `gss`, `sspi`, `ldap`, `radius`, `cert`, `pam`.
 * `option` - (Optional) Optional. The value of this parameter is based on the value of the HbaItem.N.Method parameter. In this topic, LDAP is used as an example. You must configure this parameter. For more information, see [Authentication Methods](https://www.postgresql.org/docs/11/auth-methods.html).
 
+---
+
 ### `babelfish_config`
 
 The babelfish_config mapping supports the following:
@@ -888,6 +1060,8 @@ The babelfish_config mapping supports the following:
 * `migration_mode` - (Required, ForceNew) The migration mode of the instance. Valid values: **single-db** and **multi-db**.
 * `master_username` - (Required, ForceNew) The name of the administrator account. The name can contain lowercase letters, digits, and underscores (_). It must start with a letter and end with a letter or digit. It can be up to 63 characters in length and cannot start with pg.
 * `master_user_password` - (Required, ForceNew) The password of the administrator account. The password must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. It must be 8 to 32 characters in length. The password can contain any of the following characters:! @ # $ % ^ & * () _ + - =
+
+---
 
 ### `serverless_config`
 
@@ -905,7 +1079,7 @@ The serverless_config mapping supports the following:
 * `auto_pause` - (Optional, Available since v1.200.0) Specifies whether to enable the smart startup and stop feature for the serverless instance. Valid values:
   - true: enables the feature.
   - false: disables the feature. This is the default value.
-  > - Only MySQL Serverless instances need to set this parameter. If there is no connection within 10 minutes, it will enter a paused state and automatically wake up when the connection enters. 
+  > - Only MySQL Serverless instances need to set this parameter. If there is no connection within 10 minutes, it will enter a paused state and automatically wake up when the connection enters.
   > - Terraform does not support automatic start and stop when creating serverless instances, because the instances will automatically become STOPPED after 10 minutes. As a result, the state of the instances will be checked when the apply and other operations are executed. So pass FALSE for the current argument.
 
 * `switch_force` - (Optional, Available since v1.200.0) Specifies whether to enable the forced scaling feature for the serverless instance. Valid values:
@@ -925,12 +1099,13 @@ The following attributes are exported:
 * `status` - (Available since v1.204.1) The status of db instance.
 * `create_time` - (Available since v1.204.1) The creation time of db instance.
 * `templates` - (Computed, Available since v1.254.0) Whitelist Template Details.
+* `db_instance_ip_arrays_managed` - (Map, Computed, Available since v2.4.0) The provider-maintained ownership record for directly managed whitelist groups and their last confirmed addresses. It is used to decide whether a declared group may be updated or removed. Its keys and values are internal state data and must not be configured or relied upon as a stable user-facing representation.
 
 ## Timeouts
 
 -> **NOTE:** Available since v1.52.1.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 50 mins) Used when creating the db instance (until it reaches the initial `Running` status).
 * `update` - (Defaults to 30 mins) Used when updating the db instance (until it reaches the initial `Running` status).

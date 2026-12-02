@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"math"
 	"reflect"
 	"sort"
 	"strconv"
@@ -256,11 +257,26 @@ func ConvertListMapToJsonString(configured []map[string]interface{}) (string, er
 	return result, nil
 }
 
+// ConvertMapFloat64ToJsonString marshals a map whose values are JSON numbers.
+// RpcPost decodes response bodies with json.Decoder.UseNumber, so values are
+// usually json.Number already, but callers also pass values from other
+// sources; type-check instead of asserting so an unexpected value returns an
+// error rather than panicking. Strings and Go numeric types are converted to
+// json.Number, with invalid literals rejected by json.Marshal.
 func ConvertMapFloat64ToJsonString(m map[string]interface{}) (string, error) {
 	sm := make(map[string]json.Number, len(m))
 
 	for k, v := range m {
-		sm[k] = v.(json.Number)
+		switch value := v.(type) {
+		case json.Number:
+			sm[k] = value
+		case string:
+			sm[k] = json.Number(value)
+		case float32, float64, int, int32, int64, uint, uint32, uint64:
+			sm[k] = json.Number(fmt.Sprint(v))
+		default:
+			return "", fmt.Errorf("value of key %q has unsupported type %T for a JSON number", k, v)
+		}
 	}
 
 	if result, err := json.Marshal(sm); err != nil {
@@ -370,6 +386,59 @@ func Interface2Bool(i interface{}) bool {
 		return i.(bool)
 	default:
 		return false
+	}
+}
+
+// Interface2Int32 converts i to int32 only when its value genuinely fits in the
+// int32 range. A value that overflows int32 (e.g. a full-width int64) is not
+// representable, so it is treated as unconvertible and yields 0 rather than
+// silently wrapping to a garbage value like int32(math.MaxInt64) == -1.
+func Interface2Int32(i interface{}) int32 {
+	if i == nil {
+		return 0
+	}
+	// json.Number's Kind is String, so handle it before the Kind switch to keep
+	// its integer value intact rather than going through the plain-string path.
+	if n, ok := i.(json.Number); ok {
+		v, err := n.Int64()
+		if err != nil || v > math.MaxInt32 || v < math.MinInt32 {
+			return 0
+		}
+		return int32(v)
+	}
+	switch reflect.TypeOf(i).Kind() {
+	case reflect.String:
+		// ParseInt with bitSize 32 returns ErrRange on overflow; reject it.
+		v, err := strconv.ParseInt(i.(string), 10, 32)
+		if err != nil {
+			return 0
+		}
+		return int32(v)
+	case reflect.Bool:
+		if i.(bool) {
+			return 1
+		}
+		return 0
+	case reflect.Int, reflect.Int8, reflect.Int16, reflect.Int32, reflect.Int64:
+		v := reflect.ValueOf(i).Int()
+		if v > math.MaxInt32 || v < math.MinInt32 {
+			return 0
+		}
+		return int32(v)
+	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
+		v := reflect.ValueOf(i).Uint()
+		if v > math.MaxInt32 {
+			return 0
+		}
+		return int32(v)
+	case reflect.Float32, reflect.Float64:
+		v := reflect.ValueOf(i).Float()
+		if v > math.MaxInt32 || v < math.MinInt32 {
+			return 0
+		}
+		return int32(v)
+	default:
+		return 0
 	}
 }
 

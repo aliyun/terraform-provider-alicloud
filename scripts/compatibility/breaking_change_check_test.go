@@ -848,6 +848,204 @@ func TestParseFrameworkSchemaFromAST(t *testing.T) {
 	}
 }
 
+func TestSDKSchemaCompatibilityUsesNestedFieldPaths(t *testing.T) {
+	const source = `package example
+
+var fields = map[string]*schema.Schema{
+	"datasource_config": {
+		Type: schema.TypeList, Optional: true,
+		Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+			"product_category": {Type: schema.TypeString, Optional: true, %s},
+		}},
+	},
+	%s
+}
+`
+	const observeResource = `
+	"observe_resource_config": {
+		Type: schema.TypeList, Optional: true,
+		Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+			"product_category": {Type: schema.TypeString, Optional: true, %s},
+		}},
+	},
+`
+	oldAttrs := ParseSchemaFromAST(fmt.Sprintf(source, "", ""))
+	tests := []struct {
+		name          string
+		datasource    string
+		observe       string
+		wantsBreaking bool
+	}{
+		{name: "same name on a new path", observe: "ForceNew: true"},
+		{name: "ForceNew added on an existing path", datasource: "ForceNew: true", wantsBreaking: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newAttrs := ParseSchemaFromAST(fmt.Sprintf(source, tt.datasource, fmt.Sprintf(observeResource, tt.observe)))
+			if got := IsBreakingChange(oldAttrs, newAttrs); got != tt.wantsBreaking {
+				t.Errorf("IsBreakingChange = %v, want %v", got, tt.wantsBreaking)
+			}
+		})
+	}
+}
+
+func TestFrameworkSchemaUsesNestedAttributeAndBlockPaths(t *testing.T) {
+	const source = `package example
+
+var resourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datasource_config": fw.SingleNestedAttribute{
+			Attributes: map[string]fw.Attribute{
+				"product_category": fw.StringAttribute{Optional: true},
+			},
+		},
+	},
+	Blocks: map[string]fw.Block{
+		"observe_resource_config": fw.ListNestedBlock{
+			NestedObject: fw.NestedBlockObject{
+				Attributes: map[string]fw.Attribute{
+					"product_category": fw.StringAttribute{Optional: true, PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()}},
+				},
+			},
+		},
+	},
+}
+`
+	attrs := ParseFrameworkSchemaFromAST(source)
+	if attr, ok := attrs["datasource_config.product_category"]; !ok || attr["Type"] != "TypeString" || attr["ForceNew"] != nil {
+		t.Errorf("datasource_config.product_category = %v, want TypeString without ForceNew", attr)
+	}
+	if attr, ok := attrs["observe_resource_config.product_category"]; !ok || attr["Type"] != "TypeString" || attr["ForceNew"] != true {
+		t.Errorf("observe_resource_config.product_category = %v, want TypeString with ForceNew", attr)
+	}
+	if _, ok := attrs["product_category"]; ok {
+		t.Error("nested product_category stored without its path")
+	}
+}
+
+func TestFrameworkSchemaReadsObjectElementTypes(t *testing.T) {
+	// A computed list of objects is declared as a ListAttribute whose
+	// ElementType is an ObjectType. The object's field list is usually a named
+	// package-level variable, so the parser has to follow the reference before
+	// it can see any field at all.
+	const source = `package example
+
+var datapointAttrTypes = map[string]attr.Type{
+	"uuid":    types.StringType,
+	"average": types.Float64Type,
+}
+
+var datapointObjectType = types.ObjectType{AttrTypes: datapointAttrTypes}
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{
+			Computed:    true,
+			ElementType: datapointObjectType,
+		},
+		"groups": fw.ListAttribute{
+			Computed:    true,
+			ElementType: types.ObjectType{AttrTypes: map[string]attr.Type{
+				"group_id": types.StringType,
+				"nested":   types.ObjectType{AttrTypes: map[string]attr.Type{"inner": types.Int64Type}},
+			}},
+		},
+	},
+}
+`
+	attrs := ParseFrameworkSchemaFromAST(source)
+
+	for path, wantType := range map[string]string{
+		"datapoints.uuid":     "TypeString",
+		"datapoints.average":  "TypeFloat",
+		"groups.group_id":     "TypeString",
+		"groups.nested.inner": "TypeInt",
+	} {
+		attr, ok := attrs[path]
+		if !ok {
+			t.Errorf("%s is missing from the parsed schema", path)
+			continue
+		}
+		if attr["Type"] != wantType {
+			t.Errorf("%s type = %v, want %s", path, attr["Type"], wantType)
+		}
+		// A field known only from an attr.Type list carries no schema
+		// modifier of its own.
+		if attr["Optional"] != nil || attr["Required"] != nil || attr["ForceNew"] != nil {
+			t.Errorf("%s = %v, want no modifier", path, attr)
+		}
+	}
+	if attr := attrs["datapoints"]; attr["Type"] != "TypeList" {
+		t.Errorf("datapoints = %v, want TypeList", attr)
+	}
+	if _, ok := attrs["uuid"]; ok {
+		t.Error("nested uuid stored without its path")
+	}
+}
+
+func TestFrameworkObjectFieldRemovalIsBreaking(t *testing.T) {
+	// A field declared in the object's AttrTypes list disappears while a
+	// sibling stays: the object still resolves, so the removal is real.
+	oldSrc := `package example
+
+var attrTypes = map[string]attr.Type{
+	"uuid":  types.StringType,
+	"value": types.Float64Type,
+}
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{Computed: true, ElementType: types.ObjectType{AttrTypes: attrTypes}},
+	},
+}
+`
+	newSrc := `package example
+
+var attrTypes = map[string]attr.Type{
+	"uuid": types.StringType,
+}
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{Computed: true, ElementType: types.ObjectType{AttrTypes: attrTypes}},
+	},
+}
+`
+	if !IsBreakingChange(ParseFrameworkSchemaFromAST(oldSrc), ParseFrameworkSchemaFromAST(newSrc)) {
+		t.Error("Expected the removal of datapoints.value to be detected as breaking")
+	}
+}
+
+func TestFrameworkObjectFieldUnresolvedParentIsNotBreaking(t *testing.T) {
+	// The field list moved to a sibling file, which this single-file
+	// comparison never reads. Every field under the parent then looks removed,
+	// but nothing was taken out of the schema, so the check must not fail.
+	oldSrc := `package example
+
+var attrTypes = map[string]attr.Type{
+	"uuid":  types.StringType,
+	"value": types.Float64Type,
+}
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{Computed: true, ElementType: types.ObjectType{AttrTypes: attrTypes}},
+	},
+}
+`
+	newSrc := `package example
+
+var dataSourceSchema = fw.Schema{
+	Attributes: map[string]fw.Attribute{
+		"datapoints": fw.ListAttribute{Computed: true, ElementType: types.ObjectType{AttrTypes: sharedAttrTypes}},
+	},
+}
+`
+	if IsBreakingChange(ParseFrameworkSchemaFromAST(oldSrc), ParseFrameworkSchemaFromAST(newSrc)) {
+		t.Error("Expected an unresolvable object type not to be reported as a field removal")
+	}
+}
+
 func TestParseSchemasMergesSDKv2AndFramework(t *testing.T) {
 	src := `package mixed
 
@@ -976,5 +1174,368 @@ func (r *userResource) Schema(ctx context.Context, req resource.SchemaRequest, r
 `
 	if IsBreakingChange(parseSchemas(flatSrc), parseSchemas(frameworkSrc)) {
 		t.Error("A migrated SDKv2->framework entity must not report phantom breaking changes")
+	}
+}
+
+func TestForceNewBooleanValues(t *testing.T) {
+	t.Run("adding explicit ForceNew false is not breaking", func(t *testing.T) {
+		oldAttrs := map[string]map[string]interface{}{
+			"field1": {"Name": "field1", "Type": "TypeString", "Optional": true},
+		}
+		newAttrs := map[string]map[string]interface{}{
+			"field1": {"Name": "field1", "Type": "TypeString", "Optional": true, "ForceNew": false},
+		}
+		if IsBreakingChange(oldAttrs, newAttrs) {
+			t.Fatal("adding ForceNew: false must not be treated as a breaking change")
+		}
+	})
+
+	t.Run("changing ForceNew false to true is breaking", func(t *testing.T) {
+		oldAttrs := map[string]map[string]interface{}{
+			"field1": {"Name": "field1", "Type": "TypeString", "Optional": true, "ForceNew": false},
+		}
+		newAttrs := map[string]map[string]interface{}{
+			"field1": {"Name": "field1", "Type": "TypeString", "Optional": true, "ForceNew": true},
+		}
+		if !IsBreakingChange(oldAttrs, newAttrs) {
+			t.Fatal("changing ForceNew: false to true must be detected as breaking")
+		}
+	})
+}
+
+func TestForceNewSchemaOnlyPureFalsePositives(t *testing.T) {
+	t.Run("computed-only attribute adding ForceNew is allowed", func(t *testing.T) {
+		oldAttrs := map[string]map[string]interface{}{
+			"status": {"Name": "status", "Type": "TypeString", "Computed": true},
+		}
+		newAttrs := map[string]map[string]interface{}{
+			"status": {"Name": "status", "Type": "TypeString", "Computed": true, "ForceNew": true},
+		}
+		if IsBreakingChange(oldAttrs, newAttrs) {
+			t.Fatal("adding ForceNew to a Computed-only attribute must be allowed")
+		}
+	})
+
+	t.Run("optional+computed attribute without context stays breaking", func(t *testing.T) {
+		oldAttrs := map[string]map[string]interface{}{
+			"notify_strategy": {"Name": "notify_strategy", "Type": "TypeString", "Optional": true, "Computed": true},
+		}
+		newAttrs := map[string]map[string]interface{}{
+			"notify_strategy": {"Name": "notify_strategy", "Type": "TypeString", "Optional": true, "Computed": true, "ForceNew": true},
+		}
+		if !IsBreakingChange(oldAttrs, newAttrs) {
+			t.Fatal("Optional+Computed attribute must still fail closed without Update proof")
+		}
+	})
+
+	t.Run("child under an already-ForceNew parent block is allowed", func(t *testing.T) {
+		oldAttrs := map[string]map[string]interface{}{
+			"dm_attributes":              {"Name": "dm_attributes", "Type": "TypeList", "Optional": true, "ForceNew": true},
+			"dm_attributes.account_name": {"Name": "account_name", "Type": "TypeString", "Optional": true},
+		}
+		newAttrs := map[string]map[string]interface{}{
+			"dm_attributes":              {"Name": "dm_attributes", "Type": "TypeList", "Optional": true, "ForceNew": true},
+			"dm_attributes.account_name": {"Name": "account_name", "Type": "TypeString", "Optional": true, "ForceNew": true},
+		}
+		if IsBreakingChange(oldAttrs, newAttrs) {
+			t.Fatal("marking a child ForceNew under an already-ForceNew parent must be allowed")
+		}
+	})
+}
+
+func TestForceNewAllowedWhenUnhandledInOldUpdate(t *testing.T) {
+	const baseResource = `package mnsopen
+
+import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+func resourceSubscription() *schema.Resource {
+	return &schema.Resource{
+		Create: resourceSubscriptionCreate,
+		Read:   resourceSubscriptionRead,
+		Update: resourceSubscriptionUpdate,
+		Delete: resourceSubscriptionDelete,
+		Schema: map[string]*schema.Schema{
+			"push_type": {
+				Type:     schema.TypeString,
+				Required: true,
+				%s
+			},
+			"notify_strategy": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				%s
+			},
+			"dlq_policy": {
+				Type:     schema.TypeList,
+				Optional: true,
+				Computed: true,
+				%s
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"enabled": {
+							Type:     schema.TypeBool,
+							Optional: true,
+							%s
+						},
+					},
+				},
+			},
+			"tags": {
+				Type:     schema.TypeMap,
+				Optional: true,
+				%s
+			},
+		},
+	}
+}
+
+func resourceSubscriptionCreate(d *schema.ResourceData, meta interface{}) error {
+	_ = d.Get("push_type")
+	return resourceSubscriptionRead(d, meta)
+}
+
+func resourceSubscriptionRead(d *schema.ResourceData, meta interface{}) error {
+	// Even if Read reads push_type, the trailing Read call in Update must not
+	// mark push_type as updated.
+	_ = d.Get("push_type")
+	return nil
+}
+
+func resourceSubscriptionUpdate(d *schema.ResourceData, meta interface{}) error {
+	_ = d.Id()
+	_ = d.Timeout(schema.TimeoutUpdate)
+	if d.HasChange("notify_strategy") {
+		_ = d.Get("notify_strategy")
+	}
+	if d.HasChange("dlq_policy") {
+		if d.HasChange("dlq_policy.0.enabled") {
+			_ = d.Get("dlq_policy")
+		}
+	}
+	if !d.IsNewResource() {
+		_ = svc.SetResourceTags(d, "subscription")
+	}
+	return resourceSubscriptionRead(d, meta)
+}
+
+func resourceSubscriptionDelete(d *schema.ResourceData, meta interface{}) error {
+	return nil
+}
+`
+	oldSrc := fmt.Sprintf(baseResource, "", "", "", "", "")
+
+	tests := []struct {
+		name     string
+		push     string
+		notify   string
+		dlq      string
+		dlqEn    string
+		tags     string
+		wantPass bool
+	}{
+		{name: "unhandled push_type (even without Read back) allowed", push: "ForceNew: true,", wantPass: true},
+		{name: "handled notify_strategy stays breaking", notify: "ForceNew: true,", wantPass: false},
+		{name: "handled dlq_policy block stays breaking", dlq: "ForceNew: true,", wantPass: false},
+		{name: "handled nested dlq_policy.enabled stays breaking", dlqEn: "ForceNew: true,", wantPass: false},
+		{name: "tags handled by SetResourceTags stays breaking", tags: "ForceNew: true,", wantPass: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			newSrc := fmt.Sprintf(baseResource, tt.push, tt.notify, tt.dlq, tt.dlqEn, tt.tags)
+			got := compareBreakingChange("alicloud_message_service_subscription", oldSrc, newSrc)
+			if got != tt.wantPass {
+				t.Errorf("compareBreakingChange = %v, want %v", got, tt.wantPass)
+			}
+		})
+	}
+}
+
+func TestForceNewNoUpdateOrNoopUpdateAllowed(t *testing.T) {
+	for _, updateHook := range []string{"", "Update: schema.Noop,", "UpdateContext: schema.NoopContext,"} {
+		const tmpl = `package example
+
+import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+func resourceImmutable() *schema.Resource {
+	return &schema.Resource{
+		Create: resourceImmutableCreate,
+		Read:   resourceImmutableRead,
+		%s
+		Delete: resourceImmutableDelete,
+		Schema: map[string]*schema.Schema{
+			"name": {
+				Type:     schema.TypeString,
+				Required: true,
+				%s
+			},
+		},
+	}
+}
+`
+		oldSrc := fmt.Sprintf(tmpl, updateHook, "")
+		newSrc := fmt.Sprintf(tmpl, updateHook, "ForceNew: true,")
+		if !compareBreakingChange("alicloud_immutable", oldSrc, newSrc) {
+			t.Errorf("updateHook=%q: expected adding ForceNew to pass when resource has no Update handler", updateHook)
+		}
+	}
+}
+
+func TestForceNewLocalHelperTracingAndFailClosedGuards(t *testing.T) {
+	t.Run("same-file helper tracks handled fields and allows unhandled sibling", func(t *testing.T) {
+		const tmpl = `package example
+
+import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+func resourceWithHelper() *schema.Resource {
+	return &schema.Resource{
+		Create: resourceWithHelperCreate,
+		Read:   resourceWithHelperRead,
+		Update: resourceWithHelperUpdate,
+		Delete: resourceWithHelperDelete,
+		Schema: map[string]*schema.Schema{
+			"handled_in_helper": {Type: schema.TypeString, Optional: true, %s},
+			"never_updated":     {Type: schema.TypeString, Optional: true, %s},
+		},
+	}
+}
+
+func resourceWithHelperUpdate(d *schema.ResourceData, meta interface{}) error {
+	if err := applyHelperUpdate(d, meta); err != nil {
+		return err
+	}
+	return resourceWithHelperRead(d, meta)
+}
+
+func applyHelperUpdate(rd *schema.ResourceData, _ interface{}) error {
+	if rd.HasChange("handled_in_helper") {
+		_ = rd.Get("handled_in_helper")
+	}
+	return nil
+}
+
+func resourceWithHelperRead(d *schema.ResourceData, meta interface{}) error { return nil }
+`
+		oldSrc := fmt.Sprintf(tmpl, "", "")
+		if !compareBreakingChange("alicloud_helper_example", oldSrc, fmt.Sprintf(tmpl, "", "ForceNew: true")) {
+			t.Fatal("expected never_updated to be allowed when same-file helper only touches handled_in_helper")
+		}
+		if compareBreakingChange("alicloud_helper_example", oldSrc, fmt.Sprintf(tmpl, "ForceNew: true", "")) {
+			t.Fatal("expected handled_in_helper to stay breaking when traced through same-file helper")
+		}
+	})
+
+	failClosedCases := []struct {
+		name       string
+		updateBody string
+	}{
+		{name: "external package helper receives d", updateBody: `_ = externalSvc.UpdateAll(d)`},
+		{name: "sibling file function receives d", updateBody: `_ = siblingFileHelper(d, meta)`},
+		{name: "dynamic HasChange key", updateBody: `k := "field1"; _ = d.HasChange(k)`},
+		{name: "GetRawConfig inspects arbitrary fields", updateBody: `_ = d.GetRawConfig()`},
+		{name: "HasChangeExcept inspects all other fields", updateBody: `_ = d.HasChangeExcept("other")`},
+		{name: "aliasing d fails closed", updateBody: `rd := d; _ = rd.Id()`},
+	}
+
+	const failClosedTmpl = `package example
+
+import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+func resourceOpaque() *schema.Resource {
+	return &schema.Resource{
+		Create: resourceOpaqueCreate,
+		Read:   resourceOpaqueRead,
+		Update: resourceOpaqueUpdate,
+		Delete: resourceOpaqueDelete,
+		Schema: map[string]*schema.Schema{
+			"field1": {Type: schema.TypeString, Optional: true, %s},
+		},
+	}
+}
+
+func resourceOpaqueUpdate(d *schema.ResourceData, meta interface{}) error {
+	%s
+	return nil
+}
+`
+	for _, tc := range failClosedCases {
+		t.Run(tc.name, func(t *testing.T) {
+			oldSrc := fmt.Sprintf(failClosedTmpl, "", tc.updateBody)
+			newSrc := fmt.Sprintf(failClosedTmpl, "ForceNew: true", tc.updateBody)
+			if compareBreakingChange("alicloud_opaque", oldSrc, newSrc) {
+				t.Errorf("%s: expected checker to fail closed on opaque Update", tc.name)
+			}
+		})
+	}
+
+	t.Run("framework resource adding RequiresReplace fails closed", func(t *testing.T) {
+		oldSrc := `package example
+
+func (r *fwResource) Schema() {
+	resp.Schema = schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"field1": schema.StringAttribute{Optional: true},
+		},
+	}
+}
+`
+		newSrc := `package example
+
+func (r *fwResource) Schema() {
+	resp.Schema = schema.Schema{
+		Attributes: map[string]schema.Attribute{
+			"field1": schema.StringAttribute{
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+		},
+	}
+}
+`
+		if compareBreakingChange("alicloud_fw_example", oldSrc, newSrc) {
+			t.Fatal("expected framework resource ForceNew addition to fail closed")
+		}
+	})
+}
+
+func TestForceNewCorrectionRegistryIsRegistrationGated(t *testing.T) {
+	const tmpl = `package example
+
+import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+func resourceLegacy() *schema.Resource {
+	return &schema.Resource{
+		Create: resourceLegacyCreate,
+		Read:   resourceLegacyRead,
+		Update: resourceLegacyUpdate,
+		Delete: resourceLegacyDelete,
+		Schema: map[string]*schema.Schema{
+			"registered_attr":   {Type: schema.TypeString, Optional: true, %s},
+			"unregistered_attr": {Type: schema.TypeString, Optional: true, %s},
+		},
+	}
+}
+
+func resourceLegacyUpdate(d *schema.ResourceData, meta interface{}) error {
+	// Opaque external helper so static analysis fails closed; only the registry
+	// can exempt registered_attr.
+	return externalService.Update(d)
+}
+`
+	orig := forceNewCorrectionRegistry
+	t.Cleanup(func() { forceNewCorrectionRegistry = orig })
+	forceNewCorrectionRegistry = map[string]map[string]string{
+		"alicloud_legacy_example": {
+			"registered_attr": "API always rejects updates; verified in ACC",
+		},
+	}
+
+	oldSrc := fmt.Sprintf(tmpl, "", "")
+	if !compareBreakingChange("alicloud_legacy_example", oldSrc, fmt.Sprintf(tmpl, "ForceNew: true", "")) {
+		t.Fatal("registered attribute must be exempted by forceNewCorrectionRegistry")
+	}
+	if compareBreakingChange("alicloud_legacy_example", oldSrc, fmt.Sprintf(tmpl, "", "ForceNew: true")) {
+		t.Fatal("unregistered sibling attribute must remain breaking")
 	}
 }

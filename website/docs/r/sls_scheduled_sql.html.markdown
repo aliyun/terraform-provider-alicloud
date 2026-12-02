@@ -86,12 +86,12 @@ resource "alicloud_sls_scheduled_sql" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_sls_scheduled_sql&spm=docs.r.sls_scheduled_sql.example&intl_lang=EN_US)
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `description` - (Optional) Job description.
 * `display_name` - (Required) Task display name.
 * `project` - (Required, ForceNew) A short description of struct.
@@ -104,10 +104,13 @@ The following arguments are supported:
   - The length must be between 2 and 64 characters.
 * `status` - (Optional, Computed, Available since v1.271.0) The status of the scheduled SQL job.
 
+---
+
 ### `schedule`
 
 The schedule supports the following:
-* `cron_expression` - (Optional) Cron expression with a minimum precision of minutes in 24-hour format. For example, 0 0/1 * * * means checking once every hour starting from 00:00. When type is set to Cron, cronExpression must be specified.
+
+* `cron_expression` - (Optional) Cron expression with a minimum precision of minutes in 24-hour format. For example, 0 0/1 ** * means checking once every hour starting from 00:00. When type is set to Cron, cronExpression must be specified.
 * `delay` - (Optional, Int) Delay duration.
 * `interval` - (Optional) Time interval, such as 5m or 1h.
 * `run_immediately` - (Optional) Specifies whether to run the OSS import job immediately after it is created.
@@ -119,35 +122,40 @@ Weekly: Checks query and analysis results once at a fixed time on a specific day
 Daily: Checks query and analysis results once at a fixed time each day.
 Hourly: Checks query and analysis results once every hour.
 
+---
+
 ### `scheduled_sql_configuration`
 
 The scheduled_sql_configuration supports the following:
-* `data_format` - (Optional, ForceNew) Write mode.  
+
+* `data_format` - (Optional, ForceNew) Write mode.
 * `dest_endpoint` - (Optional) The destination endpoint.
 * `dest_logstore` - (Optional) The destination Logstore.
 * `dest_project` - (Optional) The destination project.
-* `dest_role_arn` - (Optional) Destination write role ARN.  
+* `dest_role_arn` - (Optional) Destination write role ARN.
 * `from_time` - (Optional, ForceNew, Int) The start time of the schedule.
-* `from_time_expr` - (Optional) SQL time window - start.  
+* `from_time_expr` - (Optional) SQL time window - start.
 * `max_retries` - (Optional, Int) Maximum number of retries.
-* `max_run_time_in_seconds` - (Optional, Int) SQL timeout.  
+* `max_run_time_in_seconds` - (Optional, Int) SQL timeout.
 * `parameters` - (Optional, Map) Parameter configuration.
-* `resource_pool` - (Optional) Resource pool.  
-* `role_arn` - (Optional) Source read role ARN.  
+* `resource_pool` - (Optional) Resource pool.
+* `role_arn` - (Optional) Source read role ARN.
 * `script` - (Optional) SQL statement.
 * `source_logstore` - (Optional, ForceNew) The source Logstore.
 * `sql_type` - (Optional) SQL type.
-* `to_time` - (Optional, ForceNew, Int) Scheduled end time.  
+* `to_time` - (Optional, ForceNew, Int) Scheduled end time.
 * `to_time_expr` - (Optional) End of the SQL time window.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above. The value is formulated as `<project>:<scheduled_sql_name>`.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Scheduled Sql.
 * `delete` - (Defaults to 5 mins) Used when delete the Scheduled Sql.
 * `update` - (Defaults to 5 mins) Used when update the Scheduled Sql.

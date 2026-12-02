@@ -10,8 +10,6 @@ description: |-
 
 Provides a TAG Policy resource.
 
-
-
 For information about TAG Policy and how to use it, see [What is Policy](https://www.alibabacloud.com/help/en/resource-management/latest/create-policy).
 
 -> **NOTE:** Available since v1.203.0.
@@ -40,7 +38,7 @@ resource "alicloud_tag_policy" "example" {
   policy_desc    = var.name
   user_type      = "USER"
   policy_content = <<EOF
-		{"tags":{"CostCenter":{"tag_value":{"@@assign":["Beijing","Shanghai"]},"tag_key":{"@@assign":"CostCenter"}}}}
+  {"tags":{"CostCenter":{"tag_value":{"@@assign":["Beijing","Shanghai"]},"tag_key":{"@@assign":"CostCenter"}}}}
     EOF
 }
 ```
@@ -59,13 +57,15 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The resource ID in terraform of Policy.
 
 ## Timeouts
 
 -> **NOTE:** Available since v1.243.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Policy.
 * `delete` - (Defaults to 5 mins) Used when delete the Policy.
 * `update` - (Defaults to 5 mins) Used when update the Policy.

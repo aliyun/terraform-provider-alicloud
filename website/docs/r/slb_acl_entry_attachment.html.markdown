@@ -19,7 +19,6 @@ description: |-
 
 For information about acl entry attachment and how to use it, see [Configure an acl entry](https://www.alibabacloud.com/help/en/doc-detail/70023.html).
 
-
 ## Example Usage
 
 ### Batch mode
@@ -76,9 +75,7 @@ resource "alicloud_slb_acl_entry_attachment" "attachment" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_slb_acl_entry_attachment&spm=docs.r.slb_acl_entry_attachment.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
@@ -88,6 +85,8 @@ The following arguments are supported:
 * `entry` - (Optional, ForceNew, Deprecated) The CIDR block of the acl entry. Field `entry` has been deprecated from provider version 2.1.0 and it will be removed in the future version. Please use the new field `entries`. Exactly one of `entry` and `entries` must be specified.
 * `comment` - (Optional, ForceNew) The comment of the entry. Only valid when `entry` is set.
 * `entries` - (Optional, Available since v2.1.0) One or more entry blocks. Exactly one of `entry` and `entries` must be specified. The order of the blocks is not significant. See [`entries`](#entries) below for details.
+
+---
 
 ### `entries`
 
@@ -102,10 +101,9 @@ The following attributes are exported:
 
 * `id` - The ID of the resource. The value formats as `<acl_id>:<entry>` when `entry` is set, or `<acl_id>` when `entries` is set.
 
-
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the resource.
 * `update` - (Defaults to 5 mins, Available since v2.1.0) Used when update the resource.

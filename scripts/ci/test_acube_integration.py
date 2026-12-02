@@ -1,19 +1,166 @@
 import importlib.util
 import contextlib
+import http.client
 import io
 import json
 import os
+import subprocess
 import tempfile
 from pathlib import Path
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import acube_diagnostics as diagnostics
 
 spec = importlib.util.spec_from_file_location('integration', Path(__file__).with_name('acube-integration.py'))
 m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
 
+
+class FakeClock:
+    """Monotonic time that moves only while the client sleeps."""
+
+    def __init__(self):
+        self.now, self.sleeps = 0, []
+
+    def monotonic(self):
+        return self.now
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        self.now += seconds
+
+
+def unavailable(code):
+    return m.urllib.error.HTTPError(m.BASE_URL, code, 'unavailable', {}, io.BytesIO())
+
+
+class UnavailableTest(unittest.TestCase):
+    def call(self, acube, method='GET', path='/42', body=None):
+        """Call ACube through a fake transport on a fake clock; return the result or error, clock and attempts."""
+        client, clock = m.Client('test-token-' + 'x' * 32), FakeClock()
+        with patch.object(client.opener, 'open', side_effect=lambda *_args, **_kwargs: acube(clock)) as opened, \
+                patch.object(m.time, 'monotonic', clock.monotonic), patch.object(m.time, 'sleep', clock.sleep), \
+                contextlib.redirect_stdout(io.StringIO()):
+            try:
+                result = client.call(method, path, body)
+            except ValueError as error:
+                result = error
+        return result, clock, opened.call_count
+
+    def test_integration_receipt_posts_retry_identical_requests(self):
+        for path, data in [('/integration-checks/reusable', {'reusable': False}),
+                           ('/integration-checks/results', True)]:
+            for failure in (429, 502, 503, 504, 'network'):
+                with self.subTest(path=path, failure=failure):
+                    calls = []
+                    def transport(clock):
+                        calls.append(clock.now)
+                        if len(calls) == 1:
+                            if failure == 'network': raise ConnectionResetError()
+                            raise unavailable(failure)
+                        response = io.BytesIO(json.dumps(dict(code='SUCCESS', data=data)).encode())
+                        response.headers = {}
+                        return response
+                    result, clock, attempts = self.call(transport, 'POST', path, {'runId': '99'})
+                    self.assertEqual(data, result)
+                    self.assertEqual(2, attempts)
+                    self.assertEqual([1], clock.sleeps)
+
+    def test_only_receipt_endpoints_identify_conflicts_for_recovery(self):
+        for path in ('/integration-checks/results', '/integration-checks/reusable', '/sources/import'):
+            def conflict(clock):
+                raise unavailable(409)
+            error, clock, attempts = self.call(conflict, 'POST', path, {})
+            self.assertEqual(path.startswith('/integration-checks/'),
+                             isinstance(error, m.integration_receipts.ReceiptConflict))
+            self.assertEqual(1, attempts)
+
+    def test_safe_calls_wait_out_five_minutes_of_unavailability(self):
+        def redeploy(clock):
+            if clock.now == 0:
+                raise http.client.BadStatusLine('invalid status line')
+            if clock.now == 1:
+                response = io.BytesIO()
+                response.headers = {}
+                response.read = Mock(side_effect=http.client.IncompleteRead(b'{', 10))
+                return response
+            # Down for four minutes, longer than the earlier three-minute window.
+            if clock.now < 240:
+                raise unavailable(502)
+            response = io.BytesIO(b'{"code":"SUCCESS","data":{"status":"running"}}')
+            response.headers = {}
+            return response
+        result, clock, _ = self.call(redeploy)
+        self.assertEqual({'status': 'running'}, result)
+        self.assertEqual(251, clock.now)
+        self.assertEqual(20, max(clock.sleeps))
+
+        def down(clock):
+            raise unavailable(503)
+
+        def unreachable(clock):
+            raise ConnectionResetError()
+        for acube, message in [(down, 'ACube HTTP 503'),
+                               (unreachable, 'ACube unavailable; rerun the same CI run to recover the original receipt')]:
+            with self.subTest(message):
+                result, clock, attempts = self.call(acube)
+                self.assertEqual(message, str(result))
+                self.assertEqual(5 * 60, m.UNAVAILABLE_WINDOW_SECONDS)
+                self.assertEqual(m.UNAVAILABLE_WINDOW_SECONDS, clock.now, 'gives up exactly when the window ends')
+                self.assertGreater(attempts, 10)
+
+    def test_client_errors_and_unfenced_submissions_fail_at_once(self):
+        def not_found(clock):
+            raise unavailable(404)
+
+        def down(clock):
+            raise unavailable(503)
+
+        def unreachable(clock):
+            raise ConnectionResetError()
+
+        def truncated(clock):
+            raise http.client.IncompleteRead(b'{', 10)
+
+        for acube, method, path, body, message in [
+                (not_found, 'GET', '/42', None, 'ACube HTTP 404'),
+                (down, 'POST', '', {'mode': 'acctest'}, 'ACube HTTP 503'),
+                (unreachable, 'POST', '', {'mode': 'acctest'},
+                 'ACube unavailable; rerun the same CI run to recover the original receipt'),
+                (truncated, 'POST', '', {'mode': 'acctest'},
+                 'ACube unavailable; rerun the same CI run to recover the original receipt')]:
+            with self.subTest(message, method=method):
+                result, clock, attempts = self.call(acube, method, path, body)
+                self.assertEqual(message, str(result))
+                self.assertEqual((1, 0), (attempts, clock.now))
+
+
 class IntegrationTest(unittest.TestCase):
+    def test_scope_errors_have_stable_self_service_guidance(self):
+        for reason, code, repair in [
+            ('No AccTest cases for affected resource: example.go', 'ACC001', 'companion'),
+            ('cannot resolve test helper consumers for mock.go:RpcPostWithContext', 'ACC002', 'receiver'),
+            ('manual ACC scope decision required for public code: register.go:ServicePackage', 'ACC003', 'Factory'),
+            ('removed/renamed AccTest example.go:TestAccDemo', 'ACC004', 'replacement'),
+            ('cannot resolve production helper consumers for helper.go:decode', 'ACC005', 'consumers'),
+        ]:
+            with self.subTest(code=code):
+                result = m.planning_diagnostic(reason)
+                self.assertEqual(result['code'], code)
+                self.assertEqual(result['reason'], reason)
+                self.assertIn(repair, result['fix'])
+                self.assertEqual(result['guide'], 'scripts/ci/provider-layout.md')
+
+    def test_planner_exposes_companion_repair_and_document_guide(self):
+        reason = 'No AccTest cases for affected resource: data_source_demo.go (data.alicloud_demo).'
+        fix = 'Create or update data_source_demo_test.go with a runnable TestAcc case.'
+        result = m.planning_diagnostic(reason + ' Fix: ' + fix)
+        self.assertEqual((result['code'], result['reason'], result['fix']), ('ACC001', reason, fix))
+        result = m.planning_diagnostic('website/docs/d/demo.html.markdown:19: Reference is outside this HCL fence')
+        self.assertEqual(result['code'], 'DOC001')
+        self.assertIn('missing references', result['fix'])
+        self.assertIn('README-scopes.md#documentation-scenes', result['guide'])
+
     def setUp(self):
         # Synthetic regression receipts must never appear in the real CI Summary.
         summary = patch.dict(os.environ, {'AONE_CI_SUMMARY_MD': ''})
@@ -28,99 +175,243 @@ class IntegrationTest(unittest.TestCase):
     def request(self):
         return dict(mode='acctest',sourceId='a'*64,checkBaseSourceId='b'*64,commitSha='c'*40,
                     baseCommitSha='d'*40,variables={'TEST':'alicloud/service/rocketmq'},testCases=['TestAccOne','TestAccTwo'])
+
+    def test_integration_receipt_scalar_response_contracts(self):
+        for path, data, valid in [('/integration-checks/environment', 'a'*64, True),
+                                  ('/integration-checks/environment', {}, False),
+                                  ('/integration-checks/results', True, True),
+                                  ('/integration-checks/results', False, False),
+                                  ('/integration-checks/results', 1, False),
+                                  ('/capabilities', True, False)]:
+            with self.subTest(path=path, data=data):
+                client = m.Client('test-token-' + 'x'*32)
+                response = io.BytesIO(json.dumps(dict(code='SUCCESS', data=data)).encode())
+                response.headers = {}
+                with patch.object(client.opener, 'open', return_value=response):
+                    if valid:
+                        self.assertEqual(client.call('GET', path), data)
+                    else:
+                        with self.assertRaisesRegex(ValueError, 'Invalid ACube response'):
+                            client.call('GET', path)
+
+    def test_reuse_transport_requires_completion_proof_even_for_empty_results(self):
+        for proof in (None, 'complete-v1'):
+            client = m.Client('test-token-' + 'x' * 32)
+            response = io.BytesIO(b'{"code":"SUCCESS","data":{}}')
+            response.headers = {} if proof is None else {'X-AccTest-Reuse-Query': proof}
+            with patch.object(client.opener, 'open', return_value=response) as opened:
+                if proof:
+                    self.assertEqual(m.reusable_cases(client, self.request()), {})
+                else:
+                    with self.assertRaisesRegex(ValueError, 'unrecognized completion status'):
+                        m.reusable_cases(client, self.request())
+                self.assertEqual(opened.call_count, 1)
+
+    def test_partial_query_transport_keeps_verified_cases_and_reason(self):
+        for proof, reason in [('partial-time-budget-v1', 'time-budget'),
+                              ('partial-scan-limit-v1', 'scan-limit')]:
+            client = m.Client('test-token-' + 'x' * 32)
+            response = io.BytesIO(b'{"code":"SUCCESS","data":{"TestAccOne":42}}')
+            response.headers = {'X-AccTest-Reuse-Query': proof, 'X-AccTest-Reuse-Scan-Limit': '1024'}
+            with patch.object(client.opener, 'open', return_value=response):
+                result = m.reusable_cases(client, {**self.request(), 'testCases': ['TestAccOne']})
+            self.assertEqual(result, {'TestAccOne': '42'})
+            self.assertEqual(result.reason, reason)
+
+    def test_partial_query_rejects_unknown_cases_and_invalid_receipts(self):
+        for data in [{'TestAccOther': 42}, {'TestAccOne': 0}, {'TestAccOne': True}]:
+            client = m.Client('test-token-' + 'x' * 32)
+            response = io.BytesIO(json.dumps({'code': 'SUCCESS', 'data': data}).encode())
+            response.headers = {'X-AccTest-Reuse-Query': 'partial-time-budget-v1'}
+            with patch.object(client.opener, 'open', return_value=response):
+                with self.assertRaisesRegex(ValueError, 'Invalid ACube case reuse receipt'):
+                    m.reusable_cases(client, self.request())
+
+    def test_reuse_query_recovers_beyond_old_retry_window_and_never_posts_a_task(self):
+        client = m.Client('test-token-' + 'x' * 32)
+        response = io.BytesIO(b'{"code":"SUCCESS","data":{"TestAccOne":28427}}')
+        response.headers = {'X-AccTest-Reuse-Query': 'complete-v1'}
+        failures = [m.urllib.error.HTTPError(m.BASE_URL, 502, 'gateway', {}, io.BytesIO()) for _ in range(5)]
+        failures.append(m.socket.timeout('read operation timed out'))
+        with patch.object(client.opener, 'open', side_effect=failures + [response]) as opened, patch.object(m.time, 'sleep') as sleep:
+            self.assertEqual(m.reusable_cases(client, self.request()), {'TestAccOne': '28427'})
+            self.assertEqual(sleep.call_count, 6)
+            self.assertTrue(all(c.args[0].full_url.endswith('/acctest/reusable-cases') for c in opened.call_args_list))
+
+    def test_explicit_scan_limit_is_not_retried_or_returned_as_a_completed_miss(self):
+        client = m.Client('test-token-' + 'x' * 32)
+        response = io.BytesIO(b'{"code":"SUCCESS","data":{}}')
+        response.headers = {'X-AccTest-Reuse-Query': 'skipped-scan-limit-v1',
+                            'X-AccTest-Reuse-Scan-Limit': '1024'}
+        with patch.object(client.opener, 'open', return_value=response) as opened, patch.object(m.time, 'sleep') as sleep:
+            with self.assertRaises(m.ReuseScanLimitReached):
+                m.reusable_cases(client, self.request())
+            self.assertEqual(opened.call_count, 1)
+            sleep.assert_not_called()
+
+    def test_scan_limit_proof_rejects_partial_hits_unknown_limits_and_malformed_responses(self):
+        for limit, data, expected in [(None, {}, 'Invalid ACube reuse scan-limit response'),
+                                      ('2048', {}, 'Invalid ACube reuse scan-limit response'),
+                                      ('1024', {'TestAccOne': 42}, 'Invalid ACube reuse scan-limit response'),
+                                      ('1024', [], 'Invalid ACube response')]:
+            with self.subTest(limit=limit, data=data):
+                client = m.Client('test-token-' + 'x' * 32)
+                response = io.BytesIO(json.dumps({'code': 'SUCCESS', 'data': data}).encode())
+                response.headers = {'X-AccTest-Reuse-Query': 'skipped-scan-limit-v1'}
+                if limit is not None:
+                    response.headers['X-AccTest-Reuse-Scan-Limit'] = limit
+                with patch.object(client.opener, 'open', return_value=response):
+                    with self.assertRaisesRegex(ValueError, '^' + expected + '$') as error:
+                        m.reusable_cases(client, self.request())
+                    self.assertNotIsInstance(error.exception, m.ReuseScanLimitReached)
+
+    def test_reuse_http_failure_cannot_become_a_miss_or_submit_acc(self):
+        real = m.Client('test-token-' + 'x' * 32)
+        calls = []
+        class Client:
+            def call(_, method, path, body=None, deadline=None):
+                calls.append((method, path))
+                if path == '/capabilities':
+                    return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1',
+                            'accTestContentReuse': 'whole-source-and-comments-v1'}
+                if path == '/sources/import': return {'sourceId': ('a' if body['commitSha'][0] == 'a' else 'b') * 64}
+                if path == '/acctest/reusable-cases': return real.call(method, path, body)
+                raise AssertionError('No task submission is authorized')
+        error = m.urllib.error.HTTPError(m.BASE_URL, 503, 'unavailable', {}, io.BytesIO())
+        clock = FakeClock()
+        with tempfile.TemporaryDirectory() as root, patch.object(real.opener, 'open', side_effect=error), \
+                patch.object(m.time, 'monotonic', clock.monotonic), patch.object(m.time, 'sleep', clock.sleep), \
+                contextlib.redirect_stdout(io.StringIO()):
+            with self.assertRaises(ValueError):
+                m.execute(Client(), {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {'alicloud': ['TestAccOne']}},
+                          'acctest', 'run-123', Path(root))
+        self.assertNotIn(('POST', ''), calls)
     def result(self):
         r=self.request()
         return dict(status='success', result=dict(r,exitCode=0,testDirectory=r['variables']['TEST'],tests={
             'cases':[{'name':n,'result':'PASS'} for n in r['testCases']]}))
-    def test_missing_skipped_duplicate_and_foreign_results_fail(self):
+    def test_missing_failed_duplicate_and_foreign_results_fail(self):
         m.validate_result(self.result(), self.request())
-        for defect in ['skip','missing','duplicate','source','directory']:
+        for defect in ['failure','missing','duplicate','source','directory','malformed']:
             r=self.result()
-            if defect=='skip': r['result']['tests']['cases'][0]['result']='SKIP'
+            if defect=='failure': r['result']['tests']['cases'][0]['result']='FAIL'
             if defect=='missing': r['result']['tests']['cases'].pop()
             if defect=='duplicate': r['result']['tests']['cases'][1]=r['result']['tests']['cases'][0]
             if defect=='source': r['result']['sourceId']='wrong'
             if defect=='directory': r['result']['testDirectory']='alicloud'
+            if defect=='malformed': r['result']['tests']['cases']=[None]
             with self.subTest(defect=defect),self.assertRaises(ValueError): m.validate_result(r,self.request())
     def test_plan_deduplicates_complete_package_cases_and_preserves_example(self):
-        def git(*args):
-            if args[0]=='diff': return 'alicloud/resource_alicloud_demo.go\nalicloud/resource_alicloud_demo_test.go\nwebsite/docs/r/demo.html.markdown'
-            if args[0]=='ls-tree': return ''
-            if args[0]=='show':
-                return 'func TestAccOne(t *testing.T) {\nfunc TestAccTwo(t *testing.T) {' if args[-1].endswith('_test.go') else '```terraform\nresource "alicloud_demo" "test" {}\n```'
-            raise AssertionError(args)
-        with patch.object(m,'git',side_effect=git): p=m.plan('a'*40,'b'*40)
+        scope = dict(packages={'alicloud':['TestAccOne','TestAccTwo']},
+                     resourceFiles=['alicloud/resource_alicloud_demo.go'], blocked=[])
+        documents = {'examples': [{'name': 'demo', 'mainTf': 'frozen scene'}], 'blocked': []}
+        with patch.object(m, 'acceptance_scope', return_value=scope), patch.object(m.doc_examples, 'plan', return_value=documents) as planner:
+            p=m.plan('a'*40,'b'*40)
         self.assertEqual(p['packages'],{'alicloud':['TestAccOne','TestAccTwo']})
-        self.assertEqual(len(p['examples']),1)
-        self.assertIn('source = "aliyun/alicloud"',p['examples'][0]['mainTf'])
-        self.assertEqual(len(p['examples'][0]['originalSha256']),64)
+        self.assertEqual(p['examples'], documents['examples'])
+        self.assertEqual(planner.call_args.args[2], {'website/docs/r/demo.html.markdown'})
     def test_plan_excludes_unit_tests_and_keeps_resource_coverage(self):
         resource = 'alicloud/service/rds/resource_alicloud_db_instance'
         doc = 'website/docs/r/db_instance.html.markdown'
 
-        def git(*args):
-            if args[0] == 'diff':
-                return '\n'.join([resource + '.go', resource + '_unit_test.go'])
-            if args[0] == 'ls-tree':
-                return ''
-            if args == ('show', 'head:' + resource + '_test.go'):
-                return 'func TestAccDBInstance(t *testing.T) {'
-            if args == ('show', 'head:' + doc):
-                return '```terraform\nresource "alicloud_db_instance" "test" {}\n```'
-            raise AssertionError(args)
-
         resolved = 'db_instance.go\talicloud_db_instance\tresource\n'
-        with patch.object(m, 'git', side_effect=git), patch.object(m.subprocess, 'check_output', return_value=resolved) as run:
+        scope = dict(packages={'alicloud/service/rds':['TestAccDBInstance']}, resourceFiles=[resource+'.go'], blocked=[])
+        with patch.object(m, 'acceptance_scope', return_value=scope), patch.object(m.doc_examples, 'plan', return_value={'examples': []}) as planner, patch.object(m.subprocess, 'check_output', return_value=resolved) as run:
             result = m.plan('base', 'head')
         self.assertEqual(result['packages'], {'alicloud/service/rds': ['TestAccDBInstance']})
-        self.assertEqual([example['name'] for example in result['examples']], [doc + '#0'])
+        self.assertEqual(planner.call_args.args[2], {doc})
         run.assert_called_once_with(['go', 'run', 'scripts/title/title_check.go', '-resolve', resource + '.go'], text=True)
 
     def test_plan_has_no_integration_scope_for_unit_test_only_change(self):
-        with patch.object(m, 'git', return_value='alicloud/resource_alicloud_demo_unit_test.go') as git:
+        scope = dict(packages={}, resourceFiles=[], blocked=[])
+        with patch.object(m, 'acceptance_scope', return_value=scope), patch.object(m, 'git', return_value='alicloud/resource_alicloud_demo_unit_test.go') as git:
             result = m.plan('base', 'head')
         self.assertEqual(result['packages'], {})
         self.assertEqual(result['examples'], [])
-        git.assert_called_once_with('diff', '--name-only', '--diff-filter=ACMRT', 'base', 'head')
+        git.assert_called_once_with('diff', '--no-renames', '--name-only', 'base', 'head')
 
-    def test_plan_rejects_resource_without_acceptance_cases(self):
-        resource = 'alicloud/resource_alicloud_demo'
-        with patch.object(m, 'git', side_effect=[resource + '.go', 'func TestHelper(t *testing.T) {']):
-            with self.assertRaisesRegex(ValueError, 'No AccTest cases in ' + resource + '_test.go'):
-                m.plan('base', 'head')
+    def test_unresolved_scope_is_saved_and_never_submits_cloud_tasks(self):
+        scope = dict(packages={}, resourceFiles=[], blocked=['manual ACC scope decision required for public code'])
+        with patch.object(m, 'acceptance_scope', return_value=scope), patch.object(m, 'git', return_value=''):
+            frozen = m.plan('base', 'head')
+        with tempfile.TemporaryDirectory() as root, patch.object(m.Client, 'call') as call, contextlib.redirect_stderr(io.StringIO()) as stderr:
+            for kind in ['acctest', 'examples']:
+                with self.assertRaisesRegex(ValueError, 'no cloud tasks submitted'):
+                    m.execute(None, frozen, kind, 'run-123', Path(root))
+            call.assert_not_called()
+            self.assertIn('CI planning blocker: ' + scope['blocked'][0], stderr.getvalue())
+            report = json.loads((Path(root)/'diagnostics/scope.json').read_text())
+            self.assertEqual(report['status'], 'blocked')
+            self.assertEqual(report['blockers'], scope['blocked'])
 
-    def test_acc_only_plan_does_not_load_docs_or_invoke_go(self):
-        def git(*args):
-            if args[0] == 'diff':
-                return 'alicloud/service/vpc/resource_vpc.go\nwebsite/docs/r/vpc.html.markdown'
-            self.assertEqual(args, ('show', 'head:alicloud/service/vpc/resource_vpc_test.go'))
-            return 'func TestAccVpc(t *testing.T) {'
-        with patch.object(m, 'git', side_effect=git), patch.object(m.subprocess, 'check_output') as run:
+    def test_summary_contains_only_blockers_for_the_requested_job(self):
+        acc = 'No AccTest cases for affected resource: data_source_demo.go. Fix: Move TestAccDemo into data_source_demo_test.go.'
+        doc = 'website/docs/d/demo.html.markdown:19: Reference is outside this HCL fence: alicloud_demo.default'
+        frozen = dict(base='1'*40, head='2'*40, packages={}, examples=[],
+                      scope=dict(blocked=[acc], coverageBlockers=[acc]), documents=dict(blocked=[doc]))
+        for kind, code, other, action in [('acctest', 'ACC001', 'DOC001', 'Move TestAccDemo'),
+                                          ('examples', 'DOC001', 'ACC001', 'declare each listed dependency')]:
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as directory:
+                root = Path(directory)
+                summary = root/'summary.md'
+                with patch.dict(os.environ, {'AONE_CI_SUMMARY_MD': str(summary)}), self.assertRaises(ValueError):
+                    m.execute(None, frozen, kind, 'run', root)
+                body = summary.read_text()
+                for expected in (frozen['head'], frozen['base'], code, action, '已提交云端任务：0'):
+                    self.assertIn(expected, body)
+                self.assertNotIn(other, body)
+                self.assertNotIn('ACube task', body)
+
+    def test_acc_only_plan_does_not_load_docs_or_invoke_title_resolver(self):
+        scope = dict(packages={'alicloud/service/vpc':['TestAccVpc']},
+                     resourceFiles=['alicloud/service/vpc/resource_vpc.go'], blocked=[])
+        with patch.object(m, 'acceptance_scope', return_value=scope), patch.object(m, 'git') as git, patch.object(m.subprocess, 'check_output') as run:
             result = m.plan('base', 'head', include_examples=False)
         self.assertEqual(result['packages'], {'alicloud/service/vpc': ['TestAccVpc']})
         self.assertEqual(result['examples'], [])
         run.assert_not_called()
+        git.assert_not_called()
 
-    def test_same_run_and_plan_recover_same_key_across_processes(self):
+    def test_test_only_change_does_not_select_document_examples(self):
+        scope = dict(packages={'alicloud':['TestAccDemo_changed']}, resourceFiles=[], blocked=[])
+        with patch.object(m, 'acceptance_scope', return_value=scope), patch.object(m, 'git', return_value='alicloud/resource_alicloud_demo_test.go'):
+            result = m.plan('base', 'head')
+        self.assertEqual(result['packages'], {'alicloud':['TestAccDemo_changed']})
+        self.assertEqual(result['examples'], [])
+
+    def test_acc_scope_source_only_regressions(self):
+        root = Path(__file__).resolve().parent/'accscope'
+        subprocess.run(['go', 'test', '-v', *map(str, sorted(root.glob('*.go')))],
+                       check=True, env={**os.environ, 'GO111MODULE':'off', 'GOWORK':'off'})
+
+    def test_same_output_recovers_receipt_without_resubmission(self):
         request=self.request()
         frozen={'head':request['commitSha'],'base':request['baseCommitSha'],'packages':{'alicloud/service/rocketmq':['TestAccOne','TestAccTwo']},'examples':[]}
         keys=[]
+        observed=[]
         class Client:
-            def call(_,method,path,body=None):
-                if path=='/capabilities': return {'submissionIdempotency':'oss-admission-v1','hclActions':['example']}
+            def call(_,method,path,body=None,deadline=None):
+                if path=='/capabilities': return {'submissionIdempotency':'oss-admission-v1','accTestReuseQuery':'complete-v1','hclActions':['example']}
                 if path=='/sources/import': return {'sourceId':request['sourceId'] if body['commitSha']==request['commitSha'] else request['checkBaseSourceId']}
                 if path=='': keys.append(body['idempotencyKey']); return {'taskId':123,'reused':len(keys)>1}
                 if path=='/123/logs': return {}
-                if path=='/123': return self.result()
+                if path=='/123': observed.append(path); return self.result()
                 raise AssertionError(path)
         with tempfile.TemporaryDirectory() as root:
             for _ in range(2): m.execute(Client(),frozen,'acctest','ci-123',Path(root))
-        self.assertEqual(keys[0],keys[1])
+        self.assertEqual(len(keys), 1)
+        self.assertEqual(len(observed), 2)
+        with tempfile.TemporaryDirectory() as root:
+            for environment in ('b'*64, 'a'*64, 'a'*64):
+                m.execute(Client(), frozen, 'acctest', 'ci-123', Path(root),
+                          environment=environment, recovery=environment == 'a'*64)
+        self.assertEqual(3, len(keys))
+        self.assertNotEqual(keys[-2], keys[-1])
     def test_packages_are_submitted_before_polling(self):
         submitted=[]
         class Client:
-            def call(_,method,path,body=None):
-                if path=='/capabilities':return {'submissionIdempotency':'oss-admission-v1','hclActions':['example']}
+            def call(_,method,path,body=None,deadline=None):
+                if path=='/capabilities':return {'submissionIdempotency':'oss-admission-v1','accTestReuseQuery':'complete-v1','hclActions':['example']}
                 if path=='/sources/import':return {'sourceId':'a'*64}
                 if path=='':submitted.append(body);return {'taskId':len(submitted)}
                 if path.endswith('/logs'):return {}
@@ -142,15 +433,15 @@ class IntegrationTest(unittest.TestCase):
         final['result']['tests']['cases'] = [{'name': 'TestAccTwo', 'result': 'PASS'}]
         submitted = []
         class Client:
-            def call(_, method, path, body=None):
+            def call(_, method, path, body=None, deadline=None):
                 if path == '/capabilities':
-                    return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example'],
+                    return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery':'complete-v1', 'hclActions': ['example'],
                             'accTestCaseReuse': 'exact-source-v1'}
                 if path == '/sources/import':
                     return {'sourceId': request['sourceId'] if body['commitSha'] == request['commitSha']
                             else request['checkBaseSourceId']}
                 if path == '/acctest/reusable-cases':
-                    self.assertEqual(body['testCases'], ['TestAccOne', 'TestAccTwo'])
+                    self.assertEqual(body['testCases'], ['TestAccOne'] if submitted else ['TestAccOne', 'TestAccTwo'])
                     return {'TestAccOne': 42}
                 if path == '':
                     submitted.extend(body['testCases'])
@@ -169,9 +460,9 @@ class IntegrationTest(unittest.TestCase):
     def test_failed_task_does_not_resubmit(self):
         calls=[]
         class Client:
-            def call(_,method,path,body=None):
+            def call(_,method,path,body=None,deadline=None):
                 calls.append((method,path))
-                if path=='/capabilities': return {'submissionIdempotency':'oss-admission-v1','hclActions':['example']}
+                if path=='/capabilities': return {'submissionIdempotency':'oss-admission-v1','accTestReuseQuery':'complete-v1','hclActions':['example']}
                 if path=='/sources/import': return {'sourceId':'a'*64}
                 if path=='': return {'taskId':123}
                 if path=='/123': return {'status':'failed'}
@@ -191,8 +482,8 @@ class IntegrationTest(unittest.TestCase):
                     'cleanup': {'status': 'failed', 'stateEmpty': None}},
             'privatePayload': token}}
         class Client:
-            def call(_, method, path, body=None):
-                if path == '/capabilities': return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example']}
+            def call(_, method, path, body=None, deadline=None):
+                if path == '/capabilities': return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery':'complete-v1', 'hclActions': ['example']}
                 if path == '/sources/import': return {'sourceId': 'a' * 64}
                 if path == '': return {'taskId': 123}
                 if path == '/123': return status
@@ -207,23 +498,39 @@ class IntegrationTest(unittest.TestCase):
             with patch.dict(os.environ, {'ACUBE_PROVIDER_RUN_TOKEN': token, 'AONE_CI_SUMMARY_MD': str(summary)}), \
                     patch.object(diagnostics, 'read_stdout', return_value=stdout), self.assertRaisesRegex(ValueError, 'HCL destroy failed'):
                 m.execute(Client(), {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {},
-                                     'examples': [{'name': 'website/docs/r/demo.html.markdown#0', 'mainTf': 'private HCL'}]},
+                                     'examples': [{'name': 'website/docs/r/demo.html.markdown#0',
+                                                   'document': 'website/docs/r/demo.html.markdown',
+                                                   'mainTf': 'private HCL'}]},
                           'examples', 'run-123', Path(root))
-            reports = list((Path(root) / 'diagnostics').glob('*.json'))
+            reports = [p for p in (Path(root) / 'diagnostics').glob('*.json')
+                       if p.name not in ('document-review.json', 'failure-index.json')]
             self.assertEqual(len(reports), 1)
             report = json.loads(reports[0].read_text())
             self.assertEqual(report['phases'][-1]['name'], 'destroy')
             self.assertEqual(report['cleanup']['status'], 'failed')
             public = console.getvalue() + summary.read_text() + reports[0].read_text()
-            for expected in ['InternalError', 'QueryAvailableInstances', '01A1BE4B-B86C-33C7-B545-56DAD40E98C6']:
+            for expected in ['InternalError', 'QueryAvailableInstances', '01A1BE4B-B86C-33C7-B545-56DAD40E98C6',
+                             'DocsExampleTest failed at destroy', 'Check the cleanup log']:
                 self.assertIn(expected, public)
             for secret in [token, url, 'private-signature', 'private-password', 'private HCL', '1234567890123456']:
                 self.assertNotIn(secret, public)
 
+    def test_datasource_import_failure_points_to_ci_update(self):
+        result = {'status': 'failed', 'result': {
+            'error': 'Missing import plan evidence',
+            'hcl': {'phases': [{'name': 'import-verify', 'status': 'failed', 'exitCode': 0}],
+                    'cleanup': {'status': 'success', 'stateEmpty': True}}}}
+        report = diagnostics.terminal_report('website/docs/d/reserved_instances.html.markdown#example-1',
+                                             33948, result, {'mode': 'hcl'}, 'ACube task did not succeed')
+        self.assertEqual(report['failedPhase'], 'import-verify')
+        self.assertIn('Missing import plan evidence', report['failureSummary'])
+        self.assertIn('33948', report['failureSummary'])
+        self.assertIn('lifecycle mode without import', report['nextStep'])
+
     def test_log_index_failure_does_not_replace_remote_failure(self):
         class Client:
-            def call(_, method, path, body=None):
-                if path == '/capabilities': return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example']}
+            def call(_, method, path, body=None, deadline=None):
+                if path == '/capabilities': return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery':'complete-v1', 'hclActions': ['example']}
                 if path == '/sources/import': return {'sourceId': 'a' * 64}
                 if path == '': return {'taskId': 123}
                 if path == '/123': return {'status': 'failed', 'result': {'error': 'Original remote failure', 'exitCode': 1}}
@@ -259,15 +566,318 @@ class IntegrationTest(unittest.TestCase):
         self.assertIn('unavailable', report['diagnosticWarning'])
         self.assertNotIn('private URL', json.dumps(report))
 
-    def test_remote_success_with_skipped_case_is_reported_as_failed_validation(self):
+    def test_remote_success_with_skipped_case_preserves_skip(self):
         status = self.result()
         status['result']['tests']['cases'][0]['result'] = 'SKIP'
-        with self.assertRaises(ValueError) as error:
-            m.validate_result(status, self.request())
-        report = diagnostics.terminal_report('alicloud', '123', status, self.request(), str(error.exception))
-        self.assertEqual(report['status'], 'failed')
+        m.validate_result(status, self.request())
+        report = diagnostics.terminal_report('alicloud', '123', status, self.request())
+        self.assertEqual(report['status'], 'success')
         self.assertEqual(report['taskStatus'], 'success')
         self.assertEqual(report['unsuccessfulCases'], [{'name': 'TestAccOne', 'result': 'SKIP'}])
+
+    def test_full_package_requires_pass_for_every_case_without_reusable_evidence(self):
+        request = self.request()
+        directory = request['variables']['TEST']
+        frozen = {'head': request['commitSha'], 'base': request['baseCommitSha'],
+                  'packages': {directory: request['testCases']},
+                  'scope': {'fullPackages': {directory: ['unresolved receiver']}}}
+        for outcome in ('PASS', 'SKIP', 'FAIL', 'missing'):
+            with self.subTest(outcome=outcome), tempfile.TemporaryDirectory() as root:
+                status = self.result()
+                cases = status['result']['tests']['cases']
+                if outcome == 'missing':
+                    cases.pop()
+                else:
+                    cases[0]['result'] = outcome
+                submitted = []
+
+                def call(method, path, body=None, deadline=None):
+                    if path == '/capabilities':
+                        return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1',
+                                'accTestCaseReuse': 'exact-source-v1'}
+                    if path == '/sources/import':
+                        return {'sourceId': request['sourceId'] if body['commitSha'] == request['commitSha']
+                                else request['checkBaseSourceId']}
+                    if path == '/acctest/reusable-cases':
+                        return {}
+                    if (method, path) == ('POST', ''):
+                        submitted.append(body['testCases'])
+                        return {'taskId': 123}
+                    return {'/123': status, '/123/logs': {}}[path]
+
+                with patch.object(m.Client, 'call', side_effect=call):
+                    client = m.Client('test-token-' + 'x' * 32)
+                    if outcome == 'PASS':
+                        m.execute(client, frozen, 'acctest', 'run-full', Path(root))
+                    else:
+                        with self.assertRaises(ValueError):
+                            m.execute(client, frozen, 'acctest', 'run-full', Path(root))
+                self.assertEqual(submitted, [request['testCases']])
+                summary = json.loads((Path(root) / 'diagnostics/acc-summary.json').read_text())
+                self.assertEqual(summary['status'], 'success' if outcome == 'PASS' else 'blocked')
+
+    def test_large_suites_use_stable_receipts_and_the_original_test_directory(self):
+        request = self.request()
+        package = request['variables']['TEST']
+        cases = [f'TestAccDemo{i:04}' for i in range(501)]
+        self.assertEqual(list(m.acc_batches({package: cases[:500]}, {})), [(package, package, cases[:500], 'domestic')])
+        frozen = {'head': request['commitSha'], 'base': request['baseCommitSha'], 'packages': {package: cases},
+                  'scope': {'fullPackages': {package: ['uncertain receiver']}}}
+        for skipped in (None, cases[0], cases[-1]):
+            with self.subTest(skipped=skipped), tempfile.TemporaryDirectory() as root:
+                submitted = {}
+
+                def call(method, path, body=None, deadline=None):
+                    if path == '/capabilities':
+                        return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1'}
+                    if path == '/sources/import':
+                        return {'sourceId': request['sourceId'] if body['commitSha'] == frozen['head']
+                                else request['checkBaseSourceId']}
+                    if (method, path) == ('POST', ''):
+                        task = str(len(submitted) + 1)
+                        submitted[task] = body
+                        return {'taskId': task}
+                    if path.endswith('/logs'):
+                        return {}
+                    batch = submitted[path.removeprefix('/')]
+                    results = [{'name': n, 'result': 'SKIP' if n == skipped else 'PASS'} for n in batch['testCases']]
+                    return {'status': 'success', 'result': {**batch, 'exitCode': 0, 'testDirectory': package,
+                                                            'tests': {'cases': results}}}
+
+                client = Mock()
+                client.call.side_effect = call
+                output = Path(root)
+                for _ in range(2):
+                    if skipped is None:
+                        m.execute(client, frozen, 'acctest', 'batch-check', output)
+                    else:
+                        with self.assertRaisesRegex(ValueError, skipped):
+                            m.execute(client, frozen, 'acctest', 'batch-check', output)
+                self.assertEqual([b['testCases'] for b in submitted.values()], [cases[:500], cases[500:]])
+                self.assertEqual({b['variables']['TEST'] for b in submitted.values()}, {package})
+                self.assertEqual(len({b['idempotencyKey'] for b in submitted.values()}), 2)
+                for i in (1, 2):
+                    record = json.loads((output / (m.digest(f'{package}#{i}') + '.json')).read_text())
+                    self.assertEqual(record['receipt']['taskId'], str(i))
+                    self.assertEqual(record['request'], submitted[str(i)])
+
+    def test_expanded_scope_preserves_failure_diagnosis(self):
+        for outcome, expected in (('FAIL', 'failed or invalid'), (None, 'failed or invalid'),
+                                  ('SKIP', 'TestAccOne')):
+            status = self.result()
+            status['result']['tests']['cases'][0]['result'] = outcome
+            with self.subTest(outcome=outcome), self.assertRaisesRegex(ValueError, expected):
+                m.validate_result(status, self.request(), require_pass=True)
+        for problem in ({'signal': 'SIGTERM'}, {'workspaceCleanup': {'status': 'failed'}}):
+            status = self.result()
+            status['result']['tests']['cases'][0]['result'] = 'SKIP'
+            status['status'] = 'failed'
+            result = {**status['result'], 'error': 'Command or acceptance checks failed', **problem}
+            with self.subTest(problem=problem), self.assertRaisesRegex(ValueError, 'ACube task did not succeed'):
+                m.validate_result({**status, 'result': result}, self.request(), require_pass=True)
+
+    def test_legacy_runner_failure_for_skip_does_not_mask_other_failures(self):
+        status = self.result()
+        status['status'] = 'failed'
+        result = status['result']
+        result['error'] = 'Command or acceptance checks failed'
+        result['tests']['cases'][0]['result'] = 'SKIP'
+        m.validate_result(status, self.request())
+        for defect in (
+            {'exitCode': 1}, {'timedOut': True}, {'signal': 'SIGTERM'},
+            {'error': 'Provider result publication failed'},
+            {'infrastructureFailure': {'code': 'WORKSPACE_CLEANUP'}},
+            {'finalizationErrors': [{'stage': 'output-write'}]},
+            {'workspaceCleanup': {'status': 'unverified'}},
+        ):
+            with self.subTest(defect=defect), self.assertRaises(ValueError):
+                m.validate_result(dict(status, result=dict(result, **defect)), self.request())
+        result['tests']['cases'][1]['result'] = 'FAIL'
+        with self.assertRaises(ValueError):
+            m.validate_result(status, self.request())
+
+    def test_parallel_case_errors_are_not_attributed_to_a_neighbour(self):
+        stdout = ('=== RUN   TestAccFirst\n=== PAUSE TestAccFirst\n=== RUN   TestAccSecond\n'
+                  'Error: second failed\n--- FAIL: TestAccSecond\n=== CONT  TestAccFirst\n'
+                  'Error: first failed\n--- FAIL: TestAccFirst')
+        errors = diagnostics.case_errors(stdout, ['TestAccFirst', 'TestAccSecond'])
+        self.assertIn('first failed', errors['TestAccFirst'])
+        self.assertNotIn('second failed', errors['TestAccFirst'])
+        self.assertIn('second failed', errors['TestAccSecond'])
+        self.assertNotIn('first failed', errors['TestAccSecond'])
+
+    def test_multiprocess_case_errors_retain_remaining_active_worker_and_anchor_by_line(self):
+        stdout = '\n'.join([
+            '=== RUN   TestAccAlpha',
+            '=== RUN   TestAccBeta',
+            '    resource_demo_test.go:120: Step 1/2 error: Error: beta failed',
+            '    resource_demo_test.go:40: Step 2/2 error: Error: alpha failed',
+            '--- FAIL: TestAccAlpha (10.00s)',
+            '--- FAIL: TestAccBeta (11.00s)',
+            '=== RUN   TestAccNeighborPass',
+            '=== RUN   TestAccStillRunning',
+            '--- PASS: TestAccNeighborPass (2.00s)',
+            '    resource_demo_test.go:220: Step 1/3 error: Error: still running failed',
+            '--- FAIL: TestAccStillRunning (8.00s)',
+        ])
+        source_index = {
+            'resource_demo_test.go': [
+                (10, 'TestAccAlpha'),
+                (100, 'TestAccBeta'),
+                (200, 'TestAccStillRunning'),
+            ]
+        }
+        errors = diagnostics.case_errors(
+            stdout,
+            ['TestAccAlpha', 'TestAccBeta', 'TestAccStillRunning'],
+            source_index=source_index,
+        )
+        self.assertIn('alpha failed', errors['TestAccAlpha'])
+        self.assertNotIn('beta failed', errors['TestAccAlpha'])
+        self.assertIn('beta failed', errors['TestAccBeta'])
+        self.assertNotIn('alpha failed', errors['TestAccBeta'])
+        self.assertIn('still running failed', errors['TestAccStillRunning'])
+
+    def test_redact_preserves_testacc_names_with_sensitive_words_but_redacts_secrets(self):
+        name = 'TestAccAliCloudInstanceImageOptionsAndKmsPassword'
+        self.assertEqual(diagnostics.redact(name), name)
+        self.assertEqual(
+            diagnostics.redact('--- FAIL: ' + name + ' (42.00s)'),
+            '--- FAIL: ' + name + ' (42.00s)',
+        )
+        self.assertEqual(
+            diagnostics.redact('AccTest returned a failed case result: ' + name),
+            'AccTest returned a failed case result: ' + name,
+        )
+        self.assertEqual(
+            diagnostics.redact(name + ': password="super-secret"'),
+            '[credential-bearing line omitted]',
+        )
+        self.assertEqual(
+            diagnostics.redact('ALICLOUD_ACCESS_KEY=LTAI12345678901234'),
+            '[credential-bearing line omitted]',
+        )
+
+    def test_partial_case_failure_review_is_bound_to_complete_batch_and_verdict(self):
+        request = self.request()
+        request['testCases'].append('TestAccThree')
+        package = request['variables']['TEST']
+        status = self.result()
+        status['status'] = 'failed'
+        result = status['result']
+        result.update(exitCode=1, timedOut=False, error='Command or acceptance checks failed',
+                      stage='complete', endedAt='2026-11-24T10:00:00Z', status='failed', executionStatus='failed',
+                      workspaceCleanup={'status': 'removed', 'rootAbsent': True})
+        result['tests']['cases'][0]['result'] = 'FAIL'
+        result['tests']['cases'].append(dict(name='TestAccThree', result='FAIL'))
+        result['tests'].update(failed=2, passed=1, skipped=0, missing=0)
+        for malformed in (True, 42, 'invalid', ['invalid'], False, []):
+            with self.subTest(cleanup=malformed):
+                result['cleanup'] = malformed
+                with self.assertRaisesRegex(ValueError, 'invalid cleanup metadata'):
+                    m.validate_result(status, request)
+        result.pop('cleanup')
+        frozen = dict(head=request['commitSha'], base=request['baseCommitSha'], mergeRequestId='31362117',
+                      packages={package: request['testCases']})
+        for decision in ('ACCEPT', 'BLOCK', 'STALE', 'MISSING', 'RELATED', 'EMPTY', 'NULL_EXECUTION'):
+            identity = []
+            def call(method, path, body=None, deadline=None):
+                if path == '/capabilities':
+                    return dict(submissionIdempotency='oss-admission-v1', accTestReuseQuery='complete-v1')
+                if path == '/sources/import':
+                    return {'sourceId': request['sourceId'] if body['commitSha'] == frozen['head'] else request['checkBaseSourceId']}
+                if path == '':
+                    return {'taskId': '123'}
+                if path == '/123':
+                    return status
+                if path == '/123/logs':
+                    return {'stdout.log': 'fixture'}
+                if path == '/acctest/verdicts':
+                    identity.append(body['idempotencyKey'])
+                    return {'executionId': None if decision == 'NULL_EXECUTION' else '00000000-0000-0000-0000-000000000000'}
+                self.assertTrue(path.endswith('/' + identity[0]))
+                finding = dict(taskId='123', case='TestAccOne', attribution='UNRELATED',
+                               failureStep='Create instance.', directCause='API rejected the request.',
+                               mrChange='Table attributes.', relationshipCheck='The changed path is unused.',
+                               cleanupCheck='Unchanged.', limitations='Quota usage unknown.',
+                               failureEvidence='失败步骤：Create instance.\n直接原因：API rejected the request.\n--- FAIL: TestAccOne',
+                               changeAnalysis='MR 改动：Table attributes.\n关联核查：The changed path is unused.\n清理逻辑：Unchanged.\n证据限制：Quota usage unknown.\n详细证据：' + 'a' * 1100 + ' unchanged fixture setup')
+                findings = [finding, dict(finding, case='TestAccThree',
+                                         failureEvidence='直接原因：Project quota exhausted.', directCause='Project quota exhausted.')]
+                if decision == 'RELATED':
+                    finding['attribution'] = 'RELATED'
+                if decision == 'EMPTY':
+                    finding['changeAnalysis'] = ' '
+                return dict(status='SUCCEEDED', verdict=dict(decision='BLOCK' if decision == 'BLOCK' else 'ACCEPT',
+                    evidenceId='other' if decision == 'STALE' else identity[0], reviewedFiles=['test.go'],
+                    findings=[] if decision == 'MISSING' else findings))
+            with self.subTest(decision=decision), tempfile.TemporaryDirectory() as root, \
+                    patch.object(diagnostics, 'read_stdout', return_value='=== RUN TestAccOne\nError: original incident\n--- FAIL: TestAccOne'), \
+                    patch.object(m.acctest_verdict, 'test_locations', return_value={'TestAccOne': 'test.go'}), \
+                    patch.object(m.acctest_verdict, 'change_manifest', return_value=['test.go']):
+                client = Mock()
+                client.call.side_effect = call
+                if decision == 'ACCEPT':
+                    summary_md = Path(root) / 'summary.md'
+                    with patch.dict(os.environ, {'AONE_CI_SUMMARY_MD': str(summary_md)}):
+                        m.execute(client, frozen, 'acctest', 'run-1', Path(root))
+                    report = summary_md.read_text()
+                    self.assertTrue(report.lstrip().startswith('### ACC 用例统计 · ⚠️ 2 条用例执行失败'))
+                    start = report.index('#### ⚠️ 1. TestAccOne')
+                    self.assertLess(report.index('Error: original incident', start), report.index('**为什么失败**', start))
+                    self.assertIn('- **直接原因**　API rejected the request.', report)
+                    self.assertIn('- **关联核查**　The changed path is unused.', report)
+                    second = report[report.index('#### ⚠️ 2. TestAccThree'):]
+                    self.assertIn('- **直接原因**　Project quota exhausted.', second)
+                    self.assertIn('**复核结论**　与本次改动无关，可放行。', second)
+                    self.assertNotIn('a' * 1100, report)
+                    self.assertIn('a' * 1100, (Path(root) / 'diagnostics/acc-verdict.json').read_text())
+                else:
+                    with self.assertRaises(ValueError):
+                        m.execute(client, frozen, 'acctest', 'run-1', Path(root))
+                summary = json.loads((Path(root) / 'diagnostics/acc-summary.json').read_text())
+                self.assertEqual(('success' if decision == 'ACCEPT' else 'blocked', 1, 2),
+                                 (summary['status'], summary['passed'], summary['failed']))
+                self.assertEqual(len(identity), 1)
+                if decision == 'NULL_EXECUTION':
+                    receipt = json.loads((Path(root) / 'diagnostics/acc-verdict.json').read_text())
+                    self.assertEqual(receipt['status'], 'blocked')
+                    self.assertEqual(receipt['error'], 'Invalid reviewer execution receipt')
+
+    def test_execute_passes_when_legacy_runner_only_rejected_a_skip(self):
+        request = self.request()
+        directory = request['variables']['TEST']
+        status = self.result()
+        status['status'] = 'failed'
+        status['result']['error'] = 'Command or acceptance checks failed'
+        status['result']['tests']['cases'][0]['result'] = 'SKIP'
+        status['result']['tests'].update(passed=1, failed=0, skipped=1, missing=0)
+        responses = {
+            ('GET', '/capabilities'): {
+                'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1',
+            },
+            ('POST', ''): {'taskId': 31800},
+            ('GET', '/31800'): status,
+            ('GET', '/31800/logs'): {},
+        }
+
+        class Client:
+            def call(self, method, path, body=None, deadline=None):
+                if path == '/sources/import':
+                    return {'sourceId': request['sourceId'] if body['commitSha'] == request['commitSha']
+                            else request['checkBaseSourceId']}
+                return responses[method, path]
+
+        frozen = {'head': request['commitSha'], 'base': request['baseCommitSha'],
+                  'packages': {directory: request['testCases']}}
+        with tempfile.TemporaryDirectory() as root, patch.object(m, 'publish_report') as publish:
+            m.execute(Client(), frozen, 'acctest', 'run-123', Path(root))
+            report = publish.call_args.args[1]
+            self.assertEqual(report['status'], 'success')
+            self.assertEqual(report['taskStatus'], 'failed')
+            self.assertEqual(report['tests']['skipped'], 1)
+            summary = Path(root) / 'diagnostics' / 'acc-summary.json'
+            self.assertEqual(json.loads(summary.read_text())['status'], 'success')
 
     def test_integration_summary_includes_each_failed_case_and_concrete_api_error(self):
         cases = [{'name': 'TestAccRocketmq' + str(i), 'result': 'FAIL'} for i in range(5)]
@@ -314,5 +924,179 @@ RequestId: 01A1BE4B-B86C-33C7-B545-56DAD40E98C6
         response.read.return_value = b'x' * (diagnostics.MAX_LOG_BYTES + 1)
         with patch.object(diagnostics.urllib.request, 'build_opener', return_value=opener), self.assertRaises(ValueError):
             diagnostics.read_stdout(url, '123')
+
+    def test_client_deadline_limits_retry_window_and_explains_retries(self):
+        client, clock = m.Client('test-token-' + 'x' * 32), FakeClock()
+        output = io.StringIO()
+        with patch.object(client.opener, 'open', side_effect=unavailable(503)), \
+                patch.object(m.time, 'monotonic', clock.monotonic), \
+                patch.object(m.time, 'sleep', clock.sleep), contextlib.redirect_stdout(output):
+            with self.assertRaisesRegex(ValueError, 'ACube HTTP 503'):
+                client.call('GET', '/42', deadline=30)
+        self.assertEqual(30, clock.now)
+        retries = [json.loads(line) for line in output.getvalue().splitlines()
+                   if line.startswith('{"acubeRetry"')]
+        self.assertTrue(retries)
+        self.assertEqual(retries[0]['reason'], 'HTTP 503')
+        self.assertEqual(retries[0]['attempt'], 1)
+        self.assertEqual(retries[0]['delay'], 1)
+        self.assertLessEqual(retries[0]['remaining'], 30)
+
+    def test_empty_error_match_falls_back_to_failed_phase_and_output_tail(self):
+        status = {'status': 'failed', 'result': {
+            'exitCode': 1, 'error': 'HCL import verification failed',
+            'hcl': {'phases': [{'name': 'apply', 'status': 'passed', 'exitCode': 0},
+                               {'name': 'import-verify', 'status': 'failed', 'exitCode': 1}],
+                    'cleanup': {'status': 'success', 'stateEmpty': True}},
+            'outputTail': 'runner outputTail: import produced a mutation'}}
+        stdout = ('=== apply ===\napply complete\n=== import-verify ===\n'
+                  'Import plan would create, update or destroy resources\n=== destroy ===\ncleanup complete\n')
+        with patch.object(diagnostics, 'read_stdout', return_value=stdout):
+            report = diagnostics.terminal_report(
+                'website/docs/r/demo.html.markdown#0', '123', status, {'mode': 'hcl'},
+                'ACube task did not succeed', {'stdout.log': 'private URL'})
+        self.assertEqual(report['logExcerptSource'], 'failed-phase')
+        self.assertIn('Import plan would create', report['logExcerpt'])
+        self.assertNotIn('cleanup complete', report['logExcerpt'])
+
+        with patch.object(diagnostics, 'read_stdout', return_value=''):
+            report = diagnostics.terminal_report(
+                'website/docs/r/demo.html.markdown#0', '123', status, {'mode': 'hcl'},
+                'ACube task did not succeed', {'stdout.log': 'private URL'})
+        self.assertEqual(report['logExcerptSource'], 'status-outputTail')
+        self.assertIn('import produced a mutation', report['logExcerpt'])
+
+        status['result'].pop('outputTail')
+        with patch.object(diagnostics, 'read_stdout', return_value=''):
+            report = diagnostics.terminal_report(
+                'website/docs/r/demo.html.markdown#0', '123', status, {'mode': 'hcl'},
+                'ACube task did not succeed', {'stdout.log': 'private URL'})
+        self.assertEqual(report['logExcerpt'], '')
+        self.assertEqual(report['logExcerptSource'], 'empty')
+
+    def test_examples_share_round_deadline_and_publish_failures_without_cancelling_siblings(self):
+        clock = FakeClock()
+        calls, submitted = [], []
+        rounds = {1: 0, 2: 0}
+
+        class Client:
+            def call(_, method, path, body=None, deadline=None):
+                calls.append({'method': method, 'path': path, 'deadline': deadline, 'now': clock.now})
+                if path == '/capabilities':
+                    return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example']}
+                if path == '/sources/import':
+                    return {'sourceId': 'a' * 64}
+                if path == '':
+                    submitted.append(body)
+                    return {'taskId': len(submitted)}
+                if path.endswith('/logs'):
+                    return {}
+                task = int(path.removeprefix('/'))
+                rounds[task] += 1
+                if rounds[task] == 1:
+                    return {'status': 'running', 'result': {}}
+                if task == 2:
+                    print('CLIENT second-round /2', flush=True)
+                return {'status': 'failed', 'result': {
+                    'exitCode': 1, 'error': 'HCL apply failed',
+                    'hcl': {'phases': [{'name': 'apply', 'status': 'failed', 'exitCode': 1}],
+                            'cleanup': {'status': 'success', 'stateEmpty': True, 'attempted': True}}}}
+
+        examples = [{'name': f'website/docs/r/demo.html.markdown#{index}',
+                     'document': 'website/docs/r/demo.html.markdown', 'mainTf': 'fixture'}
+                    for index in range(2)]
+        frozen = {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {}, 'examples': examples}
+        output = io.StringIO()
+        with tempfile.TemporaryDirectory() as root:
+            with contextlib.redirect_stdout(output), patch.object(m.time, 'monotonic', clock.monotonic), \
+                    self.assertRaises(ValueError):
+                m.execute(Client(), frozen, 'examples', 'run-123', Path(root), poll=clock.sleep)
+            index = json.loads((Path(root) / 'diagnostics/failure-index.json').read_text())
+
+        self.assertEqual([body['timeoutSeconds'] for body in submitted], [3600, 3600])
+        first_round = [call for call in calls if call['path'] in ('/1', '/2') and call['now'] == 0]
+        self.assertEqual(len(first_round), 2)
+        self.assertEqual({call['deadline'] for call in first_round}, {300})
+        log_calls = [call for call in calls if call['path'].endswith('/logs')]
+        self.assertTrue(all(call['deadline'] - call['now'] <= 60 for call in log_calls))
+        heartbeats = [json.loads(line) for line in output.getvalue().splitlines()
+                      if line.startswith('{"acubeHeartbeat"')]
+        self.assertEqual(len(heartbeats), 2)
+        self.assertTrue(all(row['pending'] == 2 and row['status'] == 'running' for row in heartbeats))
+        self.assertTrue(all({'taskId', 'elapsed', 'remaining'} <= set(row) for row in heartbeats))
+        self.assertEqual(output.getvalue().count('HIGHLIGHT__[ERROR]'), 2)
+        self.assertLess(output.getvalue().index('HIGHLIGHT__[ERROR]'),
+                        output.getvalue().index('CLIENT second-round /2'))
+        self.assertEqual(index['runId'], 'run-123')
+        self.assertEqual(index['job'], 'DocsExampleTest')
+        self.assertEqual({entry['taskId'] for entry in index['failures']}, {'1', '2'})
+        self.assertTrue(all(entry['reportFile'].endswith('.json') for entry in index['failures']))
+
+    def test_examples_wait_deadline_is_65_minutes_without_heartbeat(self):
+        clock = FakeClock()
+
+        class Client:
+            def call(_, method, path, body=None, deadline=None):
+                if path == '/capabilities':
+                    return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example']}
+                if path == '/sources/import':
+                    return {'sourceId': 'a' * 64}
+                if path == '':
+                    return {'taskId': 1}
+                if path == '/1':
+                    return {'status': 'running', 'result': {'stage': 'apply'}}
+                raise AssertionError(path)
+
+        frozen = {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {},
+                  'examples': [{'name': 'website/docs/r/demo.html.markdown#0',
+                                'document': 'website/docs/r/demo.html.markdown', 'mainTf': 'fixture'}]}
+        with tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()), \
+                patch.object(m.time, 'monotonic', clock.monotonic), \
+                self.assertRaisesRegex(ValueError, 'CI wait expired'):
+            m.execute(Client(), frozen, 'examples', 'run-123', Path(root), poll=clock.sleep)
+        self.assertEqual(clock.now, 3900)
+
+    def test_stalled_heartbeat_fails_without_claiming_remote_cancellation(self):
+        clock = FakeClock()
+
+        class Client:
+            def call(_, method, path, body=None, deadline=None):
+                if path == '/capabilities':
+                    return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example']}
+                if path == '/sources/import':
+                    return {'sourceId': 'a' * 64}
+                if path == '':
+                    return {'taskId': 1}
+                if path == '/1':
+                    return {'status': 'running', 'result': {'heartbeatAt': '2026-12-01T00:00:00Z'}}
+                raise AssertionError(path)
+
+        frozen = {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {},
+                  'examples': [{'name': 'website/docs/r/demo.html.markdown#0',
+                                'document': 'website/docs/r/demo.html.markdown', 'mainTf': 'fixture'}]}
+        with tempfile.TemporaryDirectory() as root:
+            with contextlib.redirect_stdout(io.StringIO()), patch.object(m.time, 'monotonic', clock.monotonic), \
+                    self.assertRaisesRegex(ValueError, 'NO_PROGRESS') as raised:
+                m.execute(Client(), frozen, 'examples', 'run-123', Path(root), poll=clock.sleep)
+            reports = [path for path in (Path(root) / 'diagnostics').glob('*.json')
+                       if path.name not in ('document-review.json', 'failure-index.json')]
+            report = json.loads(reports[0].read_text())
+
+        self.assertEqual(clock.now, 900)
+        self.assertNotIn('cancel', str(raised.exception).lower())
+        self.assertEqual(report['status'], 'failed')
+        self.assertEqual(report['taskStatus'], 'running')
+        self.assertEqual(report['lastHeartbeatAt'], '2026-12-01T00:00:00Z')
+        self.assertIn('NO_PROGRESS', report['validationError'])
+        self.assertIn('remote task', report['nextStep'])
+
+    def test_docs_example_job_has_two_hour_backstop(self):
+        config = Path(__file__).parents[2] / 'ci/templates/provider-integration.yaml'
+        text = config.read_text()
+        integration = text.split('  IntegrationTest:', 1)[1].split('  DocsExampleTest:', 1)[0]
+        examples = text.split('  DocsExampleTest:', 1)[1]
+        self.assertIn('timeout: 9h', integration)
+        self.assertIn('timeout: 2h', examples)
+
 
 if __name__=='__main__': unittest.main()

@@ -43,12 +43,12 @@ resource "alicloud_live_domain" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_live_domain&spm=docs.r.live_domain.example&intl_lang=EN_US)
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `check_url` - (Optional) Health check URL.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -59,14 +59,14 @@ The following arguments are supported:
 
   -> **NOTE:** - If `domain_type` is set to `liveEdge`, and this parameter is not specified, the system queries information about the user's ingest domains by default.
 
-* `domain_type` - (Required, ForceNew) Domain business type. Valid values:  
-  - `liveVideo`: Playback domain.  
+* `domain_type` - (Required, ForceNew) Domain business type. Valid values:
+  - `liveVideo`: Playback domain.
   - `liveEdge`: Edge ingest domain.
 * `region` - (Required, ForceNew) Region to which the domain belongs.
 * `resource_group_id` - (Optional, Computed) Resource group ID. For more information about resource groups, see [What is a resource group?](https://help.aliyun.com/document_detail/2381067.html).
-* `scope` - (Optional, Computed) Acceleration region. This parameter takes effect only for international users and China site users with L3 or higher privileges. Valid values:  
-  - `domestic` (default): Mainland China.  
-  - `overseas`: Acceleration in regions outside mainland China, including Hong Kong, Macao, and Taiwan.  
+* `scope` - (Optional, Computed) Acceleration region. This parameter takes effect only for international users and China site users with L3 or higher privileges. Valid values:
+  - `domestic` (default): Mainland China.
+  - `overseas`: Acceleration in regions outside mainland China, including Hong Kong, Macao, and Taiwan.
   - `global`: Global acceleration.
 * `status` - (Optional, Computed) Domain status. Valid values:
   - `online`: Running (indicating that the domain name service is operating normally).
@@ -76,12 +76,14 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
-* `id` - The ID of the resource supplied above. 
+
+* `id` - The ID of the resource supplied above.
 * `create_time` - Creation time.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 15 mins) Used when create the Domain.
 * `delete` - (Defaults to 5 mins) Used when delete the Domain.
 * `update` - (Defaults to 5 mins) Used when update the Domain.

@@ -77,9 +77,7 @@ resource "alicloud_eci_openapi_image_cache" "default" {
 
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_eci_openapi_image_cache&spm=docs.r.eci_openapi_image_cache.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
@@ -95,6 +93,8 @@ The following arguments are supported:
 * `retention_days` - (Optional, ForceNew) The retention days of the image cache. Once the image cache expires, it will be cleared. By default, the image cache never expires. Note: The image cache that fails to be created is retained for only one day.
 * `zone_id` - (Optional, ForceNew) The zone id to cache image.
 * `image_registry_credential` - (Optional, ForceNew) The Image Registry parameters about the image to be cached. See [`image_registry_credential`](#image_registry_credential) below.
+
+---
 
 ### `image_registry_credential`
 

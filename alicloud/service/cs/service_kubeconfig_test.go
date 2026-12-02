@@ -81,12 +81,19 @@ func csKubeconfigTestClient(t *testing.T, handler http.HandlerFunc) *connectivit
 		RegionId: "cn-hangzhou", AccountType: "test", Protocol: "http",
 		Endpoints: endpoints, SignVersion: new(sync.Map), SkipRegionValidation: true,
 	}
-	client, err := config.Client()
+	client, err := connectivity.NewClient(config)
 	if err != nil {
 		t.Fatal(err)
 	}
 	endpoints.Store("cs", endpoint)
 	return client
+}
+
+// CsKubeconfigTestClient lets external resource tests reuse the same server and
+// fallback root pool instead of initializing a second process-wide TLS fixture.
+func CsKubeconfigTestClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+	t.Helper()
+	return csKubeconfigTestClient(t, handler)
 }
 
 func kubeConfigJSONResponse(t *testing.T, config string) []byte {

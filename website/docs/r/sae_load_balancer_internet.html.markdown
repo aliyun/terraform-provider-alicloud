@@ -111,6 +111,8 @@ The following arguments are supported:
 * `internet_slb_id` - (Optional) The internet SLB ID.
 * `internet` - (Required) The bound private network SLB. See [`internet`](#internet) below.
 
+---
+
 ### `internet`
 
 The internet supports the following:
@@ -119,7 +121,6 @@ The internet supports the following:
 * `https_cert_id` - (Optional) The SSL certificate. `https_cert_id` is required when HTTPS is selected
 * `target_port` - (Optional) The Container port.
 * `port` - (Optional) The SLB Port.
-
 
 ## Attributes Reference
 

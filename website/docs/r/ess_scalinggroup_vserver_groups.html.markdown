@@ -14,7 +14,7 @@ Attaches/Detaches vserver groups to a specified scaling group.
 -> **NOTE:** The load balancer of which vserver groups belongs to must be in `active` status.
 
 -> **NOTE:** If scaling group's network type is `VPC`, the vserver groups must be in the same `VPC`.
- 
+
 -> **NOTE:** A scaling group can have at most 5 vserver groups attached by default.
 
 -> **NOTE:** Vserver groups and the default group of loadbalancer share the same backend server quota.
@@ -154,6 +154,8 @@ The following arguments are supported:
 * `vserver_groups` - (Required) A list of vserver groups attached on scaling group. See [`vserver_groups`](#vserver_groups) below.
 * `force` - (Optional, Available in 1.64.0+) If instances of scaling group are attached/removed from slb backend server when attach/detach vserver group from scaling group. Default to true.
 
+---
+
 ### `vserver_groups`
 
 the vserver_group supports the following:
@@ -161,10 +163,12 @@ the vserver_group supports the following:
 * `loadbalancer_id` - (Required) Loadbalancer server ID of VServer Group.
 * `vserver_attributes` - (Required) A list of VServer Group attributes. See [`vserver_attributes`](#vserver_groups-vserver_attributes) below.
 
+---
+
 ### `vserver_groups-vserver_attributes`
 
 * `vserver_group_id` - (Required) ID of VServer Group.
-* `port` - (Required) - The port will be used for VServer Group backend server.
+* `port` - (Required) The port will be used for VServer Group backend server.
 * `weight` - (Required) The weight of an ECS instance attached to the VServer Group.
 
 ## Attributes Reference

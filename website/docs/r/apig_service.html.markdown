@@ -91,13 +91,12 @@ resource "alicloud_apig_service" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_apig_service&spm=docs.r.apig_service.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `addresses` - (Optional, List) A list of domain names or fixed addresses.
 * `dns_servers` - (Optional, List) The list of DNS server addresses. Used when `source_type` is `DNS`.
 * `express_type` - (Optional, ForceNew) The service express type, which identifies a special type or mode of the service. Example value: `Standard`.
@@ -118,9 +117,12 @@ The following arguments are supported:
   - `DNS`: a DNS domain service (set `addresses`, optionally `dns_servers`).
   - `FC3`: a Function Compute service (set `qualifier`).
 
+---
+
 ### `health_check_config`
 
 The health_check_config supports the following:
+
 * `enable` - (Optional) Whether to enable health check
 * `expected_statuses` - (Optional, List) Expected HTTP status codes
 * `healthy_threshold` - (Optional, Int) Healthy threshold
@@ -131,9 +133,12 @@ The health_check_config supports the following:
 * `timeout` - (Optional, Int) Health check response timeout
 * `unhealthy_threshold` - (Optional, Int) Unhealthy threshold
 
+---
+
 ### `outlier_detection_config`
 
 The outlier_detection_config supports the following:
+
 * `base_ejection_time` - (Optional, Int) Base ejection time
 * `enable` - (Optional) Whether to enable outlier detection
 * `failure_percentage_minimum_hosts` - (Optional, Int) Failure percentage minimum hosts
@@ -143,22 +148,31 @@ The outlier_detection_config supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 * `create_timestamp` - Creation timestamp.
 * `health_status` - Health status.
 * `outlier_endpoints` - Outlier endpoints.
-* `ports` - Port information derived by the gateway. Each element contains:
-    * `name` - Port name.
-    * `port` - Port number.
-    * `protocol` - Protocol (`TCP` or `UDP`).
+* `ports` - Port information derived by the gateway.
 * `runtime_detail_error_code` - Runtime detail error code.
 * `runtime_detail_status` - Runtime detail status.
 * `unhealthy_endpoints` - Unhealthy endpoints.
 * `update_timestamp` - Update timestamp.
 
+---
+
+### `ports`
+
+The ports supports the following attributes:
+
+* `name` - Port name.
+* `port` - Port number.
+* `protocol` - Protocol (`TCP` or `UDP`).
+
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Service.
 * `delete` - (Defaults to 5 mins) Used when delete the Service.
 * `update` - (Defaults to 6 mins) Used when update the Service.

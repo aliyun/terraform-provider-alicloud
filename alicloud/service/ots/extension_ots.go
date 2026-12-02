@@ -148,6 +148,17 @@ const (
 	StreamTunnel        = TunnelTypeString("Stream")
 )
 
+// StartOffsetFlagString maps to the StreamTunnelConfig.StartOffsetFlag enum of the
+// tablestore tunnel SDK: LATEST (consume from the latest stream offset) and
+// EARLIEST (consume from the earliest available stream offset). It only takes
+// effect for Stream tunnels and only when start_offset is not specified.
+type StartOffsetFlagString string
+
+const (
+	StartOffsetFlagLatest   = StartOffsetFlagString("LATEST")
+	StartOffsetFlagEarliest = StartOffsetFlagString("EARLIEST")
+)
+
 type SseKeyTypeString string
 
 const (
@@ -175,14 +186,30 @@ const (
 type SearchIndexFieldTypeString string
 
 const (
-	OtsSearchTypeLong     = SearchIndexFieldTypeString("Long")
-	OtsSearchTypeDouble   = SearchIndexFieldTypeString("Double")
-	OtsSearchTypeBoolean  = SearchIndexFieldTypeString("Boolean")
-	OtsSearchTypeKeyword  = SearchIndexFieldTypeString("Keyword")
-	OtsSearchTypeText     = SearchIndexFieldTypeString("Text")
-	OtsSearchTypeDate     = SearchIndexFieldTypeString("Date")
-	OtsSearchTypeGeoPoint = SearchIndexFieldTypeString("GeoPoint")
-	OtsSearchTypeNested   = SearchIndexFieldTypeString("Nested")
+	OtsSearchTypeLong                = SearchIndexFieldTypeString("Long")
+	OtsSearchTypeDouble              = SearchIndexFieldTypeString("Double")
+	OtsSearchTypeBoolean             = SearchIndexFieldTypeString("Boolean")
+	OtsSearchTypeKeyword             = SearchIndexFieldTypeString("Keyword")
+	OtsSearchTypeText                = SearchIndexFieldTypeString("Text")
+	OtsSearchTypeDate                = SearchIndexFieldTypeString("Date")
+	OtsSearchTypeGeoPoint            = SearchIndexFieldTypeString("GeoPoint")
+	OtsSearchTypeNested              = SearchIndexFieldTypeString("Nested")
+	SearchIndexFieldTypeVector       = SearchIndexFieldTypeString("Vector")
+	SearchIndexFieldTypeFuzzyKeyword = SearchIndexFieldTypeString("FuzzyKeyword")
+)
+
+type SearchIndexVectorDataTypeString string
+
+const (
+	SearchIndexVectorDataTypeFloat32 = SearchIndexVectorDataTypeString("float32")
+)
+
+type SearchIndexVectorMetricTypeString string
+
+const (
+	SearchIndexVectorMetricEuclidean  = SearchIndexVectorMetricTypeString("euclidean")
+	SearchIndexVectorMetricCosine     = SearchIndexVectorMetricTypeString("cosine")
+	SearchIndexVectorMetricDotProduct = SearchIndexVectorMetricTypeString("dot_product")
 )
 
 type SearchIndexAnalyzerTypeString string

@@ -10,8 +10,6 @@ description: |-
 
 Provides a SSL Certificates Pca Certificate resource.
 
-
-
 For information about SSL Certificates Pca Certificate and how to use it, see [What is Pca Certificate](https://next.api.alibabacloud.com/document/cas/2020-06-30/CreateRootCACertificate).
 
 -> **NOTE:** Available since v1.257.0.
@@ -43,13 +41,12 @@ resource "alicloud_ssl_certificates_service_pca_certificate" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_ssl_certificates_service_pca_certificate&spm=docs.r.ssl_certificates_service_pca_certificate.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `algorithm` - (Optional, ForceNew, Computed) The key algorithm type of the root CA certificate. The key algorithm is expressed in the format `_`. Valid values:
   - `RSA_1024`: Corresponds to the signature algorithm Sha256WithRSA.
   - `RSA_2048`: Corresponds to the signature algorithm Sha256WithRSA.
@@ -75,14 +72,14 @@ For country codes, see the **International Codes** section in [Managing Company 
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `extended_key_usages` - (Optional, List, Available since v1.269.0) Extended attributes of the certificate, used to define extended key usages.  
+* `extended_key_usages` - (Optional, List, Available since v1.269.0) Extended attributes of the certificate, used to define extended key usages.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `locality` - (Required, ForceNew) The name of the city where the organization is located.  
+* `locality` - (Required, ForceNew) The name of the city where the organization is located.
 * `organization` - (Required, ForceNew) The name of the organization associated with the CA certificate.
 * `organization_unit` - (Required, ForceNew) The name of the department or branch within the organization
-* `parent_identifier` - (Optional, ForceNew, Available since v1.269.0) Parent node identifier.  
+* `parent_identifier` - (Optional, ForceNew, Available since v1.269.0) Parent node identifier.
 * `path_len_constraint` - (Optional, Int, Available since v1.269.0) The maximum depth of subordinate CA levels allowed under this CA.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -101,12 +98,14 @@ For country codes, see the **International Codes** section in [Managing Company 
 ## Attributes Reference
 
 The following attributes are exported:
-* `id` - The ID of the resource supplied above. 
+
+* `id` - The ID of the resource supplied above.
 * `status` - The current CA status.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Pca Certificate.
 * `delete` - (Defaults to 5 mins) Used when delete the Pca Certificate.
 * `update` - (Defaults to 5 mins) Used when update the Pca Certificate.

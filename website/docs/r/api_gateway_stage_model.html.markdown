@@ -33,9 +33,7 @@ resource "alicloud_api_gateway_stage_model" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_api_gateway_stage_model&spm=docs.r.api_gateway_stage_model.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
@@ -57,7 +55,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Stage Model.
 * `delete` - (Defaults to 5 mins) Used when delete the Stage Model.

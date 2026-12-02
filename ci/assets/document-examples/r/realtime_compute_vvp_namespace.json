@@ -1,0 +1,52 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "existing-workspace",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "d7326ec0fb6161f2eb423716b3f6bf81f23f2e350fe10d79aea4e438f4b1a531",
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\nresource \"alicloud_realtime_compute_vvp_namespace\" \"default\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  namespace   = var.namespace\n  ha          = false\n\n  resource_spec = [\n    {\n      cpu       = 1\n      memory_gb = 4\n    }\n  ]\n}\n\nvariable \"namespace\" {\n  default = \"tf-hcl-vvp-ns-doc-existing\"\n}\n\nvariable \"name\" {\n  default = \"tf-hcl-vvp-ws-doc-existing\"\n}\n\nvariable \"zone_id\" {\n  default = \"cn-beijing-f\"\n}\n\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"172.16.0.0/12\"\n}\n\nresource \"alicloud_vswitch\" \"default\" {\n  vpc_id       = alicloud_vpc.default.id\n  cidr_block   = \"172.16.0.0/21\"\n  zone_id      = var.zone_id\n  vswitch_name = var.name\n}\n\nresource \"alicloud_oss_bucket\" \"default\" {\n  bucket = \"${var.name}-${alicloud_vpc.default.id}\"\n}\n\nresource \"alicloud_realtime_compute_vvp_instance\" \"default\" {\n  storage {\n    oss {\n      bucket = alicloud_oss_bucket.default.bucket\n    }\n  }\n  vvp_instance_name = var.name\n  vpc_id            = alicloud_vpc.default.id\n  vswitch_ids       = [alicloud_vswitch.default.id]\n  payment_type      = \"PayAsYouGo\"\n\n  default_namespace_resource_spec {\n    cpu       = 1\n    memory_gb = 4\n  }\n\n  resource_spec {\n    cpu       = 4\n    memory_gb = 16\n  }\n}\n\ndata \"alicloud_realtime_compute_vvp_namespaces\" \"managed\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  name_regex  = \"^${var.namespace}$\"\n  depends_on  = [alicloud_realtime_compute_vvp_namespace.default]\n}\n\ndata \"alicloud_realtime_compute_vvp_namespaces\" \"missing\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  name_regex  = \"^tf-hcl-vvp-ns-no-such-namespace$\"\n  depends_on  = [alicloud_realtime_compute_vvp_namespace.default]\n}\n\noutput \"managed_namespace_names\" {\n  value = data.alicloud_realtime_compute_vvp_namespaces.managed.names\n}\n\ncheck \"workspace_namespace_and_query_contract\" {\n  assert {\n    condition = (\n      alicloud_realtime_compute_vvp_namespace.default.status == \"SUCCESS\" &&\n      alicloud_realtime_compute_vvp_namespace.default.id == \"${alicloud_realtime_compute_vvp_instance.default.id}:${var.namespace}\" &&\n      alicloud_realtime_compute_vvp_namespace.default.ha == false &&\n      length(alicloud_realtime_compute_vvp_namespace.default.elastic_resource_spec) == 1 &&\n      alicloud_realtime_compute_vvp_namespace.default.elastic_resource_spec[0].cpu == 1 &&\n      alicloud_realtime_compute_vvp_namespace.default.elastic_resource_spec[0].memory_gb == 4 &&\n      length(alicloud_realtime_compute_vvp_namespace.default.guaranteed_resource_spec) == 0 &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.managed.names) == 1 &&\n      data.alicloud_realtime_compute_vvp_namespaces.managed.names[0] == var.namespace &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.managed.namespaces) == 1 &&\n      data.alicloud_realtime_compute_vvp_namespaces.managed.namespaces[0].instance_id == alicloud_realtime_compute_vvp_instance.default.id &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.missing.names) == 0 &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.missing.namespaces) == 0\n    )\n    error_message = \"The self-built pay-as-you-go workspace Namespace and query contract did not match the documented behavior.\"\n  }\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "prepared-workspace",
+      "blocks": [
+        1,
+        2
+      ],
+      "originalSha256": "19aeb2004027faedf6146fd580fc7e899db85789d52db07a8c685f64b073031c",
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\nresource \"alicloud_realtime_compute_vvp_namespace\" \"default\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  namespace   = var.namespace\n  ha          = false\n\n  resource_spec = [\n    {\n      cpu       = 2\n      memory_gb = 8\n    }\n  ]\n}\n\nvariable \"namespace\" {\n  default = \"tf-hcl-vvp-ns-doc\"\n}\n\nvariable \"name\" {\n  default = \"tf-hcl-vvp-ws-doc\"\n}\n\nvariable \"zone_id\" {\n  default = \"cn-beijing-f\"\n}\n\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"172.16.0.0/12\"\n}\n\nresource \"alicloud_vswitch\" \"default\" {\n  vpc_id       = alicloud_vpc.default.id\n  cidr_block   = \"172.16.0.0/21\"\n  zone_id      = var.zone_id\n  vswitch_name = var.name\n}\n\nresource \"alicloud_oss_bucket\" \"default\" {\n  bucket = \"${var.name}-${alicloud_vpc.default.id}\"\n}\n\nresource \"alicloud_realtime_compute_vvp_instance\" \"default\" {\n  storage {\n    oss {\n      bucket = alicloud_oss_bucket.default.bucket\n    }\n  }\n  vvp_instance_name = var.name\n  vpc_id            = alicloud_vpc.default.id\n  vswitch_ids       = [alicloud_vswitch.default.id]\n  payment_type      = \"PayAsYouGo\"\n\n  default_namespace_resource_spec {\n    cpu       = 1\n    memory_gb = 4\n  }\n\n  resource_spec {\n    cpu       = 4\n    memory_gb = 16\n  }\n}\n\ndata \"alicloud_realtime_compute_vvp_namespaces\" \"all\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  depends_on  = [alicloud_realtime_compute_vvp_namespace.default]\n}\n\ndata \"alicloud_realtime_compute_vvp_namespaces\" \"managed\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  name_regex  = \"^${var.namespace}$\"\n  depends_on  = [alicloud_realtime_compute_vvp_namespace.default]\n}\n\ndata \"alicloud_realtime_compute_vvp_namespaces\" \"missing\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  name_regex  = \"^tf-hcl-vvp-ns-no-such-namespace$\"\n  depends_on  = [alicloud_realtime_compute_vvp_namespace.default]\n}\n\noutput \"all_namespace_names\" {\n  value = data.alicloud_realtime_compute_vvp_namespaces.all.names\n}\n\ncheck \"workspace_namespace_and_query_contract\" {\n  assert {\n    condition = (\n      alicloud_realtime_compute_vvp_namespace.default.status == \"SUCCESS\" &&\n      alicloud_realtime_compute_vvp_namespace.default.id == \"${alicloud_realtime_compute_vvp_instance.default.id}:${var.namespace}\" &&\n      length(alicloud_realtime_compute_vvp_namespace.default.elastic_resource_spec) == 1 &&\n      alicloud_realtime_compute_vvp_namespace.default.elastic_resource_spec[0].cpu == 2 &&\n      alicloud_realtime_compute_vvp_namespace.default.elastic_resource_spec[0].memory_gb == 8 &&\n      length(alicloud_realtime_compute_vvp_namespace.default.guaranteed_resource_spec) == 0 &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.all.names) == 2 &&\n      contains(data.alicloud_realtime_compute_vvp_namespaces.all.names, \"${var.name}-default\") &&\n      contains(data.alicloud_realtime_compute_vvp_namespaces.all.names, var.namespace) &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.managed.names) == 1 &&\n      data.alicloud_realtime_compute_vvp_namespaces.managed.names[0] == var.namespace &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.managed.namespaces) == 1 &&\n      data.alicloud_realtime_compute_vvp_namespaces.managed.namespaces[0].instance_id == alicloud_realtime_compute_vvp_instance.default.id &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.missing.names) == 0 &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.missing.namespaces) == 0\n    )\n    error_message = \"The prepared-workspace Namespace and query contract did not match the documented behavior.\"\n  }\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

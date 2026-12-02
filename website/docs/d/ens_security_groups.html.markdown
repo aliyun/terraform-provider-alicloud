@@ -7,7 +7,7 @@ description: |-
   Provides a list of ENS Security Groups to the user.
 ---
 
-# alicloud\_ens\_security_groups
+# alicloud_ens_security_groups
 
 This data source provides the ENS Security Groups of the current Alibaba Cloud user.
 
@@ -32,11 +32,11 @@ output "first_group_id" {
 The following arguments are supported:
 
 * `enable_details` - (Optional) Default to `false`. Set it to `true` to get more details of the security groups.
-* `ids` - (Optional, ForceNew) A list of Security Group IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Security Group name.
+* `ids` - (Optional) A list of Security Group IDs.
+* `name_regex` - (Optional) A regex string to filter results by Security Group name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `security_group_id` - (Optional, ForceNew) The ID of the Security Group.
-* `security_group_name` - (Optional, ForceNew) The name of the Security Group.
+* `security_group_id` - (Optional) The ID of the Security Group.
+* `security_group_name` - (Optional) The name of the Security Group.
 
 ## Attributes Reference
 
@@ -46,9 +46,12 @@ The following attributes are exported:
 * `names` - A list of Security Group names.
 * `groups` - A list of Security Groups.
 
+---
+
 ### `groups`
 
 The groups supports the following attributes:
+
 * `create_time` - Creation time of the security group, UTC time.
 * `description` - Security group description information.
 * `id` - The ID of the Security Group.
@@ -57,9 +60,12 @@ The groups supports the following attributes:
 * `security_group_id` - The ID of the Security Group.
 * `security_group_name` - Security group name.
 
-### `groups.permissions`
+---
+
+### `groups-permissions`
 
 The permissions supports the following attributes:
+
 * `creation_time` - Creation time, UTC time.
 * `description` - Rule description information.
 * `dest_cidr_ip` - Destination IP address segment for outbound authorization.

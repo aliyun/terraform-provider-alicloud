@@ -62,33 +62,37 @@ resource "alicloud_cr_scan_rule" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `instance_id` - (Required, ForceNew) Instance ID
-* `namespaces` - (Optional, List) Set of namespaces:  
-  - This parameter must not be empty when the scan scope is NAMESPACE.  
+* `namespaces` - (Optional, List) Set of namespaces:
+  - This parameter must not be empty when the scan scope is NAMESPACE.
   - This parameter must contain exactly one namespace when the scan scope is REPO.
-* `repo_names` - (Optional, List) Repository list:  
-  - This parameter must be empty when the scan scope is NAMESPACE.  
+* `repo_names` - (Optional, List) Repository list:
+  - This parameter must be empty when the scan scope is NAMESPACE.
   - This parameter must not be empty when the scan scope is REPO.
 * `repo_tag_filter_pattern` - (Required) Regular expression for matching tags that trigger a scan
-* `rule_name` - (Required) Event rule name  
+* `rule_name` - (Required) Event rule name
 * `scan_scope` - (Required) Scan scope
-* `scan_type` - (Required, ForceNew) Scan type:  
-  - `VUL`: Artifact vulnerability scan  
-  - `SBOM`: Artifact content analysis  
+* `scan_type` - (Required, ForceNew) Scan type:
+  - `VUL`: Artifact vulnerability scan
+  - `SBOM`: Artifact content analysis
 
 The default value of this parameter is `VUL`.
+
 * `trigger_type` - (Required) Trigger type
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<scan_rule_id>`.
 * `create_time` - Creation time
 * `scan_rule_id` - Rule ID
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Scan Rule.
 * `delete` - (Defaults to 5 mins) Used when delete the Scan Rule.
 * `update` - (Defaults to 5 mins) Used when update the Scan Rule.

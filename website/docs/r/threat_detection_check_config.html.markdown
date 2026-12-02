@@ -45,13 +45,12 @@ resource "alicloud_threat_detection_check_config" "default" {
 }
 ```
 
-
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_threat_detection_check_config&spm=docs.r.threat_detection_check_config.example&intl_lang=EN_US)
 
 ## Argument Reference
 
 The following arguments are supported:
+
 * `configure` - (Optional) The configuration of the check item. Valid value:
 
   - `all`: Add all check items.
@@ -83,21 +82,25 @@ The following arguments are supported:
 
 * `selected_checks` - (Optional) The check items selected in the policy. See [`selected_checks`](#selected_checks) below.
 
+---
+
 ### `selected_checks`
 
 The selected_checks supports the following:
+
 * `check_id` - (Optional, Int) The ID of the check item.
 * `section_id` - (Optional, Int) The section ID of the check item.
-
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as ``.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Check Config.
 * `update` - (Defaults to 5 mins) Used when update the Check Config.
 
@@ -106,5 +109,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Threat Detection Check Config can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_threat_detection_check_config.example 
+$ terraform import alicloud_threat_detection_check_config.example
 ```

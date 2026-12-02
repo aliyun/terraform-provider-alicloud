@@ -53,12 +53,14 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as ``.
 * `enabled` - Whether the IPAM service has been activated.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Service.
 
 ## Import
@@ -66,5 +68,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Vpc Ipam Service can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_vpc_ipam_service.example 
+$ terraform import alicloud_vpc_ipam_service.example
 ```

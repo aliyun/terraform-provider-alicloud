@@ -3,6 +3,7 @@ package sls_test
 import (
 	"fmt"
 	"log"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 func init() {
@@ -297,6 +299,117 @@ func TestAccAliCloudLogTail_multi(t *testing.T) {
 			},
 		},
 	})
+}
+
+// TestAccAliCloudLogTail_importPipelineConfigFailed verifies that importing a
+// pipeline config with alicloud_logtail_config fails with an explicit guiding
+// error instead of writing a placeholder input_detail into the state.
+// The pipeline config uses aggregators, which have no legacy logtail
+// representation, so the legacy GetConfig API reports it as unconvertable.
+// The dependence also creates a real alicloud_logtail_config with a name
+// distinct from the pipeline config: terraform import requires the target
+// address to exist in the configuration, and both configs share the config
+// name namespace of the project.
+func TestAccAliCloudLogTail_importPipelineConfigFailed(t *testing.T) {
+	var v *sls.LogConfig
+	resourceId := "alicloud_logtail_config.default"
+	serviceFunc := func() interface{} {
+		return slssvc.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}
+	rc := acctest.ResourceCheckInit(resourceId, &v, serviceFunc)
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testacclogtailconfig-%d", rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rc.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: resourceLogTailPipelineConfigDependence(name),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr("alicloud_sls_logtail_pipeline_config.default", "config_name", name),
+					resource.TestCheckResourceAttr("alicloud_sls_logtail_pipeline_config.default", "inputs.#", "1"),
+					resource.TestCheckResourceAttr("alicloud_sls_logtail_pipeline_config.default", "flushers.#", "1"),
+				),
+			},
+			{
+				ResourceName: resourceId,
+				ImportState:  true,
+				ImportStateIdFunc: func(s *terraform.State) (string, error) {
+					pipeline, ok := s.RootModule().Resources["alicloud_sls_logtail_pipeline_config.default"]
+					if !ok {
+						return "", fmt.Errorf("cannot find alicloud_sls_logtail_pipeline_config.default in state")
+					}
+					store, ok := s.RootModule().Resources["alicloud_log_store.default"]
+					if !ok {
+						return "", fmt.Errorf("cannot find alicloud_log_store.default in state")
+					}
+					// The pipeline config ID is "<project>:<config_name>", while the
+					// logtail config ID is "<project>:<logstore>:<config_name>".
+					parts := strings.Split(pipeline.Primary.ID, ":")
+					return fmt.Sprintf("%s:%s:%s", parts[0], store.Primary.Attributes["name"], parts[1]), nil
+				},
+				ExpectError: regexp.MustCompile(`unconvertable pipeline config.*alicloud_sls_logtail_pipeline_config`),
+			},
+		},
+	})
+}
+
+func resourceLogTailPipelineConfigDependence(name string) string {
+	return fmt.Sprintf(`
+resource "alicloud_log_project" "default" {
+	name        = "%s"
+	description = "create by terraform"
+}
+
+resource "alicloud_log_store" "default" {
+	project               = alicloud_log_project.default.name
+	name                  = "tf-test-logtail-pipeline-store"
+	shard_count           = 1
+	auto_split            = true
+	max_split_shard_count = 60
+}
+
+resource "alicloud_sls_logtail_pipeline_config" "default" {
+	project     = alicloud_log_project.default.name
+	config_name = "%s"
+
+	inputs = [{
+		Type      = "input_file"
+		FilePaths = "[\"/home/*.log\"]"
+	}]
+
+	processors = [{
+		Type      = "processor_parse_regex_native"
+		SourceKey = "content"
+		Regex     = ".*"
+		Keys      = "[\"key1\",\"key2\"]"
+	}]
+
+	aggregators = [{
+		Type           = "aggregator_default"
+		MaxSizeBytes   = 1048576
+		MaxTimeSeconds = 3
+	}]
+
+	flushers = [{
+		Type          = "flusher_sls"
+		Logstore      = alicloud_log_store.default.name
+		TelemetryType = "logs"
+	}]
+}
+
+resource "alicloud_logtail_config" "default" {
+	project      = alicloud_log_project.default.name
+	logstore     = alicloud_log_store.default.name
+	input_type   = "file"
+	name         = "%s-placeholder"
+	output_type  = "LogService"
+	input_detail = "{\"discardUnmatch\":false,\"enableRawLog\":true,\"fileEncoding\":\"gbk\",\"filePattern\":\"access.log\",\"logPath\":\"/logPath\",\"logType\":\"json_log\",\"maxDepth\":10,\"topicFormat\":\"default\"}"
+}
+`, name, name, name)
 }
 
 func resourceLogTailDependence(name string) string {

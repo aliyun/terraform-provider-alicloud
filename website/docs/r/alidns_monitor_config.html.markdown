@@ -102,9 +102,11 @@ The following arguments are supported:
 * `protocol_type` - (Required) The health check protocol. Valid values: `HTTP`, `HTTPS`, `PING`, `TCP`.
 * `timeout` - (Required) The timeout period. Unit: milliseconds. Valid values: `2000`, `3000`, `5000`, `10000`.
 
+---
+
 ### `isp_city_node`
 
-The isp_city_node supports the following: 
+The isp_city_node supports the following:
 
 * `city_code` - (Required) The code of the city node to monitor.
 * `isp_code` - (Required) The code of the Internet provider service (ISP) node to monitor.

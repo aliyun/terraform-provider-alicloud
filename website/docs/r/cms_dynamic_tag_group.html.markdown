@@ -56,9 +56,11 @@ The following arguments are supported:
 * `template_id_list` - (Optional, ForceNew, List) The IDs of the alert templates.
 * `match_express` - (Required, ForceNew, Set) The conditional expressions used to create an application group based on the tag. See [`match_express`](#match_express) below.
 
+---
+
 ### `match_express`
 
-The match_express supports the following: 
+The match_express supports the following:
 
 * `tag_value` - (Required, ForceNew) The tag values of the cloud resources.
 * `tag_value_match_function` - (Required, ForceNew) The method that is used to match the tag values of the cloud resources. Valid values: `all`, `startWith`, `endWith`, `contains`, `notContains`, `equals`.

@@ -92,7 +92,7 @@ The following arguments are supported:
 * `gateway_id` - (Required, ForceNew) The ID of the Gateway.
 * `sls_logstore` - (Required, ForceNew) The name of the Log Store.
 * `sls_project` - (Required, ForceNew) The name of the Project.
-* `status` - (Optional) The status of the resource. Valid values: `Enabled`, `Disable`.
+* `status` - (Optional) The status of the resource. Valid values: `Enabled`, `Disabled`.
 
 ## Attributes Reference
 

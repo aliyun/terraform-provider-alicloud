@@ -41,24 +41,24 @@ resource "alicloud_rds_backup" "example" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_rds_backup&spm=docs.r.rds_backup.example&intl_lang=EN_US)
 
 ## Argument Reference
 
 The following arguments are supported:
-* `backup_method` - (Optional, ForceNew, Computed) The backup type. Valid values:  
-* `Logical`: logical backup (supported only for MySQL)  
-* `Physical`: physical backup (supported for MySQL, SQL Server, and PostgreSQL)  
-* `Snapshot`: snapshot backup (supported for all database engines)  
 
-Default value: `Physical`.  
+* `backup_method` - (Optional, ForceNew, Computed) The backup type. Valid values:
+* `Logical`: logical backup (supported only for MySQL)
+* `Physical`: physical backup (supported for MySQL, SQL Server, and PostgreSQL)
+* `Snapshot`: snapshot backup (supported for all database engines)
 
--> **NOTE:**  * When using logical backup, the database must contain data (the data cannot be empty).  
+Default value: `Physical`.
 
--> **NOTE:**  * MariaDB instances support only snapshot backup, but you must specify `Physical` for this parameter.  
+-> **NOTE:**  * When using logical backup, the database must contain data (the data cannot be empty).
 
-* `backup_retention_period` - (Optional, Int, Available since v1.273.0) When the database engine is SQL Server, `BackupStrategy` is set to `db`, `BackupMethod` is `Physical`, and `BackupType` is `FullBackup`, you can specify the retention period for the backup set. Valid values: 7 to 730 days, or - 1 (permanent retention).  
+-> **NOTE:**  * MariaDB instances support only snapshot backup, but you must specify `Physical` for this parameter.
+
+* `backup_retention_period` - (Optional, Int, Available since v1.273.0) When the database engine is SQL Server, `BackupStrategy` is set to `db`, `BackupMethod` is `Physical`, and `BackupType` is `FullBackup`, you can specify the retention period for the backup set. Valid values: 7 to 730 days, or - 1 (permanent retention).
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -72,17 +72,15 @@ Default value: `Physical`.
 
   -> **NOTE:**  - SQL Server: The `BackupType` parameter is specified and set to `FullBackup`.
 
-
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `backup_type` - (Optional, ForceNew, Computed) The backup type. Valid values:  
-  - FullBackup: full backup  
-  - IncrementalBackup: incremental backup  
+* `backup_type` - (Optional, ForceNew, Computed) The backup type. Valid values:
+  - FullBackup: full backup
+  - IncrementalBackup: incremental backup
 * `db_instance_id` - (Required, ForceNew) The instance ID. You can call DescribeDBInstances to obtain it.
-* `db_name` - (Optional) A list of databases, separated by commas (,).  
+* `db_name` - (Optional) A list of databases, separated by commas (,).
 
   -> **NOTE:**  This parameter takes effect only when the `BackupStrategy` parameter is specified and its value is `db`.
-
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -91,6 +89,7 @@ Default value: `Physical`.
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.
 * `backup_id` - The backup set ID.
 * `backup_job_id` - (String, Available since v2.2.0) The backup job ID. This is a create-only attribute returned by the CreateBackup API. It cannot be recovered via Read or Import because DescribeBackups does not return this field.
@@ -99,7 +98,8 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Backup.
 * `delete` - (Defaults to 5 mins) Used when delete the Backup.
 

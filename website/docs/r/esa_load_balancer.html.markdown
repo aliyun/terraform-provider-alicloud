@@ -10,8 +10,6 @@ description: |-
 
 Provides a ESA Load Balancer resource.
 
-
-
 For information about ESA Load Balancer and how to use it, see [What is Load Balancer](https://next.api.alibabacloud.com/document/ESA/2024-09-10/CreateLoadBalancer).
 
 -> **NOTE:** Available since v1.262.0.
@@ -88,6 +86,7 @@ resource "alicloud_esa_load_balancer" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `adaptive_routing` - (Optional, List) Cross-pool origin configuration. See [`adaptive_routing`](#adaptive_routing) below.
 * `default_pools` - (Required, List) List of default pool IDs.
 * `description` - (Optional) The detailed description of the load balancer for easy management and identification.
@@ -109,16 +108,22 @@ The following arguments are supported:
 * `sub_region_pools` - (Optional) Address pools corresponding to secondary regions. When multiple secondary regions share a set of address pools, the keys can be concatenated with commas.
 * `ttl` - (Optional, Int) TTL value, the time-to-live for DNS records. The default value is 30. The value range is 10-600.
 
+---
+
 ### `adaptive_routing`
 
 The adaptive_routing supports the following:
+
 * `failover_across_pools` - (Optional) Whether to failover across pools.
   - `true`: Yes.
   - `false`: No.
 
+---
+
 ### `monitor`
 
 The monitor supports the following:
+
 * `consecutive_down` - (Optional, Int) The number of consecutive failed health checks before the backend is considered down, for example, 5.
 * `consecutive_up` - (Optional, Int) The number of consecutive successful probes required to consider the target as up, e.g., 3.
 * `expected_codes` - (Optional) Expected status code, such as 200,202, successful HTTP response.
@@ -137,15 +142,21 @@ The monitor supports the following:
 * `timeout` - (Optional, Int) The timeout for the health check, in seconds. The value range is 1-10.
 * `type` - (Optional) The type of monitor protocol, such as HTTP, used for health checks. When the value is off, it indicates that no check is performed.
 
+---
+
 ### `random_steering`
 
 The random_steering supports the following:
+
 * `default_weight` - (Optional, Int) The default round-robin weight, used for all pools that do not have individually specified weights. The value range is 0-100.
 * `pool_weights` - (Optional, Map) Weight configuration for each backend server pool, where the key is the pool ID and the value is the weight coefficient. The weight coefficient represents the proportion of relative traffic distribution.
+
+---
 
 ### `rules`
 
 The rules supports the following:
+
 * `fixed_response` - (Optional, List) Executes a specified response after matching the rule. See [`fixed_response`](#rules-fixed_response) below.
 * `overrides` - (Optional) Modifies the load balancer configuration for the corresponding request after matching the rule. The fields in this configuration will override the corresponding fields in the load balancer configuration.
 * `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
@@ -160,9 +171,12 @@ The rules supports the following:
   - `true`: Yes.
   - `false`: No.
 
+---
+
 ### `rules-fixed_response`
 
 The rules-fixed_response supports the following:
+
 * `content_type` - (Optional) The Content-Type field in the HTTP Header.
 * `location` - (Optional) The location field in the http return.
 * `message_body` - (Optional) The body value of the response.
@@ -171,13 +185,15 @@ The rules-fixed_response supports the following:
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<load_balancer_id>`.
 * `load_balancer_id` - The unique identifier ID of the load balancer.
 * `status` - The status of the load balancer.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 5 mins) Used when create the Load Balancer.
 * `delete` - (Defaults to 5 mins) Used when delete the Load Balancer.
 * `update` - (Defaults to 5 mins) Used when update the Load Balancer.

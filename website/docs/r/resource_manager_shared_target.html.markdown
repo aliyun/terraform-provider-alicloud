@@ -10,11 +10,15 @@ description: |-
 
 Provides a Resource Manager Shared Target resource.
 
-
-
 For information about Resource Manager Shared Target and how to use it, see [What is Shared Target](https://www.alibabacloud.com/help/en/resource-management/resource-sharing/developer-reference/api-resourcesharing-2020-01-10-associateresourceshare).
 
 -> **NOTE:** Available since v1.111.0.
+
+-> **NOTE:** Cross-site resource sharing is not supported: the owner and the target account must be on the same site (China site or international site), otherwise the association fails with `InvalidTarget.SiteMismatch`.
+
+-> **NOTE:** Do not re-run `terraform apply` after a standalone `alicloud_resource_manager_shared_target` timed out: Terraform replaces the tainted resource, which resets an already accepted share, and the receiver immediately loses access. Accept the share within the create timeout in parallel, run `terraform untaint` after the acceptance, use `wait_for_association = false`, or use the inline `targets` of `alicloud_resource_manager_resource_share` instead.
+
+-> **NOTE:** The shared resources such as prefix lists are regional, so both sides must use the same region.
 
 ## Example Usage
 
@@ -54,19 +58,23 @@ resource "alicloud_resource_manager_shared_target" "default" {
 ## Argument Reference
 
 The following arguments are supported:
+
 * `resource_share_id` - (Required, ForceNew) The ID of the resource share.
 * `target_id` - (Required, ForceNew) The ID of the principal.
+* `wait_for_association` - (Optional) Whether to wait for the association to become Associated before the create returns. Defaults to `true`, which keeps the behavior of the shares inside a resource directory. An account outside the resource directory must accept the resource share invitation before the association leaves `Associating`, so a cross-account shared target would time out while waiting: set it to `false` to return once the invitation is generated, and let the receiver accept the share through the console or the `AcceptResourceShareInvitation` API (see also `alicloud_resource_manager_resource_share_accepter`, available since v2.5.0). The flag only gates the create-time wait: an association that already reads `Failed` still fails the create, so skipping the wait never skips the failure; toggling it on an existing target is an in-place update that neither disassociates the target nor re-issues the association, and importing an existing association into a `wait_for_association = false` configuration plans the same in-place update instead of a replacement.
 
 ## Attributes Reference
 
 The following attributes are exported:
+
 * `id` - The ID of the resource supplied above.The value is formulated as `<resource_share_id>:<target_id>`.
 * `create_time` - (Available since v1.259.0) The time when the association of the entity was created.
 * `status` - The status of shared target.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 10 mins) Used when create the Shared Target.
 * `delete` - (Defaults to 10 mins) Used when delete the Shared Target.
 

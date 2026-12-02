@@ -89,7 +89,7 @@ resource "alicloud_route_entry" "default" {
 
 ## Module Support
 
-You can use to the existing [vpc module](https://registry.terraform.io/modules/alibaba/vpc/alicloud) 
+You can use to the existing [vpc module](https://registry.terraform.io/modules/alibaba/vpc/alicloud)
 to create a VPC, several VSwitches and add several route entries one-click.
 
 ## Argument Reference
@@ -100,7 +100,7 @@ The following arguments are supported:
 * `destination_cidrblock` - (Optional, ForceNew) The destination CIDR block of the custom route entry.
 * `nexthop_type` - (Optional, ForceNew) The type of Next Hop. Valid values:
   - `Instance`: An Elastic Compute Service (ECS) instance.
-  - `HaVip`: A high-availability virtual IP address (HAVIP).  
+  - `HaVip`: A high-availability virtual IP address (HAVIP).
   - `RouterInterface`: A router interface.
   - `NetworkInterface`: An elastic network interface (ENI).
   - `VpnGateway`: A VPN Gateway.
@@ -127,7 +127,8 @@ The following attributes are exported:
 
 -> **NOTE:** Available since v1.255.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
+
 * `create` - (Defaults to 10 mins) Used when create the Route Entry.
 * `delete` - (Defaults to 10 mins) Used when delete the Route Entry.
 

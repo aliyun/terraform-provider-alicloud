@@ -86,9 +86,7 @@ resource "alicloud_apig_secret" "default" {
 }
 ```
 
-
 📚 Need more examples? [VIEW MORE EXAMPLES](https://api.aliyun.com/terraform?activeTab=sample&source=Sample&sourcePath=OfficialSample:alicloud_apig_secret&spm=docs.r.apig_secret.example&intl_lang=EN_US)
-
 
 ## Argument Reference
 
@@ -100,6 +98,8 @@ The following arguments are supported:
 * `name` - (Required, ForceNew) The secret name.
 * `secret_data` - (Required) The KMS credential value.
 * `secret_source` - (Required, ForceNew) The source of the key.
+
+---
 
 ### `kms_config`
 
@@ -120,7 +120,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Secret.
 * `update` - (Defaults to 5 mins) Used when update the Secret.

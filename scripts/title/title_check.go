@@ -34,16 +34,16 @@
 // never a new entity), and the marker's product must match. New entities,
 // flat entities and a cross-product mix keep demanding their declarations,
 // so the marker is a scoped shortcut, not a "migrate" bypass. The base
-// index also reads the root alicloud/provider.go so a public alias
-// registered there (Quotas #11288) is announced as modified when it moves
-// into a service register, not as new.
+// index also reads the SDKv2 provider (or the historical root provider) so a
+// public alias registered there (Quotas #11288) is announced as modified when
+// it moves into a service register, not as new.
 //
 // The base index is kind-aware: a Resource and a Data Source may share a
 // type name — it is legal and common in the Provider — so the index keeps
 // the two kinds apart. A migration that moves a root DataSource alias into
 // a service Resource register, or vice versa, must announce the new kind,
-// not waive it behind migrate/<product>:. The root alicloud/provider.go
-// DataSourcesMap yields data sources and ResourcesMap yields resources, so
+// not waive it behind migrate/<product>:. The SDKv2 provider DataSourcesMap
+// yields data sources and ResourcesMap yields resources, so
 // ProviderRegisteredNames returns the kind each map belongs to.
 //
 // The gate runs as the base-restored copy of itself in CI — the workflows
@@ -59,10 +59,16 @@ package main
 import (
 	"flag"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"os"
 	"os/exec"
 	"regexp"
+	"sort"
 	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/aliyun/terraform-provider-alicloud/scripts/internal/splitlayout"
 )
@@ -117,6 +123,15 @@ func main() {
 		os.Exit(1)
 	}
 	fmt.Printf("==> PR Title: %s\n", *title)
+	if strings.HasPrefix(*title, "Release sync:") {
+		err := checkReleaseSync(*title, *head, os.Getenv("TITLE_RELEASE_CANDIDATE"))
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "ERROR: %v\n", err)
+			os.Exit(1)
+		}
+		fmt.Println("==> verified release sync")
+		return
+	}
 	files, err := changedFiles(*base, *head)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "ERROR: %s\n", err)
@@ -134,6 +149,75 @@ func main() {
 		fmt.Fprintln(os.Stderr, "ERROR: Pull request title validation failed.")
 		os.Exit(1)
 	}
+}
+
+var releaseTitle = regexp.MustCompile(`^Release sync: v(2\.(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*))$`)
+var commitID = regexp.MustCompile(`^[0-9a-f]{40}$`)
+var releaseHeading = regexp.MustCompile(`^## ([0-9]+\.[0-9]+\.[0-9]+) \(([^)]+)\)$`)
+
+// approved is resolved by CI from refs/heads/release-sync/v<version> in the
+// target repository. A contributor's fork ref or release-like title alone
+// cannot select this path. All release evidence is read from the approved SHA.
+func checkReleaseSync(title, head, approved string) error {
+	match := releaseTitle.FindStringSubmatch(title)
+	if match == nil {
+		return fmt.Errorf("expected Release sync: v2.MINOR.PATCH")
+	}
+	if !commitID.MatchString(approved) || approved != head {
+		return fmt.Errorf("the PR head must be the official release-sync/v%s candidate", match[1])
+	}
+	version, err := exec.Command("git", "show", head+":alicloud/client/config/version.go").Output()
+	if err != nil {
+		return fmt.Errorf("read the candidate Provider version: %w", err)
+	}
+	if !declaresProviderVersion(version, match[1]) {
+		return fmt.Errorf("the candidate Provider version must be %s", match[1])
+	}
+	log, err := exec.Command("git", "show", head+":CHANGELOG-v2.md").Output()
+	if err != nil {
+		return fmt.Errorf("read the candidate changelog: %w", err)
+	}
+	for _, line := range strings.Split(string(log), "\n") {
+		if !strings.HasPrefix(line, "## ") {
+			continue
+		}
+		entry := releaseHeading.FindStringSubmatch(strings.TrimSpace(line))
+		if entry == nil {
+			break
+		}
+		if entry[2] == "Unreleased" {
+			if entry[1] == match[1] {
+				break
+			}
+			continue
+		}
+		if _, err := time.Parse("January 2, 2006", entry[2]); err == nil && entry[1] == match[1] {
+			return nil
+		}
+		break
+	}
+	return fmt.Errorf("the first dated changelog entry must be %s", match[1])
+}
+
+func declaresProviderVersion(src []byte, want string) bool {
+	file, err := parser.ParseFile(token.NewFileSet(), "version.go", src, 0)
+	if err != nil || file.Name.Name != "config" {
+		return false
+	}
+	for _, decl := range file.Decls {
+		group, ok := decl.(*ast.GenDecl)
+		if !ok || group.Tok != token.VAR {
+			continue
+		}
+		for _, spec := range group.Specs {
+			v := spec.(*ast.ValueSpec)
+			if len(v.Names) == 1 && v.Names[0].Name == "providerVersion" && len(v.Values) == 1 {
+				value, ok := v.Values[0].(*ast.BasicLit)
+				return ok && value.Kind == token.STRING && value.Value == `"`+want+`"`
+			}
+		}
+	}
+	return false
 }
 
 // changedFiles lists the added, modified and renamed files of the change
@@ -169,10 +253,9 @@ func parseNameStatus(out string) []titleFile {
 	return files
 }
 
-// classify mirrors the classification order of the previous title gates:
-// test files first, then docs, service sources and flat sources.
+// Only tests in the provider tree contribute to a testcase-only title.
 func classify(name string) (testcase, docs, service, flat bool) {
-	if strings.HasSuffix(name, "_test.go") {
+	if strings.HasPrefix(name, "alicloud/") && strings.HasSuffix(name, "_test.go") {
 		return true, false, false, false
 	}
 	if strings.HasPrefix(name, "website/docs") {
@@ -300,8 +383,8 @@ func resolveLines(path string) []string {
 
 // baseIndex is the set of provider entities that existed at the base
 // commit, in either layout: the flat source files directly, the
-// registrations of every product register.go, and the root
-// alicloud/provider.go public aliases. It decides whether a service entity
+// registrations of every product register.go, and the SDKv2 provider's
+// public aliases. It decides whether a service entity
 // is announced as new or as existing. The index is kind-aware: resources
 // and data sources are kept in separate maps, because a Resource and a
 // Data Source may share a type name, and a same-name collision must not
@@ -331,11 +414,10 @@ func (b *baseIndex) has(typeName string, dataSource bool) bool {
 
 // loadBaseIndex builds the entity index of one base commit from git: the
 // flat sources directly under alicloud/, every register.go under
-// alicloud/service/ and alicloud/provider/core, and the root
-// alicloud/provider.go whose DataSourcesMap and ResourcesMap register the
-// public aliases the flat layout keeps at the provider root. A base without
-// the split layout lists no products and simply carries the flat and root
-// names.
+// alicloud/service/ and alicloud/provider/core, and the SDKv2 provider whose
+// DataSourcesMap and ResourcesMap register public aliases. Historical bases
+// fall back to the root provider path. A base without the split layout lists
+// no products and simply carries the flat and provider-registered names.
 func loadBaseIndex(base string) (*baseIndex, error) {
 	flat, err := gitLines("ls-tree", "--name-only", base, "--", "alicloud/")
 	if err != nil {
@@ -356,11 +438,13 @@ func loadBaseIndex(base string) (*baseIndex, error) {
 			sources[path] = src
 		}
 	}
-	// The root provider.go registers aliases (Quotas #11288) that no flat
+	// The SDKv2 provider registers aliases (Quotas #11288) that no flat
 	// filename stem and no service register.go carries; without them a
 	// migration that moves such an alias into a service register is
-	// misannounced as new. A base predating provider.go simply has none.
-	providerSrc, err := exec.Command("git", "show", base+":alicloud/provider.go").Output()
+	// misannounced as new. Older base commits keep them at the root path.
+	providerSrc, err := splitlayout.ReadProviderSourceFrom(func(path string) ([]byte, error) {
+		return exec.Command("git", "show", base+":"+path).Output()
+	})
 	if err != nil {
 		providerSrc = nil
 	}
@@ -368,9 +452,9 @@ func loadBaseIndex(base string) (*baseIndex, error) {
 }
 
 // baseIndexFromSources builds the entity index from the flat source paths,
-// the register.go sources of one tree and the root provider.go source; the
+// the register.go sources of one tree and the SDKv2 provider source; the
 // git plumbing in loadBaseIndex only gathers those. Flat stems, register
-// entries and root aliases are all filed by kind, so a same-name
+// entries and provider aliases are all filed by kind, so a same-name
 // Resource/DataSource collision never lets one kind satisfy the other.
 func baseIndexFromSources(flatFiles []string, registers map[string][]byte, providerSrc []byte) *baseIndex {
 	index := &baseIndex{resources: make(map[string]bool), dataSources: make(map[string]bool), others: make(map[string]bool)}
@@ -515,7 +599,7 @@ func aggregateMarker(prTitle string) string {
 	return m[1]
 }
 
-var newDeclarationRe = regexp.MustCompile(`New (Resource|Data Source): `)
+var newDeclarationRe = regexp.MustCompile(`New (Resource/Data Source|Resource|Data Source): `)
 var newDeclarationTokenRe = regexp.MustCompile(`^[^\s;]+`)
 var newNamePrefixRe = regexp.MustCompile(`^alicloud_[a-z0-9_]+`)
 var compactNewNameRe = regexp.MustCompile(`^(alicloud_[a-z0-9_]+)\{([a-z0-9_,]*)\}$`)
@@ -535,6 +619,19 @@ func newDeclarations(prTitle string) (map[string]bool, bool) {
 		kind := prTitle[match[2]:match[3]]
 		token := strings.TrimSuffix(newDeclarationTokenRe.FindString(prTitle[match[1]:end]), ",")
 		key := "New " + kind + ": "
+		if kind == "Resource/Data Source" {
+			group := compactNewNameRe.FindStringSubmatch(token)
+			if group == nil {
+				return nil, false
+			}
+			suffixes := strings.Split(group[2], ",")
+			if len(suffixes) != 2 {
+				return nil, false
+			}
+			declared["New Resource: "+group[1]+suffixes[0]] = true
+			declared["New Data Source: "+group[1]+suffixes[1]] = true
+			continue
+		}
 		if !strings.ContainsAny(token, "{}") {
 			if name := newNamePrefixRe.FindString(token); name != "" {
 				declared[key+name] = true
@@ -569,6 +666,63 @@ func newDeclarations(prTitle string) (map[string]bool, bool) {
 // existing migration — a docs-only change must start with the docs marker, a
 // testcase-only one must carry the testcase marker, and no title may
 // truncate with an ellipsis.
+const codeTitleLimit = 128
+
+func (e entity) modifiedMarker() string {
+	if e.dataSource {
+		return "data-source/" + e.typeName + ": "
+	}
+	return "resource/" + e.typeName + ": "
+}
+
+// Measure only the mandatory markers for distinct existing entities. Neither an
+// author's description nor new declarations can inflate the threshold.
+func titleImpact(files []titleFile) (resources, dataSources, width int, rows []string) {
+	seen := map[string]bool{}
+	for _, file := range files {
+		for _, e := range file.entities {
+			marker := e.modifiedMarker()
+			if seen[marker] {
+				continue
+			}
+			seen[marker] = true
+			status := "new"
+			if e.existing {
+				status = "modified"
+				width += utf8.RuneCountInString(marker)
+				if e.dataSource {
+					dataSources++
+				} else {
+					resources++
+				}
+			}
+			product := e.product
+			if product == "" {
+				product = "root"
+			}
+			rows = append(rows, fmt.Sprintf("- `%s` — `%s` (%s)", product, strings.TrimSuffix(marker, ": "), status))
+		}
+	}
+	sort.Strings(rows)
+	return
+}
+
+func publishTitleSummary(text string) {
+	fmt.Print(text)
+	for _, key := range []string{"AONE_CI_SUMMARY_MD", "GITHUB_STEP_SUMMARY"} {
+		if path := os.Getenv(key); path != "" {
+			f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0666)
+			if err == nil {
+				_, err = f.WriteString(text)
+				f.Close()
+			}
+			if err != nil {
+				fmt.Fprintf(os.Stderr, "Could not append MR Title summary to %s: %v\n", key, err)
+			}
+		}
+	}
+}
+
 func checkTitle(prTitle string, files []titleFile) bool {
 	failed := false
 	reportError := func(format string, args ...interface{}) {
@@ -580,10 +734,24 @@ func checkTitle(prTitle string, files []titleFile) bool {
 		reportError("The PR title should not omit important infos about added or modified files. xxx... is not recommended.")
 	}
 
+	resources, dataSources, width, rows := titleImpact(files)
+	overflow := resources+dataSources > 1 && width > codeTitleLimit
+	shortTitle := overflow && strings.HasPrefix(prTitle, "provider: ")
+	missingModified := false
+	if shortTitle {
+		purpose := strings.TrimPrefix(prTitle, "provider: ")
+		purpose, _, _ = strings.Cut(purpose, ";")
+		if i := newDeclarationRe.FindStringIndex(purpose); i != nil {
+			purpose = purpose[:i[0]]
+		}
+		if strings.TrimSpace(purpose) == "" || utf8.RuneCountInString(prTitle) > codeTitleLimit {
+			reportError("Use provider: <change summary> within 128 characters. List any new declarations after the summary.")
+		}
+	}
 	agg := parseAggregate(prTitle, files)
 	declared, validDeclarations := newDeclarations(prTitle)
 	if !validDeclarations {
-		reportError("Invalid compact new-entity declaration; use one explicit suffix group, for example New Resource: alicloud_name{,_cache}.")
+		reportError("Invalid compact new-entity declaration; see scripts/title/README.md. For a resource and its data source use New Resource/Data Source: alicloud_name{,s} with exactly two ordered suffixes.")
 	}
 
 	docsOnly, testcaseOnly := true, true
@@ -603,27 +771,32 @@ func checkTitle(prTitle string, files []titleFile) bool {
 			if !e.existing {
 				if e.dataSource {
 					if !declared["New Data Source: "+e.typeName] {
-						reportError("The PR title should contains new datasource info New Data Source: %s; compact example: alicloud_name{,_cache} (scripts/title/README.md).", e.typeName)
+						reportError("Missing New Data Source: %s. A new resource and its data source can use New Resource/Data Source: alicloud_name{,s} (scripts/title/README.md).", e.typeName)
 					}
 				} else if !declared["New Resource: "+e.typeName] {
-					reportError("The PR title should contains new resource info New Resource: %s; compact example: alicloud_name{,_cache} (scripts/title/README.md).", e.typeName)
+					reportError("Missing New Resource: %s. A new resource and its data source can use New Resource/Data Source: alicloud_name{,s} (scripts/title/README.md).", e.typeName)
 				}
 				continue
 			}
-			if agg.covers(e) {
+			if shortTitle || agg.covers(e) || strings.Contains(prTitle, e.modifiedMarker()) {
 				continue
 			}
-			titleStr := "resource/"
-			if e.dataSource {
-				titleStr = "data-source/"
-			}
-			titleStr += e.typeName + ": "
-			if !strings.Contains(prTitle, titleStr) {
-				reportError("The PR title should contains modified info like %sxxx", titleStr)
+			if overflow {
+				missingModified = true
+			} else {
+				reportError("The PR title should contains modified info like %sxxx", e.modifiedMarker())
 			}
 		}
 	}
 
+	if overflow {
+		info := fmt.Sprintf("Modified entities: %d resource(s), %d data source(s). Their title markers require %d characters (Code limit: %d).", resources, dataSources, width, codeTitleLimit)
+		hint := "Use `provider: <change summary>`. Keep explicit declarations for new entities."
+		if missingModified {
+			reportError("%s %s", info, hint)
+		}
+		publishTitleSummary("### MR Title impact\n\n" + info + " " + hint + "\n\n" + strings.Join(rows, "\n") + "\n")
+	}
 	if docsChanged && docsOnly {
 		if !strings.HasPrefix(prTitle, "docs: ") {
 			reportError("The PR title should contains docs modified info like docs: xxx")

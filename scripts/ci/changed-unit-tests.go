@@ -5,6 +5,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"go/ast"
 	"go/build"
@@ -16,15 +17,17 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 )
 
 type unitCase struct {
-	Package string `json:"package"`
-	Name    string `json:"name"`
-	Result  string `json:"result"`
+	Package              string `json:"package"`
+	Name                 string `json:"name"`
+	Result               string `json:"result"`
+	requiresTerraformCLI bool
 }
 
 type unitSummary struct {
@@ -53,26 +56,45 @@ func changedFiles(base string) ([]string, error) {
 	if len(files) == 1 && files[0] == "" {
 		files = []string{}
 	}
-	return files, nil
-}
-
-func unitNames(file string) ([]string, error) {
-	ok, err := build.Default.MatchFile(filepath.Dir(file), filepath.Base(file))
-	if err != nil || !ok {
-		return nil, err
-	}
-	f, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
+	untracked, err := exec.Command("git", "ls-files", "-z", "--others", "--exclude-standard", "--", "alicloud/").Output()
 	if err != nil {
 		return nil, err
 	}
-	var names []string
-	for _, decl := range f.Decls {
-		fn, ok := decl.(*ast.FuncDecl)
-		if ok && fn.Recv == nil && strings.HasPrefix(fn.Name.Name, "TestUnit") {
-			names = append(names, fn.Name.Name)
+	for _, file := range strings.Split(string(untracked), "\x00") {
+		if file != "" {
+			files = append(files, file)
 		}
 	}
-	return names, nil
+	return files, nil
+}
+
+func unitCases(file string) ([]unitCase, error) {
+	dir := filepath.Dir(file)
+	ok, err := build.Default.MatchFile(dir, filepath.Base(file))
+	if err != nil || !ok {
+		return nil, err
+	}
+	f, err := parser.ParseFile(token.NewFileSet(), file, nil, parser.ParseComments)
+	if err != nil {
+		return nil, err
+	}
+	var cases []unitCase
+	for _, decl := range f.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Recv != nil || !strings.HasPrefix(fn.Name.Name, "TestUnit") {
+			continue
+		}
+		requiresCLI := fn.Doc != nil && slices.ContainsFunc(fn.Doc.List, func(comment *ast.Comment) bool {
+			return comment.Text == "// ci:terraform-cli"
+		})
+		cases = append(cases, unitCase{
+			Package:              "./" + filepath.ToSlash(dir),
+			Name:                 fn.Name.Name,
+			Result:               "MISSING",
+			requiresTerraformCLI: requiresCLI,
+		})
+	}
+	return cases, nil
 }
 
 // registrationMaps finds the two literal registration maps in Provider. Anything
@@ -273,6 +295,53 @@ func registrationTests(base, file string) ([]string, bool) {
 	return tests, true
 }
 
+// Registration, not a filename prefix, distinguishes a service entrypoint from
+// a private/shared helper. Unresolved registrations safely broaden unit scope.
+func serviceEntrypoint(file string) (bool, error) {
+	if !strings.HasPrefix(filepath.ToSlash(file), "alicloud/service/") {
+		return true, nil
+	}
+	register := filepath.Join(filepath.Dir(file), "register.go")
+	r, err := parser.ParseFile(token.NewFileSet(), register, nil, 0)
+	if os.IsNotExist(err) {
+		return true, nil
+	} // legacy package
+	if err != nil {
+		return false, err
+	}
+	factories := map[string]bool{}
+	ast.Inspect(r, func(n ast.Node) bool {
+		if kv, ok := n.(*ast.KeyValueExpr); ok {
+			if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Factory" {
+				if value, ok := kv.Value.(*ast.Ident); ok {
+					factories[value.Name] = true
+				}
+			}
+		}
+		return true
+	})
+	f, err := parser.ParseFile(token.NewFileSet(), file, nil, 0)
+	if os.IsNotExist(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	for _, decl := range f.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && factories[fn.Name.Name] {
+			return true, nil
+		}
+	}
+	return false, nil
+}
+
+// Keep this standalone file runnable with GO111MODULE=off. These paths mirror
+// splitlayout.ProviderSourcePaths without adding a module dependency.
+func isProviderSource(file string) bool {
+	file = filepath.ToSlash(file)
+	return file == "alicloud/provider/sdkv2/provider.go" || file == "alicloud/provider.go"
+}
+
 // Resource/data-source implementations have companion tests. Every other source
 // file is shared helper/service code and broadens to all TestUnit* in its package.
 func selectCases(files []string, bases ...string) ([]unitCase, []string, error) {
@@ -290,7 +359,7 @@ func selectCases(files []string, bases ...string) ([]unitCase, []string, error) 
 		if selected[dir] == nil {
 			selected[dir] = map[string]bool{}
 		}
-		if file == "alicloud/provider.go" && len(bases) == 1 {
+		if isProviderSource(file) && len(bases) == 1 {
 			if tests, ok := registrationTests(bases[0], file); ok {
 				for _, test := range tests {
 					selected[dir][test] = true
@@ -306,11 +375,39 @@ func selectCases(files []string, bases ...string) ([]unitCase, []string, error) 
 				selected[dir][file] = true
 			}
 		} else if strings.HasPrefix(name, "resource_") || strings.HasPrefix(name, "data_source_") {
+			entry, err := serviceEntrypoint(file)
+			if err != nil {
+				return nil, nil, err
+			}
+			if !entry {
+				broad[dir] = true
+				continue
+			}
 			companion := strings.TrimSuffix(file, ".go") + "_test.go"
+			found := false
 			if _, err := os.Stat(companion); err == nil {
 				selected[dir][companion] = true
+				found = true
 			} else if !os.IsNotExist(err) {
 				return nil, nil, err
+			}
+			// Historical split unit/supplemental tests remain executable. Do not
+			// include the companion of a separately implemented resource.
+			supplements, err := filepath.Glob(strings.TrimSuffix(file, ".go") + "_*_test.go")
+			if err != nil {
+				return nil, nil, err
+			}
+			for _, test := range supplements {
+				_, err := os.Stat(strings.TrimSuffix(test, "_test.go") + ".go")
+				if os.IsNotExist(err) {
+					selected[dir][test] = true
+					found = true
+				} else if err != nil {
+					return nil, nil, err
+				}
+			}
+			if !found {
+				broad[dir] = true
 			}
 		} else {
 			broad[dir] = true
@@ -349,17 +446,16 @@ func selectCases(files []string, bases ...string) ([]unitCase, []string, error) 
 	}
 	var cases []unitCase
 	seen := map[string]bool{}
-	for dir, tests := range selected {
+	for _, tests := range selected {
 		for file := range tests {
-			names, err := unitNames(file)
+			fileCases, err := unitCases(file)
 			if err != nil {
 				return nil, nil, err
 			}
-			for _, name := range names {
-				pkg := "./" + filepath.ToSlash(dir)
-				key := pkg + "\x00" + name
+			for _, c := range fileCases {
+				key := c.Package + "\x00" + c.Name
 				if !seen[key] {
-					cases = append(cases, unitCase{pkg, name, "MISSING"})
+					cases = append(cases, c)
 					seen[key] = true
 				}
 			}
@@ -443,6 +539,9 @@ func runCases(cases []unitCase) error {
 }
 
 func main() {
+	goOnly := flag.Bool("go-only", false, "exclude tests marked as requiring the Terraform CLI")
+	flag.Parse()
+
 	s := unitSummary{Schema: 1, Base: os.Getenv("CI_CHECK_BASE"), Status: "failed", Cases: []unitCase{}, ChangedFiles: []string{}, BroadenedPackages: []string{}}
 	var err error
 	if s.Base == "" {
@@ -453,6 +552,14 @@ func main() {
 	if err == nil {
 		s.Base = strings.TrimSpace(string(mustGitBase(s.Base)))
 		s.Cases, s.BroadenedPackages, err = selectCases(s.ChangedFiles, s.Base)
+	}
+	if *goOnly {
+		s.Cases = slices.DeleteFunc(s.Cases, func(c unitCase) bool {
+			if c.requiresTerraformCLI {
+				fmt.Printf("Terraform CLI test left to Quick: %s %s\n", c.Package, c.Name)
+			}
+			return c.requiresTerraformCLI
+		})
 	}
 	if s.Cases == nil {
 		s.Cases = []unitCase{}
