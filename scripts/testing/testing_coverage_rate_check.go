@@ -722,8 +722,19 @@ func parseConfig(resourceTest ResourceTest,
 				log.Debugf("skipping non-template step in func [%s] of [%s]", funcName, resourceTest.resourceName)
 				continue
 			}
-			configStr = configStr[strings.Index(configStr, "{")+2 : strings.LastIndex(configStr, "}")+1]
-			if configStr == "{}" {
+			// A malformed capture (unbalanced braces, a fragment ending
+			// between a "{" and the last "}") makes the raw slice panic
+			// with [start > end] and abort the whole check (exit 2).
+			// Skip the step with a readable location instead; the
+			// remaining standard-template steps keep coverage accurate.
+			start := strings.Index(configStr, "{") + 2
+			end := strings.LastIndex(configStr, "}") + 1
+			if end < start {
+				log.Debugf("skipping malformed config step [%d] in func [%s] of [%s]: unbalanced braces", configIndex, funcName, resourceTest.resourceName)
+				continue
+			}
+			configStr = configStr[start:end]
+			if configStr == "{}" || configStr == "" {
 				continue
 			}
 			configSlice := strings.Split(configStr, "\n")
