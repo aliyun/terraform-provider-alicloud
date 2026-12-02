@@ -393,6 +393,7 @@ func TestAccAliCloudNatGatewayNatIp_ipv4PrefixCount(t *testing.T) {
 					testAccCheck(map[string]string{
 						"nat_gateway_id":    acctest.CHECKSET,
 						"nat_ip_cidr":       acctest.CHECKSET,
+						"ipv4_prefix":       acctest.CHECKSET,
 						"ipv4_prefix_count": "1",
 						"nat_ip_id":         acctest.CHECKSET,
 					}),
