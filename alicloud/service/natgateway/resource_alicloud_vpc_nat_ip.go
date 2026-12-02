@@ -35,6 +35,25 @@ func validateNatIpIpv4Prefix(i interface{}, k string) ([]string, []error) {
 	return nil, nil
 }
 
+func natIpIdFromCreateResponse(response map[string]interface{}) (string, bool) {
+	if id, ok := response["NatIpId"].(string); ok && id != "" {
+		return id, true
+	}
+	natIps, ok := response["NatIps"].([]interface{})
+	if !ok || len(natIps) != 1 {
+		return "", false
+	}
+	entry, ok := natIps[0].(map[string]interface{})
+	if !ok {
+		return "", false
+	}
+	id, ok := entry["NatIpId"].(string)
+	if !ok || id == "" {
+		return "", false
+	}
+	return id, true
+}
+
 func resourceAliCloudNatGatewayNatIp() *schema.Resource {
 	return &schema.Resource{
 		Create: resourceAliCloudNatGatewayNatIpCreate,
@@ -156,13 +175,9 @@ func resourceAliCloudNatGatewayNatIpCreate(d *schema.ResourceData, meta interfac
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_vpc_nat_ip", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	natIpId, _ := response["NatIpId"].(string)
-	if natIpId == "" {
-		if natIps, ok := response["NatIps"].([]interface{}); ok && len(natIps) > 0 {
-			if first, ok := natIps[0].(map[string]interface{}); ok {
-				natIpId, _ = first["NatIpId"].(string)
-			}
-		}
+	natIpId, ok := natIpIdFromCreateResponse(response)
+	if !ok {
+		return errs.WrapErrorf(fmt.Errorf("CreateNatIp succeeded but the response does not contain a NAT IP ID"), errs.DefaultErrorMsg, "alicloud_vpc_nat_ip", action)
 	}
 	d.SetId(fmt.Sprintf("%v:%v", request["NatGatewayId"], natIpId))
 
