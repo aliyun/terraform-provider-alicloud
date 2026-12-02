@@ -560,22 +560,185 @@ resource "alicloud_vpc_nat_ip" "default" {
 
 func TestUnitAliCloudNatGatewayNatIpMissingCreateId(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
-	rawClient := &connectivity.AliyunClient{}
-	for _, resp := range []map[string]interface{}{
-		{},
-		{"NatIps": []interface{}{}},
-	} {
-		d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)
-		d.MarkNewResource()
-		assert.Nil(t, d.Set("nat_gateway_id", "MockNatGatewayId"))
-		assert.Nil(t, d.Set("nat_ip_cidr", "192.168.0.0/16"))
-		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
-			return resp, nil
+	tests := []struct {
+		name              string
+		response          map[string]interface{}
+		ipv4Prefix        string
+		recoveryResponse  map[string]interface{}
+		wantListCalls     int
+		wantResponseCount string
+	}{
+		{
+			name:              "missing NatIps",
+			response:          map[string]interface{}{"RequestId": "req-missing"},
+			wantResponseCount: "not-returned",
+		},
+		{
+			name:              "empty NatIps",
+			response:          map[string]interface{}{"RequestId": "req-empty", "NatIps": []interface{}{}},
+			wantResponseCount: "0",
+		},
+		{
+			name: "mixed empty NatIps",
+			response: map[string]interface{}{"RequestId": "req-mixed", "NatIps": []interface{}{
+				nil,
+				"not-an-object",
+				map[string]interface{}{"NatIpId": ""},
+				map[string]interface{}{"NatIpId": 123},
+			}},
+			wantResponseCount: "4",
+		},
+		{
+			name:       "prefix recovery has no matching identity",
+			response:   map[string]interface{}{"RequestId": "req-recovery", "NatIps": []interface{}{}},
+			ipv4Prefix: "192.168.0.0/28",
+			recoveryResponse: map[string]interface{}{"NatIps": []interface{}{
+				map[string]interface{}{"NatGatewayId": "OtherGateway", "Ipv4Prefix": "192.168.0.0/28", "NatIpId": "WrongGateway"},
+				map[string]interface{}{"NatGatewayId": "MockNatGatewayId", "Ipv4Prefix": "192.168.0.16/28", "NatIpId": "WrongPrefix"},
+			}},
+			wantListCalls:     1,
+			wantResponseCount: "0",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)
+			d.MarkNewResource()
+			assert.Nil(t, d.Set("nat_gateway_id", "MockNatGatewayId"))
+			assert.Nil(t, d.Set("nat_ip_cidr", "192.168.0.0/16"))
+			assert.Nil(t, d.Set("ipv4_prefix_count", 1))
+			if tc.ipv4Prefix != "" {
+				assert.Nil(t, d.Set("ipv4_prefix", tc.ipv4Prefix))
+			}
+			rawClient := &connectivity.AliyunClient{}
+			actions := make([]string, 0, 2)
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+				actions = append(actions, action)
+				if action == "CreateNatIp" {
+					return tc.response, nil
+				}
+				if action != "ListNatIps" || tc.recoveryResponse == nil || len(actions) > 1+tc.wantListCalls {
+					t.Fatalf("unexpected API call %s after %d calls", action, len(actions))
+				}
+				assert.False(t, autoRetry)
+				assert.Equal(t, "MockNatGatewayId", request["NatGatewayId"])
+				assert.Equal(t, tc.ipv4Prefix, request["Ipv4Prefix"])
+				assert.Equal(t, "100", request["MaxResults"])
+				assert.NotContains(t, request, "NatIpIds.1")
+				return tc.recoveryResponse, nil
+			})
+			err := p["alicloud_vpc_nat_ip"].Create(d, rawClient)
+			patches.Reset()
+			if !assert.Error(t, err) {
+				return
+			}
+			assert.Empty(t, d.Id())
+			assert.Len(t, actions, 1+tc.wantListCalls)
+			assert.NotContains(t, err.Error(), "%!")
+			assert.Contains(t, err.Error(), "[Provider ERROR]")
+			assert.Contains(t, err.Error(), "NatGatewayId=MockNatGatewayId")
+			assert.Contains(t, err.Error(), "Ipv4PrefixCount=1")
+			assert.Contains(t, err.Error(), "responseNatIpCount="+tc.wantResponseCount)
+			assert.Contains(t, err.Error(), fmt.Sprintf("RequestId=%q", tc.response["RequestId"]))
+			assert.Contains(t, err.Error(), "manually release untracked resources")
+			if tc.ipv4Prefix != "" {
+				assert.Contains(t, err.Error(), "ListNatIps returned no NAT IP ID matching")
+				assert.Contains(t, err.Error(), "Ipv4Prefix="+tc.ipv4Prefix)
+			}
 		})
-		err := p["alicloud_vpc_nat_ip"].Create(d, rawClient)
-		patches.Reset()
-		assert.NotNil(t, err)
-		assert.Equal(t, "", d.Id())
+	}
+}
+
+func TestUnitAliCloudNatGatewayNatIpCreateIdentitySelection(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	tests := []struct {
+		name             string
+		response         map[string]interface{}
+		ipv4Prefix       string
+		recoveryResponse map[string]interface{}
+		wantId           string
+		wantListCalls    int
+	}{
+		{
+			name: "top-level ID takes precedence",
+			response: map[string]interface{}{
+				"NatIpId": "TopLevelId",
+				"NatIps":  []interface{}{map[string]interface{}{"NatIpId": "ArrayId"}},
+			},
+			wantId:        "TopLevelId",
+			wantListCalls: 2,
+		},
+		{
+			name: "first non-empty array ID",
+			response: map[string]interface{}{"NatIps": []interface{}{
+				map[string]interface{}{"NatIpId": ""},
+				map[string]interface{}{"NatIpId": "FirstId"},
+				map[string]interface{}{"NatIpId": "SecondId"},
+			}},
+			wantId:        "FirstId",
+			wantListCalls: 2,
+		},
+		{
+			name:       "recover by exact gateway and prefix",
+			response:   map[string]interface{}{"RequestId": "req-recover"},
+			ipv4Prefix: "192.168.0.0/28",
+			recoveryResponse: map[string]interface{}{"NatIps": []interface{}{
+				map[string]interface{}{"NatGatewayId": "OtherGateway", "Ipv4Prefix": "192.168.0.0/28", "NatIpId": "WrongGateway"},
+				map[string]interface{}{"NatGatewayId": "MockNatGatewayId", "Ipv4Prefix": "192.168.0.16/28", "NatIpId": "WrongPrefix"},
+				map[string]interface{}{"NatGatewayId": "MockNatGatewayId", "Ipv4Prefix": "192.168.0.0/28", "NatIpId": "RecoveredId", "NatIpStatus": "Available"},
+			}},
+			wantId:        "RecoveredId",
+			wantListCalls: 3,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)
+			d.MarkNewResource()
+			assert.Nil(t, d.Set("nat_gateway_id", "MockNatGatewayId"))
+			assert.Nil(t, d.Set("nat_ip_cidr", "192.168.0.0/16"))
+			if tc.ipv4Prefix != "" {
+				assert.Nil(t, d.Set("ipv4_prefix", tc.ipv4Prefix))
+			}
+			readObject := func(id string) map[string]interface{} {
+				return map[string]interface{}{
+					"NatGatewayId": "MockNatGatewayId",
+					"NatIpId":      id,
+					"NatIpCidr":    "192.168.0.0/16",
+					"NatIpStatus":  "Available",
+					"Ipv4Prefix":   tc.ipv4Prefix,
+				}
+			}
+			rawClient := &connectivity.AliyunClient{}
+			listCalls := 0
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+				if action == "CreateNatIp" {
+					return tc.response, nil
+				}
+				if action != "ListNatIps" {
+					t.Fatalf("unexpected API action %s", action)
+				}
+				listCalls++
+				if id, ok := request["NatIpIds.1"].(string); ok {
+					assert.Equal(t, tc.wantId, id)
+					return map[string]interface{}{"NatIps": []interface{}{readObject(id)}}, nil
+				}
+				assert.False(t, autoRetry)
+				assert.Equal(t, "MockNatGatewayId", request["NatGatewayId"])
+				assert.Equal(t, tc.ipv4Prefix, request["Ipv4Prefix"])
+				assert.Equal(t, "100", request["MaxResults"])
+				if tc.recoveryResponse == nil {
+					t.Fatal("unexpected prefix recovery query")
+				}
+				return tc.recoveryResponse, nil
+			})
+			err := p["alicloud_vpc_nat_ip"].Create(d, rawClient)
+			patches.Reset()
+			assert.NoError(t, err)
+			assert.Equal(t, "MockNatGatewayId:"+tc.wantId, d.Id())
+			assert.Equal(t, tc.wantId, d.Get("nat_ip_id"))
+			assert.Equal(t, tc.wantListCalls, listCalls)
+		})
 	}
 }
 

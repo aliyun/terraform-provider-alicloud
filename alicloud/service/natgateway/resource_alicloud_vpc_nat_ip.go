@@ -1,6 +1,7 @@
 package natgateway
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"net"
@@ -53,6 +54,52 @@ func natIpIdFromCreateResponse(response map[string]interface{}) (string, bool) {
 		}
 	}
 	return "", false
+}
+
+func natIpIdFromPrefixResponse(response map[string]interface{}, natGatewayId, ipv4Prefix string) (string, bool) {
+	natIps, ok := response["NatIps"].([]interface{})
+	if !ok {
+		return "", false
+	}
+	for _, item := range natIps {
+		entry, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		entryGatewayId, _ := entry["NatGatewayId"].(string)
+		entryPrefix, _ := entry["Ipv4Prefix"].(string)
+		if entryGatewayId != natGatewayId || entryPrefix != ipv4Prefix {
+			continue
+		}
+		if id, ok := entry["NatIpId"].(string); ok && id != "" {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+func recoverNatIpIdByPrefix(client *connectivity.AliyunClient, createRequest map[string]interface{}) (string, error) {
+	natGatewayId := createRequest["NatGatewayId"].(string)
+	ipv4Prefix := createRequest["Ipv4Prefix"].(string)
+	action := "ListNatIps"
+	request := map[string]interface{}{
+		"NatGatewayId": natGatewayId,
+		"Ipv4Prefix":   ipv4Prefix,
+		"RegionId":     client.RegionId,
+		"MaxResults":   "100",
+		"ClientToken":  helper.BuildClientToken(action),
+	}
+	response, err := helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return "", err
+	}
+	if id, ok := natIpIdFromPrefixResponse(response, natGatewayId, ipv4Prefix); ok {
+		return id, nil
+	}
+	return "", fmt.Errorf("ListNatIps returned no NAT IP ID matching NatGatewayId=%v and Ipv4Prefix=%v", natGatewayId, ipv4Prefix)
 }
 
 func resourceAliCloudNatGatewayNatIp() *schema.Resource {
@@ -178,7 +225,21 @@ func resourceAliCloudNatGatewayNatIpCreate(d *schema.ResourceData, meta interfac
 
 	natIpId, ok := natIpIdFromCreateResponse(response)
 	if !ok {
-		return errs.WrapErrorf(fmt.Errorf("CreateNatIp succeeded but the response does not contain a NAT IP ID"), errs.DefaultErrorMsg, "alicloud_vpc_nat_ip", action)
+		var recoveryErr error
+		if ipv4Prefix, ok := request["Ipv4Prefix"].(string); ok && ipv4Prefix != "" {
+			natIpId, recoveryErr = recoverNatIpIdByPrefix(client, request)
+		} else {
+			recoveryErr = fmt.Errorf("automatic identity recovery requires an explicit Ipv4Prefix")
+		}
+		if recoveryErr != nil {
+			var responseNatIpCount interface{} = "not-returned"
+			if natIps, ok := response["NatIps"].([]interface{}); ok {
+				responseNatIpCount = len(natIps)
+			}
+			requestId, _ := response["RequestId"].(string)
+			cause := fmt.Errorf("CreateNatIp returned no NAT IP ID and identity recovery failed: %v. The API may have created resources; before retrying, use ListNatIps with NatGatewayId and, when set, Ipv4Prefix to locate and manually release untracked resources. Request context: NatGatewayId=%v NatIpCidr=%v NatIp=%v Ipv4Prefix=%v Ipv4PrefixCount=%v responseNatIpCount=%v RequestId=%q", recoveryErr, request["NatGatewayId"], request["NatIpCidr"], request["NatIp"], request["Ipv4Prefix"], request["Ipv4PrefixCount"], responseNatIpCount, requestId)
+			return errs.WrapErrorf(cause, errs.DefaultErrorMsg, "alicloud_vpc_nat_ip", action, errs.ProviderERROR)
+		}
 	}
 	d.SetId(fmt.Sprintf("%v:%v", request["NatGatewayId"], natIpId))
 
