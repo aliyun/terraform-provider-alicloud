@@ -1443,13 +1443,14 @@ func (s *ThreatDetectionServiceV2) ThreatDetectionServiceLinkedRoleStateRefreshF
 	}
 }
 
-func (s *ThreatDetectionServiceV2) DescribeAsyncThreatDetectionServiceLinkedRoleStateRefreshFunc(d *schema.ResourceData, res map[string]interface{}, field string, failStates []string) resource.StateRefreshFunc {
+func (s *ThreatDetectionServiceV2) DescribeAsyncThreatDetectionServiceLinkedRoleStateRefreshFunc(id string, res map[string]interface{}, field string, failStates []string) resource.StateRefreshFunc {
 	return func() (interface{}, string, error) {
-		object, err := s.DescribeAsyncDescribeServiceLinkedRoleStatus(d, res)
+		object, err := s.DescribeAsyncDescribeServiceLinkedRoleStatus(id, res)
 		if err != nil {
 			if NotFoundError(err) {
 				return object, "", nil
 			}
+			return nil, "", WrapError(err)
 		}
 		v, err := jsonpath.Get(field, object)
 		currentStatus := fmt.Sprint(v)
@@ -1475,15 +1476,14 @@ func (s *ThreatDetectionServiceV2) DescribeAsyncThreatDetectionServiceLinkedRole
 
 // DescribeThreatDetectionServiceLinkedRole >>> Encapsulated.
 // DescribeAsyncDescribeServiceLinkedRoleStatus <<< Encapsulated for ThreatDetection.
-func (s *ThreatDetectionServiceV2) DescribeAsyncDescribeServiceLinkedRoleStatus(d *schema.ResourceData, res map[string]interface{}) (object map[string]interface{}, err error) {
+func (s *ThreatDetectionServiceV2) DescribeAsyncDescribeServiceLinkedRoleStatus(id string, res map[string]interface{}) (object map[string]interface{}, err error) {
 	client := s.client
-	id := d.Id()
 	var request map[string]interface{}
 	var response map[string]interface{}
 	var query map[string]interface{}
 	request = make(map[string]interface{})
 	query = make(map[string]interface{})
-	request["ServiceLinkedRole"] = d.Id()
+	request["ServiceLinkedRole"] = id
 
 	action := "DescribeServiceLinkedRoleStatus"
 
