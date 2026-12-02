@@ -40,18 +40,19 @@ func natIpIdFromCreateResponse(response map[string]interface{}) (string, bool) {
 		return id, true
 	}
 	natIps, ok := response["NatIps"].([]interface{})
-	if !ok || len(natIps) != 1 {
-		return "", false
-	}
-	entry, ok := natIps[0].(map[string]interface{})
 	if !ok {
 		return "", false
 	}
-	id, ok := entry["NatIpId"].(string)
-	if !ok || id == "" {
-		return "", false
+	for _, item := range natIps {
+		entry, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if id, ok := entry["NatIpId"].(string); ok && id != "" {
+			return id, true
+		}
 	}
-	return id, true
+	return "", false
 }
 
 func resourceAliCloudNatGatewayNatIp() *schema.Resource {
