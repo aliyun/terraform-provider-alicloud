@@ -18,7 +18,7 @@ jobs:
       - uses: checkout
       - uses: setup-env
         inputs:
-          go-version: '1.24.0'
+          go-version: '1.26.11'
       - name: terrafmt
         run: |
           export PATH=$PATH:$(go env GOPATH)/bin
@@ -32,7 +32,7 @@ jobs:
           fetch-depth: '3'
       - uses: setup-env
         inputs:
-          go-version: '1.24.0'
+          go-version: '1.26.11'
       - run: BASIC_CHECK_AUTO_RANGE=true bash scripts/basic-check.sh
 
   Content:
@@ -43,7 +43,7 @@ jobs:
       - name: Setup Go
         uses: setup-env
         inputs:
-          go-version: '1.24.0'
+          go-version: '1.26.11'
       - name: Checking the docs content
         run: |
           diffFiles=$(git diff --name-only HEAD^ HEAD)
@@ -67,7 +67,7 @@ jobs:
       - name: Setup Go
         uses: setup-env
         inputs:
-          go-version: '1.24.0'
+          go-version: '1.26.11'
       - uses: checkout
         inputs:
           fetch-depth: '2'
