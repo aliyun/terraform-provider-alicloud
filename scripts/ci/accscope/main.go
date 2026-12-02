@@ -1144,6 +1144,231 @@ func readSnapshot(ref string) (*snapshot, error) {
 	return s, nil
 }
 
+// moduleSummary captures the semantic content of a go.mod file that the shared
+// dependency gate compares. Comment text, `// indirect` markers and directive
+// positions carry no module-graph semantics and are ignored; every field below
+// changing the build graph must keep the manual blocker in place.
+type moduleSummary struct {
+	module, goVersion, toolchain string
+	require                      map[string]string
+	replace                      map[string]string
+	exclude                      map[string]bool
+	retract                      map[string]bool
+	unknown                      map[string]bool
+	invalid                      string
+}
+
+// stripModComment removes a trailing comment while ignoring `//` sequences
+// inside double-quoted tokens. A line ending inside an unterminated quoted
+// token reports false so callers fail closed.
+func stripModComment(line string) (string, bool) {
+	quoted := false
+	for i := 0; i < len(line); i++ {
+		switch line[i] {
+		case '"':
+			quoted = !quoted
+		case '/':
+			if !quoted && i+1 < len(line) && line[i+1] == '/' {
+				return line[:i], true
+			}
+		}
+	}
+	return line, !quoted
+}
+
+// parseGoMod parses the semantic directives of a go.mod file line by line.
+// Anything unexpected leaves `invalid` set: the gate then keeps the manual
+// blocker instead of guessing at the file's meaning.
+func parseGoMod(data []byte) *moduleSummary {
+	summary := &moduleSummary{require: map[string]string{}, replace: map[string]string{}, exclude: map[string]bool{}, retract: map[string]bool{}, unknown: map[string]bool{}}
+	fail := func(reason string, line int) *moduleSummary {
+		summary.invalid = fmt.Sprintf("%s on line %d", reason, line)
+		return summary
+	}
+	record := func(directive string, fields []string, line int) {
+		switch directive {
+		case "require":
+			if len(fields) != 2 {
+				fail("require entry needs a path and a version", line)
+				return
+			}
+			path, version := fields[0], fields[1]
+			if existing, ok := summary.require[path]; ok && existing != version {
+				fail("require entry for "+path+" has conflicting versions", line)
+				return
+			}
+			summary.require[path] = version
+		case "replace":
+			spec := strings.Join(fields, " ")
+			sides := strings.SplitN(spec, "=>", 2)
+			if len(sides) != 2 || strings.TrimSpace(sides[0]) == "" || strings.TrimSpace(sides[1]) == "" {
+				fail("replace entry needs old => new module specs", line)
+				return
+			}
+			old := strings.Join(strings.Fields(sides[0]), " ")
+			if existing, ok := summary.replace[old]; ok && existing != spec {
+				fail("replace entry for "+old+" has conflicting targets", line)
+				return
+			}
+			summary.replace[old] = spec
+		case "exclude":
+			if len(fields) != 2 {
+				fail("exclude entry needs a path and a version", line)
+				return
+			}
+			summary.exclude[strings.Join(fields, " ")] = true
+		case "retract":
+			summary.retract[strings.Join(fields, "")] = true
+		default:
+			summary.unknown[directive+" "+strings.Join(fields, " ")] = true
+		}
+	}
+	setScalar := func(field *string, directive, value string, line int) {
+		if *field != "" {
+			fail("duplicate "+directive+" directive", line)
+			return
+		}
+		*field = value
+	}
+	block := ""
+	for line, raw := range strings.Split(string(data), "\n") {
+		text, ok := stripModComment(raw)
+		if !ok {
+			return fail("unterminated quoted token", line+1)
+		}
+		fields := strings.Fields(text)
+		if len(fields) == 0 {
+			continue
+		}
+		if block != "" {
+			if fields[0] == ")" {
+				if len(fields) != 1 {
+					return fail("unexpected tokens after block close", line+1)
+				}
+				block = ""
+				continue
+			}
+			if block == "?" {
+				summary.unknown[strings.Join(fields, " ")] = true
+				continue
+			}
+			record(block, fields, line+1)
+			if summary.invalid != "" {
+				return summary
+			}
+			continue
+		}
+		switch fields[0] {
+		case "module", "go", "toolchain":
+			if len(fields) != 2 {
+				return fail(fields[0]+" directive needs exactly one value", line+1)
+			}
+			switch fields[0] {
+			case "module":
+				setScalar(&summary.module, "module", fields[1], line+1)
+			case "go":
+				setScalar(&summary.goVersion, "go", fields[1], line+1)
+			case "toolchain":
+				setScalar(&summary.toolchain, "toolchain", fields[1], line+1)
+			}
+		case "require", "replace", "exclude", "retract":
+			if len(fields) == 2 && fields[1] == "(" {
+				block = fields[0]
+				continue
+			}
+			record(fields[0], fields[1:], line+1)
+		default:
+			if len(fields) == 2 && fields[1] == "(" {
+				block = "?"
+				summary.unknown[fields[0]+" ("] = true
+				continue
+			}
+			summary.unknown[strings.Join(fields, " ")] = true
+		}
+		if summary.invalid != "" {
+			return summary
+		}
+	}
+	if block != "" {
+		summary.invalid = "unterminated " + block + " block"
+	}
+	return summary
+}
+
+// goModSemanticallyUnchanged reports whether two parsed go.mod files define
+// the identical module graph. Parse anomalies on either side return false so
+// the manual blocker stays in place.
+func goModSemanticallyUnchanged(before, after *moduleSummary) bool {
+	if before.invalid != "" || after.invalid != "" {
+		return false
+	}
+	if before.module != after.module || before.goVersion != after.goVersion || before.toolchain != after.toolchain {
+		return false
+	}
+	if len(before.require) != len(after.require) {
+		return false
+	}
+	for modulePath, version := range before.require {
+		if other, ok := after.require[modulePath]; !ok || other != version {
+			return false
+		}
+	}
+	if len(before.replace) != len(after.replace) {
+		return false
+	}
+	for old, spec := range before.replace {
+		if other, ok := after.replace[old]; !ok || other != spec {
+			return false
+		}
+	}
+	sameSet := func(before, after map[string]bool) bool {
+		if len(before) != len(after) {
+			return false
+		}
+		for key := range before {
+			if !after[key] {
+				return false
+			}
+		}
+		return true
+	}
+	if !sameSet(before.exclude, after.exclude) || !sameSet(before.retract, after.retract) || !sameSet(before.unknown, after.unknown) {
+		return false
+	}
+	return true
+}
+
+// dependencyBlockers reports manual-review blockers for go.mod and go.sum
+// changes between two revisions. A changed module file only reaches the call
+// graph when its full semantic content — module/go/toolchain values, every
+// require path and version, and the replace/exclude/retract sets — is
+// provably unchanged; comment edits and indirect/direct marker or position
+// moves are the only tolerated differences. Any doubt (read failure, parse
+// anomaly, unknown directive difference, byte-level go.sum difference) keeps
+// the manual blocker, so the gate fails closed.
+func dependencyBlockers(base, head string, files []string) []string {
+	var blockers []string
+	changed := map[string]bool{}
+	for _, file := range files {
+		changed[file] = true
+	}
+	if changed["go.mod"] {
+		before, beforeErr := command("show", base+":go.mod")
+		after, afterErr := command("show", head+":go.mod")
+		if beforeErr != nil || afterErr != nil || !goModSemanticallyUnchanged(parseGoMod(before), parseGoMod(after)) {
+			blockers = append(blockers, "manual ACC scope decision required for shared dependency change: go.mod")
+		}
+	}
+	if changed["go.sum"] {
+		before, beforeErr := command("show", base+":go.sum")
+		after, afterErr := command("show", head+":go.sum")
+		if beforeErr != nil || afterErr != nil || !bytes.Equal(before, after) {
+			blockers = append(blockers, "manual ACC scope decision required for shared dependency change: go.sum")
+		}
+	}
+	return blockers
+}
+
 func resourceFile(file string, registered map[string]bool) bool {
 	if registered[file] {
 		return true
@@ -1508,9 +1733,6 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	changedFiles := map[string]bool{}
 	for _, file := range files {
 		changedFiles[file] = true
-		if file == "go.mod" || file == "go.sum" {
-			blocked["manual ACC scope decision required for shared dependency change: "+file] = true
-		}
 		if before.hazards[file] != after.hazards[file] || strings.Contains(after.hazards[file], "//go:build") || strings.Contains(after.hazards[file], "// +build") {
 			blocked["build/directive/side-effect import scope requires manual review: "+file] = true
 		}
@@ -2126,6 +2348,11 @@ func main() {
 		scope.LayoutIssues = issues
 		for _, issue := range issues {
 			scope.Blocked = append(scope.Blocked, issue.String())
+		}
+		// Module files are outside the alicloud/ snapshots: gate them here on
+		// their semantic content instead of any textual change.
+		if !*worktree {
+			scope.Blocked = append(scope.Blocked, dependencyBlockers(*base, *head, relevant)...)
 		}
 		return json.NewEncoder(os.Stdout).Encode(scope)
 	}
