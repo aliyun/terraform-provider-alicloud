@@ -37,6 +37,7 @@ func resourceAliCloudNatGatewayNatIp() *schema.Resource {
 			"ipv4_prefix": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
 				ForceNew: true,
 			},
 			"ipv4_prefix_count": {
@@ -134,7 +135,15 @@ func resourceAliCloudNatGatewayNatIpCreate(d *schema.ResourceData, meta interfac
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_vpc_nat_ip", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	d.SetId(fmt.Sprintf("%v:%v", request["NatGatewayId"], response["NatIpId"]))
+	natIpId, _ := response["NatIpId"].(string)
+	if natIpId == "" {
+		if natIps, ok := response["NatIps"].([]interface{}); ok && len(natIps) > 0 {
+			if first, ok := natIps[0].(map[string]interface{}); ok {
+				natIpId, _ = first["NatIpId"].(string)
+			}
+		}
+	}
+	d.SetId(fmt.Sprintf("%v:%v", request["NatGatewayId"], natIpId))
 
 	nATGatewayServiceV2 := NATGatewayServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, nATGatewayServiceV2.NatGatewayNatIpStateRefreshFunc(d.Id(), "NatIpStatus", []string{}))
