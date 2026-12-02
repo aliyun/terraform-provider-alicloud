@@ -255,14 +255,13 @@ func resourceAliCloudVpnGatewayEnhancedVpnGatewayUpdate(d *schema.ResourceData, 
 
 	if v, ok := d.GetOk("resource_group_id"); ok && !d.IsNewResource() && d.HasChange("resource_group_id") {
 		moveAction := "MoveVpnResourceGroup"
-		moveQuery := make(map[string]interface{})
-		moveQuery["InstanceId"] = d.Id()
 		moveRequest := make(map[string]interface{})
+		moveRequest["InstanceId"] = d.Id()
 		moveRequest["RegionId"] = client.RegionId
 		moveRequest["ResourceType"] = "VpnGateWay"
 		moveRequest["NewResourceGroupId"] = v
 		response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
-			return client.RpcPost("Vpc", "2016-04-28", moveAction, moveQuery, moveRequest, false)
+			return client.RpcPost("Vpc", "2016-04-28", moveAction, nil, moveRequest, false)
 		})
 		logs.AddDebug(moveAction, response, moveRequest)
 		if err != nil {
