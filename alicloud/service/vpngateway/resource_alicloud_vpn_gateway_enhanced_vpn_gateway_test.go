@@ -10,12 +10,14 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpngateway"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // Test VpnGateway EnhancedVpnGateway. >>> Resource test cases, automatically generated.
 // Case EnhancedVpnGateway_副本1776853707919 12764
 func TestAccAliCloudVpnGatewayEnhancedVpnGateway_basic12764(t *testing.T) {
 	var v map[string]interface{}
+	var originId, originCreateTime string
 	resourceId := "alicloud_vpn_gateway_enhanced_vpn_gateway.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudVpnGatewayEnhancedVpnGatewayMap12764)
 	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
@@ -60,6 +62,12 @@ func TestAccAliCloudVpnGatewayEnhancedVpnGateway_basic12764(t *testing.T) {
 						"auto_propagate":               "false",
 					}),
 					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default", "id"),
+					func(s *terraform.State) error {
+						rs := s.RootModule().Resources[resourceId]
+						originId = rs.Primary.ID
+						originCreateTime = rs.Primary.Attributes["create_time"]
+						return nil
+					},
 				),
 			},
 			{
@@ -131,6 +139,25 @@ func TestAccAliCloudVpnGatewayEnhancedVpnGateway_basic12764(t *testing.T) {
 				),
 			},
 			{
+				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${alicloud_resource_manager_resource_group.defaultMoveTarget.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.defaultMoveTarget", "id"),
+					func(s *terraform.State) error {
+						rs := s.RootModule().Resources[resourceId]
+						if rs.Primary.ID != originId {
+							return fmt.Errorf("instance ID changed on resource group move: %s -> %s", originId, rs.Primary.ID)
+						}
+						if got := rs.Primary.Attributes["create_time"]; got != originCreateTime {
+							return fmt.Errorf("create_time changed on resource group move: %s -> %s", originCreateTime, got)
+						}
+						return nil
+					},
+				),
+			},
+			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
@@ -166,6 +193,11 @@ variable "zone1" {
 resource "alicloud_resource_manager_resource_group" "default" {
   resource_group_name = var.name
   display_name        = var.name
+}
+
+resource "alicloud_resource_manager_resource_group" "defaultMoveTarget" {
+  resource_group_name = "${var.name}-move"
+  display_name        = "${var.name}-move"
 }
 
 resource "alicloud_vpc" "defaulttYTx5F" {
