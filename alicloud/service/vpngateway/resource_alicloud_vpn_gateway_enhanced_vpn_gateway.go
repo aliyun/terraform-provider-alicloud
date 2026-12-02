@@ -2,6 +2,7 @@
 package vpngateway
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -260,17 +261,8 @@ func resourceAliCloudVpnGatewayEnhancedVpnGatewayUpdate(d *schema.ResourceData, 
 		moveRequest["RegionId"] = client.RegionId
 		moveRequest["ResourceType"] = "VpnGateWay"
 		moveRequest["NewResourceGroupId"] = v
-		moveWait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
-			response, err = client.RpcPost("Vpc", "2016-04-28", moveAction, moveQuery, moveRequest, true)
-			if err != nil {
-				if helper.NeedRetry(err) {
-					moveWait()
-					return retry.RetryableError(err)
-				}
-				return retry.NonRetryableError(err)
-			}
-			return nil
+		response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("Vpc", "2016-04-28", moveAction, moveQuery, moveRequest, false)
 		})
 		logs.AddDebug(moveAction, response, moveRequest)
 		if err != nil {
