@@ -558,6 +558,27 @@ resource "alicloud_vpc_nat_ip" "default" {
 `, name, vpcCidr, vswitchCidr, reservationCidr, natIpAttribute)
 }
 
+func TestUnitAliCloudNatGatewayNatIpMissingCreateId(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	rawClient := &connectivity.AliyunClient{}
+	for _, resp := range []map[string]interface{}{
+		{},
+		{"NatIps": []interface{}{}},
+	} {
+		d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)
+		d.MarkNewResource()
+		assert.Nil(t, d.Set("nat_gateway_id", "MockNatGatewayId"))
+		assert.Nil(t, d.Set("nat_ip_cidr", "192.168.0.0/16"))
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			return resp, nil
+		})
+		err := p["alicloud_vpc_nat_ip"].Create(d, rawClient)
+		patches.Reset()
+		assert.NotNil(t, err)
+		assert.Equal(t, "", d.Id())
+	}
+}
+
 // lintignore: R001
 func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
@@ -690,25 +711,6 @@ func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 		err := p["alicloud_vpc_nat_ip"].Create(dCreate, rawClient)
 		patches.Reset()
 		assert.Nil(t, err)
-	})
-
-	t.Run("CreateMissingNatIpId", func(t *testing.T) {
-		for _, resp := range []map[string]interface{}{
-			{},
-			{"NatIps": []interface{}{}},
-		} {
-			dMissing, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)
-			dMissing.MarkNewResource()
-			assert.Nil(t, dMissing.Set("nat_gateway_id", "MockNatGatewayId"))
-			assert.Nil(t, dMissing.Set("nat_ip_cidr", "192.168.0.0/16"))
-			patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
-				return resp, nil
-			})
-			err := p["alicloud_vpc_nat_ip"].Create(dMissing, rawClient)
-			patches.Reset()
-			assert.NotNil(t, err)
-			assert.Equal(t, "", dMissing.Id())
-		}
 	})
 
 	t.Run("CreateNonRetryableError", func(t *testing.T) {
