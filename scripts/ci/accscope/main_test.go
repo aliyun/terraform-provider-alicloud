@@ -1501,12 +1501,36 @@ func TestAccCmsSubscription_basic(t *testing.T) { at.Region(t, at.Steps()) }
 	}
 }
 
-func TestUnitDependencyGate(t *testing.T) {
-	_, thisFile, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("cannot locate accscope source directory")
+// accscopeSourceDir resolves the on-disk directory holding main.go and
+// layout.go. -trimpath builds record module-relative paths in
+// runtime.Caller, so that directory is only used when it really exists on
+// disk; otherwise fall back to paths reachable from the test binary's
+// working directory, which go test sets to the package source directory.
+func accscopeSourceDir(t *testing.T) string {
+	t.Helper()
+	if _, thisFile, _, ok := runtime.Caller(0); ok {
+		if dir := filepath.Dir(thisFile); fileExists(filepath.Join(dir, "main.go")) {
+			return dir
+		}
 	}
-	sourceDir := filepath.Dir(thisFile)
+	for _, dir := range []string{".", filepath.Join("scripts", "ci", "accscope")} {
+		if fileExists(filepath.Join(dir, "main.go")) {
+			if abs, err := filepath.Abs(dir); err == nil {
+				return abs
+			}
+		}
+	}
+	t.Fatal("cannot locate accscope source directory for the subprocess gate test")
+	return ""
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func TestUnitDependencyGate(t *testing.T) {
+	sourceDir := accscopeSourceDir(t)
 	dir := t.TempDir()
 	t.Chdir(dir)
 	run := func(args ...string) string {
