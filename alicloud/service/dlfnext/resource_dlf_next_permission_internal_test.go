@@ -3,6 +3,8 @@ package dlfnext
 import (
 	"context"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
@@ -298,5 +300,89 @@ func TestUnitDlfNextPermissionCreateVerifiesExpireTimeAcrossRepresentations(t *t
 	}
 	if model.ExpireTime.ValueString() != "2027-01-01T00:00:00Z" {
 		t.Fatalf("expire_time = %q, want the configured %q so an unchanged plan does not drift", model.ExpireTime.ValueString(), "2027-01-01T00:00:00Z")
+	}
+}
+
+// permissionDeleteStateValue builds the raw state of a CATALOG-level entry so
+// internal tests can drive Delete without a provider server.
+func permissionDeleteStateValue(t *testing.T, ctx context.Context, r *permissionResource) tftypes.Value {
+	t.Helper()
+	schemaResp := fwresource.SchemaResponse{}
+	r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	objType, ok := schemaResp.Schema.Type().TerraformType(ctx).(tftypes.Object)
+	if !ok {
+		t.Fatalf("schema type is %T, want tftypes.Object", schemaResp.Schema.Type().TerraformType(ctx))
+	}
+	values := map[string]tftypes.Value{}
+	for name := range objType.AttributeTypes {
+		values[name] = tftypes.NewValue(objType.AttributeTypes[name], nil)
+	}
+	values["id"] = tftypes.NewValue(tftypes.String, "clg-test123|acs:ram::1234567890123456:user/tf-user|CATALOG|||||SELECT")
+	values["catalog_id"] = tftypes.NewValue(tftypes.String, "clg-test123")
+	values["principal"] = tftypes.NewValue(tftypes.String, "acs:ram::1234567890123456:user/tf-user")
+	values["resource_type"] = tftypes.NewValue(tftypes.String, "CATALOG")
+	values["access"] = tftypes.NewValue(tftypes.String, "SELECT")
+	return tftypes.NewValue(objType, values)
+}
+
+// TestUnitDlfNextPermissionPollWaitStopsOnCancellation pins the QA-R4-02 fix
+// (permission resource): the delete-verification poll sleep must honor ctx
+// cancellation instead of sleeping through it.
+func TestUnitDlfNextPermissionPollWaitStopsOnCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	start := time.Now()
+	if err := permissionPollWait(ctx, permissionDeletePollInterval); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled ctx must return context.Canceled, got %v", err)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("cancelled ctx must not sleep the poll interval, slept %v", elapsed)
+	}
+	if err := permissionPollWait(context.Background(), 10*time.Millisecond); err != nil {
+		t.Fatalf("live ctx must wait the interval and return nil, got %v", err)
+	}
+}
+
+// TestUnitDlfNextPermissionDeletePollStopsOnCancellation drives Delete with a
+// revoke whose verification keeps listing the entry while ctx is cancelled:
+// the poll must report the interruption immediately instead of sleeping out
+// the remaining delete budget.
+func TestUnitDlfNextPermissionDeletePollStopsOnCancellation(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	currentTime := time.Now()
+	listCalls := 0
+	revokeCalls := 0
+	r := &permissionResource{
+		lister: func(_ context.Context, _ string, _ string, _ string, _ int, _ time.Duration) ([]interface{}, string, error) {
+			listCalls++
+			return []interface{}{permissionTestEntry()}, "", nil
+		},
+		revoke: func(_ context.Context, _ string, _ []interface{}, _ time.Duration) (map[string]interface{}, error) {
+			revokeCalls++
+			return map[string]interface{}{}, nil
+		},
+		now: func() time.Time { return currentTime },
+	}
+	schemaResp := fwresource.SchemaResponse{}
+	r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+	stateValue := permissionDeleteStateValue(t, ctx, r)
+
+	cancel()
+	start := time.Now()
+	resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
+	r.Delete(ctx, fwresource.DeleteRequest{State: tfsdk.State{Schema: schemaResp.Schema, Raw: stateValue}}, resp)
+
+	diagnostics := fmt.Sprint(resp.Diagnostics)
+	if !resp.Diagnostics.HasError() || !strings.Contains(diagnostics, "interrupted before completion") {
+		t.Fatalf("a cancelled apply must report the interrupted revoke verification: %s", diagnostics)
+	}
+	if revokeCalls != 1 || listCalls != 2 {
+		t.Fatalf("the cancelled poll must precheck, revoke and re-list exactly once: revoke=%d list=%d", revokeCalls, listCalls)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("the cancelled poll must not sleep the delete poll interval, slept %v", elapsed)
 	}
 }

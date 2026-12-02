@@ -25,10 +25,25 @@ import (
 )
 
 const (
-	permissionTypeName    = "alicloud_dlf_next_permission"
-	permissionTimeout     = 5 * time.Minute
-	permissionReadTimeout = time.Minute
+	permissionTypeName           = "alicloud_dlf_next_permission"
+	permissionTimeout            = 5 * time.Minute
+	permissionReadTimeout        = time.Minute
+	permissionDeletePollInterval = 5 * time.Second
 )
+
+// permissionPollWait pauses the delete-verification poll for the interval or
+// until ctx is done, so a cancelled apply stops polling instead of sleeping
+// through the cancellation.
+func permissionPollWait(ctx context.Context, duration time.Duration) error {
+	timer := time.NewTimer(duration)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
+}
 
 // permissionExpireTimePattern matches the expireTime forms the API contract
 // leaves open: the `yyyy-MM-dd'T'HH:mm:ss'Z'` format the API round-trips and
@@ -623,7 +638,17 @@ func (r *permissionResource) Delete(ctx context.Context, req resource.DeleteRequ
 		if found == nil {
 			return
 		}
-		time.Sleep(5 * time.Second)
+		if err := permissionPollWait(ctx, permissionDeletePollInterval); err != nil {
+			// The poll is bounded by the deadline, but a cancelled or timed-out
+			// apply must not keep sleeping: report the interruption so the
+			// destroy re-runs and reconciles rather than waiting out the
+			// remaining budget.
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Deleting %s", permissionTypeName),
+				fmt.Sprintf("verifying the revoke of %s was interrupted before completion: %s; the revoke may still be applied, retry the destroy to reconcile", identity.describe(), err.Error()),
+			)
+			return
+		}
 	}
 	if revokeErr != nil {
 		resp.Diagnostics.AddError(
