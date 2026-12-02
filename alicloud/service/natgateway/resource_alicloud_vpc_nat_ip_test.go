@@ -360,15 +360,15 @@ func TestAccAliCloudNatGatewayNatIp_ipv4Prefix(t *testing.T) {
 				),
 			},
 			{
-				Config:      AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.0.0.0/8", "10.0.0.0/20", "10.0.1.0/24", `ipv4_prefix = "10.0.1.0/27"`),
-				PlanOnly:    true,
-				ExpectError: regexp.MustCompile(`must be a /28 network segment`),
-			},
-			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config:      AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.0.0.0/8", "10.0.0.0/20", "10.0.1.0/24", `ipv4_prefix = "10.0.1.0/27"`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`must be a /28 network segment`),
 			},
 		},
 	})
@@ -406,15 +406,15 @@ func TestAccAliCloudNatGatewayNatIp_ipv4PrefixCount(t *testing.T) {
 				),
 			},
 			{
-				Config:      AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.16.0.0/12", "10.16.0.0/20", "10.16.10.0/24", `ipv4_prefix_count = 2`),
-				PlanOnly:    true,
-				ExpectError: regexp.MustCompile(`ipv4_prefix_count`),
-			},
-			{
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
 				ImportStateVerifyIgnore: []string{"dry_run", "ipv4_prefix_count"},
+			},
+			{
+				Config:      AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.16.0.0/12", "10.16.0.0/20", "10.16.10.0/24", `ipv4_prefix_count = 2`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`ipv4_prefix_count`),
 			},
 		},
 	})
