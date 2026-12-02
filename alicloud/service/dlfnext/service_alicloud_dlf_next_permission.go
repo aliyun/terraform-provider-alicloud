@@ -55,9 +55,9 @@ func (s *permissionService) ListPermissionsWithTimeout(ctx context.Context, cata
 	}
 
 	var response map[string]interface{}
-	response, err = helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
-		return client.RoaGet("DlfNext", "2025-03-10", action, query, nil, nil)
-	}, timeout, permissionNeedsRetry)
+	response, err = helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy().WithExtraRetryable(isPermissionCatalogNotReadyError), func() (map[string]interface{}, error) {
+		return client.RoaGetNoRetry("DlfNext", "2025-03-10", action, query, nil, nil)
+	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		return objects, nextToken, errs.WrapErrorf(err, errs.DefaultErrorMsg, catalogId, action, errs.AlibabaCloudSdkGoERROR)
@@ -114,9 +114,9 @@ func (s *permissionService) postPermissionBatch(ctx context.Context, catalogId s
 	request := map[string]interface{}{
 		"permissions": permissions,
 	}
-	response, err := helper.RetryRpcPost(ctx, action, func() (map[string]interface{}, error) {
+	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraRetryable(isPermissionCatalogNotReadyError), func() (map[string]interface{}, error) {
 		return client.RoaPost("DlfNext", "2025-03-10", action, make(map[string]*string), nil, request, false)
-	}, timeout, permissionNeedsRetry)
+	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
 		return response, errs.WrapErrorf(err, errs.DefaultErrorMsg, catalogId, action, errs.AlibabaCloudSdkGoERROR)
@@ -169,21 +169,15 @@ func isPermissionCatalogAbsentError(err error) bool {
 }
 
 // isPermissionCatalogNotReadyError matches the 403 returned while the catalog
-// is not in a valid (RUNNING) status yet.
+// is not in a valid (RUNNING) status yet. It is wired into the retry policies
+// of the list and batch calls as an extra retryable: grants and revokes issued
+// right after catalog creation would otherwise fail immediately instead of
+// using the operation timeout budget to wait the initialization out.
 func isPermissionCatalogNotReadyError(err error) bool {
 	if err == nil {
 		return false
 	}
 	return strings.Contains(err.Error(), "is not in a valid status")
-}
-
-// permissionNeedsRetry is helper.NeedRetry behind a local name, plus the 403
-// the permission APIs return while the catalog is not in a valid (RUNNING)
-// status yet: grants and revokes issued right after catalog creation would
-// otherwise fail immediately instead of using the operation timeout budget
-// to wait the initialization out.
-func permissionNeedsRetry(err error) bool {
-	return helper.NeedRetry(err) || isPermissionCatalogNotReadyError(err)
 }
 
 // permissionStringValue stringifies an API value with a nil guard.
