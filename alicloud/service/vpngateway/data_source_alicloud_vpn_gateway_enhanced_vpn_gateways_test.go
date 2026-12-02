@@ -64,6 +64,7 @@ var existVpnGatewayEnhancedVpnGatewayMapFunc = func(rand int) map[string]string 
 		"gateways.0.vpn_instance_id":              acctest.CHECKSET,
 		"gateways.0.vpc_id":                       acctest.CHECKSET,
 		"gateways.0.network_type":                 acctest.CHECKSET,
+		"gateways.0.resource_group_id":            acctest.CHECKSET,
 		"gateways.0.tags.%":                       acctest.CHECKSET,
 	}
 }

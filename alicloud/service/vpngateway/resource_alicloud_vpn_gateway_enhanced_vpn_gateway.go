@@ -59,6 +59,12 @@ func resourceAliCloudVpnGatewayEnhancedVpnGateway() *schema.Resource {
 				Optional: true,
 				ForceNew: true,
 			},
+			"resource_group_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+				ForceNew: true,
+			},
 			"status": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -109,6 +115,9 @@ func resourceAliCloudVpnGatewayEnhancedVpnGatewayCreate(d *schema.ResourceData, 
 	}
 	if v, ok := d.GetOk("network_type"); ok {
 		request["NetworkType"] = v
+	}
+	if v, ok := d.GetOk("resource_group_id"); ok {
+		request["ResourceGroupId"] = v
 	}
 	if v, ok := d.GetOk("disaster_recovery_vswitch_id"); ok {
 		request["DisasterRecoveryVSwitchId"] = v
@@ -166,6 +175,7 @@ func resourceAliCloudVpnGatewayEnhancedVpnGatewayRead(d *schema.ResourceData, me
 	d.Set("disaster_recovery_vswitch_id", objectRaw["DisasterRecoveryVSwitchId"])
 	d.Set("gateway_type", objectRaw["GatewayType"])
 	d.Set("network_type", objectRaw["NetworkType"])
+	d.Set("resource_group_id", objectRaw["ResourceGroupId"])
 	d.Set("status", objectRaw["Status"])
 	d.Set("vswitch_id", objectRaw["VSwitchId"])
 	d.Set("vpc_id", objectRaw["VpcId"])

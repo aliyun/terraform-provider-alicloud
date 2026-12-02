@@ -45,6 +45,7 @@ func TestAccAliCloudVpnGatewayEnhancedVpnGateway_basic12764(t *testing.T) {
 					"vswitch_id":                   "${alicloud_vswitch.defaultTRk7k3.id}",
 					"gateway_type":                 "Enhanced.SiteToSite",
 					"auto_propagate":               "false",
+					"resource_group_id":            "${alicloud_resource_manager_resource_group.default.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -58,6 +59,7 @@ func TestAccAliCloudVpnGatewayEnhancedVpnGateway_basic12764(t *testing.T) {
 						"gateway_type":                 "Enhanced.SiteToSite",
 						"auto_propagate":               "false",
 					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.default", "id"),
 				),
 			},
 			{
@@ -159,6 +161,11 @@ variable "zone2" {
 
 variable "zone1" {
   default = "ap-southeast-3b"
+}
+
+resource "alicloud_resource_manager_resource_group" "default" {
+  resource_group_name = var.name
+  display_name        = var.name
 }
 
 resource "alicloud_vpc" "defaulttYTx5F" {

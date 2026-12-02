@@ -98,6 +98,7 @@ The following attributes are exported in addition to the arguments listed above:
     * `disaster_recovery_vswitch_id` - The ID of the backup VSwitch to which the VPN gateway is attached.
     * `gateway_type` - VPN gateway type.
     * `network_type` - Type of Gateway.
+    * `resource_group_id` - The ID of the resource group to which the VPN gateway belongs.
     * `status` - The status of the resource.
     * `tags` - The Tag of.
     * `vswitch_id` - The ID of the VSwitch to which the VPN gateway is attached.
