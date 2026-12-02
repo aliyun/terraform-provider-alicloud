@@ -509,3 +509,111 @@ func TestUnitRetryWithPolicyTimeoutReturnsLastError(t *testing.T) {
 		t.Fatalf("expected at least 2 attempts before timeout, got %d", attempts)
 	}
 }
+
+// Aone 89821681 P-03: a call that ignores every context and blocks on I/O
+// must not hold RetryWithPolicy past its deadline. The timeout bounds the
+// wait, the stuck attempt is abandoned, and the context error is returned.
+func TestUnitRetryWithPolicyAbandonsCallThatIgnoresDeadline(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := RetryWithPolicy(context.Background(), 80*time.Millisecond, fastPolicy(DefaultReadPolicy()), func() (struct{}, error) {
+			<-release
+			return struct{}{}, nil
+		})
+		done <- err
+	}()
+
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("expected DeadlineExceeded from the abandoned attempt, got: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("RetryWithPolicy stayed blocked on a call that ignores the deadline")
+	}
+}
+
+// Aone 89821681 P-03: a parent cancellation while the call is in flight is
+// reported the same way instead of blocking until the call returns.
+func TestUnitRetryWithPolicyAbandonsCallOnParentCancellation(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := RetryWithPolicy(ctx, time.Minute, fastPolicy(DefaultReadPolicy()), func() (struct{}, error) {
+			<-release
+			return struct{}{}, nil
+		})
+		done <- err
+	}()
+
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected Canceled from the abandoned attempt, got: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("RetryWithPolicy stayed blocked on a call ignoring the cancelled parent")
+	}
+}
+
+// Aone 89821681 P-03: an attempt that already completed wins over the ended
+// context. The call is released and its result queued before the parent is
+// cancelled, so whichever arm the select takes, the success must be returned
+// rather than the context error. Repeated because the select may legally
+// resolve either arm when both are ready.
+func TestUnitRetryWithPolicyCompletedResultWinsOverEndedContext(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	for i := 0; i < 20; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		t.Cleanup(cancel)
+		proceed := make(chan struct{})
+
+		done := make(chan struct{})
+		var value string
+		var err error
+		go func() {
+			value, err = RetryWithPolicy(ctx, time.Minute, fastPolicy(DefaultReadPolicy()), func() (string, error) {
+				<-proceed
+				return "done", nil
+			})
+			close(done)
+		}()
+
+		time.Sleep(20 * time.Millisecond)
+		close(proceed)
+		// The attempt has completed and its result is queued in the buffered
+		// results channel. Cancelling now can only race the select that is
+		// about to (or already did) observe the result: whichever arm wins,
+		// the completed result must be the outcome.
+		time.Sleep(10 * time.Millisecond)
+		cancel()
+
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			t.Fatalf("iteration %d: RetryWithPolicy did not return", i)
+		}
+		if err != nil || value != "done" {
+			t.Fatalf("iteration %d: completed result must win over the ended context, got (%q, %v)", i, value, err)
+		}
+	}
+}

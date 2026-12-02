@@ -468,6 +468,14 @@ func retryContextError(ctx context.Context, fallback error) error {
 // autoRetry (e.g. RpcPost(..., false) or RpcGetNoRetry) so RetryWithPolicy is the
 // single owner of retry decisions.
 //
+// call runs asynchronously and the timeout bounds how long RetryWithPolicy
+// waits for it: an attempt still in flight when the context ends (parent
+// cancellation or the timeout deadline) is abandoned and the context error is
+// returned, while an attempt that already completed wins over the deadline
+// and is judged by the normal retry rules. An abandoned attempt may still be
+// running under the caller's own I/O — make the underlying request
+// context-aware if it must stop with the retry.
+//
 // Unlike RetryRpcPost, RetryWithPolicy returns the raw response and error so
 // callers retain full control over errs.WrapErrorf and NotFound checks.
 func RetryWithPolicy[T any](ctx context.Context, timeout time.Duration, policy RetryPolicy, call func() (T, error)) (T, error) {
@@ -500,7 +508,31 @@ func RetryWithPolicy[T any](ctx context.Context, timeout time.Duration, policy R
 
 	var response T
 	for {
-		resp, err := call()
+		// call() may ignore every context (a raw RPC stuck on I/O), so it
+		// runs in its own goroutine and the select below bounds how long
+		// this loop waits for it. The channel is buffered: a late
+		// completion never blocks its goroutine.
+		results := make(chan retryCallResult[T], 1)
+		go func() {
+			resp, err := call()
+			results <- retryCallResult[T]{resp: resp, err: err}
+		}()
+
+		var res retryCallResult[T]
+		select {
+		case res = <-results:
+		case <-opCtx.Done():
+			// The context ended while the attempt was in flight. A result
+			// that already completed wins over the deadline; only an
+			// attempt with nothing to show is abandoned to the context
+			// error.
+			select {
+			case res = <-results:
+			default:
+				return response, opCtx.Err()
+			}
+		}
+		resp, err := res.resp, res.err
 		response = resp
 		if err == nil {
 			return response, nil
@@ -526,6 +558,13 @@ func RetryWithPolicy[T any](ctx context.Context, timeout time.Duration, policy R
 			return response, err
 		}
 	}
+}
+
+// retryCallResult carries one asynchronous call() outcome back to
+// RetryWithPolicy.
+type retryCallResult[T any] struct {
+	resp T
+	err  error
 }
 
 // Retry is a convenience wrapper around RetryWithPolicy for calls that do not
