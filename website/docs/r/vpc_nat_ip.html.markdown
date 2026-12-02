@@ -87,7 +87,7 @@ The following arguments are supported:
 * `ipv4_prefix` - (Optional, ForceNew) The IP prefix CIDR block to be created. The CIDR block must be located in the reserved CIDR block of the vSwitch to which the NAT gateway belongs, and the reserved CIDR block cannot be occupied. The prefix mask must be `/28`. When `ipv4_prefix_count` is specified, the prefix is automatically allocated and returned by the API. This parameter is only used during resource creation and cannot be modified.
 * `ipv4_prefix_count` - (Optional, ForceNew) The number of IP prefixes to be automatically allocated. The IP prefixes are randomly allocated from the unallocated reserved CIDR blocks of the vSwitch to which the NAT gateway belongs. Valid values: `1` to `10`. This parameter is only used during resource creation and is not returned by the API.
 
--> **NOTE:** `ipv4_prefix` and `ipv4_prefix_count` require a reserved CIDR block on the vSwitch, which can be created with `alicloud_vpc_vswitch_cidr_reservation`.
+  -> **NOTE:** `ipv4_prefix` and `ipv4_prefix_count` require a reserved CIDR block on the vSwitch, which can be created with `alicloud_vpc_vswitch_cidr_reservation`.
 * `nat_ip_description` - (Optional) The description of the NAT IP address. The description must be `2` to `256` characters in length and start with a letter. The description cannot start with `http://` or `https://`.
 * `nat_ip_name` - (Optional) The name of the NAT IP address. The name must be `2` to `128` characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). It must start with a letter. The name must start with a letter and cannot start with `http://` or `https://`.
 
