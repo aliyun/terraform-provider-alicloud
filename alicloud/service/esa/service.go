@@ -1,6 +1,7 @@
 package esa
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strings"
@@ -2697,18 +2698,11 @@ func (s *EsaServiceV2) DescribeEsaCacheReserveInstance(id string) (object map[st
 	query["RegionId"] = client.RegionId
 	action := "ListCacheReserveInstances"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcGet("ESA", "2024-09-10", action, query, request)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	policy := helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
+		return errs.IsExpectedErrors(err, []string{"TooManyRequests"}) && strings.Contains(strings.ToLower(err.Error()), "too many requests")
+	})
+	response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, policy, func() (map[string]interface{}, error) {
+		return client.RpcGetNoRetry("ESA", "2024-09-10", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
