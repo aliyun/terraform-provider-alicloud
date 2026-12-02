@@ -86,7 +86,7 @@ func TestAccAliCloudGaIpSet_basic1(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"accelerator_id":       "${alicloud_ga_accelerator.default.id}",
+					"accelerator_id":       "${alicloud_ga_bandwidth_package_attachment.default.accelerator_id}",
 					"accelerate_region_id": acctest.DefaultRegionToTest,
 					"bandwidth":            "5",
 					"ip_version":           "IPv4",
@@ -135,47 +135,37 @@ var AliCloudGaIpSetMap = map[string]string{
 func AliCloudGaIpSetBasicDependence(name string) string {
 	return fmt.Sprintf(`
 	variable "name" {
-  		default = "%s"
+		default = "%s"
 	}
 
-	data "alicloud_ga_accelerators" "default" {
-  		status = "active"
+	resource "alicloud_ga_accelerator" "default" {
+		accelerator_name       = var.name
+		description            = var.name
+		spec                   = "1"
+		auto_use_coupon        = true
+		payment_type           = "PayAsYouGo"
 		bandwidth_billing_type = "BandwidthPackage"
 	}
 
 	resource "alicloud_ga_bandwidth_package" "default" {
-  		bandwidth              = 100
-  		type                   = "Basic"
-  		bandwidth_type         = "Basic"
-  		payment_type           = "PayAsYouGo"
-  		billing_type           = "PayBy95"
-  		ratio                  = 30
-  		bandwidth_package_name = var.name
-  		auto_pay               = true
-  		auto_use_coupon        = true
+		bandwidth              = 100
+		type                   = "Basic"
+		bandwidth_type         = "Basic"
+		payment_type           = "PayAsYouGo"
+		billing_type           = "PayBy95"
+		ratio                  = 30
+		bandwidth_package_name = var.name
+		auto_pay               = true
+		auto_use_coupon        = true
 	}
 
 	resource "alicloud_ga_bandwidth_package_attachment" "default" {
-  		// Please run resource ga_accelerator test case to ensure this account has at least one accelerator before run this case.
-  		accelerator_id       = data.alicloud_ga_accelerators.default.ids.0
-  		bandwidth_package_id = alicloud_ga_bandwidth_package.default.id
+		accelerator_id       = alicloud_ga_accelerator.default.id
+		bandwidth_package_id = alicloud_ga_bandwidth_package.default.id
 	}
 `, name)
 }
 
 func AliCloudGaIpSetBasicDependence1(name string) string {
-	return fmt.Sprintf(`
-	variable "name" {
-  		default = "%s"
-	}
-
-	resource "alicloud_ga_accelerator" "default" {
-  		accelerator_name       = var.name
-  		description            = var.name
-  		spec                   = "1"
-  		auto_use_coupon        = true
-  		duration               = 1
-  		bandwidth_billing_type = "CDT"
-	}
-`, name)
+	return AliCloudGaIpSetBasicDependence(name)
 }
