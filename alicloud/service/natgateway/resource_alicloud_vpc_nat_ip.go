@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 func resourceAliCloudNatGatewayNatIp() *schema.Resource {
@@ -32,6 +33,17 @@ func resourceAliCloudNatGatewayNatIp() *schema.Resource {
 			"dry_run": {
 				Type:     schema.TypeBool,
 				Optional: true,
+			},
+			"ipv4_prefix": {
+				Type:     schema.TypeString,
+				Optional: true,
+				ForceNew: true,
+			},
+			"ipv4_prefix_count": {
+				Type:         schema.TypeInt,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.IntBetween(1, 10),
 			},
 			"nat_gateway_id": {
 				Type:     schema.TypeString,
@@ -98,6 +110,12 @@ func resourceAliCloudNatGatewayNatIpCreate(d *schema.ResourceData, meta interfac
 	if v, ok := d.GetOk("nat_ip_description"); ok {
 		request["NatIpDescription"] = v
 	}
+	if v, ok := d.GetOk("ipv4_prefix"); ok {
+		request["Ipv4Prefix"] = v
+	}
+	if v, ok := d.GetOk("ipv4_prefix_count"); ok {
+		request["Ipv4PrefixCount"] = v
+	}
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
@@ -143,6 +161,7 @@ func resourceAliCloudNatGatewayNatIpRead(d *schema.ResourceData, meta interface{
 
 	d.Set("nat_ip", objectRaw["NatIp"])
 	d.Set("nat_ip_cidr", objectRaw["NatIpCidr"])
+	d.Set("ipv4_prefix", objectRaw["Ipv4Prefix"])
 	d.Set("nat_ip_description", objectRaw["NatIpDescription"])
 	d.Set("nat_ip_name", objectRaw["NatIpName"])
 	d.Set("status", objectRaw["NatIpStatus"])

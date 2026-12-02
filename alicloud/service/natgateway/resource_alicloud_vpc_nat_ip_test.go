@@ -326,6 +326,155 @@ resource "alicloud_vpc_nat_ip_cidr" "default" {
 `, name)
 }
 
+func TestAccAliCloudNatGatewayNatIp_ipv4Prefix(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_nat_ip.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpIpv4PrefixMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeNatGatewayNatIp")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccnatipipv4prefix%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpIpv4PrefixDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"nat_gateway_id": "${alicloud_nat_gateway.default.id}",
+					"nat_ip_cidr":    "${alicloud_vpc_nat_ip_cidr.default.nat_ip_cidr}",
+					"ipv4_prefix":    "10.0.10.0/28",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"nat_gateway_id": acctest.CHECKSET,
+						"nat_ip_cidr":    acctest.CHECKSET,
+						"ipv4_prefix":    "10.0.10.0/28",
+						"nat_ip_id":      acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+		},
+	})
+}
+
+func TestAccAliCloudNatGatewayNatIp_ipv4PrefixCount(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_nat_ip.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpIpv4PrefixCountMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeNatGatewayNatIp")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccnatipipv4prefixcount%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpIpv4PrefixDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"nat_gateway_id":    "${alicloud_nat_gateway.default.id}",
+					"nat_ip_cidr":       "${alicloud_vpc_nat_ip_cidr.default.nat_ip_cidr}",
+					"ipv4_prefix_count": "1",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"nat_gateway_id":    acctest.CHECKSET,
+						"nat_ip_cidr":       acctest.CHECKSET,
+						"ipv4_prefix_count": "1",
+						"nat_ip_id":         acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "ipv4_prefix_count"},
+			},
+		},
+	})
+}
+
+var AliCloudNatGatewayNatIpIpv4PrefixMap = map[string]string{
+	"nat_ip_id": acctest.CHECKSET,
+	"status":    acctest.CHECKSET,
+}
+
+var AliCloudNatGatewayNatIpIpv4PrefixCountMap = map[string]string{
+	"nat_ip_id": acctest.CHECKSET,
+	"status":    acctest.CHECKSET,
+}
+
+func AliCloudNatGatewayNatIpIpv4PrefixDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "10.0.0.0/8"
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "10.0.0.0/20"
+  zone_id      = data.alicloud_zones.default.zones.0.id
+  vswitch_name = var.name
+}
+
+resource "alicloud_vpc_vswitch_cidr_reservation" "default" {
+  ip_version                    = "IPv4"
+  vswitch_id                    = alicloud_vswitch.default.id
+  cidr_reservation_cidr         = "10.0.10.0/24"
+  cidr_reservation_type         = "Prefix"
+  cidr_reservation_description  = var.name
+  vswitch_cidr_reservation_name = var.name
+}
+
+resource "alicloud_nat_gateway" "default" {
+  vpc_id           = alicloud_vpc.default.id
+  nat_gateway_name = var.name
+  nat_type         = "Enhanced"
+  vswitch_id       = alicloud_vswitch.default.id
+  network_type     = "intranet"
+}
+
+resource "alicloud_vpc_nat_ip_cidr" "default" {
+  nat_ip_cidr             = "10.0.10.0/24"
+  nat_gateway_id          = alicloud_nat_gateway.default.id
+  nat_ip_cidr_description = var.name
+  nat_ip_cidr_name        = var.name
+  depends_on              = [alicloud_vpc_vswitch_cidr_reservation.default]
+}
+`, name)
+}
+
 // lintignore: R001
 func TestUnitAliCloudNatGatewayNatIp(t *testing.T) {
 	p := acctest.Provider.ResourcesMap
