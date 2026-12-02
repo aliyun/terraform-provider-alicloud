@@ -1,7 +1,14 @@
 name: Pull Request Checks
 
 triggers:
-  merge_request: {}
+  merge_request:
+    # Title edits must re-trigger this check: a rerun replays the
+    # trigger-time payload, so it keeps validating the stale event title
+    # (task 89821681, run 96711050 of pipeline 352506). Mirrors the GitHub
+    # Pull Request Checks workflow, which subscribes to the edited activity
+    # type for the same reason (74f0bc77b2). The default opened/synchronize/
+    # reopened set is spelled out because types replaces it entirely.
+    types: [opened, synchronize, reopened, edited]
 
 envs:
   PROVIDER_PINNED_TITLE: 'no'
