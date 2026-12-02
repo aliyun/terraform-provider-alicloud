@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
@@ -159,13 +160,54 @@ func permissionBatchFailureError(response map[string]interface{}, permissionDesc
 	return fmt.Errorf("batch permission call for %s failed: %s", permissionDesc, strings.Join(problems, "; "))
 }
 
-// isPermissionCatalogAbsentError matches the 403 the permission APIs return
-// when the catalog id does not resolve to a catalog of this account.
+// permissionCatalogAbsentSignatures are the message phrases the DlfNext
+// permission APIs use on the 403s that prove the catalog no longer resolves
+// for this account: an id that does not exist or belongs to another account,
+// and a catalog that has already been deleted (formal review F-01 of
+// review_1e1fc3783c9e3fa1938fd5f1704f8554, reproduced against the real
+// service: ListPermissions of a deleted catalog answers 403 "has already
+// been deleted", which the old single-phrase matcher missed so refresh and
+// destroy were blocked instead of removing the resource from management).
+var permissionCatalogAbsentSignatures = []string{
+	"does not exist or does not belong to",
+	"has already been deleted",
+}
+
+// isPermissionCatalogAbsentError matches the responses that prove the
+// permission's catalog no longer resolves for this account. DlfNext reports
+// these conditions as a plain 403 without a dedicated error code, so the
+// message match stays necessary, but it is anchored to the structured SDK
+// error (a typed not-found, or an HTTP 403/404 answer) so an unrelated
+// client error carrying similar text -- e.g. an account-level 403 without
+// DlfNext privilege -- cannot remove a live permission from the state.
 func isPermissionCatalogAbsentError(err error) bool {
 	if err == nil {
 		return false
 	}
-	return strings.Contains(err.Error(), "does not exist or does not belong to")
+	if errs.IsProviderNotFound(err) || errs.IsTypedNotFound(err) {
+		return true
+	}
+	// Walk the ComplexError chain down to the SDK error, mirroring the
+	// catalog batch's IsCatalogNotFoundError.
+	for err != nil {
+		if e, ok := err.(*errs.ComplexError); ok {
+			err = e.Cause
+			continue
+		}
+		if e, ok := err.(*tea.SDKError); ok {
+			switch tea.IntValue(e.StatusCode) {
+			case 403, 404:
+				msg := strings.ToLower(err.Error())
+				for _, signature := range permissionCatalogAbsentSignatures {
+					if strings.Contains(msg, signature) {
+						return true
+					}
+				}
+			}
+		}
+		return false
+	}
+	return false
 }
 
 // isPermissionCatalogNotReadyError matches the 403 returned while the catalog

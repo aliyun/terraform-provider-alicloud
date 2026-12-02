@@ -328,11 +328,29 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 
 	response, err := r.grantPermissions(ctx, identity.catalogId, []interface{}{requestObject}, r.permRemainingUntil(deadline))
 	if err != nil {
-		// The grant call failed, but BatchGrant is an upsert: if the exact
-		// permission (identity and content) is already present the grant took
-		// effect and the failure is only about the response transport.
+		// An absent catalog proves the grant could not take effect: a
+		// permission cannot outlive its catalog, so the create fails without
+		// leaving anything behind.
+		if isPermissionCatalogAbsentError(err) {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Creating %s", permissionTypeName),
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, identity.objectId(), permissionAction(identity.catalogId, "batchgrant"), errs.AlibabaCloudSdkGoERROR).Error(),
+			)
+			return
+		}
+		// The grant call failed, but BatchGrant is an upsert: a failure after
+		// the server applied the request (e.g. a response transport error)
+		// still leaves the entry granted. Fail closed (formal review F-02 of
+		// review_1e1fc3783c9e3fa1938fd5f1704f8554): unless the entry is proven
+		// absent, it is recorded in the state so the failed create keeps it
+		// managed (tainted, reconciled or revoked by the next apply) instead
+		// of orphaning the grant behind the error, where a retry is rejected
+		// by the pre-existence check and needs a manual import.
 		recovered, recoverErr := r.findPermissionByIdentity(ctx, identity, deadline)
 		if recoverErr == nil && recovered != nil && permissionContentEqual(content, permissionContentFromObject(recovered)) {
+			// The recovery read proves the exact entry is present: the grant
+			// took effect and the failure was only about the response
+			// transport.
 			model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, permissionContentFromObject(recovered), plan, plan.Timeouts)
 			if modelErr != nil {
 				resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), modelErr.Error())
@@ -341,9 +359,33 @@ func (r *permissionResource) Create(ctx context.Context, req resource.CreateRequ
 			resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 			return
 		}
+		if recoverErr != nil && isPermissionCatalogAbsentError(recoverErr) {
+			// The catalog disappeared while recovering: nothing was granted
+			// and nothing can be, so the create fails without state.
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Creating %s", permissionTypeName),
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, identity.objectId(), permissionAction(identity.catalogId, "batchgrant"), errs.AlibabaCloudSdkGoERROR).Error(),
+			)
+			return
+		}
+		// The entry may exist (the recovery read failed, the entry is not
+		// visible yet, or it shows a different content): write what is known
+		// so the next plan reconciles the difference instead of leaving the
+		// possibly granted entry unmanaged.
+		remoteContent := content
+		if recoverErr == nil && recovered != nil {
+			remoteContent = permissionContentFromObject(recovered)
+		}
+		model, modelErr := permissionModelFromIdentityAndContent(ctx, identity, remoteContent, plan, plan.Timeouts)
+		if modelErr != nil {
+			resp.Diagnostics.AddError(fmt.Sprintf("Creating %s", permissionTypeName), modelErr.Error())
+			return
+		}
+		resp.Diagnostics.Append(resp.State.Set(ctx, model)...)
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Creating %s", permissionTypeName),
-			errs.WrapErrorf(err, errs.DefaultErrorMsg, identity.objectId(), permissionAction(identity.catalogId, "batchgrant"), errs.AlibabaCloudSdkGoERROR).Error(),
+			fmt.Sprintf("%s; the grant may have taken effect, so the entry was written to the state to keep it managed",
+				errs.WrapErrorf(err, errs.DefaultErrorMsg, identity.objectId(), permissionAction(identity.catalogId, "batchgrant"), errs.AlibabaCloudSdkGoERROR).Error()),
 		)
 		return
 	}

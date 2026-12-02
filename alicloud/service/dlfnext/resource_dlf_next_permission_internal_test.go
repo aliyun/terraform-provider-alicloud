@@ -8,6 +8,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -384,5 +386,351 @@ func TestUnitDlfNextPermissionDeletePollStopsOnCancellation(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("the cancelled poll must not sleep the delete poll interval, slept %v", elapsed)
+	}
+}
+
+// permissionDeletedCatalogError reproduces the ListPermissions failure of a
+// catalog that has been deleted (formal review F-01, RequestId
+// 01A2348F-46FE-56BB-97F5-2D0D7CA0CC5A): the service answers HTTP 403 "has
+// already been deleted" without a dedicated error code, wrapped exactly like
+// ListPermissionsWithTimeout wraps its call errors.
+func permissionDeletedCatalogError() error {
+	return errs.WrapErrorf(
+		&tea.SDKError{
+			Code:       tea.String("Forbidden"),
+			Message:    tea.String("The catalog clg-test123 has already been deleted, please create it first"),
+			StatusCode: tea.Int(403),
+		},
+		errs.DefaultErrorMsg, "clg-test123", "/dlf/v1/auth/permissions/clg-test123/list", errs.AlibabaCloudSdkGoERROR,
+	)
+}
+
+// TestUnitDlfNextPermissionCatalogAbsentMatcher pins the F-01 fix (matcher):
+// the deleted-catalog and not-owned 403 answers, and the typed/provider
+// not-found paths, prove the catalog is absent; an account-level privilege
+// 403, a 500 carrying the same phrase and a plain transport error must not.
+func TestUnitDlfNextPermissionCatalogAbsentMatcher(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		err  error
+		want bool
+	}{
+		{
+			name: "nil",
+			err:  nil,
+			want: false,
+		},
+		{
+			name: "the deleted-catalog 403 exactly as the service wraps it",
+			err:  permissionDeletedCatalogError(),
+			want: true,
+		},
+		{
+			name: "a double-wrapped deleted-catalog 403",
+			err:  errs.WrapError(permissionDeletedCatalogError()),
+			want: true,
+		},
+		{
+			name: "the raw not-owned 403",
+			err: &tea.SDKError{
+				Code:       tea.String("Forbidden"),
+				Message:    tea.String("The catalog does not exist or does not belong to you"),
+				StatusCode: tea.Int(403),
+			},
+			want: true,
+		},
+		{
+			name: "a typed 404 answer",
+			err: &tea.SDKError{
+				Code:       tea.String("NotFound"),
+				StatusCode: tea.Int(404),
+			},
+			want: true,
+		},
+		{
+			name: "the provider not-found path",
+			err:  errs.WrapErrorf(errs.NotFoundErr("DlfNextPermission", "clg-test123"), errs.NotFoundMsg, nil),
+			want: true,
+		},
+		{
+			name: "the account-level privilege 403",
+			err: &tea.SDKError{
+				Code:       tea.String("Forbidden"),
+				Message:    tea.String("You don't have privilege on any resource"),
+				StatusCode: tea.Int(403),
+			},
+			want: false,
+		},
+		{
+			name: "a privilege 403 wrapped like the service",
+			err: errs.WrapErrorf(
+				&tea.SDKError{
+					Code:       tea.String("Forbidden"),
+					Message:    tea.String("You don't have privilege on any resource"),
+					StatusCode: tea.Int(403),
+				},
+				errs.DefaultErrorMsg, "clg-test123", "/dlf/v1/auth/permissions/clg-test123/list", errs.AlibabaCloudSdkGoERROR,
+			),
+			want: false,
+		},
+		{
+			name: "a 500 carrying the deleted phrase",
+			err: &tea.SDKError{
+				Code:       tea.String("InternalError"),
+				Message:    tea.String("the catalog has already been deleted"),
+				StatusCode: tea.Int(500),
+			},
+			want: false,
+		},
+		{
+			name: "a plain error carrying the deleted phrase",
+			err:  errors.New("the catalog has already been deleted"),
+			want: false,
+		},
+		{
+			name: "a transport error without a status code",
+			err: &tea.SDKError{
+				Message: tea.String("connection reset by peer"),
+			},
+			want: false,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := isPermissionCatalogAbsentError(tc.err); got != tc.want {
+				t.Fatalf("isPermissionCatalogAbsentError(%v) = %v, want %v", tc.err, got, tc.want)
+			}
+		})
+	}
+}
+
+// TestUnitDlfNextPermissionCreateGrantErrorFailsClosed pins the F-02 fix
+// (permission resource): a grant call that fails without proving the catalog
+// absent falls back to a recovery read, and unless the entry is proven absent
+// the failed create writes it to the state (fail closed) so the grant stays
+// managed instead of being orphaned behind the error, where a retry would be
+// rejected by the pre-existence check and need a manual import.
+func TestUnitDlfNextPermissionCreateGrantErrorFailsClosed(t *testing.T) {
+	ctx := context.Background()
+	wantId := "clg-test123|acs:ram::1234567890123456:user/tf-user|CATALOG|||||SELECT"
+
+	planExpire := "1730000000000"
+	for _, tc := range []struct {
+		name        string
+		planExpire  *string
+		grantErr    error
+		lister      func(call int) ([]interface{}, error)
+		wantError   bool
+		wantManaged bool
+		wantExpire  string
+		wantCalls   int
+	}{
+		{
+			name:        "the grant error proves the catalog is absent",
+			grantErr:    permissionDeletedCatalogError(),
+			wantError:   true,
+			wantManaged: false,
+			// Only the pre-existence check runs; a proven-absent catalog skips
+			// the recovery read and leaves nothing in the state.
+			wantCalls: 1,
+		},
+		{
+			name:     "the recovery read fails with the catalog gone",
+			grantErr: errors.New("BatchGrantPermissions transport failure"),
+			lister: func(call int) ([]interface{}, error) {
+				if call == 1 {
+					return nil, nil
+				}
+				return nil, permissionDeletedCatalogError()
+			},
+			wantError:   true,
+			wantManaged: false,
+			wantCalls:   2,
+		},
+		{
+			name:     "the recovery read fails without proving anything",
+			grantErr: errors.New("BatchGrantPermissions transport failure"),
+			lister: func(call int) ([]interface{}, error) {
+				if call == 1 {
+					return nil, nil
+				}
+				return nil, errors.New("ListPermissions is down")
+			},
+			wantError:   true,
+			wantManaged: true,
+			// The planned content is what the upsert sent, so it is recorded.
+			wantExpire: "",
+			wantCalls:  2,
+		},
+		{
+			name:        "the entry is not visible to the recovery read",
+			grantErr:    errors.New("BatchGrantPermissions transport failure"),
+			lister:      func(call int) ([]interface{}, error) { return nil, nil },
+			wantError:   true,
+			wantManaged: true,
+			wantExpire:  "",
+			wantCalls:   2,
+		},
+		{
+			name:       "the recovery read proves the exact entry took effect",
+			planExpire: &planExpire,
+			grantErr:   errors.New("BatchGrantPermissions transport failure"),
+			lister: func(call int) ([]interface{}, error) {
+				if call == 1 {
+					return nil, nil
+				}
+				return []interface{}{permissionTestEntry()}, nil
+			},
+			wantError:   false,
+			wantManaged: true,
+			wantExpire:  "1730000000000",
+			wantCalls:   2,
+		},
+		{
+			name:       "the recovery read sees a different content",
+			planExpire: &planExpire,
+			grantErr:   errors.New("BatchGrantPermissions transport failure"),
+			lister: func(call int) ([]interface{}, error) {
+				if call == 1 {
+					return nil, nil
+				}
+				entry := permissionTestEntry()
+				entry["expireTime"] = "9999999999999"
+				return []interface{}{entry}, nil
+			},
+			wantError:   true,
+			wantManaged: true,
+			// The remote content is recorded so the next plan exposes the
+			// remaining difference instead of repudiating the granted entry.
+			wantExpire: "9999999999999",
+			wantCalls:  2,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			listCalls := 0
+			grants := 0
+			r := &permissionResource{
+				lister: func(ctx context.Context, catalogId string, resourceType string, pageToken string, maxResults int, timeout time.Duration) ([]interface{}, string, error) {
+					listCalls++
+					if tc.lister != nil {
+						objects, err := tc.lister(listCalls)
+						return objects, "", err
+					}
+					return nil, "", nil
+				},
+				grant: func(ctx context.Context, catalogId string, permissions []interface{}, timeout time.Duration) (map[string]interface{}, error) {
+					grants++
+					return nil, tc.grantErr
+				},
+			}
+
+			schemaResp := fwresource.SchemaResponse{}
+			r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+			if schemaResp.Diagnostics.HasError() {
+				t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+			}
+			resourceSchema := schemaResp.Schema
+
+			planValue := permissionCreatePlanValueWithExpire(t, ctx, r, tc.planExpire)
+			req := fwresource.CreateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: planValue}}
+			resp := &fwresource.CreateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: planValue}}
+
+			r.Create(ctx, req, resp)
+
+			if grants != 1 {
+				t.Fatalf("the grant must be attempted exactly once, got %d", grants)
+			}
+			if tc.wantError && !resp.Diagnostics.HasError() {
+				t.Fatal("the failed grant must still surface as a create error")
+			}
+			if !tc.wantError && resp.Diagnostics.HasError() {
+				t.Fatalf("a proven granted entry must not surface as a create error, got: %v", resp.Diagnostics)
+			}
+			if listCalls != tc.wantCalls {
+				t.Fatalf("ListPermissions calls = %d, want %d", listCalls, tc.wantCalls)
+			}
+
+			var model permissionResourceModel
+			if diags := resp.State.Get(ctx, &model); diags.HasError() {
+				t.Fatalf("reading the state after the failed grant: %v", diags)
+			}
+			if tc.wantManaged {
+				if model.Id.ValueString() != wantId {
+					t.Fatalf("the failed create must keep the granted permission managed, got id=%q (want %q)", model.Id.ValueString(), wantId)
+				}
+				if model.ExpireTime.ValueString() != tc.wantExpire {
+					t.Fatalf("expire_time = %q, want %q", model.ExpireTime.ValueString(), tc.wantExpire)
+				}
+			} else if !model.Id.IsUnknown() {
+				t.Fatalf("a proven-absent catalog must leave the create without state, got id=%q", model.Id.ValueString())
+			}
+		})
+	}
+}
+
+// TestUnitDlfNextPermissionReadRemovesStateWhenCatalogDeleted pins the other
+// half of the F-01 fix (permission resource): a refresh whose ListPermissions
+// answers the deleted-catalog 403 removes the resource from the state instead
+// of failing, because the permission cannot outlive its catalog.
+func TestUnitDlfNextPermissionReadRemovesStateWhenCatalogDeleted(t *testing.T) {
+	ctx := context.Background()
+	r := &permissionResource{
+		lister: func(ctx context.Context, catalogId string, resourceType string, pageToken string, maxResults int, timeout time.Duration) ([]interface{}, string, error) {
+			return nil, "", permissionDeletedCatalogError()
+		},
+	}
+	schemaResp := fwresource.SchemaResponse{}
+	r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	stateValue := permissionDeleteStateValue(t, ctx, r)
+
+	resp := &fwresource.ReadResponse{State: tfsdk.State{Schema: schemaResp.Schema, Raw: stateValue}}
+	r.Read(ctx, fwresource.ReadRequest{State: tfsdk.State{Schema: schemaResp.Schema, Raw: stateValue}}, resp)
+
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("the deleted-catalog 403 must not fail the refresh: %v", resp.Diagnostics)
+	}
+	if !resp.State.Raw.IsNull() {
+		t.Fatalf("the deleted catalog must remove the permission from the state, got %v", resp.State.Raw)
+	}
+}
+
+// TestUnitDlfNextPermissionDeleteSucceedsWhenCatalogDeleted pins the F-01 fix
+// on the destroy path: the deleted-catalog 403 during the precheck is a
+// completed destroy (the permission cannot outlive its catalog), reported
+// without error and without issuing a revoke against the gone catalog.
+func TestUnitDlfNextPermissionDeleteSucceedsWhenCatalogDeleted(t *testing.T) {
+	ctx := context.Background()
+	listCalls := 0
+	revokeCalls := 0
+	r := &permissionResource{
+		lister: func(ctx context.Context, catalogId string, resourceType string, pageToken string, maxResults int, timeout time.Duration) ([]interface{}, string, error) {
+			listCalls++
+			return nil, "", permissionDeletedCatalogError()
+		},
+		revoke: func(ctx context.Context, catalogId string, permissions []interface{}, timeout time.Duration) (map[string]interface{}, error) {
+			revokeCalls++
+			return map[string]interface{}{}, nil
+		},
+	}
+	schemaResp := fwresource.SchemaResponse{}
+	r.Schema(ctx, fwresource.SchemaRequest{}, &schemaResp)
+	if schemaResp.Diagnostics.HasError() {
+		t.Fatalf("building schema: %v", schemaResp.Diagnostics)
+	}
+	stateValue := permissionDeleteStateValue(t, ctx, r)
+
+	resp := &fwresource.DeleteResponse{State: tfsdk.State{Schema: schemaResp.Schema}}
+	r.Delete(ctx, fwresource.DeleteRequest{State: tfsdk.State{Schema: schemaResp.Schema, Raw: stateValue}}, resp)
+
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("a deleted catalog is a completed destroy, got: %v", resp.Diagnostics)
+	}
+	if revokeCalls != 0 {
+		t.Fatalf("no revoke may be issued against a deleted catalog, got %d", revokeCalls)
+	}
+	if listCalls != 1 {
+		t.Fatalf("the precheck must be the only list call, got %d", listCalls)
 	}
 }
