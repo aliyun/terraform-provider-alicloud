@@ -186,6 +186,7 @@ func TestAccAliCloudNatGatewayNatIp_basic0(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -247,6 +248,7 @@ func TestAccAliCloudNatGatewayNatIp_basic0_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
