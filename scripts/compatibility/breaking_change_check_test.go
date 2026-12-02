@@ -835,6 +835,36 @@ response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy(
 	}
 }
 
+// Aone 89821681 P-03 (QA F-01): a multi-line argument list that closes
+// mid-line and then chains further WithExtraCodes calls on the same line
+// must collect the codes of both — the combined shape must not lose the
+// chained call after the closing parenthesis.
+func TestWithExtraCodesClosingLineChainedCollected(t *testing.T) {
+	combined := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes(
+	"Application.ChangerOrderRunning",
+).WithExtraCodes("Application.InvalidStatus"), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed := ParseRetryErrorCodesFromContent(combined)
+	if !verifyExpectedCodes(t, "combined", parsed, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus"}}) {
+		t.Errorf("a WithExtraCodes list closing mid-line must not drop the chained calls after the ')'")
+	}
+
+	combinedOpen := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes(
+	"Application.ChangerOrderRunning",
+).WithExtraCodes("Application.InvalidStatus").WithExtraCodes(
+	"Application.OrderRunning",
+), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed = ParseRetryErrorCodesFromContent(combinedOpen)
+	if !verifyExpectedCodes(t, "combined open", parsed, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus", "Application.OrderRunning"}}) {
+		t.Errorf("a closing line chaining both closed and re-opened WithExtraCodes calls must collect all their codes")
+	}
+}
+
 // Aone 89821681 P-03 (AI review): once the WithExtraCodes argument list is
 // open, the action in scope can change before it closes; the codes must stay
 // attributed to the action active when the call opened.

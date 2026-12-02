@@ -1128,23 +1128,32 @@ func ParseRetryErrorCodesFromContent(content string) map[string]map[string]struc
 		// Collect WithExtraCodes codes: every closed call on the line (a line
 		// may chain several), then the continuation lines of an unterminated
 		// one until its closing parenthesis.
+		segment := line
 		if withExtraOpen {
-			segment := line
-			if idx := strings.Index(line, ")"); idx >= 0 {
-				segment = line[:idx]
+			// Continuation of a call that opened on an earlier line. The
+			// argument list may close mid-line, and whatever follows the ')'
+			// can chain further calls (.WithExtraCodes("A",\n).WithExtraCodes("B")),
+			// so the remainder falls through to the closed/open detection
+			// below instead of being dropped with the closed prefix.
+			if idx := strings.Index(segment, ")"); idx >= 0 {
+				collectRetryErrorCodes(retryCodesMap, withExtraAction, segment[:idx])
 				withExtraOpen = false
+				segment = segment[idx+1:]
+			} else {
+				collectRetryErrorCodes(retryCodesMap, withExtraAction, segment)
+				segment = ""
 			}
-			collectRetryErrorCodes(retryCodesMap, withExtraAction, segment)
-		} else {
-			closedMatches := withExtraClosedRegex.FindAllStringSubmatch(line, -1)
+		}
+		if !withExtraOpen && segment != "" {
+			closedMatches := withExtraClosedRegex.FindAllStringSubmatch(segment, -1)
 			for _, match := range closedMatches {
 				collectRetryErrorCodes(retryCodesMap, currentAction, match[1])
 			}
-			if strings.Count(line, "WithExtraCodes(") > len(closedMatches) {
+			if strings.Count(segment, "WithExtraCodes(") > len(closedMatches) {
 				// A call opened on this line has not closed yet.
 				withExtraOpen = true
 				withExtraAction = currentAction
-				tail := line[strings.LastIndex(line, "WithExtraCodes(")+len("WithExtraCodes("):]
+				tail := segment[strings.LastIndex(segment, "WithExtraCodes(")+len("WithExtraCodes("):]
 				collectRetryErrorCodes(retryCodesMap, withExtraAction, tail)
 			}
 		}
