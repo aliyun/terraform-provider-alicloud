@@ -269,7 +269,7 @@ class IntegrationTest(unittest.TestCase):
         real = m.Client('test-token-' + 'x' * 32)
         calls = []
         class Client:
-            def call(_, method, path, body=None):
+            def call(_, method, path, body=None, deadline=None):
                 calls.append((method, path))
                 if path == '/capabilities':
                     return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1',
@@ -390,7 +390,7 @@ class IntegrationTest(unittest.TestCase):
         keys=[]
         observed=[]
         class Client:
-            def call(_,method,path,body=None):
+            def call(_,method,path,body=None,deadline=None):
                 if path=='/capabilities': return {'submissionIdempotency':'oss-admission-v1','accTestReuseQuery':'complete-v1','hclActions':['example']}
                 if path=='/sources/import': return {'sourceId':request['sourceId'] if body['commitSha']==request['commitSha'] else request['checkBaseSourceId']}
                 if path=='': keys.append(body['idempotencyKey']); return {'taskId':123,'reused':len(keys)>1}
@@ -410,7 +410,7 @@ class IntegrationTest(unittest.TestCase):
     def test_packages_are_submitted_before_polling(self):
         submitted=[]
         class Client:
-            def call(_,method,path,body=None):
+            def call(_,method,path,body=None,deadline=None):
                 if path=='/capabilities':return {'submissionIdempotency':'oss-admission-v1','accTestReuseQuery':'complete-v1','hclActions':['example']}
                 if path=='/sources/import':return {'sourceId':'a'*64}
                 if path=='':submitted.append(body);return {'taskId':len(submitted)}
@@ -433,7 +433,7 @@ class IntegrationTest(unittest.TestCase):
         final['result']['tests']['cases'] = [{'name': 'TestAccTwo', 'result': 'PASS'}]
         submitted = []
         class Client:
-            def call(_, method, path, body=None):
+            def call(_, method, path, body=None, deadline=None):
                 if path == '/capabilities':
                     return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery':'complete-v1', 'hclActions': ['example'],
                             'accTestCaseReuse': 'exact-source-v1'}
@@ -460,7 +460,7 @@ class IntegrationTest(unittest.TestCase):
     def test_failed_task_does_not_resubmit(self):
         calls=[]
         class Client:
-            def call(_,method,path,body=None):
+            def call(_,method,path,body=None,deadline=None):
                 calls.append((method,path))
                 if path=='/capabilities': return {'submissionIdempotency':'oss-admission-v1','accTestReuseQuery':'complete-v1','hclActions':['example']}
                 if path=='/sources/import': return {'sourceId':'a'*64}
@@ -482,7 +482,7 @@ class IntegrationTest(unittest.TestCase):
                     'cleanup': {'status': 'failed', 'stateEmpty': None}},
             'privatePayload': token}}
         class Client:
-            def call(_, method, path, body=None):
+            def call(_, method, path, body=None, deadline=None):
                 if path == '/capabilities': return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery':'complete-v1', 'hclActions': ['example']}
                 if path == '/sources/import': return {'sourceId': 'a' * 64}
                 if path == '': return {'taskId': 123}
@@ -502,7 +502,8 @@ class IntegrationTest(unittest.TestCase):
                                                    'document': 'website/docs/r/demo.html.markdown',
                                                    'mainTf': 'private HCL'}]},
                           'examples', 'run-123', Path(root))
-            reports = [p for p in (Path(root) / 'diagnostics').glob('*.json') if p.name != 'document-review.json']
+            reports = [p for p in (Path(root) / 'diagnostics').glob('*.json')
+                       if p.name not in ('document-review.json', 'failure-index.json')]
             self.assertEqual(len(reports), 1)
             report = json.loads(reports[0].read_text())
             self.assertEqual(report['phases'][-1]['name'], 'destroy')
@@ -528,7 +529,7 @@ class IntegrationTest(unittest.TestCase):
 
     def test_log_index_failure_does_not_replace_remote_failure(self):
         class Client:
-            def call(_, method, path, body=None):
+            def call(_, method, path, body=None, deadline=None):
                 if path == '/capabilities': return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery':'complete-v1', 'hclActions': ['example']}
                 if path == '/sources/import': return {'sourceId': 'a' * 64}
                 if path == '': return {'taskId': 123}
@@ -590,7 +591,7 @@ class IntegrationTest(unittest.TestCase):
                     cases[0]['result'] = outcome
                 submitted = []
 
-                def call(method, path, body=None):
+                def call(method, path, body=None, deadline=None):
                     if path == '/capabilities':
                         return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1',
                                 'accTestCaseReuse': 'exact-source-v1'}
@@ -626,7 +627,7 @@ class IntegrationTest(unittest.TestCase):
             with self.subTest(skipped=skipped), tempfile.TemporaryDirectory() as root:
                 submitted = {}
 
-                def call(method, path, body=None):
+                def call(method, path, body=None, deadline=None):
                     if path == '/capabilities':
                         return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1'}
                     if path == '/sources/import':
@@ -780,7 +781,7 @@ class IntegrationTest(unittest.TestCase):
                       packages={package: request['testCases']})
         for decision in ('ACCEPT', 'BLOCK', 'STALE', 'MISSING', 'RELATED', 'EMPTY', 'NULL_EXECUTION'):
             identity = []
-            def call(method, path, body=None):
+            def call(method, path, body=None, deadline=None):
                 if path == '/capabilities':
                     return dict(submissionIdempotency='oss-admission-v1', accTestReuseQuery='complete-v1')
                 if path == '/sources/import':
@@ -861,7 +862,7 @@ class IntegrationTest(unittest.TestCase):
         }
 
         class Client:
-            def call(self, method, path, body=None):
+            def call(self, method, path, body=None, deadline=None):
                 if path == '/sources/import':
                     return {'sourceId': request['sourceId'] if body['commitSha'] == request['commitSha']
                             else request['checkBaseSourceId']}
@@ -923,5 +924,179 @@ RequestId: 01A1BE4B-B86C-33C7-B545-56DAD40E98C6
         response.read.return_value = b'x' * (diagnostics.MAX_LOG_BYTES + 1)
         with patch.object(diagnostics.urllib.request, 'build_opener', return_value=opener), self.assertRaises(ValueError):
             diagnostics.read_stdout(url, '123')
+
+    def test_client_deadline_limits_retry_window_and_explains_retries(self):
+        client, clock = m.Client('test-token-' + 'x' * 32), FakeClock()
+        output = io.StringIO()
+        with patch.object(client.opener, 'open', side_effect=unavailable(503)), \
+                patch.object(m.time, 'monotonic', clock.monotonic), \
+                patch.object(m.time, 'sleep', clock.sleep), contextlib.redirect_stdout(output):
+            with self.assertRaisesRegex(ValueError, 'ACube HTTP 503'):
+                client.call('GET', '/42', deadline=30)
+        self.assertEqual(30, clock.now)
+        retries = [json.loads(line) for line in output.getvalue().splitlines()
+                   if line.startswith('{"acubeRetry"')]
+        self.assertTrue(retries)
+        self.assertEqual(retries[0]['reason'], 'HTTP 503')
+        self.assertEqual(retries[0]['attempt'], 1)
+        self.assertEqual(retries[0]['delay'], 1)
+        self.assertLessEqual(retries[0]['remaining'], 30)
+
+    def test_empty_error_match_falls_back_to_failed_phase_and_output_tail(self):
+        status = {'status': 'failed', 'result': {
+            'exitCode': 1, 'error': 'HCL import verification failed',
+            'hcl': {'phases': [{'name': 'apply', 'status': 'passed', 'exitCode': 0},
+                               {'name': 'import-verify', 'status': 'failed', 'exitCode': 1}],
+                    'cleanup': {'status': 'success', 'stateEmpty': True}},
+            'outputTail': 'runner outputTail: import produced a mutation'}}
+        stdout = ('=== apply ===\napply complete\n=== import-verify ===\n'
+                  'Import plan would create, update or destroy resources\n=== destroy ===\ncleanup complete\n')
+        with patch.object(diagnostics, 'read_stdout', return_value=stdout):
+            report = diagnostics.terminal_report(
+                'website/docs/r/demo.html.markdown#0', '123', status, {'mode': 'hcl'},
+                'ACube task did not succeed', {'stdout.log': 'private URL'})
+        self.assertEqual(report['logExcerptSource'], 'failed-phase')
+        self.assertIn('Import plan would create', report['logExcerpt'])
+        self.assertNotIn('cleanup complete', report['logExcerpt'])
+
+        with patch.object(diagnostics, 'read_stdout', return_value=''):
+            report = diagnostics.terminal_report(
+                'website/docs/r/demo.html.markdown#0', '123', status, {'mode': 'hcl'},
+                'ACube task did not succeed', {'stdout.log': 'private URL'})
+        self.assertEqual(report['logExcerptSource'], 'status-outputTail')
+        self.assertIn('import produced a mutation', report['logExcerpt'])
+
+        status['result'].pop('outputTail')
+        with patch.object(diagnostics, 'read_stdout', return_value=''):
+            report = diagnostics.terminal_report(
+                'website/docs/r/demo.html.markdown#0', '123', status, {'mode': 'hcl'},
+                'ACube task did not succeed', {'stdout.log': 'private URL'})
+        self.assertEqual(report['logExcerpt'], '')
+        self.assertEqual(report['logExcerptSource'], 'empty')
+
+    def test_examples_share_round_deadline_and_publish_failures_without_cancelling_siblings(self):
+        clock = FakeClock()
+        calls, submitted = [], []
+        rounds = {1: 0, 2: 0}
+
+        class Client:
+            def call(_, method, path, body=None, deadline=None):
+                calls.append({'method': method, 'path': path, 'deadline': deadline, 'now': clock.now})
+                if path == '/capabilities':
+                    return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example']}
+                if path == '/sources/import':
+                    return {'sourceId': 'a' * 64}
+                if path == '':
+                    submitted.append(body)
+                    return {'taskId': len(submitted)}
+                if path.endswith('/logs'):
+                    return {}
+                task = int(path.removeprefix('/'))
+                rounds[task] += 1
+                if rounds[task] == 1:
+                    return {'status': 'running', 'result': {}}
+                if task == 2:
+                    print('CLIENT second-round /2', flush=True)
+                return {'status': 'failed', 'result': {
+                    'exitCode': 1, 'error': 'HCL apply failed',
+                    'hcl': {'phases': [{'name': 'apply', 'status': 'failed', 'exitCode': 1}],
+                            'cleanup': {'status': 'success', 'stateEmpty': True, 'attempted': True}}}}
+
+        examples = [{'name': f'website/docs/r/demo.html.markdown#{index}',
+                     'document': 'website/docs/r/demo.html.markdown', 'mainTf': 'fixture'}
+                    for index in range(2)]
+        frozen = {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {}, 'examples': examples}
+        output = io.StringIO()
+        with tempfile.TemporaryDirectory() as root:
+            with contextlib.redirect_stdout(output), patch.object(m.time, 'monotonic', clock.monotonic), \
+                    self.assertRaises(ValueError):
+                m.execute(Client(), frozen, 'examples', 'run-123', Path(root), poll=clock.sleep)
+            index = json.loads((Path(root) / 'diagnostics/failure-index.json').read_text())
+
+        self.assertEqual([body['timeoutSeconds'] for body in submitted], [3600, 3600])
+        first_round = [call for call in calls if call['path'] in ('/1', '/2') and call['now'] == 0]
+        self.assertEqual(len(first_round), 2)
+        self.assertEqual({call['deadline'] for call in first_round}, {300})
+        log_calls = [call for call in calls if call['path'].endswith('/logs')]
+        self.assertTrue(all(call['deadline'] - call['now'] <= 60 for call in log_calls))
+        heartbeats = [json.loads(line) for line in output.getvalue().splitlines()
+                      if line.startswith('{"acubeHeartbeat"')]
+        self.assertEqual(len(heartbeats), 2)
+        self.assertTrue(all(row['pending'] == 2 and row['status'] == 'running' for row in heartbeats))
+        self.assertTrue(all({'taskId', 'elapsed', 'remaining'} <= set(row) for row in heartbeats))
+        self.assertEqual(output.getvalue().count('HIGHLIGHT__[ERROR]'), 2)
+        self.assertLess(output.getvalue().index('HIGHLIGHT__[ERROR]'),
+                        output.getvalue().index('CLIENT second-round /2'))
+        self.assertEqual(index['runId'], 'run-123')
+        self.assertEqual(index['job'], 'DocsExampleTest')
+        self.assertEqual({entry['taskId'] for entry in index['failures']}, {'1', '2'})
+        self.assertTrue(all(entry['reportFile'].endswith('.json') for entry in index['failures']))
+
+    def test_examples_wait_deadline_is_65_minutes_without_heartbeat(self):
+        clock = FakeClock()
+
+        class Client:
+            def call(_, method, path, body=None, deadline=None):
+                if path == '/capabilities':
+                    return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example']}
+                if path == '/sources/import':
+                    return {'sourceId': 'a' * 64}
+                if path == '':
+                    return {'taskId': 1}
+                if path == '/1':
+                    return {'status': 'running', 'result': {'stage': 'apply'}}
+                raise AssertionError(path)
+
+        frozen = {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {},
+                  'examples': [{'name': 'website/docs/r/demo.html.markdown#0',
+                                'document': 'website/docs/r/demo.html.markdown', 'mainTf': 'fixture'}]}
+        with tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()), \
+                patch.object(m.time, 'monotonic', clock.monotonic), \
+                self.assertRaisesRegex(ValueError, 'CI wait expired'):
+            m.execute(Client(), frozen, 'examples', 'run-123', Path(root), poll=clock.sleep)
+        self.assertEqual(clock.now, 3900)
+
+    def test_stalled_heartbeat_fails_without_claiming_remote_cancellation(self):
+        clock = FakeClock()
+
+        class Client:
+            def call(_, method, path, body=None, deadline=None):
+                if path == '/capabilities':
+                    return {'submissionIdempotency': 'oss-admission-v1', 'hclActions': ['example']}
+                if path == '/sources/import':
+                    return {'sourceId': 'a' * 64}
+                if path == '':
+                    return {'taskId': 1}
+                if path == '/1':
+                    return {'status': 'running', 'result': {'heartbeatAt': '2026-12-01T00:00:00Z'}}
+                raise AssertionError(path)
+
+        frozen = {'head': 'a' * 40, 'base': 'b' * 40, 'packages': {},
+                  'examples': [{'name': 'website/docs/r/demo.html.markdown#0',
+                                'document': 'website/docs/r/demo.html.markdown', 'mainTf': 'fixture'}]}
+        with tempfile.TemporaryDirectory() as root:
+            with contextlib.redirect_stdout(io.StringIO()), patch.object(m.time, 'monotonic', clock.monotonic), \
+                    self.assertRaisesRegex(ValueError, 'NO_PROGRESS') as raised:
+                m.execute(Client(), frozen, 'examples', 'run-123', Path(root), poll=clock.sleep)
+            reports = [path for path in (Path(root) / 'diagnostics').glob('*.json')
+                       if path.name not in ('document-review.json', 'failure-index.json')]
+            report = json.loads(reports[0].read_text())
+
+        self.assertEqual(clock.now, 900)
+        self.assertNotIn('cancel', str(raised.exception).lower())
+        self.assertEqual(report['status'], 'failed')
+        self.assertEqual(report['taskStatus'], 'running')
+        self.assertEqual(report['lastHeartbeatAt'], '2026-12-01T00:00:00Z')
+        self.assertIn('NO_PROGRESS', report['validationError'])
+        self.assertIn('remote task', report['nextStep'])
+
+    def test_docs_example_job_has_two_hour_backstop(self):
+        config = Path(__file__).parents[2] / 'ci/templates/provider-integration.yaml'
+        text = config.read_text()
+        integration = text.split('  IntegrationTest:', 1)[1].split('  DocsExampleTest:', 1)[0]
+        examples = text.split('  DocsExampleTest:', 1)[1]
+        self.assertIn('timeout: 9h', integration)
+        self.assertIn('timeout: 2h', examples)
+
 
 if __name__=='__main__': unittest.main()
