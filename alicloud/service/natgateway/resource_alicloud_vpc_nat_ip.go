@@ -245,6 +245,10 @@ func resourceAliCloudNatGatewayNatIpDelete(d *schema.ResourceData, meta interfac
 	request["RegionId"] = client.RegionId
 	request["ClientToken"] = helper.BuildClientToken(action)
 
+	if v, ok := d.GetOk("ipv4_prefix"); ok {
+		request["Ipv4Prefix"] = v
+	}
+
 	if v, ok := d.GetOkExists("dry_run"); ok {
 		request["DryRun"] = v
 	}
