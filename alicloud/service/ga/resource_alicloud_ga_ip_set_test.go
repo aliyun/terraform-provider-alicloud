@@ -143,7 +143,6 @@ func AliCloudGaIpSetBasicDependence(name string) string {
 	resource "alicloud_ga_accelerator" "default" {
 		accelerator_name       = var.name
 		description            = var.name
-		spec                   = "1"
 		auto_use_coupon        = true
 		payment_type           = "PayAsYouGo"
 		bandwidth_billing_type = "CDT"
