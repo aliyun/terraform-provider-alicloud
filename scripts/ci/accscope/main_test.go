@@ -1386,7 +1386,7 @@ func TestAccRouteEntry_unrelated(t *testing.T) {}`,
 	}
 }
 
-func TestAccScopeGoModIndirectPromotionIsSemanticallyUnchanged(t *testing.T) {
+func TestUnitGoModIndirectPromotionIsSemanticallyUnchanged(t *testing.T) {
 	base := `module github.com/aliyun/terraform-provider-alicloud
 
 go 1.22
@@ -1419,7 +1419,7 @@ require github.com/alibabacloud-go/tea-roa-utils v1.1.5
 	}
 }
 
-func TestAccScopeGoModRealChangesStillRequireManualReview(t *testing.T) {
+func TestUnitGoModRealChangesStillRequireManualReview(t *testing.T) {
 	const base = `module github.com/aliyun/terraform-provider-alicloud
 
 go 1.22
@@ -1457,7 +1457,7 @@ retract v1.0.0
 	}
 }
 
-func TestAccScopeGoModFormattingOnlyChangesAreUnchanged(t *testing.T) {
+func TestUnitGoModFormattingOnlyChangesAreUnchanged(t *testing.T) {
 	const base = `module github.com/aliyun/terraform-provider-alicloud
 
 go 1.22
@@ -1486,7 +1486,7 @@ retract [v1.0.0, v1.2.0]
 	}
 }
 
-func TestAccScopeModuleFilesLeaveCallGraphSelectionToDependencyGate(t *testing.T) {
+func TestUnitModuleFilesLeaveCallGraphSelectionToDependencyGate(t *testing.T) {
 	const dir = "alicloud/service/cloudmonitorservice"
 	const file = dir + "/resource_cms_subscription_test.go"
 	const source = `package cloudmonitorservice
@@ -1501,7 +1501,7 @@ func TestAccCmsSubscription_basic(t *testing.T) { at.Region(t, at.Steps()) }
 	}
 }
 
-func TestAccScopeDependencyGate(t *testing.T) {
+func TestUnitDependencyGate(t *testing.T) {
 	_, thisFile, _, ok := runtime.Caller(0)
 	if !ok {
 		t.Fatal("cannot locate accscope source directory")
@@ -1630,4 +1630,109 @@ require github.com/alibabacloud-go/tea-roa-utils v1.1.5
 			t.Fatalf("removed go.mod not blocked: %v", blockers)
 		}
 	})
+}
+
+func TestUnitGoModQuotedReplacementPathsStayDistinct(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => "./fixture one"
+`
+	// The quoted replacement target is identical on both sides, so removing
+	// only the indirect marker stays semantically unchanged.
+	head := strings.Replace(base, " // indirect", "", 1)
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("identical quoted replacement plus indirect promotion flagged as a dependency change")
+	}
+	// A second space inside the quoted path selects a different local module
+	// directory: the two targets must not collapse into one semantic entry.
+	wider := strings.Replace(base, `replace example.com/a => "./fixture one"`, `replace example.com/a => "./fixture  one"`, 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(wider))) {
+		t.Fatal("quoted replacement paths differing in inner whitespace collapsed into one entry")
+	}
+	// `//` inside a quoted string is part of the path, not a comment, so a
+	// different quoted path is still a real change.
+	slashy := strings.Replace(base, `replace example.com/a => "./fixture one"`, `replace example.com/a => "./fixture//two"`, 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(slashy))) {
+		t.Fatal("quoted replacement path containing slashes collapsed into a comment")
+	}
+}
+
+func TestUnitGoModUnsupportedLexicalConstructsFailClosed(t *testing.T) {
+	const clean = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => ./fixture
+`
+	// Each construct appears identically on both sides and only the indirect
+	// marker moves. The lexer does not fully support these constructs, so the
+	// gate cannot prove the module graph is unchanged and must fail closed.
+	unsupported := []string{
+		`replace example.com/a => "./x\"y"`,
+		"replace example.com/a => `./x y`",
+		`replace example.com/a => "./unterminated`,
+		`replace example.com/a => "glued"extra`,
+		`require example.com/ab"cd v1.0.0`,
+		`godebug default=go1.22`,
+	}
+	for _, construct := range unsupported {
+		base := strings.Replace(clean, `replace example.com/a => ./fixture`, construct, 1)
+		head := strings.Replace(base, " // indirect", "", 1)
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("unsupported construct waved through as semantically unchanged: %q", construct)
+		}
+	}
+}
+
+func TestUnitGoModUnknownDirectivesNeverPassTheGate(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+tool golang.org/x/tools/cmd/stringer
+`
+	// The unknown directive is byte-identical on both sides and only the
+	// indirect marker moves; the parser does not understand the directive's
+	// semantics or ordering, so the manual blocker must stay.
+	head := strings.Replace(base, " // indirect", "", 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("identical unknown directive plus indirect promotion waved through as unchanged")
+	}
+}
+
+func TestUnitGoModDuplicateDirectivesFailClosed(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0
+
+replace example.com/a => ./fixture
+
+exclude example.com/old v0.9.0
+
+retract v1.0.0
+`
+	// Even entries that duplicate an identical value are malformed module
+	// files; normalizing them into the same map entry would treat an invalid
+	// file as proof that nothing changed.
+	duplicates := map[string]string{
+		"require": base + "\nrequire github.com/x/y v1.0.0\n",
+		"replace": base + "\nreplace example.com/a => ./fixture\n",
+		"exclude": base + "\nexclude example.com/old v0.9.0\n",
+		"retract": base + "\nretract v1.0.0\n",
+	}
+	for name, head := range duplicates {
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("identical duplicate %s entry normalized away as a no-op", name)
+		}
+	}
 }

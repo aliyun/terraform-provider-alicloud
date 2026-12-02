@@ -336,7 +336,10 @@ selection, document contract, native evidence and reuse/recovery regressions.
   edits and `// indirect` marker or directive position moves are the only
   tolerated differences. Unknown directives, parse anomalies and any
   byte-level `go.sum` difference keep the manual blocker, so the gate fails
-  closed.
+  closed. Quoted tokens compare byte-for-byte, so two local paths differing
+  only inside quotes stay a real change, and constructs the lexer does not
+  support (escapes, raw strings, stray punctuation, duplicate entries) count
+  as parse anomalies.
 - This is a source reference analysis, not a typed runtime call graph. Reaching a
   resource implementation conservatively selects its type's tests; it cannot
   prove which lifecycle steps exercise a changed branch. Factory/interface

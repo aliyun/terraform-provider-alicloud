@@ -1158,22 +1158,80 @@ type moduleSummary struct {
 	invalid                      string
 }
 
-// stripModComment removes a trailing comment while ignoring `//` sequences
-// inside double-quoted tokens. A line ending inside an unterminated quoted
-// token reports false so callers fail closed.
-func stripModComment(line string) (string, bool) {
-	quoted := false
-	for i := 0; i < len(line); i++ {
-		switch line[i] {
-		case '"':
-			quoted = !quoted
-		case '/':
-			if !quoted && i+1 < len(line) && line[i+1] == '/' {
-				return line[:i], true
+// isModPunct reports whether a token is go.mod grammar punctuation. Such a
+// token can never be a module path, version or quoted string, so a directive
+// argument made of punctuation is malformed instead of a real value.
+func isModPunct(token string) bool {
+	switch token {
+	case "(", ")", "[", "]", ",", "=>":
+		return true
+	}
+	return false
+}
+
+// tokenizeModLine splits one go.mod line into grammar tokens: whitespace
+// separated words, `=>` and the `()[]{},` punctuation as standalone tokens, and
+// double-quoted strings kept byte-for-byte including the quotes so two paths
+// that differ only inside the quotes stay two distinct values. A `//` sequence
+// outside a quoted string starts a comment. Constructs outside the
+// deliberately supported subset — backslash escapes, backquoted raw strings, a
+// quote glued to a word, a bare `=`, an unterminated string — report ok=false
+// so the gate fails closed instead of guessing at the line's meaning.
+func tokenizeModLine(text string) (tokens []string, ok bool) {
+	for i := 0; i < len(text); {
+		c := text[i]
+		switch {
+		case c == ' ' || c == '\t' || c == '\r':
+			i++
+		case c == '"':
+			// Quoted string token: keep the quotes and every byte in between.
+			end := strings.IndexByte(text[i+1:], '"')
+			if end < 0 || strings.IndexByte(text[i+1:i+1+end], '\\') >= 0 {
+				return nil, false
 			}
+			tokens = append(tokens, text[i:i+end+2])
+			i += end + 2
+			if i < len(text) {
+				switch d := text[i]; {
+				case d == ' ' || d == '\t' || d == '\r' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',' || d == '=' || d == '/':
+				default:
+					return nil, false // a word glued to a quoted string is unsupported
+				}
+			}
+		case c == '/' && i+1 < len(text) && text[i+1] == '/':
+			return tokens, true // comment: the rest of the line has no semantics
+		case c == '=':
+			if i+1 >= len(text) || text[i+1] != '>' {
+				return nil, false
+			}
+			tokens = append(tokens, "=>")
+			i += 2
+		case c == '`' || c == '\\':
+			return nil, false // raw strings and escapes are unsupported
+		case c == '(' || c == ')' || c == '[' || c == ']' || c == ',':
+			tokens = append(tokens, string(c))
+			i++
+		default:
+			// Bare word: runs until whitespace, punctuation, a quote, a
+			// backslash, `=` or a comment.
+			start := i
+			for i < len(text) {
+				d := text[i]
+				if d == ' ' || d == '\t' || d == '\r' || d == '"' || d == '`' || d == '\\' || d == '=' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',' {
+					break
+				}
+				if d == '/' && i+1 < len(text) && text[i+1] == '/' {
+					break
+				}
+				i++
+			}
+			if i < len(text) && text[i] == '"' {
+				return nil, false // a quote glued to a word is unsupported
+			}
+			tokens = append(tokens, text[start:i])
 		}
 	}
-	return line, !quoted
+	return tokens, true
 }
 
 // parseGoMod parses the semantic directives of a go.mod file line by line.
@@ -1188,37 +1246,71 @@ func parseGoMod(data []byte) *moduleSummary {
 	record := func(directive string, fields []string, line int) {
 		switch directive {
 		case "require":
-			if len(fields) != 2 {
+			if len(fields) != 2 || isModPunct(fields[0]) || isModPunct(fields[1]) {
 				fail("require entry needs a path and a version", line)
 				return
 			}
 			path, version := fields[0], fields[1]
-			if existing, ok := summary.require[path]; ok && existing != version {
-				fail("require entry for "+path+" has conflicting versions", line)
+			if _, duplicate := summary.require[path]; duplicate {
+				fail("duplicate require entry for "+path, line)
 				return
 			}
 			summary.require[path] = version
 		case "replace":
-			spec := strings.Join(fields, " ")
-			sides := strings.SplitN(spec, "=>", 2)
-			if len(sides) != 2 || strings.TrimSpace(sides[0]) == "" || strings.TrimSpace(sides[1]) == "" {
+			arrow := -1
+			for i, field := range fields {
+				if field == "=>" {
+					arrow = i
+					break
+				}
+			}
+			if arrow < 1 || arrow > len(fields)-2 {
 				fail("replace entry needs old => new module specs", line)
 				return
 			}
-			old := strings.Join(strings.Fields(sides[0]), " ")
-			if existing, ok := summary.replace[old]; ok && existing != spec {
-				fail("replace entry for "+old+" has conflicting targets", line)
+			old, target := fields[:arrow:arrow], fields[arrow+1:]
+			if len(old) > 2 || len(target) > 2 {
+				fail("replace entry needs old => new module specs", line)
 				return
 			}
-			summary.replace[old] = spec
+			for _, side := range [][]string{old, target} {
+				for _, field := range side {
+					if isModPunct(field) {
+						fail("replace entry needs old => new module specs", line)
+						return
+					}
+				}
+			}
+			key := strings.Join(old, " ")
+			if _, duplicate := summary.replace[key]; duplicate {
+				fail("duplicate replace entry for "+key, line)
+				return
+			}
+			summary.replace[key] = strings.Join(target, " ")
 		case "exclude":
-			if len(fields) != 2 {
+			if len(fields) != 2 || isModPunct(fields[0]) || isModPunct(fields[1]) {
 				fail("exclude entry needs a path and a version", line)
 				return
 			}
-			summary.exclude[strings.Join(fields, " ")] = true
+			key := strings.Join(fields, " ")
+			if _, duplicate := summary.exclude[key]; duplicate {
+				fail("duplicate exclude entry", line)
+				return
+			}
+			summary.exclude[key] = true
 		case "retract":
-			summary.retract[strings.Join(fields, "")] = true
+			for _, field := range fields {
+				if field == "(" || field == ")" || field == "=>" {
+					fail("retract entry has stray punctuation", line)
+					return
+				}
+			}
+			key := strings.Join(fields, " ")
+			if _, duplicate := summary.retract[key]; duplicate {
+				fail("duplicate retract entry", line)
+				return
+			}
+			summary.retract[key] = true
 		default:
 			summary.unknown[directive+" "+strings.Join(fields, " ")] = true
 		}
@@ -1232,11 +1324,10 @@ func parseGoMod(data []byte) *moduleSummary {
 	}
 	block := ""
 	for line, raw := range strings.Split(string(data), "\n") {
-		text, ok := stripModComment(raw)
+		fields, ok := tokenizeModLine(raw)
 		if !ok {
-			return fail("unterminated quoted token", line+1)
+			return fail("unsupported quoting or token construct", line+1)
 		}
-		fields := strings.Fields(text)
 		if len(fields) == 0 {
 			continue
 		}
@@ -1260,7 +1351,7 @@ func parseGoMod(data []byte) *moduleSummary {
 		}
 		switch fields[0] {
 		case "module", "go", "toolchain":
-			if len(fields) != 2 {
+			if len(fields) != 2 || isModPunct(fields[1]) {
 				return fail(fields[0]+" directive needs exactly one value", line+1)
 			}
 			switch fields[0] {
@@ -1296,10 +1387,15 @@ func parseGoMod(data []byte) *moduleSummary {
 }
 
 // goModSemanticallyUnchanged reports whether two parsed go.mod files define
-// the identical module graph. Parse anomalies on either side return false so
-// the manual blocker stays in place.
+// the identical module graph. Parse anomalies or any unknown directive on
+// either side return false so the manual blocker stays in place: the parser
+// does not understand those semantics, so equality of the raw text is not
+// proof that the module graph is unchanged.
 func goModSemanticallyUnchanged(before, after *moduleSummary) bool {
 	if before.invalid != "" || after.invalid != "" {
+		return false
+	}
+	if len(before.unknown) > 0 || len(after.unknown) > 0 {
 		return false
 	}
 	if before.module != after.module || before.goVersion != after.goVersion || before.toolchain != after.toolchain {
@@ -1332,7 +1428,7 @@ func goModSemanticallyUnchanged(before, after *moduleSummary) bool {
 		}
 		return true
 	}
-	if !sameSet(before.exclude, after.exclude) || !sameSet(before.retract, after.retract) || !sameSet(before.unknown, after.unknown) {
+	if !sameSet(before.exclude, after.exclude) || !sameSet(before.retract, after.retract) {
 		return false
 	}
 	return true
@@ -1343,9 +1439,11 @@ func goModSemanticallyUnchanged(before, after *moduleSummary) bool {
 // graph when its full semantic content — module/go/toolchain values, every
 // require path and version, and the replace/exclude/retract sets — is
 // provably unchanged; comment edits and indirect/direct marker or position
-// moves are the only tolerated differences. Any doubt (read failure, parse
-// anomaly, unknown directive difference, byte-level go.sum difference) keeps
-// the manual blocker, so the gate fails closed.
+// moves are the only tolerated differences. Quoted tokens compare
+// byte-for-byte, so two local paths differing only inside quotes stay a real
+// change. Any doubt (read failure, parse anomaly including unsupported
+// quoting or duplicate entries, any unknown directive, byte-level go.sum
+// difference) keeps the manual blocker, so the gate fails closed.
 func dependencyBlockers(base, head string, files []string) []string {
 	var blockers []string
 	changed := map[string]bool{}
