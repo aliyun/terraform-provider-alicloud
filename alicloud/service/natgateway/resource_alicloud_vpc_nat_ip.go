@@ -3,6 +3,7 @@ package natgateway
 import (
 	"fmt"
 	"log"
+	"net"
 	"strings"
 	"time"
 
@@ -14,6 +15,25 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
+
+func validateNatIpIpv4Prefix(i interface{}, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+	}
+	ip, ipNet, err := net.ParseCIDR(v)
+	if err != nil {
+		return nil, []error{fmt.Errorf("%s must be a valid CIDR block, got %q", k, v)}
+	}
+	if !ip.Equal(ipNet.IP) {
+		return nil, []error{fmt.Errorf("%s must be a network address, got %q", k, v)}
+	}
+	ones, bits := ipNet.Mask.Size()
+	if bits != 32 || ones != 28 {
+		return nil, []error{fmt.Errorf("%s must be a /28 network segment, got %q", k, v)}
+	}
+	return nil, nil
+}
 
 func resourceAliCloudNatGatewayNatIp() *schema.Resource {
 	return &schema.Resource{
@@ -35,16 +55,17 @@ func resourceAliCloudNatGatewayNatIp() *schema.Resource {
 				Optional: true,
 			},
 			"ipv4_prefix": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
-				ForceNew: true,
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: validateNatIpIpv4Prefix,
 			},
 			"ipv4_prefix_count": {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				ForceNew:     true,
-				ValidateFunc: validation.IntBetween(1, 10),
+				ValidateFunc: validation.IntBetween(1, 1),
 			},
 			"nat_gateway_id": {
 				Type:     schema.TypeString,
