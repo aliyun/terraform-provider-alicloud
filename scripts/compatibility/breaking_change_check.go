@@ -1100,23 +1100,53 @@ func ParseFrameworkSchemaFromAST(source string) map[string]map[string]interface{
 // Map structure: map[apiName]map[errorCode]struct{}
 func ParseRetryErrorCodesFromContent(content string) map[string]map[string]struct{} {
 	retryCodesMap := make(map[string]map[string]struct{})
-	// Both helpers may receive a named error such as deleteErr. WithExtraCodes
-	// keeps the codes on the policy so the migrated call site no longer needs
-	// the IsExpectedErrors predicate; recognizing it stops the check from
-	// reporting the migration itself as deleting retry codes. WithExtraRetryable
-	// takes a predicate, not codes: a predicate body that calls IsExpectedErrors
-	// still matches the first alternative above.
-	expectedErrorsRegex := regexp.MustCompile(`(?:(?:IsExpectedErrors|rdsErrorHasCode)\(\s*[a-zA-Z_][a-zA-Z0-9_]*,\s*(?:\[\]string\{)?([^})]*)|WithExtraCodes\(([^)]*))`)
+	// Both helpers may receive a named error such as deleteErr.
+	expectedErrorsRegex := regexp.MustCompile(`(?:IsExpectedErrors|rdsErrorHasCode)\(\s*[a-zA-Z_][a-zA-Z0-9_]*,\s*(?:\[\]string\{)?([^})]*)`)
+	// WithExtraCodes("Code") keeps the codes on the shared retry policy so the
+	// R5.8 migration shape (helper.RetryWithPolicy(..., policy.WithExtraCodes(...), ...))
+	// no longer needs an IsExpectedErrors predicate; recognizing it stops the
+	// check from reporting the migration itself as deleting retry codes.
+	// WithExtraRetryable takes a predicate, not codes, and is not recognized.
+	withExtraClosedRegex := regexp.MustCompile(`WithExtraCodes\(([^)]*)\)`)
 	// Regex to find action variable: action := "ApiName" or action = "ApiName"
 	actionRegex := regexp.MustCompile(`action\s*:?=\s*"([^"]*)"`)
 
 	lines := strings.Split(content, "\n")
 	currentAction := ""
+	// A WithExtraCodes(...) argument list that does not close on its opening
+	// line keeps collecting codes from the following lines, still attributed
+	// to the action in scope when the call opened.
+	withExtraOpen := false
+	withExtraAction := ""
 
 	for _, line := range lines {
 		// Look for action definition
 		if actionMatches := actionRegex.FindStringSubmatch(line); actionMatches != nil && len(actionMatches) > 1 {
 			currentAction = actionMatches[1]
+		}
+
+		// Collect WithExtraCodes codes: every closed call on the line (a line
+		// may chain several), then the continuation lines of an unterminated
+		// one until its closing parenthesis.
+		if withExtraOpen {
+			segment := line
+			if idx := strings.Index(line, ")"); idx >= 0 {
+				segment = line[:idx]
+				withExtraOpen = false
+			}
+			collectRetryErrorCodes(retryCodesMap, withExtraAction, segment)
+		} else {
+			closedMatches := withExtraClosedRegex.FindAllStringSubmatch(line, -1)
+			for _, match := range closedMatches {
+				collectRetryErrorCodes(retryCodesMap, currentAction, match[1])
+			}
+			if strings.Count(line, "WithExtraCodes(") > len(closedMatches) {
+				// A call opened on this line has not closed yet.
+				withExtraOpen = true
+				withExtraAction = currentAction
+				tail := line[strings.LastIndex(line, "WithExtraCodes(")+len("WithExtraCodes("):]
+				collectRetryErrorCodes(retryCodesMap, withExtraAction, tail)
+			}
 		}
 
 		// Look for a supported error-code classifier
@@ -1127,32 +1157,38 @@ func ParseRetryErrorCodesFromContent(content string) map[string]map[string]struc
 			}
 
 			errorCodesStr := expectedErrorsMatches[1]
-			// The WithExtraCodes alternative fills the second capture group.
-			if errorCodesStr == "" && len(expectedErrorsMatches) > 2 {
-				errorCodesStr = expectedErrorsMatches[2]
-			}
 
-			// Extract individual error codes
-			codeRegex := regexp.MustCompile(`"([^"]+)"`)
-			codeMatches := codeRegex.FindAllStringSubmatch(errorCodesStr, -1)
-			if len(codeMatches) == 0 {
-				continue
-			}
-
-			if _, exists := retryCodesMap[currentAction]; !exists {
-				retryCodesMap[currentAction] = make(map[string]struct{})
-			}
-
-			for _, match := range codeMatches {
-				if len(match) > 1 {
-					errorCode := match[1]
-					retryCodesMap[currentAction][errorCode] = struct{}{}
-				}
-			}
+			collectRetryErrorCodes(retryCodesMap, currentAction, errorCodesStr)
 		}
 	}
 
 	return retryCodesMap
+}
+
+// collectRetryErrorCodes records the quoted error codes in codesStr under
+// apiName; calls without an attributable API or without codes are skipped.
+func collectRetryErrorCodes(retryCodesMap map[string]map[string]struct{}, apiName string, codesStr string) {
+	if apiName == "" || codesStr == "" {
+		return
+	}
+
+	// Extract individual error codes
+	codeRegex := regexp.MustCompile(`"([^"]+)"`)
+	codeMatches := codeRegex.FindAllStringSubmatch(codesStr, -1)
+	if len(codeMatches) == 0 {
+		return
+	}
+
+	if _, exists := retryCodesMap[apiName]; !exists {
+		retryCodesMap[apiName] = make(map[string]struct{})
+	}
+
+	for _, match := range codeMatches {
+		if len(match) > 1 {
+			errorCode := match[1]
+			retryCodesMap[apiName][errorCode] = struct{}{}
+		}
+	}
 }
 
 // IsRetryCodeBreaking checks if retry error codes have been reduced for each API

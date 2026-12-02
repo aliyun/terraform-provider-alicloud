@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -615,5 +616,26 @@ func TestUnitRetryWithPolicyCompletedResultWinsOverEndedContext(t *testing.T) {
 		if err != nil || value != "done" {
 			t.Fatalf("iteration %d: completed result must win over the ended context, got (%q, %v)", i, value, err)
 		}
+	}
+}
+
+// Aone 89821681 P-03 (AI review): entering the loop with an already-ended
+// context must not launch a new attempt at all — an attempt fired anyway
+// could be a non-idempotent write that succeeds server-side while the
+// caller only sees the context error.
+func TestUnitRetryWithPolicyNoNewAttemptAfterContextEnd(t *testing.T) {
+	preCancelled, preCancel := context.WithCancel(context.Background())
+	preCancel()
+
+	var attempts int32
+	_, err := RetryWithPolicy(preCancelled, time.Minute, fastPolicy(DefaultReadPolicy()), func() (string, error) {
+		atomic.AddInt32(&attempts, 1)
+		return "done", nil
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected Canceled without launching an attempt, got: %v", err)
+	}
+	if attempts != 0 {
+		t.Fatalf("no attempt may be launched after the context ended, got %d", attempts)
 	}
 }

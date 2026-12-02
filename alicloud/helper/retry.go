@@ -508,6 +508,13 @@ func RetryWithPolicy[T any](ctx context.Context, timeout time.Duration, policy R
 
 	var response T
 	for {
+		// Do not launch a new attempt after the operation context ended: an
+		// attempt started anyway could be a non-idempotent write that
+		// succeeds server-side while the caller only sees the context error.
+		if err := opCtx.Err(); err != nil {
+			return response, err
+		}
+
 		// call() may ignore every context (a raw RPC stuck on I/O), so it
 		// runs in its own goroutine and the select below bounds how long
 		// this loop waits for it. The channel is buffered: a late

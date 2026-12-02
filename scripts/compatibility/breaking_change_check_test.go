@@ -809,6 +809,51 @@ response, err := helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string
 	}
 }
 
+// Aone 89821681 P-03 (AI review): a WithExtraCodes argument list that wraps
+// across lines, or two chained calls on one line, must keep every code
+// attributed so the migration is not reported as deleting retry codes.
+func TestWithExtraCodesMultiLineAndChainedCollected(t *testing.T) {
+	multiLine := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes(
+	"Application.ChangerOrderRunning",
+	"Application.InvalidStatus",
+), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed := ParseRetryErrorCodesFromContent(multiLine)
+	if !verifyExpectedCodes(t, "multi-line", parsed, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus"}}) {
+		t.Errorf("multi-line WithExtraCodes codes must be attributed to the action in scope")
+	}
+
+	chained := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes("Application.ChangerOrderRunning").WithExtraCodes("Application.InvalidStatus"), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed = ParseRetryErrorCodesFromContent(chained)
+	if !verifyExpectedCodes(t, "chained", parsed, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus"}}) {
+		t.Errorf("chained WithExtraCodes calls on one line must both be collected")
+	}
+}
+
+// Aone 89821681 P-03 (AI review): once the WithExtraCodes argument list is
+// open, the action in scope can change before it closes; the codes must stay
+// attributed to the action active when the call opened.
+func TestWithExtraCodesOpenListKeepsOpeningAction(t *testing.T) {
+	content := `action := "DeployRoute"
+policy := helper.DefaultWritePolicy().WithExtraCodes(
+	"DeployRouteForbidden",
+	"DeployRouteConflict",
+)
+action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed := ParseRetryErrorCodesFromContent(content)
+	if !verifyExpectedCodes(t, "open list", parsed, map[string][]string{"DeployRoute": {"DeployRouteForbidden", "DeployRouteConflict"}}) {
+		t.Errorf("codes collected while the list is open must keep the opening action attribution")
+	}
+}
+
 // frameworkEphemeralSrc is a plugin-framework ephemeral shaped like
 // alicloud/service/kms/ephemeral_plaintext.go: map[string]schema.Attribute
 // with StringAttribute/MapAttribute entries and a RequiresReplace modifier.
