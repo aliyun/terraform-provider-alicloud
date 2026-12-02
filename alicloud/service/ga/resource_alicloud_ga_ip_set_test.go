@@ -30,15 +30,17 @@ func TestAccAliCloudGaIpSet_basic(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"accelerator_id":       "${alicloud_ga_bandwidth_package_attachment.default.accelerator_id}",
+					"accelerator_id":       "${alicloud_ga_accelerator.default.id}",
 					"accelerate_region_id": acctest.DefaultRegionToTest,
 					"bandwidth":            "5",
+					"isp_type":             "BGP",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"accelerator_id":       acctest.CHECKSET,
 						"accelerate_region_id": acctest.DefaultRegionToTest,
 						"bandwidth":            "5",
+						"isp_type":             "BGP",
 					}),
 				),
 			},
@@ -86,7 +88,7 @@ func TestAccAliCloudGaIpSet_basic1(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"accelerator_id":       "${alicloud_ga_bandwidth_package_attachment.default.accelerator_id}",
+					"accelerator_id":       "${alicloud_ga_accelerator.default.id}",
 					"accelerate_region_id": acctest.DefaultRegionToTest,
 					"bandwidth":            "5",
 					"ip_version":           "IPv4",
@@ -144,24 +146,7 @@ func AliCloudGaIpSetBasicDependence(name string) string {
 		spec                   = "1"
 		auto_use_coupon        = true
 		payment_type           = "PayAsYouGo"
-		bandwidth_billing_type = "BandwidthPackage"
-	}
-
-	resource "alicloud_ga_bandwidth_package" "default" {
-		bandwidth              = 100
-		type                   = "Basic"
-		bandwidth_type         = "Basic"
-		payment_type           = "PayAsYouGo"
-		billing_type           = "PayBy95"
-		ratio                  = 30
-		bandwidth_package_name = var.name
-		auto_pay               = true
-		auto_use_coupon        = true
-	}
-
-	resource "alicloud_ga_bandwidth_package_attachment" "default" {
-		accelerator_id       = alicloud_ga_accelerator.default.id
-		bandwidth_package_id = alicloud_ga_bandwidth_package.default.id
+		bandwidth_billing_type = "CDT"
 	}
 `, name)
 }
