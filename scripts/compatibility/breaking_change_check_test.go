@@ -764,6 +764,51 @@ if IsExpectedErrors(deleteErr, []string{"OperationDenied.DBInstanceStatus"}) { r
 	}
 }
 
+// Aone 89821681 P-03: migrating an IsExpectedErrors retry site onto the
+// shared retry policy (helper.RetryWithPolicy + WithExtraCodes, predicate
+// dropped as redundant) must not be reported as deleting the retry codes.
+func TestWithExtraCodesMigrationNotBreaking(t *testing.T) {
+	old := `action := "BindNlb"
+response, err := roaPost(request)
+if err != nil {
+	if IsExpectedErrors(err, []string{"Application.ChangerOrderRunning", "Application.InvalidStatus"}) {
+		return retry(err)
+	}
+	return err
+}`
+	migrated := `action := "BindNlb"
+response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes("Application.ChangerOrderRunning", "Application.InvalidStatus"), func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	before := ParseRetryErrorCodesFromContent(old)
+	after := ParseRetryErrorCodesFromContent(migrated)
+	if !verifyExpectedCodes(t, "migrated", after, map[string][]string{"BindNlb": {"Application.ChangerOrderRunning", "Application.InvalidStatus"}}) {
+		return
+	}
+	if IsRetryCodeBreaking(before, after) {
+		t.Fatal("migrating retry codes onto WithExtraCodes must not appear to remove a retained code")
+	}
+	removed := ParseRetryErrorCodesFromContent(strings.Replace(migrated, `, "Application.InvalidStatus"`, "", 1))
+	if !IsRetryCodeBreaking(before, removed) {
+		t.Fatal("a real code removal must remain detectable after the migration")
+	}
+}
+
+// Aone 89821681 P-03: the policy may be assigned to a variable ahead of the
+// retry call; the codes on that line must still be attributed to the action
+// in scope.
+func TestWithExtraCodesOnPolicyVariableAttributed(t *testing.T) {
+	content := `action := "DeployRoute"
+policy := helper.DefaultWritePolicy().WithExtraCodes("DeployRouteForbidden")
+response, err := helper.RetryWithPolicy(ctx, timeout, policy, func() (map[string]interface{}, error) {
+	return roaPost(request)
+})`
+	parsed := ParseRetryErrorCodesFromContent(content)
+	if !verifyExpectedCodes(t, "policy variable", parsed, map[string][]string{"DeployRoute": {"DeployRouteForbidden"}}) {
+		t.Errorf("WithExtraCodes on a policy variable must be attributed to the action in scope")
+	}
+}
+
 // frameworkEphemeralSrc is a plugin-framework ephemeral shaped like
 // alicloud/service/kms/ephemeral_plaintext.go: map[string]schema.Attribute
 // with StringAttribute/MapAttribute entries and a RequiresReplace modifier.

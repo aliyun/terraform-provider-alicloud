@@ -1094,12 +1094,19 @@ func ParseFrameworkSchemaFromAST(source string) map[string]map[string]interface{
 }
 
 // ParseRetryErrorCodesFromContent extracts retry error codes from full file content
-// Formats: IsExpectedErrors(err, []string{"Code"}) and rdsErrorHasCode(err, "Code").
+// Formats: IsExpectedErrors(err, []string{"Code"}), rdsErrorHasCode(err, "Code") and
+// WithExtraCodes("Code") on the shared retry policy (the R5.8 migration shape:
+// helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraCodes("Code"), ...)).
 // Map structure: map[apiName]map[errorCode]struct{}
 func ParseRetryErrorCodesFromContent(content string) map[string]map[string]struct{} {
 	retryCodesMap := make(map[string]map[string]struct{})
-	// Both helpers may receive a named error such as deleteErr.
-	expectedErrorsRegex := regexp.MustCompile(`(?:IsExpectedErrors|rdsErrorHasCode)\(\s*[a-zA-Z_][a-zA-Z0-9_]*,\s*(?:\[\]string\{)?([^})]*)`)
+	// Both helpers may receive a named error such as deleteErr. WithExtraCodes
+	// keeps the codes on the policy so the migrated call site no longer needs
+	// the IsExpectedErrors predicate; recognizing it stops the check from
+	// reporting the migration itself as deleting retry codes. WithExtraRetryable
+	// takes a predicate, not codes: a predicate body that calls IsExpectedErrors
+	// still matches the first alternative above.
+	expectedErrorsRegex := regexp.MustCompile(`(?:(?:IsExpectedErrors|rdsErrorHasCode)\(\s*[a-zA-Z_][a-zA-Z0-9_]*,\s*(?:\[\]string\{)?([^})]*)|WithExtraCodes\(([^)]*))`)
 	// Regex to find action variable: action := "ApiName" or action = "ApiName"
 	actionRegex := regexp.MustCompile(`action\s*:?=\s*"([^"]*)"`)
 
@@ -1120,6 +1127,10 @@ func ParseRetryErrorCodesFromContent(content string) map[string]map[string]struc
 			}
 
 			errorCodesStr := expectedErrorsMatches[1]
+			// The WithExtraCodes alternative fills the second capture group.
+			if errorCodesStr == "" && len(expectedErrorsMatches) > 2 {
+				errorCodesStr = expectedErrorsMatches[2]
+			}
 
 			// Extract individual error codes
 			codeRegex := regexp.MustCompile(`"([^"]+)"`)
