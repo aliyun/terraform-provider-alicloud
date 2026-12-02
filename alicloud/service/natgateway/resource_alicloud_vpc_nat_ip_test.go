@@ -339,9 +339,6 @@ func TestAccAliCloudNatGatewayNatIp_ipv4Prefix(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testaccnatipipv4prefix%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
-		return AliCloudNatGatewayNatIpIpv4PrefixDependence(name, "10.0.0.0/8", "10.0.0.0/20", "10.0.1.0/24")
-	})
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
@@ -351,11 +348,7 @@ func TestAccAliCloudNatGatewayNatIp_ipv4Prefix(t *testing.T) {
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccConfig(map[string]interface{}{
-					"nat_gateway_id": "${alicloud_nat_gateway.default.id}",
-					"nat_ip_cidr":    "${alicloud_vswitch.default.cidr_block}",
-					"ipv4_prefix":    "10.0.1.0/28",
-				}),
+				Config: AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.0.0.0/8", "10.0.0.0/20", "10.0.1.0/24", `ipv4_prefix = "10.0.1.0/28"`),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"nat_gateway_id": acctest.CHECKSET,
@@ -386,9 +379,6 @@ func TestAccAliCloudNatGatewayNatIp_ipv4PrefixCount(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testaccnatipipv4prefixcount%d", rand)
-	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, func(name string) string {
-		return AliCloudNatGatewayNatIpIpv4PrefixDependence(name, "10.16.0.0/12", "10.16.0.0/20", "10.16.10.0/24")
-	})
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
@@ -398,11 +388,7 @@ func TestAccAliCloudNatGatewayNatIp_ipv4PrefixCount(t *testing.T) {
 		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccConfig(map[string]interface{}{
-					"nat_gateway_id":    "${alicloud_nat_gateway.default.id}",
-					"nat_ip_cidr":       "${alicloud_vswitch.default.cidr_block}",
-					"ipv4_prefix_count": "1",
-				}),
+				Config: AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.16.0.0/12", "10.16.0.0/20", "10.16.10.0/24", `ipv4_prefix_count = 1`),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"nat_gateway_id":    acctest.CHECKSET,
@@ -432,7 +418,7 @@ var AliCloudNatGatewayNatIpIpv4PrefixCountMap = map[string]string{
 	"status":    acctest.CHECKSET,
 }
 
-func AliCloudNatGatewayNatIpIpv4PrefixDependence(name, vpcCidr, vswitchCidr, reservationCidr string) string {
+func AliCloudNatGatewayNatIpIpv4PrefixConfig(name, vpcCidr, vswitchCidr, reservationCidr, natIpAttribute string) string {
 	return fmt.Sprintf(`
 variable "name" {
   default = "%s"
@@ -470,7 +456,14 @@ resource "alicloud_nat_gateway" "default" {
   vswitch_id       = alicloud_vswitch.default.id
   network_type     = "intranet"
 }
-`, name, vpcCidr, vswitchCidr, reservationCidr)
+
+resource "alicloud_vpc_nat_ip" "default" {
+  nat_gateway_id = alicloud_nat_gateway.default.id
+  nat_ip_cidr    = alicloud_vswitch.default.cidr_block
+  %s
+  depends_on = [alicloud_vpc_vswitch_cidr_reservation.default]
+}
+`, name, vpcCidr, vswitchCidr, reservationCidr, natIpAttribute)
 }
 
 // lintignore: R001
