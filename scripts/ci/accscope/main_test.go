@@ -1760,3 +1760,39 @@ retract v1.0.0
 		}
 	}
 }
+
+func TestUnitGoModGluedCommentSuffixesFailClosed(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => "./fixture one"
+`
+	promoted := strings.Replace(base, " // indirect", "", 1)
+	// Control: removing only the indirect marker stays semantically unchanged.
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(promoted))) {
+		t.Fatal("indirect promotion flagged as a dependency change")
+	}
+	// A `//` glued to a token is not a comment in go.mod grammar: the module
+	// file is malformed, so the gate must fail closed instead of silently
+	// truncating the token and comparing the stripped values as equal.
+	heads := map[string]string{
+		"glued version suffix":     strings.Replace(promoted, "github.com/x/y v1.0.0", "github.com/x/y v1.0.0//canary", 1),
+		"glued indirect comment":   strings.Replace(promoted, "v1.0.0\n", "v1.0.0// indirect\n", 1),
+		"glued suffix after quote": strings.Replace(promoted, `=> "./fixture one"`, `=> "./fixture one"//x`, 1),
+	}
+	for name, head := range heads {
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("glued // suffix waved through as semantically unchanged: %s", name)
+		}
+	}
+	// Even when the same glued suffix appears on both sides, both files are
+	// malformed: identical junk must not become proof that nothing changed.
+	gluedBase := strings.Replace(base, "github.com/x/y v1.0.0", "github.com/x/y v1.0.0//canary", 1)
+	gluedHead := strings.Replace(gluedBase, " // indirect", "", 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(gluedBase)), parseGoMod([]byte(gluedHead))) {
+		t.Fatal("identical glued // suffix on both sides normalized away as a no-op")
+	}
+}

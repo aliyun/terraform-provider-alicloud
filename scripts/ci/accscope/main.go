@@ -1173,10 +1173,13 @@ func isModPunct(token string) bool {
 // separated words, `=>` and the `()[]{},` punctuation as standalone tokens, and
 // double-quoted strings kept byte-for-byte including the quotes so two paths
 // that differ only inside the quotes stay two distinct values. A `//` sequence
-// outside a quoted string starts a comment. Constructs outside the
-// deliberately supported subset — backslash escapes, backquoted raw strings, a
-// quote glued to a word, a bare `=`, an unterminated string — report ok=false
-// so the gate fails closed instead of guessing at the line's meaning.
+// outside a quoted string starts a comment only at a token boundary (line
+// start or after whitespace or punctuation), matching go.mod lexing; a `//`
+// glued inside a word is malformed there, so it reports ok=false here instead
+// of silently truncating the token. Constructs outside the deliberately
+// supported subset — backslash escapes, backquoted raw strings, a quote glued
+// to a word or quoted string, a bare `=`, an unterminated string — report
+// ok=false so the gate fails closed instead of guessing at the line's meaning.
 func tokenizeModLine(text string) (tokens []string, ok bool) {
 	for i := 0; i < len(text); {
 		c := text[i]
@@ -1193,9 +1196,9 @@ func tokenizeModLine(text string) (tokens []string, ok bool) {
 			i += end + 2
 			if i < len(text) {
 				switch d := text[i]; {
-				case d == ' ' || d == '\t' || d == '\r' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',' || d == '=' || d == '/':
+				case d == ' ' || d == '\t' || d == '\r' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',':
 				default:
-					return nil, false // a word glued to a quoted string is unsupported
+					return nil, false // anything but whitespace or list punctuation glued to a quoted string is unsupported
 				}
 			}
 		case c == '/' && i+1 < len(text) && text[i+1] == '/':
@@ -1213,20 +1216,24 @@ func tokenizeModLine(text string) (tokens []string, ok bool) {
 			i++
 		default:
 			// Bare word: runs until whitespace, punctuation, a quote, a
-			// backslash, `=` or a comment.
+			// backslash or `=`. Comments only start at a token boundary (the
+			// case above), so a `//` found inside a word is malformed go.mod,
+			// not a comment: report it instead of silently truncating the
+			// token, which would let two versions differing only in that
+			// glued suffix compare as equal.
 			start := i
 			for i < len(text) {
 				d := text[i]
 				if d == ' ' || d == '\t' || d == '\r' || d == '"' || d == '`' || d == '\\' || d == '=' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',' {
 					break
 				}
-				if d == '/' && i+1 < len(text) && text[i+1] == '/' {
-					break
-				}
 				i++
 			}
 			if i < len(text) && text[i] == '"' {
 				return nil, false // a quote glued to a word is unsupported
+			}
+			if strings.Contains(text[start:i], "//") {
+				return nil, false // a // glued inside a word is malformed, not a comment
 			}
 			tokens = append(tokens, text[start:i])
 		}
@@ -2448,7 +2455,12 @@ func main() {
 			scope.Blocked = append(scope.Blocked, issue.String())
 		}
 		// Module files are outside the alicloud/ snapshots: gate them here on
-		// their semantic content instead of any textual change.
+		// their semantic content instead of any textual change. The gate needs
+		// the base/head dual-commit mode; -worktree is only valid together with
+		// -layout-only (validated at startup) and -layout-only already returned
+		// above, so the flag is always false here — the check stays defensive
+		// against future flag combinations rather than guarding a reachable
+		// path.
 		if !*worktree {
 			scope.Blocked = append(scope.Blocked, dependencyBlockers(*base, *head, relevant)...)
 		}

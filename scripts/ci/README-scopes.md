@@ -338,8 +338,9 @@ selection, document contract, native evidence and reuse/recovery regressions.
   byte-level `go.sum` difference keep the manual blocker, so the gate fails
   closed. Quoted tokens compare byte-for-byte, so two local paths differing
   only inside quotes stay a real change, and constructs the lexer does not
-  support (escapes, raw strings, stray punctuation, duplicate entries) count
-  as parse anomalies.
+  support (escapes, raw strings, stray punctuation, duplicate entries, a `//`
+  glued inside a token) count as parse anomalies; comments are only recognized
+  at a token boundary, so a glued comment suffix cannot hide a version change.
 - This is a source reference analysis, not a typed runtime call graph. Reaching a
   resource implementation conservatively selects its type's tests; it cannot
   prove which lifecycle steps exercise a changed branch. Factory/interface
