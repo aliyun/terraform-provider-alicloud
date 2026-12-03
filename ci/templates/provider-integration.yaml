@@ -192,7 +192,7 @@ jobs:
   DocsExampleTest:
     needs: CheckScope
     when: ${{ envs.VERIFIED_RELEASE_RETURN != 'yes' && jobs.CheckScope.outputs.examples == 'yes' }}
-    timeout: 9h
+    timeout: 2h
     steps:
       - name: Setup Go
         uses: setup-env

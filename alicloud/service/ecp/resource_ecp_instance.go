@@ -55,6 +55,14 @@ func ResourceEcpInstance() *schema.Resource {
 				Optional: true,
 				ForceNew: true,
 			},
+			"private_ip": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
+			"public_ip": {
+				Type:     schema.TypeString,
+				Computed: true,
+			},
 			"resolution": {
 				Type:     schema.TypeString,
 				Optional: true,
@@ -221,7 +229,10 @@ func resourceEcpInstanceRead(d *schema.ResourceData, meta interface{}) error {
 
 	d.Set("instance_type", object["InstanceType"])
 	d.Set("image_id", object["ImageId"])
-	d.Set("vswitch_id", object["VpcAttributes"].(map[string]interface{})["VSwitchId"])
+	if vpcAttributes, ok := object["VpcAttributes"].(map[string]interface{}); ok {
+		d.Set("vswitch_id", vpcAttributes["VSwitchId"])
+		d.Set("private_ip", vpcAttributes["PrivateIpAddress"])
+	}
 	d.Set("security_group_id", object["SecurityGroupId"])
 	d.Set("resolution", object["Resolution"])
 	d.Set("key_pair_name", object["KeyPairName"])
@@ -230,12 +241,13 @@ func resourceEcpInstanceRead(d *schema.ResourceData, meta interface{}) error {
 	d.Set("description", object["Description"])
 	d.Set("status", object["Status"])
 
-	if eipAddress, ok := object["EipAddress"]; ok {
-		eipAddressArg := eipAddress.(map[string]interface{})
-
-		if eipBandwidth, ok := eipAddressArg["Bandwidth"]; ok {
+	if eipAddress, ok := object["EipAddress"].(map[string]interface{}); ok {
+		if eipBandwidth, ok := eipAddress["Bandwidth"]; ok {
 			d.Set("eip_bandwidth", eipBandwidth)
 		}
+		d.Set("public_ip", eipAddress["IpAddress"])
+	} else {
+		d.Set("public_ip", "")
 	}
 
 	return nil

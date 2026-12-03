@@ -1138,6 +1138,11 @@ func (client *AliyunClient) WithLogClient(do func(*sls.Client) (interface{}, err
 	if !strings.HasPrefix(endpoint, "http") {
 		endpoint = fmt.Sprintf("https://%s", strings.TrimPrefix(endpoint, "://"))
 	}
+	// Keep the resolved endpoint in the log: a SLS project lives in one region,
+	// and a request sent to another region answers 404 ProjectNotExist with no
+	// endpoint in the response body, so without this line the failing region is
+	// not observable.
+	log.Printf("[DEBUG] SLS client endpoint: %s, provider region: %s", endpoint, client.config.RegionId)
 	accessKey, secretKey, securityToken := client.config.GetRefreshCredential()
 	client.logconn = &sls.Client{
 		AccessKeyID:     accessKey,
@@ -1610,6 +1615,65 @@ func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*t
 	if ok && !client.config.NeedRefreshCredential() {
 		return do(tableStoreClient)
 	}
+	tableStoreClient, err := client.newTableStoreClient(instanceName, getTableStoreConfig())
+	if err != nil {
+		return nil, err
+	}
+	client.tablestoreconnByInstanceName[instanceName] = tableStoreClient
+
+	return do(tableStoreClient)
+}
+
+type tableStoreContextTransport struct {
+	ctx  context.Context
+	base http.RoundTripper
+}
+
+func (t tableStoreContextTransport) RoundTrip(request *http.Request) (*http.Response, error) {
+	return t.base.RoundTrip(request.Clone(t.ctx))
+}
+
+func (client *AliyunClient) WithTableStoreClientContext(ctx context.Context, instanceName string, do func(*tablestore.TableStoreClient) (interface{}, error)) (interface{}, error) {
+	if ctx == nil {
+		// A nil context reaches request.Clone in the transport and panics there; fall back to a
+		// background context instead of crashing the provider for the caller.
+		ctx = context.Background()
+	}
+	config := getTableStoreConfig()
+	config.RetryTimes = 0
+	config.MaxRetryTime = 0
+	// http.DefaultTransport keeps only 2 idle connections per host while the SDK default keeps
+	// MaxIdleConnections, so replacing the SDK transport with DefaultTransport would silently
+	// downgrade pooling when its in-SDK retries are disabled; build the transport the SDK itself
+	// would build from the same config and only add context propagation on top.
+	config.Transport = tableStoreContextTransport{ctx: ctx, base: newTableStoreContextTransport(config)}
+	tableStoreClient, err := client.newTableStoreClient(instanceName, config)
+	if err != nil {
+		return nil, err
+	}
+	return do(tableStoreClient)
+}
+
+// newTableStoreContextTransport mirrors the transport the tablestore SDK derives from its config,
+// so the context transport keeps SDK-equivalent connection pooling, timeouts and proxy behavior.
+func newTableStoreContextTransport(cfg *tablestore.TableStoreConfig) http.RoundTripper {
+	transport := &http.Transport{
+		MaxIdleConnsPerHost: cfg.MaxIdleConnections,
+		IdleConnTimeout:     cfg.IdleConnTimeout,
+		Dial:                (&net.Dialer{Timeout: cfg.HTTPTimeout.ConnectionTimeout}).Dial,
+	}
+	if cfg.ProxyFromEnvironment {
+		transport.Proxy = http.ProxyFromEnvironment
+	}
+	if cfg.ProxyHost != "" {
+		if proxyURL, err := url.Parse(cfg.ProxyHost); err == nil {
+			transport.Proxy = http.ProxyURL(proxyURL)
+		}
+	}
+	return transport
+}
+
+func (client *AliyunClient) newTableStoreClient(instanceName string, tableStoreConfig *tablestore.TableStoreConfig) (*tablestore.TableStoreClient, error) {
 	endpoint := client.config.OtsEndpoint
 	if endpoint == "" {
 		endpoint = config.LoadEndpoint(client.RegionId, config.OTSCode)
@@ -1627,9 +1691,8 @@ func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*t
 	if client.config.SourceIp != "" {
 		externalHeaders["x-ots-sourceip"] = client.config.SourceIp
 	}
-	tableStoreConfig := getTableStoreConfig()
 	accessKey, secretKey, token := client.config.GetRefreshCredential()
-	tableStoreClient = tablestore.NewClientWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, tableStoreConfig, externalHeaders)
+	tableStoreClient := tablestore.NewClientWithExternalHeader(endpoint, instanceName, accessKey, secretKey, token, tableStoreConfig, externalHeaders)
 	if client.UseOtsV4() {
 		provider, err := client.newOtsV4CredentialsProvider()
 		if err != nil {
@@ -1640,9 +1703,7 @@ func (client *AliyunClient) WithTableStoreClient(instanceName string, do func(*t
 		// provider that is replaced here.
 		applyTableStoreV4(tableStoreClient, provider)
 	}
-	client.tablestoreconnByInstanceName[instanceName] = tableStoreClient
-
-	return do(tableStoreClient)
+	return tableStoreClient, nil
 }
 
 func getTableStoreConfig() *tablestore.TableStoreConfig {

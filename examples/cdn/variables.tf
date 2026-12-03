@@ -1,5 +1,5 @@
 variable "domain_name" {
-  default = "www.xxxxxx.com"
+  default = "cdn.example.com"
 }
 
 variable "cdn_type" {
@@ -10,9 +10,9 @@ variable "sources" {
   type = list(string)
 
   default = [
-    "xxx.com",
-    "xxxx.net",
-    "xxxxx.cn",
+    "origin.example.com",
+    "origin.example.net",
+    "origin.example.org",
   ]
 }
 
@@ -58,8 +58,8 @@ variable "refer_list" {
   type = list(string)
 
   default = [
-    "www.xxxx.com",
-    "www.xxxx.net",
+    "www.example.com",
+    "www.example.net",
   ]
 }
 

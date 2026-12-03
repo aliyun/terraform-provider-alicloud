@@ -100,7 +100,7 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<vbr_id>:<physical_connection_id>`.
 * `status` - The status of the resource
-* `circuit_code` - (Optional, ForceNew, Computed) The circuit code provided by the operator for the physical connection.
+* `circuit_code` - (Computed) The circuit code provided by the operator for the physical connection.
 
 ## Timeouts
 

@@ -32,6 +32,36 @@ func TestUnitCommonWriteToFile(t *testing.T) {
 	})
 }
 
+// TestUnitCommonWriteToFilePrivate covers the owner-only variant: the file is
+// created with 0o600, an existing wider-mode file is re-created with 0o600
+// because the writer removes it first, and the content contract is unchanged.
+func TestUnitCommonWriteToFilePrivate(t *testing.T) {
+	tmpDir := t.TempDir()
+
+	t.Run("creates the file owner-only", func(t *testing.T) {
+		filePath := fmt.Sprintf("%s/private.json", tmpDir)
+		records := []map[string]interface{}{{"email": "user@example.com"}}
+		assert.NoError(t, WriteToFilePrivate(filePath, records))
+		info, err := os.Stat(filePath)
+		assert.NoError(t, err)
+		assert.Equal(t, os.FileMode(0600), info.Mode().Perm())
+		data, err := os.ReadFile(filePath)
+		assert.NoError(t, err)
+		var result []map[string]interface{}
+		assert.NoError(t, json.Unmarshal(data, &result))
+		assert.Equal(t, records, result)
+	})
+
+	t.Run("tightens the mode of an existing file", func(t *testing.T) {
+		filePath := fmt.Sprintf("%s/reused.json", tmpDir)
+		assert.NoError(t, os.WriteFile(filePath, []byte("[]"), 0644))
+		assert.NoError(t, WriteToFilePrivate(filePath, []map[string]interface{}{}))
+		info, err := os.Stat(filePath)
+		assert.NoError(t, err)
+		assert.Equal(t, os.FileMode(0600), info.Mode().Perm())
+	})
+}
+
 func TestUnitCommonWriteToFileWithHomeDir(t *testing.T) {
 	// Test with ~ in path
 	tmpDir := t.TempDir()

@@ -31,9 +31,14 @@ variable "name" {
   default = "tf-example"
 }
 
+resource "alicloud_eip_address" "default" {
+  address_name = var.name
+  payment_type = "PayAsYouGo"
+}
+
 resource "alicloud_vpn_customer_gateway" "default" {
   customer_gateway_name = var.name
-  ip_address            = "42.104.22.210"
+  ip_address            = alicloud_eip_address.default.ip_address
   asn                   = "45014"
   description           = var.name
 }
@@ -58,8 +63,8 @@ resource "alicloud_vpn_gateway_vpn_attachment" "default" {
       ike_pfs      = "group2"
       ike_lifetime = 86400
       psk          = "tf-example-psk1"
-      local_id     = "42.104.22.210"
-      remote_id    = "42.104.22.210"
+      local_id     = alicloud_eip_address.default.ip_address
+      remote_id    = alicloud_eip_address.default.ip_address
     }
     tunnel_ipsec_config {
       ipsec_auth_alg = "sha256"
@@ -82,8 +87,8 @@ resource "alicloud_vpn_gateway_vpn_attachment" "default" {
       ike_pfs      = "group2"
       ike_lifetime = 86400
       psk          = "tf-example-psk2"
-      local_id     = "42.104.22.210"
-      remote_id    = "42.104.22.210"
+      local_id     = alicloud_eip_address.default.ip_address
+      remote_id    = alicloud_eip_address.default.ip_address
     }
     tunnel_ipsec_config {
       ipsec_auth_alg = "sha256"

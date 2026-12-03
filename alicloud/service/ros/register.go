@@ -8,6 +8,12 @@ import (
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "ROS",
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_ros_template_estimate_cost",
+				Factory:  NewRosTemplateEstimateCostDataSource,
+			},
+		},
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_ros_change_sets",

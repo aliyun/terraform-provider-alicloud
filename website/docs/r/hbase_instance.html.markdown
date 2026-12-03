@@ -79,7 +79,7 @@ The following arguments are supported:
 * `engine_version` - (Required, ForceNew) HBase major version. hbase:1.1/2.0, hbaseue:2.0, bds:1.0, unsupport other engine temporarily. Value options can refer to the latest docs [CreateInstance](https://www.alibabacloud.com/help/en/data-lake-analytics/latest/createinstance).
 * `master_instance_type` - (Required) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/53532.html), or you can call describeInstanceType api.
 * `core_instance_type` - (Required) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/53532.html), or you can call describeInstanceType api.
-* `core_instance_quantity`- (Optional) Default=2, [1-200]. If core_instance_quantity > 1, this is cluster's instance. If core_instance_quantity = 1, this is a single instance.
+* `core_instance_quantity`- (Optional) Default=2, minimum 1, no fixed maximum: the upper limit is determined by the server side and can be raised by submitting a ticket. If core_instance_quantity > 1, this is cluster's instance. If core_instance_quantity = 1, this is a single instance.
 * `core_disk_type`- (Optional, ForceNew) Valid values are `cloud_ssd`, `cloud_essd_pl1`, `cloud_efficiency`, `local_hdd_pro`, `local_ssd_pro`，``, local_disk size is fixed. When engine=bds, no need to set disk type(or empty string).
 * `core_disk_size` - (Optional) User-defined HBase instance one core node's storage. Valid when engine=hbase/hbaseue. Bds engine no need core_disk_size, space.Unit: GB. Value range:
   - Custom storage space, value range: [20, 64000].
@@ -100,6 +100,7 @@ The following arguments are supported:
 * `ip_white` - (Optional, Available in 1.105.0+) The white ip list of the cluster.
 * `security_groups` - (Optional, Available in 1.105.0+) The security group resource of the cluster.
 * `vpc_id` - (Optional, ForceNew, Available in v1.185.0+) The id of the VPC.
+* `ip_whitelist` - (Optional, Set, Available since v2.5.0) The ip whitelist. See [`ip_whitelist`](#ip_whitelist) below.
 
   -> **NOTE:** Now only instance name can be change. The others(instance_type, disk_size, core_instance_quantity and so on) will be supported in the furture.
 
@@ -149,12 +150,24 @@ The slb_conn_addrs supports the following:
   - `2`: The instance is connected over an internal network.
   - `0`: The instance is connected over the Internet.
 
+---
+
+### `ip_whitelist`
+
+The `ip_whitelist` block supports the following:
+
+* `group_name` - (Optional) The name of the whitelist group for the target instance. It must be configured for every block.
+* `ip_version` - (Optional) The IP version of the group Valid values:
+  - `4`: IPv4.
+  - `6`: IPv6.
+* `ip_list` - (Optional) The IP addresses or CIDR blocks in this group. At least one value must be configured for every block. The order of values does not affect the plan.
+
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 60 mins) Used when creating the HBase instance (until it reaches the initial `ACTIVATION` status).
-* `update` - (Defaults to 60 mins) Used when updating the HBase instance (until it reaches the initial `ACTIVATION` status).
+* `update` - (Defaults to 120 mins) Used when updating the HBase instance (until it reaches the initial `ACTIVATION` status).
 * `delete` - (Defaults to 30 mins) Used when terminating the HBase instance.
 
 ## Import

@@ -11,9 +11,12 @@ import (
 	"regexp"
 	"strings"
 
+	providerregistry "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/registry"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	"github.com/hashicorp/hcl/v2"
 	"github.com/hashicorp/hcl/v2/hclsyntax"
 	"github.com/hashicorp/hcl/v2/hclwrite"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 )
 
 const (
@@ -23,8 +26,9 @@ const (
 )
 
 var (
-	argBulletRe = regexp.MustCompile(`^\*\s+` + "`" + `([a-zA-Z0-9_]+)` + "`" + `\s*-\s*\(([^)]*)\)(.*)$`)
-	requiredRe  = regexp.MustCompile(`\bRequired\b`)
+	argBulletRe     = regexp.MustCompile(`^\*\s+` + "`" + `([a-zA-Z0-9_]+)` + "`" + `\s*-\s*\(([^)]*)\)(.*)$`)
+	requiredRe      = regexp.MustCompile(`\bRequired\b`)
+	importHeadingRe = regexp.MustCompile(`(?mi)^##\s+Import\s*$`)
 )
 
 func main() {
@@ -59,13 +63,29 @@ func main() {
 		return
 	}
 
-	if err := generateImportConfig(dir); err != nil {
+	if err := generateImportConfig(dir, *docsDir); err != nil {
 		log.Println(err)
 		os.Exit(1)
 	}
 }
 
-func generateImportConfig(stateFilePath string) error {
+func generateImportConfig(stateFilePath, docsDir string) error {
+	capabilities := make(map[string]bool)
+	for name, resource := range sdkv2.Provider().ResourcesMap {
+		capabilities[name] = resource.Importer != nil && (resource.Importer.State != nil || resource.Importer.StateContext != nil)
+	}
+	for _, service := range providerregistry.ServicePackages() {
+		for _, registration := range service.Resources {
+			_, supported := registration.Factory().(resource.ResourceWithImportState)
+			capabilities[registration.TypeName] = supported
+		}
+	}
+	return generateImportConfigWithCapabilities(stateFilePath, docsDir, capabilities)
+}
+
+// Capability discovery uses the same registered resources as the tested binary.
+// Unknown resources fail closed rather than being mistaken for unsupported ones.
+func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabilities map[string]bool) error {
 	stateContent, err := os.ReadFile(filepath.Join(stateFilePath, "terraform.tfstate"))
 	if err != nil {
 		return fmt.Errorf("reading the state file failed, error: %w", err)
@@ -78,13 +98,44 @@ func generateImportConfig(stateFilePath string) error {
 
 	var appendBuf bytes.Buffer
 	importMap := make(map[string]ImportSourceRef)
+	report := ImportCapabilityReport{Skipped: []ImportSkip{}, Selected: []string{}}
 	for _, res := range resourceState.Resources {
 		if res.Mode != "managed" || !strings.HasPrefix(res.Type, "alicloud_") {
 			continue
 		}
-		if _, ok := importUnsupportedResources[res.Type]; ok {
-			log.Printf("[WARNING] %s does not support import.", res.Type)
+		supported, known := capabilities[res.Type]
+		if !known {
+			return fmt.Errorf("import capability unknown: %s is not registered in the provider", res.Type)
+		}
+		// Preserve the existing generated-config exception independently of capability.
+		// ImportStateVerifyIgnore includes product_type and is_logical for this resource.
+		if res.Type == "alicloud_maxcompute_project" {
+			address := res.Type + "." + res.Name
+			reason := "existing generated-config exception: product_type and is_logical are not restored by import"
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
+			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
 			continue
+		}
+		if !supported {
+			doc, err := os.ReadFile(filepath.Join(docsDir, strings.TrimPrefix(res.Type, "alicloud_")+".html.markdown"))
+			if err != nil {
+				return fmt.Errorf("checking import contract for %s: %w", res.Type, err)
+			}
+			if importHeadingRe.Match(doc) {
+				return fmt.Errorf("%s documents Import support but its registered resource has no Importer", res.Type)
+			}
+			address := res.Type + "." + res.Name
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: "registered resource has no Importer"})
+			log.Printf("[SKIP] import %s: registered resource has no Importer; apply and destroy remain required", address)
+			continue
+		}
+		providerRef, err := importProviderReference(res.Provider)
+		if err != nil {
+			return fmt.Errorf("import %s.%s: %w", res.Type, res.Name, err)
+		}
+		providerLine := ""
+		if providerRef != "" {
+			providerLine = " provider = " + providerRef + "\n"
 		}
 		for _, instance := range res.Instances {
 			item := instance.(map[string]interface{})
@@ -108,14 +159,15 @@ func generateImportConfig(stateFilePath string) error {
 				}
 			}
 			to := res.Type + "." + importName
+			report.Selected = append(report.Selected, to)
 			importMap[to] = ImportSourceRef{Type: res.Type, Name: res.Name}
 			appendBuf.WriteString(fmt.Sprintf(`
 import {
  id = "%s"
  to = %s
-}
+%s}
 
-`, id, to))
+`, id, to, providerLine))
 		}
 	}
 
@@ -129,7 +181,41 @@ import {
 	if err := os.WriteFile(filepath.Join(stateFilePath, importMapFilename), mapBytes, 0644); err != nil {
 		return fmt.Errorf("writing %s failed, error: %w", importMapFilename, err)
 	}
+	reportBytes, err := json.MarshalIndent(report, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(stateFilePath, "import-capabilities.json"), reportBytes, 0644); err != nil {
+		return err
+	}
+	log.Printf("[import-capabilities] selected=%d skipped=%d (unsupported); import execution is verified separately", len(report.Selected), len(report.Skipped))
 	return nil
+}
+
+// Generated resource addresses are new, so Terraform cannot infer their alias
+// from the original configuration. Preserve the state binding explicitly.
+func importProviderReference(address string) (string, error) {
+	const root = `provider["registry.terraform.io/aliyun/alicloud"]`
+	if address == root {
+		return "alicloud", nil
+	}
+	if strings.HasPrefix(address, root+".") {
+		alias := strings.TrimPrefix(address, root+".")
+		if hclsyntax.ValidIdentifier(alias) {
+			return "alicloud." + alias, nil
+		}
+	}
+	return "", fmt.Errorf("unsupported provider binding %q; refusing to import with the default account", address)
+}
+
+type ImportSkip struct {
+	Address string `json:"address"`
+	Reason  string `json:"reason"`
+}
+
+type ImportCapabilityReport struct {
+	Selected []string     `json:"selected"`
+	Skipped  []ImportSkip `json:"skipped"`
 }
 
 // patchGeneratedConfig restores documented create-only Required attributes/blocks
@@ -414,13 +500,4 @@ type Resource struct {
 	Name      string        `json:"name"`
 	Provider  string        `json:"provider"`
 	Instances []interface{} `json:"instances"`
-}
-
-var importUnsupportedResources = map[string]struct{}{
-	"alicloud_ram_access_key":             {},
-	"alicloud_ram_role_attachment":        {},
-	"alicloud_maxcompute_project":         {},
-	"alicloud_api_gateway_app_attachment": {},
-	"alicloud_nas_smb_acl_attachment":     {},
-	"alicloud_ots_instance_attachment":    {},
 }

@@ -142,11 +142,11 @@ The configurations supports the following attributes:
 * `data_disks` - Data disks of the scaling configuration.
 * `lifecycle_state` - Lifecycle state of the scaling configuration.
 * `creation_time` - Creation time of the scaling configuration.
-* `instance_name` - (Optional,Available since v1.143.0) InstanceName of an ECS instance.
-* `host_name` - (Optional,Available since v1.143.0) Hostname of an ECS instance.
-* `spot_strategy` - (Optional, Available since v1.151.0) The spot strategy for a Pay-As-You-Go instance.
-* `spot_price_limit` - (Optional, Available since v1.151.0) The maximum price hourly for instance types.
-* `instance_pattern_info` - (Optional, Available since v1.240.0) intelligent configuration mode. In this mode, you only need to specify the number of vCPUs, memory size, instance family, and maximum price. The system selects an instance type that is provided at the lowest price based on your configurations to create ECS instances. This mode is available only for scaling groups that reside in virtual private clouds (VPCs). This mode helps reduce the failures of scale-out activities caused by insufficient inventory of instance types.
+* `instance_name` - (Computed,Available since v1.143.0) InstanceName of an ECS instance.
+* `host_name` - (Computed,Available since v1.143.0) Hostname of an ECS instance.
+* `spot_strategy` - (Computed, Available since v1.151.0) The spot strategy for a Pay-As-You-Go instance.
+* `spot_price_limit` - (Computed, Available since v1.151.0) The maximum price hourly for instance types.
+* `instance_pattern_info` - (Computed, Available since v1.240.0) intelligent configuration mode. In this mode, you only need to specify the number of vCPUs, memory size, instance family, and maximum price. The system selects an instance type that is provided at the lowest price based on your configurations to create ECS instances. This mode is available only for scaling groups that reside in virtual private clouds (VPCs). This mode helps reduce the failures of scale-out activities caused by insufficient inventory of instance types.
 
 ---
 
