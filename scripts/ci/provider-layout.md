@@ -20,9 +20,13 @@ avoid a layout failure. Scope analysis still requires actual consumers.
 Keep `TestUnit*`, `TestAcc*`, mocks and configurations together in the companion
 `*_test.go`. CI selects functions separately; sharing a file does not run cloud
 tests during quick checks. `service_test.go` is the normal home for service tests.
-An internal `package ecs` unit file may remain separate when the companion uses
-`package ecs_test`. Never export private production functions solely to combine
-test packages. Existing split tests remain supported and selected.
+When the companion uses `package ecs_test` and unexported logic requires an
+internal `package ecs` unit test, keep at most one canonical complementary file
+named `<owner>_unit_test.go` (e.g. `resource_reserved_instance_unit_test.go` or
+`service_<purpose>_unit_test.go`); do not add topic-split files such as
+`*_body_test.go`, `*_state_test.go`, or `*_redact_test.go`. Never export private
+production functions solely to combine test packages. Existing split tests remain
+supported and selected.
 
 Use `resource_<local_name>.go`, `data_source_<local_name>.go`,
 `ephemeral_<local_name>.go`, `action_<local_name>.go` or `list_<local_name>.go`.
@@ -58,7 +62,7 @@ original blocker and add a stable code and repair steps in `scope.json`.
 | Code | Meaning | Repair |
 | --- | --- | --- |
 | LAYOUT001 | New private implementation split | Merge declarations into the named owner and tests into its companion. If ownership is unknown, follow Factory and callers. Truly shared logic belongs in a service file with all consumer tests retained. |
-| LAYOUT002 | New standalone unit/helper/supplemental test file | Merge into the named `*_test.go`, preserving TestUnit/TestAcc names. Keep the internal/external package exception only when both packages actually exist. |
+| LAYOUT002 | New standalone unit/helper/supplemental or topic-split test file | Merge same-package tests into the named `*_test.go`, preserving TestUnit/TestAcc names. When complementary internal/external (`<package>` / `<package>_test`) packages are both needed, merge all complementary tests for an owner into the single `<owner>_unit_test.go`. |
 | LAYOUT003 | New entrypoint repeats `alicloud_` | Rename implementation and tests to a local name, check collisions and script references; preserve registrations and aliases. |
 | LAYOUT004 | New entry-shaped file has no unique registration | Register the real entity with a literal TypeName/Factory, or merge private helpers into their owner. Do not manufacture a registration. |
 | ACC001 | Affected entrypoint has no discovered AccTest | Create or update the named companion test file. Move a matching existing TestAcc with its assertions, or split dedicated coverage when it tests multiple entrypoints. If the file is a helper, correct ownership; do not add empty/skip tests. |
