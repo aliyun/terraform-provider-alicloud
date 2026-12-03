@@ -6,7 +6,8 @@ import unittest
 
 import yaml
 
-from render import PIN_DIR, PIN_FILE, ROOT, adapt_command, pin_job, use_checker
+from render import (PIN_DIR, PIN_FILE, NODE_VERSION, ROOT, adapt_command,
+                    ensure_node, pin_job, use_checker)
 
 
 class CheckerRestoreTest(unittest.TestCase):
@@ -150,6 +151,43 @@ class PipelineSafetyDiscoveryTest(unittest.TestCase):
             removed = run(new_base)
             self.assertNotEqual(removed.returncode, 0)
             self.assertIn('Required candidate fixture removed: scripts/example-check', removed.stderr)
+
+
+class NodeToolchainTest(unittest.TestCase):
+    """Jobs running the npm-resolved link-check E2E suite need Node."""
+
+    def test_the_suite_job_installs_node_next_to_its_toolchain(self):
+        job = {'steps': [
+            {'uses': 'checkout'},
+            {'uses': 'setup-env', 'inputs': {'go-version': '1.25.8'}},
+            {'run': 'python3 -m unittest discover -s scripts/ci -p test_document_checks.py'},
+        ]}
+        ensure_node('PipelineSafety', job)
+        self.assertEqual(job['steps'][1]['inputs'],
+                         {'go-version': '1.25.8', 'node-version': NODE_VERSION})
+
+    def test_an_explicit_node_pin_is_preserved(self):
+        job = {'steps': [
+            {'uses': 'setup-env', 'inputs': {'node-version': '22'}},
+            {'run': 'python3 -m unittest discover -s scripts/ci -p test_document_checks.py'},
+        ]}
+        ensure_node('MarkdownQuality', job)
+        self.assertEqual(job['steps'][0]['inputs']['node-version'], '22')
+
+    def test_jobs_without_the_suite_are_untouched(self):
+        job = {'steps': [
+            {'uses': 'setup-env', 'inputs': {'go-version': '1.25.8'}},
+            {'run': 'python3 -m unittest discover -s scripts/ci -p test_check_scope.py'},
+        ]}
+        ensure_node('CheckScope', job)
+        self.assertEqual(job['steps'][0]['inputs'], {'go-version': '1.25.8'})
+
+    def test_a_job_running_the_suite_without_setup_env_fails_the_render(self):
+        job = {'steps': [
+            {'run': 'python3 -m unittest discover -s scripts/ci -p test_document_checks.py'},
+        ]}
+        with self.assertRaises(SystemExit):
+            ensure_node('PipelineSafety', job)
 
 
 class PipelineSafetyNodeDeclarationTest(unittest.TestCase):
