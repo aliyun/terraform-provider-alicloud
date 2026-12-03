@@ -3,14 +3,12 @@ package rds
 import (
 	"context"
 	"encoding/json"
-	"sync"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
-	retry "github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
 // The DB instance security group rule APIs are shared by the
@@ -38,10 +36,19 @@ var dbInstanceSecurityGroupRuleNotFoundErrorCodes = []string{
 // of the rule APIs: the request concurrency limit was reached (the same code
 // is retried for DescribeDatabases in this package) or the generic RDS
 // internal error (retried by the account and cross backup policy resources in
-// this package). Throttling and 5xx are covered separately by helper.NeedRetry.
+// this package). Throttling and 5xx are covered by the retry policy budgets.
 var dbInstanceSecurityGroupRuleRetryableErrorCodes = []string{
 	"ConcurrentLimit",
 	"InternalError",
+}
+
+// dbInstanceSecurityGroupRulePreExecutionRetryableErrorCodes are the retryable
+// codes that are rejected before the request is executed. The create API has
+// no idempotency token, so a retry after any error that may follow the write
+// could create a duplicate rule; only these pre-execution rejections are
+// retried there.
+var dbInstanceSecurityGroupRulePreExecutionRetryableErrorCodes = []string{
+	"ConcurrentLimit",
 }
 
 // dbInstanceSecurityGroupRuleDecodeJSON decodes a Describe response field that
@@ -109,6 +116,28 @@ func dbInstanceSecurityGroupRuleIsNotFound(err error) bool {
 	return errs.NotFoundError(err) || IsExpectedErrors(err, dbInstanceSecurityGroupRuleNotFoundErrorCodes)
 }
 
+// dbInstanceSecurityGroupRuleInstanceDeleted reports whether the parent
+// instance is gone. DescribeDBInstanceSecurityGroupRule answers a deleted
+// instance with a sustained server-side 500 instead of a not-found error, so
+// the instance itself is described to tell a deleted instance apart from a
+// transient failure of the rule API. The rule lives in the instance's
+// security group, so a gone instance means the rule is gone too.
+func dbInstanceSecurityGroupRuleInstanceDeleted(ctx context.Context, client *connectivity.AliyunClient, instanceId string) bool {
+	request := map[string]interface{}{
+		"RegionId":     client.RegionId,
+		"DBInstanceId": instanceId,
+		"SourceIp":     client.SourceIp,
+	}
+	_, err := helper.RetryWithPolicy(ctx, 0, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("Rds", "2014-08-15", "DescribeDBInstanceAttribute", nil, request, false)
+	})
+	if err == nil {
+		return false
+	}
+	return errs.NotFoundError(err) ||
+		IsExpectedErrors(err, []string{"InvalidDBInstanceId.NotFound", "InvalidDBInstanceName.NotFound"})
+}
+
 // dbInstanceSecurityGroupRuleFindById finds the permission with the given
 // securityGroupRuleId.
 func dbInstanceSecurityGroupRuleFindById(ctx context.Context, client *connectivity.AliyunClient, instanceId, ruleId string) (*dbInstanceSecurityGroupRulePermission, bool, error) {
@@ -135,26 +164,10 @@ func dbInstanceSecurityGroupRuleDescribe(ctx context.Context, client *connectivi
 		"SourceIp":     client.SourceIp,
 	}
 	var group dbInstanceSecurityGroupData
-	var response map[string]interface{}
-	// Cancellation can return before the RPC callback finishes.
-	var responseMu sync.Mutex
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err := retry.RetryContext(ctx, 5*time.Minute, func() *retry.RetryError {
-		result, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDescribeAction, nil, request, true)
-		responseMu.Lock()
-		response = result
-		responseMu.Unlock()
-		if rpcErr != nil {
-			if helper.NeedRetry(rpcErr) || IsExpectedErrors(rpcErr, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
-				wait()
-				return retry.RetryableError(rpcErr)
-			}
-			return retry.NonRetryableError(rpcErr)
-		}
-		return nil
+	policy := helper.DefaultReadPolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
+	response, err := helper.RetryWithPolicy(ctx, 5*time.Minute, policy, func() (map[string]interface{}, error) {
+		return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDescribeAction, nil, request, false)
 	})
-	responseMu.Lock()
-	defer responseMu.Unlock()
 	logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, response, request)
 	if err != nil {
 		return nil, group, errs.WrapErrorf(err, errs.DefaultErrorMsg, instanceId, dbInstanceSecurityGroupRuleDescribeAction, errs.AlibabaCloudSdkGoERROR)

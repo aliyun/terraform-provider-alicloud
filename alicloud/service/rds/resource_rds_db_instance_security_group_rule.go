@@ -2,11 +2,11 @@ package rds
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/netip"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -23,7 +23,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	retry "github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 )
 
 const dbInstanceSecurityGroupRuleTypeName = "alicloud_rds_db_instance_security_group_rule"
@@ -41,6 +40,10 @@ const (
 // dbInstanceSecurityGroupRuleIdSeparator joins the instance ID and the rule ID
 // (sgr-xxx) into the Terraform resource ID "DBInstanceId:sgr-xxx".
 const dbInstanceSecurityGroupRuleIdSeparator = ":"
+
+// dbInstanceSecurityGroupRuleConditionPending reports a poll probe that has not
+// observed its target state yet; it is a retryable condition, not a failure.
+var dbInstanceSecurityGroupRuleConditionPending = errors.New("security group rule condition not met yet")
 
 var (
 	_ resource.Resource                = &dbInstanceSecurityGroupRuleResource{}
@@ -241,29 +244,15 @@ func (r *dbInstanceSecurityGroupRuleResource) Create(ctx context.Context, req re
 		"IpProtocol":   plan.IpProtocol.ValueString(),
 		"SourceCidrIp": plan.SourceCidrIp.ValueString(),
 		"Description":  dbInstanceSecurityGroupRulePlannedDescription(&plan),
-		"ClientToken":  helper.BuildClientToken(dbInstanceSecurityGroupRuleCreateAction),
 	}
 
-	var response map[string]interface{}
-	// Cancellation can return before the RPC callback finishes.
-	var responseMu sync.Mutex
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err := retry.RetryContext(opCtx, operationTimeout, func() *retry.RetryError {
-		result, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleCreateAction, nil, request, true)
-		responseMu.Lock()
-		response = result
-		responseMu.Unlock()
-		if rpcErr != nil {
-			if helper.NeedRetry(rpcErr) || IsExpectedErrors(rpcErr, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
-				wait()
-				return retry.RetryableError(rpcErr)
-			}
-			return retry.NonRetryableError(rpcErr)
-		}
-		return nil
+	// The create API has no ClientToken, so a retried create can duplicate the
+	// rule: only a concurrency rejection, which happens before the write, is
+	// retried here.
+	policy := helper.NonIdempotentWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRulePreExecutionRetryableErrorCodes...)
+	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
+		return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleCreateAction, nil, request, false)
 	})
-	responseMu.Lock()
-	defer responseMu.Unlock()
 	logs.AddDebug(dbInstanceSecurityGroupRuleCreateAction, response, request)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -318,6 +307,10 @@ func (r *dbInstanceSecurityGroupRuleResource) Read(ctx context.Context, req reso
 	permission, found, err := dbInstanceSecurityGroupRuleFindById(ctx, r.Meta(), instanceId, ruleId)
 	if err != nil {
 		if dbInstanceSecurityGroupRuleIsNotFound(err) {
+			resp.State.RemoveResource(ctx)
+			return
+		}
+		if dbInstanceSecurityGroupRuleInstanceDeleted(ctx, r.Meta(), instanceId) {
 			resp.State.RemoveResource(ctx)
 			return
 		}
@@ -381,29 +374,12 @@ func (r *dbInstanceSecurityGroupRuleResource) Update(ctx context.Context, req re
 		"IpProtocol":          plan.IpProtocol.ValueString(),
 		"SourceCidrIp":        plan.SourceCidrIp.ValueString(),
 		"Description":         dbInstanceSecurityGroupRulePlannedDescription(&plan),
-		"ClientToken":         helper.BuildClientToken(dbInstanceSecurityGroupRuleModifyAction),
 	}
 
-	var response map[string]interface{}
-	// Cancellation can return before the RPC callback finishes.
-	var responseMu sync.Mutex
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.RetryContext(opCtx, operationTimeout, func() *retry.RetryError {
-		result, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleModifyAction, nil, request, true)
-		responseMu.Lock()
-		response = result
-		responseMu.Unlock()
-		if rpcErr != nil {
-			if helper.NeedRetry(rpcErr) || IsExpectedErrors(rpcErr, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
-				wait()
-				return retry.RetryableError(rpcErr)
-			}
-			return retry.NonRetryableError(rpcErr)
-		}
-		return nil
+	policy := helper.DefaultWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
+	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
+		return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleModifyAction, nil, request, false)
 	})
-	responseMu.Lock()
-	defer responseMu.Unlock()
 	logs.AddDebug(dbInstanceSecurityGroupRuleModifyAction, response, request)
 	if err != nil {
 		if dbInstanceSecurityGroupRuleIsNotFound(err) {
@@ -478,29 +454,14 @@ func (r *dbInstanceSecurityGroupRuleResource) Delete(ctx context.Context, req re
 		"ClientToken":          helper.BuildClientToken(dbInstanceSecurityGroupRuleDeleteAction),
 	}
 
-	var response map[string]interface{}
-	// Cancellation can return before the RPC callback finishes.
-	var responseMu sync.Mutex
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.RetryContext(opCtx, operationTimeout, func() *retry.RetryError {
-		result, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDeleteAction, nil, request, true)
-		responseMu.Lock()
-		response = result
-		responseMu.Unlock()
-		if rpcErr != nil {
-			if dbInstanceSecurityGroupRuleIsNotFound(rpcErr) {
-				return nil
-			}
-			if helper.NeedRetry(rpcErr) || IsExpectedErrors(rpcErr, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
-				wait()
-				return retry.RetryableError(rpcErr)
-			}
-			return retry.NonRetryableError(rpcErr)
-		}
-		return nil
+	policy := helper.DefaultWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
+	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
+		return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDeleteAction, nil, request, false)
 	})
-	responseMu.Lock()
-	defer responseMu.Unlock()
+	if dbInstanceSecurityGroupRuleIsNotFound(err) {
+		// The rule or its instance is already gone; the delete is done.
+		err = nil
+	}
 	logs.AddDebug(dbInstanceSecurityGroupRuleDeleteAction, response, request)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -573,21 +534,19 @@ func dbInstanceSecurityGroupRuleParseId(id string) (string, string, error) {
 // dbInstanceSecurityGroupRulePoll retries the probe until it returns true, the
 // timeout expires or the probe fails terminally.
 func dbInstanceSecurityGroupRulePoll(ctx context.Context, timeout time.Duration, probe func() (bool, error)) error {
-	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	return retry.RetryContext(ctx, timeout, func() *retry.RetryError {
+	policy := helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
+		return errors.Is(err, dbInstanceSecurityGroupRuleConditionPending) ||
+			IsExpectedErrors(err, dbInstanceSecurityGroupRuleRetryableErrorCodes)
+	})
+	return helper.Retry(ctx, timeout, policy, func() error {
 		done, err := probe()
 		if err != nil {
-			if helper.NeedRetry(err) || IsExpectedErrors(err, dbInstanceSecurityGroupRuleRetryableErrorCodes) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
+			return err
 		}
 		if done {
 			return nil
 		}
-		wait()
-		return retry.RetryableError(fmt.Errorf("condition not met"))
+		return dbInstanceSecurityGroupRuleConditionPending
 	})
 }
 
@@ -634,6 +593,14 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 	}
 	expectedDescription := dbInstanceSecurityGroupRulePlannedDescription(plan)
 	var lastErr error
+	// A rule with equal attributes may have existed before the create. The
+	// create API returns no rule ID, so the new rule is told apart only by a
+	// new ID; adopt the pre-existing rule only after it stays the only match
+	// for a grace period, so a created duplicate that becomes visible shortly
+	// after the write is managed instead of being left behind.
+	const adoptionGrace = 30 * time.Second
+	var adoptedCandidate *dbInstanceSecurityGroupRulePermission
+	var adoptedSince time.Time
 	for {
 		permissions, _, err := dbInstanceSecurityGroupRuleDescribe(ctx, client, plan.InstanceId.ValueString())
 		if err == nil {
@@ -656,15 +623,22 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 				return created, nil
 			}
 			if adopted != nil {
-				logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, map[string]interface{}{
-					"note":         "the instance already held a rule with the created attributes; the existing rule was adopted",
-					"ruleId":       adopted.SecurityGroupRuleId,
-					"dbInstanceId": plan.InstanceId.ValueString(),
-					"portRange":    plan.PortRange.ValueString(),
-					"ipProtocol":   plan.IpProtocol.ValueString(),
-					"sourceCidrIp": plan.SourceCidrIp.ValueString(),
-				})
-				return adopted, nil
+				if adoptedCandidate == nil {
+					adoptedCandidate, adoptedSince = adopted, time.Now()
+				}
+				if time.Since(adoptedSince) >= adoptionGrace {
+					logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, map[string]interface{}{
+						"note":         "the instance already held a rule with the created attributes; the existing rule was adopted",
+						"ruleId":       adopted.SecurityGroupRuleId,
+						"dbInstanceId": plan.InstanceId.ValueString(),
+						"portRange":    plan.PortRange.ValueString(),
+						"ipProtocol":   plan.IpProtocol.ValueString(),
+						"sourceCidrIp": plan.SourceCidrIp.ValueString(),
+					})
+					return adopted, nil
+				}
+			} else {
+				adoptedCandidate, adoptedSince = nil, time.Time{}
 			}
 			lastErr = fmt.Errorf("%s returned no rule matching ipProtocol=%q, portRange=%q, sourceCidrIp=%q, description=%q", dbInstanceSecurityGroupRuleDescribeAction, plan.IpProtocol.ValueString(), plan.PortRange.ValueString(), plan.SourceCidrIp.ValueString(), expectedDescription)
 		} else {
@@ -691,7 +665,10 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 // because the read-back error that triggered the rollback is the actionable
 // one.
 func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *connectivity.AliyunClient, plan *dbInstanceSecurityGroupRuleResourceModel, preExisting map[string]struct{}) {
-	permissions, _, err := dbInstanceSecurityGroupRuleDescribe(ctx, client, plan.InstanceId.ValueString())
+	// Bound the describe so a slow rule list leaves time for the deletes.
+	describeCtx, describeCancel := context.WithTimeout(ctx, 1*time.Minute)
+	permissions, _, err := dbInstanceSecurityGroupRuleDescribe(describeCtx, client, plan.InstanceId.ValueString())
+	describeCancel()
 	if err != nil {
 		logs.AddDebug(dbInstanceSecurityGroupRuleDescribeAction, map[string]interface{}{
 			"note":         "rolling back the created rule failed: the rule list could not be described",
@@ -713,7 +690,10 @@ func dbInstanceSecurityGroupRuleRollbackCreated(ctx context.Context, client *con
 			"DBInstanceId":         plan.InstanceId.ValueString(),
 			"SecurityGroupRuleIds": permission.SecurityGroupRuleId,
 		}
-		if _, rpcErr := client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDeleteAction, nil, request, true); rpcErr != nil {
+		policy := helper.DefaultWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
+		if _, rpcErr := helper.RetryWithPolicy(ctx, 0, policy, func() (map[string]interface{}, error) {
+			return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDeleteAction, nil, request, false)
+		}); rpcErr != nil {
 			logs.AddDebug(dbInstanceSecurityGroupRuleDeleteAction, map[string]interface{}{
 				"note":   "rolling back the created rule failed",
 				"ruleId": permission.SecurityGroupRuleId,

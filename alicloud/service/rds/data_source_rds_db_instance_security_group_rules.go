@@ -170,7 +170,11 @@ func (d *dbInstanceSecurityGroupRulesDataSource) Read(ctx context.Context, req d
 		if portRangeFilter != "" && permission.Rule.PortRange != portRangeFilter {
 			continue
 		}
-		if sourceCidrIpFilter != "" && permission.Rule.SourceCidrIp != sourceCidrIpFilter {
+		// The API may echo a host address without its /32 suffix, while the
+		// resource normalizes the same value, so both sides are compared and
+		// returned in the resource's canonical form.
+		sourceCidrIp := dbInstanceSecurityGroupRuleNormalizeCidr(permission.Rule.SourceCidrIp)
+		if sourceCidrIpFilter != "" && sourceCidrIp != dbInstanceSecurityGroupRuleNormalizeCidr(sourceCidrIpFilter) {
 			continue
 		}
 		if nameRegex != nil && !nameRegex.MatchString(description) {
@@ -181,7 +185,7 @@ func (d *dbInstanceSecurityGroupRulesDataSource) Read(ctx context.Context, req d
 			SecurityGroupRuleId: types.StringValue(permission.SecurityGroupRuleId),
 			IpProtocol:          types.StringValue(permission.Rule.IpProtocol),
 			PortRange:           types.StringValue(permission.Rule.PortRange),
-			SourceCidrIp:        types.StringValue(permission.Rule.SourceCidrIp),
+			SourceCidrIp:        types.StringValue(sourceCidrIp),
 			Description:         types.StringValue(description),
 		})
 	}

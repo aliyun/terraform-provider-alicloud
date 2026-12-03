@@ -13,7 +13,7 @@ The `alicloud_rds_db_instance_security_group_rules` data source provides the col
 
 For information about RDS DB Instance Security Group Rule and how to use it, see [What is DBInstanceSecurityGroupRule.](https://www.alibabacloud.com/help/en/rds/developer-reference/api-rds-2014-08-15-describedbinstancesecuritygrouprule).
 
--> **NOTE:** Available since v2.4.0.
+-> **NOTE:** Available since v2.5.0.
 
 -> **NOTE:** The security group rule APIs only apply to RDS SQL Server instances. An instance without a security group attached returns an empty rule list. The rules are read from the VPC security group that RDS manages for the instance, so rules created on other instances of the same VPC may appear in the list while their instances exist; use the filters to select a specific rule.
 
