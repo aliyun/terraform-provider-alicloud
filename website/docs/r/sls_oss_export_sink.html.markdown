@@ -115,9 +115,9 @@ The configuration supports the following:
 The configuration-sink supports the following:
 
 * `bucket` - (Required) The OSS bucket.
-* `buffer_interval` - (Required) The interval between two data shipping operations. Valid values: 300 to 900. Unit: seconds.
+* `buffer_interval` - (Required) The interval between two data shipping operations. Valid values: `300` to `900`. Unit: seconds.
 
-* `buffer_size` - (Required) The size of the OSS object to which data is shipped. Valid values: 5 to 256. Unit: MB.
+* `buffer_size` - (Required) The size of the OSS object to which data is shipped. Valid values: `5` to `256`. Unit: MB.
 * `compression_type` - (Required) Supports four compression types, such as snappy, gzip, zstd, and none.
 * `content_detail` - (Required, JsonString) The OSS file content details. Note: the value of this parameter should be updated based on the value of the contentType parameter.
 
@@ -139,7 +139,7 @@ The configuration-sink supports the following:
 
   The invalid field content parameter is null to specify the delivery content when the field name does not exist.
 
-  The escape character parameter "quote". Optional values are "" "," '", or" ".
+  The escape character parameter `quote`. Optional values are an empty string, a comma or a single quote.
 
   Example:{"null": "-", "header": false, "lineFeed": "\n", "quote": "", "delimiter": ",", "columns": ["a", "B", "c", "d"]}
 
@@ -150,7 +150,7 @@ The configuration-sink supports the following:
   When the contentType value is set to orc, the parameters of the contentDetail value are as follows:
 
   The columns parameter is the key of the log in the source Logstore and must carry the data type of the key, for example:{"columns": [{"name": "a", "type": "string"}, {"name": "B", "type": "string"}, {"name": "c", "type": "string": "string"}]}
-* `content_type` - (Required) The storage format of the OSS object. Valid values: json, parquet, csv, and orc.
+* `content_type` - (Required) The storage format of the OSS object. Valid values: `json`, `parquet`, `csv`, and `orc`.
 * `delay_seconds` - (Optional, Int) The latency of data shipping. The value of this parameter cannot exceed the data retention period of the source Logstore.
 * `endpoint` - (Required) The OSS Endpoint can only be an OSS intranet Endpoint and only supports the same region. Example value: `https://oss-cn-hangzhou-internal.aliyuncs.com`
 * `path_format` - (Optional) The directory is dynamically generated according to the time. The default value is% Y/%m/%d/%H/%M. The corresponding generated directory is, for example, 2017/01/23/12/00. Note that the partition format cannot start and end. Example values:%Y/%m/%d

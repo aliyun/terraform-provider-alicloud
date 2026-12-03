@@ -63,7 +63,7 @@ The backups supports the following attributes:
 * `db_instance_storage_type` - The storage type.
 * `cross_backup_id` - The ID of the cross-region data backup file.
 * `id` - The ID of the cross-region data backup file.
-* `backup_type` - The type of the cross-region data backup. Valid values:F: full data backup
+* `backup_type` - The type of the cross-region data backup. Valid values: `F` (full data backup).
   `F` - full data backup.
   `I` - incremental data backup.
 * `backup_start_time` - The time when the cross-region data backup started.

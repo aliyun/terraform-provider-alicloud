@@ -92,7 +92,7 @@ The following arguments are supported:
 * `db_cluster_description` - (Optional, Available since v1.198.0) The description of the cluster.
 * `resource_group_id` - (Optional, Available since v1.211.1) The ID of the resource group.
 * `period` - (Optional, Int, Available since v1.245.0) The subscription period of the subscription cluster. Valid values: `1` to `9`, `12`, `24`, `36`.
-* `enable_default_resource_group` - (Optional, Bool) Whether to enable default allocation of resources to user_default resource groups.
+* `enable_default_resource_group` - (Optional, Bool) Whether to enable default allocation of resources to `user_default` resource groups.
 * `source_db_cluster_id` - (Optional, Available since v1.211.1) The ID of the source AnalyticDB for MySQL Data Warehouse Edition cluster.
 * `backup_set_id` - (Optional, Available since v1.211.1) The ID of the backup set that you want to use to restore data.
 * `restore_type` - (Optional, Available since v1.211.1) The method that you want to use to restore data. Valid values:

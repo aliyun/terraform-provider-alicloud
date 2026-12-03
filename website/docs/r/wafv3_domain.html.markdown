@@ -173,7 +173,7 @@ The redirect supports the following:
 * `backup_backends` - (Optional, Computed, List, Available since v1.257.0) The secondary IP address or domain name of the origin server.
 * `backend_ports` - (Optional, Computed, Set, Available since v2.2.0) The custom port configurations that map listening ports to back-to-source ports. Each item contains the listening port, back-to-source port, and protocol; all three fields must be set together. If this parameter is not specified when the domain is created, the back-to-source port is the same as the listening port. Once configured, the value is read back from the server, so removing it from the configuration does not restore the default mapping; to reset a mapping, set the back-to-source port to the same value as the listening port. When an existing state does not contain this attribute, the provider omits the parameter instead of sending an empty list; mappings configured outside Terraform are read back on refresh and resent on later updates. When this parameter is configured, every listening port in `listen` must have a mapping; the API rejects partial mappings (`Waf.Pullin.BackendPortNotMatched`). See [`backend_ports`](#redirect-backend_ports) below.
 * `connect_timeout` - (Optional, Int) Connection timeout duration. Unit: seconds.
-Value range: 1~3600. Default value: 5.
+Value range: 1~3600. Default value: `5`.
 * `focus_http_backend` - (Optional) Specifies whether to enable force redirect from HTTPS to HTTP for back-to-origin requests. This parameter is available only if you specify `HttpsPorts`. Valid values:
 
   - `true`
@@ -186,7 +186,7 @@ Value range: 1~3600. Default value: 5.
 
   - `true` (default)
   - `false`
-* `keepalive_requests` - (Optional, Computed, Int) The number of reused persistent connections. Valid values: 60 to 1000. Default value: 1000
+* `keepalive_requests` - (Optional, Computed, Int) The number of reused persistent connections. Valid values: `60` to `1000`. Default value: `1000`
 
   -> **NOTE:**   This parameter specifies the number of persistent connections that can be reused after you enable the persistent connection feature.
 
@@ -202,7 +202,7 @@ Value range: 1~3600. Default value: 5.
 * `max_body_size` - (Optional, Int, Available since v1.269.0) The maximum size of a request body. Valid values: `2` to `10`. Default value: `2`. Unit: GB.
 
   -> **NOTE:** This parameter is supported only by the Ultimate edition.
-* `read_timeout` - (Optional, Int) The timeout period of write connections. Unit: seconds. Valid values: 1 to 3600. Default value: 120.
+* `read_timeout` - (Optional, Int) The timeout period of write connections. Unit: seconds. Valid values: `1` to `3600`. Default value: `120`.
 * `request_headers` - (Optional, List) The traffic marking field and value of the domain name, which is used to mark the traffic processed by WAF.
 By specifying custom request header fields and corresponding values, when the access traffic of the domain name passes through WAF, WAF automatically adds the set custom field value to the request header as a traffic mark, which facilitates the statistics of back-end services. See [`request_headers`](#redirect-request_headers) below.
 * `retry` - (Optional) Specifies whether WAF retries if WAF fails to forward requests to the origin server. Valid values:
@@ -217,7 +217,7 @@ By specifying custom request header fields and corresponding values, when the ac
 
   -> **NOTE:**   This parameter is required only if you set `SniEnabled` to true.
 
-* `write_timeout` - (Optional, Int) The timeout period of write connections. Unit: seconds. Valid values: 1 to 3600. Default value: 120.
+* `write_timeout` - (Optional, Int) The timeout period of write connections. Unit: seconds. Valid values: `1` to `3600`. Default value: `120`.
 * `xff_proto` - (Optional, Available since v1.257.0) Specifies whether to use the X-Forward-For-Proto header field to pass the protocol used by WAF to forward requests to the origin server. Valid values:
   - `true`  (default)
   - `false`

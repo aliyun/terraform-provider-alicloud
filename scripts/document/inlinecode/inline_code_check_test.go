@@ -185,3 +185,49 @@ func TestLineNumbersFollowTheNewSide(t *testing.T) {
 		t.Fatalf("want line 41 on the new side, got %d", got[0].line)
 	}
 }
+
+// A fenced block is sample code: its quotes are syntax, and replacing them with
+// backticks would break the example.
+func TestFencedCodeBlocksAreNotJudged(t *testing.T) {
+	raw := strings.Join([]string{
+		"diff --git a/website/docs/r/demo.html.markdown b/website/docs/r/demo.html.markdown",
+		"--- a/website/docs/r/demo.html.markdown",
+		"+++ b/website/docs/r/demo.html.markdown",
+		"@@ -1,1 +1,5 @@",
+		" Some prose.",
+		"+```hcl",
+		"+content = \"print('hello')\"",
+		"+```",
+		"",
+	}, "\n")
+
+	got, err := checkDiff(strings.NewReader(raw))
+	if err != nil {
+		t.Fatalf("checkDiff: %v", err)
+	}
+	if len(got) != 0 {
+		t.Fatalf("sample code must not be judged, got %+v", got)
+	}
+}
+
+func TestProseAfterAFencedBlockIsJudgedAgain(t *testing.T) {
+	raw := strings.Join([]string{
+		"diff --git a/website/docs/r/demo.html.markdown b/website/docs/r/demo.html.markdown",
+		"--- a/website/docs/r/demo.html.markdown",
+		"+++ b/website/docs/r/demo.html.markdown",
+		"@@ -1,1 +1,5 @@",
+		" ```hcl",
+		" content = \"print('hello')\"",
+		" ```",
+		"+* `x` - Default value: false.",
+		"",
+	}, "\n")
+
+	got, err := checkDiff(strings.NewReader(raw))
+	if err != nil {
+		t.Fatalf("checkDiff: %v", err)
+	}
+	if len(got) != 1 {
+		t.Fatalf("want 1 finding after the fence, got %+v", got)
+	}
+}

@@ -94,7 +94,7 @@ resource "alicloud_nas_protocol_mount_target" "default" {
 The following arguments are supported:
 
 * `access_group_name` - (Optional, ForceNew, Computed) The permission group name.
-Default value: DEFAULT_VPC_GROUP_NAME
+Default value: `DEFAULT_VPC_GROUP_NAME`
 * `description` - (Optional) Description of the protocol service mount target. Display as the export directory name in the console.
 
 Limitations:

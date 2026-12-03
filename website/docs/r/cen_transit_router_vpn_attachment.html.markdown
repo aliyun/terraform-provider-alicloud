@@ -154,7 +154,7 @@ Left blank if associated IPSec connection is in dual-tunnel mode. See [`zone`](#
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `transit_router_attachment_name` - (Deprecated since v1.274.0). Field 'transit_router_attachment_name' has been deprecated from provider version 1.274.0. New field 'transit_router_vpn_attachment_name' instead.
+* `transit_router_attachment_name` - (Deprecated since v1.274.0). Field `transit_router_attachment_name` has been deprecated from provider version 1.274.0. New field `transit_router_vpn_attachment_name` instead.
 
 ---
 

@@ -681,7 +681,7 @@ The following arguments are supported:
 
 * `engine` - (Required, ForceNew) Database type. Value options: MySQL, SQLServer, PostgreSQL, MariaDB.
 
-  -> **NOTE:** When the 'engine_version' changes, it can be used as the target database version for the large version upgrade of RDS for MySQL instance.
+  -> **NOTE:** When the `engine_version` changes, it can be used as the target database version for the large version upgrade of RDS for MySQL instance.
 * `engine_version` - (Required) Database version. Value options can refer to the latest docs [CreateDBInstance](https://www.alibabacloud.com/help/doc-detail/26228.htm) `EngineVersion`.
   - MySQL: [ 5.5、5.6、5.7、8.0、8.4 ]
   - SQLServer: [ 2008r2、08r2_ent_ha、2012、2012_ent_ha、2012_std_ha、2012_web、2014_std_ha、2016_ent_ha、2016_std_ha、2016_web、2017_std_ha、2017_ent、2019_std_ha、2019_ent、2022_web、2022_std_ha、2022_ent、2025_std、2025_ent ]
@@ -724,7 +724,7 @@ The following arguments are supported:
 
 * `db_time_zone` - (Optional, ForceNew, Available since v1.136.0) The time zone of the instance. This parameter takes effect only when you set the `Engine` parameter to MySQL or PostgreSQL.
   - If you set the `Engine` parameter to MySQL.
-    - This time zone of the instance is in UTC. Valid values: -12:59 to +13:00.
+    - This time zone of the instance is in UTC. Valid values: `-12:59` to +13:00.
     - You can specify this parameter when the instance is equipped with local SSDs. For example, you can specify the time zone to Asia/Hong_Kong. For more information about time zones, see [Time zones](https://www.alibabacloud.com/help/doc-detail/297356.htm).
   - If you set the `Engine` parameter to PostgreSQL.
     - This time zone of the instance is not in UTC. For more information about time zones, see [Time zones](https://www.alibabacloud.com/help/doc-detail/297356.htm).
@@ -737,26 +737,26 @@ The following arguments are supported:
   -> **NOTE:** This parameter takes effect when sql_collector_status is set to Enabled and does not take effect when sql_collector_status is set to Disabled.
 
 * `instance_name` - (Optional) The name of DB instance. It a string of 2 to 256 characters.
-* `connection_string_prefix` - (Optional, Available since v1.126.0) The private connection string prefix. If you want to update public connection string prefix, please use resource alicloud_db_connection [connection_prefix](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/db_connection#connection_prefix).
+* `connection_string_prefix` - (Optional, Available since v1.126.0) The private connection string prefix. If you want to update public connection string prefix, please use resource `alicloud_db_connection` [`connection_prefix`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/db_connection#connection_prefix).
 
-  -> **NOTE:** The prefix must be 8 to 64 characters in length and can contain letters, digits, and hyphens (-). It cannot contain Chinese characters and special characters ~!#%^&*=+\|{};:'",<>/?
-* `port` - (Optional, Available since v1.126.0) The private port of the database service. If you want to update public port, please use resource alicloud_db_connection [port](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/db_connection#port).
+  -> **NOTE:** The prefix must be 8 to 64 characters in length and can contain letters, digits, and hyphens (-). It cannot contain Chinese characters and the special characters `~!#%^&*=+|{};:'",<>/?`
+* `port` - (Optional, Available since v1.126.0) The private port of the database service. If you want to update public port, please use resource `alicloud_db_connection` [port](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/db_connection#port).
 * `instance_charge_type` - (Optional) Valid values are `Prepaid`, `Postpaid`, `Serverless`, Default to `Postpaid`. Currently, the resource only supports PostPaid to PrePaid. For more information, see [Overview](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/what-is-serverless?spm=a2c63.p38356.0.0.772a28cfTAGqIv).
 * `resource_group_id` (Optional, Computed, Available since v1.86.0, Modifiable in 1.115.0) The ID of resource group which the DB instance belongs.
-* `period` - (Optional) The duration that you will buy DB instance (in month). It is valid when instance_charge_type is `PrePaid`. Valid values: [1~9], 12, 24, 36.
+* `period` - (Optional) The duration that you will buy DB instance (in month). It is valid when `instance_charge_type` is `PrePaid`. Valid values: `1~9`, 12, 24, 36.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 * `force_delete` - (Optional) Used to forcibly delete a `PrePaid` (Subscription) RDS instance. When set to `true`, the instance is converted to `PostPaid` before deletion, which settles the remaining subscription period. Default to `false`. It only takes effect when `instance_charge_type` is `Prepaid`.
-* `monitoring_period` - (Optional) The monitoring frequency in seconds. Valid values are 5, 10, 60, 300. Defaults to 300.
-* `auto_renew` - (Optional, Available since v1.34.0) Whether to renewal a DB instance automatically or not. It is valid when instance_charge_type is `PrePaid`. Default to `false`.
-* `auto_renew_period` - (Optional, Available since v1.34.0) Auto-renewal period of an instance, in the unit of the month. It is valid when instance_charge_type is `PrePaid`. Valid value:[1~12], Default to 1.
+* `monitoring_period` - (Optional) The monitoring frequency in seconds. Valid values are 5, 10, 60, 300. Defaults to `300`.
+* `auto_renew` - (Optional, Available since v1.34.0) Whether to renewal a DB instance automatically or not. It is valid when `instance_charge_type` is `PrePaid`. Default to `false`.
+* `auto_renew_period` - (Optional, Available since v1.34.0) Auto-renewal period of an instance, in the unit of the month. It is valid when `instance_charge_type` is `PrePaid`. Valid values: `1` to `12`. The default value is `1`.
 * `zone_id` - (ForceNew, Optional) The Zone to launch the DB instance. From version 1.8.1, it supports multiple zone.
   If it is a multi-zone and `vswitch_id` is specified, the vswitch must in the one of them.
   The multiple zone ID can be retrieved by setting `multi` to "true" in the data source `alicloud_zones`.
 * `vswitch_id` - (ForceNew, Optional) The virtual switch ID to launch DB instances in one VPC. If there are multiple vswitches, separate them with commas.
 * `private_ip_address` - (Optional, Available since v1.125.0) The private IP address of the instance. The private IP address must be within the Classless Inter-Domain Routing (CIDR) block of the vSwitch that is specified by the VSwitchId parameter.
 * `security_ips` - (Optional, Set) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]). The provider retains the legacy serialization behavior for these entries; the API may reject malformed values. When `modify_mode` is `Cover` or unset (the API default), applying `security_ips = []` to an existing instance writes `127.0.0.1` to the selected whitelist group. Read returns that address, and subsequent plans treat the explicit empty list as converged with the `127.0.0.1` state without rewriting the whitelist. Explicit `Append` preserves existing addresses while adding `127.0.0.1`, and `Delete` requests removal of `127.0.0.1`; these modes follow their API semantics and do not guarantee a localhost-only state or the convergence behavior above. During instance creation, if `db_instance_ip_array_name` selects a non-default group that does not already exist, `security_ips = []` does not create or converge that named group: the create request uses `127.0.0.1` without selecting the group, and the legacy-group update is skipped for the new resource. Ensure that the named group exists before relying on the empty-list behavior in a subsequent update. Leaving `security_ips` unset preserves the cloud value.
-* `db_instance_ip_array_name` - (Optional, Available since v1.125.0) The name of the IP address whitelist. Default value: Default. The whitelist group is matched case-insensitively when the whitelist is read back, so a group whose name differs from this value only in letter case still reads back its addresses instead of appearing empty.
+* `db_instance_ip_array_name` - (Optional, Available since v1.125.0) The name of the IP address whitelist. Default value: `Default`. The whitelist group is matched case-insensitively when the whitelist is read back, so a group whose name differs from this value only in letter case still reads back its addresses instead of appearing empty.
 
   -> **NOTE:** A maximum of 200 IP address whitelists can be configured for each instance.
 * `db_instance_ip_array_attribute` - (Optional, Available since v1.125.0) The attribute of the IP address whitelist. By default, this parameter is empty.
@@ -779,13 +779,13 @@ The following arguments are supported:
 * `db_is_ignore_case` - (Optional, Available since v1.168.0) Specifies whether table names on the instance are case-sensitive. Valid values: `true`, `false`.
   * `true` - Table names are not case-sensitive. This is the default value.
   * `false` - Table names are case-sensitive.
-* `whitelist_network_type` - (Optional, Available since v1.125.0) The network type of the IP address whitelist. Default value: MIX. Valid values:
+* `whitelist_network_type` - (Optional, Available since v1.125.0) The network type of the IP address whitelist. Default value: `MIX`. Valid values:
   - Classic: classic network in enhanced whitelist mode
   - VPC: virtual private cloud (VPC) in enhanced whitelist mode
   - MIX: standard whitelist mode
 
   -> **NOTE:** In standard whitelist mode, IP addresses and CIDR blocks can be added only to the default IP address whitelist. In enhanced whitelist mode, IP addresses and CIDR blocks can be added to both IP address whitelists of the classic network type and those of the VPC network type.
-* `modify_mode` - (Optional, Available since v1.125.0) The method that is used to modify the IP address whitelist. Default value: Cover. Valid values:
+* `modify_mode` - (Optional, Available since v1.125.0) The method that is used to modify the IP address whitelist. Default value: `Cover`. Valid values:
   - Cover: Use the value of the SecurityIps parameter to overwrite the existing entries in the IP address whitelist.
   - Append: Add the IP addresses and CIDR blocks that are specified in the SecurityIps parameter to the IP address whitelist.
   - Delete: Delete IP addresses and CIDR blocks that are specified in the SecurityIps parameter from the IP address whitelist. You must retain at least one IP address or CIDR block.
@@ -797,7 +797,7 @@ The following arguments are supported:
 
   ~> **NOTE:** The system will use `520` or `532` connections from `max_connections` depending on your instance type.
 
-* `force_restart` - (Optional, Available since v1.75.0) Set it to true to make some parameter efficient when modifying them. Default to false.
+* `force_restart` - (Optional, Available since v1.75.0) Set it to true to make some parameter efficient when modifying them. Default to `false`.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with `aliyun`, `acs:`, `aliyun`, or `https://`. It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with `aliyun`, `acs:`, `http://`, or `https://`. It can be a null string.
@@ -825,7 +825,7 @@ The following arguments are supported:
 * `optimized_writes` - (Optional, Available since v1.245.0) Write optimization function switch. supported engine type: `MySQL`. Valid values:
   - optimized: Enable
   - none: Disable
-* `upgrade_time` - (Optional, Available since v1.126.0) The method to update the minor engine version. Default value: Immediate. It is valid only when `target_minor_version` is changed. Valid values:
+* `upgrade_time` - (Optional, Available since v1.126.0) The method to update the minor engine version. Default value: `Immediate`. It is valid only when `target_minor_version` is changed. Valid values:
   - Immediate: The minor engine version is immediately updated.
   - MaintainTime: The minor engine version is updated during the maintenance window. For more information about how to change the maintenance window, see ModifyDBInstanceMaintainTime.
   - SpecifyTime: The minor engine version is updated at the point in time you specify.
@@ -931,7 +931,7 @@ The following arguments are supported:
   - perfer
   - verify-ca
   - verify-full (supported only when the instance runs PostgreSQL 12 or later)
-* `ha_config` - (Optional, Available since v1.128.0) The primary/secondary switchover mode of the instance. Default value: Auto. Valid values:
+* `ha_config` - (Optional, Available since v1.128.0) The primary/secondary switchover mode of the instance. Default value: `Auto`. Valid values:
   - Auto: The system automatically switches over services from the primary to secondary instances in the event of a fault.
   - Manual: You must manually switch over services from the primary to secondary instances in the event of a fault.
 * `pg_bouncer_enabled`- (Optional, Available since v1.240.0) Modify the PgBouncer feature of the RDS PostgreSQL instance. Valid values:
@@ -956,7 +956,7 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only takes effect when the StorageAutoScale parameter is set to Enable.
 * `storage_threshold` - (Optional, Available since v1.129.0)The threshold in percentage based on which an automatic storage expansion is triggered. If the available storage reaches the threshold, ApsaraDB RDS increases the storage capacity of the instance.
-  Valid values: [10, 20, 30, 40, 50].
+  Valid values: `10`, `20`, `30`, `40`, `50`.
 
   -> **NOTE:** This parameter only takes effect when the StorageAutoScale parameter is set to Enable. The value must be greater than or equal to the total size of the current storage space of the instance.
 * `storage_upper_bound` - (Optional, Available since v1.129.0) The upper limit of the total storage space for automatic expansion of the storage space, that is, automatic expansion will not cause the total storage space of the instance to exceed this value. Unit: GB. The value must be ≥0.
@@ -992,7 +992,7 @@ The following arguments are supported:
 * `vpc_id` - (Optional, ForceNew, Available since v1.185.0) The VPC ID of the instance.
 
   -> **NOTE:** This parameter applies only to ApsaraDB RDS for MySQL instances. For more information about Upgrade the major engine version of an ApsaraDB RDS for MySQL instance, see [Upgrade the major engine version of an RDS instance in the ApsaraDB RDS console](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/upgrade-the-major-engine-version-of-an-apsaradb-rds-for-mysql-instance-1).
-* `effective_time` - (Optional, Available since v1.191.0) The method to update the engine version and change.  Default value: Immediate. Valid values:
+* `effective_time` - (Optional, Available since v1.191.0) The method to update the engine version and change.  Default value: `Immediate`. Valid values:
   - Immediate: The change immediately takes effect.
   - MaintainTime: The change takes effect during the specified maintenance window. For more information, see ModifyDBInstanceMaintainTime.
 
@@ -1001,7 +1001,7 @@ The following arguments are supported:
 
   -> **NOTE:**  This parameter is not required when creating an instance running MySQL, PostgreSQL, or SQL Server.It is required only when you need to create an instance with cloud disk encryption enabled using a specified key ID.
   You can configure RAM authorization to require a RAM user to enable cloud disk encryption when the RAM user is used to create an instance. If cloud disk encryption is disabled during the instance creation, the creation operation fails. To complete the configuration, you can attach the following policy to the RAM user: {"Version":"1","Statement":[{"Effect":"Deny","Action":"rds:CreateDBInstance","Resource":"*","Condition":{"StringEquals":{"rds:DiskEncryptionRequired":"false"}}}]}
-* `direction` - (Optional, Available since v1.209.1) The instance configuration type. Valid values: ["Up", "Down", "TempUpgrade", "Serverless"]
+* `direction` - (Optional, Available since v1.209.1) The instance configuration type. Valid values: `Up`, `Down`, `TempUpgrade`, `Serverless`
 * `bursting_enabled` - (Optional, Available since v1.242.0) Specifies whether to enable the I/O burst feature of general
   ESSDs. Valid values:
   - true
@@ -1044,7 +1044,7 @@ The pg_hba_conf mapping supports the following:
   -> **NOTE:** You can set this parameter to hostssl only when SSL encryption is enabled for the instance. For more information, see [Configure SSL encryption for an ApsaraDB RDS for PostgreSQL instance](https://www.alibabacloud.com/help/en/doc-detail/229518.htm).
 * `mask` - (Optional) The mask of the instance. If the value of the `Address` parameter is an IP address, you can use this parameter to specify the mask of the IP address.
 * `database` - (Required) The name of the database that the specified users are allowed to access. If you set this parameter to all, the specified users are allowed to access all databases in the instance. If you specify multiple databases, separate the database names with commas (,).
-* `priority_id` - (Required) The priority of an AD domain. If you set this parameter to 0, the AD domain has the highest priority. Valid values: 0 to 10000. This parameter is used to identify each AD domain. When you add an AD domain, the value of the PriorityId parameter of the new AD domain cannot be the same as the value of the PriorityId parameter for any existing AD domain. When you modify or delete an AD domain, you must also modify or delete the value of the PriorityId parameter for this AD domain.
+* `priority_id` - (Required) The priority of an AD domain. If you set this parameter to 0, the AD domain has the highest priority. Valid values: `0` to `10000`. This parameter is used to identify each AD domain. When you add an AD domain, the value of the PriorityId parameter of the new AD domain cannot be the same as the value of the PriorityId parameter for any existing AD domain. When you modify or delete an AD domain, you must also modify or delete the value of the PriorityId parameter for this AD domain.
 * `address` - (Required) The IP addresses from which the specified users can access the specified databases. If you set this parameter to 0.0.0.0/0, the specified users are allowed to access the specified databases from all IP addresses.
 * `user` - (Required) The user that is allowed to access the instance. If you specify multiple users, separate the usernames with commas (,).
 * `method` - (Required) The authentication method of Lightweight Directory Access Protocol (LDAP). Valid values: `trust`, `reject`, `scram-sha-256`, `md5`, `password`, `gss`, `sspi`, `ldap`, `radius`, `cert`, `pam`.
@@ -1057,7 +1057,7 @@ The pg_hba_conf mapping supports the following:
 The babelfish_config mapping supports the following:
 
 * `babelfish_enabled` - (Required, ForceNew) specifies whether to enable the Babelfish for the instance. If you set this parameter to **true**, you enable Babelfish for the instance. If you leave this parameter empty, you disable Babelfish for the instance.
-* `migration_mode` - (Required, ForceNew) The migration mode of the instance. Valid values: **single-db** and **multi-db**.
+* `migration_mode` - (Required, ForceNew) The migration mode of the instance. Valid values: `single-db` and **multi-db**.
 * `master_username` - (Required, ForceNew) The name of the administrator account. The name can contain lowercase letters, digits, and underscores (_). It must start with a letter and end with a letter or digit. It can be up to 63 characters in length and cannot start with pg.
 * `master_user_password` - (Required, ForceNew) The password of the administrator account. The password must contain at least three of the following character types: uppercase letters, lowercase letters, digits, and special characters. It must be 8 to 32 characters in length. The password can contain any of the following characters:! @ # $ % ^ & * () _ + - =
 

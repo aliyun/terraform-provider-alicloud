@@ -104,7 +104,7 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.223.0). Field 'name' has been deprecated from provider version 1.223.0. New field 'project_name' instead.
+* `name` - (Deprecated since v1.223.0). Field `name` has been deprecated from provider version 1.223.0. New field `project_name` instead.
 
 ## Attributes Reference
 

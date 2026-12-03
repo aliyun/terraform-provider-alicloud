@@ -91,8 +91,8 @@ resource "alicloud_arms_dispatch_rule" "default" {
 The following arguments are supported:
 
 * `dispatch_rule_name` - (Required) The name of the dispatch policy.
-* `dispatch_type` - (Optional) The alert handling method. Valid values: CREATE_ALERT: generates an alert. DISCARD_ALERT: discards the alert event and generates no alert.
-* `is_recover` - (Optional) Specifies whether to send the restored alert. Valid values: true: sends the alert. false: does not send the alert.
+* `dispatch_type` - (Optional) The alert handling method. Valid values: `CREATE_ALERT`: generates an alert. DISCARD_ALERT: discards the alert event and generates no alert.
+* `is_recover` - (Optional) Specifies whether to send the restored alert. Valid values: `true`: sends the alert. false: does not send the alert.
 * `group_rules` - (Required) Sets the event group. See [`group_rules`](#group_rules) below. It will be ignored  when `dispatch_type = "DISCARD_ALERT"`.
 * `label_match_expression_grid` - (Required) Sets the dispatch rule. See [`label_match_expression_grid`](#label_match_expression_grid) below.
 * `notify_rules` - (Required) Sets the notification rule. See [`notify_rules`](#notify_rules) below. It will be ignored  when `dispatch_type = "DISCARD_ALERT"`.
@@ -107,7 +107,7 @@ The group_rules supports the following:
 * `group_wait_time` - (Required) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
 * `group_interval` - (Required) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
 * `grouping_fields` - (Required， List<String>) The fields that are used to group events. Events with the same field content are assigned to a group. Alerts with the same specified grouping field are sent to the handler in separate notifications.
-* `repeat_interval` - (Optional) The silence period of repeated alerts. All alerts are repeatedly sent at specified intervals until the alerts are cleared. The minimum value is 61. Default to 600.
+* `repeat_interval` - (Optional) The silence period of repeated alerts. All alerts are repeatedly sent at specified intervals until the alerts are cleared. The minimum value is 61. Default to `600`.
 * `group_id` - (Computed) The ID of the group rule.
 
 ---
@@ -154,7 +154,7 @@ The label_match_expressions supports the following:
 The notify_rules supports the following:
 
 * `notify_objects` - (Required) Sets the notification object. See [`notify_objects`](#notify_rules-notify_objects) below.
-* `notify_channels` - (Required, List<String>) The notification method. Valid values: dingTalk, sms, webhook, email, and wechat.
+* `notify_channels` - (Required, List<String>) The notification method. Valid values: `dingTalk`, `sms`, `webhook`, `email`, and `wechat`.
 * `notify_start_time` - (Required, Available since v1.237.0) Start time of notification.
 * `notify_end_time` - (Required, Available since v1.237.0) End time of notification.
 
@@ -182,7 +182,7 @@ The notify_objects supports the following:
 
 * `notify_object_id` - (Required) The ID of the contact or contact group.
 * `name` - (Required) The name of the contact or contact group.
-* `notify_type` - (Required) The type of the alert contact. Valid values: ARMS_ROBOT: robot. ARMS_CONTACT: contact. ARMS_CONTACT_GROUP: contact group.
+* `notify_type` - (Required) The type of the alert contact. Valid values: `ARMS_ROBOT`: robot. ARMS_CONTACT: contact. ARMS_CONTACT_GROUP: contact group.
 
 ## Attributes Reference
 

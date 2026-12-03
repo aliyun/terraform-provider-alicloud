@@ -61,7 +61,7 @@ Terraform cannot destroy resource `alicloud_oss_bucket_request_payment`. Terrafo
 The following arguments are supported:
 
 * `bucket` - (Required, ForceNew) The name of the bucket.
-* `payer` - (Optional, Computed) The payer of the request and traffic fees.Valid values: BucketOwner: request and traffic fees are paid by the bucket owner. Requester: request and traffic fees are paid by the requester.
+* `payer` - (Optional, Computed) The payer of the request and traffic fees.Valid values: `BucketOwner`: request and traffic fees are paid by the bucket owner. Requester: request and traffic fees are paid by the requester.
 
 ## Attributes Reference
 

@@ -103,8 +103,8 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 15 mines) Used when create the Image.
-* `delete` - (Defaults to 5 mines) Used when delete the Image.
+* `create` - (Defaults to `15` mines) Used when create the Image.
+* `delete` - (Defaults to `5` mines) Used when delete the Image.
 
 ## Import
 

@@ -61,7 +61,7 @@ The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) ID of the ONS Instance that owns the topics.
 * `topic` - (Optional, Deprecated from v1.97.0+) Replaced by `topic_name` after version 1.97.0.
-* `topic_name` - (Optional, ForceNew, Available in v1.97.0+) Name of the topic. Two topics on a single instance cannot have the same name and the name cannot start with 'GID' or 'CID'. The length cannot exceed 64 characters.
+* `topic_name` - (Optional, ForceNew, Available in v1.97.0+) Name of the topic. Two topics on a single instance cannot have the same name and the name cannot start with `GID` or `CID`. The length cannot exceed 64 characters.
 * `message_type` - (Required, ForceNew) The type of the message. Read [Ons Topic Create](https://www.alibabacloud.com/help/doc-detail/29591.html) for further details.
 * `remark` - (Optional, ForceNew) This attribute is a concise description of topic. The length cannot exceed 128.
 * `perm` - (Deprecated) This attribute has been deprecated.

@@ -202,8 +202,8 @@ You can call the [DescribeVpcs](https://www.alibabacloud.com/help/en/doc-detail/
   - true: An enterprise security group is automatically created and used.
   - false: A basic security group is automatically created and used.
 * `manager` - (Optional, ForceNew, Set) The configurations of the cluster management node. See [`manager`](#manager) below.
-* `max_core_count` - (Optional, Computed, Int, Available since v1.288.0) The total number of CPU cores of the compute nodes that the cluster can manage. Valid values: 0 to 100000.
-* `max_count` - (Optional, Computed, Int, Available since v1.288.0) The number of compute nodes that the cluster can manage. Valid values: 0 to 5000.
+* `max_core_count` - (Optional, Computed, Int, Available since v1.288.0) The total number of CPU cores of the compute nodes that the cluster can manage. Valid values: `0` to `100000`.
+* `max_count` - (Optional, Computed, Int, Available since v1.288.0) The number of compute nodes that the cluster can manage. Valid values: `0` to `5000`.
 * `monitor_spec` - (Optional, Computed, List, Available since v1.288.0) The monitoring configuration of the cluster. See [`monitor_spec`](#monitor_spec) below.
 * `queues` - (Optional, ForceNew, List, Available since v1.288.0) The queue configurations of the cluster. The value range of N is 0 to 8. See [`queues`](#queues) below.
 * `resource_group_id` - (Optional, ForceNew, Computed) The ID of the resource group to which the cluster belongs.
@@ -240,7 +240,7 @@ The addons supports the following:
 The cluster_credentials supports the following:
 
 * `key_pair_name` - (Optional, ForceNew, Available since v1.270.0) The SSH key of root of the cluster node.
-* `password` - (Optional, ForceNew) The root password of the cluster node. It is 8 to 20 characters in length and must contain three types of characters: uppercase and lowercase letters, numbers, and special symbols. Special symbols can be: () ~! @ # $ % ^ & * - = + { } [ ] : ; ',. ? /
+* `password` - (Optional, ForceNew) The root password of the cluster node. It is 8 to 20 characters in length and must contain three types of characters: uppercase and lowercase letters, numbers, and special symbols. Special symbols can be: `( ) ~ ! @ # $ % ^ & * - = + { } [ ] : ; ' , . ? /`.
 
 ---
 
@@ -297,13 +297,13 @@ The manager-manager_node supports the following:
   - When PeriodUnit = Week: 1, 2, 3.
   - When PeriodUnit = Month: 1, 2, 3, 6, 12, 24, 36, 48, 60.
 
-Default value: 1.
+Default value: `1`.
 
 * `duration` - (Optional, ForceNew, Computed, Int) The duration of the preemptible instance, in hours. Value:
   - : After the instance is created, Alibaba Cloud will ensure that the instance will not be automatically released after one hour of operation. After one hour, the system will compare the bid price with the market price in real time and check the resource inventory to determine the holding and recycling of the instance.
   - 0: After creation, Alibaba Cloud does not guarantee the running time of the instance. The system compares the bid price with the market price in real time and checks the resource inventory to determine the holding and recycling of the instance.
 
-Default value: 1.
+Default value: `1`.
 
 * `enable_ht` - (Optional, ForceNew) Specifies whether to enable hyper-threading on the management node.
 * `image_id` - (Optional, ForceNew) The ID of the image used by the management node.

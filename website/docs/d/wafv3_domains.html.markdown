@@ -78,18 +78,18 @@ The domains supports the following attributes:
 
 The listen supports the following attributes:
 
-* `cert_id` - The ID of the certificate to be added. This parameter is used only if the value of **https_ports** is not empty (indicating that the domain name uses the HTTPS protocol).
-* `cipher_suite` - The type of encryption suite to add. This parameter is used only if the value of **https_ports** is not empty (indicating that the domain name uses the HTTPS protocol).
+* `cert_id` - The ID of the certificate to be added. This parameter is used only if the value of `https_ports` is not empty (indicating that the domain name uses the HTTPS protocol).
+* `cipher_suite` - The type of encryption suite to add. This parameter is used only if the value of `https_ports` is not empty (indicating that the domain name uses the HTTPS protocol).
 * `custom_ciphers` - The specific custom encryption suite to add.
-* `enable_tlsv3` - Whether TSL1.3 version is supported. This parameter is used only if the value of **https_ports** is not empty (indicating that the domain name uses the HTTPS protocol).
-* `exclusive_ip` - Whether to enable exclusive IP address. This parameter is used only when the value of **ipv6_enabled** is **false** (indicating that IPv6 is not enabled) and the value of **protection_resource** is **share** (indicating that a shared cluster is used).
+* `enable_tlsv3` - Whether TSL1.3 version is supported. This parameter is used only if the value of `https_ports` is not empty (indicating that the domain name uses the HTTPS protocol).
+* `exclusive_ip` - Whether to enable exclusive IP address. This parameter is used only when the value of `ipv6_enabled` is **false** (indicating that IPv6 is not enabled) and the value of `protection_resource` is **share** (indicating that a shared cluster is used).
 * `focus_https` - Whether to enable the forced jump of HTTPS. This parameter is used only when the value of `https_ports` is not empty (indicating that the domain name uses HTTPS protocol) and the value of httports is empty (indicating that the domain name does not use HTTP protocol).
-* `http2_enabled` - Whether to turn on http2. This parameter is used only if the value of **https_ports** is not empty (indicating that the domain name uses the HTTPS protocol).
+* `http2_enabled` - Whether to turn on http2. This parameter is used only if the value of `https_ports` is not empty (indicating that the domain name uses the HTTPS protocol).
 * `http_ports` - The listening port of the HTTP protocol.
 * `https_ports` - The listening port of the HTTPS protocol.
 * `ipv6_enabled` - Whether IPv6 is turned on.
 * `protection_resource` - The type of protection resource to use.
-* `tls_version` - The version of TLS to add. This parameter is used only if the value of **https_ports** is not empty (indicating that the domain name uses the HTTPS protocol).
+* `tls_version` - The version of TLS to add. This parameter is used only if the value of `https_ports` is not empty (indicating that the domain name uses the HTTPS protocol).
 * `xff_header_mode` - WAF obtains the real IP address of the client.
 * `xff_headers` - Set the list of custom fields used to obtain the client IP address.
 
@@ -101,16 +101,18 @@ The redirect supports the following attributes:
 
 * `backends` - The IP address of the origin server corresponding to the domain name or the back-to-origin domain name of the server.
 * `connect_timeout` - Connection timeout, Unit: seconds, value range: 5~120.
-* `focus_http_backend` - Whether to enable forced HTTP back-to-origin. This parameter is used only if the value of **https_ports** is not empty (indicating that the domain name uses the HTTPS protocol).
+* `focus_http_backend` - Whether to enable forced HTTP back-to-origin. This parameter is used only if the value of `https_ports` is not empty (indicating that the domain name uses the HTTPS protocol).
 * `keepalive` - Open long connection, default true.
 * `keepalive_requests` - Number of long connections, default: `60`. range :60-1000.
 * `keepalive_timeout` - Long connection over time, default: `15`. Range: 1-60.
 * `loadbalance` - The load balancing algorithm used when returning to the source.
 * `read_timeout` - Read timeout duration. Unit: seconds, Value range: 5~1800.
-* `request_headers` - The traffic tag field and value of the domain name, which is used to mark the traffic processed by WAF. the format of this parameter value is **[{" k ":"_key_"," v ":"_value_"}]**. where_key_represents the specified custom request header field, and_value_represents the value set for this field.By specifying the custom request header field and the corresponding value, when the access traffic of the domain name passes through WAF, WAF automatically adds the specified custom field value to the request header as the traffic mark, which is convenient for backend service statistics.Explain that if the custom header field already exists in the request, the system will overwrite the value of the custom field in the request with the set traffic tag value.
+* `request_headers` - The traffic tag field and value of the domain name, which is used to mark the traffic processed by WAF. the format of this parameter value is **[{" k ":"_key_"," v ":"_value_"}]**. `where_key_represents` the specified custom request header field, `and_value_represents` the value set for this field.By specifying the custom request header field and the corresponding value, when the access traffic of the domain name passes through WAF, WAF automatically adds the specified custom field value to the request header as the traffic mark, which is convenient for backend service statistics.Explain that if the custom header field already exists in the request, the system will overwrite the value of the custom field in the request with the set traffic tag value.
 * `retry` - Back to Source Retry. default `true`, retry 3 times by default.
-* `sni_enabled` - Whether to enable back-to-source SNI. This parameter is used only if the value of **https_ports** is not empty (indicating that the domain name uses the HTTPS protocol).
-* `sni_host` - Sets the value of the custom SNI extension field. If this parameter is not set, the value of the **Host** field in the request header is used as the value of the SNI extension field by default.In general, you do not need to customize SNI unless your business has special configuration requirements. You want WAF to use SNI that is inconsistent with the actual request Host in the back-to-origin request (that is, the custom SNI set here).> This parameter is required only when **sni_enalbed** is set to **true** (indicating that back-to-source SNI is enabled).
+* `sni_enabled` - Whether to enable back-to-source SNI. This parameter is used only if the value of `https_ports` is not empty (indicating that the domain name uses the HTTPS protocol).
+* `sni_host` - Sets the value of the custom SNI extension field. If this parameter is not set, the value of the **Host** field in the request header is used as the value of the SNI extension field by default. In general, you do not need to customize SNI unless your business has special configuration requirements. You want WAF to use SNI that is inconsistent with the actual request Host in the back-to-origin request (that is, the custom SNI set here).
+
+> This parameter is required only when `sni_enabled` is set to **true** (indicating that back-to-source SNI is enabled).
 * `write_timeout` - Write timeout duration. **Unit**: seconds, **Value range**:5~1800.
 
 ---
@@ -119,5 +121,5 @@ The redirect supports the following attributes:
 
 The request_headers supports the following attributes:
 
-* `key` - The traffic tag field and value of the domain name, which is used to mark the traffic processed by WAF. the format of this parameter value is **[{" k ":"_key_"," v ":"_value_"}]**. where_key_represents the specified custom request header field, and_value_represents the value set for this field.By specifying the custom request header field and the corresponding value, when the access traffic of the domain name passes through WAF, WAF automatically adds the specified custom field value to the request header as the traffic mark, which is convenient for backend service statistics.Explain that if the custom header field already exists in the request, the system will overwrite the value of the custom field in the request with the set traffic tag value.
-* `value` - The traffic tag field and value of the domain name, which is used to mark the traffic processed by WAF. the format of this parameter value is **[{" k ":"_key_"," v ":"_value_"}]**. where_key_represents the specified custom request header field, and_value_represents the value set for this field.By specifying the custom request header field and the corresponding value, when the access traffic of the domain name passes through WAF, WAF automatically adds the specified custom field value to the request header as the traffic mark, which is convenient for backend service statistics.Explain that if the custom header field already exists in the request, the system will overwrite the value of the custom field in the request with the set traffic tag value.
+* `key` - The traffic tag field and value of the domain name, which is used to mark the traffic processed by WAF. the format of this parameter value is **[{" k ":"_key_"," v ":"_value_"}]**. `where_key_represents` the specified custom request header field, `and_value_represents` the value set for this field.By specifying the custom request header field and the corresponding value, when the access traffic of the domain name passes through WAF, WAF automatically adds the specified custom field value to the request header as the traffic mark, which is convenient for backend service statistics.Explain that if the custom header field already exists in the request, the system will overwrite the value of the custom field in the request with the set traffic tag value.
+* `value` - The traffic tag field and value of the domain name, which is used to mark the traffic processed by WAF. the format of this parameter value is **[{" k ":"_key_"," v ":"_value_"}]**. `where_key_represents` the specified custom request header field, `and_value_represents` the value set for this field.By specifying the custom request header field and the corresponding value, when the access traffic of the domain name passes through WAF, WAF automatically adds the specified custom field value to the request header as the traffic mark, which is convenient for backend service statistics.Explain that if the custom header field already exists in the request, the system will overwrite the value of the custom field in the request with the set traffic tag value.

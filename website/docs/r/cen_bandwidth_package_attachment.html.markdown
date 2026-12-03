@@ -56,7 +56,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - ID of the resource, the same as bandwidth_package_id.
+* `id` - ID of the resource, the same as `bandwidth_package_id`.
 
 ## Timeouts
 

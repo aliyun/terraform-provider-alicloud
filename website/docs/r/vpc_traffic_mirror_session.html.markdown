@@ -112,7 +112,7 @@ resource "alicloud_vpc_traffic_mirror_session" "default" {
 The following arguments are supported:
 
 * `dry_run` - (Optional) Whether to PreCheck only this request, value:
-  - **true**: sends a check request and does not create a mirror session. Check items include whether required parameters are filled in, request format, and restrictions. If the check fails, the corresponding error is returned. If the check passes, the error code 'DryRunOperation' is returned '.
+  - **true**: sends a check request and does not create a mirror session. Check items include whether required parameters are filled in, request format, and restrictions. If the check fails, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
   - **false** (default): Sends a normal request and directly creates a mirror session after checking.
 * `enabled` - (Optional) Specifies whether to enable traffic mirror sessions. default to `false`.
 * `packet_length` - (Optional, ForceNew, Available since v1.206.0) Maximum Transmission Unit (MTU).

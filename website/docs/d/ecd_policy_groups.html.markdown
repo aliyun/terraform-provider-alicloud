@@ -88,7 +88,7 @@ The groups supports the following attributes:
 * `policy_group_type` - The type of policy group.
 * `status` - The status of policy.
 * `usb_redirect` - The usb redirect policy.
-* `visual_quality` - The quality of visual.sae_ecdsae_nameecd_po
+* `visual_quality` - The quality of the visual display.
 * `watermark` - The watermark policy.
 * `watermark_transparency` - The watermark transparency.
 * `watermark_type` - The type of watemark.

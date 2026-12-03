@@ -66,7 +66,7 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.216.0). Field 'name' has been deprecated from provider version 1.216.0. New field 'customer_gateway_name' instead.
+* `name` - (Deprecated since v1.216.0). Field `name` has been deprecated from provider version 1.216.0. New field `customer_gateway_name` instead.
 
 ## Attributes Reference
 

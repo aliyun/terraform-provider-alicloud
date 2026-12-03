@@ -241,7 +241,7 @@ The config-rate_limit-threshold supports the following:
 
 The config-rate_limit-threshold-response_status supports the following:
 
-* `code` - (Optional, Int) HTTP response code. Currently, the available value of code is only 404. Valid values: '404'
+* `code` - (Optional, Int) HTTP response code. Currently, the available value of code is only 404. Valid values: `404`
 * `count` - (Optional, Int) The maximum number of times the specified status code can be returned.
 * `ratio` - (Optional, Int) The upper limit of the percentage of occurrences of the specified status code among all responses.
 

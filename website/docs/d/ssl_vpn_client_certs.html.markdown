@@ -52,4 +52,4 @@ The certs supports the following attributes:
 * `name` - The name of the SSL-VPN client certificate.
 * `create_time` - The time of creation.
 * `end_time` - The expiration time of the client certificate.
-* `status` - The status of the client certificate. valid value:expiring-soon, normal, expired.
+* `status` - The status of the client certificate. valid values: `expiring-soon`, `normal` and `expired`.

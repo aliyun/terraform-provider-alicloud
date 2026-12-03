@@ -87,7 +87,7 @@ The rule-default_retention supports the following:
 
 * `days` - (Optional, Int) The number of days for compliant retention. This parameter is mutually exclusive with the Years parameter; only one of them can be specified.
 * `mode` - (Optional) Compliance retention mode.
-* `years` - (Optional, Int) Default retention period in years. Valid values: 1 to 100. You can specify either Days or Years, but not both.
+* `years` - (Optional, Int) Default retention period in years. Valid values: `1` to `100`. You can specify either Days or Years, but not both.
 
 ## Attributes Reference
 

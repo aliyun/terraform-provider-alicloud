@@ -171,7 +171,7 @@ The code supports the following:
 
 The custom_container_config supports the following:
 
-* `acceleration_type` - (Optional, Deprecated since v1.228.0) Whether to enable Image acceleration. Default: The Default value, indicating that image acceleration is enabled. None: indicates that image acceleration is disabled. (Obsolete)
+* `acceleration_type` - (Optional, Deprecated since v1.228.0) Whether to enable Image acceleration. Valid values: `Default` (image acceleration is enabled) and `None` (image acceleration is disabled). (Obsolete)
 * `acr_instance_id` - (Optional, Deprecated since v1.228.0) ACR Enterprise version Image Repository ID, which must be entered when using ACR Enterprise version image. (Obsolete)
 * `command` - (Optional, List) Container startup parameters.
 * `entrypoint` - (Optional, List) Container start command.

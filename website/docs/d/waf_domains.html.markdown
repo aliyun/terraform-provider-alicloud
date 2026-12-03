@@ -33,7 +33,7 @@ The following arguments are supported:
 * `name_regex` - (Optional) A regex string to filter results by domain name.
 * `instance_id` - (Required) The Id of waf instance to which waf domain belongs.
 * `resource_group_id` - (Optional, Available in v1.94.0+) The ID of the resource group to which the queried domain belongs in Resource Management.
-* `enable_details` - (Optional, Available in v1.94.0+) Default to false and only output `id`, `domain_name`. Set it to true can output more details.
+* `enable_details` - (Optional, Available in v1.94.0+) Default to `false` and only output `id`, `domain_name`. Set it to true can output more details.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

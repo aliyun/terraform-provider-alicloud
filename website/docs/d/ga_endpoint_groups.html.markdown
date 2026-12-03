@@ -127,7 +127,7 @@ The following attributes are exported in addition to the arguments listed above:
 The groups supports the following attributes:
 
 * `id` - The ID of the Endpoint Group.
-* `endpoint_group_id` - The endpoint_group_id of the Endpoint Group.
+* `endpoint_group_id` - The `endpoint_group_id` of the Endpoint Group.
 * `listener_id` - The ID of the listener that is associated with the endpoint group.
 * `endpoint_group_region` - The ID of the region where the endpoint group is deployed.
 * `name` - The name of the endpoint group.
