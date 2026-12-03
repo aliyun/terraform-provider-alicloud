@@ -51,6 +51,7 @@ func resourceAliCloudEsaCompressionRule() *schema.Resource {
 			"rule_enable": {
 				Type:         schema.TypeString,
 				Optional:     true,
+				Computed:     true,
 				ValidateFunc: validators.StringInSlice([]string{"on", "off"}, false),
 			},
 			"rule_name": {

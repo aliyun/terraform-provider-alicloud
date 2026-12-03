@@ -120,12 +120,12 @@ The following arguments are supported:
 * `description` - (Optional, Computed, Available since v1.270.0) Cluster description.
 * `multi_zones` - (Optional, ForceNew, Computed, List) The multi-zone configuration. See [`multi_zones`](#multi_zones) below.
 * `node_count` - (Optional, Computed, Int, Available since v1.270.0) The number of nodes. Valid values: 2 to 16. This parameter is required when NodeScaleMin and NodeScaleMax are configured to define the auto-scaling range.
-* `node_scale_max` - (Optional, Computed, Int, Available since v1.270.0) Maximum value for serverless node auto scaling. Valid values range from 4 to 32 and must be greater than the minimum value.  
+* `node_scale_max` - (Optional, Computed, Int, Available since v1.270.0) Maximum value for serverless node auto scaling. Valid values range from 4 to 32 and must be greater than the minimum value.
 * `node_scale_min` - (Optional, Computed, Int, Available since v1.270.0) The minimum value for serverless node auto-scaling. Valid values: 4–32.
 * `resource_group_id` - (Optional, Computed, Available since v1.270.0) Resource group ID of the cluster.
 * `scale_max` - (Optional, Computed) The maximum value for serverless auto scaling. This parameter is not recommended. We recommend that you use NodeCount, NodeScaleMin, and NodeScaleMax to configure auto scaling capabilities.
 * `scale_min` - (Optional, Computed) The minimum value for serverless auto scaling. This parameter is not recommended. We recommend that you use NodeCount, NodeScaleMin, and NodeScaleMax to configure auto scaling capabilities.
-* `tags` - (Optional, Map, Available since v1.270.0) Tag information.  
+* `tags` - (Optional, Map, Available since v1.270.0) Tag information.
 * `vpc_id` - (Optional, ForceNew) The VPC ID.
 * `vswitch_id` - (Optional, ForceNew) vSwitch ID.
 * `zone_id` - (Optional, ForceNew) The zone ID.
@@ -176,7 +176,7 @@ The endpoints supports the following attributes:
 
 ---
 
-### `endpoints.ports`
+### `endpoints-ports`
 
 The ports supports the following attributes:
 

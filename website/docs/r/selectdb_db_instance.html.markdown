@@ -129,7 +129,7 @@ The instance_net_infos supports the following:
 
 ---
 
-### `instance_net_infos.port_list`
+### `instance_net_infos-port_list`
 
 The port_list supports the following:
 

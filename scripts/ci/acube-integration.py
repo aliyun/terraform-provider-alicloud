@@ -2,6 +2,7 @@
 """Exact-SHA Code integration checks. CI orchestrates; preproduction FC executes."""
 import argparse
 import copy
+from datetime import datetime
 from decimal import Decimal, InvalidOperation
 import hashlib
 import http.client
@@ -18,8 +19,8 @@ import time
 import urllib.error
 import urllib.request
 
-from acube_diagnostics import (REUSE_SCAN_LIMIT, acc_execution_counts, publish_acc_summary, publish_planning_failure, publish_report, redact,
-                               report_directory, terminal_report)
+from acube_diagnostics import (REUSE_SCAN_LIMIT, acc_execution_counts, publish_acc_summary, publish_failure_index,
+                               publish_planning_failure, publish_report, redact, report_directory, terminal_report)
 import doc_examples
 import acctest_verdict
 import integration_receipts
@@ -32,6 +33,10 @@ MAX_CASES_PER_TASK = 500  # provider-run admission limit
 # How long ACube may stay unavailable in a row, e.g. while preproduction redeploys, before a safe call fails.
 UNAVAILABLE_WINDOW_SECONDS = 5 * 60
 REUSE_SPLIT_WINDOW_SECONDS = 5 * 60
+EXAMPLES_TASK_TIMEOUT_SECONDS = 60 * 60
+EXAMPLES_WAIT_SECONDS = 65 * 60
+LOG_INDEX_WINDOW_SECONDS = 60
+NO_PROGRESS_WINDOW_SECONDS = 15 * 60
 
 
 def digest(value):
@@ -188,15 +193,16 @@ class Client:
         self.token = token
         self.opener = urllib.request.build_opener(NoRedirect)
 
-    def call(self, method, path, body=None):
+    def call(self, method, path, body=None, deadline=None):
         payload = None if body is None else json.dumps(body).encode()
         request = urllib.request.Request(BASE_URL + '/api/v1/provider_runs' + path, data=payload, method=method,
             headers={'X-Provider-Run-Token': self.token, 'Content-Type': 'application/json'})
         # Replay only read-only queries, immutable receipt writes, or server-fenced submissions.
         safe = method == 'GET' or path in ('/sources/import', '/acctest/reusable-cases',
                                          '/integration-checks/reusable', '/integration-checks/results') or body and body.get('idempotencyKey')
-        # Each call starts a new window, so a later outage gets the full window again.
-        deadline = time.monotonic() + UNAVAILABLE_WINDOW_SECONDS
+        # Callers may share an absolute monotonic deadline across a batch of queries.
+        deadline = min(time.monotonic() + UNAVAILABLE_WINDOW_SECONDS, deadline) if deadline is not None \
+            else time.monotonic() + UNAVAILABLE_WINDOW_SECONDS
         for attempt in itertools.count():
             try:
                 with self.opener.open(request, timeout=max(1, min(90, deadline - time.monotonic()))) as response:
@@ -232,16 +238,30 @@ class Client:
                 return value['data']
             except urllib.error.HTTPError as error:
                 error.close()
+                reason = 'HTTP ' + str(error.code)
                 if error.code == 409 and path in ('/integration-checks/reusable', '/integration-checks/results'):
                     raise integration_receipts.ReceiptConflict('ACube HTTP 409') from None
                 if not safe or error.code not in (429, 502, 503, 504) or time.monotonic() >= deadline:
                     raise ValueError('ACube HTTP ' + str(error.code)) from None
             except (urllib.error.URLError, TimeoutError, socket.timeout, ConnectionError,
-                    http.client.BadStatusLine, http.client.IncompleteRead):
+                    http.client.BadStatusLine, http.client.IncompleteRead) as error:
+                reason = type(error).__name__
                 if not safe or time.monotonic() >= deadline:
                     raise ValueError('ACube unavailable; rerun the same CI run to recover the original receipt') from None
-            print(json.dumps({'acubeRetry': attempt + 1, 'method': method, 'path': path}), flush=True)
-            time.sleep(max(0, min(2 ** attempt, 20, deadline - time.monotonic())))
+            remaining = max(0, deadline - time.monotonic())
+            delay = max(0, min(2 ** attempt, 20, remaining))
+            print(json.dumps({'acubeRetry': attempt + 1, 'attempt': attempt + 1, 'reason': reason,
+                              'method': method, 'path': path, 'delay': delay, 'remaining': remaining}), flush=True)
+            time.sleep(delay)
+
+
+def parse_heartbeat(value):
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        return datetime.fromisoformat(value.replace('Z', '+00:00')).timestamp()
+    except (ValueError, OverflowError, OSError):
+        return None
 
 
 def validate_result(status, request, *, require_pass=False):
@@ -264,6 +284,8 @@ def validate_result(status, request, *, require_pass=False):
     if type(result.get('exitCode')) not in (int, float) or (result['exitCode'] != 0 and not case_failure) or result.get('timedOut') is True:
         raise ValueError('Invalid successful result')
     if request['mode'] == 'acctest':
+        if (result.get('accountSite') or 'domestic') != request.get('accountSite', 'domestic'):
+            raise ValueError('AccTest account site mismatch')
         tests = result.get('tests') or {}
         cases = tests.get('cases') if isinstance(tests, dict) else None
         if (not isinstance(cases, list) or any(not isinstance(c, dict) for c in cases)
@@ -344,13 +366,17 @@ def reusable_cases(client, request, split_deadline=None):
     return matches
 
 
-def acc_batches(packages):
+def acc_batches(packages, international_cases):
     for package, cases in packages.items():
         if not cases:
             raise ValueError('Empty AccTest package selection: ' + package)
-        for start in range(0, len(cases), MAX_CASES_PER_TASK):
-            name = package if len(cases) <= MAX_CASES_PER_TASK else f'{package}#{start // MAX_CASES_PER_TASK + 1}'
-            yield name, package, cases[start:start + MAX_CASES_PER_TASK]
+        international = set(international_cases.get(package, []))
+        groups = ((package, 'domestic', [case for case in cases if case not in international]),
+                  (package + '#intl', 'intl', [case for case in cases if case in international]))
+        for group, site, selected in groups:
+            for start in range(0, len(selected), MAX_CASES_PER_TASK):
+                name = group if len(selected) <= MAX_CASES_PER_TASK else f'{group}#{start // MAX_CASES_PER_TASK + 1}'
+                yield name, package, selected[start:start + MAX_CASES_PER_TASK], site
 
 
 def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environment=None, recovery=False):
@@ -361,9 +387,9 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
     report_directory(output)
     items = []
     if kind == 'acctest':
-        items = list(acc_batches(frozen['packages']))
+        items = list(acc_batches(frozen['packages'], frozen.get('scope', {}).get('internationalCases', {})))
     else:
-        items = [(e['name'], None, e) for e in frozen['examples']]
+        items = [(e['name'], None, e, None) for e in frozen['examples']]
     (output / 'plan.json').write_text(json.dumps(frozen, indent=2))
     (output / 'plan.json').chmod(0o600)
     scope_errors = scope_blockers(frozen.get('scope', {}), kind)
@@ -413,30 +439,60 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
     if (capabilities.get('submissionIdempotency') != 'oss-admission-v1'
             or kind == 'acctest' and capabilities.get('accTestReuseQuery') != 'complete-v1'
             or kind == 'examples' and not {doc_examples.example_action(value['document'])
-                                           for _, _, value in items} <= set(capabilities.get('hclActions', []))):
+                                           for _, _, value, _ in items} <= set(capabilities.get('hclActions', []))):
         raise ValueError('ACube CI capability is not deployed; no cloud task submission authorized')
     sources = [client.call('POST', '/sources/import', {'repository': REPOSITORY, 'commitSha': frozen[key]}) for key in ('head','base')]
     if any(not re.fullmatch('[a-f0-9]{64}', s.get('sourceId', '')) for s in sources): raise ValueError('Invalid source import')
     failures = []
+    failure_entries = []
     review_batches = []
     pending = []
     reuse_plans = []
+
+    def record_failure(report, report_file):
+        summary = (report.get('failureSummary') or report.get('error')
+                   or report.get('validationError') or 'ACube task failed')
+        failures.append({'name': report['name'], 'taskId': report['taskId'], 'error': summary})
+        failure_entries.append({'taskId': report['taskId'], 'name': report['name'],
+                                'failedPhase': report.get('failedPhase'), 'failureSummary': summary,
+                                'nextStep': report.get('nextStep'), 'reportFile': report_file})
+        publish_failure_index(output, kind, run_id, failure_entries)
+        event = {'runId': run_id, 'job': 'IntegrationTest' if kind == 'acctest' else 'DocsExampleTest',
+                 'taskId': report['taskId'], 'name': report['name'],
+                 'failedPhase': report.get('failedPhase'), 'failureSummary': summary}
+        print('HIGHLIGHT__[ERROR] ' + redact(json.dumps(event, ensure_ascii=False), limit=4000), flush=True)
+
+    def waiting_failure(item_file, task_id, record, status, message, last_heartbeat=None):
+        item_file.write_text(json.dumps({**record, 'status': status, 'logs': {}}, indent=2))
+        item_file.chmod(0o600)
+        report = terminal_report(record['name'], task_id, status, record['request'], message, {})
+        report['nextStep'] = ('Inspect the remote task and resume original receipt ' + task_id
+                              + '; local waiting stopped without changing remote task state.')
+        report['diagnosticWarning'] = 'Local wait ended before a terminal ACube result; original receipt retained'
+        if last_heartbeat:
+            report['lastHeartbeatAt'] = last_heartbeat[0]
+        report_file = publish_report(output, report)
+        record_failure(report, report_file)
     acc_rows = {name: dict(name=name, total=len(cases), reused=None, toRun=None,
                           reuseValidation='unconfirmed', originalTaskIds=[], stage='reuse-query',
                           executed=0, passed=0, failed=0, skipped=0, unknown=len(cases))
-                for name, _, cases in items} if kind == 'acctest' else {}
+                for name, _, cases, _ in items} if kind == 'acctest' else {}
     receipt_directory = output
     if environment:
         receipt_directory = output / ('receipts-' + environment)
         receipt_directory.mkdir(exist_ok=True, mode=0o700)
-    for name, package, value in items:
+    for name, package, value, site in items:
         request = {'sourceId': sources[0]['sourceId'], 'checkBaseSourceId': sources[1]['sourceId'],
                    'commitSha': frozen['head'], 'baseCommitSha': frozen['base'], 'headRepo': REPOSITORY, 'baseRepo': REPOSITORY,
-                   'mode': 'acctest' if kind == 'acctest' else 'hcl', 'timeoutSeconds': 21600,
+                   'mode': 'acctest' if kind == 'acctest' else 'hcl',
+                   'timeoutSeconds': EXAMPLES_TASK_TIMEOUT_SECONDS if kind == 'examples' else 21600,
                    'authorizationRef': 'code-ci:' + run_id + '/mr/' + str(frozen.get('mergeRequestId') or 'none')}
-        if kind == 'acctest': request.update(testCases=value, variables={'TEST':package},
-                                           testConcurrency=2)
-        else: request.update(mainTf=value['mainTf'], hclAction=doc_examples.example_action(value['document']))
+        if kind == 'acctest':
+            request.update(testCases=value, variables={'TEST': package}, testConcurrency=2)
+            if site == 'intl':
+                request['accountSite'] = site
+        else:
+            request.update(mainTf=value['mainTf'], hclAction=doc_examples.example_action(value['document']))
         # A documentation inventory/contract cannot change an identical ACC submission key.
         identity = {'run':run_id, 'kind':kind, 'name':name, 'request':request}
         if environment:
@@ -520,7 +576,10 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
             record.update(receipt=receipt, submission='accepted')
             if kind == 'acctest': acc_rows[name]['taskId'] = task_id
             item_file.write_text(json.dumps(record, indent=2))
-            pending.append((item_file, task_id, record, time.monotonic() + 8 * 3600))
+            submitted_at = time.monotonic()
+            wait_seconds = EXAMPLES_WAIT_SECONDS if kind == 'examples' else 8 * 3600
+            pending.append((item_file, task_id, record, submitted_at + wait_seconds,
+                            submitted_at, None, submitted_at))
             print(json.dumps({'name': name, 'taskId': task_id, 'sourceId': request['sourceId'],
                               'reused': receipt.get('reused')}), flush=True)
         except ValueError as error:
@@ -532,27 +591,60 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
     # without making the next submission wait for this batch to finish.
     while pending:
         running = []
-        for item_file, task_id, record, deadline in pending:
+        round_deadline = time.monotonic() + UNAVAILABLE_WINDOW_SECONDS
+        for item_file, task_id, record, deadline, submitted_at, last_heartbeat, heartbeat_changed_at in pending:
             try:
-                status = client.call('GET', '/' + task_id)
+                status = client.call('GET', '/' + task_id, deadline=round_deadline)
+                now = time.monotonic()
                 if status.get('status') not in TERMINAL:
-                    if time.monotonic() > deadline:
-                        raise ValueError('CI wait expired; resume original receipt ' + task_id)
-                    running.append((item_file, task_id, record, deadline))
+                    result = status.get('result') or {}
+                    heartbeat = result.get('heartbeatAt') if isinstance(result, dict) else None
+                    parsed_heartbeat = parse_heartbeat(heartbeat)
+                    if parsed_heartbeat is not None:
+                        if last_heartbeat is None or parsed_heartbeat > last_heartbeat[1]:
+                            last_heartbeat = (heartbeat, parsed_heartbeat)
+                            heartbeat_changed_at = now
+                        elif now - heartbeat_changed_at >= NO_PROGRESS_WINDOW_SECONDS:
+                            waiting_failure(
+                                item_file, task_id, record, status,
+                                f'NO_PROGRESS: heartbeat did not advance for {NO_PROGRESS_WINDOW_SECONDS} seconds; '
+                                + 'resume original receipt ' + task_id, last_heartbeat)
+                            continue
+                    if now >= deadline:
+                        waiting_failure(item_file, task_id, record, status,
+                                        'CI wait expired; resume original receipt ' + task_id)
+                        continue
+                    row = {'acubeHeartbeat': 'IntegrationTest' if kind == 'acctest' else 'DocsExampleTest',
+                           'pending': len(pending), 'taskId': task_id, 'name': redact(record['name']),
+                           'status': redact(status.get('status', 'unknown')),
+                           'elapsed': max(0, int(now - submitted_at)),
+                           'remaining': max(0, int(deadline - now))}
+                    if isinstance(result, dict):
+                        for key in ('startedAt', 'heartbeatAt', 'lastLogAt'):
+                            if result.get(key) is not None:
+                                row[key] = redact(result[key], limit=200)
+                    print(json.dumps(row, ensure_ascii=False), flush=True)
+                    running.append((item_file, task_id, record, deadline, submitted_at,
+                                    last_heartbeat, heartbeat_changed_at))
                     continue
                 logs = {}
                 log_warning = None
                 try:
-                    logs = client.call('GET', '/' + task_id + '/logs')
+                    logs = client.call('GET', '/' + task_id + '/logs',
+                                       deadline=time.monotonic() + LOG_INDEX_WINDOW_SECONDS)
                 except ValueError:
                     log_warning = 'Remote log index unavailable; original task result retained'
                 item_file.write_text(json.dumps({**record, 'status': status, 'logs': logs}, indent=2))
                 item_file.chmod(0o600)
                 validation_error = None
                 failed_cases = []
+                reuse_proof = None
                 try:
                     request = record['request']
-                    validate_result(status, request, require_pass=request.get('variables', {}).get('TEST') in full_packages)
+                    reuse_proof = doc_examples.verify_compatible_receipt(record.get('receipt'), status, request, task_id)
+                    executed_request = {**request, **reuse_proof['origin']} if reuse_proof else request
+                    validate_result(status, executed_request,
+                                    require_pass=request.get('variables', {}).get('TEST') in full_packages)
                 except acctest_verdict.CaseFailures as error:
                     validation_error = str(error)
                     failed_cases = error.names
@@ -566,12 +658,15 @@ def execute(client, frozen, kind, run_id, output, poll=time.sleep, *, environmen
                     report['taskError'] = report.pop('error')
                 if record.get('example') and not validation_error:
                     report['example'] = doc_examples.proof(record['example'], task_id)
+                    if reuse_proof:
+                        report['example']['reusedFrom'] = {
+                            'taskId': str(task_id), 'runId': str(reuse_proof['originRunId']), **reuse_proof['origin'],
+                        }
                 if log_warning:
                     report['diagnosticWarning'] = log_warning
-                publish_report(output, report)
+                report_file = publish_report(output, report)
                 if validation_error:
-                    failures.append({'name': record['name'], 'taskId': task_id,
-                                     'error': report.get('failureSummary') or report.get('error') or validation_error})
+                    record_failure(report, report_file)
                     if failed_cases and report.get('logExcerpt'):
                         review_batches.append(dict(package=request['variables']['TEST'], taskId=task_id,
                                                    failedCases=failed_cases, logExcerpt=report['logExcerpt'],

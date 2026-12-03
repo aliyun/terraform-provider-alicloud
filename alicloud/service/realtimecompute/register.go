@@ -5,8 +5,9 @@ import (
 )
 
 // ServicePackage returns the registration declaration of the Realtime Compute
-// (foasconsole 2019-06-01 / ververica 2022-07-18) service. All migrated types
-// are SDKv2.
+// service (foasconsole 2019-06-01 / 2021-10-28, ververica 2022-07-18). All
+// migrated types are SDKv2; alicloud_realtime_compute_vvp_namespace and
+// alicloud_realtime_compute_vvp_namespaces are Framework.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "RealtimeCompute",
@@ -48,6 +49,18 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_realtime_compute_vvp_instance",
 				Factory:  ResourceRealtimeComputeVvpInstance,
+			},
+		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_realtime_compute_vvp_namespace",
+				Factory:  NewVvpNamespaceResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_realtime_compute_vvp_namespaces",
+				Factory:  NewVvpNamespacesDataSource,
 			},
 		},
 	}

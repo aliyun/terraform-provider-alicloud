@@ -79,7 +79,7 @@ The gateways supports the following attributes:
 
 ---
 
-### `gateways.slb_list`
+### `gateways-slb_list`
 
 The slb_list supports the following attributes:
 

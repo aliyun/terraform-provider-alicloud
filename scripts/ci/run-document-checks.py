@@ -24,8 +24,16 @@ GROUPS = {
 # spelling and Terraform example checks still do.
 PROVIDER_INDEX_DOC = 'website/docs/index.html.markdown'
 
-LINK_CHECK = ('npx --yes markdown-link-check@3.14.2'
-              ' --quiet --verbose --config .markdown-link-check.json')
+# The pinned link checker is resolved once into a private directory, then
+# every page invocation calls that binary: per-page npx would resolve and
+# spawn the package again for each changed page.
+LINK_CHECK_RESOLVE = ('link_check_dir=$(mktemp -d)\n'
+                      'trap \'rm -rf "$link_check_dir"\' EXIT\n'
+                      'npm install --silent --no-audit --no-fund --prefix "$link_check_dir" '
+                      'markdown-link-check@3.14.2\n'
+                      'link_check="$link_check_dir/node_modules/.bin/markdown-link-check"\n'
+                      'export link_check\n')
+LINK_CHECK = '"$link_check" --quiet --verbose --config .markdown-link-check.json'
 
 # Transport failures do not mean the address is dead, and markdown-link-check
 # reports them as Status: 0 rather than an HTTP code.
@@ -63,6 +71,23 @@ def file_loop(files, command):
     return 'for doc in ' + ' '.join(shlex.quote('./' + p) for p in files) + '; do\n' + command + '\ndone'
 
 
+def parallel_page_loop(files, page_command, jobs='${LINK_CHECK_JOBS:-8}'):
+    """Run page_command once per file, concurrently, and wait for every page.
+
+    xargs keeps scheduling the remaining pages while earlier ones are still
+    running, so one slow page no longer serializes the pages behind it. A
+    failing page does not stop the rest: xargs runs every page and reports
+    failure once any page exited non-zero, matching how the sibling checks
+    keep reporting later pages instead of stopping at the first failure.
+    """
+    if not files:
+        return 'echo "No matching documentation files changed."'
+    # Git paths never become shell syntax, including spaces and metacharacters.
+    script = 'doc=$1\n' + page_command
+    return ('printf \'%s\\0\' ' + ' '.join(shlex.quote(p) for p in files) + ' |\n'
+            'xargs -0 -n 1 -P "' + jobs + '" bash -c ' + shlex.quote(script) + ' _')
+
+
 def output_match(pattern):
     """Test captured output for one retry signal.
 
@@ -77,10 +102,9 @@ def output_match(pattern):
 def link_retry(command, attempts=3, delay=2):
     """Retry one link check while it only fails on transport errors.
 
-    The changed pages are checked one after another, so without this a single
-    reset aborts every page behind it and the whole run has to start over. The
-    retry stays on the file that failed; a dead address still fails on its
-    first attempt because its status is not zero.
+    A transport failure must not fail its page permanently: the retry stays
+    on the page that failed while the other pages keep running, and a dead
+    address still fails on its first attempt because its status is not zero.
 
     This is the per-page budget. run_checks() also retries transient group failures.
     """
@@ -132,11 +156,22 @@ def scoped_commands(paths, full=False):
     docs = [p for p in paths if p.startswith('website/docs/') and Path(p).is_file()]
     markdown = [p for p in docs if p.endswith(('.md', '.markdown'))]
     commands = dict(COMMANDS)
-    commands['markdown-link'] = file_loop(
-        [p for p in markdown if p.startswith(('website/docs/r/', 'website/docs/d/'))],
-        link_retry(LINK_CHECK + ' "$doc"'))
-    commands['markdown-lint'] = ('git diff --check "$DIFF_BASE" "$DIFF_HEAD" -- website/docs\n' +
-        file_loop(markdown, 'python3 scripts/ci/markdown-lint.py "$doc"'))
+    link_pages = [p for p in markdown
+                  if p.startswith(('website/docs/r/', 'website/docs/d/'))]
+    if link_pages:
+        commands['markdown-link'] = LINK_CHECK_RESOLVE + parallel_page_loop(
+            ['./' + p for p in link_pages], link_retry(LINK_CHECK + ' "$doc"'))
+    else:
+        commands['markdown-link'] = 'echo "No matching documentation files changed."'
+    # One markdownlint-cli invocation renders the findings of every changed
+    # page, so the npx startup is paid once instead of once per page, and a
+    # failing page no longer leaves the pages behind it unchecked.
+    commands['markdown-lint'] = 'git diff --check "$DIFF_BASE" "$DIFF_HEAD" -- website/docs\n'
+    if markdown:
+        commands['markdown-lint'] += ('python3 scripts/ci/markdown-lint.py '
+                                      + ' '.join(shlex.quote('./' + p) for p in markdown))
+    else:
+        commands['markdown-lint'] += 'echo "No Markdown files changed."'
     commands['Content'] = content_command([p for p in docs if p != PROVIDER_INDEX_DOC])
     if not full:
         commands['misspell'] = file_loop(docs,

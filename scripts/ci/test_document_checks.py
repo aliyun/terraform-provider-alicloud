@@ -161,6 +161,19 @@ class ContentScopeTest(unittest.TestCase):
         self.assertIn('./' + second, content)
         self.assertNotIn('for doc in', content)
 
+    def test_changed_pages_share_one_markdown_lint_invocation(self):
+        # markdown-lint.py renders the findings of every changed page in one
+        # markdownlint-cli report, so the npx startup is paid once instead of
+        # once per page, and a failing page no longer leaves the pages behind
+        # it unchecked.
+        first, second = self.create('website/docs/r/first.html.markdown',
+                                    'website/docs/d/second.html.markdown')
+        lint = checks.scoped_commands([first, second])['markdown-lint']
+        self.assertEqual(lint.count('markdown-lint.py'), 1)
+        self.assertIn('./' + first, lint)
+        self.assertIn('./' + second, lint)
+        self.assertNotIn('for doc in', lint)
+
 
 class LocalDocumentContentCheckTest(unittest.TestCase):
     """The local quick content check batches pages into one checker process.
@@ -426,6 +439,83 @@ class LinkRetryTest(unittest.TestCase):
                 os.chdir(previous)
         self.assertIn('Network failure, retrying', command)
         self.assertIn('markdown-link-check@3.14.2', command)
+
+
+class ParallelPageLoopTest(unittest.TestCase):
+    """The changed pages run concurrently, and every page still gets checked.
+
+    xargs schedules the pages itself, so one failing page must not stop the
+    pages behind it: the loop only reports failure after every page ran, and
+    each page sees its own path in $doc.
+    """
+
+    def run_pages(self, files, page_command, jobs='4'):
+        with tempfile.TemporaryDirectory() as directory:
+            marker = Path(directory) / 'pages'
+            command = checks.parallel_page_loop(
+                files, 'echo "$doc" >> ' + shlex.quote(str(marker)) + '\n' + page_command, jobs)
+            result = subprocess.run(
+                ['bash', '-e', '-o', 'pipefail', '-c', command],
+                capture_output=True, text=True)
+            pages = marker.read_text().splitlines() if marker.exists() else []
+            return result.returncode, sorted(pages), result.stdout + result.stderr
+
+    def test_every_page_runs_once(self):
+        code, pages, _ = self.run_pages(['a.md', 'b.md', 'c.md'], 'true')
+        self.assertEqual((code, pages), (0, ['a.md', 'b.md', 'c.md']))
+
+    def test_failing_page_does_not_skip_the_pages_behind_it(self):
+        # xargs reports failure after any page exited non-zero, once every
+        # page ran. The exact code is an implementation detail of the xargs
+        # variant (123 on GNU/Linux CI, 1 on BSD); any non-zero code fails
+        # the check.
+        code, pages, _ = self.run_pages(['a.md', 'b.md'], 'exit 1')
+        self.assertNotEqual(code, 0)
+        self.assertEqual(pages, ['a.md', 'b.md'])
+
+    def test_no_files_short_circuits_without_a_pipeline(self):
+        self.assertEqual(checks.parallel_page_loop([], 'true'),
+                         'echo "No matching documentation files changed."')
+
+
+class ResolvedLinkCheckTest(unittest.TestCase):
+    """The link check resolves one pinned binary and reuses it for every page."""
+
+    def command_for(self, *paths):
+        with tempfile.TemporaryDirectory() as directory:
+            for path in paths:
+                doc = Path(directory) / path
+                doc.parent.mkdir(parents=True, exist_ok=True)
+                doc.write_text('# Example\n')
+            previous = Path.cwd()
+            os.chdir(directory)
+            try:
+                return checks.scoped_commands(list(paths))['markdown-link']
+            finally:
+                os.chdir(previous)
+
+    def test_changed_pages_call_one_locally_resolved_binary(self):
+        command = self.command_for('website/docs/r/first.html.markdown',
+                                   'website/docs/r/second.html.markdown')
+        self.assertEqual(command.count('npm install'), 1)
+        self.assertIn('markdown-link-check@3.14.2', command)
+        self.assertIn('"$link_check" --quiet --verbose --config', command)
+        self.assertNotIn('npx', command)
+        self.assertIn('xargs -0 -n 1 -P', command)
+        self.assertIn('./website/docs/r/first.html.markdown', command)
+        self.assertIn('./website/docs/r/second.html.markdown', command)
+        self.assertNotIn('for doc in', command)
+
+    def test_the_parallelism_is_configurable_in_the_environment(self):
+        command = self.command_for('website/docs/r/demo.html.markdown')
+        self.assertIn('-P "${LINK_CHECK_JOBS:-8}"', command)
+
+    def test_the_retry_still_runs_per_page(self):
+        # The pages run concurrently, but each page keeps its own transport
+        # retry budget inside the concurrent page script.
+        command = self.command_for('website/docs/r/demo.html.markdown')
+        self.assertIn('Network failure, retrying', command)
+        self.assertIn('bash -c', command)
 
 
 class DocumentFullScopeTest(unittest.TestCase):

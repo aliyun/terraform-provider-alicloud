@@ -88,7 +88,7 @@ The configs supports the following attributes:
 
 ---
 
-### `configs.function_args`
+### `configs-function_args`
 
 The function_args supports the following attributes:
 

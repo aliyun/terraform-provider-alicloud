@@ -57,7 +57,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.instances`
+### `instances-instances`
 
 The instances supports the following attributes:
 

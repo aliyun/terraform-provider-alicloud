@@ -59,7 +59,7 @@ The zones supports the following attributes:
 
 ---
 
-### `zones.supported_resources`
+### `zones-supported_resources`
 
 The supported_resources supports the following attributes:
 

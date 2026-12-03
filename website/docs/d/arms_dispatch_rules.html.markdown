@@ -109,7 +109,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.group_rules`
+### `rules-group_rules`
 
 The group_rules supports the following attributes:
 
@@ -120,7 +120,7 @@ The group_rules supports the following attributes:
 
 ---
 
-### `rules.label_match_expression_grid`
+### `rules-label_match_expression_grid`
 
 The label_match_expression_grid supports the following attributes:
 
@@ -128,7 +128,7 @@ The label_match_expression_grid supports the following attributes:
 
 ---
 
-### `rules.label_match_expression_grid.label_match_expression_groups`
+### `rules-label_match_expression_grid-label_match_expression_groups`
 
 The label_match_expression_groups supports the following attributes:
 
@@ -136,7 +136,7 @@ The label_match_expression_groups supports the following attributes:
 
 ---
 
-### `rules.label_match_expression_grid.label_match_expression_groups.label_match_expressions`
+### `rules-label_match_expression_grid-label_match_expression_groups-label_match_expressions`
 
 The label_match_expressions supports the following attributes:
 
@@ -146,7 +146,7 @@ The label_match_expressions supports the following attributes:
 
 ---
 
-### `rules.notify_rules`
+### `rules-notify_rules`
 
 The notify_rules supports the following attributes:
 
@@ -157,7 +157,7 @@ The notify_rules supports the following attributes:
 
 ---
 
-### `rules.notify_rules.notify_objects`
+### `rules-notify_rules-notify_objects`
 
 The notify_objects supports the following attributes:
 
@@ -167,7 +167,7 @@ The notify_objects supports the following attributes:
 
 ---
 
-### `rules.notify_template`
+### `rules-notify_template`
 
 The notify_template supports the following attributes:
 

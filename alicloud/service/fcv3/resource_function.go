@@ -389,7 +389,7 @@ func ResourceFunction() *schema.Resource {
 						"gpu_type": {
 							Type:         schema.TypeString,
 							Optional:     true,
-							ValidateFunc: validators.StringInSlice([]string{"fc.gpu.tesla.1", "fc.gpu.ampere.1", "fc.gpu.ada.1", "g1"}, false),
+							ValidateFunc: validators.StringInSlice([]string{"fc.gpu.tesla.1", "fc.gpu.ampere.1", "fc.gpu.ada.1", "fc.gpu.ada.2", "fc.gpu.ada.3", "g1"}, false),
 						},
 					},
 				},
@@ -545,10 +545,14 @@ func ResourceFunction() *schema.Resource {
 				},
 			},
 			"memory_size": {
-				Type:         schema.TypeInt,
-				Optional:     true,
-				Computed:     true,
-				ValidateFunc: validators.IntBetween(64, 32768),
+				Type:     schema.TypeInt,
+				Optional: true,
+				Computed: true,
+				// The upper bound follows the GPU instance memory range of the
+				// FC 2023-03-30 API (fc.gpu.ada.* 16 cores allow up to 122880MB,
+				// see https://help.aliyun.com/zh/functioncompute/instance-types-and-specifications).
+				// CPU instances remain limited to 32768MB by the server side.
+				ValidateFunc: validators.IntBetween(64, 122880),
 			},
 			"nas_config": {
 				Type:     schema.TypeList,

@@ -70,7 +70,7 @@ The sources supports the following attributes:
 
 ---
 
-### `sources.k8s_source_info`
+### `sources-k8s_source_info`
 
 The k8s_source_info supports the following attributes:
 
@@ -78,7 +78,7 @@ The k8s_source_info supports the following attributes:
 
 ---
 
-### `sources.nacos_source_info`
+### `sources-nacos_source_info`
 
 The nacos_source_info supports the following attributes:
 

@@ -145,7 +145,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.port_overrides`
+### `groups-port_overrides`
 
 The port_overrides supports the following attributes:
 
@@ -154,7 +154,7 @@ The port_overrides supports the following attributes:
 
 ---
 
-### `groups.endpoint_configurations`
+### `groups-endpoint_configurations`
 
 The endpoint_configurations supports the following attributes:
 

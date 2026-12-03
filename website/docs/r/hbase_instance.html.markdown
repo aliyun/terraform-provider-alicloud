@@ -79,7 +79,7 @@ The following arguments are supported:
 * `engine_version` - (Required, ForceNew) HBase major version. hbase:1.1/2.0, hbaseue:2.0, bds:1.0, unsupport other engine temporarily. Value options can refer to the latest docs [CreateInstance](https://www.alibabacloud.com/help/en/data-lake-analytics/latest/createinstance).
 * `master_instance_type` - (Required) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/53532.html), or you can call describeInstanceType api.
 * `core_instance_type` - (Required) Instance specification. See [Instance specifications](https://help.aliyun.com/document_detail/53532.html), or you can call describeInstanceType api.
-* `core_instance_quantity`- (Optional) Default=2, [1-200]. If core_instance_quantity > 1, this is cluster's instance. If core_instance_quantity = 1, this is a single instance.
+* `core_instance_quantity`- (Optional) Default=2, minimum 1, no fixed maximum: the upper limit is determined by the server side and can be raised by submitting a ticket. If core_instance_quantity > 1, this is cluster's instance. If core_instance_quantity = 1, this is a single instance.
 * `core_disk_type`- (Optional, ForceNew) Valid values are `cloud_ssd`, `cloud_essd_pl1`, `cloud_efficiency`, `local_hdd_pro`, `local_ssd_pro`，``, local_disk size is fixed. When engine=bds, no need to set disk type(or empty string).
 * `core_disk_size` - (Optional) User-defined HBase instance one core node's storage. Valid when engine=hbase/hbaseue. Bds engine no need core_disk_size, space.Unit: GB. Value range:
   - Custom storage space, value range: [20, 64000].
@@ -160,14 +160,14 @@ The `ip_whitelist` block supports the following:
 * `ip_version` - (Optional) The IP version of the group Valid values:
   - `4`: IPv4.
   - `6`: IPv6.
-* `ip_list` - (Optional, List) The IP addresses or CIDR blocks in this group. At least one value must be configured for every block. The order of values does not affect the plan.
+* `ip_list` - (Optional) The IP addresses or CIDR blocks in this group. At least one value must be configured for every block. The order of values does not affect the plan.
 
 ## Timeouts
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 60 mins) Used when creating the HBase instance (until it reaches the initial `ACTIVATION` status).
-* `update` - (Defaults to 60 mins) Used when updating the HBase instance (until it reaches the initial `ACTIVATION` status).
+* `update` - (Defaults to 120 mins) Used when updating the HBase instance (until it reaches the initial `ACTIVATION` status).
 * `delete` - (Defaults to 30 mins) Used when terminating the HBase instance.
 
 ## Import

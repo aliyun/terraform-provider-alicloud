@@ -434,6 +434,106 @@ func (s *Service) DescribeSecurityGroupRule(id string) (rule ecs.Permission, err
 
 }
 
+// DescribeSecurityGroupRuleByIdentity looks up the rule sharing the given rule
+// ID's identity — security group, direction, IP protocol, port range, NIC type
+// and source/destination — and returns the rule as it is currently in effect,
+// deliberately ignoring the mutable policy and priority attributes. It returns
+// a nil rule when no matching rule exists. RevokeSecurityGroup answers "rule
+// not exist" both when the rule was already deleted out of band and when the
+// rule is still in effect but the revoke tuple no longer matches it (for
+// example the priority was modified out of band); the full-tuple
+// DescribeSecurityGroupRule misses such drifted rules, so the destroy path and
+// Read's not-found fallback confirm through this method before concluding the
+// rule is gone.
+//
+// A missing security group is reported as "no matching rule": no rule can
+// remain in effect in it. Unlike DescribeSecurityGroupRule this method does
+// not retry internally; transient errors are returned to the caller, which
+// drives it inside its own bounded retry loop.
+func (s *Service) DescribeSecurityGroupRuleByIdentity(id string) (rule *ecs.Permission, err error) {
+	parts, err := ParseResourceId(id, 8)
+	if err != nil {
+		return nil, WrapError(err)
+	}
+
+	groupId, direction, ipProtocol, portRange, nicType, cidrIp := parts[0], parts[1], parts[2], parts[3], parts[4], parts[5]
+	cidrIp, err = compressIPv6OrCIDR(strings.Replace(cidrIp, "_", ":", -1))
+	if err != nil {
+		return nil, WrapError(err)
+	}
+
+	request := ecs.CreateDescribeSecurityGroupAttributeRequest()
+	request.RegionId = s.client.RegionId
+	request.SecurityGroupId = groupId
+	request.Direction = direction
+	request.NicType = nicType
+	// Fetch a full page at a time and follow NextToken so that rules beyond
+	// the first page are still visible for matching.
+	request.MaxResults = requests.NewInteger(1000)
+
+	permissions := make([]ecs.Permission, 0)
+	for {
+		var raw interface{}
+		raw, err = s.client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
+			return ecsClient.DescribeSecurityGroupAttribute(request)
+		})
+		addDebug(request.GetActionName(), raw, request.RpcRequest, request)
+		response, _ := raw.(*ecs.DescribeSecurityGroupAttributeResponse)
+		if err != nil {
+			if IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+				// The security group is gone, so no rule can remain in effect.
+				return nil, nil
+			}
+			return nil, WrapErrorf(err, DefaultErrorMsg, id, request.GetActionName(), AlibabaCloudSdkGoERROR)
+		}
+		if response == nil {
+			return nil, GetNotFoundErrorFromString(GetNotFoundMessage("Security Group", groupId))
+		}
+
+		permissions = append(permissions, response.Permissions.Permission...)
+
+		if response.NextToken == "" {
+			break
+		}
+		request.NextToken = response.NextToken
+	}
+
+	for i := range permissions {
+		ru := permissions[i]
+		if strings.ToLower(string(ru.IpProtocol)) != ipProtocol || ru.PortRange != portRange {
+			continue
+		}
+
+		var cidr string
+		var prefixListId string
+		if direction == string(DirectionIngress) {
+			if cidr = ru.SourceCidrIp; cidr == "" {
+				cidr = ru.SourceGroupId
+			}
+			if cidr == "" {
+				cidr = ru.Ipv6SourceCidrIp
+			}
+			prefixListId = ru.SourcePrefixListId
+		}
+
+		if direction == string(DirectionEgress) {
+			if cidr = ru.DestCidrIp; cidr == "" {
+				cidr = ru.DestGroupId
+			}
+			if cidr == "" {
+				cidr = ru.Ipv6DestCidrIp
+			}
+			prefixListId = ru.DestPrefixListId
+		}
+
+		if cidr == cidrIp || prefixListId == cidrIp {
+			return &permissions[i], nil
+		}
+	}
+
+	return nil, nil
+}
+
 func (s *Service) DescribeAvailableResources(d *schema.ResourceData, meta interface{}, destination DestinationResource) (zoneId string, validZones []ecs.AvailableZone, requestId string, err error) {
 	client := meta.(*connectivity.AliyunClient)
 	// Before creating resources, check input parameters validity according available zone.

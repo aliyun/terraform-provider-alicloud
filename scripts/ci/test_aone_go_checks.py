@@ -102,6 +102,40 @@ class GoChecksTest(unittest.TestCase):
         self.assertIn('unexpected value', result.stdout)
         self.assertIn('"failed":1', result.stdout)
 
+    def test_compile_leaves_terraform_cli_cases_for_quick(self):
+        self.write('alicloud/service/sample/terraform_test.go', """package sample
+
+import (
+    "os"
+    "testing"
+)
+
+func TestUnitPureGo(t *testing.T) {}
+
+// ci:terraform-cli
+func TestUnitTerraformCore(t *testing.T) {
+    if os.Getenv("TF_ACC_TERRAFORM_PATH") != "quick-cli" {
+        t.Fatal("unexpected Terraform CLI path")
+    }
+}
+""")
+        self.commit()
+        compile_result = self.run_job('Compile')
+        self.assertEqual(compile_result.returncode, 0, compile_result.stdout)
+        self.assertIn('Terraform CLI test left to Quick: ./alicloud/service/sample TestUnitTerraformCore',
+                      compile_result.stdout)
+        self.assertIn('=== RUN   TestUnitPureGo', compile_result.stdout)
+        self.assertNotIn('=== RUN   TestUnitTerraformCore', compile_result.stdout)
+
+        quick = subprocess.run(
+            ['go', 'run', 'scripts/ci/changed-unit-tests.go'], cwd=self.root,
+            env=dict(self.env, CI_CHECK_BASE=self.env['CODE_MR_BASE'], TF_ACC_TERRAFORM_PATH='quick-cli'),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120,
+        )
+        self.assertEqual(quick.returncode, 0, quick.stdout)
+        self.assertIn('=== RUN   TestUnitTerraformCore', quick.stdout)
+        self.assertIn('"passed":2', quick.stdout)
+
     def test_missing_base_fails_before_vet_or_lint_can_skip(self):
         self.env['CODE_MR_BASE'] = 'f' * 40
         for job in ['Compile', 'errcheck']:

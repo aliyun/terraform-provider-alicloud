@@ -41,15 +41,15 @@ provider_installation {
   network_mirror {
     url = "https://mirrors.aliyun.com/terraform/"
     // Setting alicloud from Alibaba Cloud Mirror Service
-    include = ["registry.terraform.io/aliyun/alicloud", 
-               "registry.terraform.io/hashicorp/alicloud",
-              ]   
+    include = ["registry.terraform.io/aliyun/alicloud",
+      "registry.terraform.io/hashicorp/alicloud",
+    ]
   }
   direct {
     // setting other providers from Terraform Registry
-    exclude = ["registry.terraform.io/aliyun/alicloud", 
-               "registry.terraform.io/hashicorp/alicloud",
-              ]  
+    exclude = ["registry.terraform.io/aliyun/alicloud",
+      "registry.terraform.io/hashicorp/alicloud",
+    ]
   }
 }
 ```

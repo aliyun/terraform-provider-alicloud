@@ -72,7 +72,7 @@ The policies supports the following attributes:
 
 ---
 
-### `policies.target_tags`
+### `policies-target_tags`
 
 The target_tags supports the following attributes:
 

@@ -3,6 +3,8 @@ package main
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"testing"
@@ -329,6 +331,107 @@ func argsWords(line string) []string {
 	return m
 }
 
+func TestUnitParseMatchLineArgumentProseNotModifier(t *testing.T) {
+	cases := []string{
+		"* `simple_escalation` - (Computed) Single-metric trigger configuration (Required when type=CLOUD_MONITORING).",
+		"* `field` - (Computed) This value is Optional in the API.",
+		"* `field` - (Computed) ForceNew is not supported for this field.",
+		"* `field` - (Optionals) The value.",
+		"* `field` - (Requireds) The value.",
+		"* `field` - (ForceNewer) The value.",
+	}
+	for _, line := range cases {
+		got := parseMatchLine(argsWords(line), "Argument", "")
+		if got == nil {
+			t.Errorf("parseMatchLine returned nil for %q", line)
+			continue
+		}
+		if got.Optional != "" || got.Required != "" || got.ForceNew {
+			t.Errorf("description prose %q must not set modifiers, got Optional=%q Required=%q ForceNew=%v",
+				line, got.Optional, got.Required, got.ForceNew)
+		}
+	}
+}
+
+func TestUnitParseMatchLineArgumentModifierGroupPreserved(t *testing.T) {
+	cases := []struct {
+		line     string
+		opt, req string
+		force    bool
+	}{
+		{"* `field` - (Optional, Computed) The value.", "true", "", false},
+		{"* `field` - (Required, ForceNew) The value.", "", "true", true},
+		{"* `field` - (Optional, ForceNew, Available since v1.2.3) The value.", "true", "", true},
+		{"* `field` - (Required，ForceNew) The value.", "", "true", true},
+		{"* `field` - (Required from v1.91.0, ForceNew) The value.", "", "true", true},
+		{"* `field` - (**Required**) The value.", "", "true", false},
+		{"* `field` - (Optional 1.85.0) The value.", "true", "", false},
+		{"* `field` - (Optional unless `source` given) The value.", "true", "", false},
+	}
+	for _, c := range cases {
+		got := parseMatchLine(argsWords(c.line), "Argument", "")
+		if got == nil {
+			t.Errorf("parseMatchLine returned nil for %q", c.line)
+			continue
+		}
+		if got.Optional != c.opt || got.Required != c.req || got.ForceNew != c.force {
+			t.Errorf("modifier group %q: got Optional=%q Required=%q ForceNew=%v, want %q %q %v",
+				c.line, got.Optional, got.Required, got.ForceNew, c.opt, c.req, c.force)
+		}
+	}
+}
+
+func TestUnitParseResourceDocsNestedHeadingSeparator(t *testing.T) {
+	cases := []struct {
+		name       string
+		schemaPath string
+		heading    string
+		wantErr    bool
+	}{
+		{name: "two_level_hyphen", schemaPath: "rule_actions.forward_group_config", heading: "rule_actions-forward_group_config"},
+		{name: "two_level_dotted", schemaPath: "rule_actions.forward_group_config", heading: "rule_actions.forward_group_config", wantErr: true},
+		{name: "three_level_hyphen", schemaPath: "rule_actions.forward_group_config.server_group_tuples", heading: "rule_actions-forward_group_config-server_group_tuples"},
+		{name: "three_level_dotted", schemaPath: "rule_actions.forward_group_config.server_group_tuples", heading: "rule_actions.forward_group_config.server_group_tuples", wantErr: true},
+		{name: "four_level_hyphen", schemaPath: "rule_actions.forward_group_config.server_group_tuples.endpoint", heading: "rule_actions-forward_group_config-server_group_tuples-endpoint"},
+		{name: "four_level_dotted", schemaPath: "rule_actions.forward_group_config.server_group_tuples.endpoint", heading: "rule_actions.forward_group_config.server_group_tuples.endpoint", wantErr: true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			content := "## Argument Reference\n\n### `" + tc.heading + "`\n\n* `id` - (Optional) The ID.\n"
+			if err := os.WriteFile(filepath.Join(dir, "nested_example.html.markdown"), []byte(content), 0o600); err != nil {
+				t.Fatal(err)
+			}
+			attributes := make(map[string]ResourceAttribute)
+			attributePath := tc.schemaPath + ".id"
+			schemaKeys := map[string]struct{}{
+				tc.schemaPath: {},
+				attributePath: {},
+			}
+			_, err := parseResourceDocs("alicloud_nested_example", dir+string(os.PathSeparator), true, attributes, schemaKeys)
+			if tc.wantErr {
+				if err == nil {
+					t.Fatal("dotted nested heading must be rejected")
+				}
+				if !strings.Contains(err.Error(), "must use '-'") {
+					t.Fatalf("error should explain the required separator, got %v", err)
+				}
+				wantHeading := strings.ReplaceAll(tc.heading, ".", "-")
+				if !strings.Contains(err.Error(), "use \""+wantHeading+"\"") {
+					t.Fatalf("error should suggest the complete hyphenated path %q, got %v", wantHeading, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("hyphenated nested heading should pass: %v", err)
+			}
+			if _, ok := attributes[attributePath]; !ok {
+				t.Fatalf("hyphenated heading produced attributes %+v, want %q", attributes, attributePath)
+			}
+		})
+	}
+}
+
 // captureConsistencyLogs redirects the package logger to a buffer while fn
 // runs, so the tests can assert that consistencyCheck names the offending
 // attribute in its error output.
@@ -594,5 +697,44 @@ func TestUnitConsistencyCheckSslVpnClientCertCorrectedDocsPass(t *testing.T) {
 	}
 	if !consistencyCheck("alicloud_ssl_vpn_client_cert", docs, schemaDefined) {
 		t.Error("corrected ssl_vpn_client_cert docs should PASS")
+	}
+}
+
+func TestUnitFrameworkObjectTypeFieldsInheritParentConfigurability(t *testing.T) {
+	// Configurable parent (SetAttribute with Required=true, ElementType=ObjectType)
+	// allows (Required)/(Optional) on its attr.Type child fields, whereas a
+	// Computed-only parent still rejects (Optional)/(Required) on its children.
+	schemaAttrs := frameworkSchemaAttributes(map[string]map[string]interface{}{
+		"listeners":                {"Name": "listeners", "Type": "TypeSet", "Required": true},
+		"listeners.port":           {"Name": "port", "Type": "TypeInt", "FromTypeList": true},
+		"instances":                {"Name": "instances", "Type": "TypeList", "Computed": true},
+		"instances.listeners":      {"Name": "listeners", "Type": "TypeList", "FromTypeList": true},
+		"instances.listeners.port": {"Name": "port", "Type": "TypeInt", "FromTypeList": true},
+	})
+	validDocs := map[string]ResourceAttribute{
+		"listeners":                {Name: "listeners", Required: "true"},
+		"listeners.port":           {Name: "listeners.port", Required: "true"},
+		"instances":                {Name: "instances"},
+		"instances.listeners":      {Name: "instances.listeners"},
+		"instances.listeners.port": {Name: "instances.listeners.port"},
+	}
+	if !consistencyCheckAttributes("alicloud_sae_load_balancer_nlb", validDocs, schemaAttrs) {
+		t.Fatal("configurable ObjectType child with (Required) and computed ObjectType child without modifiers should PASS")
+	}
+
+	invalidDocs := map[string]ResourceAttribute{
+		"listeners":                {Name: "listeners", Required: "true"},
+		"listeners.port":           {Name: "listeners.port", Required: "true"},
+		"instances":                {Name: "instances"},
+		"instances.listeners":      {Name: "instances.listeners"},
+		"instances.listeners.port": {Name: "instances.listeners.port", Optional: "true"},
+	}
+	out := captureConsistencyLogs(t, func() {
+		if consistencyCheckAttributes("alicloud_sae_load_balancer_nlb", invalidDocs, schemaAttrs) {
+			t.Fatal("computed ObjectType child wrongly marked (Optional) must FAIL")
+		}
+	})
+	if !strings.Contains(out, "'instances.listeners.port'") {
+		t.Errorf("expected failure naming instances.listeners.port, got: %s", out)
 	}
 }

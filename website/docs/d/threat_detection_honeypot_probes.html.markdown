@@ -88,7 +88,7 @@ The probes supports the following attributes:
 
 ---
 
-### `probes.honeypot_bind_list`
+### `probes-honeypot_bind_list`
 
 The honeypot_bind_list supports the following attributes:
 
@@ -97,7 +97,7 @@ The honeypot_bind_list supports the following attributes:
 
 ---
 
-### `probes.honeypot_bind_list.bind_port_list`
+### `probes-honeypot_bind_list-bind_port_list`
 
 The bind_port_list supports the following attributes:
 

@@ -58,7 +58,7 @@ The datas supports the following attributes:
 
 ---
 
-### `datas.values`
+### `datas-values`
 
 The values supports the following attributes:
 
@@ -67,7 +67,7 @@ The values supports the following attributes:
 
 ---
 
-### `datas.labels`
+### `datas-labels`
 
 The labels supports the following attributes:
 

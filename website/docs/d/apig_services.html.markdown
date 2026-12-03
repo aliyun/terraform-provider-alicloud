@@ -144,7 +144,7 @@ The services supports the following attributes:
 
 ---
 
-### `services.health_check_config`
+### `services-health_check_config`
 
 The health_check_config supports the following attributes:
 
@@ -160,7 +160,7 @@ The health_check_config supports the following attributes:
 
 ---
 
-### `services.outlier_detection_config`
+### `services-outlier_detection_config`
 
 The outlier_detection_config supports the following attributes:
 
@@ -172,7 +172,7 @@ The outlier_detection_config supports the following attributes:
 
 ---
 
-### `services.ports`
+### `services-ports`
 
 The ports supports the following attributes:
 

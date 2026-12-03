@@ -75,7 +75,7 @@ The pools supports the following attributes:
 
 ---
 
-### `pools.address`
+### `pools-address`
 
 The address supports the following attributes:
 

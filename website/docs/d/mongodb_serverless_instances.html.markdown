@@ -99,7 +99,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.security_ip_groups`
+### `instances-security_ip_groups`
 
 The security_ip_groups supports the following attributes:
 

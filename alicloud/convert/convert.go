@@ -257,11 +257,26 @@ func ConvertListMapToJsonString(configured []map[string]interface{}) (string, er
 	return result, nil
 }
 
+// ConvertMapFloat64ToJsonString marshals a map whose values are JSON numbers.
+// RpcPost decodes response bodies with json.Decoder.UseNumber, so values are
+// usually json.Number already, but callers also pass values from other
+// sources; type-check instead of asserting so an unexpected value returns an
+// error rather than panicking. Strings and Go numeric types are converted to
+// json.Number, with invalid literals rejected by json.Marshal.
 func ConvertMapFloat64ToJsonString(m map[string]interface{}) (string, error) {
 	sm := make(map[string]json.Number, len(m))
 
 	for k, v := range m {
-		sm[k] = v.(json.Number)
+		switch value := v.(type) {
+		case json.Number:
+			sm[k] = value
+		case string:
+			sm[k] = json.Number(value)
+		case float32, float64, int, int32, int64, uint, uint32, uint64:
+			sm[k] = json.Number(fmt.Sprint(v))
+		default:
+			return "", fmt.Errorf("value of key %q has unsupported type %T for a JSON number", k, v)
+		}
 	}
 
 	if result, err := json.Marshal(sm); err != nil {

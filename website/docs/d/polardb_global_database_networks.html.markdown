@@ -105,7 +105,7 @@ The networks supports the following attributes:
 
 ---
 
-### `networks.db_clusters`
+### `networks-db_clusters`
 
 The db_clusters supports the following attributes:
 

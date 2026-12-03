@@ -60,7 +60,7 @@ The sets supports the following attributes:
 
 ---
 
-### `sets.validation_option`
+### `sets-validation_option`
 
 The validation_option supports the following attributes:
 

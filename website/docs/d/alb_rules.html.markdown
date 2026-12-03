@@ -166,7 +166,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.rule_actions`
+### `rules-rule_actions`
 
 The rule_actions supports the following attributes:
 
@@ -182,7 +182,7 @@ The rule_actions supports the following attributes:
 
 ---
 
-### `rules.rule_actions.fixed_response_config`
+### `rules-rule_actions-fixed_response_config`
 
 The fixed_response_config supports the following attributes:
 
@@ -192,7 +192,7 @@ The fixed_response_config supports the following attributes:
 
 ---
 
-### `rules.rule_actions.forward_group_config`
+### `rules-rule_actions-forward_group_config`
 
 The forward_group_config supports the following attributes:
 
@@ -200,7 +200,7 @@ The forward_group_config supports the following attributes:
 
 ---
 
-### `rules.rule_actions.forward_group_config.server_group_tuples`
+### `rules-rule_actions-forward_group_config-server_group_tuples`
 
 The server_group_tuples supports the following attributes:
 
@@ -209,7 +209,7 @@ The server_group_tuples supports the following attributes:
 
 ---
 
-### `rules.rule_actions.insert_header_config`
+### `rules-rule_actions-insert_header_config`
 
 The insert_header_config supports the following attributes:
 
@@ -219,7 +219,7 @@ The insert_header_config supports the following attributes:
 
 ---
 
-### `rules.rule_actions.redirect_config`
+### `rules-rule_actions-redirect_config`
 
 The redirect_config supports the following attributes:
 
@@ -232,7 +232,7 @@ The redirect_config supports the following attributes:
 
 ---
 
-### `rules.rule_actions.rewrite_config`
+### `rules-rule_actions-rewrite_config`
 
 The rewrite_config supports the following attributes:
 
@@ -242,7 +242,7 @@ The rewrite_config supports the following attributes:
 
 ---
 
-### `rules.rule_actions.traffic_limit_config`
+### `rules-rule_actions-traffic_limit_config`
 
 The traffic_limit_config supports the following attributes:
 
@@ -250,7 +250,7 @@ The traffic_limit_config supports the following attributes:
 
 ---
 
-### `rules.rule_actions.traffic_mirror_config`
+### `rules-rule_actions-traffic_mirror_config`
 
 The traffic_mirror_config supports the following attributes:
 
@@ -259,7 +259,7 @@ The traffic_mirror_config supports the following attributes:
 
 ---
 
-### `rules.rule_actions.traffic_mirror_config.mirror_group_config`
+### `rules-rule_actions-traffic_mirror_config-mirror_group_config`
 
 The mirror_group_config supports the following attributes:
 
@@ -267,7 +267,7 @@ The mirror_group_config supports the following attributes:
 
 ---
 
-### `rules.rule_actions.traffic_mirror_config.mirror_group_config.server_group_tuples`
+### `rules-rule_actions-traffic_mirror_config-mirror_group_config-server_group_tuples`
 
 The server_group_tuples supports the following attributes:
 
@@ -275,7 +275,7 @@ The server_group_tuples supports the following attributes:
 
 ---
 
-### `rules.rule_conditions`
+### `rules-rule_conditions`
 
 The rule_conditions supports the following attributes:
 
@@ -290,7 +290,7 @@ The rule_conditions supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.cookie_config`
+### `rules-rule_conditions-cookie_config`
 
 The cookie_config supports the following attributes:
 
@@ -298,7 +298,7 @@ The cookie_config supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.cookie_config.values`
+### `rules-rule_conditions-cookie_config-values`
 
 The values supports the following attributes:
 
@@ -307,7 +307,7 @@ The values supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.header_config`
+### `rules-rule_conditions-header_config`
 
 The header_config supports the following attributes:
 
@@ -316,7 +316,7 @@ The header_config supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.host_config`
+### `rules-rule_conditions-host_config`
 
 The host_config supports the following attributes:
 
@@ -324,7 +324,7 @@ The host_config supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.method_config`
+### `rules-rule_conditions-method_config`
 
 The method_config supports the following attributes:
 
@@ -332,7 +332,7 @@ The method_config supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.path_config`
+### `rules-rule_conditions-path_config`
 
 The path_config supports the following attributes:
 
@@ -340,7 +340,7 @@ The path_config supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.query_string_config`
+### `rules-rule_conditions-query_string_config`
 
 The query_string_config supports the following attributes:
 
@@ -348,7 +348,7 @@ The query_string_config supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.query_string_config.values`
+### `rules-rule_conditions-query_string_config-values`
 
 The values supports the following attributes:
 
@@ -357,7 +357,7 @@ The values supports the following attributes:
 
 ---
 
-### `rules.rule_conditions.source_ip_config`
+### `rules-rule_conditions-source_ip_config`
 
 The source_ip_config supports the following attributes:
 

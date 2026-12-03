@@ -154,7 +154,7 @@ The rules support the following:
 * `rule_name` - (Optional)  The name of the backup rule.
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`. `rule_name` should be unique for the specific user.
-* `backup_type` - (Optional) The name of the tableStore instance. Valid values: `COMPLETE`, `INCREMENTAL`.
+* `backup_type` - (Optional) The backup type. Valid values: `COMPLETE`, `INCREMENTAL`.
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`.
 * `disabled` - (Optional) Whether to disable the backup task. Valid values: true, false.

@@ -181,7 +181,17 @@ resource "alicloud_vswitch" "vswitch" {
   # which persistently overlaps an existing subnet in the shared
   # ^default-NODELETING$ VPC (InvalidCidrBlock.Overlapped) and blocks the
   # whole lifecycle ACC. Offset 200 picks a high /24 segment unlikely to be
-  # allocated; hbase lifecycle assertions are unchanged.
+  # allocated; hbase lifecycle assertions are unchanged. This resource only
+  # materialises when the shared VPC exists but has no vswitch in the chosen
+  # zone: on the one ACC account slot that has the shared VPC the data source
+  # always matches, so the vswitch is reused and never deleted here - a
+  # vswitch this test created itself cannot be destroyed at the end of the
+  # lifecycle, because the HBase cluster's service-internal ENIs keep
+  # blocking DeleteVSwitch (DependencyViolation.NetworkInterface) for hours
+  # after the instance is gone. On account slots without the shared VPC the
+  # plan fails on data.alicloud_vpcs.default.ids.0 exactly like the flat-suite
+  # baseline; those slots also have their VPC quota exhausted, so no fallback
+  # creation can rescue them.
   cidr_block        = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 200)
   zone_id = data.alicloud_hbase_zones.default.ids.0
   vswitch_name              = var.name
@@ -459,6 +469,18 @@ func TestAccAliCloudHBaseInstanceVpc(t *testing.T) {
 						"cold_storage_size":   "900",
 					}),
 				),
+			},
+			// Regression for the removed client-side upper bound on
+			// core_instance_quantity: values beyond 200 (e.g. 260, reported in
+			// the source ticket) used to be rejected at plan time. The real
+			// limit is dynamic on the server side, so only the plan is checked
+			// here and the resize is intentionally not applied.
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"core_instance_quantity": "260",
+				}),
+				PlanOnly:           true,
+				ExpectNonEmptyPlan: true,
 			},
 		},
 	})

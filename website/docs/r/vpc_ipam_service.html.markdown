@@ -68,5 +68,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Vpc Ipam Service can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_vpc_ipam_service.example 
+$ terraform import alicloud_vpc_ipam_service.example
 ```

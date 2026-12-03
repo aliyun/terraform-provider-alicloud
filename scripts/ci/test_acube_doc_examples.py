@@ -275,12 +275,28 @@ class DocumentExamplesTest(unittest.TestCase):
         # Templates and heredocs do not add duplicate declarations to real HCL.
         docs.check_provider_source(CONFIG + 'locals { text = <<EOT\n' + PROVIDER + 'EOT\n}\n')
 
+    def test_random_integer_in_standalone_document_example(self):
+        resource = 'resource "random_integer" "suffix" {\n  min = 10000\n  max = 99999\n}\n'
+        site = 'resource "alicloud_esa_site" "example" { site_name = "compression-${random_integer.suffix.result}.com" }\n'
+        for declaration in ('', 'random = { source = "hashicorp/random", version = "= 3.7.2" }',
+                            'random = { source = "registry.terraform.io/hashicorp/random" }'):
+            with self.subTest(declaration=declaration):
+                provider = PROVIDER.replace('    alicloud =', '    ' + declaration + '\n    alicloud =')
+                source = provider + 'provider "random" {}\n' + resource + site
+                result = Repository({}, {DOC: page(source)}).plan()
+                self.assertEqual(result['blocked'], [])
+                self.assertEqual(len(result['examples']), 1)
+
+        missing = CONFIG + 'output "suffix" { value = random_integer.missing.result }\n'
+        self.assertIn('random_integer.missing', str(Repository({}, {DOC: page(missing)}).plan()['blocked']))
+
     def test_modules_backends_extra_providers_inputs_and_placeholders_block(self):
         inputs = [
             CONFIG + 'module "external" { source = "./elsewhere" }\n',
             CONFIG + 'terraform { backend "oss" {} }\n',
-            CONFIG + 'provider "random" {}\n',
-            CONFIG + 'resource "random_pet" "extra" {}\n',
+            CONFIG + 'provider "external" {}\n',
+            CONFIG + 'resource "local_file" "extra" {}\n',
+            CONFIG.replace('    alicloud =', '    random = { source = "other/random" }\n    alicloud ='),
             CONFIG + 'variable "required" { type = string }\n',
             CONFIG + 'locals { input = file("cert.pem") }\n',
             CONFIG.replace('"one"', '"<instance-name>"'),
@@ -373,13 +389,66 @@ class DocumentExamplesTest(unittest.TestCase):
         self.assertTrue(all(row['taskId'] == '42' and row['result'] == 'PASS' for row in proof['assertions']))
         self.assertNotIn('mainTf', proof)
 
+    def test_compatible_receipt_validates_original_binary_and_reports_provenance(self):
+        scene = Repository({}, self.prepared()).plan()['examples'][0]
+        frozen = dict(head='c'*40, base='d'*40, mergeRequestId=7, packages={}, examples=[scene])
+        origin = dict(sourceId='a'*64, checkBaseSourceId='b'*64, commitSha='e'*40, baseCommitSha='f'*40)
+
+        class Client:
+            def call(self, method, path, body=None, deadline=None):
+                if path == '/capabilities':
+                    return dict(submissionIdempotency='oss-admission-v1', hclActions=['example'])
+                if path == '/sources/import':
+                    return dict(sourceId='1'*64 if body['commitSha'] == frozen['head'] else '2'*64)
+                if path == '':
+                    self.request = body
+                    candidate = {key: body[key] for key in origin}
+                    self.receipt = dict(taskId=42, sourceId=body['sourceId'], reused=True,
+                        compatibleHclReceipt=dict(policy='verified-hcl-revision-v1', mr=7, originRunId=99,
+                            taskId=42, hclAction='example', mainTfSha256=docs.sha(body['mainTf']),
+                            candidate=candidate, origin=origin))
+                    return self.receipt
+                if path == '/42/logs':
+                    return {}
+                if path == '/42':
+                    executed = {**self.request, **origin, 'authorizationRef': 'code-ci:99/mr/7', 'mainTf': None}
+                    return dict(taskId=42, status='success', request=executed,
+                        result={**origin, 'mode': 'hcl', 'exitCode': 0,
+                            'hcl': dict(action='example', mainTfSha256=docs.sha(self.request['mainTf']),
+                                provider={'sourceId': origin['sourceId'], 'binarySha256': '3'*64},
+                                phases=[dict(name=name, status='passed', exitCode=0) for name in docs.EXAMPLE_PHASES],
+                                importCheck={'policy': 'provider-docs-v1', 'mutations': 0},
+                                cleanup={'status': 'success', 'stateEmpty': True, 'attempted': True})})
+                raise AssertionError(path)
+
+        client = Client()
+        with tempfile.TemporaryDirectory() as root, contextlib.redirect_stdout(io.StringIO()):
+            integration.execute(client, frozen, 'examples', '123', Path(root))
+            report = next(json.loads(file.read_text()) for file in (Path(root)/'diagnostics').glob('*.json')
+                          if file.name != 'document-review.json')
+        self.assertEqual(report['commitSha'], frozen['head'])
+        self.assertEqual(report['example']['reusedFrom'], {'taskId': '42', 'runId': '99', **origin})
+
+        status = client.call('GET', '/42')
+        self.assertEqual(status['result']['hcl']['provider']['sourceId'], origin['sourceId'])
+        with self.assertRaisesRegex(ValueError, 'Result identity mismatch'):
+            integration.validate_result(status, client.request)
+        for field, value in (('mr', 8), ('taskId', 43), ('mainTfSha256', '0'*64), ('candidate', origin)):
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, 'Invalid compatible HCL receipt'):
+                receipt = copy.deepcopy(client.receipt)
+                receipt['compatibleHclReceipt'][field] = value
+                docs.verify_compatible_receipt(receipt, status, client.request, '42')
+        status['request']['authorizationRef'] = 'code-ci:99/mr/8'
+        with self.assertRaisesRegex(ValueError, 'does not match the original task'):
+            docs.verify_compatible_receipt(client.receipt, status, client.request, '42')
+
     def test_datasource_document_runs_lifecycle_without_claiming_import_pass(self):
         doc = 'website/docs/d/reserved_instances.html.markdown'
         config = PROVIDER + 'data "alicloud_reserved_instances" "test" {}\n'
         scene = Repository({}, {doc: page(config)}).plan()['examples'][0]
 
         class Client:
-            def call(self, method, path, body=None):
+            def call(self, method, path, body=None, deadline=None):
                 if path == '/capabilities':
                     return dict(submissionIdempotency='oss-admission-v1', hclActions=['lifecycle'])
                 if path == '/sources/import':
@@ -418,7 +487,7 @@ class DocumentExamplesTest(unittest.TestCase):
     def test_successful_scene_publishes_assertion_evidence_without_hcl_or_fake_prose_pass(self):
         scene = Repository({}, self.prepared()).plan()['examples'][0]
         class Client:
-            def call(_, method, path, body=None):
+            def call(_, method, path, body=None, deadline=None):
                 if path == '/capabilities':
                     return dict(submissionIdempotency='oss-admission-v1', hclActions=['example'])
                 if path == '/sources/import':

@@ -31,13 +31,13 @@ provider "alicloud" {
 }
 
 resource "alicloud_fnf_flow" "example" {
-  definition  = <<EOF
+  definition  = <<-EOF
   version: v1beta1
   type: flow
   steps:
     - type: pass
       name: helloworld
-  EOF  
+  EOF
   description = "tf-exampleFnFFlow983041"
   name        = "tf-exampleSchedule"
   type        = "FDL"

@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -23,6 +26,103 @@ func fixture(t *testing.T, sources map[string]string) *snapshot {
 		}
 	}
 	return s
+}
+
+func TestAccScopeAccountSites(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/account_test.go"
+	const source = `package demo
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+import other "example.com/not-provider"
+type AccountSite string
+const IntlSite = AccountSite("International")
+func testAccPreCheckWithAccountSiteType(t *testing.T, site AccountSite) {
+	at.PreCheckWithAccountSiteType(t, at.AccountSite(site))
+}
+func TestAccDomestic(t *testing.T) { at.PreCheckWithAccountSiteType(t, at.DomesticSite) }
+func TestAccDeclared(t *testing.T) { run(func() { at.PreCheckWithAccountSiteType(t, at.IntlSite) }) }
+func TestAccLegacy(t *testing.T) { testAccPreCheckWithAccountSiteType(t, IntlSite) }
+func TestAccIntlRegion(t *testing.T) { other.PreCheckWithAccountSiteType(t, other.IntlSite) }
+func TestUnitAccountSite(t *testing.T) { at.PreCheckWithAccountSiteType(t, at.IntlSite) }
+`
+	before := fixture(t, map[string]string{file: "package demo"})
+	scope := selectScope(before, fixture(t, map[string]string{file: source}), []string{file})
+	wantCases := []string{"TestAccDeclared", "TestAccDomestic", "TestAccIntlRegion", "TestAccLegacy"}
+	if !reflect.DeepEqual(scope.Packages[dir], wantCases) || len(scope.Blocked) != 0 {
+		t.Fatalf("unexpected scope: %+v", scope)
+	}
+	if want := []string{"TestAccDeclared", "TestAccLegacy"}; !reflect.DeepEqual(scope.InternationalCases[dir], want) {
+		t.Fatalf("international cases = %v, want %v", scope.InternationalCases[dir], want)
+	}
+	for _, check := range []string{
+		"at.PreCheckWithAccountSiteType(t, selectedSite())",
+		"at.PreCheckWithAccountSiteType(t, at.DomesticSite); at.PreCheckWithAccountSiteType(t, at.IntlSite)",
+	} {
+		after := fixture(t, map[string]string{file: source + "func TestAccUnknown(t *testing.T) { " + check + " }"})
+		scope := selectScope(before, after, []string{file})
+		if len(scope.Blocked) != 1 || !reflect.DeepEqual(scope.Blocked, scope.AccOnlyBlockers) ||
+			!strings.Contains(scope.Blocked[0], "Cannot determine AccTest account site for "+file+":TestAccUnknown") {
+			t.Fatalf("unexpected scope for %s: %+v", check, scope)
+		}
+	}
+}
+
+func TestAccScopePackageAccountSites(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/account_test.go"
+	const aliasFile = dir + "/compat_enums_test.go"
+	const helperFile = dir + "/precheck_test.go"
+	const aliases = `package demo
+import "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+var DomesticSite = acctest.DomesticSite
+const internationalSite = acctest.IntlSite
+`
+	const helpers = `package demo
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+const helperSite = internationalSite
+func preCheck(t *testing.T) { configure(t) }
+func configure(t *testing.T) {
+	if t == nil { preCheck(t) }
+	at.PreCheckWithAccountSiteType(t, helperSite)
+}
+func callback() { at.PreCheckWithAccountSiteType(nil, internationalSite) }
+func dynamic(t *testing.T) { at.PreCheckWithAccountSiteType(t, selectedSite()) }
+`
+	const cases = `package demo
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+func TestAccAlias(t *testing.T) { at.PreCheckWithAccountSiteType(t, DomesticSite) }
+func TestAccHelper(t *testing.T) { run(TestCase{PreCheck: func() { preCheck(t) }}) }
+func TestAccCallback(t *testing.T) { run(TestCase{PreCheck: callback}) }
+func TestAccDefault(t *testing.T) {}
+`
+	before := fixture(t, map[string]string{file: "package demo", aliasFile: aliases, helperFile: helpers})
+	check := func(source string) accScope {
+		after := fixture(t, map[string]string{file: source, aliasFile: aliases, helperFile: helpers})
+		return selectScope(before, after, []string{file})
+	}
+	scope := check(cases)
+	if want := []string{"TestAccAlias", "TestAccCallback", "TestAccDefault", "TestAccHelper"}; !reflect.DeepEqual(scope.Packages[dir], want) || len(scope.Blocked) != 0 {
+		t.Fatalf("unexpected scope: %+v", scope)
+	}
+	if want := []string{"TestAccCallback", "TestAccHelper"}; !reflect.DeepEqual(scope.InternationalCases[dir], want) {
+		t.Fatalf("international cases = %v, want %v", scope.InternationalCases[dir], want)
+	}
+	for _, body := range []string{"dynamic(t)", "at.PreCheckWithAccountSiteType(t, DomesticSite); preCheck(t)"} {
+		scope := check(cases + "func TestAccUnresolved(t *testing.T) { " + body + " }")
+		if len(scope.Blocked) != 1 || !reflect.DeepEqual(scope.Blocked, scope.AccOnlyBlockers) ||
+			!strings.Contains(scope.Blocked[0], "TestAccUnresolved") {
+			t.Fatalf("unexpected scope for %s: %+v", body, scope)
+		}
+	}
+	for _, body := range []string{"DomesticSite = at.IntlSite", "_ = &DomesticSite"} {
+		writes := helpers + "func override() { " + body + " }"
+		before := fixture(t, map[string]string{file: "package demo", aliasFile: aliases, helperFile: writes})
+		after := fixture(t, map[string]string{file: cases, aliasFile: aliases, helperFile: writes})
+		scope := selectScope(before, after, []string{file})
+		if len(scope.AccOnlyBlockers) != 1 || !strings.Contains(scope.AccOnlyBlockers[0], "TestAccAlias") {
+			t.Fatalf("unexpected scope for %s: %+v", body, scope)
+		}
+	}
 }
 
 func TestAccScopeChangedTestAndTransitiveHelper(t *testing.T) {
@@ -1283,5 +1383,416 @@ func TestAccRouteEntry_unrelated(t *testing.T) {}`,
 	if len(scope.Blocked) != 0 || len(scope.Packages) != 0 ||
 		!reflect.DeepEqual(scope.UnreferencedDeclarations, []string{svc + ":DescribeLegacy"}) {
 		t.Fatalf("concrete struct mismatch leaked ambiguity onto another receiver: %+v", scope)
+	}
+}
+
+func TestUnitGoModIndirectPromotionIsSemanticallyUnchanged(t *testing.T) {
+	base := `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+toolchain go1.22.7
+
+require (
+	github.com/alibabacloud-go/tea-roa-utils v1.1.5 // indirect
+	github.com/alibabacloud-go/tea v1.2.0
+)
+
+require github.com/hashicorp/terraform-plugin-framework v1.9.0
+`
+	head := `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+toolchain go1.22.7
+
+require (
+	// ROA root context client is now a direct dependency.
+	github.com/alibabacloud-go/tea v1.2.0
+	github.com/hashicorp/terraform-plugin-framework v1.9.0
+)
+
+require github.com/alibabacloud-go/tea-roa-utils v1.1.5
+`
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("indirect promotion plus reordering and comments flagged as a dependency change")
+	}
+}
+
+func TestUnitGoModRealChangesStillRequireManualReview(t *testing.T) {
+	const base = `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+require github.com/alibabacloud-go/tea v1.2.0
+
+require github.com/alibabacloud-go/tea-roa-utils v1.1.5 // indirect
+
+replace github.com/alibabacloud-go/tea => github.com/alibabacloud-go/tea v1.2.1
+
+exclude github.com/alibabacloud-go/old v0.9.0
+
+retract v1.0.0
+`
+	cases := map[string]string{
+		"version bump":              strings.Replace(base, "tea v1.2.0", "tea v1.3.0", 1),
+		"new dependency":            base + "\nrequire github.com/alibabacloud-go/new v2.0.0\n",
+		"removed dependency":        strings.Replace(base, "require github.com/alibabacloud-go/tea v1.2.0\n\n", "", 1),
+		"replace target change":     strings.Replace(base, "tea v1.2.1", "tea v1.2.2", 1),
+		"replace removed":           strings.Replace(base, "\nreplace github.com/alibabacloud-go/tea => github.com/alibabacloud-go/tea v1.2.1\n", "", 1),
+		"go version change":         strings.Replace(base, "go 1.22", "go 1.23", 1),
+		"module change":             strings.Replace(base, "module github.com/aliyun/terraform-provider-alicloud", "module github.com/aliyun/terraform-provider-alicloud/v2", 1),
+		"toolchain change":          strings.Replace(base, "go 1.22\n", "go 1.22\n\ntoolchain go1.23.0\n", 1),
+		"exclude added":             base + "\nexclude github.com/alibabacloud-go/old v0.8.0\n",
+		"retract added":             base + "\nretract [v1.1.0, v1.2.0]\n",
+		"unknown directive added":   base + "\ngodebug default=go1.22\n",
+		"conflicting duplicates":    base + "\nrequire github.com/alibabacloud-go/tea v1.3.0\n",
+		"unterminated quoted token": strings.Replace(base, "tea v1.2.0", `tea "v1.2.0`, 1),
+		"unterminated block":        strings.Replace(base, "retract v1.0.0", "retract (\n\tv1.0.0", 1),
+	}
+	for name, head := range cases {
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("%s waived a real dependency change", name)
+		}
+	}
+}
+
+func TestUnitGoModFormattingOnlyChangesAreUnchanged(t *testing.T) {
+	const base = `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+require (
+	github.com/alibabacloud-go/tea v1.2.0 // indirect
+	github.com/alibabacloud-go/tea-roa-utils v1.1.5
+)
+
+retract [v1.0.0,v1.2.0]
+`
+	head := `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+// only comments, marker position and block layout differ
+require (
+	github.com/alibabacloud-go/tea-roa-utils v1.1.5
+	github.com/alibabacloud-go/tea v1.2.0
+)
+
+retract [v1.0.0, v1.2.0]
+`
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("formatting-only go.mod change flagged as a dependency change")
+	}
+}
+
+func TestUnitModuleFilesLeaveCallGraphSelectionToDependencyGate(t *testing.T) {
+	const dir = "alicloud/service/cloudmonitorservice"
+	const file = dir + "/resource_cms_subscription_test.go"
+	const source = `package cloudmonitorservice
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+func TestAccCmsSubscription_basic(t *testing.T) { at.Region(t, at.Steps()) }
+`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "at.Steps()", "at.Steps(resourceCmsSubscription)", 1)})
+	scope := selectScope(before, after, []string{file, "go.mod"})
+	if len(scope.Blocked) != 0 || len(scope.Packages[dir]) != 1 {
+		t.Fatalf("module file blanket-blocked call graph selection: %+v", scope)
+	}
+}
+
+// accscopeSourceDir resolves the on-disk directory holding main.go and
+// layout.go. -trimpath builds record module-relative paths in
+// runtime.Caller, so that directory is only used when it really exists on
+// disk; otherwise fall back to paths reachable from the test binary's
+// working directory, which go test sets to the package source directory.
+func accscopeSourceDir(t *testing.T) string {
+	t.Helper()
+	if _, thisFile, _, ok := runtime.Caller(0); ok {
+		if dir := filepath.Dir(thisFile); fileExists(filepath.Join(dir, "main.go")) {
+			return dir
+		}
+	}
+	for _, dir := range []string{".", filepath.Join("scripts", "ci", "accscope")} {
+		if fileExists(filepath.Join(dir, "main.go")) {
+			if abs, err := filepath.Abs(dir); err == nil {
+				return abs
+			}
+		}
+	}
+	t.Fatal("cannot locate accscope source directory for the subprocess gate test")
+	return ""
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func TestUnitDependencyGate(t *testing.T) {
+	sourceDir := accscopeSourceDir(t)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	run := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %s: %v", args, out, err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	run("init", "-q")
+	run("config", "user.name", "Scope fixture")
+	run("config", "user.email", "scope@example.invalid")
+	const testFile = "alicloud/service/cloudmonitorservice/resource_cms_subscription_test.go"
+	const testSource = `package cloudmonitorservice
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+func TestAccCmsSubscription_basic(t *testing.T) { at.Region(t, at.Steps()) }
+`
+	const baseMod = `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+require (
+	github.com/alibabacloud-go/tea v1.2.0
+	github.com/alibabacloud-go/tea-roa-utils v1.1.5 // indirect
+)
+`
+	indirectPromotion := `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+require (
+	github.com/alibabacloud-go/tea v1.2.0
+)
+
+require github.com/alibabacloud-go/tea-roa-utils v1.1.5
+`
+	realChange := strings.Replace(baseMod, "tea v1.2.0", "tea v1.3.0", 1)
+	sumBase := "hash a\n"
+	sumChanged := "hash b\n"
+	changedTestSource := strings.Replace(testSource, "at.Steps()", "at.Steps(resourceCmsSubscription)", 1)
+	commit := func(mod, sum, test string) {
+		t.Helper()
+		if err := os.WriteFile("go.mod", []byte(mod), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile("go.sum", []byte(sum), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Dir(testFile), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(testFile, []byte(test), 0600); err != nil {
+			t.Fatal(err)
+		}
+		run("add", ".")
+		run("commit", "-qm", "snapshot")
+	}
+	commit(baseMod, sumBase, testSource)
+	base := run("rev-parse", "HEAD")
+	scopes := func(base, head string) accScope {
+		t.Helper()
+		cmd := exec.Command("go", "run", filepath.Join(sourceDir, "main.go"), filepath.Join(sourceDir, "layout.go"), "-base", base, "-head", head)
+		cmd.Env = append(os.Environ(), "GO111MODULE=off", "GOWORK=off")
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("accscope run: %v: %s", err, stderr.String())
+		}
+		var scope accScope
+		if err := json.Unmarshal(out, &scope); err != nil {
+			t.Fatalf("accscope output: %v: %s", err, out)
+		}
+		return scope
+	}
+	t.Run("indirect promotion derives ACC scope from the call graph", func(t *testing.T) {
+		commit(indirectPromotion, sumBase, changedTestSource)
+		head := run("rev-parse", "HEAD")
+		scope := scopes(base, head)
+		if len(scope.Blocked) != 0 {
+			t.Fatalf("semantically unchanged go.mod still blocked: %v", scope.Blocked)
+		}
+		if len(scope.Packages["alicloud/service/cloudmonitorservice"]) != 1 {
+			t.Fatalf("call graph selection missing: %+v", scope)
+		}
+		if len(dependencyBlockers(base, head, []string{"go.mod"})) != 0 {
+			t.Fatal("dependencyBlockers disagreed with the end-to-end gate")
+		}
+	})
+	t.Run("real dependency change stays blocked", func(t *testing.T) {
+		commit(realChange, sumBase, changedTestSource)
+		head := run("rev-parse", "HEAD")
+		want := "manual ACC scope decision required for shared dependency change: go.mod"
+		scope := scopes(base, head)
+		if !reflect.DeepEqual(scope.Blocked, []string{want}) {
+			t.Fatalf("real dependency change not blocked: %v", scope.Blocked)
+		}
+		if blockers := dependencyBlockers(base, head, []string{"go.mod"}); !reflect.DeepEqual(blockers, []string{want}) {
+			t.Fatalf("dependencyBlockers missed the real change: %v", blockers)
+		}
+	})
+	t.Run("go.sum change stays blocked", func(t *testing.T) {
+		commit(indirectPromotion, sumChanged, changedTestSource)
+		head := run("rev-parse", "HEAD")
+		want := "manual ACC scope decision required for shared dependency change: go.sum"
+		scope := scopes(base, head)
+		if !reflect.DeepEqual(scope.Blocked, []string{want}) {
+			t.Fatalf("go.sum change not blocked: %v", scope.Blocked)
+		}
+	})
+	t.Run("missing module file fails closed", func(t *testing.T) {
+		if err := os.Remove("go.mod"); err != nil {
+			t.Fatal(err)
+		}
+		run("add", ".")
+		run("commit", "-qm", "drop go.mod")
+		head := run("rev-parse", "HEAD")
+		want := "manual ACC scope decision required for shared dependency change: go.mod"
+		if blockers := dependencyBlockers(base, head, []string{"go.mod"}); !reflect.DeepEqual(blockers, []string{want}) {
+			t.Fatalf("removed go.mod not blocked: %v", blockers)
+		}
+	})
+}
+
+func TestUnitGoModQuotedReplacementPathsStayDistinct(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => "./fixture one"
+`
+	// The quoted replacement target is identical on both sides, so removing
+	// only the indirect marker stays semantically unchanged.
+	head := strings.Replace(base, " // indirect", "", 1)
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("identical quoted replacement plus indirect promotion flagged as a dependency change")
+	}
+	// A second space inside the quoted path selects a different local module
+	// directory: the two targets must not collapse into one semantic entry.
+	wider := strings.Replace(base, `replace example.com/a => "./fixture one"`, `replace example.com/a => "./fixture  one"`, 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(wider))) {
+		t.Fatal("quoted replacement paths differing in inner whitespace collapsed into one entry")
+	}
+	// `//` inside a quoted string is part of the path, not a comment, so a
+	// different quoted path is still a real change.
+	slashy := strings.Replace(base, `replace example.com/a => "./fixture one"`, `replace example.com/a => "./fixture//two"`, 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(slashy))) {
+		t.Fatal("quoted replacement path containing slashes collapsed into a comment")
+	}
+}
+
+func TestUnitGoModUnsupportedLexicalConstructsFailClosed(t *testing.T) {
+	const clean = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => ./fixture
+`
+	// Each construct appears identically on both sides and only the indirect
+	// marker moves. The lexer does not fully support these constructs, so the
+	// gate cannot prove the module graph is unchanged and must fail closed.
+	unsupported := []string{
+		`replace example.com/a => "./x\"y"`,
+		"replace example.com/a => `./x y`",
+		`replace example.com/a => "./unterminated`,
+		`replace example.com/a => "glued"extra`,
+		`require example.com/ab"cd v1.0.0`,
+		`godebug default=go1.22`,
+	}
+	for _, construct := range unsupported {
+		base := strings.Replace(clean, `replace example.com/a => ./fixture`, construct, 1)
+		head := strings.Replace(base, " // indirect", "", 1)
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("unsupported construct waved through as semantically unchanged: %q", construct)
+		}
+	}
+}
+
+func TestUnitGoModUnknownDirectivesNeverPassTheGate(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+tool golang.org/x/tools/cmd/stringer
+`
+	// The unknown directive is byte-identical on both sides and only the
+	// indirect marker moves; the parser does not understand the directive's
+	// semantics or ordering, so the manual blocker must stay.
+	head := strings.Replace(base, " // indirect", "", 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("identical unknown directive plus indirect promotion waved through as unchanged")
+	}
+}
+
+func TestUnitGoModDuplicateDirectivesFailClosed(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0
+
+replace example.com/a => ./fixture
+
+exclude example.com/old v0.9.0
+
+retract v1.0.0
+`
+	// Even entries that duplicate an identical value are malformed module
+	// files; normalizing them into the same map entry would treat an invalid
+	// file as proof that nothing changed.
+	duplicates := map[string]string{
+		"require": base + "\nrequire github.com/x/y v1.0.0\n",
+		"replace": base + "\nreplace example.com/a => ./fixture\n",
+		"exclude": base + "\nexclude example.com/old v0.9.0\n",
+		"retract": base + "\nretract v1.0.0\n",
+	}
+	for name, head := range duplicates {
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("identical duplicate %s entry normalized away as a no-op", name)
+		}
+	}
+}
+
+func TestUnitGoModGluedCommentSuffixesFailClosed(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => "./fixture one"
+`
+	promoted := strings.Replace(base, " // indirect", "", 1)
+	// Control: removing only the indirect marker stays semantically unchanged.
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(promoted))) {
+		t.Fatal("indirect promotion flagged as a dependency change")
+	}
+	// A `//` glued to a token is not a comment in go.mod grammar: the module
+	// file is malformed, so the gate must fail closed instead of silently
+	// truncating the token and comparing the stripped values as equal.
+	heads := map[string]string{
+		"glued version suffix":     strings.Replace(promoted, "github.com/x/y v1.0.0", "github.com/x/y v1.0.0//canary", 1),
+		"glued indirect comment":   strings.Replace(promoted, "v1.0.0\n", "v1.0.0// indirect\n", 1),
+		"glued suffix after quote": strings.Replace(promoted, `=> "./fixture one"`, `=> "./fixture one"//x`, 1),
+	}
+	for name, head := range heads {
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("glued // suffix waved through as semantically unchanged: %s", name)
+		}
+	}
+	// Even when the same glued suffix appears on both sides, both files are
+	// malformed: identical junk must not become proof that nothing changed.
+	gluedBase := strings.Replace(base, "github.com/x/y v1.0.0", "github.com/x/y v1.0.0//canary", 1)
+	gluedHead := strings.Replace(gluedBase, " // indirect", "", 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(gluedBase)), parseGoMod([]byte(gluedHead))) {
+		t.Fatal("identical glued // suffix on both sides normalized away as a no-op")
 	}
 }

@@ -9,9 +9,17 @@ import (
 // alicloud root package; generation markers and original SDKv2 framework preserved.
 // alicloud_esa_site_environment is a native Framework-style resource already
 // living in this package; it stays registered here alongside the migrated types.
+// alicloud_esa_error_pages_redirect_rule is a Framework-native resource registered
+// through Resources.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "ESA",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_esa_error_pages_redirect_rule",
+				Factory:  NewErrorPagesRedirectRuleResource,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_esa_site_environment", Factory: ResourceSiteEnvironment},
 			{TypeName: "alicloud_esa_cache_reserve_instance", Factory: resourceAliCloudEsaCacheReserveInstance},
@@ -75,12 +83,6 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_esa_routine_code_versions", Factory: dataSourceAliCloudEsaRoutineCodeVersions},
 			{TypeName: "alicloud_esa_sites", Factory: dataSourceAliCloudEsaSites},
 			{TypeName: "alicloud_esa_waf_rulesets", Factory: dataSourceAliCloudEsaWafRuleSets},
-		},
-		Resources: []conns.Resource{
-			{
-				TypeName: "alicloud_esa_error_pages_redirect_rule",
-				Factory:  NewErrorPagesRedirectRuleResource,
-			},
 		},
 		DataSources: []conns.DataSource{
 			{

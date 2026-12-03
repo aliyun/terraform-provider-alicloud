@@ -96,7 +96,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.master_nodes`
+### `clusters-master_nodes`
 
 The master_nodes supports the following attributes:
 
@@ -106,7 +106,7 @@ The master_nodes supports the following attributes:
 
 ---
 
-### `clusters.worker_nodes`
+### `clusters-worker_nodes`
 
 The worker_nodes supports the following attributes:
 
@@ -116,7 +116,7 @@ The worker_nodes supports the following attributes:
 
 ---
 
-### `clusters.connections`
+### `clusters-connections`
 
 The connections supports the following attributes:
 
@@ -127,7 +127,7 @@ The connections supports the following attributes:
 
 ---
 
-### `clusters.log_config`
+### `clusters-log_config`
 
 The log_config supports the following attributes:
 

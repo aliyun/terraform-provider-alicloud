@@ -1,15 +1,15 @@
 ---
 subcategory: "Table Store (OTS)"
 layout: "alicloud"
-page_title: "Alicloud: alicloud_ots_search_index"
-sidebar_current: "docs-alicloud-datasource-ots-search-index"
+page_title: "Alicloud: alicloud_ots_search_indexes"
+sidebar_current: "docs-alicloud-datasource-ots-search-indexes"
 description: |-
-  Provides a list of ots search index to the user.
+  Provides a list of OTS search indexes to the user.
 ---
 
-# alicloud_ots_search_index
+# alicloud_ots_search_indexes
 
-This data source provides the ots search index of the current Alibaba Cloud user.
+This data source provides the OTS search indexes of the current Alibaba Cloud user.
 
 For information about OTS search index and how to use it, see [Search index overview](https://www.alibabacloud.com/help/en/tablestore/latest/search-index-overview).
 
@@ -22,11 +22,11 @@ data "alicloud_ots_search_indexes" "search_index_ds" {
   instance_name = "sample-instance"
   table_name    = "sample-table"
   name_regex    = "sample-search-index"
-  output_file   = "search-indexs.txt"
+  output_file   = "search-indexes.txt"
 }
 
 output "first_search_index_id" {
-  value = "${data.alicloud_ots_search_indexes.search_index_ds.indexs.0.id}"
+  value = "${data.alicloud_ots_search_indexes.search_index_ds.indexes.0.id}"
 }
 ```
 
@@ -65,5 +65,5 @@ The indexes supports the following attributes:
 * `storage_size` - Storage space occupied by index.
 * `row_count` - The number of rows of data for index.
 * `reserved_read_cu` - Reserve related resources for the index.
-* `metering_last_update_time` - Last update time for metering data..
+* `metering_last_update_time` - Last update time for metering data.
 * `schema` - JSON representation of the schema of index.

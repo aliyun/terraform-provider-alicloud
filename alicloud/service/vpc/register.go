@@ -49,6 +49,13 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_vpc_vswitch_cidr_reservation", Factory: ResourceAliCloudVpcVswitchCidrReservation},
 			{TypeName: "alicloud_vswitch", Factory: ResourceAliCloudVpcVswitch},
 		},
+		Resources: []conns.Resource{
+			// alicloud_vpc_prefix_list_entry is a Framework-native resource (the platform
+			// policy for new types). It manages one CIDR entry of a prefix list so entries
+			// can be split across Terraform modules/states; fwadapt.WrapResource serves it
+			// through the SDKv2 provider alongside the SDKv2 parent resource.
+			{TypeName: "alicloud_vpc_prefix_list_entry", Factory: NewPrefixListEntryResource},
+		},
 		SDKDataSources: []conns.SDKDataSource{
 			{TypeName: "alicloud_enhanced_nat_available_zones", Factory: DataSourceAlicloudEnhancedNatAvailableZones},
 			{TypeName: "alicloud_havips", Factory: DataSourceAlicloudHavips},

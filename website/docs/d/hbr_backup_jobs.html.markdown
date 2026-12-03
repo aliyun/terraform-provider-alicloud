@@ -141,7 +141,7 @@ The jobs supports the following attributes:
 
 ---
 
-### `jobs.ots_detail`
+### `jobs-ots_detail`
 
 The ots_detail supports the following attributes:
 

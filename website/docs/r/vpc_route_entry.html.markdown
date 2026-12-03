@@ -118,7 +118,7 @@ The next_hops supports the following attributes:
 
 ---
 
-### `next_hops.next_hop_related_info`
+### `next_hops-next_hop_related_info`
 
 The next_hop_related_info supports the following attributes:
 

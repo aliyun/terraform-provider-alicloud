@@ -69,7 +69,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `delete` - (Defaults to 6 mins) Used when terminating the Alidns domain instance.  
+* `delete` - (Defaults to 6 mins) Used when terminating the Alidns domain instance.
 
 ## Import
 

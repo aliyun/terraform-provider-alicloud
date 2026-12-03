@@ -70,7 +70,7 @@ The lists supports the following attributes:
 
 ---
 
-### `lists.metrics`
+### `lists-metrics`
 
 The metrics supports the following attributes:
 

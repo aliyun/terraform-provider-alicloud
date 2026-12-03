@@ -16,6 +16,8 @@ you should use resource alicloud_ots_table's new field 'instance_name' and 'tabl
 
 -> **NOTE:** Available since v1.9.2.
 
+-> **NOTE:** Stream enabled outside Terraform, for example by an OTS tunnel, is preserved while it is unmanaged. A configured `stream_specification` block is managed by Terraform. Importing a table with Stream enabled adopts that Stream into Terraform management immediately, so include the desired block in the configuration; without it, the next plan proposes removing Stream. Removing a managed block or setting `enable_stream = false` disables Stream explicitly.
+
 -> **NOTE:** A table can have at most one primary key with `auto_increment` enabled, the primary key with `auto_increment` enabled cannot be the first primary key (the partition key) of the table, and `enable_local_txn` cannot be enabled together with a primary key that enables `auto_increment`.
 
 ## Example Usage
@@ -56,7 +58,7 @@ resource "alicloud_ots_instance" "default" {
 
 resource "alicloud_ots_table" "default" {
   instance_name = alicloud_ots_instance.default.name
-  table_name    = "tf_example"
+  table_name    = "terraform_example"
   time_to_live  = -1
   max_version   = 1
   enable_sse    = true
@@ -85,6 +87,11 @@ resource "alicloud_ots_table" "default" {
   defined_column {
     name = "col3"
     type = "Binary"
+  }
+
+  stream_specification {
+    enable_stream   = true
+    expiration_time = 24
   }
 }
 ```
@@ -188,6 +195,7 @@ The following arguments are supported:
 * `primary_key` - (Required, ForceNew) The property of `TableMeta` which indicates the structure information of a table. It describes the attribute value of primary key. The number of `primary_key` should not be less than one and not be more than four. See [`primary_key`](#primary_key) below.
 * `enable_local_txn` - (Optional, ForceNew, Bool, Available since v2.3.0) Specifies whether to enable local transactions for the table. Defaults to `false`. This field can only be set when the table is created; it cannot be enabled for an existing table through Terraform, and changing it forces a new resource. The value is not returned by the table describe API, so after `terraform import` it is `false` in state and declaring `true` for an imported table forces a new resource.
 * `defined_column` - (Optional, Available since v1.187.0) The property of `TableMeta` which indicates the structure information of a table. It describes the attribute value of defined column. The number of `defined_column` should not be more than 32. See [`defined_column`](#defined_column) below.
+* `stream_specification` - (Optional, List, Available since v2.5.0) The stream configuration of the table. Only one block is allowed. Stream records the incremental changes of the table data, and the records expire after the configured retention period. See [`stream_specification`](#stream_specification) below.
 * `time_to_live` - (Required) The retention time of data stored in this table (unit: second). The value maximum is 2147483647 and -1 means never expired.
 * `max_version` - (Required) The maximum number of versions stored in this table. The valid value is 1-2147483647.
 * `allow_update` - (Optional, Available since v1.224.0) Whether allow data update operations. Default value is true. Skipping the resource state refresh step may result in unnecessary execution plan when upgrading from an earlier version.
@@ -216,11 +224,21 @@ The primary_key supports the following:
 * `type` - (Required, ForceNew) Type for primary key. Only `Integer`, `String` or `Binary` is allowed.
 * `auto_increment` - (Optional, ForceNew, Bool, Available since v2.3.0) Specifies whether the primary key column is auto-incremented. Defaults to `false`. The primary key column must be of type `Integer`, cannot be the first primary key (the partition key) of the table, and only one primary key column in a table can enable `auto_increment`. Changing this field forces a new resource.
 
+---
+
+### `stream_specification`
+
+The stream_specification supports the following:
+
+* `enable_stream` - (Optional, Bool, Available since v2.5.0) Whether to enable stream for the table. Defaults to `false`. Setting it to `false` disables stream on the next apply. Removing a `stream_specification` block that was configured before also disables stream, while a Stream enabled outside the configuration (for example by an OTS tunnel) is left untouched. Changing this value updates the stream configuration without recreating the table.
+* `expiration_time` - (Optional, Int, Available since v2.5.0) The retention period of stream records, in hours. Valid values: `1` to `168`. This parameter is required when `enable_stream` is `true` and only takes effect with it; when `enable_stream` is `false` the retention period is ignored and omitted from the request. Changing this value updates the retention period without recreating the table.
+
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID. The value is `<instance_name>:<table_name>`.
+* `stream_specification_managed` - (Bool) Whether Terraform manages the table's Stream configuration. It is `true` when the configuration declares a `stream_specification` block or when an imported table already has Stream enabled. It is `false` when importing a table without Stream or for a Stream enabled only outside Terraform. This read-only marker tells an explicitly removed managed block apart from an external Stream that must be preserved.
 
 ## Import
 

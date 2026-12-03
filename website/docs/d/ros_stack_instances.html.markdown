@@ -97,7 +97,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.parameter_overrides`
+### `instances-parameter_overrides`
 
 The parameter_overrides supports the following attributes:
 

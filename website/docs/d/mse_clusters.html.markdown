@@ -111,7 +111,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.instance_models`
+### `clusters-instance_models`
 
 The instance_models supports the following attributes:
 

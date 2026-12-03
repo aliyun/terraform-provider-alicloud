@@ -42,8 +42,19 @@ func Parse(source string) map[string]map[string]interface{} {
 		return fields
 	}
 
-	e := &extractor{fields: fields, decls: packageDecls(file)}
+	e := &extractor{
+		fields:  fields,
+		decls:   packageDecls(file),
+		funcs:   packageFuncs(file),
+		methods: packageMethods(file),
+	}
+	hasSchemaFunc := hasSchemaMethod(file)
 	ast.PreorderStack(file, nil, func(n ast.Node, stack []ast.Node) bool {
+		if hasSchemaFunc {
+			if fn, ok := n.(*ast.FuncDecl); ok && fn.Name.Name != "Schema" {
+				return false
+			}
+		}
 		lit, ok := n.(*ast.CompositeLit)
 		if !ok {
 			return true
@@ -58,11 +69,60 @@ func Parse(source string) map[string]map[string]interface{} {
 }
 
 // extractor turns schema declarations into field entries. The package-level
-// declaration index is what lets a nested object type named by a variable be
-// expanded where it is used.
+// declaration and helper-function indexes let a nested object type or field
+// map factored into a variable or helper function expand where it is used.
 type extractor struct {
-	fields map[string]map[string]interface{}
-	decls  map[string]ast.Expr
+	fields  map[string]map[string]interface{}
+	decls   map[string]ast.Expr
+	funcs   map[string]*ast.FuncDecl
+	methods map[string]*ast.FuncDecl
+}
+
+func hasSchemaMethod(file *ast.File) bool {
+	for _, decl := range file.Decls {
+		if fn, ok := decl.(*ast.FuncDecl); ok && fn.Name.Name == "Schema" && fn.Body != nil {
+			return true
+		}
+	}
+	return false
+}
+
+// packageFuncs indexes package-level helper functions in the same file by name
+// so schema declarations like ElementType: myObjectType() expand in place.
+func packageFuncs(file *ast.File) map[string]*ast.FuncDecl {
+	funcs := make(map[string]*ast.FuncDecl)
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Recv != nil || fn.Body == nil || fn.Name.Name == "Schema" {
+			continue
+		}
+		funcs[fn.Name.Name] = fn
+	}
+	return funcs
+}
+
+// packageMethods indexes unambiguous receiver helper methods in the same file.
+// If two types in one file define the same method name, neither is indexed.
+func packageMethods(file *ast.File) map[string]*ast.FuncDecl {
+	methods := make(map[string]*ast.FuncDecl)
+	ambiguous := make(map[string]bool)
+	for _, decl := range file.Decls {
+		fn, ok := decl.(*ast.FuncDecl)
+		if !ok || fn.Recv == nil || fn.Body == nil || fn.Name.Name == "Schema" {
+			continue
+		}
+		name := fn.Name.Name
+		if ambiguous[name] {
+			continue
+		}
+		if _, exists := methods[name]; exists {
+			delete(methods, name)
+			ambiguous[name] = true
+			continue
+		}
+		methods[name] = fn
+	}
+	return methods
 }
 
 // packageDecls indexes package-level var and const declarations by name.
@@ -150,9 +210,7 @@ func (e *extractor) extractFields(lit *ast.CompositeLit, prefix string) {
 		}
 
 		props := map[string]interface{}{"Name": name}
-		if body, ok := kv.Value.(*ast.CompositeLit); ok {
-			extractProperties(body, props)
-		}
+		e.extractFieldProperties(kv.Value, props, 0)
 		e.fields[prefix+name] = props
 		// The field's own value carries its nested object: a nested attribute's
 		// Attributes map, or a List/Set/Map attribute whose ElementType is an
@@ -163,9 +221,50 @@ func (e *extractor) extractFields(lit *ast.CompositeLit, prefix string) {
 	}
 }
 
+// extractFieldProperties reads a field declaration even when a same-file helper
+// returns it. The helper carries the same Optional/Required/Computed and plan
+// modifier contract as an inline composite literal.
+func (e *extractor) extractFieldProperties(expr ast.Expr, props map[string]interface{}, depth int) {
+	if depth > maxObjectDepth {
+		return
+	}
+	switch node := expr.(type) {
+	case *ast.CompositeLit:
+		extractProperties(node, props)
+	case *ast.CallExpr:
+		if fn := e.resolveCall(node); fn != nil {
+			e.extractFieldFunc(fn, props, depth+1)
+		}
+	case *ast.Ident:
+		if value, ok := e.decls[node.Name]; ok {
+			e.extractFieldProperties(value, props, depth+1)
+		}
+	case *ast.ParenExpr:
+		e.extractFieldProperties(node.X, props, depth+1)
+	}
+}
+
+func (e *extractor) extractFieldFunc(fn *ast.FuncDecl, props map[string]interface{}, depth int) {
+	if fn == nil || fn.Body == nil || depth > maxObjectDepth {
+		return
+	}
+	local := e.withLocalDecls(fn.Body)
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if _, ok := n.(*ast.FuncLit); ok {
+			return false
+		}
+		ret, ok := n.(*ast.ReturnStmt)
+		if !ok || len(ret.Results) != 1 {
+			return true
+		}
+		local.extractFieldProperties(ret.Results[0], props, depth)
+		return false
+	})
+}
+
 // extractObject records the fields of every object declared inside expr under
-// prefix, following package-level variables so that a named object type or
-// field list expands where it is used.
+// prefix, following package-level variables and same-file helper functions so
+// that a named object type or field list expands where it is used.
 func (e *extractor) extractObject(expr ast.Expr, prefix string, depth int) {
 	if depth > maxObjectDepth {
 		return
@@ -174,6 +273,11 @@ func (e *extractor) extractObject(expr ast.Expr, prefix string, depth int) {
 	case *ast.Ident:
 		if value, ok := e.decls[node.Name]; ok {
 			e.extractObject(value, prefix, depth+1)
+		}
+		return
+	case *ast.CallExpr:
+		if fn := e.resolveCall(node); fn != nil {
+			e.extractFunc(fn, prefix, depth+1)
 		}
 		return
 	case *ast.ParenExpr:
@@ -208,6 +312,73 @@ func (e *extractor) extractObject(expr ast.Expr, prefix string, depth int) {
 	}
 }
 
+func (e *extractor) resolveCall(call *ast.CallExpr) *ast.FuncDecl {
+	switch fn := call.Fun.(type) {
+	case *ast.Ident:
+		return e.funcs[fn.Name]
+	case *ast.SelectorExpr:
+		return e.methods[fn.Sel.Name]
+	}
+	return nil
+}
+
+func (e *extractor) extractFunc(fn *ast.FuncDecl, prefix string, depth int) {
+	if fn == nil || fn.Body == nil || depth > maxObjectDepth {
+		return
+	}
+	local := e.withLocalDecls(fn.Body)
+	ast.Inspect(fn.Body, func(n ast.Node) bool {
+		if _, ok := n.(*ast.FuncLit); ok {
+			return false
+		}
+		ret, ok := n.(*ast.ReturnStmt)
+		if !ok || len(ret.Results) != 1 {
+			return true
+		}
+		local.extractObject(ret.Results[0], prefix, depth)
+		return false
+	})
+}
+
+func (e *extractor) withLocalDecls(body *ast.BlockStmt) *extractor {
+	merged := make(map[string]ast.Expr, len(e.decls))
+	for k, v := range e.decls {
+		merged[k] = v
+	}
+	for _, stmt := range body.List {
+		switch s := stmt.(type) {
+		case *ast.AssignStmt:
+			if len(s.Lhs) == len(s.Rhs) {
+				for i, lhs := range s.Lhs {
+					if ident, ok := lhs.(*ast.Ident); ok && ident.Name != "_" {
+						merged[ident.Name] = s.Rhs[i]
+					}
+				}
+			}
+		case *ast.DeclStmt:
+			if gen, ok := s.Decl.(*ast.GenDecl); ok && (gen.Tok == token.VAR || gen.Tok == token.CONST) {
+				for _, spec := range gen.Specs {
+					vs, ok := spec.(*ast.ValueSpec)
+					if !ok || len(vs.Values) != len(vs.Names) {
+						continue
+					}
+					for i, name := range vs.Names {
+						if name.Name != "_" {
+							merged[name.Name] = vs.Values[i]
+						}
+					}
+				}
+			}
+		}
+	}
+	return &extractor{
+		fields:  e.fields,
+		decls:   merged,
+		funcs:   e.funcs,
+		methods: e.methods,
+	}
+}
+
 // extractTypeFields records the fields of a map[string]attr.Type, the framework
 // spelling of an object's field list. Its values are types rather than
 // declarations, so a field known only from here has a type and nothing else —
@@ -234,16 +405,28 @@ func (e *extractor) extractTypeFields(lit *ast.CompositeLit, prefix string) {
 		// lets such a caller tell "the object no longer resolves" apart from
 		// "the field was removed".
 		props["FromTypeList"] = true
-		if sel, ok := kv.Value.(*ast.SelectorExpr); ok {
-			if equivalent, ok := typeEquivalents[sel.Sel.Name]; ok {
+		if typeName := typeNameOf(kv.Value); typeName != "" {
+			if equivalent, ok := typeEquivalents[typeName]; ok {
 				props["Type"] = equivalent
 			} else {
-				props["Type"] = sel.Sel.Name
+				props["Type"] = typeName
 			}
 		}
 		e.fields[prefix+name] = props
 		e.extractObject(kv.Value, prefix+name+".", 0)
 	}
+}
+
+func typeNameOf(expr ast.Expr) string {
+	switch node := expr.(type) {
+	case *ast.SelectorExpr:
+		return node.Sel.Name
+	case *ast.CompositeLit:
+		if sel, ok := node.Type.(*ast.SelectorExpr); ok {
+			return sel.Sel.Name
+		}
+	}
+	return ""
 }
 
 // typeEquivalents maps framework attribute and block type names to the SDKv2
@@ -312,8 +495,44 @@ func extractProperties(lit *ast.CompositeLit, props map[string]interface{}) {
 			if requiresReplace(kv.Value) {
 				props["ForceNew"] = true
 			}
+		case "Validators":
+			// Nested blocks have no Required field. An explicit RequiredValidator
+			// is the project's contract for rejecting a null block; size validators
+			// alone do not qualify because they skip null values.
+			if hasRequiredValidator(kv.Value) {
+				props["Required"] = true
+			}
 		}
 	}
+}
+
+func hasRequiredValidator(expr ast.Expr) bool {
+	compLit, ok := expr.(*ast.CompositeLit)
+	if !ok {
+		return false
+	}
+	for _, elt := range compLit.Elts {
+		if strings.HasSuffix(validatorTypeName(elt), "RequiredValidator") {
+			return true
+		}
+	}
+	return false
+}
+
+func validatorTypeName(expr ast.Expr) string {
+	switch node := expr.(type) {
+	case *ast.CompositeLit:
+		return validatorTypeName(node.Type)
+	case *ast.CallExpr:
+		return validatorTypeName(node.Fun)
+	case *ast.UnaryExpr:
+		return validatorTypeName(node.X)
+	case *ast.Ident:
+		return node.Name
+	case *ast.SelectorExpr:
+		return node.Sel.Name
+	}
+	return ""
 }
 
 // requiresReplace reports whether a PlanModifiers list contains a

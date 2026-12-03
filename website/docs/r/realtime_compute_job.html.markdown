@@ -177,7 +177,7 @@ The status supports the following attributes:
 
 ---
 
-### `status.failure`
+### `status-failure`
 
 The failure supports the following attributes:
 
@@ -187,7 +187,7 @@ The failure supports the following attributes:
 
 ---
 
-### `status.running`
+### `status-running`
 
 The running supports the following attributes:
 

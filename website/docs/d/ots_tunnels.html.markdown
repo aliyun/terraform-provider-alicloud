@@ -68,7 +68,7 @@ The tunnels supports the following attributes:
 
 ---
 
-### `tunnels.channels`
+### `tunnels-channels`
 
 The channels supports the following attributes:
 

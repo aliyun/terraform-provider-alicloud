@@ -133,7 +133,7 @@ The databases supports the following attributes:
 
 ---
 
-### `databases.accounts`
+### `databases-accounts`
 
 The accounts supports the following attributes:
 

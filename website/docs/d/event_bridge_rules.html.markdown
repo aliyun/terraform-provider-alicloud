@@ -63,7 +63,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.targets`
+### `rules-targets`
 
 The targets supports the following attributes:
 

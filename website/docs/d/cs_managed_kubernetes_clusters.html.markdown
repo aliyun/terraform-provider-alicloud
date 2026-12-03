@@ -69,7 +69,7 @@ The clusters supports the following attributes:
 
 ---
 
-### `clusters.worker_nodes`
+### `clusters-worker_nodes`
 
 The worker_nodes supports the following attributes:
 
@@ -79,7 +79,7 @@ The worker_nodes supports the following attributes:
 
 ---
 
-### `clusters.connections`
+### `clusters-connections`
 
 The connections supports the following attributes:
 
@@ -90,7 +90,7 @@ The connections supports the following attributes:
 
 ---
 
-### `clusters.rrsa_config`
+### `clusters-rrsa_config`
 
 The rrsa_config supports the following attributes:
 

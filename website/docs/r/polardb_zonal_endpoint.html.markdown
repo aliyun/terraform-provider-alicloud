@@ -95,7 +95,7 @@ The following arguments are supported:
 * `endpoint_config` - (Optional) The advanced settings of the endpoint of Apsara PolarDB clusters are in JSON format. Including the settings of consistency level, transaction splitting, connection pool, and offload reads from primary node. For more details, see the [description of EndpointConfig in the Request parameters table for details](https://www.alibabacloud.com/help/doc-detail/116593.htm).
 * `net_type` - (Optional, Computed, ForceNew) The network type of the endpoint address.
 * `db_endpoint_description` - (Optional) The name of the endpoint.
-* `vpc_id` - (Optional, ForceNew, Computed) The ID of ENS VPC where to use the DB.  
+* `vpc_id` - (Optional, ForceNew, Computed) The ID of ENS VPC where to use the DB.
 * `vswitch_id` - (Optional, ForceNew, Computed) The ID of ENS virtual switch where to use the DB.
 
 ## Attributes Reference

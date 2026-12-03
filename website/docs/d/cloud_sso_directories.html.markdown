@@ -70,7 +70,7 @@ The directories supports the following attributes:
 
 ---
 
-### `directories.saml_identity_provider_configuration`
+### `directories-saml_identity_provider_configuration`
 
 The saml_identity_provider_configuration supports the following attributes:
 
@@ -82,7 +82,7 @@ The saml_identity_provider_configuration supports the following attributes:
 
 ---
 
-### `directories.tasks`
+### `directories-tasks`
 
 The tasks supports the following attributes:
 

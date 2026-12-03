@@ -175,7 +175,7 @@ The routes supports the following attributes:
 
 ---
 
-### `routes.backend`
+### `routes-backend`
 
 The backend supports the following attributes:
 
@@ -184,7 +184,7 @@ The backend supports the following attributes:
 
 ---
 
-### `routes.backend.services`
+### `routes-backend-services`
 
 The services supports the following attributes:
 
@@ -197,7 +197,7 @@ The services supports the following attributes:
 
 ---
 
-### `routes.domain_infos`
+### `routes-domain_infos`
 
 The domain_infos supports the following attributes:
 
@@ -207,7 +207,7 @@ The domain_infos supports the following attributes:
 
 ---
 
-### `routes.environment_info`
+### `routes-environment_info`
 
 The environment_info supports the following attributes:
 
@@ -219,7 +219,7 @@ The environment_info supports the following attributes:
 
 ---
 
-### `routes.environment_info.gateway_info`
+### `routes-environment_info-gateway_info`
 
 The gateway_info supports the following attributes:
 
@@ -229,7 +229,7 @@ The gateway_info supports the following attributes:
 
 ---
 
-### `routes.environment_info.sub_domains`
+### `routes-environment_info-sub_domains`
 
 The sub_domains supports the following attributes:
 
@@ -240,7 +240,7 @@ The sub_domains supports the following attributes:
 
 ---
 
-### `routes.match`
+### `routes-match`
 
 The match supports the following attributes:
 
@@ -252,7 +252,7 @@ The match supports the following attributes:
 
 ---
 
-### `routes.match.headers`
+### `routes-match-headers`
 
 The headers supports the following attributes:
 
@@ -262,7 +262,7 @@ The headers supports the following attributes:
 
 ---
 
-### `routes.match.path`
+### `routes-match-path`
 
 The path supports the following attributes:
 
@@ -271,7 +271,7 @@ The path supports the following attributes:
 
 ---
 
-### `routes.match.query_params`
+### `routes-match-query_params`
 
 The query_params supports the following attributes:
 

@@ -65,7 +65,7 @@ The modules supports the following attributes:
 
 ---
 
-### `modules.values`
+### `modules-values`
 
 The values supports the following attributes:
 

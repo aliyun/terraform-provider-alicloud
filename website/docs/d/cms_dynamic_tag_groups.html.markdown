@@ -72,7 +72,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.match_express`
+### `groups-match_express`
 
 The match_express supports the following attributes:
 

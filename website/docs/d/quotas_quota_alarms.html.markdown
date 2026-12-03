@@ -68,14 +68,14 @@ The alarms supports the following attributes:
 * `product_code` - The Product Code.
 * `quota_action_code` - The Quota Action Code.
 * `quota_alarm_name` - The name of Quota Alarm.
-* `quota_dimensions` - The Quota Dimensions. See [`quota_dimensions`](#alarmsquota_dimensions) below.
+* `quota_dimensions` - The Quota Dimensions. See [`quota_dimensions`](#alarms-quota_dimensions) below.
 * `threshold` - The threshold of Quota Alarm.
 * `threshold_percent` - The threshold percent of Quota Alarm.
 * `web_hook` - The WebHook of Quota Alarm.
 
 ---
 
-### `alarms.quota_dimensions`
+### `alarms-quota_dimensions`
 
 The quota_dimensions supports the following:
 

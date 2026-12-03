@@ -73,7 +73,7 @@ The plans supports the following attributes:
 
 ---
 
-### `plans.plan_config`
+### `plans-plan_config`
 
 The plan_config supports the following attributes:
 
@@ -84,7 +84,7 @@ The plan_config supports the following attributes:
 
 ---
 
-### `plans.plan_config.scale_out`
+### `plans-plan_config-scale_out`
 
 The scale_out supports the following attributes:
 
@@ -95,7 +95,7 @@ The scale_out supports the following attributes:
 
 ---
 
-### `plans.plan_config.pause`
+### `plans-plan_config-pause`
 
 The pause supports the following attributes:
 
@@ -105,7 +105,7 @@ The pause supports the following attributes:
 
 ---
 
-### `plans.plan_config.resume`
+### `plans-plan_config-resume`
 
 The resume supports the following attributes:
 
@@ -115,7 +115,7 @@ The resume supports the following attributes:
 
 ---
 
-### `plans.plan_config.scale_in`
+### `plans-plan_config-scale_in`
 
 The scale_in supports the following attributes:
 

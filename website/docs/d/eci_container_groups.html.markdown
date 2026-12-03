@@ -90,7 +90,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.containers`
+### `groups-containers`
 
 The containers supports the following attributes:
 
@@ -111,7 +111,7 @@ The containers supports the following attributes:
 
 ---
 
-### `groups.containers.ports`
+### `groups-containers-ports`
 
 The ports supports the following attributes:
 
@@ -120,7 +120,7 @@ The ports supports the following attributes:
 
 ---
 
-### `groups.containers.volume_mounts`
+### `groups-containers-volume_mounts`
 
 The volume_mounts supports the following attributes:
 
@@ -130,7 +130,7 @@ The volume_mounts supports the following attributes:
 
 ---
 
-### `groups.containers.environment_vars`
+### `groups-containers-environment_vars`
 
 The environment_vars supports the following attributes:
 
@@ -139,7 +139,7 @@ The environment_vars supports the following attributes:
 
 ---
 
-### `groups.dns_config`
+### `groups-dns_config`
 
 The dns_config supports the following attributes:
 
@@ -149,7 +149,7 @@ The dns_config supports the following attributes:
 
 ---
 
-### `groups.dns_config.options`
+### `groups-dns_config-options`
 
 The options supports the following attributes:
 
@@ -158,7 +158,7 @@ The options supports the following attributes:
 
 ---
 
-### `groups.eci_security_context`
+### `groups-eci_security_context`
 
 The eci_security_context supports the following attributes:
 
@@ -166,7 +166,7 @@ The eci_security_context supports the following attributes:
 
 ---
 
-### `groups.eci_security_context.sysctls`
+### `groups-eci_security_context-sysctls`
 
 The sysctls supports the following attributes:
 
@@ -175,7 +175,7 @@ The sysctls supports the following attributes:
 
 ---
 
-### `groups.events`
+### `groups-events`
 
 The events supports the following attributes:
 
@@ -189,7 +189,7 @@ The events supports the following attributes:
 
 ---
 
-### `groups.host_aliases`
+### `groups-host_aliases`
 
 The host_aliases supports the following attributes:
 
@@ -198,7 +198,7 @@ The host_aliases supports the following attributes:
 
 ---
 
-### `groups.init_containers`
+### `groups-init_containers`
 
 The init_containers supports the following attributes:
 
@@ -219,7 +219,7 @@ The init_containers supports the following attributes:
 
 ---
 
-### `groups.init_containers.ports`
+### `groups-init_containers-ports`
 
 The ports supports the following attributes:
 
@@ -228,7 +228,7 @@ The ports supports the following attributes:
 
 ---
 
-### `groups.init_containers.volume_mounts`
+### `groups-init_containers-volume_mounts`
 
 The volume_mounts supports the following attributes:
 
@@ -238,7 +238,7 @@ The volume_mounts supports the following attributes:
 
 ---
 
-### `groups.init_containers.environment_vars`
+### `groups-init_containers-environment_vars`
 
 The environment_vars supports the following attributes:
 
@@ -247,7 +247,7 @@ The environment_vars supports the following attributes:
 
 ---
 
-### `groups.volumes`
+### `groups-volumes`
 
 The volumes supports the following attributes:
 
@@ -265,7 +265,7 @@ The volumes supports the following attributes:
 
 ---
 
-### `groups.volumes.config_file_volume_config_file_to_paths`
+### `groups-volumes-config_file_volume_config_file_to_paths`
 
 The config_file_volume_config_file_to_paths supports the following attributes:
 

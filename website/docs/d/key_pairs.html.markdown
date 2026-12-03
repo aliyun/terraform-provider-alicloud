@@ -61,7 +61,7 @@ The key_pairs supports the following attributes:
 
 ---
 
-### `key_pairs.instances`
+### `key_pairs-instances`
 
 The instances supports the following attributes:
 
@@ -94,7 +94,7 @@ The pairs supports the following attributes:
 
 ---
 
-### `pairs.instances`
+### `pairs-instances`
 
 The instances supports the following attributes:
 

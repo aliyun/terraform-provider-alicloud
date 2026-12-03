@@ -47,7 +47,7 @@ The zones supports the following attributes:
 
 ---
 
-### `zones.instance_types`
+### `zones-instance_types`
 
 The instance_types supports the following attributes:
 

@@ -34,7 +34,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of ALIKAFKA Topics IDs, It is formatted to `<instance_id>:<topic>`.
 * `instance_id` - (Required) ID of the instance.
 * `name_regex` - (Optional) A regex string to filter results by the topic name.
-* `topic` - (Optional) A topic to filter results by the topic name.  
+* `topic` - (Optional) A topic to filter results by the topic name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ---

@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "cross-module",
+      "blocks": [
+        1,
+        2
+      ],
+      "originalSha256": "522b1a5649628a40a746b12253de89d906a2e160e147f0ea80063729074eb594",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\nvariable \"name\" {\n  type    = string\n  default = \"tf-example-prefix-list\"\n}\n\nvariable \"vswitch_cidrs\" {\n  type = map(string)\n  default = {\n    primary   = \"192.168.0.0/24\"\n    secondary = \"192.168.1.0/24\"\n  }\n}\n\nresource \"alicloud_vpc_prefix_list\" \"default\" {\n  prefix_list_name = var.name\n  ip_version       = \"IPV4\"\n  max_entries      = 50\n\n  lifecycle {\n    ignore_changes = [entrys]\n  }\n}\n\nresource \"alicloud_vpc_prefix_list_entry\" \"default\" {\n  for_each = var.vswitch_cidrs\n\n  prefix_list_id = alicloud_vpc_prefix_list.default.id\n  cidr           = each.value\n  description    = \"vswitch-${each.key}\"\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import",
+          "check": "import"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

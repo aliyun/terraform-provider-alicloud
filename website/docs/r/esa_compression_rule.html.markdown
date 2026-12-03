@@ -25,15 +25,39 @@ Basic Usage
 </div></div>
 
 ```terraform
-data "alicloud_esa_sites" "default" {
-  plan_subscribe_type = "enterpriseplan"
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+provider "alicloud" {
+  region = "cn-hangzhou"
+}
+
+resource "alicloud_esa_rate_plan_instance" "example" {
+  type         = "NS"
+  auto_renew   = "false"
+  period       = "1"
+  payment_type = "Subscription"
+  coverage     = "overseas"
+  auto_pay     = "true"
+  plan_name    = "high"
+}
+
+resource "random_integer" "default" {
+  min = 10000
+  max = 99999
 }
 
 resource "alicloud_esa_site" "example" {
-  site_name   = "compression.example.com"
-  instance_id = data.alicloud_esa_sites.default.sites.0.instance_id
-  coverage    = "domestic"
-  access_type = "NS"
+  site_name    = "compression-${random_integer.default.result}.com"
+  instance_id  = alicloud_esa_rate_plan_instance.example.id
+  coverage     = "overseas"
+  access_type  = "NS"
+  flatten_mode = "flatten_at_root"
 }
 
 resource "alicloud_esa_compression_rule" "default" {
@@ -63,7 +87,7 @@ The following arguments are supported:
 * `rule` - (Optional) Rule content, using conditional expressions to match user requests. When adding global configuration, this parameter does not need to be set. There are two usage scenarios:
   - Match all incoming requests: value set to true
   - Match specified request: Set the value to a custom expression, for example: (http.host eq \"video.example.com\")
-* `rule_enable` - (Optional) Rule switch. When adding global configuration, this parameter does not need to be set. Value range:
+* `rule_enable` - (Optional, Computed) Rule switch. When adding global configuration, this parameter does not need to be set. When the configuration leaves it out, the current server value is kept instead of sending an empty value, so an update never overwrites it with an invalid empty rule switch. Value range:
   - `on`: open.
   - `off`: close
 * `rule_name` - (Optional) Rule name. When adding global configuration, this parameter does not need to be set.

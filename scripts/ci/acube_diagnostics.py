@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -12,6 +13,7 @@ import urllib.request
 MAX_LOG_BYTES = 2 * 1024 * 1024
 REUSE_SCAN_LIMIT = 1024
 ANSI = re.compile(r'\x1b\[[0-?]*[ -/]*[@-~]')
+TEST_CASE_TOKEN = re.compile(r'\bTestAcc[A-Za-z0-9_]+\b')
 SENSITIVE = re.compile(
     r'(?i)access[_-]?key|secret[_-]?key|password|authorization|cookie|'
     r'private[_-]?key|security[_-]?token|session[_-]?token|provider[_-]?run[_-]?token|'
@@ -28,7 +30,7 @@ def redact(value, limit=8000, *, line_limit=1000):
     text = re.sub(r'\bLTAI[A-Za-z0-9]{12,}\b', '[redacted]', text)
     lines = []
     for line in text.splitlines():
-        if SENSITIVE.search(line):
+        if SENSITIVE.search(TEST_CASE_TOKEN.sub('', line)):
             lines.append('[credential-bearing line omitted]')
         elif not re.match(r'^\s*(?:Data:|(?:GET|POST|PUT|PATCH|DELETE) /|X-Acs-)', line, re.I):
             lines.append(re.sub(r'[\x00-\x08\x0b-\x1f\x7f]', '', line).replace('```', "'''")[:line_limit])
@@ -81,18 +83,108 @@ def error_excerpt(stdout):
     return text
 
 
-def case_errors(stdout, failures):
-    """Scope Go test output before extracting errors, including -parallel switches."""
+def phase_excerpt(stdout, phase):
+    if not stdout or not phase:
+        return ''
+    lines = ANSI.sub('', stdout).splitlines()
+    marker = re.compile(r'^\s*===\s*' + re.escape(phase) + r'(?:\s*\([^)]*\))?\s*===\s*$')
+    start = next((index for index, line in enumerate(lines) if marker.match(line)), None)
+    if start is None:
+        return ''
+    end = next((index for index in range(start + 1, len(lines))
+                if re.match(r'^\s*===\s*.+?\s*===\s*$', lines[index])), len(lines))
+    return redact('\n'.join(lines[start:end]), limit=32000)
+
+
+def log_excerpt(stdout, phase, output_tail):
+    if stdout:
+        excerpt = error_excerpt(stdout)
+        if excerpt:
+            return excerpt, 'error-match'
+        excerpt = phase_excerpt(stdout, phase)
+        if excerpt:
+            return excerpt, 'failed-phase'
+        if stdout.strip():
+            tail = '\n'.join(ANSI.sub('', stdout).splitlines()[-200:])
+            return redact(tail, limit=32000), 'stdout-tail'
+    if output_tail:
+        return redact(output_tail, limit=32000), 'status-outputTail'
+    return '', 'empty'
+
+
+def test_source_index(commit, package):
+    """Map *_test.go basenames to sorted (line_number, func_name) anchors at commit."""
+    if not commit or not package or not re.fullmatch(r'[0-9a-f]{40}', str(commit)):
+        return None
+    try:
+        out = subprocess.check_output(
+            ['git', 'grep', '-n', '-E', r'^func TestAcc[A-Za-z0-9_]+\(', commit, '--', package + '/*_test.go'],
+            text=True, stderr=subprocess.DEVNULL)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    index = {}
+    for line in out.splitlines():
+        parts = line.split(':', 3)
+        if len(parts) < 4 or not parts[2].isdigit():
+            continue
+        match = re.match(r'^func\s+(TestAcc[A-Za-z0-9_]+)\(', parts[3])
+        if match:
+            index.setdefault(Path(parts[1]).name, []).append((int(parts[2]), match.group(1)))
+    for entries in index.values():
+        entries.sort()
+    return index or None
+
+
+def _owner_from_location(line, source_index):
+    if not source_index:
+        return None
+    match = re.match(r'^\s*([A-Za-z0-9_]+_test\.go):(\d+):', line)
+    if not match:
+        return None
+    entries = source_index.get(match.group(1))
+    if not entries:
+        return None
+    lineno = int(match.group(2))
+    owner = None
+    for start, name in entries:
+        if start <= lineno:
+            owner = name
+        else:
+            break
+    return owner
+
+
+def case_errors(stdout, failures, *, source_index=None):
+    """Scope Go test output before extracting errors, handling -parallel and multi-process pools."""
     sections = {case: [] for case in failures}
+    active = []
     current = None
     for line in ANSI.sub('', stdout).splitlines():
         marker = re.match(r'^\s*(?:=== (RUN|CONT|NAME|PAUSE)|--- (PASS|FAIL|SKIP):)\s+(\S+)', line)
         if marker:
-            current = marker[3].split('/')[0]
+            name = marker[3].split('/')[0]
+            if marker[1] in ('RUN', 'CONT', 'NAME'):
+                current = name
+                if name not in active:
+                    active.append(name)
+            elif marker[1] == 'PAUSE':
+                current = name
+                if name in active:
+                    active.remove(name)
+            else:
+                current = name
+                if name in active:
+                    active.remove(name)
+        else:
+            anchored = _owner_from_location(line, source_index)
+            if anchored and anchored in sections:
+                current = anchored
         if current in sections:
             sections[current].append(line)
         if marker and (marker[2] or marker[1] == 'PAUSE'):
-            current = None
+            # When an independent concurrent worker exits, attribute subsequent lines to
+            # the sole remaining active worker instead of dropping them into current=None.
+            current = active[0] if (marker[2] and len(active) == 1) else None
     return {case: error_excerpt('\n'.join(lines)) for case, lines in sections.items()}
 
 
@@ -156,16 +248,22 @@ def terminal_report(name, task_id, status, request, validation_error=None, logs=
             report['nextStep'] = f"Inspect the {phase} log and the named HCL example before retrying."
         else:
             report['nextStep'] = 'Inspect the ACube task result and its phase evidence before retrying.'
-    if validation_error and isinstance(logs, dict) and logs.get('stdout.log'):
-        try:
-            stdout = read_stdout(logs['stdout.log'], task_id)
-            report['logExcerpt'] = error_excerpt(stdout)
-            if tests:
-                report['caseErrors'] = case_errors(stdout, [c['name'] for c in tests.get('cases', [])
-                                                            if c.get('result') == 'FAIL'])
-        except (ValueError, OSError, urllib.error.URLError):
-            # Diagnostic transport must not mask the original validation failure.
-            report['diagnosticWarning'] = 'Remote stdout unavailable; original task failure retained'
+    if validation_error:
+        stdout = None
+        if isinstance(logs, dict) and logs.get('stdout.log'):
+            try:
+                stdout = read_stdout(logs['stdout.log'], task_id)
+            except (ValueError, OSError, urllib.error.URLError):
+                # Diagnostic transport must not mask the original validation failure.
+                report['diagnosticWarning'] = 'Remote stdout unavailable; original task failure retained'
+        report['logExcerpt'], report['logExcerptSource'] = log_excerpt(
+            stdout or '', report.get('failedPhase'), result.get('outputTail'))
+        if stdout is not None and tests:
+            package = (request.get('variables') or {}).get('TEST')
+            source_index = test_source_index(request.get('commitSha'), package)
+            report['caseErrors'] = case_errors(stdout, [c['name'] for c in tests.get('cases', [])
+                                                        if c.get('result') == 'FAIL'],
+                                               source_index=source_index)
     return report
 
 
@@ -275,10 +373,27 @@ def publish_acc_summary(output, commit, packages, failed=False):
     append_summary(block, first=True)
 
 
+def publish_failure_index(output, kind, run_id, failures):
+    job = 'IntegrationTest' if kind == 'acctest' else 'DocsExampleTest'
+    entries = []
+    for failure in failures:
+        entry = {'taskId': str(failure['taskId']), 'name': redact(failure['name']),
+                 'reportFile': str(failure['reportFile'])}
+        for key in ('failedPhase', 'failureSummary', 'nextStep'):
+            if failure.get(key) is not None:
+                entry[key] = redact(failure[key])
+        entries.append(entry)
+    target = report_directory(output) / 'failure-index.json'
+    target.write_text(json.dumps({'runId': str(run_id), 'job': job, 'failures': entries},
+                                 ensure_ascii=False, indent=2) + '\n')
+    target.chmod(0o600)
+
+
 def publish_report(output, report):
     text = json.dumps(report, ensure_ascii=False, indent=2)
     name = hashlib.sha256((report['name'] + ':' + report['taskId']).encode()).hexdigest()
-    (report_directory(output) / (name + '.json')).write_text(text + '\n')
+    target = report_directory(output) / (name + '.json')
+    target.write_text(text + '\n')
     print('ACube result: ' + json.dumps(report, ensure_ascii=False), flush=True)
     if report.get('failureSummary'):
         print(report['failureSummary'], flush=True)
@@ -293,7 +408,7 @@ def publish_report(output, report):
                  + '- Exit code: `' + str(report.get('exitCode')) + '`\n')
         if report.get('failureSummary'):
             block += '\n**' + report['failureSummary'] + '**\n\n' + report['nextStep'] + '\n\n'
-        for field in ('error', 'taskError', 'validationError', 'diagnosticWarning'):
+        for field in ('error', 'taskError', 'validationError', 'diagnosticWarning', 'logExcerptSource'):
             if report.get(field):
                 block += '- ' + field + ': ' + report[field] + '\n'
         if report.get('phases'):
@@ -309,3 +424,4 @@ def publish_report(output, report):
         if report.get('logExcerpt'):
             block += '\n```text\n' + report['logExcerpt'] + '\n```\n'
         append_summary(block)
+    return target.name

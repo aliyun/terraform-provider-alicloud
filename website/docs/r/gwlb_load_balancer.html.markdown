@@ -128,7 +128,7 @@ The zone_mappings supports the following attributes:
 
 ---
 
-### `zone_mappings.load_balancer_addresses`
+### `zone_mappings-load_balancer_addresses`
 
 The load_balancer_addresses supports the following attributes:
 
