@@ -9,6 +9,7 @@ package ecs_test
 
 import (
 	"context"
+	"errors"
 	"reflect"
 	"strings"
 	"testing"
@@ -50,6 +51,22 @@ func patchRpcPostPlanMaintenanceWindowsPages(pages map[string]map[string]interfa
 			}
 			return response, nil
 		})
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowDescribePreCancelledContextSkipsRpc(t *testing.T) {
+	calls := 0
+	patches := patchRpcPostPlanMaintenanceWindowsPages(nil, &calls)
+	defer patches.Reset()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	_, err := newPlanMaintenanceWindowTestService().ListPlanMaintenanceWindows(ctx, nil)
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected context cancellation, got: %v", err)
+	}
+	if calls != 0 {
+		t.Fatalf("pre-cancelled Describe made %d RPC calls", calls)
+	}
 }
 
 func TestUnitAliCloudEcsPlanMaintenanceWindowDescribePaginationLaterPage(t *testing.T) {

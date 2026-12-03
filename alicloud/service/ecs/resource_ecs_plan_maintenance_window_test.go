@@ -19,6 +19,7 @@ import (
 	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -609,6 +610,127 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowProtocolCreateReadFailurePreservesI
 		if !values[name].IsNull() {
 			t.Errorf("failed Apply state attribute %s must be a known null", name)
 		}
+	}
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowPreCancelledContextSkipsRpc(t *testing.T) {
+	client := newPlanMaintenanceWindowTestClient()
+	calls := 0
+	patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
+		func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			calls++
+			return nil, fmt.Errorf("pre-cancelled context must not reach RpcPost")
+		})
+	defer patches.Reset()
+
+	resourceImpl := ecs.NewPlanMaintenanceWindowResource()
+	configurable, ok := resourceImpl.(fwresource.ResourceWithConfigure)
+	if !ok {
+		t.Fatalf("resource does not support Configure")
+	}
+	var configureResponse fwresource.ConfigureResponse
+	configurable.Configure(context.Background(), fwresource.ConfigureRequest{ProviderData: client}, &configureResponse)
+	if configureResponse.Diagnostics.HasError() {
+		t.Fatalf("Configure diagnostics: %+v", configureResponse.Diagnostics)
+	}
+
+	var schemaResponse fwresource.SchemaResponse
+	resourceImpl.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResponse)
+	if schemaResponse.Diagnostics.HasError() {
+		t.Fatalf("Schema diagnostics: %+v", schemaResponse.Diagnostics)
+	}
+	objectType, ok := schemaResponse.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("unexpected resource schema type %T", schemaResponse.Schema.Type().TerraformType(context.Background()))
+	}
+
+	periodListType := objectType.AttributeTypes["time_period"].(tftypes.List)
+	periodObjectType := periodListType.ElementType.(tftypes.Object)
+	rangeListType := periodObjectType.AttributeTypes["range_list"].(tftypes.List)
+	rangeObjectType := rangeListType.ElementType.(tftypes.Object)
+	rangeValue := tftypes.NewValue(rangeObjectType, map[string]tftypes.Value{
+		"start_time": tftypes.NewValue(tftypes.String, "01:00"),
+		"end_time":   tftypes.NewValue(tftypes.String, "03:00"),
+	})
+	periodValue := tftypes.NewValue(periodObjectType, map[string]tftypes.Value{
+		"period_unit": tftypes.NewValue(tftypes.String, "Daily"),
+		"range_list":  tftypes.NewValue(rangeListType, []tftypes.Value{rangeValue}),
+	})
+
+	planAttributes := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attributeType := range objectType.AttributeTypes {
+		planAttributes[name] = tftypes.NewValue(attributeType, nil)
+	}
+	planAttributes["plan_window_name"] = tftypes.NewValue(tftypes.String, "tf-testAcc-pre-cancel")
+	planAttributes["enable"] = tftypes.NewValue(tftypes.Bool, true)
+	planAttributes["support_maintenance_action"] = tftypes.NewValue(tftypes.String, "Redeploy")
+	planAttributes["time_period"] = tftypes.NewValue(periodListType, []tftypes.Value{periodValue})
+	planAttributes["scope"] = tftypes.NewValue(tftypes.String, "All")
+
+	stateAttributes := make(map[string]tftypes.Value, len(planAttributes))
+	for name, value := range planAttributes {
+		stateAttributes[name] = value
+	}
+	stateAttributes["id"] = tftypes.NewValue(tftypes.String, "pw-pre-cancel")
+	stateAttributes["plan_window_id"] = tftypes.NewValue(tftypes.String, "pw-pre-cancel")
+	updateAttributes := make(map[string]tftypes.Value, len(stateAttributes))
+	for name, value := range stateAttributes {
+		updateAttributes[name] = value
+	}
+	updateAttributes["plan_window_name"] = tftypes.NewValue(tftypes.String, "tf-testAcc-pre-cancel-updated")
+
+	nullState := tftypes.NewValue(objectType, nil)
+	operations := []struct {
+		name string
+		run  func(context.Context) (bool, string)
+	}{
+		{
+			name: "create",
+			run: func(ctx context.Context) (bool, string) {
+				response := fwresource.CreateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+				resourceImpl.Create(ctx, fwresource.CreateRequest{Plan: tfsdk.Plan{
+					Schema: schemaResponse.Schema,
+					Raw:    tftypes.NewValue(objectType, planAttributes),
+				}}, &response)
+				return response.Diagnostics.HasError(), fmt.Sprint(response.Diagnostics)
+			},
+		},
+		{
+			name: "update",
+			run: func(ctx context.Context) (bool, string) {
+				response := fwresource.UpdateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+				resourceImpl.Update(ctx, fwresource.UpdateRequest{
+					Plan:  tfsdk.Plan{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, updateAttributes)},
+					State: tfsdk.State{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, stateAttributes)},
+				}, &response)
+				return response.Diagnostics.HasError(), fmt.Sprint(response.Diagnostics)
+			},
+		},
+		{
+			name: "delete",
+			run: func(ctx context.Context) (bool, string) {
+				response := fwresource.DeleteResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+				resourceImpl.Delete(ctx, fwresource.DeleteRequest{State: tfsdk.State{
+					Schema: schemaResponse.Schema,
+					Raw:    tftypes.NewValue(objectType, stateAttributes),
+				}}, &response)
+				return response.Diagnostics.HasError(), fmt.Sprint(response.Diagnostics)
+			},
+		},
+	}
+
+	for _, operation := range operations {
+		t.Run(operation.name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(context.Background())
+			cancel()
+			hasError, diagnostics := operation.run(ctx)
+			if !hasError || !strings.Contains(diagnostics, context.Canceled.Error()) {
+				t.Fatalf("expected context cancellation diagnostics, got %s", diagnostics)
+			}
+			if calls != 0 {
+				t.Fatalf("pre-cancelled %s made %d RPC calls", operation.name, calls)
+			}
+		})
 	}
 }
 

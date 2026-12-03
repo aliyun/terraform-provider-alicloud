@@ -284,6 +284,9 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 
 	var response map[string]interface{}
 	response, err = helper.RetryWithPolicy(ctx, planMaintenanceWindowTimeout, helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return r.Meta().RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 	})
 	logs.AddDebug(action, response, request)
@@ -383,6 +386,9 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 
 	var response map[string]interface{}
 	response, err = helper.RetryWithPolicy(ctx, planMaintenanceWindowTimeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return r.Meta().RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 	})
 	logs.AddDebug(action, response, request)
@@ -419,6 +425,9 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 	}
 
 	response, err := helper.RetryWithPolicy(ctx, planMaintenanceWindowTimeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return r.Meta().RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 	})
 	logs.AddDebug(action, response, request)

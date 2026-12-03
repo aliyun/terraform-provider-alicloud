@@ -69,6 +69,9 @@ func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[st
 		}
 		var response map[string]interface{}
 		response, err = helper.RetryWithPolicy(ctx, planMaintenanceWindowReadTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			return client.RpcPost("Ecs", "2014-05-26", action, nil, request, false)
 		})
 		addDebug(action, response, request)
