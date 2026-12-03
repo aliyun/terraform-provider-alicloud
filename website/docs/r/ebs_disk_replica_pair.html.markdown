@@ -95,20 +95,20 @@ The following arguments are supported:
   - 51200 Kbps: equal to 50 Mbps.
   - 102400 Kbps: equal to 100 Mbps.
 
-Default value: 10240.
+Default value: `10240`.
 This parameter cannot be specified when the ChargeType value is PayAsYouGo The system value is 0, which indicates that the disk is dynamically allocated according to data write changes during asynchronous replication.
 
-* `description` - (Optional) The description of the asynchronous replication relationship. 2 to 256 English or Chinese characters in length and cannot start with' http:// 'or' https.
+* `description` - (Optional) The description of the asynchronous replication relationship. 2 to 256 English or Chinese characters in length and cannot start with `http://` or `https`.
 * `destination_disk_id` - (Required, ForceNew) The ID of the standby disk.
 * `destination_region_id` - (Required, ForceNew) The ID of the region to which the disaster recovery site belongs.
 * `destination_zone_id` - (Required, ForceNew) The ID of the zone to which the disaster recovery site belongs.
 * `disk_id` - (Required, ForceNew) The ID of the primary disk.
-* `disk_replica_pair_name` - (Optional, Available since v1.245.0) The name of the asynchronous replication relationship. The length must be 2 to 128 characters in length and must start with a letter or Chinese name. It cannot start with http:// or https. It can contain Chinese, English, numbers, half-width colons (:), underscores (_), half-width periods (.), or dashes (-).
+* `disk_replica_pair_name` - (Optional, Available since v1.245.0) The name of the asynchronous replication relationship. The length must be 2 to 128 characters in length and must start with a letter or Chinese name. It cannot start with `http://` or `https`. It can contain Chinese, English, numbers, half-width colons (:), underscores (_), half-width periods (.), or dashes (-).
 * `one_shot` - (Optional, Available since v1.245.0) Whether to synchronize immediately. Value range:
   - true: Start data synchronization immediately.
   - false: Data Synchronization starts after the RPO time period.
 
-Default value: false.
+Default value: `false`.
 
 * `payment_type` - (Optional, ForceNew, Computed) The payment type of the resource
 * `period` - (Optional, Int) The purchase duration of the asynchronous replication relationship. This parameter is required when 'ChargeType = PrePay. The duration unit is specified by'periodunit', and the value range is:
@@ -118,17 +118,17 @@ Default value: false.
   - Week: Week.
   - Month: Month.
 
-Default value: Month.
+Default value: `Month`.
 
 * `rpo` - (Optional, ForceNew, Int) The RPO value set by the consistency group in seconds. Currently only 900 seconds are supported.
 * `resource_group_id` - (Optional, Computed) The ID of the resource group
-* `reverse_replicate` - (Optional, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Valid values: true and false. Default value: true.
+* `reverse_replicate` - (Optional, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Valid values: `true` and `false`. Default value: `true`.
 * `source_zone_id` - (Required, ForceNew) The ID of the zone to which the production site belongs.
 * `tags` - (Optional, Map, Available since v1.245.0) The tag of the resource
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `pair_name` - (Deprecated since v1.245.0). Field 'pair_name' has been deprecated from provider version 1.245.0. New field 'disk_replica_pair_name' instead.
+* `pair_name` - (Deprecated since v1.245.0). Field `pair_name` has been deprecated from provider version 1.245.0. New field `disk_replica_pair_name` instead.
 
 ## Attributes Reference
 

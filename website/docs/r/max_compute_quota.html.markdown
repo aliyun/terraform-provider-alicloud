@@ -106,9 +106,9 @@ Terraform cannot destroy resource `alicloud_max_compute_quota`. Terraform will r
 
 The following arguments are supported:
 
-* `commodity_code` - (Required) Valid values: odps_intl/odpsplus_intl/odps/odpsplus
+* `commodity_code` - (Required) Valid values: `odps_intl/odpsplus_intl/odps/odpsplus`
   - *NOTE:** --odps_intl: International Station standard post-payment -- odpsplus_intl: International Station standard pre-payment -- odps: China Station standard post-payment -- odpsplus: China Station standard pre-payment
-* `commodity_data` - (Optional) Define quota rules when creating quotas, for example:{"CU":50,"ord_time":"1:Month","autoRenew":false}.
+* `commodity_data` - (Optional) Define quota rules when creating quotas, for example:{"CU":50,"`ord_time`":"1:Month","autoRenew":false}.
 CU (minimum quota resource size is 50)
 ord_time 1:Month/Year (1 means quantity: Month/Year is the unit)
 autoRenew (whether to enable automatic renewal)
@@ -117,7 +117,7 @@ If PaymentType is PayAsYouGo, you do not need to fill in
 
   -> **NOTE:** If PaymentType is PayAsYouGo, you do not need to fill it in
 
-* `payment_type` - (Required, ForceNew) Payment type. Valid values: Subscription/PayAsYouGo
+* `payment_type` - (Required, ForceNew) Payment type. Valid values: `Subscription`/`PayAsYouGo`
 
   -> **NOTE:** -- PayAsYouGo only needs to be opened once per region. Since the pay-as-you-go quota cannot be deleted, creating this resource with `payment_type = "PayAsYouGo"` adopts the existing pay-as-you-go quota of the region when it has already been opened
 
@@ -145,8 +145,8 @@ The sub_quota_info_list supports the following:
 
 The sub_quota_info_list-parameter supports the following:
 
-* `enable_priority` - (Optional, Computed) Enable priority. Valid values: true/false, default: false
-* `force_reserved_min` - (Optional, Computed) Exclusive or not. Valid values: true/false, default: false
+* `enable_priority` - (Optional, Computed) Enable priority. Valid values: `true`/`false`, default: `false`
+* `force_reserved_min` - (Optional, Computed) Exclusive or not. Valid values: `true`/`false`, default: `false`
 * `max_cu` - (Required, Int) The value of maxCU in Reserved CUs.
 
   -> **NOTE:**  The value of maxCU must be less than or equal to the value of maxCU in the level-1 quota that you purchased.
@@ -155,8 +155,8 @@ The sub_quota_info_list-parameter supports the following:
 
   -> **NOTE:**  -- The total value of minCU in all the level-2 quotas is equal to the value of minCU in the level-1 quota.    -- The value of minCU must be less than or equal to the value of maxCU in the level-2 quota and less than or equal to the value of minCU in the level-1 quota that you purchased.
 
-* `scheduler_type` - (Optional, Computed) Scheduling policy. Valid values: Fifo/Fair, default: Fifo
-* `single_job_cu_limit` - (Optional, Int) Single job CU upper limit. Valid value: greater than or equal to 1
+* `scheduler_type` - (Optional, Computed) Scheduling policy. Valid values: `Fifo`/`Fair`, default: `Fifo`
+* `single_job_cu_limit` - (Optional, Int) Single job CU upper limit. Valid value: `greater` than or equal to 1
 
   -> **NOTE:** -- If you want to not restrict SingleJobCuLimit, please make sure that this parameter is not included in the configuration at all. That is, do not configure SingleJobCuLimit to "null" or any other invalid value
 

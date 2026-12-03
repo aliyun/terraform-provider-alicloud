@@ -377,9 +377,9 @@ The length should not more than 1024(Before 1.283.0, it should not more than 128
 
 * `protocol` - (Optional, Available since v1.72.0) The Protocol of used by API request. Valid values: `HTTP` and `HTTPS`. Default to `HTTPS`.
 
-* `client_read_timeout` - (Optional, Available since v1.125.0) The maximum timeout in millisecond second of the client read request. Default to 60000. The value must be non-negative.
+* `client_read_timeout` - (Optional, Available since v1.125.0) The maximum timeout in millisecond second of the client read request. Default to `60000`. The value must be non-negative.
 
-* `client_connect_timeout` - (Optional, Available since v1.125.0) The maximum timeout in millisecond second of the client connection server. Default to 60000. The value must be non-negative.
+* `client_connect_timeout` - (Optional, Available since v1.125.0) The maximum timeout in millisecond second of the client connection server. Default to `60000`. The value must be non-negative.
 
 * `max_retry_timeout` - (Optional, Available since v1.183.0) The maximum retry timeout in second of the request. Default to `0`.
 
@@ -397,11 +397,11 @@ The length should not more than 1024(Before 1.283.0, it should not more than 128
 * `policy` - (Optional) A more restrictive policy to apply to the temporary credentials. This gives you a way to further restrict the permissions for the resulting temporary
   security credentials. You cannot use the passed policy to grant permissions that are in excess of those allowed by the access policy of the role that is being assumed.
 
-* `session_name` - (Optional) The session name to use when assuming the role. If omitted, 'terraform' is passed to the AssumeRole call as session name.
+* `session_name` - (Optional) The session name to use when assuming the role. If omitted, `terraform` is passed to the AssumeRole call as session name.
   Can also be set with the `ALIBABA_CLOUD_ROLE_SESSION_NAME` environment variable since v1.228.0.
   Environment variable `ALICLOUD_ASSUME_ROLE_SESSION_NAME` has been deprecated since v1.228.0.
 
-* `session_expiration` - (Optional) The time after which the established session for assuming role expires. Valid value range: [900-43200] seconds. Default to 3600 (in this case Alicloud use own default value). It supports environment variable `ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION`.
+* `session_expiration` - (Optional) The time after which the established session for assuming role expires. Valid value range: [900-43200] seconds. Default to `3600` (in this case Alicloud use own default value). It supports environment variable `ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION`.
 
 * `external_id` - (Optional, Available since v1.207.1) The external ID of the RAM role.
   This parameter is provided by an external party and is used to prevent the confused deputy problem.
@@ -421,9 +421,9 @@ The `assume_role_with_oidc` configuration block supports the following arguments
   Can also be set with the `ALIBABA_CLOUD_OIDC_TOKEN_FILE` environment variable.
   The file is re-read and the role is re-assumed whenever the STS session is about to expire, so applies longer than one session are supported
   as long as the file keeps containing a valid OIDC token.
-* `role_session_name` - (Optional) The session name to use when assuming the role. If omitted, 'terraform' is passed to the AssumeRoleWithOIDC call as session name.
+* `role_session_name` - (Optional) The session name to use when assuming the role. If omitted, `terraform` is passed to the AssumeRoleWithOIDC call as session name.
   Can also be set with the `ALIBABA_CLOUD_ROLE_SESSION_NAME` environment variable.
-* `session_expiration` - (Optional) The validity period of the STS token. Unit: seconds. Valid value range: 900 to 3600. Default value: 3600.
+* `session_expiration` - (Optional) The validity period of the STS token. Unit: seconds. Valid value range: 900 to 3600. Default value: `3600`.
 * `policy` - (Optional) The policy that specifies the permissions of the returned STS token. You can use this parameter to grant the STS token fewer permissions than the permissions granted to the RAM role.
 
 ### `sign_version`
@@ -468,7 +468,7 @@ provider "alicloud" {
 
 The following arguments are supported:
 
-* `ecs_instance` - (Optional) An [`ecs_instance`](#features-ecs_instance) block that changes how the [alicloud_instance](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/instance) resource behaves. Only one `ecs_instance` block may be in the configuration.
+* `ecs_instance` - (Optional) An [`ecs_instance`](#features-ecs_instance) block that changes how the [`alicloud_instance`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/instance) resource behaves. Only one `ecs_instance` block may be in the configuration.
 
 ### `features-ecs_instance`
 
@@ -642,7 +642,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `eflo_controller` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom efloctrl endpoints.
 
-* `eflo_cnp` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom eflo_cnp endpoints.
+* `eflo_cnp` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `eflo_cnp` endpoints.
 
 * `srvcatalog` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom srvcatalog endpoints.
 
@@ -678,7 +678,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `ddosbasic` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ddosbasic endpoints.
 
-* `antiddos_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom antiddos_public endpoints.
+* `antiddos_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `antiddos_public` endpoints.
 
 * `smartag` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom smartag endpoints.
 
@@ -690,7 +690,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `edsuser` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom edsuser endpoints.
 
-* `eds_user` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom eds_user endpoints.
+* `eds_user` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `eds_user` endpoints.
 
 * `acr` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom acr endpoints.
 
@@ -700,7 +700,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `mhub` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom mhub endpoints.
 
-* `quickbi_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom quickbi_public endpoints.
+* `quickbi_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `quickbi_public` endpoints.
 
 * `gdb` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom gdb endpoints.
 
@@ -708,7 +708,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `devopsrdc` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom devopsrdc endpoints.
 
-* `swas_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom swas_open endpoints.
+* `swas_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `swas_open` endpoints.
 
 * `selectdb` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom selectdb endpoints.
 
@@ -716,9 +716,9 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `mscopensubscription` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom mscopensubscription endpoints.
 
-* `dataworks_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom dataworks_public endpoints.
+* `dataworks_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `dataworks_public` endpoints.
 
-* `hcs_sgw` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom hcs_sgw endpoints.
+* `hcs_sgw` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `hcs_sgw` endpoints.
 
 * `cloudphone` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom cloudphone endpoints.
 
@@ -740,7 +740,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `cds` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom cds endpoints.
 
-* `eventbridge` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom eventbridge_share endpoints.
+* `eventbridge` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `eventbridge_share` endpoints.
 
 * `sgw` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom sgw endpoints.
 
@@ -748,7 +748,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `ims` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ims endpoints.
 
-* `brain_industrial` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom brain_industrial endpoints.
+* `brain_industrial` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `brain_industrial` endpoints.
 
 * `ressharing` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ressharing endpoints.
 
@@ -780,21 +780,21 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `resourcemanager` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom resourcemanager endpoints.
 
-* `waf_openapi` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom waf_openapi endpoints.
+* `waf_openapi` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `waf_openapi` endpoints.
 
 * `cassandra` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom cassandra endpoints.
 
 * `polardbx` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom polardbx endpoints.
 
-* `fc_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom fc_open endpoints.
+* `fc_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `fc_open` endpoints.
 
 * `cloudapi` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom cloudapi endpoints.
 
 * `apig` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom apig endpoints.
 
-* `devops_rdc` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom devops_rdc endpoints.
+* `devops_rdc` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `devops_rdc` endpoints.
 
-* `mns_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom mns_open endpoints.
+* `mns_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `mns_open` endpoints.
 
 * `rocketmq` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom rocketmq endpoints.
 

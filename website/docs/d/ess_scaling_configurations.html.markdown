@@ -158,7 +158,7 @@ The data_disks supports the following attributes:
 * `category` - Category of data disk.
 * `snapshot_id` - Size of data disk.
 * `device` - Device attribute of data disk.
-* `delete_with_instance` - Delete_with_instance attribute of data disk.
+* `delete_with_instance` - `delete_with_instance` attribute of data disk.
 * `performance_level` - The performance level of the ESSD used as data disk.
 
 ---
@@ -180,6 +180,6 @@ The instance_pattern_info supports the following attributes:
 * `instance_family_level` - The instance family level in instancePatternInfo.
 * `max_price` - The maximum hourly price for a pay-as-you-go instance or a preemptible instance in instancePatternInfo.
 * `memory` - The memory size that is specified for an instance type in instancePatternInfo.
-* `burstable_performance` - Specifies whether to include burstable instance types.  Valid values: Exclude, Include, Required.
+* `burstable_performance` - Specifies whether to include burstable instance types.  Valid values: `Exclude`, `Include`, `Required`.
 * `excluded_instance_types` - Instance type N that you want to exclude. You can use wildcard characters, such as an asterisk (*), to exclude an instance type or an instance family.
-* `architectures` -  Architecture N of instance type N. Valid values: X86, Heterogeneous, BareMetal, Arm, SuperComputeCluster.
+* `architectures` -  Architecture N of instance type N. Valid values: `X86`, `Heterogeneous`, `BareMetal`, `Arm`, `SuperComputeCluster`.

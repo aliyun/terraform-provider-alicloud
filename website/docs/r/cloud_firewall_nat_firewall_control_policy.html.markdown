@@ -187,7 +187,7 @@ The following arguments are supported:
 * `repeat_days` - (Optional) Collection of recurring dates for the policy validity period of the access control policy.
   - When RepeatType is `Permanent`, `None`, `Daily`, RepeatDays is an empty collection. For example:`[]`
   - When RepeatType is Weekly, RepeatDays cannot be empty. For example:`["0", "6"]`. When the RepeatType is set to Weekly, RepeatDays cannot be repeated.
-  - RepeatDays cannot be empty when RepeatType is 'Monthly. For example:`[1, 31]`. When RepeatType is set to Monthly, RepeatDays cannot be repeated.
+  - RepeatDays cannot be empty when RepeatType is `Monthly`. For example `[1, 31]`. When RepeatType is set to Monthly, RepeatDays cannot be repeated.
 * `repeat_end_time` - (Optional) The recurring end time of the policy validity period of the access control policy. For example: 23:30, it must be the whole point or half point time, and at least half an hour greater than the repeat start time.
 
   -> **NOTE:**  When RepeatType is set to Permanent or None, RepeatEndTime is null. When the RepeatType is Daily, Weekly, or Monthly, the RepeatEndTime must have a value, and you need to set the repeat end time.

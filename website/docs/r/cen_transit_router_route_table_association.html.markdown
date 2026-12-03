@@ -102,7 +102,7 @@ The following arguments are supported:
 
 * `dry_run` - (Optional) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
   - `false` (default): A normal request is sent, and the associated forwarding relationship is directly created after the check is passed.
-  - `true`: The check request is sent, only verification is performed, and no Association forwarding relationship is created. Check items include whether required parameters and request format are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code 'DryRunOperation' is returned '.
+  - `true`: The check request is sent, only verification is performed, and no Association forwarding relationship is created. Check items include whether required parameters and request format are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
 * `transit_router_attachment_id` - (Required, ForceNew) TransitRouterAttachmentId
 * `transit_router_route_table_id` - (Required, ForceNew) TransitRouterRouteTableId
 

@@ -39,7 +39,7 @@ resource "alicloud_api_gateway_stage_model" "default" {
 
 The following arguments are supported:
 
-* `stage_model_name` - (Required, ForceNew) The name of the Stage Model. It must be 2-10 uppercase letters or digits. Valid values: cannot be `RELEASE`, `PRE`, or `TEST`.
+* `stage_model_name` - (Required, ForceNew) The name of the Stage Model. It must be 2-10 uppercase letters or digits. Valid values: `cannot` be `RELEASE`, `PRE`, or `TEST`.
 * `stage_model_alias` - (Required) The alias of the Stage Model.
 * `description` - (Optional) The description of the Stage Model.
 

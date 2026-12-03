@@ -83,7 +83,7 @@ The following arguments are supported:
 * `vpn_gateway_id` - (Required, ForceNew) The ID of the VPN gateway.
 * `client_ip_pool` - (Required) The CIDR block from which access addresses are allocated to the virtual network interface card of the client.
 * `local_subnet` - (Required) The CIDR block to be accessed by the client through the SSL-VPN connection. It supports to set multi CIDRs by comma join ways, like `10.0.1.0/24,10.0.2.0/24,10.0.3.0/24`.
-* `protocol` - (Optional) The protocol used by the SSL-VPN server. Valid value: UDP(default) |TCP
+* `protocol` - (Optional) The protocol used by the SSL-VPN server. Valid value: `UDP`(default) |TCP
 * `cipher` - (Optional) The encryption algorithm that is used in the SSL-VPN connection. Valid values: `AES-128-CBC`,`AES-192-CBC`,`AES-256-CBC`,`none`. Default value: `AES-128-CBC`.
   * `AES-128-CBC` - the AES-128-CBC algorithm.
   * `AES-192-CBC` - the AES-192-CBC algorithm.

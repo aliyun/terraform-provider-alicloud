@@ -90,7 +90,7 @@ Two IPv6 addresses must be in the same subnet.
 The two IP addresses must be in the same subnet.
 * `physical_connection_id` - (Required, ForceNew) The ID of the leased line instance.
 * `vbr_id` - (Required, ForceNew) The ID of the VBR instance.
-* `vlan_id` - (Required, ForceNew) VLAN ID of the VBR. Valid values: **0 to 2999**.
+* `vlan_id` - (Required, ForceNew) VLAN ID of the VBR. Valid values: `0` to `2999`.
 
   -> **NOTE:**  only the owner of the physical connection can specify this parameter. The VLAN ID of two VBRs under the same physical connection cannot be the same.
 

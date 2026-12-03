@@ -33,7 +33,7 @@ The following arguments are supported:
 * `name_regex` - (Optional) A regex string to filter results by the DCDN Domain.
 * `change_end_time` - (Optional) The end time of the update. Specify the time in the ISO 8601 standard in the `yyyy-MM-ddTHH:mm:ssZ` format. The time must be in UTC.
 * `change_start_time` - (Optional) The start time of the update. Specify the time in the ISO 8601 standard in the `yyyy-MM-ddTHH:mm:ssZ` format. The time must be in UTC.
-* `check_domain_show` - (Optional) Specifies whether to display the domains in the checking, check_failed, or configure_failed status. Valid values: `true` or `false`.
+* `check_domain_show` - (Optional) Specifies whether to display the domains in the checking, `check_failed`, or `configure_failed` status. Valid values: `true` or `false`.
 * `domain_search_type` - (Optional) The search method. Default value: `fuzzy_match`. Valid values: `fuzzy_match`, `pre_match`, `suf_match`, `full_match`.
 * `resource_group_id` - (Optional) The ID of the resource group.
 * `security_token` - (Optional) The security token.

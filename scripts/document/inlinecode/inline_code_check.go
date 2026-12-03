@@ -12,6 +12,10 @@ package main
 // diff only - the increment, never the history. Running it over added lines is
 // what makes the gate enforceable today; a whole-file variant would fail on
 // every page it touches.
+//
+// Sample code is out of scope. A fenced block quotes values because its
+// language requires quotes, and rewriting them to backticks would break the
+// example: the checker therefore tracks fence state and judges prose only.
 
 import (
 	"bufio"
@@ -51,6 +55,9 @@ var (
 	// quotedValue is the single-quote content shape that owes backticks: one
 	// token, no spaces. Quoted prose ('see the note') stays out of scope.
 	quotedValue = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9_.\-]*$`)
+	// fenceOpen matches a fenced code block delimiter. Attribute style governs
+	// prose; sample code carries quotes by necessity and is never rewritten.
+	fenceOpen = regexp.MustCompile("^\\s*(```|~~~)")
 )
 
 // violation is one style breach: what is wrong and the edit that fixes it. The
@@ -110,13 +117,15 @@ func main() {
 	fmt.Println("Inline-code check passed: no unhighlighted values on added lines.")
 }
 
-// checkDiff walks a unified diff and judges only the lines the patch adds.
+// checkDiff walks a unified diff and judges only the lines the patch adds,
+// skipping fenced code blocks.
 func checkDiff(reader io.Reader) ([]finding, error) {
 	var (
 		findings []finding
 		file     string
 		newLine  int
 		inHunk   bool
+		inFence  bool
 	)
 
 	scanner := bufio.NewScanner(reader)
@@ -132,6 +141,7 @@ func checkDiff(reader io.Reader) ([]finding, error) {
 		case strings.HasPrefix(raw, "+++ "):
 			file = diffTarget(raw)
 			inHunk = false
+			inFence = false
 			continue
 		case strings.HasPrefix(raw, "@@ "):
 			start, ok := hunkStart(raw)
@@ -147,10 +157,23 @@ func checkDiff(reader io.Reader) ([]finding, error) {
 		case strings.HasPrefix(raw, "\\"):
 			// "\ No newline at end of file" annotates the previous line.
 			continue
+		}
+
+		// Every remaining line is prefixed by its diff marker; fence state is
+		// tracked on the content so added, context and deleted lines agree.
+		content := raw
+		if len(raw) > 0 && (raw[0] == '+' || raw[0] == '-' || raw[0] == ' ') {
+			content = raw[1:]
+		}
+		if fenceOpen.MatchString(content) {
+			inFence = !inFence
+		}
+
+		switch {
 		case strings.HasPrefix(raw, "+"):
-			if eligible(file) {
-				for _, v := range violations(raw[1:]) {
-					findings = append(findings, finding{file: file, line: newLine, reason: v.reason, hint: v.hint, text: raw[1:]})
+			if eligible(file) && !inFence {
+				for _, v := range violations(content) {
+					findings = append(findings, finding{file: file, line: newLine, reason: v.reason, hint: v.hint, text: content})
 				}
 			}
 			newLine++

@@ -62,13 +62,13 @@ The following arguments are supported:
 
 * `acl_id` - (Required) The ID of the ACL.
 * `description` - (Optional) The description of the ACL rule. It must be 1 to 512 characters in length.
-* `policy` - (Required) The policy used by the ACL rule. Valid values: accept|drop.
+* `policy` - (Required) The policy used by the ACL rule. Valid values: `accept` or `drop`
 * `ip_protocol` - (Required) The protocol used by the ACL rule. The value is not case sensitive.
-* `direction` - (Required) The direction of the ACL rule. Valid values: in|out.
-* `source_cidr` - (Required) The source address. It is an IPv4 address range in the CIDR format. Default value: 0.0.0.0/0.
-* `source_port_range` - (Required) The range of the source port. Valid value: 80/80.
-* `dest_cidr` - (Required) The destination address. It is an IPv4 address range in CIDR format. Default value: 0.0.0.0/0.
-* `dest_port_range` - (Required) The range of the destination port. Valid value: 80/80.
+* `direction` - (Required) The direction of the ACL rule. Valid values: `in` or `out`
+* `source_cidr` - (Required) The source address. It is an IPv4 address range in the CIDR format. Default value: `0.0.0.0/0`.
+* `source_port_range` - (Required) The range of the source port. Valid value: `80/80`.
+* `dest_cidr` - (Required) The destination address. It is an IPv4 address range in CIDR format. Default value: `0.0.0.0/0`.
+* `dest_port_range` - (Required) The range of the destination port. Valid value: `80/80`.
 * `priority` - (Optional) The priority of the ACL rule. Value range: 1 to 100.
 
 ## Attributes Reference

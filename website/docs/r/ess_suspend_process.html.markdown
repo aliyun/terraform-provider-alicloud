@@ -113,7 +113,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - (Required, ForceNew) The ESS suspend process resource ID，in the follwing format: scaling_group_id:process.
+* `id` - (Required, ForceNew) The ESS suspend process resource ID，in the follwing format: `scaling_group_id`:process.
 
 ## Timeouts
 

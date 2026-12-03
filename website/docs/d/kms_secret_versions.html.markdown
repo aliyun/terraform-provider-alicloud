@@ -36,7 +36,7 @@ The following arguments are supported:
 * `secret_name` - (Required) The name of the secret.
 * `version_stage` - (Optional, Available in 1.89.0+) The stage of the secret version.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Default to false and only output `secret_name`, `version_id`, `version_stages`. Set it to true can output more details.
+* `enable_details` - (Optional) Default to `false` and only output `secret_name`, `version_id`, `version_stages`. Set it to true can output more details.
 
 ## Attributes Reference
 

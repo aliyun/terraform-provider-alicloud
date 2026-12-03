@@ -66,7 +66,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The resource ID in terraform of Application. The value is formate as <application_name>.
+* `id` - The resource ID in terraform of Application. The value is formate as `<application_name>`.
 
 ## Import
 

@@ -216,13 +216,12 @@ The following arguments are supported:
 * `assume_role_extra_policy` - (Optional, JsonString) When multi-account access is enabled, this field defines an additional policy for role assumption. If specified, this policy overrides the original permissions defined for the role, and the assumed role’s permissions are determined solely by this policy.
 * `assume_role_name` - (Optional) The name of the RAM role in the target account to assume when enabling multi-account access for cross-account operations.
 * `description` - (Optional) Description of the API MCP service.
-* `enable_assume_role` - (Optional) Specifies whether to enable multi-account access. When enabled, the MCP Server exposes the x_assume_account_id parameter by default. When this parameter is provided, the MCP Server switches to the specified account to perform operations.
+* `enable_assume_role` - (Optional) Specifies whether to enable multi-account access. When enabled, the MCP Server exposes the `x_assume_account_id` parameter by default. When this parameter is provided, the MCP Server switches to the specified account to perform operations.
 * `enable_custom_vpc_whitelist` - (Optional) Whether to enable a custom VPC whitelist. If disabled, the configuration follows the account-level setting.
 * `instructions` - (Optional) MCP instructions that guide the large language model on how to use this MCP. The client must support the Instructions field defined in the MCP standard protocol.
 * `language` - (Optional) Documentation language for the API MCP service. You can select either Chinese or English API documentation. The choice of language may affect the AI's response quality due to differences in prompt wording. Supported values are EN_US and ZH_CN.
 * `name` - (Required, ForceNew) Name of the MCP Server. It can contain digits, English letters, and hyphens (-).
-* `oauth_client_id` - (Optional) The custom OAuth Client ID when selecting a custom OAuth configuration.
-`Supported only for Web/Native applications, and the OAuth scope must include /acs/mcp-server.`
+* `oauth_client_id` - (Optional) The custom OAuth Client ID when selecting a custom OAuth configuration. Supported only for Web/Native applications, and the OAuth scope must include /acs/mcp-server.
 * `prompts` - (Optional, Set) List of prompts supported by the MCP Server. For the MCP protocol, clients retrieve this list through the prompts/list RPC call. See [`prompts`](#prompts) below.
 * `public_access` - (Optional) Whether to enable public network access. This setting takes precedence over the account-level configuration and supports the following options:
   - on: enables public network access;

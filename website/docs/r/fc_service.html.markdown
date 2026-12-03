@@ -12,9 +12,9 @@ description: |-
 Provides a Alicloud Function Compute Service resource. The resource is the base of launching Function and Trigger configuration.
  For information about Service and how to use it, see [What is Function Compute](https://www.alibabacloud.com/help/en/fc/developer-reference/api-fc-open-2021-04-06-createservice).
 
--> **NOTE:** The resource requires a provider field 'account_id'. [See the provider configuration](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs).
+-> **NOTE:** The resource requires a provider field `account_id`. [See the provider configuration](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs).
 
--> **NOTE:** If you happen the error "Argument 'internetAccess' is not supported", you need to log on web console and click button "Apply VPC Function"
+-> **NOTE:** If you happen the error "Argument `internetAccess` is not supported", you need to log on web console and click button "Apply VPC Function"
 which is in the upper of [Function Service Web Console](https://fc.console.aliyun.com/) page.
 
 -> **NOTE:** Currently not all regions support Function Compute Service.
@@ -279,7 +279,7 @@ The following arguments are supported:
 * `name` - (Optional, ForceNew) The Function Compute Service name. It is the only in one Alicloud account and is conflict with `name_prefix`.
 * `name_prefix` - (Optional, ForceNew) Setting a prefix to get a only name. It is conflict with `name`.
 * `description` - (Optional) The Function Compute Service description.
-* `internet_access` - (Optional) Whether to allow the Service to access Internet. Default to "true".
+* `internet_access` - (Optional) Whether to allow the Service to access Internet. Default to `true`.
 * `role` - (Optional) RAM role arn attached to the Function Compute Service. This governs both who / what can invoke your Function, as well as what resources our Function has access to. See [User Permissions](https://www.alibabacloud.com/help/doc-detail/52885.htm) for more details.
 * `log_config` - (Optional) Provide this to store your Function Compute Service logs. Fields documented below. See [Create a Service](https://www.alibabacloud.com/help/doc-detail/51924.htm). `log_config` requires the following: (
 

@@ -47,8 +47,8 @@ The following arguments are supported:
 
 The quota_dimensions supports the following:
 
-* `key` - (Optional) The key of quota_dimensions.
-* `value` - (Optional) The value of quota_dimensions.
+* `key` - (Optional) The key of `quota_dimensions`.
+* `value` - (Optional) The value of `quota_dimensions`.
 
 ## Attributes Reference
 
@@ -79,5 +79,5 @@ The alarms supports the following attributes:
 
 The quota_dimensions supports the following:
 
-* `key` - The key of quota_dimensions.
-* `value` - The value of quota_dimensions.
+* `key` - The key of `quota_dimensions`.
+* `value` - The value of `quota_dimensions`.

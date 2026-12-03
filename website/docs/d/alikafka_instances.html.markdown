@@ -136,8 +136,8 @@ The allowed_list supports the following attributes:
 
 The vpc_list supports the following attributes:
 
-* `allowed_ip_list` - The allowed ip list of the vpc_list.
-* `port_range` - The port range of the vpc_list.
+* `allowed_ip_list` - The allowed ip list of the `vpc_list`.
+* `port_range` - The port range of the `vpc_list`.
 
 ---
 
@@ -145,5 +145,5 @@ The vpc_list supports the following attributes:
 
 The internet_list supports the following attributes:
 
-* `allowed_ip_list` - The allowed ip list of the internet_list.
-* `port_range` - The port range of the internet_list.
+* `allowed_ip_list` - The allowed ip list of the `internet_list`.
+* `port_range` - The port range of the `internet_list`.

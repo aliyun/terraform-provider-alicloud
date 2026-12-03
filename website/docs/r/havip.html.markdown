@@ -54,7 +54,7 @@ resource "alicloud_havip" "example" {
 
 The following arguments are supported:
 
-* `vswitch_id` - (Required, ForceNew) The vswitch_id of the HaVip, the field can't be changed.
+* `vswitch_id` - (Required, ForceNew) The `vswitch_id` of the HaVip, the field can't be changed.
 * `ip_address` - (Optional, ForceNew) The ip address of the HaVip. If not filled, the default will be assigned one from the vswitch.
 * `description` - (Optional) The description of the HaVip instance.
 * `havip_name` - (Optional, Deprecated) The name of the HaVip instance.

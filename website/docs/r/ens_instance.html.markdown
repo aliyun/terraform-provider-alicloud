@@ -82,7 +82,7 @@ The following arguments are supported:
 
 * `amount` - (Optional, Int) The number of instances created, with a minimum of 1 and a maximum of 100
 * `auto_release_time` - (Optional, ForceNew, Available since v1.230.0) The automatic release time of the pay-as-you-go instance. According to the [ISO 8601] standard, UTC +0 time is used. The format is: 'yyyy-MM-ddTHH:mm:ssZ '.
-  - If the second ('ss') value is not '00', it is automatically taken as the start of the current minute ('mm').
+  - If the second (`ss`) value is not '00', it is automatically taken as the start of the current minute (`mm`).
   - The minimum release time is one hour after the current time.
 * `auto_renew` - (Optional, Available since v1.208.0) Whether to automatically renew the logo. The default value is false. This parameter is invalid when you pay by volume.
 * `auto_use_coupon` - (Optional) Whether to use vouchers. The default is to use. Value:
@@ -128,7 +128,7 @@ The following arguments are supported:
 * `net_work_id` - (Optional, ForceNew) The network ID of the instance. Can only be used in node-level scheduling
 * `password` - (Optional, Available since v1.208.0) The instance password. At least one of Password, KeyPairName, and PasswordInherit
 * `password_inherit` - (Optional, Available since v1.208.0) Whether to use image preset password prompt: Password and KeyPairNamePasswordInherit must be passed
-* `payment_type` - (Required, Available since v1.208.0) Instance payment method. Since v1.230.0, you can modify payment_type. Optional values:
+* `payment_type` - (Required, Available since v1.208.0) Instance payment method. Since v1.230.0, you can modify `payment_type`. Optional values:
   - Subscription: prepaid, annual and monthly
   - PayAsYouGo: Pay by volume
 * `period` - (Optional, Int, Available since v1.208.0) The duration of the resource purchase. Value method:
@@ -151,11 +151,11 @@ The following arguments are supported:
   - Concentrate for node-level scheduling
   - For regional scheduling, Concentrate, Disperse
 * `security_id` - (Optional, ForceNew) ID of the security group to which the instance belongs.
-* `spot_strategy` - (Optional, ForceNew, Available since v1.230.0) The bidding strategy for pay-as-you-go instances. It takes effect when the value of the 'InstanceChargeType' parameter is set to 'PostPaid. Value range:
+* `spot_strategy` - (Optional, ForceNew, Available since v1.230.0) The bidding strategy for pay-as-you-go instances. It takes effect when the value of the `InstanceChargeType` parameter is set to `PostPaid`. Valid values:
   - NoSpot: normal pay-as-you-go instance (default)
   - SpotAsPriceGo: The system automatically bids, following the actual price in the current market.
 * `status` - (Optional, Computed) Status of the instance
-* `system_disk` - (Optional, ForceNew, List, Available since v1.208.0) System Disk Specification. SystemDisk is a non-required parameter when InstanceType is x86_pm,x86_bmi,x86_bm,pc_bmi, or arm_bmi. SystemDisk is a required parameter when instanceType is other specification families. See [`system_disk`](#system_disk) below.
+* `system_disk` - (Optional, ForceNew, List, Available since v1.208.0) System Disk Specification. SystemDisk is a non-required parameter when InstanceType is `x86_pm`,`x86_bmi`,`x86_bm`,`pc_bmi`, or `arm_bmi`. SystemDisk is a required parameter when instanceType is other specification families. See [`system_disk`](#system_disk) below.
 * `tags` - (Optional, Map, Available since v1.230.0) The tag bound to the instance
 * `unique_suffix` - (Optional, Available since v1.208.0) Indicates whether to add an ordered suffix to HostName and InstanceName. The ordered suffix starts from 001 and cannot exceed 999.
 * `user_data` - (Optional, Available since v1.208.0) User-defined data, maximum support 16KB. You can pass in the UserData information. The UserData is encoded in Base64 format.

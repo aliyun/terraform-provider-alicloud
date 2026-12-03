@@ -123,7 +123,7 @@ You can enter a new alert rule name or use an existing alert rule name in CloudM
 -> **NOTE:**  Entering a new alert rule name creates a threshold-based alert rule.
 
 * `send_ok` - (Optional, Computed) Specifies whether to send recovery notifications.
-* `silence_time` - (Optional) Channel silence period. Unit: seconds. Default value: 86400.
+* `silence_time` - (Optional) Channel silence period. Unit: seconds. Default value: `86400`.
 
   -> **NOTE:**  The channel silence period specifies how long to wait before resending an alarm notification if the alarm condition has not returned to normal after the initial alarm.
 
@@ -308,7 +308,7 @@ The targets supports the following:
 
 * `target_id` - (Optional) The ID of the alert trigger target. It only needs to be unique within the alert rule. The API rejects a target that omits it.
 * `arn` - (Optional) The Alibaba Cloud Resource Name (ARN) of the resource that receives the alert. The API rejects a target that omits it. Simple Message Queue (formerly MNS) (SMQ), Auto Scaling, Simple Log Service and Function Compute are supported:
-  - SMQ: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource that receives the alert. Valid values: queues, topics. {Resource name}: the queue name if the resource type is queues, or the topic name if the resource type is topics.
+  - SMQ: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource that receives the alert. Valid values: `queues`, `topics`. {Resource name}: the queue name if the resource type is queues, or the topic name if the resource type is topics.
   - Auto Scaling: `acs:ess:{regionId}:{userId}:scalingGroupId/{Scaling group ID}:scalingRuleId/{Scaling rule ID}`
   - Simple Log Service: `acs:log:{regionId}:{userId}:project/{Project name}/logstore/{Logstore name}`
   - Function Compute: `acs:fc:{regionId}:{userId}:services/{Service name}/functions/{Function name}`

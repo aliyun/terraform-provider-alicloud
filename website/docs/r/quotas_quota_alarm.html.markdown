@@ -74,8 +74,8 @@ The following arguments are supported:
 
 The quota_dimensions supports the following:
 
-* `key` - (Optional, ForceNew) The Key of quota_dimensions.
-* `value` - (Optional, ForceNew) The Value of quota_dimensions.
+* `key` - (Optional, ForceNew) The Key of `quota_dimensions`.
+* `value` - (Optional, ForceNew) The Value of `quota_dimensions`.
 
 ## Attributes Reference
 

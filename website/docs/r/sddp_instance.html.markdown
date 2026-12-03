@@ -55,7 +55,7 @@ The following arguments are supported:
   -> **NOTE:** The `renew_period` is required under the condition that renewal_status is `AutoRenewal`,
 * `logistics` - (Optional) The logistics.
 * `dataphin` - (Optional) The dataphin. Valid values: `yes`,`no`.
-* `dataphin_count` - (Optional) The dataphin count. Valid values: 1 to 20.
+* `dataphin_count` - (Optional) The dataphin count. Valid values: `1` to `20`.
 * `sddp_version` - (Required) The sddp version. Valid values: `version_audit`,`version_company`,`version_dlp`.
 * `sdc` - (Required) The number of instances.
 * `ud_cbool` - (Required) Whether to use OSS. Valid values: `yes`,`no`.

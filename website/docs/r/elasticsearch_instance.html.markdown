@@ -69,7 +69,7 @@ The following arguments are supported:
 * `vswitch_id` - (Required, ForceNew) The ID of VSwitch.
 * `kms_encrypted_password` - (Optional, Available since v1.57.1) An KMS encrypts password used to an instance. If the `password` is filled in, this field will be ignored, but you have to specify one of `password` and `kms_encrypted_password` fields.
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
-* `period` - (Optional) The duration that you will buy Elasticsearch instance (in month). It is valid when PaymentType is `Subscription`. Valid values: [1~9], 12, 24, 36. Default to 1. From version 1.69.2, when to modify this value, the resource can renewal a `PrePaid` instance.
+* `period` - (Optional) The duration that you will buy Elasticsearch instance (in month). It is valid when PaymentType is `Subscription`. Valid values: `1~9`, 12, 24, 36. Default to `1`. From version 1.69.2, when to modify this value, the resource can renewal a `PrePaid` instance.
 * `auto_renew_duration` - (Optional, Int) Number of auto-renewal periods.
 * `client_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Configuration of dedicated coordinating nodes in the Elasticsearch cluster.   See [`client_node_configuration`](#client_node_configuration) below.
 * `data_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Elasticsearch data node information. See [`data_node_configuration`](#data_node_configuration) below.
@@ -149,11 +149,11 @@ The following arguments are supported:
   -> **NOTE:**  The versions listed above might not include all versions supported by Elasticsearch instances. You can call the [GetRegionConfiguration](https://help.aliyun.com/document_detail/254099.html) operation to view the actual supported versions.
 
 * `warm_node_configuration` - (Optional, Computed, Set, Available since v1.267.0) Cold data node configuration for the Elasticsearch cluster. See [`warm_node_configuration`](#warm_node_configuration) below.
-* `zone_count` - (Optional, ForceNew, Computed, Int) The number of zones for the instance. Valid values: 1, 2, and 3. Default value: 1.
+* `zone_count` - (Optional, ForceNew, Computed, Int) The number of zones for the instance. Valid values: `1`, `2`, and `3`. Default value: `1`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `instance_charge_type` - (Optional, Deprecated since v1.261.0) Valid values are `PrePaid`, `PostPaid`. Default to `PostPaid`. From version 1.69.0, the Elasticsearch cluster allows you to update your instance_charge_ype from `PostPaid` to `PrePaid`, the following attributes are required: `period`. Use `payment_type` instead with values `PayAsYouGo` or `Subscription`.
+* `instance_charge_type` - (Optional, Deprecated since v1.261.0) Valid values are `PrePaid`, `PostPaid`. Default to `PostPaid`. From version 1.69.0, the Elasticsearch cluster allows you to update your `instance_charge_ype` from `PostPaid` to `PrePaid`, the following attributes are required: `period`. Use `payment_type` instead with values `PayAsYouGo` or `Subscription`.
 * `client_node_spec` - (Optional, Deprecated since v1.261.0) The client node spec. If specified, client node will be created.
 * `client_node_amount` - (Optional, Deprecated since v1.261.0) The Elasticsearch cluster's client node quantity, between 2 and 25.
 * `master_node_spec` - (Optional, Deprecated since v1.261.0) The dedicated master node spec. If specified, dedicated master node will be created.
@@ -162,13 +162,13 @@ The following arguments will be discarded. Please use new fields as soon as poss
 * `warm_node_amount` - (Optional, Deprecated since v1.261.0) The Elasticsearch cluster's warm node quantity, between 3 and 50.
 * `warm_node_disk_encrypted` - (Optional, Deprecated since v1.261.0) If encrypt the warm node disk. Valid values are `true`, `false`. Default to `false`.
 * `warm_node_disk_size` - (Optional, Deprecated since v.1.261.0) The single warm node storage space, should between 500 and 20480
-* `warm_node_disk_type` - (Optional, Deprecated since v.1.261.0) The warm node disk type. Supported values:  cloud_efficiency.
+* `warm_node_disk_type` - (Optional, Deprecated since v.1.261.0) The warm node disk type. Supported values:  `cloud_efficiency`.
 * `kibana_node_spec` - (Optional, Deprecated since v1.261.0) The kibana node specifications of the Elasticsearch instance. Default is `elasticsearch.n4.small`.
 * `data_node_spec` - (Optional, Deprecated since v1.261.0) The data node specifications of the Elasticsearch instance.
 * `data_node_amount` - (Optional, Deprecated since v1.261.0) The Elasticsearch cluster's data node quantity, between 2 and 50.
 * `data_node_disk_performance_level` - (Optional, Deprecated since v1.261.0) Cloud disk performance level. Valid values are `PL0`, `PL1`, `PL2`, `PL3`. The `data_node_disk_type` muse be `cloud_essd`.
 * `data_node_disk_encrypted` - (Optional, Deprecated since v1.261.0) If encrypt the data node disk. Valid values are `true`, `false`. Default to `false`.
-* `data_node_disk_type` - (Optional, ForceNew, Deprecated since v1.261.0) The data node disk type. Supported values: cloud_ssd, cloud_efficiency.
+* `data_node_disk_type` - (Optional, ForceNew, Deprecated since v1.261.0) The data node disk type. Supported values: `cloud_ssd`, `cloud_efficiency`.
 * `data_node_disk_size` - (Optional, Deprecated since v1.261.0) The single data node storage space.
   - `cloud_ssd`: An SSD disk, supports a maximum of 2048 GiB (2 TB).
   - `cloud_efficiency` An ultra disk, supports a maximum of 5120 GiB (5 TB). If the data to be stored is larger than 2048 GiB, an ultra disk can only support the following data sizes (GiB): [`2560`, `3072`, `3584`, `4096`, `4608`, `5120`].
@@ -181,7 +181,7 @@ The client_node_configuration supports the following:
 
 * `amount` - (Optional, Int, Available since v1.267.0) Number of nodes.
 * `disk` - (Optional, ForceNew, Computed, Int, Available since v1.267.0) Node storage capacity, in GB.
-* `disk_type` - (Optional, ForceNew, Available since v1.267.0) Storage type of the node. Only ultra disk (cloud_efficiency) is supported.
+* `disk_type` - (Optional, ForceNew, Available since v1.267.0) Storage type of the node. Only ultra disk (`cloud_efficiency`) is supported.
 * `spec` - (Optional) Node specification. You can view specification details in [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ---
@@ -190,7 +190,7 @@ The client_node_configuration supports the following:
 
 The data_node_configuration supports the following:
 
-* `amount` - (Optional, Computed, Int, Available since v1.267.0) Number of data nodes. Valid values: 2 to 50.
+* `amount` - (Optional, Computed, Int, Available since v1.267.0) Number of data nodes. Valid values: `2` to `50`.
 * `disk` - (Optional, Int, Available since v1.267.0) Storage capacity per node, in GB.
 * `disk_encryption` - (Optional, ForceNew, Computed, Available since v1.267.0) Whether to enable cloud disk encryption:
   - true: Enabled
@@ -198,7 +198,7 @@ The data_node_configuration supports the following:
 * `disk_type` - (Optional, ForceNew, Computed, Available since v1.267.0) Node disk type. Supported types:
   - cloud_ssd: SSD cloud disk
   - cloud_efficiency: Ultra cloud disk.
-* `performance_level` - (Optional, Computed, Available since v1.267.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to cloud_essd. Supported values: PL1, PL2, PL3.
+* `performance_level` - (Optional, Computed, Available since v1.267.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to `cloud_essd`. Supported values: PL1, PL2, PL3.
 * `spec` - (Required, Available since v1.267.0) Node specification. For more information about specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ---
@@ -210,7 +210,7 @@ The index_node_configuration supports the following:
 * `amount` - (Optional, Computed, Int, Available since v1.295.0) Number of index nodes.
 * `disk` - (Optional, Computed, Int, Available since v1.295.0) Storage capacity per node, in GB.
 * `disk_type` - (Optional, ForceNew, Computed, Available since v1.295.0) Storage type of the node. ESSD (`cloud_essd`) is supported. Changing this forces recreation.
-* `performance_level` - (Optional, Computed, Available since v1.295.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to cloud_essd. Supported values: PL1, PL2, PL3.
+* `performance_level` - (Optional, Computed, Available since v1.295.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to `cloud_essd`. Supported values: PL1, PL2, PL3.
 * `spec` - (Required, Available since v1.295.0) Node specification. **Note: The parameter is immutable after resource creation.** For more information about specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ---
@@ -231,7 +231,7 @@ The master_configuration supports the following:
 
 * `amount` - (Optional, ForceNew, Int, Available since v1.267.0) Number of nodes.
 * `disk` - (Optional, ForceNew, Int, Available since v1.267.0) Node storage capacity, in GB.
-* `disk_type` - (Optional, ForceNew, Available since v1.267.0) Node storage type. Only cloud_ssd (SSD cloud disk) is supported.
+* `disk_type` - (Optional, ForceNew, Available since v1.267.0) Node storage type. Only `cloud_ssd` (SSD cloud disk) is supported.
 * `spec` - (Optional, Available since v1.267.0) Node specification. For specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ---
@@ -243,7 +243,7 @@ The search_node_configuration supports the following:
 * `amount` - (Optional, Computed, Int, Available since v1.295.0) Number of search (query) nodes.
 * `disk` - (Optional, Computed, Int, Available since v1.295.0) Storage capacity per node, in GB.
 * `disk_type` - (Optional, ForceNew, Computed, Available since v1.295.0) Storage type of the node. ESSD (`cloud_essd`) is supported. Changing this forces recreation.
-* `performance_level` - (Optional, Computed, Available since v1.295.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to cloud_essd. Supported values: PL1, PL2, PL3.
+* `performance_level` - (Optional, Computed, Available since v1.295.0) Performance level of ESSD cloud disks. This parameter is required when diskType is set to `cloud_essd`. Supported values: PL1, PL2, PL3.
 * `spec` - (Required, Available since v1.295.0) Node specification. **Note: The parameter is immutable after resource creation.** For more information about specifications, see [Product Specifications](https://help.aliyun.com/document_detail/271718.html).
 
 ---

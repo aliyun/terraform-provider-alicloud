@@ -89,7 +89,7 @@ resource "alicloud_alb_load_balancer" "default" {
 
 The following arguments are supported:
 
-* `address_allocated_mode` - (Optional, ForceNew) The method in which IP addresses are assigned. Valid values:  Fixed: The ALB instance uses a fixed IP address. Dynamic (default): An IP address is dynamically assigned to each zone of the ALB instance.
+* `address_allocated_mode` - (Optional, ForceNew) The method in which IP addresses are assigned. Valid values:  `Fixed`: The ALB instance uses a fixed IP address. Dynamic (default): An IP address is dynamically assigned to each zone of the ALB instance.
 * `address_ip_version` - (Optional, ForceNew, Computed) The protocol version. Value:
   - `IPv4`:IPv4 type.
   - `DualStack`: the dual-stack type.

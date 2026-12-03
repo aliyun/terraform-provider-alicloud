@@ -62,7 +62,7 @@ The packages supports the following attributes:
 * `description` - The description of the Common Bandwidth Package instance.
 * `business_status` - The business status of the Common Bandwidth Package instance.
 * `isp` - ISP of the Common Bandwidth Package.
-* `public_ip_addresses` - The public_ip_addresses mapping.
+* `public_ip_addresses` - The `public_ip_addresses` mapping.
 * `resource_group_id` - The Id of resource group which the common bandwidth package belongs.
 * `bandwidth_package_id` - The resource ID of bandwidth package.
 * `bandwidth_package_name` - The name of bandwidth package.

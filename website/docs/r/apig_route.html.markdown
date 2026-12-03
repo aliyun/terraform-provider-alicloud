@@ -192,7 +192,7 @@ The backend supports the following:
 The backend-services supports the following:
 
 * `port` - (Optional, ForceNew, Int) Service port. Do not specify this parameter for dynamic ports.
-* `protocol` - (Optional, ForceNew) Service protocol. Valid values: HTTP, TCP, and DUBBO.
+* `protocol` - (Optional, ForceNew) Service protocol. Valid values: `HTTP`, `TCP`, and `DUBBO`.
 * `service_id` - (Optional) The unique identifier of the backend service to which this route forwards traffic.
 * `version` - (Optional, ForceNew) The version label of the backend service used for routing and canary release scenarios.
 * `weight` - (Optional, Int) The percentage value of the traffic ratio. You can specify the weight of the service when the scenario is proportional (canary) routing. This parameter is not required in other scenarios.
@@ -213,7 +213,7 @@ The match supports the following:
 
 * `headers` - (Optional, List) The list of HTTP request header matching rules. See [`headers`](#match-headers) below.
 * `ignore_uri_case` - (Optional) Specifies whether the path is case-sensitive.
-* `methods` - (Optional, List) The request method. Valid values: GET, HEAD, POST, PUT, DELETE, CONNECT, OPTION, TRACE, and PATCH.
+* `methods` - (Optional, List) The request method. Valid values: `GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `CONNECT`, `OPTION`, `TRACE`, and `PATCH`.
 * `path` - (Optional, Set) The path rule. See [`path`](#match-path) below.
 * `query_params` - (Optional, List) The matching rules for query parameters. See [`query_params`](#match-query_params) below.
 
@@ -224,7 +224,7 @@ The match supports the following:
 The match-headers supports the following:
 
 * `name` - (Optional) The HTTP request header name used to match incoming requests to this route.
-* `type` - (Optional) The header matching rule type. Valid values: Exact (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `type` - (Optional) The header matching rule type. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
 * `value` - (Optional) The HTTP request header value that incoming requests must supply to be routed.
 
 ---
@@ -233,7 +233,7 @@ The match-headers supports the following:
 
 The match-path supports the following:
 
-* `type` - (Optional) The path matching type. Valid values: Exact (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `type` - (Optional) The path matching type. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
 * `value` - (Optional) The URI path pattern that incoming requests must match to be routed by this route.
 
 ---
@@ -243,7 +243,7 @@ The match-path supports the following:
 The match-query_params supports the following:
 
 * `name` - (Optional) The query parameter name used to match incoming requests to this route.
-* `type` - (Optional) The matching rule for the query parameter. Valid values: Exact (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `type` - (Optional) The matching rule for the query parameter. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
 * `value` - (Optional) The query parameter value that incoming requests must supply to be routed by this route.
 
 ## Attributes Reference
