@@ -378,17 +378,31 @@ func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error
 			}
 			return fmt.Errorf("describing security group rules of instance %s failed: %s", instanceId, err)
 		}
-		data, _ := response["Data"].(string)
-		if data == "" {
+		// The gateway may return the documented JSON string or an already
+		// parsed object, and the nested securityGroup field has the same two
+		// shapes; accept both so a populated rule list is never skipped.
+		data, err := testAccRdsDbInstanceSecurityGroupRuleJSON(response["Data"])
+		if err != nil {
+			return fmt.Errorf("decoding the Data field of the security group rule describe for instance %s: %s", instanceId, err)
+		}
+		if len(data) == 0 {
 			continue
 		}
 		var outer struct {
-			SecurityGroup string `json:"securityGroup"`
+			SecurityGroup json.RawMessage `json:"securityGroup"`
 		}
-		if err := json.Unmarshal([]byte(data), &outer); err != nil {
+		if err := json.Unmarshal(data, &outer); err != nil {
 			return fmt.Errorf("decoding the Data field of the security group rule describe for instance %s: %s", instanceId, err)
 		}
-		if outer.SecurityGroup == "" {
+		groupBytes := []byte(outer.SecurityGroup)
+		if len(groupBytes) > 0 && groupBytes[0] == '"' {
+			var securityGroup string
+			if err := json.Unmarshal(groupBytes, &securityGroup); err != nil {
+				return fmt.Errorf("decoding the securityGroup field of the security group rule describe for instance %s: %s", instanceId, err)
+			}
+			groupBytes = []byte(securityGroup)
+		}
+		if len(groupBytes) == 0 {
 			continue
 		}
 		var group struct {
@@ -396,7 +410,7 @@ func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error
 				SecurityGroupRuleId string `json:"securityGroupRuleId"`
 			} `json:"permissions"`
 		}
-		if err := json.Unmarshal([]byte(outer.SecurityGroup), &group); err != nil {
+		if err := json.Unmarshal(groupBytes, &group); err != nil {
 			return fmt.Errorf("decoding the securityGroup field of the security group rule describe for instance %s: %s", instanceId, err)
 		}
 		for _, permission := range group.Permissions {
@@ -406,6 +420,22 @@ func testAccCheckRdsDbInstanceSecurityGroupRuleDestroy(s *terraform.State) error
 		}
 	}
 	return nil
+}
+
+// testAccRdsDbInstanceSecurityGroupRuleJSON returns the JSON bytes of a
+// Describe field that the gateway may deliver as the documented string or as
+// an already parsed object; a nil or empty field yields no bytes.
+func testAccRdsDbInstanceSecurityGroupRuleJSON(raw interface{}) ([]byte, error) {
+	switch value := raw.(type) {
+	case nil:
+		return nil, nil
+	case string:
+		return []byte(value), nil
+	case map[string]interface{}:
+		return json.Marshal(value)
+	default:
+		return nil, fmt.Errorf("unexpected field type %T", raw)
+	}
 }
 
 // testAccRdsDbInstanceSecurityGroupRuleInstanceDeleted reports whether the

@@ -462,6 +462,12 @@ func (r *dbInstanceSecurityGroupRuleResource) Delete(ctx context.Context, req re
 		// The rule or its instance is already gone; the delete is done.
 		err = nil
 	}
+	if err != nil && dbInstanceSecurityGroupRuleInstanceDeleted(ctx, client, instanceId) {
+		// The parent instance is gone, so the rule is gone with it; the rule
+		// describe answers a deleted instance with a sustained 500 instead of
+		// a not-found error, which must not block a destroy.
+		err = nil
+	}
 	logs.AddDebug(dbInstanceSecurityGroupRuleDeleteAction, response, request)
 	if err != nil {
 		resp.Diagnostics.AddError(
@@ -477,6 +483,9 @@ func (r *dbInstanceSecurityGroupRuleResource) Delete(ctx context.Context, req re
 		_, found, err := dbInstanceSecurityGroupRuleFindById(opCtx, client, instanceId, ruleId)
 		if err != nil {
 			if dbInstanceSecurityGroupRuleIsNotFound(err) {
+				return true, nil
+			}
+			if dbInstanceSecurityGroupRuleInstanceDeleted(opCtx, client, instanceId) {
 				return true, nil
 			}
 			return false, err
@@ -642,6 +651,13 @@ func dbInstanceSecurityGroupRuleWaitForMatch(ctx context.Context, client *connec
 			}
 			lastErr = fmt.Errorf("%s returned no rule matching ipProtocol=%q, portRange=%q, sourceCidrIp=%q, description=%q", dbInstanceSecurityGroupRuleDescribeAction, plan.IpProtocol.ValueString(), plan.PortRange.ValueString(), plan.SourceCidrIp.ValueString(), expectedDescription)
 		} else {
+			// A terminal describe error cannot become visible by waiting; fail
+			// with the real cause instead of polling until the create timeout.
+			if helper.ClassifyRetryError(err, func(candidate error) bool {
+				return IsExpectedErrors(candidate, dbInstanceSecurityGroupRuleRetryableErrorCodes)
+			}) == helper.RetryClassNonRetryable {
+				return nil, err
+			}
 			lastErr = err
 		}
 		if time.Until(deadline) <= 0 {
