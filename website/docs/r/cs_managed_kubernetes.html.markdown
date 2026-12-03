@@ -812,7 +812,7 @@ The following attributes are exported:
 * `connections` - A list of kubernetes cluster connection information.
 * `worker_ram_role_name` - The RamRole Name attached to worker node.
 * `certificate_authority` - (List, Deprecated from v1.248.0) Nested attribute containing certificate authority data for your cluster. Please use the attribute [certificate_authority](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/cs_cluster_credential#certificate_authority) of new DataSource `alicloud_cs_cluster_credential` to replace it.
-* `rrsa_metadata` - (Optional, Available since v1.185.0) Nested attribute containing RRSA related data for your cluster.
+* `rrsa_metadata` - (Computed, Available since v1.185.0) Nested attribute containing RRSA related data for your cluster.
 
 ---
 

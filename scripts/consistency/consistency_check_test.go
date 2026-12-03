@@ -738,3 +738,116 @@ func TestUnitFrameworkObjectTypeFieldsInheritParentConfigurability(t *testing.T)
 		t.Errorf("expected failure naming instances.listeners.port, got: %s", out)
 	}
 }
+
+// TestUnitParseMatchLineAttributeTypeTokenInModifierGroup pins the shape that
+// cost the hbase instance gate its verdict: a nested block written inside the
+// Attributes Reference keeps the Argument Reference's modifier group, which
+// names the type as well — "(Optional, List)". The group must keep its
+// modifiers instead of being discarded as unrecognized, while a prose member
+// still voids the whole group.
+func TestUnitParseMatchLineAttributeTypeTokenInModifierGroup(t *testing.T) {
+	cases := []struct {
+		line     string
+		opt, req string
+		force    bool
+	}{
+		{"    * `ip_list` - (Optional, List) The IP addresses or CIDR blocks in this group.", "true", "", false},
+		{"    * `ip_list` - (Required, Set) The IP addresses.", "", "true", false},
+		{"    * `field` - (Required, ForceNew, List) The list.", "", "true", true},
+		{"    * `field` - (Optional, Map, ForceNew) The map.", "true", "", true},
+		{"    * `field` - (Computed, List) The computed list.", "", "", false},
+		// Optional-and-computed fields are documented with both markers; the
+		// Computed token must not void the group and lose the Optional one.
+		{"    * `field` - (Optional, Computed) The computed field.", "true", "", false},
+		{"    * `field` - (Optional, ForceNew, Computed) The field.", "true", "", true},
+		{"    * `field` - (Optional, Sensitive) The secret.", "true", "", false},
+		{"    * `field` - (Optional, Deprecated) The field.", "true", "", false},
+		{"    * `field` - (Computed, Int) The count.", "", "", false},
+		// A prose member still voids the whole group, and so does an unclosed
+		// paren, so the type-token tolerance cannot promote a sentence.
+		{"    * `status` - (Optional metadata returned by the service).", "", "", false},
+		{"    * `field` - (Optional, metadata returned by the service).", "", "", false},
+		{"    * `field` - (Required for subsequent API calls).", "", "", false},
+		{"    * `field` - (Optional, List", "", "", false},
+		// Version metadata shares the group with a real modifier in the docs; it
+		// must not void the group and lose the marker that precedes it.
+		{"    * `field` - (Optional, Available since v1.283.0) The field.", "true", "", false},
+		{"    * `field` - (Required, Available in 1.52.2+) The field.", "", "true", false},
+		{"    * `field` - (Optional, ForceNew, Deprecated since v1.261.0) The field.", "true", "", true},
+		{"    * `field` - (Computed, String, Available since 待发布) The field.", "", "", false},
+		// Only version metadata is admitted as an extra member; any other tail
+		// still voids the group.
+		{"    * `field` - (Optional, Available since the next release) The field.", "", "", false},
+		{"    * `field` - (Optional, Type: bool) The field.", "", "", false},
+	}
+	for _, c := range cases {
+		words := attrWords(c.line)
+		if words == nil {
+			t.Errorf("line did not match regex: %q", c.line)
+			continue
+		}
+		got := parseMatchLine(words, "Attribute", "")
+		if got == nil {
+			t.Errorf("parseMatchLine returned nil for %q", c.line)
+			continue
+		}
+		if got.Optional != c.opt || got.Required != c.req || got.ForceNew != c.force {
+			t.Errorf("group %q: got Optional=%q Required=%q ForceNew=%v, want %q %q %v",
+				c.line, got.Optional, got.Required, got.ForceNew, c.opt, c.req, c.force)
+		}
+	}
+}
+
+// TestUnitConsistencyCheckNestedBlockTypeTokenInAttributesReference reproduces
+// the alicloud_hbase_instance false positive end to end: the ip_whitelist
+// argument block sits under "## Attributes Reference" and documents ip_list as
+// "(Optional, List)". The docs were right; the Attribute-phase parser dropped
+// the modifier group because of the type token, so the gate demanded
+// "(Optional)" on a line that already said it.
+func TestUnitConsistencyCheckNestedBlockTypeTokenInAttributesReference(t *testing.T) {
+	body := "## Argument Reference\n\n" +
+		"* `ip_whitelist` - (Optional, Set) The ip whitelist. See below.\n\n" +
+		"## Attributes Reference\n\n" +
+		"* `id` - The ID.\n\n" +
+		"---\n\n" +
+		"### `ip_whitelist`\n\n" +
+		"The `ip_whitelist` block supports the following:\n\n" +
+		"* `group_name` - (Optional) The name of the whitelist group.\n" +
+		"* `ip_version` - (Optional) The IP version of the group.\n" +
+		"* `ip_list` - (Optional, List) The IP addresses or CIDR blocks in this group.\n" +
+		"## Timeouts\n"
+	docs, err := indentFixtureDocs(t, "fixture_nested_type_token", body)
+	if err != nil {
+		t.Fatalf("parseResourceDocs failed: %s", err)
+	}
+	if got := docs["ip_whitelist.ip_list"].Optional; got != "true" {
+		t.Fatalf("ip_whitelist.ip_list Optional = %q, want \"true\" parsed from \"(Optional, List)\"", got)
+	}
+	if got := docs["ip_list"].Name; got != "" {
+		t.Fatalf("the block heading must scope its bullets, got a bare %q entry", got)
+	}
+	schemaDefined := map[string]*schema.Schema{
+		"ip_whitelist": {
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+				"group_name": {Type: schema.TypeString, Optional: true},
+				"ip_version": {Type: schema.TypeString, Optional: true},
+				"ip_list": {
+					Type:     schema.TypeSet,
+					Optional: true,
+					MinItems: 1,
+					Elem:     &schema.Schema{Type: schema.TypeString},
+				},
+			}},
+		},
+	}
+	out := captureConsistencyLogs(t, func() {
+		if !consistencyCheck("alicloud_nested_type_token", docs, schemaDefined) {
+			t.Fatal("a nested block documented (Optional, List) must PASS: the doc does mark the field Optional")
+		}
+	})
+	if strings.Contains(out, "should be marked as Optional") {
+		t.Errorf("no missing-modifier failure expected, got: %s", out)
+	}
+}
