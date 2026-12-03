@@ -86,9 +86,25 @@ func helperOwners(s *snapshot, file string, entries map[string]bool, graph map[s
 	return sortedKeys(owners)
 }
 
+func serviceImplFiles(s *snapshot) map[string]bool {
+	result := map[string]bool{}
+	for file := range s.files {
+		if !strings.HasPrefix(file, "alicloud/service/") || len(strings.Split(file, "/")) != 4 ||
+			!strings.HasSuffix(file, ".go") || strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		name := path.Base(file)
+		if name == "service.go" || strings.HasPrefix(name, "service_") || strings.HasSuffix(name, "_service.go") {
+			result[file] = true
+		}
+	}
+	return result
+}
+
 func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 	issues := []layoutIssue{}
 	entries := factoryFiles(after)
+	services := serviceImplFiles(after)
 	var graph map[string][]edge
 	add := func(code, file, reason, fix string) {
 		issues = append(issues, layoutIssue{code, file, 1, reason, fix, layoutGuide})
@@ -101,14 +117,29 @@ func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 			continue
 		}
 		name := path.Base(file)
-		if strings.HasSuffix(name, "_test.go") && entries[strings.TrimSuffix(file, "_test.go")+".go"] {
-			continue // a real entity may itself have a local name ending in _unit
+		if strings.HasSuffix(name, "_test.go") {
+			directImpl := strings.TrimSuffix(file, "_test.go") + ".go"
+			if entries[directImpl] || services[directImpl] {
+				continue // a real entity or service file may itself end in _unit
+			}
 		}
 		testOwner := ""
 		if strings.HasSuffix(name, "_test.go") {
 			for entry := range entries {
 				if strings.HasPrefix(file, strings.TrimSuffix(entry, ".go")+"_") && len(entry) > len(testOwner) {
 					testOwner = entry
+				}
+			}
+			if testOwner == "" {
+				for svc := range services {
+					// Avoid matching arbitrary service_*_test.go against generic service.go;
+					// service_unit_test.go is still caught by the _unit_test.go suffix below.
+					if path.Base(svc) == "service.go" {
+						continue
+					}
+					if strings.HasPrefix(file, strings.TrimSuffix(svc, ".go")+"_") && len(svc) > len(testOwner) {
+						testOwner = svc
+					}
 				}
 			}
 		}
@@ -119,7 +150,7 @@ func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 				impl = testOwner
 				target = strings.TrimSuffix(testOwner, ".go") + "_test.go"
 			}
-			if !entries[impl] {
+			if !entries[impl] && !services[impl] {
 				owner := ""
 				for entry := range entries {
 					base := strings.TrimSuffix(entry, ".go")
@@ -132,15 +163,25 @@ func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 					impl = owner
 				}
 			}
-			// Keep an internal unit file when the companion is an external test
-			// package. Do not tell users to export internals to merge two packages.
+			// Keep at most one canonical complementary-package unit file
+			// (<owner>_unit_test.go) when the companion uses the opposite
+			// internal/external test package. Do not tell users to export
+			// internals to merge two packages, and do not allow topic-split
+			// files (e.g. *_body_test.go + *_state_test.go) for the same owner.
 			pkg := after.packages[file]
 			ownerPkg, companionPkg := after.packages[impl], after.packages[target]
-			if ownerPkg != "" && ((pkg == ownerPkg && companionPkg == ownerPkg+"_test") || (pkg == ownerPkg+"_test" && companionPkg == ownerPkg)) {
+			complementary := ownerPkg != "" && ((pkg == ownerPkg && companionPkg == ownerPkg+"_test") || (pkg == ownerPkg+"_test" && companionPkg == ownerPkg))
+			unitTarget := strings.TrimSuffix(impl, ".go") + "_unit_test.go"
+			if complementary {
+				if file == unitTarget {
+					continue
+				}
+				add("LAYOUT002", file, "New complementary-package test file splits tests by topic instead of using the single canonical unit-test file.",
+					"Merge complementary-package tests for "+impl+" into the single file "+unitTarget+" (create it if needed) instead of adding multiple topic-split test files; never export production symbols just to merge test packages.")
 				continue
 			}
 			add("LAYOUT002", file, "New split test file duplicates the default companion-test layout.",
-				"Move test functions and their mocks into "+target+" (create it if needed); keep TestAcc/TestUnit names so CI runs them separately. Keep a separate file only for complementary internal/external (<package>/<package>_test) packages; never export production symbols just to merge tests.")
+				"Move test functions and their mocks into "+target+" (create it if needed); keep TestAcc/TestUnit names so CI runs them separately. Keep at most one complementary internal/external (<package>/<package>_test) file named "+unitTarget+"; never export production symbols just to merge tests.")
 			continue
 		}
 		if strings.HasSuffix(name, "_test.go") {

@@ -30,7 +30,7 @@ resource "alicloud_mns_topic_subscription" "subscription" {
   topic_name            = "tf-example-mnstopic"
   name                  = "tf-example-mnstopic-sub"
   filter_tag            = "test"
-  endpoint              = "http://www.xxx.com/xxx"
+  endpoint              = "http://www.example.com/xxx"
   notify_strategy       = "BACKOFF_RETRY"
   notify_content_format = "XML"
 }

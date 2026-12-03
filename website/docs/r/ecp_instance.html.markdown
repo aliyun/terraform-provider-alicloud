@@ -128,6 +128,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Instance.
+* `private_ip` - (Available since v2.5.0) The private IP address of the instance.
+* `public_ip` - (Available since v2.5.0) The elastic public IP address of the instance. It is empty if no EIP is allocated.
 
 ## Timeouts
 
