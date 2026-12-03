@@ -17,7 +17,8 @@
 //     the URL itself with backoff, while a real HTTP failure (404, ...)
 //     fails on its first attempt and its verdict is cached;
 //   - relative and same-page "#anchor" links are never cached: they stay
-//     page-local, and the anchor verdict still comes from the library.
+//     page-local with the same per-page baseUrl the CLI passes (the page's
+//     directory), and the anchor verdict still comes from the library.
 //
 // The output keeps the CLI's --quiet --verbose contract so the existing
 // gate parsing (Status lines, transient vocabulary, dead-link errors and
@@ -215,10 +216,19 @@ try {
     process.exit(2);
 }
 
-function pageOpts() {
+function pageOpts(file) {
     // markdown-link-check mutates opts.headers per link, so every page gets
-    // its own shallow copy of the shared run configuration.
+    // its own shallow copy of the shared run configuration. baseUrl and
+    // projectBaseUrl follow the CLI exactly: the page's directory resolves
+    // relative and #anchor links, and the cwd resolves {{BASEURL}}.
+    const resolved = path.resolve(file);
     return {
+        baseUrl: process.platform === 'win32'
+            ? 'file://' + path.dirname(resolved).replace(/\\/g, '/')
+            : 'file://' + path.dirname(resolved),
+        projectBaseUrl: process.platform === 'win32'
+            ? 'file:///' + process.cwd().replace(/\\/g, '/')
+            : 'file://' + process.cwd(),
         timeout: config.timeout,
         open_timeout: config.open_timeout,
         retryOn429: config.retryOn429,
@@ -239,7 +249,7 @@ function checkPage(file) {
         return Promise.reject(new Error(`cannot read ${file}: ${err.message}`));
     }
     return new Promise((resolve, reject) => {
-        markdownLinkCheck(markdown, pageOpts(), (err, results) => {
+        markdownLinkCheck(markdown, pageOpts(file), (err, results) => {
             if (err) {
                 reject(err);
             } else {

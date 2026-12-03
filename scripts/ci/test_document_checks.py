@@ -485,7 +485,9 @@ class BatchLinkCheckE2ETest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             for name, content in pages.items():
-                (root / name).write_text(content)
+                page = root / name
+                page.parent.mkdir(parents=True, exist_ok=True)
+                page.write_text(content)
             config_path = root / 'link-config.json'
             config_path.write_text(json.dumps(config or {
                 'timeout': '5s', 'retryOn429': False,
@@ -498,6 +500,26 @@ class BatchLinkCheckE2ETest(unittest.TestCase):
                 env=dict(os.environ,
                          MARKDOWN_LINK_CHECK_PREFIX=self.prefix,
                          LINK_RETRY_BACKOFF='0,0'))
+        return result.returncode, result.stdout + result.stderr
+
+    def run_cli(self, pages, config=None):
+        """The original per-page CLI, for differential verdict comparison."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, content in pages.items():
+                page = root / name
+                page.parent.mkdir(parents=True, exist_ok=True)
+                page.write_text(content)
+            config_path = root / 'link-config.json'
+            config_path.write_text(json.dumps(config or {
+                'timeout': '5s', 'retryOn429': False,
+                'aliveStatusCodes': [200, 206],
+            }))
+            cli = Path(self.prefix) / 'node_modules/markdown-link-check/markdown-link-check'
+            result = subprocess.run(
+                ['node', str(cli), '--quiet', '--verbose', '--config', 'link-config.json']
+                + list(pages),
+                cwd=directory, capture_output=True, text=True)
         return result.returncode, result.stdout + result.stderr
 
     def test_repeated_url_is_fetched_once_per_run(self):
@@ -556,6 +578,47 @@ class BatchLinkCheckE2ETest(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn('#no-such-anchor', output)
         self.assertEqual(self.server.requests, {})
+
+    def test_relative_link_resolves_against_the_page_directory(self):
+        # The CLI passes the page's directory as baseUrl; the batch must do
+        # the same or every relative link dies with an invalid URL.
+        code, output = self.run_batch({
+            'nested/target.md': '# Target\n',
+            'nested/source.md': '# Source\n[rel](./target.md)\n',
+        })
+        self.assertEqual(code, 0, output)
+        self.assertIn('0 unique remote URLs fetched', output)
+
+    def test_missing_relative_target_fails_exactly_like_the_cli(self):
+        pages = {'nested/source.md': '# Source\n[rel](./target.md)\n'}
+        code, output = self.run_batch(pages)
+        cli_code, cli_output = self.run_cli(pages)
+        self.assertEqual(cli_code, 1, cli_output)
+        self.assertEqual(code, cli_code)
+        self.assertIn('Status: 400', output)
+        self.assertIn('Status: 400', cli_output)
+
+    def test_the_same_relative_string_is_isolated_per_page(self):
+        # ./target.md means a different file in each directory, so one page
+        # passes and the other fails: page-local links never share a verdict.
+        code, output = self.run_batch({
+            'a/target.md': '# Target\n',
+            'a/page.md': '# A\n[present](./target.md)\n',
+            'b/page.md': '# B\n[absent](./target.md)\n',
+        })
+        self.assertEqual(code, 1, output)
+        self.assertIn('ERROR: 1 dead link found in b/page.md', output)
+        self.assertNotIn('a/page.md !', output)
+
+    def test_anchor_verdicts_match_the_cli(self):
+        pages = {'anchors.md': '# Title\n[good](#title)\n[bad](#no-such-anchor)\n'}
+        code, output = self.run_batch(pages)
+        cli_code, cli_output = self.run_cli(pages)
+        self.assertEqual(cli_code, 1, cli_output)
+        self.assertEqual(code, cli_code)
+        self.assertIn('#no-such-anchor', output)
+        self.assertIn('#no-such-anchor', cli_output)
+        self.assertIn('0 unique remote URLs fetched', output)
 
     def test_ignored_pattern_is_never_requested(self):
         code, output = self.run_batch({
