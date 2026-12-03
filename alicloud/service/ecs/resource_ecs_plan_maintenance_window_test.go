@@ -26,7 +26,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-const planMaintenanceWindowResourceId = "alicloud_ecs_plan_maintenance_window.default"
+const (
+	planMaintenanceWindowResourceId                 = "alicloud_ecs_plan_maintenance_window.default"
+	planMaintenanceWindowsResourceGroupDataSourceId = "data.alicloud_ecs_plan_maintenance_windows.by_name"
+)
 
 func init() {
 	resource.AddTestSweepers("alicloud_ecs_plan_maintenance_window",
@@ -265,6 +268,9 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete_resourceGroup(t *testing.T
 					resource.TestCheckResourceAttrPair(planMaintenanceWindowResourceId, "resource_group_id", "alicloud_resource_manager_resource_group.first", "id"),
 					resource.TestCheckNoResourceAttr(planMaintenanceWindowResourceId, "tags.#"),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "min_maintenance_interval", "12"),
+					resource.TestCheckResourceAttrPair(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.plan_window_id", planMaintenanceWindowResourceId, "id"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.scope", "ResourceGroup"),
+					resource.TestCheckResourceAttrPair(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.resource_group_id", "alicloud_resource_manager_resource_group.first", "id"),
 				),
 			},
 			{
@@ -279,6 +285,9 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete_resourceGroup(t *testing.T
 					checkPlanMaintenanceWindowIdStable(&windowId),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "scope", "ResourceGroup"),
 					resource.TestCheckResourceAttrPair(planMaintenanceWindowResourceId, "resource_group_id", "alicloud_resource_manager_resource_group.second", "id"),
+					resource.TestCheckResourceAttrPair(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.plan_window_id", planMaintenanceWindowResourceId, "id"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.scope", "ResourceGroup"),
+					resource.TestCheckResourceAttrPair(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.resource_group_id", "alicloud_resource_manager_resource_group.second", "id"),
 				),
 			},
 			{
@@ -293,6 +302,9 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete_resourceGroup(t *testing.T
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "scope", "All"),
 					resource.TestCheckNoResourceAttr(planMaintenanceWindowResourceId, "resource_group_id"),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "min_maintenance_interval", "12"),
+					resource.TestCheckResourceAttrPair(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.plan_window_id", planMaintenanceWindowResourceId, "id"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.scope", "All"),
+					resource.TestCheckNoResourceAttr(planMaintenanceWindowsResourceGroupDataSourceId, "windows.0.resource_group_id"),
 				),
 			},
 			{
@@ -866,6 +878,10 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
 
   min_maintenance_interval = 12
 }
+
+data "alicloud_ecs_plan_maintenance_windows" "by_name" {
+  name_regex = alicloud_ecs_plan_maintenance_window.default.plan_window_name
+}
 `, name, rgName, rgName, groupRef)
 }
 
@@ -902,6 +918,10 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   scope = "All"
 
   min_maintenance_interval = 12
+}
+
+data "alicloud_ecs_plan_maintenance_windows" "by_name" {
+  name_regex = alicloud_ecs_plan_maintenance_window.default.plan_window_name
 }
 `, name, rgName, rgName)
 }
