@@ -2,6 +2,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -361,125 +362,8 @@ class DocumentToolDirectoryTest(unittest.TestCase):
                 os.chdir(previous)
 
 
-class LinkRetryTest(unittest.TestCase):
-    """A transport failure must not throw away the pages already checked."""
-
-    def run_retry(self, message, succeed_on=None, padding=0):
-        with tempfile.TemporaryDirectory() as directory:
-            counter = Path(directory) / 'attempts'
-            stub = Path(directory) / 'stub.sh'
-            stub.write_text('#!/bin/bash\n'
-                            'count=$(( $(cat ' + shlex.quote(str(counter)) + ' 2>/dev/null || echo 0) + 1 ))\n'
-                            'echo "$count" > ' + shlex.quote(str(counter)) + '\n' +
-                            ('if [ "$count" -ge ' + str(succeed_on) + ' ]; then exit 0; fi\n'
-                             if succeed_on else '') +
-                            'echo ' + shlex.quote(message) + '\n' +
-                            ('yes padding-padding-padding-padding | head -c ' + str(padding) + '\n'
-                             if padding else '') +
-                            'exit 1\n')
-            result = subprocess.run(
-                ['bash', '-e', '-o', 'pipefail', '-c',
-                 checks.link_retry('bash ' + shlex.quote(str(stub)), delay=0)],
-                capture_output=True, text=True)
-            attempts = int(counter.read_text()) if counter.exists() else 0
-            return result.returncode, attempts, result.stdout + result.stderr
-
-    def test_transient_failure_retries_only_the_failing_file(self):
-        code, attempts, output = self.run_retry(
-            '[✖] https://example.invalid/ -> Status: 0 ETIMEDOUT', succeed_on=2)
-        self.assertEqual((code, attempts), (0, 2))
-        self.assertIn('Network failure, retrying', output)
-
-    def test_socket_hang_up_is_treated_as_transient(self):
-        code, attempts, _ = self.run_retry(
-            "[✖] https://example.invalid/ -> Status: 0 Error: socket hang up\n  code: 'ECONNRESET'",
-            succeed_on=3)
-        self.assertEqual((code, attempts), (0, 3))
-
-    def test_persistent_transport_failure_still_fails_after_three_attempts(self):
-        code, attempts, _ = self.run_retry(
-            '[✖] https://example.invalid/ -> Status: 0 ECONNRESET')
-        self.assertEqual((code, attempts), (1, 3))
-
-    def test_dead_link_fails_on_the_first_attempt(self):
-        code, attempts, _ = self.run_retry(
-            '[✖] https://example.invalid/missing -> Status: 404')
-        self.assertEqual((code, attempts), (1, 1))
-
-    def test_tool_error_without_a_link_status_is_not_retried(self):
-        code, attempts, _ = self.run_retry('npm error ETIMEDOUT')
-        self.assertEqual((code, attempts), (1, 1))
-
-    def test_dead_link_alongside_a_transport_failure_is_not_retried(self):
-        # The page is doomed either way; retrying only delays the verdict.
-        code, attempts, _ = self.run_retry(
-            '[✖] https://example.invalid/a -> Status: 0 ETIMEDOUT\n'
-            '[✖] https://example.invalid/missing -> Status: 404')
-        self.assertEqual((code, attempts), (1, 1))
-
-    def test_large_output_does_not_disable_the_retry(self):
-        # A pipe lets grep -q exit on the first match, which kills the writer
-        # with SIGPIPE; under pipefail that reads as a mismatch and the retry
-        # is skipped, so the verdict must not depend on the output size.
-        code, attempts, output = self.run_retry(
-            '[✖] https://example.invalid/ -> Status: 0 ECONNRESET', succeed_on=2, padding=200000)
-        self.assertEqual((code, attempts), (0, 2))
-        self.assertIn('Network failure, retrying', output)
-
-    def test_changed_pages_are_checked_through_the_retry(self):
-        with tempfile.TemporaryDirectory() as directory:
-            doc = Path(directory) / 'website/docs/r/demo.html.markdown'
-            doc.parent.mkdir(parents=True)
-            doc.write_text('# Example\n')
-            previous = Path.cwd()
-            os.chdir(directory)
-            try:
-                command = checks.scoped_commands(['website/docs/r/demo.html.markdown'])['markdown-link']
-            finally:
-                os.chdir(previous)
-        self.assertIn('Network failure, retrying', command)
-        self.assertIn('markdown-link-check@3.14.2', command)
-
-
-class ParallelPageLoopTest(unittest.TestCase):
-    """The changed pages run concurrently, and every page still gets checked.
-
-    xargs schedules the pages itself, so one failing page must not stop the
-    pages behind it: the loop only reports failure after every page ran, and
-    each page sees its own path in $doc.
-    """
-
-    def run_pages(self, files, page_command, jobs='4'):
-        with tempfile.TemporaryDirectory() as directory:
-            marker = Path(directory) / 'pages'
-            command = checks.parallel_page_loop(
-                files, 'echo "$doc" >> ' + shlex.quote(str(marker)) + '\n' + page_command, jobs)
-            result = subprocess.run(
-                ['bash', '-e', '-o', 'pipefail', '-c', command],
-                capture_output=True, text=True)
-            pages = marker.read_text().splitlines() if marker.exists() else []
-            return result.returncode, sorted(pages), result.stdout + result.stderr
-
-    def test_every_page_runs_once(self):
-        code, pages, _ = self.run_pages(['a.md', 'b.md', 'c.md'], 'true')
-        self.assertEqual((code, pages), (0, ['a.md', 'b.md', 'c.md']))
-
-    def test_failing_page_does_not_skip_the_pages_behind_it(self):
-        # xargs reports failure after any page exited non-zero, once every
-        # page ran. The exact code is an implementation detail of the xargs
-        # variant (123 on GNU/Linux CI, 1 on BSD); any non-zero code fails
-        # the check.
-        code, pages, _ = self.run_pages(['a.md', 'b.md'], 'exit 1')
-        self.assertNotEqual(code, 0)
-        self.assertEqual(pages, ['a.md', 'b.md'])
-
-    def test_no_files_short_circuits_without_a_pipeline(self):
-        self.assertEqual(checks.parallel_page_loop([], 'true'),
-                         'echo "No matching documentation files changed."')
-
-
 class ResolvedLinkCheckTest(unittest.TestCase):
-    """The link check resolves one pinned binary and reuses it for every page."""
+    """The link check resolves one pinned library and checks every page once."""
 
     def command_for(self, *paths):
         with tempfile.TemporaryDirectory() as directory:
@@ -494,28 +378,194 @@ class ResolvedLinkCheckTest(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
-    def test_changed_pages_call_one_locally_resolved_binary(self):
+    def test_changed_pages_are_checked_by_one_batch_process(self):
         command = self.command_for('website/docs/r/first.html.markdown',
                                    'website/docs/r/second.html.markdown')
         self.assertEqual(command.count('npm install'), 1)
         self.assertIn('markdown-link-check@3.14.2', command)
-        self.assertIn('"$link_check" --quiet --verbose --config', command)
+        self.assertIn('markdown-link-check-batch.js', command)
+        self.assertIn('MARKDOWN_LINK_CHECK_PREFIX="$link_check_dir"', command)
+        self.assertIn('website/docs/r/first.html.markdown', command)
+        self.assertIn('website/docs/r/second.html.markdown', command)
+        # One process replaces the per-page xargs pipeline and the per-page
+        # transport retry; the retry now lives inside the batch script.
         self.assertNotIn('npx', command)
-        self.assertIn('xargs -0 -n 1 -P', command)
-        self.assertIn('./website/docs/r/first.html.markdown', command)
-        self.assertIn('./website/docs/r/second.html.markdown', command)
+        self.assertNotIn('xargs', command)
         self.assertNotIn('for doc in', command)
+        self.assertNotIn('Network failure, retrying', command)
 
     def test_the_parallelism_is_configurable_in_the_environment(self):
         command = self.command_for('website/docs/r/demo.html.markdown')
-        self.assertIn('-P "${LINK_CHECK_JOBS:-8}"', command)
+        self.assertIn('--jobs "${LINK_CHECK_JOBS:-8}"', command)
 
-    def test_the_retry_still_runs_per_page(self):
-        # The pages run concurrently, but each page keeps its own transport
-        # retry budget inside the concurrent page script.
-        command = self.command_for('website/docs/r/demo.html.markdown')
-        self.assertIn('Network failure, retrying', command)
-        self.assertIn('bash -c', command)
+    def test_no_matching_pages_short_circuits_without_an_install(self):
+        command = self.command_for('website/docs/index.html.markdown')
+        self.assertEqual(command, 'echo "No matching documentation files changed."')
+
+
+class BatchLinkCheckE2ETest(unittest.TestCase):
+    """The batch checker deduplicates URLs and retries transport noise only.
+
+    These tests run the real markdown-link-check library against a local
+    server that counts requests, so the verdicts are the library's own.
+    """
+
+    BATCH = Path(__file__).with_name('markdown-link-check-batch.js')
+
+    @classmethod
+    def setUpClass(cls):
+        cls.prefix = tempfile.mkdtemp(prefix='mlc-prefix-')
+        install = subprocess.run(
+            ['npm', 'install', '--silent', '--no-audit', '--no-fund',
+             '--prefix', cls.prefix, 'markdown-link-check@3.14.2'],
+            capture_output=True, text=True)
+        if install.returncode != 0 or not Path(cls.prefix, 'node_modules').exists():
+            raise unittest.SkipTest('npm is unavailable: ' + install.stderr[:200])
+        cls.server = cls.CountingServer()
+        cls.server.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.stop()
+        subprocess.run(['rm', '-rf', cls.prefix], check=False)
+
+    class CountingServer:
+        """A local server counting requests: /ok, /status206, /missing,
+        /always-flaky and /flaky/<n> hang up the first n connections."""
+
+        def __init__(self):
+            import http.server
+            import threading
+            self.requests = {}
+            self.handler = http.server.BaseHTTPRequestHandler
+            outer = self
+
+            class Handler(self.handler):
+                def log_message(self, *args):
+                    pass
+
+                def do_GET(self):
+                    outer.requests[self.path] = outer.requests.get(self.path, 0) + 1
+                    if self.path.startswith('/flaky') or self.path == '/always-flaky':
+                        fails = 10**9
+                        if self.path.startswith('/flaky/'):
+                            fails = int(self.path.rsplit('/', 1)[1])
+                        if outer.requests[self.path] <= fails:
+                            self.connection.close()
+                            return
+                        self.send_response(200)
+                        self.end_headers()
+                        return
+                    if self.path == '/missing':
+                        self.send_response(404)
+                        self.end_headers()
+                        return
+                    if self.path == '/status206':
+                        self.send_response(206)
+                        self.end_headers()
+                        return
+                    self.send_response(200)
+                    self.end_headers()
+
+            self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+            self.thread = threading.Thread(target=self.httpd.serve_forever)
+
+        def start(self):
+            self.thread.start()
+
+        def stop(self):
+            self.httpd.shutdown()
+            self.httpd.server_close()
+            self.thread.join()
+
+        def count(self, path):
+            return self.requests.get(path, 0)
+
+    def run_batch(self, pages, config=None):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, content in pages.items():
+                (root / name).write_text(content)
+            config_path = root / 'link-config.json'
+            config_path.write_text(json.dumps(config or {
+                'timeout': '5s', 'retryOn429': False,
+                'aliveStatusCodes': [200, 206],
+            }))
+            result = subprocess.run(
+                ['node', str(self.BATCH), '--config', 'link-config.json', '--jobs', '4']
+                + list(pages),
+                cwd=directory, capture_output=True, text=True,
+                env=dict(os.environ,
+                         MARKDOWN_LINK_CHECK_PREFIX=self.prefix,
+                         LINK_RETRY_BACKOFF='0,0'))
+        return result.returncode, result.stdout + result.stderr
+
+    def test_repeated_url_is_fetched_once_per_run(self):
+        # The same URL on several pages shares one verdict and one request.
+        url = f'http://127.0.0.1:{self.server.httpd.server_address[1]}/ok'
+        code, output = self.run_batch({
+            'a.md': f'# A\n[ok]({url})\n',
+            'b.md': f'# B\n[same]({url})\n',
+            'c.md': f'# C\n[again]({url})\n',
+        })
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.server.count('/ok'), 1)
+        self.assertIn('3 pages checked, 1 unique remote URL fetched', output)
+
+    def test_transient_failure_recovers_through_the_url_retry(self):
+        port = self.server.httpd.server_address[1]
+        code, output = self.run_batch({
+            'a.md': f'# A\n[flaky](http://127.0.0.1:{port}/flaky/2)\n',
+        })
+        self.assertEqual(code, 0, output)
+        self.assertIn('Network failure, retrying (1/3)', output)
+        self.assertIn('Network failure, retrying (2/3)', output)
+        self.assertEqual(self.server.count('/flaky/2'), 3)
+
+    def test_persistent_transport_failure_fails_with_capped_attempts(self):
+        port = self.server.httpd.server_address[1]
+        code, output = self.run_batch({
+            'a.md': f'# A\n[always](http://127.0.0.1:{port}/always-flaky)\n',
+        })
+        self.assertEqual(code, 1, output)
+        self.assertIn('Status: 0', output)
+        self.assertIn('socket hang up', output)
+        self.assertEqual(self.server.count('/always-flaky'), 3)
+
+    def test_real_http_failure_is_not_retried(self):
+        port = self.server.httpd.server_address[1]
+        code, output = self.run_batch({
+            'a.md': f'# A\n[missing](http://127.0.0.1:{port}/missing)\n',
+        })
+        self.assertEqual(code, 1, output)
+        self.assertIn('Status: 404', output)
+        self.assertIn('ERROR: 1 dead link found in a.md', output)
+        self.assertEqual(self.server.count('/missing'), 1)
+
+    def test_partial_content_status_is_alive(self):
+        port = self.server.httpd.server_address[1]
+        code, output = self.run_batch({
+            'a.md': f'# A\n[partial](http://127.0.0.1:{port}/status206)\n',
+        })
+        self.assertEqual(code, 0, output)
+
+    def test_missing_anchor_on_the_page_still_fails_without_network(self):
+        code, output = self.run_batch({
+            'a.md': '# A\n[jump](#no-such-anchor)\n',
+        })
+        self.assertEqual(code, 1, output)
+        self.assertIn('#no-such-anchor', output)
+        self.assertEqual(self.server.requests, {})
+
+    def test_ignored_pattern_is_never_requested(self):
+        code, output = self.run_batch({
+            'a.md': '# A\n[ignored](https://ignore.example/anything)\n',
+        }, config={
+            'timeout': '5s', 'aliveStatusCodes': [200, 206],
+            'ignorePatterns': [{'pattern': '^https?://ignore\\.example'}],
+        })
+        self.assertEqual(code, 0, output)
+        self.assertIn('0 unique remote URLs fetched', output)
 
 
 class DocumentFullScopeTest(unittest.TestCase):

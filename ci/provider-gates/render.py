@@ -28,7 +28,11 @@ RULE_FILES = {
     'Consistency': 'scripts/consistency scripts/internal/splitlayout scripts/internal/frameworkschema',
     'TestingCoverageRate': 'scripts/testing scripts/internal/splitlayout',
     'TypeListOrderCoverage': 'scripts/collection-order scripts/internal/splitlayout',
-    'MarkdownQuality': 'scripts/ci/markdown-lint.py .github/markdownlint .markdown-link-check.json',
+    # markdown-link-check-batch.js runs in the candidate worktree (run-document-checks.py
+    # calls node by repo-relative path with the candidate as cwd), so it needs the
+    # same pinned rule-file restore as the lint script.
+    'MarkdownQuality': 'scripts/ci/markdown-lint.py scripts/ci/markdown-link-check-batch.js '
+                       '.github/markdownlint .markdown-link-check.json',
     'Content': 'scripts/document',
     'errcheck': '.golangci.yml',
 }

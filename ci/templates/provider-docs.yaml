@@ -139,7 +139,7 @@ jobs:
           exit 1
         fi
         export GIT_ALTERNATE_OBJECT_DIRECTORIES="$(git -C .git/provider-checker rev-parse --absolute-git-dir)/objects"
-        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/ci/markdown-lint.py .github/markdownlint .markdown-link-check.json
+        git restore --worktree --no-overlay --source="$CHECKER_SHA" -- scripts/ci/markdown-lint.py scripts/ci/markdown-link-check-batch.js .github/markdownlint .markdown-link-check.json
     - uses: setup-env
       inputs:
         node-version: '20'
