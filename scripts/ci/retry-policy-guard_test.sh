@@ -160,6 +160,93 @@ $guard_output"
 	assert_output_contains "retry-policy-guard: alicloud/service/adb/resource_ann.go:4: deprecated retry predicate: helper.NeedRetry(...)"
 }
 
+test_permission_codes_in_notfound_checks_are_rejected() {
+	local repository="$1/notfound-perm-reject"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service_notfound.go \
+		$'package adb\n\nvar legacyNotFoundCodes = []string{\n\t"Forbidden",\n}\n\nvar existingNotFoundCodes = []string{\n\t"ResourceNotFound",\n}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/service_notfound.go \
+		$'package adb\n\nvar legacyNotFoundCodes = []string{\n\t"Forbidden",\n}\n\nvar existingNotFoundCodes = []string{\n\t"ResourceNotFound",\n\t"NoPermission",\n}\n\nvar newNotFoundCodes = []string{"EntityNotExist", "AccessDenied"}\n\nfunc isItemNotFound(err error) bool {\n\treturn errs.IsExpectedErrors(err, []string{"Unauthorized"})\n}\n\nfunc readItem(err error) error {\n\tif errs.IsExpectedErrors(err, []string{"Forbidden"}) || errs.NotFoundError(err) {\n\t\treturn nil\n\t}\n\tif errs.IsExpectedErrors(err, []string{"AccessDenied"}) {\n\t\td.SetId("")\n\t\treturn nil\n\t}\n\tif errs.IsExpectedErrors(err, []string{"NoPermission"}) {\n\t\tresp.State.RemoveResource(ctx)\n\t\treturn nil\n\t}\n\treturn err\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	if run_guard "$repository" "$base" "$head"; then
+		die "permission codes in NotFound checks should be rejected
+$guard_output"
+	fi
+	assert_output_contains "service_notfound.go:9: permission error code (\"NoPermission\") mixed into NotFound check"
+	assert_output_contains "service_notfound.go:12: permission error code (\"AccessDenied\") mixed into NotFound check"
+	assert_output_contains "service_notfound.go:15: permission error code (\"Unauthorized\") mixed into NotFound check"
+	assert_output_contains "service_notfound.go:19: permission error code (\"Forbidden\") mixed into NotFound check"
+	assert_output_contains "service_notfound.go:22: permission error code (\"AccessDenied\") mixed into NotFound check"
+	assert_output_contains "service_notfound.go:26: permission error code (\"NoPermission\") mixed into NotFound check"
+	if [[ "$guard_output" == *"service_notfound.go:4:"* ]]; then
+		die "untouched legacy NotFound Forbidden line must not be flagged:
+$guard_output"
+	fi
+}
+
+test_permission_codes_outside_notfound_and_ignored_are_accepted() {
+	local repository="$1/notfound-perm-accept"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/service_perm.go \
+		$'package adb\n\nvar legacyNotFoundCodes = []string{\n\t"Forbidden",\n}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/service_perm.go \
+		$'package adb\n\nvar legacyNotFoundCodes = []string{\n\t"Forbidden",\n\t"InstanceNotFound",\n}\n\nvar auditedNotFoundCodes = []string{"Forbidden"} // retry-guard:ignore API returns Forbidden for 404\n\nfunc retryOrFail(err error) error {\n\tif errs.IsExpectedErrors(err, []string{"RecordForbidden.DNSChange", "DnsSystemBusyness"}) {\n\t\treturn retry.RetryableError(err)\n\t}\n\tif errs.IsExpectedErrors(err, []string{"AccessDenied"}) {\n\t\treturn errs.WrapErrorf(err, "missing RAM permission")\n\t}\n\treturn err\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	run_guard "$repository" "$base" "$head" ||
+		die "non-NotFound permission checks, audited ignores, and untouched legacy lines should be accepted
+$guard_output"
+}
+
+test_write_path_retry_without_ctx_guard_is_rejected() {
+	local repository="$1/write-ctx-reject"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/resource_write.go \
+		$'package adb\n\nfunc legacyCreate(ctx context.Context) {\n\t_, _ = helper.RetryWithPolicy(ctx, t, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {\n\t\treturn client.RoaPost("adb", "2021-12-01", "/old", nil, nil, req, false)\n\t})\n}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_write.go \
+		$'package adb\n\nfunc legacyCreate(ctx context.Context) {\n\t_, _ = helper.RetryWithPolicy(ctx, t, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {\n\t\treturn client.RoaPost("adb", "2021-12-01", "/old", nil, nil, req, false)\n\t})\n}\n\nfunc (r *res) Create(ctx context.Context) {\n\t_, _ = helper.RetryWithPolicy(ctx, t, helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {\n\t\treturn client.RoaPost("adb", "2021-12-01", "/create", nil, nil, req, false)\n\t})\n}\n\nfunc putConfig(ctx context.Context) {\n\t_, _ = helper.RetryWithPolicy(ctx, t, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {\n\t\treturn client.RpcPost("adb", "2021-12-01", "Put", nil, req, false)\n\t})\n}\n\nfunc (r *res) Delete(ctx context.Context) {\n\t_ = helper.Retry(ctx, t, policy, func() error {\n\t\t_, err := client.RoaDelete("adb", "2021-12-01", "/del", nil, nil, false)\n\t\treturn err\n\t})\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	if run_guard "$repository" "$base" "$head"; then
+		die "write-path RetryWithPolicy without ctx.Err() guard should be rejected
+$guard_output"
+	fi
+	assert_output_contains "resource_write.go:10: write-path helper.RetryWithPolicy missing pre-call ctx.Err() guard"
+	assert_output_contains "resource_write.go:16: write-path helper.RetryWithPolicy missing pre-call ctx.Err() guard"
+	assert_output_contains "resource_write.go:22: write-path helper.RetryWithPolicy missing pre-call ctx.Err() guard"
+	if [[ "$guard_output" == *"resource_write.go:4:"* ]]; then
+		die "untouched legacy write-path RetryWithPolicy must not be flagged:
+$guard_output"
+	fi
+}
+
+test_write_path_retry_with_ctx_guard_or_read_path_is_accepted() {
+	local repository="$1/write-ctx-accept"
+	setup_repo "$repository"
+	commit_file "$repository" alicloud/service/adb/resource_safe.go \
+		$'package adb\n\nfunc existing() {}' "base"
+	local base head
+	base="$(git -C "$repository" rev-parse HEAD)"
+
+	commit_file "$repository" alicloud/service/adb/resource_safe.go \
+		$'package adb\n\nfunc (r *res) Create(ctx context.Context) error {\n\tif err := ctx.Err(); err != nil {\n\t\treturn err\n\t}\n\t_, err := helper.RetryWithPolicy(ctx, t, helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {\n\t\treturn client.RoaPost("adb", "2021-12-01", "/create", nil, nil, req, false)\n\t})\n\t_, _ = helper.RetryWithPolicy(ctx, t, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {\n\t\treturn client.RoaGetNoRetry("adb", "2021-12-01", "/get", nil, nil)\n\t})\n\treturn err\n}\n\nfunc (r *res) Update(ctx context.Context) error {\n\t_, err := helper.RetryWithPolicy(ctx, t, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {\n\t\tif err := ctx.Err(); err != nil {\n\t\t\treturn nil, err\n\t\t}\n\t\treturn client.RoaPut("adb", "2021-12-01", "/upd", nil, nil, req, false)\n\t})\n\treturn err\n}\n\nfunc (r *res) Delete(ctx context.Context) error {\n\t_, err := helper.RetryWithPolicy(ctx, t, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {\n\t\treturn client.RpcPostWithContext(ctx, "adb", "2021-12-01", "Delete", nil, req)\n\t})\n\treturn err\n}\n\nfunc legacySdkV2Create() error {\n\t_, err := helper.RetryWithPolicy(context.Background(), t, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {\n\t\treturn client.RpcPost("adb", "2021-12-01", "Create", nil, req, false)\n\t})\n\treturn err\n}\n\nfunc ignoredWrite(ctx context.Context) error {\n\t_, err := helper.RetryWithPolicy(ctx, t, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) { // retry-guard:ignore caller enforces ctx\n\t\treturn client.RpcPost("adb", "2021-12-01", "Put", nil, req, false)\n\t})\n\treturn err\n}' "head"
+	head="$(git -C "$repository" rev-parse HEAD)"
+
+	run_guard "$repository" "$base" "$head" ||
+		die "guarded write-path, *WithContext, read-path, context.Background(), and ignored calls should be accepted
+$guard_output"
+}
+
 tmp_dir="$(mktemp -d)"
 trap 'rm -rf "$tmp_dir"' EXIT
 
@@ -168,5 +255,9 @@ test_appended_method_in_existing_service_file_is_rejected "$tmp_dir"
 test_untouched_legacy_lines_in_modified_file_are_accepted "$tmp_dir"
 test_ignore_comment_and_test_files_and_comments_are_accepted "$tmp_dir"
 test_github_actions_annotations "$tmp_dir"
+test_permission_codes_in_notfound_checks_are_rejected "$tmp_dir"
+test_permission_codes_outside_notfound_and_ignored_are_accepted "$tmp_dir"
+test_write_path_retry_without_ctx_guard_is_rejected "$tmp_dir"
+test_write_path_retry_with_ctx_guard_or_read_path_is_accepted "$tmp_dir"
 
 echo "retry-policy-guard tests: all passed"

@@ -563,6 +563,8 @@ class BatchLinkCheckE2ETest(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn('Status: 0', output)
         self.assertIn('socket hang up', output)
+        self.assertEqual(output.count('[✖]'), 1, output)
+        self.assertEqual(output.count('Status: 0'), 1, output)
         self.assertEqual(self.server.count('/always-flaky'), 3)
 
     def test_real_http_failure_is_not_retried(self):
@@ -573,6 +575,8 @@ class BatchLinkCheckE2ETest(unittest.TestCase):
         self.assertEqual(code, 1, output)
         self.assertIn('Status: 404', output)
         self.assertIn('ERROR: 1 dead link found in a.md', output)
+        self.assertEqual(output.count('[✖]'), 1, output)
+        self.assertEqual(output.count('Status: 404'), 1, output)
         self.assertEqual(self.server.count('/missing'), 1)
 
     def test_partial_content_status_is_alive(self):
@@ -693,6 +697,149 @@ class DocumentFullScopeTest(unittest.TestCase):
         for group in ('format', 'spelling'):
             with self.subTest(group=group):
                 self.assertEqual(self.run_group(['README.md'], group, full=True), 1)
+
+
+class AvailableSinceVersionCheckTest(unittest.TestCase):
+    """Verify newly added attribute Available since versions are unreleased."""
+
+    def test_detect_release_versions_prefers_changelog_v2_and_stable_tags(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'CHANGELOG-v2.md').write_text(
+                '## 2.5.0 (Unreleased)\n\n## 2.4.0 (November 27, 2026)\n'
+            )
+            (root / 'CHANGELOG.md').write_text(
+                '## 1.295.0 (Unreleased)\n\n## 1.294.0 (October 8, 2026)\n'
+            )
+            released, next_ver = checks.detect_release_versions(root)
+            self.assertEqual(released, (2, 4, 0))
+            self.assertEqual(next_ver, (2, 5, 0))
+
+    def test_detect_release_versions_uses_stable_git_tags_and_ignores_prereleases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(['git', 'init', '-q', '-b', 'master'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'core.hooksPath', '/dev/null'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=root, check=True)
+            (root / 'README.md').write_text('# Demo\n')
+            subprocess.run(['git', 'add', 'README.md'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-q', '-m', 'init'], cwd=root, check=True)
+            subprocess.run(['git', 'tag', 'v2.4.0'], cwd=root, check=True)
+            subprocess.run(['git', 'tag', 'v2.6.0-beta1'], cwd=root, check=True)
+            subprocess.run(['git', 'tag', 'bench-holdout-cr-999'], cwd=root, check=True)
+
+            released, next_ver = checks.detect_release_versions(root)
+            self.assertEqual(released, (2, 4, 0))
+            self.assertEqual(next_ver, (2, 5, 0))
+
+    def test_new_attribute_with_next_unreleased_version_passes(self):
+        diff = (
+            '--- a/website/docs/r/demo.html.markdown\n'
+            '+++ b/website/docs/r/demo.html.markdown\n'
+            '@@ -20,0 +21,2 @@\n'
+            '+* `new_star` - (Optional, Available since v2.5.0) Star bullet.\n'
+            '+- `new_dash` - (Computed, Available since v2.5.0) Dash bullet.\n'
+        )
+        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
+        self.assertEqual(findings, [])
+
+    def test_new_attribute_with_already_released_or_older_version_fails(self):
+        diff = (
+            '--- a/website/docs/r/demo.html.markdown\n'
+            '+++ b/website/docs/r/demo.html.markdown\n'
+            '@@ -20,0 +21,2 @@\n'
+            '+* `stale_current` - (Optional, Available since v2.4.0) Same as latest tag.\n'
+            '+- `stale_older` - (Computed,Available since v2.3.0) Older than latest tag.\n'
+        )
+        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
+        self.assertEqual(len(findings), 2, findings)
+        self.assertIn('website/docs/r/demo.html.markdown:21:', findings[0])
+        self.assertIn('`stale_current`', findings[0])
+        self.assertIn('v2.4.0', findings[0])
+        self.assertIn('v2.5.0', findings[0])
+        self.assertIn('website/docs/r/demo.html.markdown:22:', findings[1])
+        self.assertIn('`stale_older`', findings[1])
+        self.assertIn('v2.3.0', findings[1])
+        self.assertIn('v2.5.0', findings[1])
+
+    def test_modifying_or_moving_existing_old_version_attribute_passes(self):
+        diff = (
+            '--- a/website/docs/r/demo.html.markdown\n'
+            '+++ b/website/docs/r/demo.html.markdown\n'
+            '@@ -10,1 +10,1 @@\n'
+            '-* `existing_attr` - (Optional, Available since v1.200.0) Old wording.\n'
+            '+* `existing_attr` - (Optional, Available since v1.200.0) Better wording with `foo`.\n'
+            '@@ -15,1 +15,0 @@\n'
+            '-* `moved_attr` - (Optional, Available since v2.3.0) Relocated field.\n'
+            '@@ -30,0 +29,2 @@\n'
+            '+* `moved_attr` - (Optional, Available since v2.3.0) Relocated field.\n'
+            '+-> **NOTE:** Historical note: Available since v1.120.0 in legacy mode.\n'
+        )
+        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
+        self.assertEqual(findings, [])
+
+    def test_end_to_end_cli_check_and_node_group_wiring(self):
+        self.assertIn('available-since', checks.GROUPS['node'])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(['git', 'init', '-q', '-b', 'master'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'core.hooksPath', '/dev/null'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=root, check=True)
+            (root / 'CHANGELOG-v2.md').write_text(
+                '## 2.5.0 (Unreleased)\n\n## 2.4.0 (November 27, 2026)\n'
+            )
+            doc = root / 'website/docs/r/demo.html.markdown'
+            doc.parent.mkdir(parents=True)
+            doc.write_text(
+                '# alicloud_demo\n\n'
+                '* `legacy` - (Optional, Available since v1.180.0) Old description.\n'
+            )
+            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-q', '-m', 'base'], cwd=root, check=True)
+            subprocess.run(['git', 'tag', 'v2.4.0'], cwd=root, check=True)
+            base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+            # Commit 1: edit legacy attribute + add valid v2.5.0 attribute -> PASS.
+            doc.write_text(
+                '# alicloud_demo\n\n'
+                '* `legacy` - (Optional, Available since v1.180.0) Clarified description.\n'
+                '* `valid_new` - (Optional, Available since v2.5.0) New field.\n'
+            )
+            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-q', '-m', 'good'], cwd=root, check=True)
+            good_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+            script = str(Path(__file__).with_name('run-document-checks.py'))
+            ok_proc = subprocess.run(
+                [sys.executable, script, '--check-available-since', 'website/docs/r/demo.html.markdown'],
+                cwd=root, capture_output=True, text=True,
+                env=dict(os.environ, DIFF_BASE=base, DIFF_HEAD=good_head),
+            )
+            self.assertEqual(ok_proc.returncode, 0, ok_proc.stdout + ok_proc.stderr)
+
+            # Commit 2: add attribute mistakenly tagged v2.4.0 -> FAIL.
+            doc.write_text(
+                '# alicloud_demo\n\n'
+                '* `legacy` - (Optional, Available since v1.180.0) Clarified description.\n'
+                '* `valid_new` - (Optional, Available since v2.5.0) New field.\n'
+                '- `wrong_old` - (Optional, Available since v2.4.0) Wrong version.\n'
+            )
+            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-q', '-m', 'bad'], cwd=root, check=True)
+            bad_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+            bad_proc = subprocess.run(
+                [sys.executable, script, '--check-available-since', 'website/docs/r/demo.html.markdown'],
+                cwd=root, capture_output=True, text=True,
+                env=dict(os.environ, DIFF_BASE=base, DIFF_HEAD=bad_head),
+            )
+            self.assertEqual(bad_proc.returncode, 1, bad_proc.stdout + bad_proc.stderr)
+            self.assertIn('`wrong_old`', bad_proc.stdout)
+            self.assertIn('v2.4.0', bad_proc.stdout)
+            self.assertIn('v2.5.0', bad_proc.stdout)
+            self.assertNotIn('`legacy`', bad_proc.stdout)
 
 
 if __name__ == '__main__':
