@@ -15,7 +15,7 @@ GROUPS = {
     "node": ("markdown-link", "markdown-lint"),
     "spelling": ("misspell",),
     "format": ("terrafmt",),
-    "go": ("basic-check", "Content", "misspell", "terrafmt"),
+    "go": ("basic-check", "Content", "inline-code", "misspell", "terrafmt"),
 }
 
 # The provider index page documents provider configuration, not a resource,
@@ -62,7 +62,14 @@ COMMANDS = {'markdown-lint': 'git diff --check "$DIFF_BASE" "$DIFF_HEAD" -- webs
              "  -i 'bussiness,protocal,attemps,alltime,transfering' \\\n"
              '  website/docs\n',
  'terrafmt': '"${TF_DOC_TOOLS_DIR:-$HOME/.cache/terraform-doc-tools}/terrafmt" diff ./website --check --pattern '
-             "'*.markdown'\n"}
+             "'*.markdown'\n",
+ # Attribute descriptions owe inline code around every value, enum member and
+ # attribute name. Only the lines this change adds are judged: the stock
+ # corpus carries thousands of breaches and the gate exists to stop the count
+ # from growing, not to block unrelated work.
+ 'inline-code': 'docs_diff="${RUNNER_TEMP:-/tmp}/inline-code.diff"\n'
+                'git diff "$DIFF_BASE" "$DIFF_HEAD" -- website/docs > "$docs_diff"\n'
+                'go run scripts/document/inlinecode/inline_code_check.go -diff "$docs_diff"\n'}
 
 
 def file_loop(files, command):
