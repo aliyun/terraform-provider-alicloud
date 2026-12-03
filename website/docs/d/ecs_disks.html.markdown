@@ -141,7 +141,7 @@ The disks supports the following attributes:
 
 ---
 
-### `disks.mount_instances`
+### `disks-mount_instances`
 
 The mount_instances supports the following attributes:
 
@@ -151,7 +151,7 @@ The mount_instances supports the following attributes:
 
 ---
 
-### `disks.operation_locks`
+### `disks-operation_locks`
 
 The operation_locks supports the following attributes:
 

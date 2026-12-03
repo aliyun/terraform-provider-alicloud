@@ -68,7 +68,7 @@ The assurances supports the following attributes:
 
 ---
 
-### `assurances.allocated_resources`
+### `assurances-allocated_resources`
 
 The allocated_resources supports the following attributes:
 

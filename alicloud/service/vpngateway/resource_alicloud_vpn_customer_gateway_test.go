@@ -1,20 +1,30 @@
 package vpngateway_test
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
+	"regexp"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/aliyun/alibaba-cloud-sdk-go/sdk/requests"
 	"github.com/aliyun/alibaba-cloud-sdk-go/services/vpc"
+	credential "github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/vpngateway"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdktf "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -546,6 +556,362 @@ func TestAccAliCloudVPNGatewayCustomerGateway_basic3650_twin(t *testing.T) {
 			},
 		},
 	})
+}
+
+// Case 3650 resource_group_id
+func TestAccAliCloudVPNGatewayCustomerGateway_resourceGroup3650(t *testing.T) {
+	var v map[string]interface{}
+	var customerGatewayId string
+	resourceId := "alicloud_vpn_customer_gateway.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudVPNGatewayCustomerGatewayMap3650)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return vpngateway.NewVPNGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeVPNGatewayCustomerGateway")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testAcc%svpngatewaycustomergateway%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, customerGatewayResourceGroupDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_address":            "${alicloud_eip_address.default.ip_address}",
+					"customer_gateway_name": name,
+					"resource_group_id":     "",
+				}),
+				ExpectError: regexp.MustCompile(`expected "resource_group_id" to not be an empty string`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_address":            "${alicloud_eip_address.default.ip_address}",
+					"customer_gateway_name": name,
+					"resource_group_id":     "${alicloud_resource_manager_resource_group.change.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ip_address":            acctest.CHECKSET,
+						"customer_gateway_name": name,
+						"resource_group_id":     acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.change", "id"),
+					testAccCheckCustomerGatewayIdStable(resourceId, &customerGatewayId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_address":            "${alicloud_eip_address.default.ip_address}",
+					"customer_gateway_name": name,
+					"resource_group_id":     "${alicloud_resource_manager_resource_group.change2.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.change2", "id"),
+					testAccCheckCustomerGatewayIdStable(resourceId, &customerGatewayId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_address":            "${alicloud_eip_address.default.ip_address}",
+					"customer_gateway_name": name,
+					"resource_group_id":     "",
+				}),
+				ExpectError: regexp.MustCompile(`expected "resource_group_id" to not be an empty string`),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_address":            "${alicloud_eip_address.default.ip_address}",
+					"customer_gateway_name": name,
+					"resource_group_id":     "${alicloud_resource_manager_resource_group.change2.id}",
+				}),
+				PlanOnly: true,
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_address":            "${alicloud_eip_address.default.ip_address}",
+					"customer_gateway_name": name,
+					"resource_group_id":     "${alicloud_resource_manager_resource_group.change.id}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"ip_address":            acctest.CHECKSET,
+						"customer_gateway_name": name,
+						"resource_group_id":     acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.change", "id"),
+					testAccCheckCustomerGatewayIdStable(resourceId, &customerGatewayId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"ip_address":            "${alicloud_eip_address.default.ip_address}",
+					"customer_gateway_name": name,
+					"resource_group_id":     acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"resource_group_id": acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttrPair(resourceId, "resource_group_id", "alicloud_resource_manager_resource_group.change", "id"),
+					testAccCheckCustomerGatewayIdStable(resourceId, &customerGatewayId),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{},
+			},
+		},
+	})
+}
+
+func TestUnitVPNGatewayCustomerGatewayCreateResourceGroupWire(t *testing.T) {
+	r := sdkv2.Provider().ResourcesMap["alicloud_vpn_customer_gateway"]
+	r.Timeouts.Create = schema.DefaultTimeout(time.Second)
+	var mu sync.Mutex
+	actions := make([]string, 0)
+	client := customerGatewayUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
+		if err := req.ParseForm(); err != nil {
+			t.Errorf("parse RPC request: %v", err)
+			return
+		}
+		action := req.Form.Get("Action")
+		mu.Lock()
+		actions = append(actions, action)
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch action {
+		case "CreateCustomerGateway":
+			if got := req.PostForm.Get("ResourceGroupId"); got != "rg-a" {
+				t.Errorf("Create ResourceGroupId = %q, want rg-a", got)
+			}
+			_, _ = w.Write([]byte(`{"RequestId":"mock","CustomerGatewayId":"cgw-unit"}`))
+		case "DescribeCustomerGateway":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId": "mock", "CustomerGatewayId": "cgw-unit", "CreateTime": 1,
+				"Name": "before", "Description": "before", "IpAddress": "1.1.1.11", "ResourceGroupId": "rg-read",
+				"Tags": map[string]interface{}{"Tag": []map[string]interface{}{}},
+			})
+		default:
+			t.Errorf("unexpected RPC action: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"Code":"UnexpectedAction","Message":"unit-test"}`))
+		}
+	})
+
+	d := r.Data(nil)
+	if err := d.Set("ip_address", "1.1.1.11"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("customer_gateway_name", "before"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("description", "before"); err != nil {
+		t.Fatal(err)
+	}
+	if err := d.Set("resource_group_id", "rg-a"); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.Create(d, client); err != nil {
+		t.Fatal(err)
+	}
+	if got := d.Id(); got != "cgw-unit" {
+		t.Errorf("customer gateway ID = %q, want cgw-unit", got)
+	}
+	if got := d.Get("resource_group_id"); got != "rg-read" {
+		t.Errorf("resource_group_id after Describe = %q, want rg-read", got)
+	}
+	mu.Lock()
+	gotActions := append([]string(nil), actions...)
+	mu.Unlock()
+	wantActions := []string{"CreateCustomerGateway", "DescribeCustomerGateway"}
+	if strings.Join(gotActions, ",") != strings.Join(wantActions, ",") {
+		t.Fatalf("RPC sequence = %v, want %v", gotActions, wantActions)
+	}
+}
+
+func TestUnitVPNGatewayCustomerGatewayCombinedUpdateWithRetry(t *testing.T) {
+	r := sdkv2.Provider().ResourcesMap["alicloud_vpn_customer_gateway"]
+	r.Timeouts.Update = schema.DefaultTimeout(10 * time.Second)
+	oldConfig := map[string]interface{}{
+		"ip_address":            "1.1.1.11",
+		"customer_gateway_name": "before",
+		"description":           "before",
+		"resource_group_id":     "rg-a",
+		"tags":                  map[string]interface{}{"env": "old", "remove": "yes"},
+	}
+	newConfig := map[string]interface{}{
+		"ip_address":            "1.1.1.11",
+		"customer_gateway_name": "after",
+		"description":           "after",
+		"resource_group_id":     "rg-b",
+		"tags":                  map[string]interface{}{"env": "new"},
+	}
+
+	var mu sync.Mutex
+	actions := make([]string, 0)
+	modifyClientTokens := make([]string, 0)
+	client := customerGatewayUnitClient(t, func(w http.ResponseWriter, req *http.Request) {
+		if err := req.ParseForm(); err != nil {
+			t.Errorf("parse RPC request: %v", err)
+			return
+		}
+		action := req.Form.Get("Action")
+		mu.Lock()
+		actions = append(actions, action)
+		if action == "ModifyCustomerGatewayAttribute" {
+			modifyClientTokens = append(modifyClientTokens, req.Form.Get("ClientToken"))
+		}
+		mu.Unlock()
+		w.Header().Set("Content-Type", "application/json")
+		switch action {
+		case "ModifyCustomerGatewayAttribute":
+			_, _ = w.Write([]byte(`{"RequestId":"mock"}`))
+		case "MoveVpnResourceGroup":
+			for key, want := range map[string]string{
+				"InstanceId": "cgw-unit", "NewResourceGroupId": "rg-b", "ResourceType": "CustomerGateway",
+			} {
+				if got := req.PostForm.Get(key); got != want {
+					t.Errorf("MoveVpnResourceGroup %s = %q, want %q", key, got, want)
+				}
+			}
+			_, _ = w.Write([]byte(`{"RequestId":"mock"}`))
+		case "UnTagResources", "TagResources":
+			_, _ = w.Write([]byte(`{"RequestId":"mock"}`))
+		case "DescribeCustomerGateway":
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"RequestId": "mock", "CustomerGatewayId": "cgw-unit", "CreateTime": 1,
+				"Name": "after", "Description": "after", "IpAddress": "1.1.1.11", "ResourceGroupId": "rg-b",
+				"Tags": map[string]interface{}{"Tag": []map[string]interface{}{{"Key": "env", "Value": "new"}}},
+			})
+		default:
+			t.Errorf("unexpected RPC action: %s", action)
+			w.WriteHeader(http.StatusBadRequest)
+			_, _ = w.Write([]byte(`{"Code":"UnexpectedAction","Message":"unit-test"}`))
+		}
+	})
+
+	old := schema.TestResourceDataRaw(t, r.Schema, oldConfig)
+	old.SetId("cgw-unit")
+	diff, err := r.Diff(context.Background(), old.State(), sdktf.NewResourceConfigRaw(newConfig), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff == nil || diff.Empty() {
+		t.Fatal("combined name, resource group and tags changes produced no diff")
+	}
+	state, diags := r.Apply(context.Background(), old.State(), diff, client)
+	if diags.HasError() {
+		t.Fatalf("combined update failed: %v", diags)
+	}
+
+	mu.Lock()
+	gotActions := append([]string(nil), actions...)
+	gotClientTokens := append([]string(nil), modifyClientTokens...)
+	mu.Unlock()
+	wantActions := []string{"ModifyCustomerGatewayAttribute", "MoveVpnResourceGroup", "UnTagResources", "TagResources", "DescribeCustomerGateway"}
+	if strings.Join(gotActions, ",") != strings.Join(wantActions, ",") {
+		t.Fatalf("RPC sequence = %v, want %v", gotActions, wantActions)
+	}
+	if len(gotClientTokens) != 1 || gotClientTokens[0] == "" {
+		t.Fatalf("Modify ClientTokens = %q, want one non-empty token", gotClientTokens)
+	}
+	if got := state.Attributes["resource_group_id"]; got != "rg-b" {
+		t.Errorf("resource_group_id = %q, want rg-b", got)
+	}
+	if got := state.Attributes["tags.env"]; got != "new" {
+		t.Errorf("tags.env = %q, want new", got)
+	}
+}
+
+func customerGatewayUnitClient(t *testing.T, handler http.HandlerFunc) *connectivity.AliyunClient {
+	t.Helper()
+	server := httptest.NewServer(handler)
+	t.Cleanup(server.Close)
+	endpoints := &sync.Map{}
+	endpoints.Store("vpc", strings.TrimPrefix(server.URL, "http://"))
+	staticCredential, err := credential.NewCredential(new(credential.Config).
+		SetType("access_key").SetAccessKeyId("unit-test-access-key").SetAccessKeySecret("unit-test-secret-key"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	config := &connectivity.Config{
+		AccessKey: "unit-test-access-key", SecretKey: "unit-test-secret-key", Credential: staticCredential,
+		RegionId: "cn-hangzhou", AccountType: "ResourceOwner", Protocol: "HTTP", SkipRegionValidation: true,
+		Endpoints: endpoints, SignVersion: &sync.Map{}, ClientReadTimeout: 5000, ClientConnectTimeout: 5000,
+	}
+	client, err := connectivity.NewClient(config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return client
+}
+
+func testAccCheckCustomerGatewayIdStable(resourceId string, expectedId *string) resource.TestCheckFunc {
+	return resource.TestCheckResourceAttrWith(resourceId, "id", func(value string) error {
+		if *expectedId == "" {
+			*expectedId = value
+			return nil
+		}
+		if value != *expectedId {
+			return fmt.Errorf("customer gateway ID changed from %s to %s", *expectedId, value)
+		}
+		return nil
+	})
+}
+
+func customerGatewayResourceGroupDependence(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+data "alicloud_resource_manager_resource_groups" "default" {
+  name_regex = "default"
+}
+
+resource "alicloud_resource_manager_resource_group" "change" {
+  display_name        = "tf-testAcc-cgw-rg-change"
+  resource_group_name = "tf-testAcc-cgw-rg-${regex("[0-9]+$", var.name)}"
+}
+
+resource "alicloud_resource_manager_resource_group" "change2" {
+  display_name        = "tf-testAcc-cgw-rg-change2"
+  resource_group_name = "tf-testAcc-cgw-rg2-${regex("[0-9]+$", var.name)}"
+}
+
+resource "alicloud_eip_address" "default" {
+  address_name = var.name
+  payment_type = "PayAsYouGo"
+}
+
+`, name)
 }
 
 // Test VPNGateway CustomerGateway. <<< Resource test cases, automatically generated.

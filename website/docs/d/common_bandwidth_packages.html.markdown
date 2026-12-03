@@ -80,7 +80,7 @@ The packages supports the following attributes:
 
 ---
 
-### `packages.public_ip_addresses`
+### `packages-public_ip_addresses`
 
 The public_ip_addresses supports the following attributes:
 

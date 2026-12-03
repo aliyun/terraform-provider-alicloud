@@ -36,15 +36,15 @@ provider "alicloud" {
 }
 
 variable "aliyun_user" {
-  default = "ALIYUN$openapiautomation@test.aliyunid.com"
+  default = "ALIYUN$openapiautomation@example.aliyunid.com"
 }
 
 variable "ram_user" {
-  default = "RAM$openapiautomation@test.aliyunid.com:tf-example"
+  default = "RAM$openapiautomation@example.aliyunid.com:tf-example"
 }
 
 variable "ram_role" {
-  default = "RAM$openapiautomation@test.aliyunid.com:role/terraform-no-ak-assumerole-no-deleting"
+  default = "RAM$openapiautomation@example.aliyunid.com:role/terraform-no-ak-assumerole-no-deleting"
 }
 
 variable "role_name" {
@@ -75,7 +75,6 @@ The following arguments are supported:
 * `user` - (Optional, ForceNew, Computed) Supported input: Alibaba Cloud account, RAM user, and RAM role
 
   -> **NOTE:** -- Alibaba Cloud account: the account registered on the Alibaba Cloud official website. - RAM User: a user created by an Alibaba Cloud account to assist the Alibaba Cloud account to complete data processing. -- RAM role: a RAM role, like a RAM user, is a type of RAM identity. A RAM role is a virtual user that does not have a specific identity authentication key and needs to be played by a trusted entity user for normal use.
-
 
 ## Attributes Reference
 

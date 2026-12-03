@@ -77,7 +77,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.health_check`
+### `groups-health_check`
 
 The health_check supports the following attributes:
 

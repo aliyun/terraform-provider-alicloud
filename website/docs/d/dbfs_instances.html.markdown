@@ -78,7 +78,7 @@ The instances supports the following attributes:
 
 ---
 
-### `instances.ecs_list`
+### `instances-ecs_list`
 
 The ecs_list supports the following attributes:
 

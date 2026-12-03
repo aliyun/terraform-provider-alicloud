@@ -1,12 +1,15 @@
 package esa
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"github.com/PaesslerAG/jsonpath"
+	"github.com/alibabacloud-go/tea/tea"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	convert "github.com/aliyun/terraform-provider-alicloud/alicloud/convert"
 	errs "github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -2697,18 +2700,11 @@ func (s *EsaServiceV2) DescribeEsaCacheReserveInstance(id string) (object map[st
 	query["RegionId"] = client.RegionId
 	action := "ListCacheReserveInstances"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcGet("ESA", "2024-09-10", action, query, request)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	policy := helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
+		return errs.IsExpectedErrors(err, []string{"TooManyRequests"}) && strings.Contains(strings.ToLower(err.Error()), "too many requests")
+	})
+	response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, policy, func() (map[string]interface{}, error) {
+		return client.RpcGetNoRetry("ESA", "2024-09-10", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -2766,6 +2762,10 @@ func (s *EsaServiceV2) EsaCacheReserveInstanceStateRefreshFunc(id string, field 
 // DescribeEsaSiteDeliveryTask <<< Encapsulated get interface for Esa SiteDeliveryTask.
 
 func (s *EsaServiceV2) DescribeEsaSiteDeliveryTask(id string) (object map[string]interface{}, err error) {
+	return s.DescribeSiteDeliveryTaskWithTimeout(id, time.Minute)
+}
+
+func (s *EsaServiceV2) DescribeSiteDeliveryTaskWithTimeout(id string, timeout time.Duration) (object map[string]interface{}, err error) {
 	client := s.client
 	var request map[string]interface{}
 	var response map[string]interface{}
@@ -2782,18 +2782,16 @@ func (s *EsaServiceV2) DescribeEsaSiteDeliveryTask(id string) (object map[string
 
 	action := "GetSiteDeliveryTask"
 
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcGet("ESA", "2024-09-10", action, query, request)
-
-		if err != nil {
-			if helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
+	if err := siteDeliveryTaskCheckTimeout(timeout); err != nil {
+		return nil, err
+	}
+	getAttempts := 0
+	policy := helper.DefaultReadPolicy().WithExtraRetryable(func(err error) bool {
+		return siteDeliveryTaskTransientInternalError(err) && getAttempts < 2
+	})
+	response, err = helper.RetryWithPolicy(context.Background(), timeout, policy, func() (map[string]interface{}, error) {
+		getAttempts++
+		return client.RpcGetNoRetry("ESA", "2024-09-10", action, query, request)
 	})
 	logs.AddDebug(action, response, request)
 	if err != nil {
@@ -2801,6 +2799,154 @@ func (s *EsaServiceV2) DescribeEsaSiteDeliveryTask(id string) (object map[string
 	}
 
 	return response, nil
+}
+
+// ListSiteDeliveryTasks <<< Encapsulated list interface for Esa SiteDeliveryTask.
+// GetSiteDeliveryTask reports an absent task as HTTP 400 InternalError instead of 404. Apart from
+// an authoritative typed NotFound, existence and destroy checks use a fully successful, fully
+// paginated ListSiteDeliveryTasks. It returns only live (is_deleted=0) tasks and includes offline ones.
+func (s *EsaServiceV2) ListSiteDeliveryTasks(siteId string, remaining ...func() time.Duration) (tasks []map[string]interface{}, err error) {
+	budget := siteDeliveryTaskRemaining(time.Now(), time.Minute)
+	if len(remaining) > 0 {
+		budget = remaining[0]
+	}
+	return s.listSiteDeliveryTasks(siteId, s.fetchSiteDeliveryTasksPage, budget)
+}
+
+// listSiteDeliveryTasks walks every page so that a caller can only conclude absence from a fully
+// successful result. The page fetcher is a parameter so the aggregation can be verified without a
+// live endpoint.
+func (s *EsaServiceV2) listSiteDeliveryTasks(siteId string, fetch func(siteId string, pageNumber int, timeout time.Duration) (map[string]interface{}, error), remaining ...func() time.Duration) ([]map[string]interface{}, error) {
+	budget := siteDeliveryTaskRemaining(time.Now(), time.Minute)
+	if len(remaining) > 0 {
+		budget = remaining[0]
+	}
+	tasks := make([]map[string]interface{}, 0)
+	for pageNumber := 1; ; pageNumber++ {
+		timeout := budget()
+		if err := siteDeliveryTaskCheckTimeout(timeout); err != nil {
+			return nil, err
+		}
+		response, err := fetch(siteId, pageNumber, timeout)
+		if err != nil {
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, siteId, "ListSiteDeliveryTasks", errs.AlibabaCloudSdkGoERROR)
+		}
+		pageTasks, err := siteDeliveryTaskPageTasks(response)
+		if err != nil {
+			return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, siteId, "ListSiteDeliveryTasks", errs.AlibabaCloudSdkGoERROR)
+		}
+		tasks = append(tasks, pageTasks...)
+		if len(pageTasks) < helper.PageSizeLarge {
+			return tasks, nil
+		}
+	}
+}
+
+func (s *EsaServiceV2) fetchSiteDeliveryTasksPage(siteId string, pageNumber int, timeout time.Duration) (map[string]interface{}, error) {
+	client := s.client
+	action := "ListSiteDeliveryTasks"
+	request := make(map[string]interface{})
+	query := map[string]interface{}{
+		"SiteId":     siteId,
+		"PageNumber": pageNumber,
+		"PageSize":   helper.PageSizeLarge,
+	}
+	var response map[string]interface{}
+	var err error
+	if err := siteDeliveryTaskCheckTimeout(timeout); err != nil {
+		return nil, err
+	}
+	policy := helper.DefaultReadPolicy().WithExtraRetryable(siteDeliveryTaskListRetryable)
+	response, err = helper.RetryWithPolicy(context.Background(), timeout, policy, func() (map[string]interface{}, error) {
+		return client.RpcGetNoRetry("ESA", "2024-09-10", action, query, request)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return nil, err
+	}
+	return response, nil
+}
+
+// siteDeliveryTaskListRetryable adds the service-specific transient 400 to DefaultReadPolicy;
+// standard throttling, infrastructure and 5xx classes remain owned by that policy.
+// GetSiteDeliveryTask uses the same narrow transient predicate for one retry before List fallback.
+// Read clears state on a typed NotFound or complete-List absence; persistent messages and other
+// 4xx reach the caller without being retried or mistaken for absence.
+func siteDeliveryTaskListRetryable(err error) bool {
+	return siteDeliveryTaskTransientInternalError(err)
+}
+
+// siteDeliveryTaskTransientInternalError accepts only HTTP 400 with InternalError and the official
+// transient hint. ComplexError wrappers are traversed explicitly; same-text 5xx stay on standard budgets.
+func siteDeliveryTaskTransientInternalError(err error) bool {
+	for err != nil {
+		var sdkErr *tea.SDKError
+		if errors.As(err, &sdkErr) {
+			return tea.IntValue(sdkErr.StatusCode) == 400 &&
+				errs.IsExpectedErrors(sdkErr, []string{"InternalError"}) &&
+				strings.Contains(strings.ToLower(sdkErr.Error()), "please try again later")
+		}
+		complexErr, ok := err.(*errs.ComplexError)
+		if !ok {
+			return false
+		}
+		err = complexErr.Cause
+	}
+	return false
+}
+
+// siteDeliveryTaskPageTasks validates one ListSiteDeliveryTasks page before the caller decides
+// existence or pagination. A missing or mistyped Tasks field, an element that is not an object, or
+// a missing, empty or non-string TaskName is an error: treating it as an empty or shortened page,
+// or skipping the malformed entry, would let Read clear state, let Delete skip an existing task and
+// let CheckDestroy pass without proof.
+func siteDeliveryTaskPageTasks(response map[string]interface{}) ([]map[string]interface{}, error) {
+	pageRaw, err := jsonpath.Get("$.Tasks", response)
+	if err != nil {
+		return nil, fmt.Errorf("ListSiteDeliveryTasks response has no readable Tasks: %s", err)
+	}
+	items, ok := pageRaw.([]interface{})
+	if !ok {
+		return nil, fmt.Errorf("ListSiteDeliveryTasks response Tasks has unexpected type %T", pageRaw)
+	}
+	tasks := make([]map[string]interface{}, 0, len(items))
+	for index, item := range items {
+		task, ok := item.(map[string]interface{})
+		if !ok {
+			return nil, fmt.Errorf("ListSiteDeliveryTasks response Tasks[%d] has unexpected type %T", index, item)
+		}
+		taskName, ok := task["TaskName"].(string)
+		if !ok {
+			return nil, fmt.Errorf("ListSiteDeliveryTasks response Tasks[%d].TaskName has unexpected type %T", index, task["TaskName"])
+		}
+		if taskName == "" {
+			return nil, fmt.Errorf("ListSiteDeliveryTasks response Tasks[%d].TaskName is empty", index)
+		}
+		tasks = append(tasks, task)
+	}
+	return tasks, nil
+}
+
+// SiteDeliveryTaskExists reports whether taskName is present in a fully successful and fully
+// paginated ListSiteDeliveryTasks result for siteId. A failed List is returned as an error and is
+// never treated as absence.
+func (s *EsaServiceV2) SiteDeliveryTaskExists(siteId, taskName string, remaining ...func() time.Duration) (bool, error) {
+	tasks, err := s.ListSiteDeliveryTasks(siteId, remaining...)
+	if err != nil {
+		return false, err
+	}
+	return siteDeliveryTaskListed(tasks, taskName), nil
+}
+
+// siteDeliveryTaskListed matches the exact task name inside one site's full task list; other
+// tasks on the same site, including offline ones, do not affect the result.
+func siteDeliveryTaskListed(tasks []map[string]interface{}, taskName string) bool {
+	for _, task := range tasks {
+		if fmt.Sprint(task["TaskName"]) == taskName {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *EsaServiceV2) EsaSiteDeliveryTaskStateRefreshFunc(id string, field string, failStates []string) retry.StateRefreshFunc {
@@ -4829,57 +4975,4 @@ func (s *EsaServiceV2) DescribeEsaSiteEnvironment(id string) (object map[string]
 	}
 
 	return nil, errs.WrapErrorf(errs.NotFoundErr("SiteEnvironment", id), errs.NotFoundWithResponse, response)
-}
-
-func (s *EsaServiceV2) DescribeEsaErrorPagesRedirectRule(id string) (object map[string]interface{}, err error) {
-	client := s.client
-	var request map[string]interface{}
-	var response map[string]interface{}
-
-	parts := strings.Split(id, ":")
-	if len(parts) != 2 {
-		err = errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", id, 2, len(parts)))
-		return nil, err
-	}
-
-	request = make(map[string]interface{})
-	request["SiteId"] = parts[0]
-	request["ConfigId"] = parts[1]
-
-	action := "GetErrorPagesRedirectRule"
-
-	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
-	err = retry.Retry(1*time.Minute, func() *retry.RetryError {
-		response, err = client.RpcGet("ESA", "2024-09-10", action, request, nil)
-		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"Site.ServiceBusy", "TooManyRequests"}) || helper.NeedRetry(err) {
-				wait()
-				return retry.RetryableError(err)
-			}
-			return retry.NonRetryableError(err)
-		}
-		return nil
-	})
-
-	logs.AddDebug(action, response, request)
-
-	if err != nil {
-		if errs.IsExpectedErrors(err, []string{"InvalidConfigId", "ConfigNotFound", "SiteNotFound"}) {
-			return object, errs.WrapErrorf(errs.NotFoundErr("ErrorPagesRedirectRule", id), errs.NotFoundWithResponse, response)
-		}
-		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
-	}
-
-	v, err := jsonpath.Get("$", response)
-	if err != nil {
-		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$", response)
-	}
-
-	object = v.(map[string]interface{})
-
-	if object["ConfigId"] == nil {
-		return object, errs.WrapErrorf(errs.NotFoundErr("ErrorPagesRedirectRule", id), errs.NotFoundWithResponse, response)
-	}
-
-	return object, nil
 }

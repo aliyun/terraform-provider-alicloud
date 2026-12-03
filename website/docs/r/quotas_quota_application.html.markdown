@@ -66,7 +66,7 @@ The following arguments are supported:
   - en: English.
 * `expire_time` - (Optional, ForceNew) The expired time of the quota application.
 * `notice_type` - (Optional, ForceNew, Computed) Specifies whether to send a notification about the application result. Valid values:0: sends a notification about the application result.3: A notification about the application result is sent.
-* `product_code` - (Required, ForceNew) The product code.
+* `product_code` - (Required, ForceNew) The product code. You can call the [ListProductQuotas](https://next.api.aliyun.com/document/quotas/2020-05-10/ListProductQuotas) operation and use the value of `ProductCode` in the response, or call the [ListProducts](https://next.api.aliyun.com/document/quotas/2020-05-10/ListProducts) operation to query the product codes of all Alibaba Cloud services.
 * `quota_action_code` - (Required, ForceNew) The ID of quota action.
 * `quota_category` - (Optional, ForceNew) The quota type.
   - CommonQuota (default): Generic quota.

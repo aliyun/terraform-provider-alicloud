@@ -449,7 +449,7 @@ The mesh_config supports the following attributes:
 
 ---
 
-### `mesh_config.kiali`
+### `mesh_config-kiali`
 
 The kiali supports the following attributes:
 
@@ -461,7 +461,7 @@ The kiali supports the following attributes:
 
 ---
 
-### `mesh_config.prometheus`
+### `mesh_config-prometheus`
 
 The prometheus supports the following attributes:
 
@@ -470,7 +470,7 @@ The prometheus supports the following attributes:
 
 ---
 
-### `mesh_config.sidecar_injector`
+### `mesh_config-sidecar_injector`
 
 The sidecar_injector supports the following attributes:
 

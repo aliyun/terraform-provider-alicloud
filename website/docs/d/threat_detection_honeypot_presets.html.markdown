@@ -64,7 +64,7 @@ The presets supports the following attributes:
 
 ---
 
-### `presets.meta`
+### `presets-meta`
 
 The meta supports the following attributes:
 

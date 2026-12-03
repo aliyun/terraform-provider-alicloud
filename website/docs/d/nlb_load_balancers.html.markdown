@@ -87,7 +87,7 @@ The balancers supports the following attributes:
 
 ---
 
-### `balancers.operation_locks`
+### `balancers-operation_locks`
 
 The operation_locks supports the following attributes:
 
@@ -96,7 +96,7 @@ The operation_locks supports the following attributes:
 
 ---
 
-### `balancers.zone_mappings`
+### `balancers-zone_mappings`
 
 The zone_mappings supports the following attributes:
 

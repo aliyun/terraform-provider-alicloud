@@ -92,7 +92,7 @@ The prices supports the following attributes:
 
 ---
 
-### `prices.module_details`
+### `prices-module_details`
 
 The module_details supports the following attributes:
 
@@ -105,7 +105,7 @@ The module_details supports the following attributes:
 
 ---
 
-### `prices.promotion_details`
+### `prices-promotion_details`
 
 The promotion_details supports the following attributes:
 

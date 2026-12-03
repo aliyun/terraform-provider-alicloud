@@ -64,7 +64,7 @@ The providers supports the following attributes:
 
 ---
 
-### `providers.bound_services`
+### `providers-bound_services`
 
 The bound_services supports the following attributes:
 
@@ -81,7 +81,7 @@ The bound_services supports the following attributes:
 
 ---
 
-### `providers.model_cards`
+### `providers-model_cards`
 
 The model_cards supports the following attributes:
 

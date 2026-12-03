@@ -88,7 +88,7 @@ The domains supports the following attributes:
 
 ---
 
-### `domains.record_lines`
+### `domains-record_lines`
 
 The record_lines supports the following attributes:
 

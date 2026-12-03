@@ -25,6 +25,8 @@ import (
 
 const module = "github.com/aliyun/terraform-provider-alicloud/"
 const framework = "github.com/hashicorp/terraform-plugin-framework/"
+const acctestPackage = "alicloud/acctest"
+const unresolvedAccountSite = "unresolved"
 
 type reference struct {
 	pkg, name, receiver string
@@ -54,6 +56,9 @@ type declaration struct {
 	privateTestFunc                     bool
 	sweeperAddress                      string
 	staticRegistration                  bool
+	accountSiteAlias                    reference
+	accountSiteChecks                   []reference
+	accountSiteCalls                    []string
 }
 
 type snapshot struct {
@@ -65,6 +70,7 @@ type snapshot struct {
 	registrations      map[string]map[string]string
 	packages           map[string]string
 	importers          map[string]map[string]bool
+	accountSiteWrites  map[string]bool
 }
 
 type accScope struct {
@@ -78,6 +84,7 @@ type accScope struct {
 	CoverageBlockers         []string            `json:"coverageBlockers"`
 	LayoutIssues             []layoutIssue       `json:"layoutIssues,omitempty"`
 	FullPackages             map[string][]string `json:"fullPackages,omitempty"`
+	InternationalCases       map[string][]string `json:"internationalCases,omitempty"`
 }
 
 func command(args ...string) ([]byte, error) {
@@ -389,6 +396,141 @@ func stringLiteralValue(expr ast.Expr, depth int) string {
 	return ""
 }
 
+func acctestSymbol(expr ast.Expr, imports map[string]string) string {
+	selector, ok := ast.Unparen(expr).(*ast.SelectorExpr)
+	if !ok {
+		return ""
+	}
+	if alias, ok := selector.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] == module+acctestPackage {
+		return selector.Sel.Name
+	}
+	return ""
+}
+
+func localFunctionName(expr ast.Expr) string {
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+	if ok && (ident.Obj == nil || ident.Obj.Kind == ast.Fun) {
+		return ident.Name
+	}
+	return ""
+}
+
+func packageValueName(expr ast.Expr, top map[ast.Node]bool) string {
+	ident, ok := ast.Unparen(expr).(*ast.Ident)
+	if !ok || ident.Name == "_" {
+		return ""
+	}
+	if ident.Obj == nil {
+		return ident.Name
+	}
+	if decl, ok := ident.Obj.Decl.(*ast.ValueSpec); ok && top[decl] {
+		return ident.Name
+	}
+	return ""
+}
+
+func accountSiteValue(expr ast.Expr, pkg string, imports map[string]string, top map[ast.Node]bool, depth int) reference {
+	if depth > 8 {
+		return reference{}
+	}
+	if name := acctestSymbol(expr, imports); name != "" {
+		return reference{pkg: acctestPackage, name: name}
+	}
+	if name := packageValueName(expr, top); name != "" {
+		return reference{pkg: pkg, name: name}
+	}
+	switch value := ast.Unparen(expr).(type) {
+	case *ast.Ident:
+		if value.Obj == nil {
+			return reference{}
+		}
+		if spec, ok := value.Obj.Decl.(*ast.ValueSpec); ok && value.Obj.Kind == ast.Con {
+			for i, name := range spec.Names {
+				if name.Name == value.Name && i < len(spec.Values) {
+					return accountSiteValue(spec.Values[i], pkg, imports, top, depth+1)
+				}
+			}
+		}
+	case *ast.CallExpr:
+		local, ok := ast.Unparen(value.Fun).(*ast.Ident)
+		localType := ok && local.Name == "AccountSite" && local.Obj != nil && local.Obj.Kind == ast.Typ
+		if len(value.Args) == 1 && (localType || acctestSymbol(value.Fun, imports) == "AccountSite") {
+			return accountSiteValue(value.Args[0], pkg, imports, top, depth+1)
+		}
+	case *ast.BasicLit:
+		site, _ := strconv.Unquote(value.Value)
+		switch site {
+		case "Domestic":
+			return reference{pkg: acctestPackage, name: "DomesticSite"}
+		case "International":
+			return reference{pkg: acctestPackage, name: "IntlSite"}
+		}
+	}
+	return reference{}
+}
+
+func accountSiteFromCheck(call *ast.CallExpr, pkg string, imports map[string]string, top map[ast.Node]bool) (reference, bool) {
+	// The legacy local wrapper forwards the site argument to the shared check.
+	if acctestSymbol(call.Fun, imports) != "PreCheckWithAccountSiteType" &&
+		localFunctionName(call.Fun) != "testAccPreCheckWithAccountSiteType" {
+		return reference{}, false
+	}
+	if len(call.Args) != 2 {
+		return reference{}, true
+	}
+	return accountSiteValue(call.Args[1], pkg, imports, top, 0), true
+}
+
+func resolveAccountSite(site reference, symbols map[string][]*declaration, writes map[string]bool) string {
+	seen := map[string]bool{}
+	for site.pkg != acctestPackage {
+		key := site.pkg + "::" + site.name
+		aliases := symbols[key]
+		if site.name == "" || seen[key] || writes[key] || len(aliases) != 1 {
+			return unresolvedAccountSite
+		}
+		seen[key] = true
+		site = aliases[0].accountSiteAlias
+	}
+	switch site.name {
+	case "DomesticSite":
+		return "domestic"
+	case "IntlSite":
+		return "intl"
+	default:
+		return unresolvedAccountSite
+	}
+}
+
+func plannedAccountSite(test *declaration, symbols map[string][]*declaration, writes map[string]bool) string {
+	seen := map[*declaration]bool{}
+	pending := []*declaration{test}
+	site := ""
+	for len(pending) > 0 {
+		current := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		if seen[current] {
+			continue
+		}
+		seen[current] = true
+		for _, check := range current.accountSiteChecks {
+			declared := resolveAccountSite(check, symbols, writes)
+			if declared == unresolvedAccountSite || (site != "" && declared != site) {
+				return unresolvedAccountSite
+			}
+			site = declared
+		}
+		for _, name := range current.accountSiteCalls {
+			for _, called := range symbols[current.pkg+"::"+name] {
+				if called.isFunc && !seen[called] {
+					pending = append(pending, called)
+				}
+			}
+		}
+	}
+	return site
+}
+
 func returnedServiceType(expr ast.Expr, pkg string, imports map[string]string, depth int) reference {
 	if depth > 8 {
 		return reference{}
@@ -625,6 +767,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			}
 		}
 	}
+	recordAccountSiteWrite := func(expr ast.Expr) {
+		if name := packageValueName(expr, top); name != "" {
+			if s.accountSiteWrites == nil {
+				s.accountSiteWrites = map[string]bool{}
+			}
+			s.accountSiteWrites[pkg+"::"+name] = true
+		}
+	}
 	initIndex := 0
 	add := func(name, receiver string, node ast.Node) *declaration {
 		key := name
@@ -690,6 +840,7 @@ func parseSource(s *snapshot, file string, data []byte) error {
 		case *ast.ValueSpec:
 			for i, ident := range decl.Names {
 				if ident.Name == name && i < len(decl.Values) {
+					d.accountSiteAlias = accountSiteValue(decl.Values[i], pkg, imports, top, 0)
 					switch val := decl.Values[i].(type) {
 					case *ast.FuncLit:
 						factory = val.Type
@@ -769,7 +920,35 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					value, _ := strconv.Unquote(x.Value)
 					d.assets = append(d.assets, path.Clean(path.Join(path.Dir(file), value)))
 				}
+			case *ast.AssignStmt:
+				if x.Tok != token.DEFINE {
+					for _, lhs := range x.Lhs {
+						recordAccountSiteWrite(lhs)
+					}
+				}
+			case *ast.RangeStmt:
+				if x.Tok == token.ASSIGN {
+					recordAccountSiteWrite(x.Key)
+					recordAccountSiteWrite(x.Value)
+				}
+			case *ast.UnaryExpr:
+				if x.Op == token.AND {
+					recordAccountSiteWrite(x.X)
+				}
+			case *ast.KeyValueExpr:
+				if key, ok := x.Key.(*ast.Ident); d.isFunc && ok && key.Name == "PreCheck" {
+					if name := localFunctionName(x.Value); name != "" {
+						d.accountSiteCalls = append(d.accountSiteCalls, name)
+					}
+				}
 			case *ast.CallExpr:
+				if d.isFunc {
+					if site, ok := accountSiteFromCheck(x, pkg, imports, top); ok {
+						d.accountSiteChecks = append(d.accountSiteChecks, site)
+					} else if name := localFunctionName(x.Fun); name != "" {
+						d.accountSiteCalls = append(d.accountSiteCalls, name)
+					}
+				}
 				if d.acc && len(x.Args) > 0 {
 					if address := checkedType(x, imports); address != "" {
 						d.assertedTypes = append(d.assertedTypes, address)
@@ -963,6 +1142,336 @@ func readSnapshot(ref string) (*snapshot, error) {
 		return nil, fmt.Errorf("git archive %s: %w: %s", ref, err, strings.TrimSpace(stderr.String()))
 	}
 	return s, nil
+}
+
+// moduleSummary captures the semantic content of a go.mod file that the shared
+// dependency gate compares. Comment text, `// indirect` markers and directive
+// positions carry no module-graph semantics and are ignored; every field below
+// changing the build graph must keep the manual blocker in place.
+type moduleSummary struct {
+	module, goVersion, toolchain string
+	require                      map[string]string
+	replace                      map[string]string
+	exclude                      map[string]bool
+	retract                      map[string]bool
+	unknown                      map[string]bool
+	invalid                      string
+}
+
+// isModPunct reports whether a token is go.mod grammar punctuation. Such a
+// token can never be a module path, version or quoted string, so a directive
+// argument made of punctuation is malformed instead of a real value.
+func isModPunct(token string) bool {
+	switch token {
+	case "(", ")", "[", "]", ",", "=>":
+		return true
+	}
+	return false
+}
+
+// tokenizeModLine splits one go.mod line into grammar tokens: whitespace
+// separated words, `=>` and the `()[]{},` punctuation as standalone tokens, and
+// double-quoted strings kept byte-for-byte including the quotes so two paths
+// that differ only inside the quotes stay two distinct values. A `//` sequence
+// outside a quoted string starts a comment only at a token boundary (line
+// start or after whitespace or punctuation), matching go.mod lexing; a `//`
+// glued inside a word is malformed there, so it reports ok=false here instead
+// of silently truncating the token. Constructs outside the deliberately
+// supported subset — backslash escapes, backquoted raw strings, a quote glued
+// to a word or quoted string, a bare `=`, an unterminated string — report
+// ok=false so the gate fails closed instead of guessing at the line's meaning.
+func tokenizeModLine(text string) (tokens []string, ok bool) {
+	for i := 0; i < len(text); {
+		c := text[i]
+		switch {
+		case c == ' ' || c == '\t' || c == '\r':
+			i++
+		case c == '"':
+			// Quoted string token: keep the quotes and every byte in between.
+			end := strings.IndexByte(text[i+1:], '"')
+			if end < 0 || strings.IndexByte(text[i+1:i+1+end], '\\') >= 0 {
+				return nil, false
+			}
+			tokens = append(tokens, text[i:i+end+2])
+			i += end + 2
+			if i < len(text) {
+				switch d := text[i]; {
+				case d == ' ' || d == '\t' || d == '\r' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',':
+				default:
+					return nil, false // anything but whitespace or list punctuation glued to a quoted string is unsupported
+				}
+			}
+		case c == '/' && i+1 < len(text) && text[i+1] == '/':
+			return tokens, true // comment: the rest of the line has no semantics
+		case c == '=':
+			if i+1 >= len(text) || text[i+1] != '>' {
+				return nil, false
+			}
+			tokens = append(tokens, "=>")
+			i += 2
+		case c == '`' || c == '\\':
+			return nil, false // raw strings and escapes are unsupported
+		case c == '(' || c == ')' || c == '[' || c == ']' || c == ',':
+			tokens = append(tokens, string(c))
+			i++
+		default:
+			// Bare word: runs until whitespace, punctuation, a quote, a
+			// backslash or `=`. Comments only start at a token boundary (the
+			// case above), so a `//` found inside a word is malformed go.mod,
+			// not a comment: report it instead of silently truncating the
+			// token, which would let two versions differing only in that
+			// glued suffix compare as equal.
+			start := i
+			for i < len(text) {
+				d := text[i]
+				if d == ' ' || d == '\t' || d == '\r' || d == '"' || d == '`' || d == '\\' || d == '=' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',' {
+					break
+				}
+				i++
+			}
+			if i < len(text) && text[i] == '"' {
+				return nil, false // a quote glued to a word is unsupported
+			}
+			if strings.Contains(text[start:i], "//") {
+				return nil, false // a // glued inside a word is malformed, not a comment
+			}
+			tokens = append(tokens, text[start:i])
+		}
+	}
+	return tokens, true
+}
+
+// parseGoMod parses the semantic directives of a go.mod file line by line.
+// Anything unexpected leaves `invalid` set: the gate then keeps the manual
+// blocker instead of guessing at the file's meaning.
+func parseGoMod(data []byte) *moduleSummary {
+	summary := &moduleSummary{require: map[string]string{}, replace: map[string]string{}, exclude: map[string]bool{}, retract: map[string]bool{}, unknown: map[string]bool{}}
+	fail := func(reason string, line int) *moduleSummary {
+		summary.invalid = fmt.Sprintf("%s on line %d", reason, line)
+		return summary
+	}
+	record := func(directive string, fields []string, line int) {
+		switch directive {
+		case "require":
+			if len(fields) != 2 || isModPunct(fields[0]) || isModPunct(fields[1]) {
+				fail("require entry needs a path and a version", line)
+				return
+			}
+			path, version := fields[0], fields[1]
+			if _, duplicate := summary.require[path]; duplicate {
+				fail("duplicate require entry for "+path, line)
+				return
+			}
+			summary.require[path] = version
+		case "replace":
+			arrow := -1
+			for i, field := range fields {
+				if field == "=>" {
+					arrow = i
+					break
+				}
+			}
+			if arrow < 1 || arrow > len(fields)-2 {
+				fail("replace entry needs old => new module specs", line)
+				return
+			}
+			old, target := fields[:arrow:arrow], fields[arrow+1:]
+			if len(old) > 2 || len(target) > 2 {
+				fail("replace entry needs old => new module specs", line)
+				return
+			}
+			for _, side := range [][]string{old, target} {
+				for _, field := range side {
+					if isModPunct(field) {
+						fail("replace entry needs old => new module specs", line)
+						return
+					}
+				}
+			}
+			key := strings.Join(old, " ")
+			if _, duplicate := summary.replace[key]; duplicate {
+				fail("duplicate replace entry for "+key, line)
+				return
+			}
+			summary.replace[key] = strings.Join(target, " ")
+		case "exclude":
+			if len(fields) != 2 || isModPunct(fields[0]) || isModPunct(fields[1]) {
+				fail("exclude entry needs a path and a version", line)
+				return
+			}
+			key := strings.Join(fields, " ")
+			if _, duplicate := summary.exclude[key]; duplicate {
+				fail("duplicate exclude entry", line)
+				return
+			}
+			summary.exclude[key] = true
+		case "retract":
+			for _, field := range fields {
+				if field == "(" || field == ")" || field == "=>" {
+					fail("retract entry has stray punctuation", line)
+					return
+				}
+			}
+			key := strings.Join(fields, " ")
+			if _, duplicate := summary.retract[key]; duplicate {
+				fail("duplicate retract entry", line)
+				return
+			}
+			summary.retract[key] = true
+		default:
+			summary.unknown[directive+" "+strings.Join(fields, " ")] = true
+		}
+	}
+	setScalar := func(field *string, directive, value string, line int) {
+		if *field != "" {
+			fail("duplicate "+directive+" directive", line)
+			return
+		}
+		*field = value
+	}
+	block := ""
+	for line, raw := range strings.Split(string(data), "\n") {
+		fields, ok := tokenizeModLine(raw)
+		if !ok {
+			return fail("unsupported quoting or token construct", line+1)
+		}
+		if len(fields) == 0 {
+			continue
+		}
+		if block != "" {
+			if fields[0] == ")" {
+				if len(fields) != 1 {
+					return fail("unexpected tokens after block close", line+1)
+				}
+				block = ""
+				continue
+			}
+			if block == "?" {
+				summary.unknown[strings.Join(fields, " ")] = true
+				continue
+			}
+			record(block, fields, line+1)
+			if summary.invalid != "" {
+				return summary
+			}
+			continue
+		}
+		switch fields[0] {
+		case "module", "go", "toolchain":
+			if len(fields) != 2 || isModPunct(fields[1]) {
+				return fail(fields[0]+" directive needs exactly one value", line+1)
+			}
+			switch fields[0] {
+			case "module":
+				setScalar(&summary.module, "module", fields[1], line+1)
+			case "go":
+				setScalar(&summary.goVersion, "go", fields[1], line+1)
+			case "toolchain":
+				setScalar(&summary.toolchain, "toolchain", fields[1], line+1)
+			}
+		case "require", "replace", "exclude", "retract":
+			if len(fields) == 2 && fields[1] == "(" {
+				block = fields[0]
+				continue
+			}
+			record(fields[0], fields[1:], line+1)
+		default:
+			if len(fields) == 2 && fields[1] == "(" {
+				block = "?"
+				summary.unknown[fields[0]+" ("] = true
+				continue
+			}
+			summary.unknown[strings.Join(fields, " ")] = true
+		}
+		if summary.invalid != "" {
+			return summary
+		}
+	}
+	if block != "" {
+		summary.invalid = "unterminated " + block + " block"
+	}
+	return summary
+}
+
+// goModSemanticallyUnchanged reports whether two parsed go.mod files define
+// the identical module graph. Parse anomalies or any unknown directive on
+// either side return false so the manual blocker stays in place: the parser
+// does not understand those semantics, so equality of the raw text is not
+// proof that the module graph is unchanged.
+func goModSemanticallyUnchanged(before, after *moduleSummary) bool {
+	if before.invalid != "" || after.invalid != "" {
+		return false
+	}
+	if len(before.unknown) > 0 || len(after.unknown) > 0 {
+		return false
+	}
+	if before.module != after.module || before.goVersion != after.goVersion || before.toolchain != after.toolchain {
+		return false
+	}
+	if len(before.require) != len(after.require) {
+		return false
+	}
+	for modulePath, version := range before.require {
+		if other, ok := after.require[modulePath]; !ok || other != version {
+			return false
+		}
+	}
+	if len(before.replace) != len(after.replace) {
+		return false
+	}
+	for old, spec := range before.replace {
+		if other, ok := after.replace[old]; !ok || other != spec {
+			return false
+		}
+	}
+	sameSet := func(before, after map[string]bool) bool {
+		if len(before) != len(after) {
+			return false
+		}
+		for key := range before {
+			if !after[key] {
+				return false
+			}
+		}
+		return true
+	}
+	if !sameSet(before.exclude, after.exclude) || !sameSet(before.retract, after.retract) {
+		return false
+	}
+	return true
+}
+
+// dependencyBlockers reports manual-review blockers for go.mod and go.sum
+// changes between two revisions. A changed module file only reaches the call
+// graph when its full semantic content — module/go/toolchain values, every
+// require path and version, and the replace/exclude/retract sets — is
+// provably unchanged; comment edits and indirect/direct marker or position
+// moves are the only tolerated differences. Quoted tokens compare
+// byte-for-byte, so two local paths differing only inside quotes stay a real
+// change. Any doubt (read failure, parse anomaly including unsupported
+// quoting or duplicate entries, any unknown directive, byte-level go.sum
+// difference) keeps the manual blocker, so the gate fails closed.
+func dependencyBlockers(base, head string, files []string) []string {
+	var blockers []string
+	changed := map[string]bool{}
+	for _, file := range files {
+		changed[file] = true
+	}
+	if changed["go.mod"] {
+		before, beforeErr := command("show", base+":go.mod")
+		after, afterErr := command("show", head+":go.mod")
+		if beforeErr != nil || afterErr != nil || !goModSemanticallyUnchanged(parseGoMod(before), parseGoMod(after)) {
+			blockers = append(blockers, "manual ACC scope decision required for shared dependency change: go.mod")
+		}
+	}
+	if changed["go.sum"] {
+		before, beforeErr := command("show", base+":go.sum")
+		after, afterErr := command("show", head+":go.sum")
+		if beforeErr != nil || afterErr != nil || !bytes.Equal(before, after) {
+			blockers = append(blockers, "manual ACC scope decision required for shared dependency change: go.sum")
+		}
+	}
+	return blockers
 }
 
 func resourceFile(file string, registered map[string]bool) bool {
@@ -1329,9 +1838,6 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	changedFiles := map[string]bool{}
 	for _, file := range files {
 		changedFiles[file] = true
-		if file == "go.mod" || file == "go.sum" {
-			blocked["manual ACC scope decision required for shared dependency change: "+file] = true
-		}
 		if before.hazards[file] != after.hazards[file] || strings.Contains(after.hazards[file], "//go:build") || strings.Contains(after.hazards[file], "// +build") {
 			blocked["build/directive/side-effect import scope requires manual review: "+file] = true
 		}
@@ -1831,6 +2337,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			result.FullPackages[dir] = sortedKeys(reasons)
 		}
 	}
+	international := map[string]map[string]bool{}
 	for id := range selected {
 		d := after.decls[id]
 		pkg := path.Dir(d.file)
@@ -1838,9 +2345,23 @@ func selectScope(before, after *snapshot, files []string) accScope {
 			byPackage[pkg] = map[string]bool{}
 		}
 		byPackage[pkg][d.name] = true
+		switch plannedAccountSite(d, afterSymbols, after.accountSiteWrites) {
+		case "intl":
+			if international[pkg] == nil {
+				international[pkg] = map[string]bool{}
+			}
+			international[pkg][d.name] = true
+		case unresolvedAccountSite:
+			blockAcc("Cannot determine AccTest account site for " + d.file + ":" + d.name +
+				"; declare one site with acctest.PreCheckWithAccountSiteType and acctest.DomesticSite or acctest.IntlSite")
+		}
 	}
+	result.InternationalCases = map[string][]string{}
 	for pkg, cases := range byPackage {
 		result.Packages[pkg] = sortedKeys(cases)
+		if len(international[pkg]) > 0 {
+			result.InternationalCases[pkg] = sortedKeys(international[pkg])
+		}
 	}
 	for key, reasons := range result.Reasons {
 		unique := map[string]bool{}
@@ -1932,6 +2453,16 @@ func main() {
 		scope.LayoutIssues = issues
 		for _, issue := range issues {
 			scope.Blocked = append(scope.Blocked, issue.String())
+		}
+		// Module files are outside the alicloud/ snapshots: gate them here on
+		// their semantic content instead of any textual change. The gate needs
+		// the base/head dual-commit mode; -worktree is only valid together with
+		// -layout-only (validated at startup) and -layout-only already returned
+		// above, so the flag is always false here — the check stays defensive
+		// against future flag combinations rather than guarding a reachable
+		// path.
+		if !*worktree {
+			scope.Blocked = append(scope.Blocked, dependencyBlockers(*base, *head, relevant)...)
 		}
 		return json.NewEncoder(os.Stdout).Encode(scope)
 	}

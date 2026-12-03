@@ -74,7 +74,7 @@ The configurations supports the following attributes:
 
 ---
 
-### `configurations.permission_policies`
+### `configurations-permission_policies`
 
 The permission_policies supports the following attributes:
 

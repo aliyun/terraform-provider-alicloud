@@ -8,6 +8,18 @@ import (
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "Sae",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNlbResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_sae_load_balancer_nlb",
+				Factory:  NewLoadBalancerNlbDataSource,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_sae_application",

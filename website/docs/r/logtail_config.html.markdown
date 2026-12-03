@@ -16,6 +16,10 @@ Compute Service (ECS) instances in real time in the Log Service console. [Refer 
 
 -> **NOTE:** Available since v1.93.0.
 
+-> **NOTE:** SLS pipeline configs cannot be imported or managed by this resource: the import fails with an explicit error. Please use [`alicloud_sls_logtail_pipeline_config`](sls_logtail_pipeline_config.html.markdown) (available since v1.273.0) to import and manage them with the id `<project>:<config_name>`.
+
+-> **NOTE:** If an older provider version already imported a pipeline config into this resource (the state `input_detail` starts with `[Warning!]`), refresh now fails with the explicit error above and blocks plan/apply/destroy. Remove the resource from the state with `terraform state rm alicloud_logtail_config.<name>` and manage it with `alicloud_sls_logtail_pipeline_config` instead.
+
 ## Example Usage
 
 Basic Usage

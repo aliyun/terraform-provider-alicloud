@@ -69,7 +69,7 @@ The templates supports the following attributes:
 
 ---
 
-### `templates.config_list`
+### `templates-config_list`
 
 The config_list supports the following attributes:
 

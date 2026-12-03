@@ -147,7 +147,7 @@ The quota supports the following attributes:
 
 ---
 
-### `quota.parameter`
+### `quota-parameter`
 
 The parameter supports the following attributes:
 

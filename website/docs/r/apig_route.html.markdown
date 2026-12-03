@@ -33,6 +33,55 @@ provider "alicloud" {
   region = "cn-hangzhou"
 }
 
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
+}
+
+resource "alicloud_apig_gateway" "route_gateway_arr" {
+  network_access_config {
+    type = "Internet"
+  }
+  zone_config {
+    select_option = "Auto"
+  }
+  vpc {
+    vpc_id = alicloud_vpc.default.id
+  }
+  vswitch {
+    vswitch_id = alicloud_vswitch.default.id
+  }
+  gateway_type = "API"
+  payment_type = "PayAsYouGo"
+  gateway_name = "${var.name}gw"
+  spec         = "apigw.small.x1"
+  log_config {
+    sls {
+      enable = true
+    }
+  }
+}
+
+resource "alicloud_apig_service" "route_svc_arr_1" {
+  service_name = "${var.name}svc1"
+  source_type  = "DNS"
+  gateway_id   = alicloud_apig_gateway.route_gateway_arr.id
+  addresses    = ["httpbin.org:80"]
+}
+
+resource "alicloud_apig_service" "route_svc_arr_2" {
+  service_name = "${var.name}svc2"
+  source_type  = "DNS"
+  gateway_id   = alicloud_apig_gateway.route_gateway_arr.id
+  addresses    = ["httpbin.org:80"]
+}
+
 resource "alicloud_apig_http_api" "route_httpapi_arr" {
   http_api_name = "cspec-route-arr-httpapi"
   protocols     = ["HTTP"]
@@ -45,28 +94,25 @@ resource "alicloud_apig_http_api" "route_httpapi_arr" {
 resource "alicloud_apig_route" "default" {
   backend {
     services {
-      version    = "v1.0"
-      port       = "8080"
+      port       = 8080
       protocol   = "HTTP"
-      weight     = "70"
-      service_id = "svc-a"
+      weight     = 70
+      service_id = alicloud_apig_service.route_svc_arr_1.id
     }
     services {
-      version    = "v1.0"
-      port       = "8081"
+      port       = 8081
       protocol   = "HTTP"
-      weight     = "30"
-      service_id = "svc-b"
+      weight     = 30
+      service_id = alicloud_apig_service.route_svc_arr_2.id
     }
-    scene = "SingleService"
+    scene = "MultiServiceByRatio"
   }
   description = "array route description"
   route_name  = "cspec-arr-route"
-  domain_infos {
-  }
-  domain_infos {
-  }
   http_api_id = alicloud_apig_http_api.route_httpapi_arr.id
+  environment_info {
+    environment_id = alicloud_apig_gateway.route_gateway_arr.environments.0.environment_id
+  }
   match {
     path {
       type  = "Prefix"
@@ -105,6 +151,15 @@ resource "alicloud_apig_route" "default" {
 The following arguments are supported:
 
 * `backend` - (Optional, Set) Backend service. See [`backend`](#backend) below.
+* `deploy` - (Optional) Specifies whether to publish (deploy) the route after it is created or updated. When it is set to `true`, the route is deployed via BatchDeployHttpApiRoutes after every creation or change, and the resource waits until the route deployment status becomes `Deployed`.
+
+  -> **NOTE:** Available since v2.5.0.
+
+  -> **NOTE:** Route publishing only deploys routes associated with a publishable domain (the default sub-domain of the route's environment). If `domain_ids` is not configured, the environment default sub-domain is bound to the route automatically before publishing. Explicitly configuring `domain_ids` disables this automatic binding: publishing always uses exactly the configured domains, so `domain_ids = []` clears the route's domains and a route left without any publishable domain will not reach the `Deployed` state.
+
+  -> **NOTE:** Route publishing is rejected by the API for HTTP APIs whose type does not support route-level deployment; for example, `Rest`-type HTTP APIs return `InvalidParameter.HttpApiTypeNotSupported` on publish. For those APIs, publishing is done at the API level (DeployHttpApi) instead.
+
+  -> **NOTE:** This resource does not take a deployed route offline. Setting `deploy` to `false` only stops Terraform from publishing the route; an already deployed route stays online. To take routes offline, undeploy the HTTP API in the console or use the UndeployHttpApi API.
 * `description` - (Optional) The description of the route.
 * `domain_ids` - (Optional, List) The list of domain name identifiers associated with this APIG route for inbound traffic routing.
 
@@ -215,7 +270,7 @@ The backend supports the following attributes:
 
 ---
 
-### `backend.services`
+### `backend-services`
 
 The services supports the following attributes:
 
@@ -234,7 +289,7 @@ The environment_info supports the following attributes:
 
 ---
 
-### `environment_info.gateway_info`
+### `environment_info-gateway_info`
 
 The gateway_info supports the following attributes:
 
@@ -244,7 +299,7 @@ The gateway_info supports the following attributes:
 
 ---
 
-### `environment_info.sub_domains`
+### `environment_info-sub_domains`
 
 The sub_domains supports the following attributes:
 

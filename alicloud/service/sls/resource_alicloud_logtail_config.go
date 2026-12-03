@@ -125,24 +125,31 @@ func getConfig(d *schema.ResourceData, meta interface{}) (*sls.LogConfig, error)
 	return config, err
 }
 
-func isLogtailConfigUnconvertable(d *schema.ResourceData, err error, split []string) bool {
-	if errs.IsExpectedErrors(err, []string{"unconvertable", "Unconvertable"}) {
-		d.Set("project", split[0])
-		d.Set("logstore", split[1])
-		d.Set("name", split[2])
-		d.Set("input_detail", "[Warning!] Server configuration is an unconvertable pipeline config.")
-		d.Set("last_modify_time", "")
-		return true
+// isLogtailConfigUnconvertable checks whether the error returned by the legacy GetConfig
+// API means the server-side config is a pipeline config that cannot be converted to a
+// logtail config. The code list is shared with DescribeLogtailConfig's retry
+// short-circuit so both spots stay in sync.
+func isLogtailConfigUnconvertable(err error) bool {
+	return errs.IsExpectedErrors(err, errs.LogtailConfigUnconvertableCodes)
+}
+
+// unconvertablePipelineConfigError returns an explicit error instead of writing a
+// placeholder input_detail into the state: pipeline configs can only be managed by
+// the dedicated alicloud_sls_logtail_pipeline_config resource.
+func unconvertablePipelineConfigError(split []string) error {
+	project, name := split[0], ""
+	if len(split) > 2 {
+		name = split[2]
 	}
-	return false
+	return errs.WrapErrorf(errs.Error("the config is an unconvertable pipeline config which cannot be managed by alicloud_logtail_config, please use 'alicloud_sls_logtail_pipeline_config' (available since v1.273.0) to import and manage it with id \"%s:%s\"", project, name), errs.DefaultErrorMsg, "alicloud_logtail_config", "GetConfig", errs.AliyunLogGoSdkERROR)
 }
 
 func resourceAlicloudLogtailConfigSave(d *schema.ResourceData, meta interface{}) error {
 	split := strings.Split(d.Id(), COLON_SEPARATED)
 	config, err := getConfig(d, meta)
 	if err != nil {
-		if isLogtailConfigUnconvertable(d, err, split) {
-			return nil
+		if isLogtailConfigUnconvertable(err) {
+			return unconvertablePipelineConfigError(split)
 		}
 		if errs.NotFoundError(err) {
 			d.SetId("")
@@ -169,8 +176,8 @@ func resourceAlicloudLogtailConfigRead(d *schema.ResourceData, meta interface{})
 	split := strings.Split(d.Id(), COLON_SEPARATED)
 	config, err := getConfig(d, meta)
 	if err != nil {
-		if isLogtailConfigUnconvertable(d, err, split) {
-			return nil
+		if isLogtailConfigUnconvertable(err) {
+			return unconvertablePipelineConfigError(split)
 		}
 		if errs.NotFoundError(err) {
 			d.SetId("")
@@ -190,6 +197,13 @@ func resourceAlicloudLogtailConfigRead(d *schema.ResourceData, meta interface{})
 	var oMap map[string]interface{}
 	json.Unmarshal([]byte(inputDetail), &oMap)
 	nMap := config.InputDetail.(map[string]interface{})
+	// The "[Warning!]" placeholder check is not dead code: it is reachable when a
+	// config that was unconvertable when an older provider version imported it (and
+	// stored the placeholder in input_detail) has been converted back to a normal
+	// logtail config on the server. A config that is still unconvertable already
+	// failed with the explicit pipeline-config error above. The guard is needed
+	// because unmarshalling the non-JSON placeholder leaves oMap nil, which would
+	// otherwise filter out every server-side parameter below.
 	if inputDetail != "" && !strings.HasPrefix(inputDetail, "[Warning!]") {
 		for nk := range nMap {
 			if _, ok := oMap[nk]; !ok {

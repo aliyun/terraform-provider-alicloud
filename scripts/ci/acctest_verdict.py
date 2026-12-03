@@ -137,6 +137,9 @@ def publish_review(record, batches):
     append_summary(''.join(sections), first=True)
 
 
+REVIEW_TIMEOUT_SECONDS = 3600
+
+
 def review(client, frozen, run_id, rows, batches, output, poll):
     record = {'status': 'blocked', 'mr': frozen['mergeRequestId'], 'run': run_id,
               'head': frozen['head'], 'base': frozen['base']}
@@ -155,7 +158,7 @@ def review(client, frozen, run_id, rows, batches, output, poll):
         if not isinstance(execution, str) or not re.fullmatch(r'[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}', execution):
             raise ValueError('Invalid reviewer execution receipt')
         record.update(evidenceId=identity, executionId=execution, changedFiles=changed_files, contractVersion=2)
-        deadline = time.monotonic() + 1800
+        deadline = time.monotonic() + REVIEW_TIMEOUT_SECONDS
         while time.monotonic() < deadline:
             answer = client.call('GET', '/acctest/verdicts/' + execution + '/' + identity)
             if answer.get('status') == 'PENDING':

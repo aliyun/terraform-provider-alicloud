@@ -94,7 +94,7 @@ The domains supports the following attributes:
 
 ---
 
-### `domains.tls_cipher_suites_config`
+### `domains-tls_cipher_suites_config`
 
 The tls_cipher_suites_config supports the following attributes:
 
@@ -103,7 +103,7 @@ The tls_cipher_suites_config supports the following attributes:
 
 ---
 
-### `domains.tls_cipher_suites_config.tls_cipher_suite`
+### `domains-tls_cipher_suites_config-tls_cipher_suite`
 
 The tls_cipher_suite supports the following attributes:
 

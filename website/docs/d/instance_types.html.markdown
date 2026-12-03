@@ -145,7 +145,7 @@ The instance_types supports the following attributes:
 
 ---
 
-### `instance_types.gpu`
+### `instance_types-gpu`
 
 The gpu supports the following attributes:
 
@@ -154,7 +154,7 @@ The gpu supports the following attributes:
 
 ---
 
-### `instance_types.burstable_instance`
+### `instance_types-burstable_instance`
 
 The burstable_instance supports the following attributes:
 
@@ -163,7 +163,7 @@ The burstable_instance supports the following attributes:
 
 ---
 
-### `instance_types.local_storage`
+### `instance_types-local_storage`
 
 The local_storage supports the following attributes:
 

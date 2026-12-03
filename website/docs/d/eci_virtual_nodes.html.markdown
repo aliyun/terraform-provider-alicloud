@@ -81,7 +81,7 @@ The nodes supports the following attributes:
 
 ---
 
-### `nodes.events`
+### `nodes-events`
 
 The events supports the following attributes:
 

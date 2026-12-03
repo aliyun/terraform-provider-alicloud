@@ -82,7 +82,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.compliance`
+### `rules-compliance`
 
 The compliance supports the following attributes:
 

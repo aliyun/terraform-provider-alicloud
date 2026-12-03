@@ -25,7 +25,7 @@ output "alicloud_actiontrail_global_events_storage_region_1" {
 }
 ```
 
-## Argument Reference
+## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 

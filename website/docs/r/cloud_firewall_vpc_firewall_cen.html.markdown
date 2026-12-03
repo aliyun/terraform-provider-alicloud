@@ -97,7 +97,7 @@ The local_vpc supports the following attributes:
 
 ---
 
-### `local_vpc.eni_list`
+### `local_vpc-eni_list`
 
 The eni_list supports the following attributes:
 
@@ -106,7 +106,7 @@ The eni_list supports the following attributes:
 
 ---
 
-### `local_vpc.vpc_cidr_table_list`
+### `local_vpc-vpc_cidr_table_list`
 
 The vpc_cidr_table_list supports the following attributes:
 
@@ -115,7 +115,7 @@ The vpc_cidr_table_list supports the following attributes:
 
 ---
 
-### `local_vpc.vpc_cidr_table_list.route_entry_list`
+### `local_vpc-vpc_cidr_table_list-route_entry_list`
 
 The route_entry_list supports the following attributes:
 

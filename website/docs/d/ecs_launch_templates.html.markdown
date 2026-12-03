@@ -198,7 +198,7 @@ The templates supports the following attributes:
 
 ---
 
-### `templates.data_disks`
+### `templates-data_disks`
 
 The data_disks supports the following attributes:
 
@@ -213,7 +213,7 @@ The data_disks supports the following attributes:
 
 ---
 
-### `templates.network_interfaces`
+### `templates-network_interfaces`
 
 The network_interfaces supports the following attributes:
 
@@ -225,7 +225,7 @@ The network_interfaces supports the following attributes:
 
 ---
 
-### `templates.system_disk`
+### `templates-system_disk`
 
 The system_disk supports the following attributes:
 

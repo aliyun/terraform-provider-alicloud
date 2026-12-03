@@ -504,7 +504,7 @@ The manager supports the following attributes:
 
 ---
 
-### `manager.manager_node`
+### `manager-manager_node`
 
 The manager_node supports the following attributes:
 

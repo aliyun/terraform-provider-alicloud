@@ -20,7 +20,7 @@ After that, all of the two router interfaces will be active.
 
 -> **NOTE:** A integrated router interface connection tunnel requires both InitiatingSide and AcceptingSide configuring opposite router interface.
 
--> **NOTE:** Please remember to add a `depends_on` clause in the router interface connection from the InitiatingSide to the AcceptingSide, because the connection from the AcceptingSide to the InitiatingSide must be done first.
+-> **NOTE:** The router interface connection from the InitiatingSide to the AcceptingSide must reference the AcceptingSide connection, because the connection from the AcceptingSide to the InitiatingSide must be established first.
 
 ## Example Usage
 
@@ -72,9 +72,9 @@ resource "alicloud_router_interface" "opposite" {
 
 // A integrated router interface connection tunnel requires both InitiatingSide and AcceptingSide configuring opposite router interface.
 resource "alicloud_router_interface_connection" "foo" {
-  interface_id          = alicloud_router_interface.initiate.id
+  # This reference ensures that the accepting-side connection is established first.
+  interface_id          = alicloud_router_interface_connection.bar.opposite_interface_id
   opposite_interface_id = alicloud_router_interface.opposite.id
-  depends_on            = [alicloud_router_interface_connection.bar] // The connection must start from the accepting side.
 }
 
 resource "alicloud_router_interface_connection" "bar" {

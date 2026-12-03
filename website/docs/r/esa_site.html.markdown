@@ -302,7 +302,7 @@ The site_waf_settings supports the following attributes:
 
 ---
 
-### `site_waf_settings.bandwidth_abuse_protection`
+### `site_waf_settings-bandwidth_abuse_protection`
 
 The bandwidth_abuse_protection supports the following attributes:
 
@@ -310,7 +310,7 @@ The bandwidth_abuse_protection supports the following attributes:
 
 ---
 
-### `site_waf_settings.bot_management`
+### `site_waf_settings-bot_management`
 
 The bot_management supports the following attributes:
 
@@ -320,7 +320,7 @@ The bot_management supports the following attributes:
 
 ---
 
-### `site_waf_settings.bot_management.definite_bots`
+### `site_waf_settings-bot_management-definite_bots`
 
 The definite_bots supports the following attributes:
 
@@ -328,7 +328,7 @@ The definite_bots supports the following attributes:
 
 ---
 
-### `site_waf_settings.bot_management.likely_bots`
+### `site_waf_settings-bot_management-likely_bots`
 
 The likely_bots supports the following attributes:
 
@@ -336,7 +336,7 @@ The likely_bots supports the following attributes:
 
 ---
 
-### `site_waf_settings.bot_management.verified_bots`
+### `site_waf_settings-bot_management-verified_bots`
 
 The verified_bots supports the following attributes:
 

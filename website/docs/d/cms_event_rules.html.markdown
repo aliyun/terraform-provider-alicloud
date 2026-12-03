@@ -67,7 +67,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.event_pattern`
+### `rules-event_pattern`
 
 The event_pattern supports the following attributes:
 
@@ -80,7 +80,7 @@ The event_pattern supports the following attributes:
 
 ---
 
-### `rules.event_pattern.keyword_filter`
+### `rules-event_pattern-keyword_filter`
 
 The keyword_filter supports the following attributes:
 

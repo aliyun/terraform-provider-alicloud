@@ -445,7 +445,9 @@ jobs:
         range=$(python3 .git/provider-checker/scripts/ci/aone-range.py)
         eval "$range"
         python3 .git/provider-checker/scripts/ci/run-vet-check.py
-        CI_CHECK_BASE="$DIFF_BASE" go run .git/provider-checker/scripts/ci/changed-unit-tests.go
+        # An unusable exact path prevents the test SDK from downloading Terraform.
+        TF_ACC_TERRAFORM_PATH=/dev/null/terraform CI_CHECK_BASE="$DIFF_BASE" \
+          go run .git/provider-checker/scripts/ci/changed-unit-tests.go --go-only
   ProductionBuild:
     needs:
     - PinChecker
