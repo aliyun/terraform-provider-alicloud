@@ -61,8 +61,9 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowDescribePreCancelledContextSkipsRpc
 	cancel()
 
 	_, err := newPlanMaintenanceWindowTestService().ListPlanMaintenanceWindows(ctx, nil)
-	if !errors.Is(err, context.Canceled) {
-		t.Fatalf("expected context cancellation, got: %v", err)
+	var complexErr *errs.ComplexError
+	if !errors.As(err, &complexErr) || !errors.Is(complexErr.Cause, context.Canceled) {
+		t.Fatalf("expected wrapped context cancellation, got: %v", err)
 	}
 	if calls != 0 {
 		t.Fatalf("pre-cancelled Describe made %d RPC calls", calls)
