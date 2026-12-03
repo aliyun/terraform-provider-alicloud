@@ -296,9 +296,6 @@ async function main() {
             }
         });
         console.error(`  ERROR: ${dead.length} dead link${dead.length === 1 ? '' : 's'} found in ${file} !`);
-        dead.forEach((result) => {
-            console.log(`  [✖] ${result.link} → Status: ${result.statusCode}`);
-        });
     });
 
     if (errors.length > 0) {

@@ -7,16 +7,22 @@ from pathlib import Path
 import re
 import subprocess
 import shlex
+import sys
 from check_scope import changed_paths
 import tempfile
 import time
 
 GROUPS = {
-    "node": ("markdown-link", "markdown-lint"),
+    "node": ("markdown-link", "markdown-lint", "available-since"),
     "spelling": ("misspell",),
     "format": ("terrafmt",),
     "go": ("basic-check", "Content", "inline-code", "misspell", "terrafmt"),
 }
+
+AVAILABLE_SINCE_CMD = (
+    f'{shlex.quote(sys.executable)} {shlex.quote(str(Path(__file__).resolve()))} '
+    '--check-available-since'
+)
 
 # The provider index page documents provider configuration, not a resource,
 # data source or ephemeral resource. The page template in
@@ -69,7 +75,8 @@ COMMANDS = {'markdown-lint': 'git diff --check "$DIFF_BASE" "$DIFF_HEAD" -- webs
  # from growing, not to block unrelated work.
  'inline-code': 'docs_diff="${RUNNER_TEMP:-/tmp}/inline-code.diff"\n'
                 'git diff "$DIFF_BASE" "$DIFF_HEAD" -- website/docs > "$docs_diff"\n'
-                'go run scripts/document/inlinecode/inline_code_check.go -diff "$docs_diff"\n'}
+                'go run scripts/document/inlinecode/inline_code_check.go -diff "$docs_diff"\n',
+ 'available-since': AVAILABLE_SINCE_CMD}
 
 
 def file_loop(files, command):
@@ -120,8 +127,12 @@ def scoped_commands(paths, full=False):
     if markdown:
         commands['markdown-lint'] += ('python3 scripts/ci/markdown-lint.py '
                                       + ' '.join(shlex.quote('./' + p) for p in markdown))
+        commands['available-since'] = (
+            AVAILABLE_SINCE_CMD + ' ' + ' '.join(shlex.quote(p) for p in markdown)
+        )
     else:
         commands['markdown-lint'] += 'echo "No Markdown files changed."'
+        commands['available-since'] = 'echo "No Markdown files changed."'
     commands['Content'] = content_command([p for p in docs if p != PROVIDER_INDEX_DOC])
     if not full:
         commands['misspell'] = file_loop(docs,
@@ -176,10 +187,211 @@ def run_checks(checks, summary_path=None):
         return int(any(code != 0 for _, code, _, _ in results))
 
 
+CHANGELOG_HEADING_RE = re.compile(r'^##\s+v?(\d+\.\d+\.\d+)\s*\(([^)]+)\)\s*$')
+PROVIDER_VERSION_RE = re.compile(r'\bproviderVersion\s*=\s*"v?(\d+\.\d+\.\d+)"')
+STABLE_TAG_RE = re.compile(r'^v(\d+\.\d+\.\d+)$')
+ATTR_BULLET_RE = re.compile(r'^\s*[*-]\s+`([^`]+)`\s*-\s*(.*)$')
+AVAILABLE_SINCE_RE = re.compile(r'\bAvailable\s+since\s+v(\d+\.\d+\.\d+)\b', re.IGNORECASE)
+HUNK_NEW_START_RE = re.compile(r'\+(\d+)(?:,\d+)?')
+
+
+def parse_semver(text):
+    match = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)', text.strip())
+    if not match:
+        return None
+    return tuple(int(part) for part in match.groups())
+
+
+def format_semver(version):
+    return f'v{version[0]}.{version[1]}.{version[2]}'
+
+
+def detect_release_versions(repo_root=Path('.')):
+    """Return (latest_released, suggested_next) semver tuples from repo metadata.
+
+    Checks CHANGELOG-v2.md (falling back to CHANGELOG.md), providerVersion in
+    alicloud/client/config/version.go, and stable vX.Y.Z git tags so both
+    shallow CI checkouts and tag-driven repos resolve the current release.
+    """
+    root = Path(repo_root)
+    unreleased = None
+    released = None
+
+    for changelog_name in ('CHANGELOG-v2.md', 'CHANGELOG.md'):
+        changelog = root / changelog_name
+        if not changelog.is_file():
+            continue
+        for line in changelog.read_text(encoding='utf-8', errors='replace').splitlines():
+            match = CHANGELOG_HEADING_RE.match(line.strip())
+            if not match:
+                continue
+            ver = parse_semver(match.group(1))
+            if ver is None:
+                continue
+            if match.group(2).strip().lower() == 'unreleased':
+                if unreleased is None or ver > unreleased:
+                    unreleased = ver
+                continue
+            released = ver
+            break
+        if released is not None or unreleased is not None:
+            break
+
+    version_go = root / 'alicloud/client/config/version.go'
+    if version_go.is_file():
+        match = PROVIDER_VERSION_RE.search(version_go.read_text(encoding='utf-8', errors='replace'))
+        if match:
+            ver = parse_semver(match.group(1))
+            if ver is not None and (released is None or ver > released):
+                released = ver
+
+    tag_proc = subprocess.run(
+        ['git', 'tag', '-l', 'v[0-9]*.[0-9]*.[0-9]*'],
+        cwd=str(root), capture_output=True, text=True, check=False,
+    )
+    if tag_proc.returncode == 0:
+        for tag in tag_proc.stdout.splitlines():
+            match = STABLE_TAG_RE.match(tag.strip())
+            if not match:
+                continue
+            ver = parse_semver(match.group(1))
+            if ver is not None and (released is None or ver > released):
+                released = ver
+
+    if released is None:
+        return None, unreleased
+
+    if unreleased is not None and unreleased > released:
+        suggested_next = unreleased
+    else:
+        suggested_next = (released[0], released[1] + 1, 0)
+    return released, suggested_next
+
+
+def check_available_since_diff(diff_text, latest_released, suggested_next=None):
+    """Flag purely newly added doc attribute lines with <= latest_released version.
+
+    Modifying, reformatting, or moving an existing attribute bullet (where the
+    same attribute name also appears on a removed '-' bullet line in the same
+    file diff) is exempted so historical docs remain editable.
+    """
+    if latest_released is None:
+        return []
+    next_ver = suggested_next if (suggested_next is not None and suggested_next > latest_released) else (
+        latest_released[0], latest_released[1] + 1, 0
+    )
+
+    per_file = {}
+    current_file = None
+    in_hunk = False
+    new_line = 0
+
+    for raw in diff_text.splitlines():
+        if raw.startswith('+++ '):
+            target = raw[4:].strip()
+            if target == '/dev/null':
+                current_file = None
+            else:
+                if target.startswith('b/'):
+                    target = target[2:]
+                if target.startswith('website/docs/') and target.endswith(('.markdown', '.md')):
+                    current_file = target
+                    per_file.setdefault(current_file, {'removed': set(), 'added': []})
+                else:
+                    current_file = None
+            in_hunk = False
+            continue
+        if raw.startswith('@@ '):
+            match = HUNK_NEW_START_RE.search(raw)
+            if match:
+                new_line = int(match.group(1))
+                in_hunk = True
+            else:
+                in_hunk = False
+            continue
+        if not in_hunk or current_file is None:
+            continue
+        if raw.startswith('\\'):
+            continue
+        if raw.startswith('+'):
+            line_text = raw[1:]
+            bullet = ATTR_BULLET_RE.match(line_text)
+            if bullet:
+                attr_name, desc = bullet.group(1), bullet.group(2)
+                for since_match in AVAILABLE_SINCE_RE.finditer(desc):
+                    ver_str = since_match.group(1)
+                    ver = parse_semver(ver_str)
+                    if ver is not None:
+                        per_file[current_file]['added'].append((new_line, attr_name, ver, ver_str))
+            new_line += 1
+        elif raw.startswith('-'):
+            line_text = raw[1:]
+            bullet = ATTR_BULLET_RE.match(line_text)
+            if bullet:
+                per_file[current_file]['removed'].add(bullet.group(1))
+        else:
+            new_line += 1
+
+    findings = []
+    for file_path, record in per_file.items():
+        removed_attrs = record['removed']
+        for lineno, attr_name, ver, ver_str in record['added']:
+            if attr_name in removed_attrs:
+                continue
+            if ver <= latest_released:
+                findings.append(
+                    f"{file_path}:{lineno}: newly added attribute `{attr_name}` declares "
+                    f"`Available since v{ver_str}`, which is <= latest released version "
+                    f"{format_semver(latest_released)}; use the next unreleased version "
+                    f"{format_semver(next_ver)}"
+                )
+    return findings
+
+
+def run_available_since_check(files=None, repo_root=Path('.')):
+    diff_base = os.environ.get('DIFF_BASE', '').strip()
+    diff_head = os.environ.get('DIFF_HEAD', '').strip()
+    if not diff_base or not diff_head:
+        print('Available-since check skipped: DIFF_BASE/DIFF_HEAD not set.')
+        return 0
+    latest_released, suggested_next = detect_release_versions(repo_root)
+    if latest_released is None:
+        print('Available-since check skipped: unable to determine latest released version.')
+        return 0
+    targets = list(files) if files else ['website/docs']
+    proc = subprocess.run(
+        ['git', 'diff', '-M', '--unified=0', diff_base, diff_head, '--', *targets],
+        cwd=str(repo_root), capture_output=True, text=True, check=False,
+    )
+    if proc.returncode != 0:
+        print(f'Available-since check failed to compute git diff: {proc.stderr.strip()}', file=sys.stderr)
+        return 2
+    findings = check_available_since_diff(proc.stdout, latest_released, suggested_next)
+    if findings:
+        for finding in findings:
+            print(finding)
+        print(
+            f'Available-since check failed: {len(findings)} newly added attribute(s) '
+            f'reference an already-released version (latest released: '
+            f'{format_semver(latest_released)}, next: {format_semver(suggested_next)}).'
+        )
+        return 1
+    print(
+        f'Available-since check passed (latest released: '
+        f'{format_semver(latest_released)}, next: {format_semver(suggested_next)}).'
+    )
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--group", choices=GROUPS, required=True)
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--group", choices=GROUPS)
+    mode.add_argument("--check-available-since", action="store_true")
+    parser.add_argument("files", nargs="*")
     args = parser.parse_args()
+    if args.check_available_since:
+        return run_available_since_check(args.files)
     paths = changed_paths()
     commands = scoped_commands(paths, full=os.environ.get('DOCUMENT_CHECK_FULL') == 'true')
     return run_checks(

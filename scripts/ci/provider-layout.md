@@ -22,9 +22,11 @@ Keep `TestUnit*`, `TestAcc*`, mocks and configurations together in the companion
 tests during quick checks. `service_test.go` is the normal home for service tests.
 When the companion uses `package ecs_test` and unexported logic requires an
 internal `package ecs` unit test, keep at most one canonical complementary file
-named `<owner>_unit_test.go` (e.g. `resource_reserved_instance_unit_test.go` or
-`service_<purpose>_unit_test.go`); do not add topic-split files such as
-`*_body_test.go`, `*_state_test.go`, or `*_redact_test.go`. Never export private
+named `<owner>_unit_test.go` (e.g. `resource_reserved_instance_unit_test.go`,
+`service_<purpose>_unit_test.go`, or `<helper>_unit_test.go`); do not add
+topic-split files such as `*_body_test.go`, `*_state_test.go`, or
+`*_redact_test.go` (including newly added split tests directly under `alicloud/`
+or beside existing non-`service_` helper files). Never export private
 production functions solely to combine test packages. Existing split tests remain
 supported and selected.
 

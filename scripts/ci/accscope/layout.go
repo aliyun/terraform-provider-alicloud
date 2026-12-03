@@ -101,10 +101,68 @@ func serviceImplFiles(s *snapshot) map[string]bool {
 	return result
 }
 
+func serviceHelperImplFiles(before, after *snapshot, entries, services map[string]bool) map[string]bool {
+	result := map[string]bool{}
+	for file := range after.files {
+		if !strings.HasPrefix(file, "alicloud/service/") || len(strings.Split(file, "/")) != 4 ||
+			!strings.HasSuffix(file, ".go") || strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		if entries[file] || services[file] || path.Base(file) == "register.go" {
+			continue
+		}
+		// A newly added split helper under an entry prefix triggers LAYOUT001
+		// and must not claim ownership of tests away from the registered entry.
+		if !before.files[file] {
+			stem := strings.TrimSuffix(file, ".go")
+			splitsEntry := false
+			for entry := range entries {
+				if strings.HasPrefix(stem, strings.TrimSuffix(entry, ".go")+"_") {
+					splitsEntry = true
+					break
+				}
+			}
+			if splitsEntry {
+				continue
+			}
+		}
+		result[file] = true
+	}
+	return result
+}
+
+func rootImplFiles(s *snapshot) map[string]bool {
+	result := map[string]bool{}
+	for file := range s.files {
+		if path.Dir(file) != "alicloud" || !strings.HasSuffix(file, ".go") || strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		result[file] = true
+	}
+	return result
+}
+
+func rootCompanionTests(s *snapshot) map[string]bool {
+	result := map[string]bool{}
+	for file := range s.files {
+		if path.Dir(file) != "alicloud" || !strings.HasSuffix(file, "_test.go") || strings.HasSuffix(file, "_unit_test.go") {
+			continue
+		}
+		if path.Base(file) == "service_test.go" {
+			continue
+		}
+		result[file] = true
+	}
+	return result
+}
+
 func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 	issues := []layoutIssue{}
 	entries := factoryFiles(after)
 	services := serviceImplFiles(after)
+	helpers := serviceHelperImplFiles(before, after, entries, services)
+	rootImpls := rootImplFiles(after)
+	rootTests := rootCompanionTests(after)
 	var graph map[string][]edge
 	add := func(code, file, reason, fix string) {
 		issues = append(issues, layoutIssue{code, file, 1, reason, fix, layoutGuide})
@@ -112,35 +170,59 @@ func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 	for _, file := range changed {
 		// Grandfather existing layout. Deleting it is allowed; new destinations
 		// of renames are checked. Do not demand unrelated repository migration.
-		if before.files[file] || !after.files[file] || !strings.HasPrefix(file, "alicloud/service/") ||
-			len(strings.Split(file, "/")) != 4 || !strings.HasSuffix(file, ".go") {
+		if before.files[file] || !after.files[file] || !strings.HasSuffix(file, ".go") {
+			continue
+		}
+		isRoot := path.Dir(file) == "alicloud"
+		isService := strings.HasPrefix(file, "alicloud/service/") && len(strings.Split(file, "/")) == 4
+		if !isRoot && !isService {
 			continue
 		}
 		name := path.Base(file)
+		if isRoot && !strings.HasSuffix(name, "_test.go") {
+			continue
+		}
 		if strings.HasSuffix(name, "_test.go") {
 			directImpl := strings.TrimSuffix(file, "_test.go") + ".go"
-			if entries[directImpl] || services[directImpl] {
-				continue // a real entity or service file may itself end in _unit
+			if isRoot {
+				if rootImpls[directImpl] {
+					continue // direct companion test of a root implementation file
+				}
+			} else if entries[directImpl] || services[directImpl] || helpers[directImpl] {
+				continue // a real entity, service, or helper file may itself end in _unit
 			}
 		}
 		testOwner := ""
 		if strings.HasSuffix(name, "_test.go") {
-			for entry := range entries {
-				if strings.HasPrefix(file, strings.TrimSuffix(entry, ".go")+"_") && len(entry) > len(testOwner) {
-					testOwner = entry
-				}
-			}
-			if testOwner == "" {
-				for svc := range services {
-					// Avoid matching arbitrary service_*_test.go against generic service.go;
-					// service_unit_test.go is still caught by the _unit_test.go suffix below.
-					if path.Base(svc) == "service.go" {
+			matchLongest := func(candidates map[string]bool, skipBase string) {
+				for cand := range candidates {
+					if skipBase != "" && path.Base(cand) == skipBase {
 						continue
 					}
-					if strings.HasPrefix(file, strings.TrimSuffix(svc, ".go")+"_") && len(svc) > len(testOwner) {
-						testOwner = svc
+					if strings.HasPrefix(file, strings.TrimSuffix(cand, ".go")+"_") && len(cand) > len(testOwner) {
+						testOwner = cand
 					}
 				}
+			}
+			if isRoot {
+				matchLongest(rootImpls, "service.go")
+				if testOwner == "" {
+					for comp := range rootTests {
+						if comp == file {
+							continue
+						}
+						stem := strings.TrimSuffix(comp, "_test.go")
+						if strings.HasPrefix(file, stem+"_") && len(stem+".go") > len(testOwner) {
+							testOwner = stem + ".go"
+						}
+					}
+				}
+			} else {
+				matchLongest(entries, "")
+				// Avoid matching arbitrary service_*_test.go against generic service.go;
+				// service_unit_test.go is still caught by the _unit_test.go suffix below.
+				matchLongest(services, "service.go")
+				matchLongest(helpers, "")
 			}
 		}
 		if strings.HasSuffix(name, "_unit_test.go") || testOwner != "" {
@@ -150,7 +232,7 @@ func layoutIssues(before, after *snapshot, changed []string) []layoutIssue {
 				impl = testOwner
 				target = strings.TrimSuffix(testOwner, ".go") + "_test.go"
 			}
-			if !entries[impl] && !services[impl] {
+			if !isRoot && !entries[impl] && !services[impl] && !helpers[impl] {
 				owner := ""
 				for entry := range entries {
 					base := strings.TrimSuffix(entry, ".go")
