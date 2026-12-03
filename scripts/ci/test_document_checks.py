@@ -414,13 +414,24 @@ class BatchLinkCheckE2ETest(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
+        # The suite is part of the gate: a missing or failed npm install is a
+        # real failure, never a skip, because silently skipping would leave the
+        # deduplication contract unverified in CI. The rendered pipelines
+        # install Node for exactly this suite (ci/provider-gates/render.py).
         cls.prefix = tempfile.mkdtemp(prefix='mlc-prefix-')
-        install = subprocess.run(
-            ['npm', 'install', '--silent', '--no-audit', '--no-fund',
-             '--prefix', cls.prefix, 'markdown-link-check@3.14.2'],
-            capture_output=True, text=True)
+        try:
+            install = subprocess.run(
+                ['npm', 'install', '--silent', '--no-audit', '--no-fund',
+                 '--prefix', cls.prefix, 'markdown-link-check@3.14.2'],
+                capture_output=True, text=True)
+        except OSError as error:
+            raise AssertionError(
+                'npm is not installed; the pipelines that run this suite must '
+                'install Node (ci/provider-gates/render.py): %s' % error) from error
         if install.returncode != 0 or not Path(cls.prefix, 'node_modules').exists():
-            raise unittest.SkipTest('npm is unavailable: ' + install.stderr[:200])
+            raise AssertionError(
+                'npm install markdown-link-check@3.14.2 failed (exit %d): %s'
+                % (install.returncode, install.stderr[:200]))
         cls.server = cls.CountingServer()
         cls.server.start()
 

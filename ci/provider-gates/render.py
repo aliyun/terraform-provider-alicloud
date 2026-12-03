@@ -38,6 +38,13 @@ RULE_FILES = {
 }
 REPOSITORY = 'https://gitlab.alibaba-inc.com/opensource-tools/terraform-provider-alicloud.git'
 
+# scripts/ci/test_document_checks.py runs a real-library E2E suite whose
+# setUpClass resolves markdown-link-check with npm. The pipeline images that
+# execute the suite are otherwise Python-only, so every rendered job that runs
+# it installs Node next to the toolchain its setup-env already provides.
+NODE_TEST_MARKER = 'test_document_checks.py'
+NODE_VERSION = '20'
+
 
 def checkout(checker, path):
     return {'uses': 'checkout', 'inputs': {
@@ -45,6 +52,19 @@ def checkout(checker, path):
         'ref': "${{ 'refs/heads/' + " + BRANCH + " }}",
         'commit': checker, 'path': path, 'fetch-depth': '1',
     }}
+
+
+def ensure_node(name, job):
+    """Install Node for jobs that run the npm-resolved link-check E2E suite."""
+    if not any(NODE_TEST_MARKER in step.get('run', '') for step in job['steps']):
+        return
+    for step in job['steps']:
+        if step.get('uses') == 'setup-env':
+            step.setdefault('inputs', {}).setdefault('node-version', NODE_VERSION)
+            return
+    raise SystemExit(
+        f'{name} runs {NODE_TEST_MARKER} without a setup-env step to install Node '
+        f'{NODE_VERSION} into; declare the toolchain there or move the suite.')
 
 
 def pin_job():
@@ -142,6 +162,7 @@ def render(base):
     jobs = pipeline['jobs']
     pipeline['jobs'] = {'PinChecker': pin_job(), **jobs}
     for name, job in jobs.items():
+        ensure_node(name, job)
         if not any(step.get('uses') == 'checkout' for step in job['steps']):
             continue
         needs = job.get('needs', [])
