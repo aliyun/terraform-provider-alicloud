@@ -4,7 +4,9 @@ import subprocess
 import tempfile
 import unittest
 
-from render import PIN_DIR, PIN_FILE, adapt_command, pin_job, use_checker
+import yaml
+
+from render import PIN_DIR, PIN_FILE, ROOT, adapt_command, pin_job, use_checker
 
 
 class CheckerRestoreTest(unittest.TestCase):
@@ -148,3 +150,33 @@ class PipelineSafetyDiscoveryTest(unittest.TestCase):
             removed = run(new_base)
             self.assertNotEqual(removed.returncode, 0)
             self.assertIn('Required candidate fixture removed: scripts/example-check', removed.stderr)
+
+
+class PipelineSafetyNodeDeclarationTest(unittest.TestCase):
+    """The basic pipeline installs Node for the document-checks E2E suite.
+
+    test_document_checks.py resolves its link-check toolchain through npm, so
+    the PipelineSafety job that runs it must declare Node next to its Go
+    toolchain. The declaration lives in the .aoneci source and must reach the
+    rendered template that real pipeline runs consume.
+    """
+
+    SOURCE = ROOT / '.aoneci/acctest-terraform-basic.yml'
+    TEMPLATE = ROOT / 'ci/templates/provider-basic.yaml'
+
+    def setUp(self):
+        self.source_job = yaml.safe_load(self.SOURCE.read_text())['jobs']['PipelineSafety']
+        self.template_job = yaml.safe_load(self.TEMPLATE.read_text())['jobs']['PipelineSafety']
+
+    def setup_env_inputs(self, job):
+        for step in job['steps']:
+            if step.get('uses') == 'setup-env':
+                return step['inputs']
+        self.fail('PipelineSafety has no setup-env step')
+
+    def test_the_source_declares_node_for_the_document_checks_suite(self):
+        self.assertEqual(self.setup_env_inputs(self.source_job),
+                         {'go-version': '1.25.8', 'node-version': '20'})
+
+    def test_the_rendered_template_keeps_the_declared_node_toolchain(self):
+        self.assertEqual(self.setup_env_inputs(self.template_job).get('node-version'), '20')
