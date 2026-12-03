@@ -145,7 +145,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.composite_expression`
+### `rules-composite_expression`
 
 The composite_expression supports the following attributes:
 
@@ -157,7 +157,7 @@ The composite_expression supports the following attributes:
 
 ---
 
-### `rules.composite_expression.expression_list`
+### `rules-composite_expression-expression_list`
 
 The expression_list supports the following attributes:
 
@@ -169,7 +169,7 @@ The expression_list supports the following attributes:
 
 ---
 
-### `rules.escalations`
+### `rules-escalations`
 
 The escalations supports the following attributes:
 
@@ -179,7 +179,7 @@ The escalations supports the following attributes:
 
 ---
 
-### `rules.escalations.critical`
+### `rules-escalations-critical`
 
 The critical supports the following attributes:
 
@@ -191,7 +191,7 @@ The critical supports the following attributes:
 
 ---
 
-### `rules.escalations.info`
+### `rules-escalations-info`
 
 The info supports the following attributes:
 
@@ -203,7 +203,7 @@ The info supports the following attributes:
 
 ---
 
-### `rules.escalations.warn`
+### `rules-escalations-warn`
 
 The warn supports the following attributes:
 
@@ -215,7 +215,7 @@ The warn supports the following attributes:
 
 ---
 
-### `rules.labels`
+### `rules-labels`
 
 The labels supports the following attributes:
 
@@ -224,7 +224,7 @@ The labels supports the following attributes:
 
 ---
 
-### `rules.prometheus`
+### `rules-prometheus`
 
 The prometheus supports the following attributes:
 
@@ -235,7 +235,7 @@ The prometheus supports the following attributes:
 
 ---
 
-### `rules.prometheus.annotations`
+### `rules-prometheus-annotations`
 
 The annotations supports the following attributes:
 

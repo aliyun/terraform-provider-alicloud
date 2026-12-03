@@ -115,6 +115,20 @@ jobs:
           eval "$range"
           bash scripts/ci/test-framework-guard.sh
 
+  RetryPolicyGuard:
+    needs: CheckScope
+    when: ${{ jobs.CheckScope.outputs.provider == 'yes' }}
+    steps:
+      - uses: checkout
+        inputs:
+          fetch-depth: '32'
+      - name: Reject new legacy or double-retry patterns
+        run: |
+          set -euo pipefail
+          range=$(python3 scripts/ci/aone-range.py)
+          eval "$range"
+          bash scripts/ci/retry-policy-guard.sh
+
   Content:
     needs: CheckScope
     when: ${{ jobs.CheckScope.outputs.docs == 'yes' }}

@@ -77,7 +77,7 @@ The tasks supports the following attributes:
 
 ---
 
-### `tasks.attach_labels`
+### `tasks-attach_labels`
 
 The attach_labels supports the following attributes:
 
@@ -86,7 +86,7 @@ The attach_labels supports the following attributes:
 
 ---
 
-### `tasks.match_express`
+### `tasks-match_express`
 
 The match_express supports the following attributes:
 
@@ -96,7 +96,7 @@ The match_express supports the following attributes:
 
 ---
 
-### `tasks.sls_process_config`
+### `tasks-sls_process_config`
 
 The sls_process_config supports the following attributes:
 
@@ -107,7 +107,7 @@ The sls_process_config supports the following attributes:
 
 ---
 
-### `tasks.sls_process_config.express`
+### `tasks-sls_process_config-express`
 
 The express supports the following attributes:
 
@@ -116,7 +116,7 @@ The express supports the following attributes:
 
 ---
 
-### `tasks.sls_process_config.filter`
+### `tasks-sls_process_config-filter`
 
 The filter supports the following attributes:
 
@@ -125,7 +125,7 @@ The filter supports the following attributes:
 
 ---
 
-### `tasks.sls_process_config.filter.filters`
+### `tasks-sls_process_config-filter-filters`
 
 The filters supports the following attributes:
 
@@ -135,7 +135,7 @@ The filters supports the following attributes:
 
 ---
 
-### `tasks.sls_process_config.group_by`
+### `tasks-sls_process_config-group_by`
 
 The group_by supports the following attributes:
 
@@ -144,7 +144,7 @@ The group_by supports the following attributes:
 
 ---
 
-### `tasks.sls_process_config.statistics`
+### `tasks-sls_process_config-statistics`
 
 The statistics supports the following attributes:
 

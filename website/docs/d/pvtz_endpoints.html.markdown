@@ -42,7 +42,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of Endpoint IDs.
 * `name_regex` - (Optional) A regex string to filter results by Endpoint name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values: `CHANGE_FAILED`, `CHANGE_INIT`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
+* `status` - (Optional) The status of the resource. Valid values: `CHANGE_FAILED`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
 
 ## Attributes Reference
 
@@ -69,7 +69,7 @@ The endpoints supports the following attributes:
 
 ---
 
-### `endpoints.ip_configs`
+### `endpoints-ip_configs`
 
 The ip_configs supports the following attributes:
 

@@ -265,7 +265,7 @@ The network_info supports the following attributes:
 
 ---
 
-### `network_info.endpoints`
+### `network_info-endpoints`
 
 The endpoints supports the following attributes:
 

@@ -78,7 +78,7 @@ The plans supports the following attributes:
 
 ---
 
-### `plans.detail`
+### `plans-detail`
 
 The detail supports the following attributes:
 

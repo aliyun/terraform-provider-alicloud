@@ -107,7 +107,7 @@ resource "alicloud_ess_suspend_process" "default" {
 The following arguments are supported:
 
 * `scaling_group_id` - (Required, ForceNew) ID of the scaling group.
-* `process` - (Required, ForceNew) Activity type N that you want to suspend. Valid values are: `SCALE_OUT`,`SCALE_IN`,`HealthCheck`,`AlarmNotification` and `ScheduledAction`.
+* `process` - (Required, ForceNew) Activity type N that you want to suspend. Valid values are: `ScaleOut`,`ScaleIn`,`HealthCheck`,`AlarmNotification` and `ScheduledAction`.
 
 ## Attributes Reference
 
@@ -127,5 +127,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 ESS suspend process can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_suspend_process.example asg-xxx:sgp-xxx:5000 
+$ terraform import alicloud_suspend_process.example asg-xxx:sgp-xxx:5000
 ```

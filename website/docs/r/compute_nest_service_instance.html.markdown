@@ -85,7 +85,7 @@ resource "alicloud_compute_nest_service_instance" "default" {
   operation_metadata {
     operation_start_time = "1681281179000"
     operation_end_time   = "1681367579000"
-    resources            = <<EOF
+    resources            = <<-EOF
     {
       "Type": "ResourceIds",
       "RegionId": "cn-hangzhou",
@@ -93,7 +93,7 @@ resource "alicloud_compute_nest_service_instance" "default" {
       "ALIYUN::ECS::INSTANCE": [
         "${alicloud_instance.default.id}"
         ]
-      } 
+      }
     }
     EOF
   }

@@ -64,7 +64,7 @@ The following arguments are supported:
 * `name_regex` - (Optional) A regex string to filter results by Disk name.
 * `disk_type` - (Optional) The type of the disk. Possible values: `System`, `Data`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the disk. Valid values: `ReIniting`, `Creating`, `In_Use`, `Available`, `Attaching`, `Detaching`.
+* `status` - (Optional) The status of the disk. Valid values: `ReIniting`, `Creating`, `In_use`, `Available`, `Attaching`, `Detaching`.
 
 ## Attributes Reference
 
@@ -89,4 +89,4 @@ The disks supports the following attributes:
 * `instance_id` - Alibaba Cloud simple application server instance ID.
 * `payment_type` - The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 * `size` - The size of the disk. Unit: `GB`.
-* `status` - The status of the disk. Valid values: `ReIniting`, `Creating`, `In_Use`, `Available`, `Attaching`, `Detaching`.
+* `status` - The status of the disk. Valid values: `ReIniting`, `Creating`, `In_use`, `Available`, `Attaching`, `Detaching`.

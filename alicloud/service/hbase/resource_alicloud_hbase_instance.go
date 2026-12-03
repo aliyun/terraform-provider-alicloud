@@ -1,6 +1,7 @@
 package hbase
 
 import (
+	"context"
 	"sort"
 	"strings"
 	"time"
@@ -30,7 +31,12 @@ func ResourceHBaseInstance() *schema.Resource {
 		},
 		Timeouts: &schema.ResourceTimeout{
 			Create: schema.DefaultTimeout(60 * time.Minute),
-			Update: schema.DefaultTimeout(60 * time.Minute),
+			// A master/core instance type change keeps the cluster in
+			// INSTANCE_LEVEL_MODIFY for well over an hour on the service
+			// side before it returns to ACTIVATION, so the update ceiling
+			// must leave room for that instead of timing out a healthy
+			// resize. Users can still override it per resource.
+			Update: schema.DefaultTimeout(120 * time.Minute),
 			Delete: schema.DefaultTimeout(30 * time.Minute),
 		},
 		Schema: map[string]*schema.Schema{
@@ -71,7 +77,7 @@ func ResourceHBaseInstance() *schema.Resource {
 			},
 			"core_instance_quantity": {
 				Type:         schema.TypeInt,
-				ValidateFunc: validation.IntBetween(1, 200),
+				ValidateFunc: validation.IntAtLeast(1),
 				Optional:     true,
 				Default:      2,
 			},
@@ -389,7 +395,14 @@ func resourceAlicloudHBaseInstanceRead(d *schema.ResourceData, meta interface{})
 	d.Set("maintain_start_time", instance["MaintainStartTime"])
 	d.Set("maintain_end_time", instance["MaintainEndTime"])
 	d.Set("deletion_protection", instance["IsDeletionProtection"])
-	d.Set("tags", tags.TagsToMap(instance["Tags"]))
+	// DescribeInstance returns tags wrapped as {"Tag": [{"Key": ..., "Value": ...}]},
+	// with an empty inner list when the instance has no tags; unwrap the inner
+	// list before conversion so the raw "Tag" value is never stored as a map entry.
+	if wrapped, ok := instance["Tags"].(map[string]interface{}); ok {
+		d.Set("tags", tags.TagsToMap(wrapped["Tag"]))
+	} else {
+		d.Set("tags", tags.TagsToMap(instance["Tags"]))
+	}
 
 	ipWhitelist, err := hbaseService.DescribeIpWhitelist(d.Id())
 	if err != nil {
@@ -468,10 +481,48 @@ func resourceAlicloudHBaseInstanceUpdate(d *schema.ResourceData, meta interface{
 				request.PricingCycle = "month"
 				request.Duration = requests.NewInteger(d.Get("duration").(int))
 			}
-			raw, err := client.WithHbaseClient(func(hbaseClient *hbase.Client) (interface{}, error) {
-				return hbaseClient.ConvertInstance(request)
-			})
-			logs.AddDebug(request.GetActionName(), raw)
+			// The server rejects the pay-type conversion with
+			// InvalidParameter "存在处理中的订单" while an order on the
+			// instance is still processing (e.g. right after creation or a
+			// recent change); same transient state other products report as
+			// OperationDenied.OrderProcessing. Retry until it settles with
+			// a dedicated budget capped at 30 minutes (or the update
+			// timeout when shorter); the state wait below uses the full
+			// update timeout on its own, so in the worst case the two
+			// budgets stack and exceed a single update window.
+			convertTimeout := 30 * time.Minute
+			if t := d.Timeout(schema.TimeoutUpdate); t < convertTimeout {
+				convertTimeout = t
+			}
+			// ConvertInstance is a billing-order call without idempotency
+			// protection: transport errors and 5xx responses fail
+			// immediately instead of being retried, because the server may
+			// have created the conversion order before the failure and a
+			// blind resubmission would create a second order. Only the
+			// order-processing rejections above (and throttling) retry.
+			_, err = helper.RetryWithPolicy(context.Background(), convertTimeout,
+				helper.NonIdempotentWritePolicy().WithExtraRetryable(func(err error) bool {
+					return errs.IsExpectedErrors(err, []string{"OperationDenied.OrderProcessing", "InvalidParameter.OrderProcessing"}) ||
+						strings.Contains(err.Error(), "存在处理中的订单")
+				}),
+				func() (interface{}, error) {
+					raw, err := client.WithHbaseClient(func(hbaseClient *hbase.Client) (interface{}, error) {
+						return hbaseClient.ConvertInstance(request)
+					})
+					if err != nil {
+						// A previous attempt may have failed after the
+						// server had already created the conversion order;
+						// re-read the pay type and treat a conversion that
+						// already took effect as success.
+						if current, describeErr := hBaseService.DescribeHBaseInstance(d.Id()); describeErr == nil &&
+							strings.EqualFold(convert.Interface2String(current["PayType"]), request.PayType) {
+							return raw, nil
+						}
+						return raw, err
+					}
+					logs.AddDebug(request.GetActionName(), raw, request.RpcRequest, request)
+					return raw, nil
+				})
 			if err != nil {
 				return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 			}

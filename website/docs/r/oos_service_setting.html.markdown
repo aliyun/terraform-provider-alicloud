@@ -61,7 +61,7 @@ The following arguments are supported:
 * `delivery_oss_bucket_name` - (Optional) The name of the OSS bucket.
 
   -> **NOTE:** When the `delivery_oss_enabled` is `true`, The `delivery_oss_bucket_name` is valid.
-* `delivery_oss_enabled` - (Optional) Is the recording function for the OSS delivery template enabled.  
+* `delivery_oss_enabled` - (Optional) Is the recording function for the OSS delivery template enabled.
 * `delivery_oss_key_prefix` - (Optional) The Directory of the OSS bucket.
 
   -> **NOTE:** When the `delivery_oss_enabled` is `true`, The `delivery_oss_bucket_name` is valid.

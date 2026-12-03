@@ -100,7 +100,7 @@ The following arguments are supported:
 * `destination_cidrblock` - (Optional, ForceNew) The destination CIDR block of the custom route entry.
 * `nexthop_type` - (Optional, ForceNew) The type of Next Hop. Valid values:
   - `Instance`: An Elastic Compute Service (ECS) instance.
-  - `HaVip`: A high-availability virtual IP address (HAVIP).  
+  - `HaVip`: A high-availability virtual IP address (HAVIP).
   - `RouterInterface`: A router interface.
   - `NetworkInterface`: An elastic network interface (ENI).
   - `VpnGateway`: A VPN Gateway.

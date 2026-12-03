@@ -164,7 +164,7 @@ The balancers supports the following attributes:
 
 ---
 
-### `balancers.access_log_config`
+### `balancers-access_log_config`
 
 The access_log_config supports the following attributes:
 
@@ -173,7 +173,7 @@ The access_log_config supports the following attributes:
 
 ---
 
-### `balancers.deletion_protection_config`
+### `balancers-deletion_protection_config`
 
 The deletion_protection_config supports the following attributes:
 
@@ -182,7 +182,7 @@ The deletion_protection_config supports the following attributes:
 
 ---
 
-### `balancers.load_balancer_billing_config`
+### `balancers-load_balancer_billing_config`
 
 The load_balancer_billing_config supports the following attributes:
 
@@ -190,7 +190,7 @@ The load_balancer_billing_config supports the following attributes:
 
 ---
 
-### `balancers.load_balancer_operation_locks`
+### `balancers-load_balancer_operation_locks`
 
 The load_balancer_operation_locks supports the following attributes:
 
@@ -199,7 +199,7 @@ The load_balancer_operation_locks supports the following attributes:
 
 ---
 
-### `balancers.modification_protection_config`
+### `balancers-modification_protection_config`
 
 The modification_protection_config supports the following attributes:
 
@@ -208,7 +208,7 @@ The modification_protection_config supports the following attributes:
 
 ---
 
-### `balancers.zone_mappings`
+### `balancers-zone_mappings`
 
 The zone_mappings supports the following attributes:
 
@@ -219,7 +219,7 @@ The zone_mappings supports the following attributes:
 
 ---
 
-### `balancers.zone_mappings.load_balancer_addresses`
+### `balancers-zone_mappings-load_balancer_addresses`
 
 The load_balancer_addresses supports the following attributes:
 

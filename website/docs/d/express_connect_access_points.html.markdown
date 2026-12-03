@@ -69,7 +69,7 @@ The points supports the following attributes:
 
 ---
 
-### `points.access_point_feature_models`
+### `points-access_point_feature_models`
 
 The access_point_feature_models supports the following attributes:
 

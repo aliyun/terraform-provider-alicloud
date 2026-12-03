@@ -59,7 +59,7 @@ The product supports the following attributes:
 
 ---
 
-### `product.skus`
+### `product-skus`
 
 The skus supports the following attributes:
 
@@ -70,7 +70,7 @@ The skus supports the following attributes:
 
 ---
 
-### `product.skus.package_versions`
+### `product-skus-package_versions`
 
 The package_versions supports the following attributes:
 
@@ -79,7 +79,7 @@ The package_versions supports the following attributes:
 
 ---
 
-### `product.skus.images`
+### `product-skus-images`
 
 The images supports the following attributes:
 

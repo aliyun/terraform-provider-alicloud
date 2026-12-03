@@ -74,7 +74,7 @@ The types supports the following attributes:
 
 ---
 
-### `types.handlers`
+### `types-handlers`
 
 The handlers supports the following attributes:
 
@@ -86,7 +86,7 @@ The handlers supports the following attributes:
 
 ---
 
-### `types.handlers.create`
+### `types-handlers-create`
 
 The create supports the following attributes:
 
@@ -94,7 +94,7 @@ The create supports the following attributes:
 
 ---
 
-### `types.handlers.delete`
+### `types-handlers-delete`
 
 The delete supports the following attributes:
 
@@ -102,7 +102,7 @@ The delete supports the following attributes:
 
 ---
 
-### `types.handlers.get`
+### `types-handlers-get`
 
 The get supports the following attributes:
 
@@ -110,7 +110,7 @@ The get supports the following attributes:
 
 ---
 
-### `types.handlers.list`
+### `types-handlers-list`
 
 The list supports the following attributes:
 
@@ -118,7 +118,7 @@ The list supports the following attributes:
 
 ---
 
-### `types.handlers.update`
+### `types-handlers-update`
 
 The update supports the following attributes:
 
@@ -126,7 +126,7 @@ The update supports the following attributes:
 
 ---
 
-### `types.info`
+### `types-info`
 
 The info supports the following attributes:
 

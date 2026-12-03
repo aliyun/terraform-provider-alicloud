@@ -497,10 +497,18 @@ func providerConfigure(ctx context.Context, d *schema.ResourceData, p *schema.Pr
 	for _, endpointsSetI := range endpointsSet.List() {
 		endpoints := endpointsSetI.(map[string]interface{})
 		for key, val := range endpoints {
-			// Compatible with the deprecated endpoint setting
-			if val == nil || val.(string) == "" {
-				if v, ok := deprecatedEndpointMap[key]; ok {
-					val = endpoints[v]
+			// Compatible with the deprecated endpoint setting: when a key is
+			// blank, fill it from its deprecated aliases in declared order,
+			// keeping r_kvstore > redisa > kvstore. TrimSpace keeps a
+			// whitespace-only value from being mistaken for a configuration.
+			if val == nil || strings.TrimSpace(val.(string)) == "" {
+				for _, alias := range deprecatedEndpointMap[key] {
+					if aliasVal, ok := endpoints[alias]; ok && aliasVal != nil {
+						if trimmed := strings.TrimSpace(aliasVal.(string)); trimmed != "" {
+							val = trimmed
+							break
+						}
+					}
 				}
 			}
 			endpointInit.Store(key, val.(string))
@@ -795,7 +803,7 @@ func init() {
 
 		"gpdb_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom GPDB endpoints.",
 
-		"kvstore_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom R-KVStore endpoints.",
+		"kvstore_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom R-KVStore endpoints. Deprecated: use `r_kvstore` instead; this value still takes effect through the `r_kvstore` fallback when `r_kvstore` and `redisa` are not set.",
 
 		"fc_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom Function Computing endpoints.",
 
@@ -852,7 +860,7 @@ func init() {
 
 		"config_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom config endpoints.",
 
-		"r_kvstore_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom r_kvstore endpoints.",
+		"r_kvstore_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom R-KVStore endpoints. The deprecated `kvstore` and `redisa` keys are accepted aliases with lower precedence.",
 
 		"fnf_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom fnf endpoints.",
 
@@ -892,7 +900,7 @@ func init() {
 
 		"alb_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom alb endpoints.",
 
-		"redisa_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom redisa endpoints.",
+		"redisa_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom R-KVStore endpoints. Deprecated: use `r_kvstore` instead; this value still takes effect through the `r_kvstore` fallback when `r_kvstore` is not set.",
 
 		"gwsecd_endpoint": "Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom gwsecd endpoints.",
 
@@ -1705,6 +1713,7 @@ func endpointsSchema() *schema.Schema {
 					Type:        schema.TypeString,
 					Optional:    true,
 					Default:     "",
+					Deprecated:  "Field 'redisa' has been deprecated. Use 'r_kvstore' in the endpoints block instead.",
 					Description: descriptions["redisa_endpoint"],
 				},
 				"gwsecd": {
@@ -2104,6 +2113,7 @@ func endpointsSchema() *schema.Schema {
 					Type:        schema.TypeString,
 					Optional:    true,
 					Default:     "",
+					Deprecated:  "Field 'kvstore' has been deprecated. Use 'r_kvstore' in the endpoints block instead.",
 					Description: descriptions["kvstore_endpoint"],
 				},
 				"fc": {
@@ -2400,35 +2410,37 @@ func endpointsToHash(v interface{}) int {
 // deprecatedEndpointMap is used to map old service name to new service name,
 // and its value equals to the gateway code of the API after converting it to lowercase and using underscores
 // key: new endpoint key
-// value: deprecated endpoint key
-var deprecatedEndpointMap = map[string]string{
-	"resourcesharing":  "ressharing",
-	"ga":               "gaplus",
-	"dms_enterprise":   "dmsenterprise",
-	"sgw":              "hcs_sgw",
-	"amqp":             "onsproxy",
-	"cassandra":        "cds",
-	"cloudfw":          "cloudfirewall",
-	"sae":              "serverless",
-	"r_kvstore":        "redisa",
-	"ecd":              "gwsecd",
-	"dataworks_public": "dataworkspublic",
-	"dfs":              "alidfs",
-	"swas_open":        "swas",
-	"quickbi_public":   "quickbi",
-	"gdb":              "gds",
-	"cr":               "acr",
-	"eds_user":         "edsuser",
-	"antiddos_public":  "ddosbasic",
-	"schedulerx2":      "edasschedulerx",
-	"ehpc":             "ehs",
-	"dysmsapi":         "dysms",
-	"dbs":              "cbs",
-	"mns_open":         "mns",
-	"servicecatalog":   "srvcatalog",
-	"oceanbasepro":     "oceanbase",
-	"chatbot":          "beebot",
-	"cloudapi":         "apigateway",
+// value: deprecated endpoint keys in fallback priority order — when the key
+// itself is blank, the first non-blank alias fills it, so the new key always
+// wins over its aliases ("r_kvstore" > "redisa" > "kvstore")
+var deprecatedEndpointMap = map[string][]string{
+	"resourcesharing":  {"ressharing"},
+	"ga":               {"gaplus"},
+	"dms_enterprise":   {"dmsenterprise"},
+	"sgw":              {"hcs_sgw"},
+	"amqp":             {"onsproxy"},
+	"cassandra":        {"cds"},
+	"cloudfw":          {"cloudfirewall"},
+	"sae":              {"serverless"},
+	"r_kvstore":        {"redisa", "kvstore"},
+	"ecd":              {"gwsecd"},
+	"dataworks_public": {"dataworkspublic"},
+	"dfs":              {"alidfs"},
+	"swas_open":        {"swas"},
+	"quickbi_public":   {"quickbi"},
+	"gdb":              {"gds"},
+	"cr":               {"acr"},
+	"eds_user":         {"edsuser"},
+	"antiddos_public":  {"ddosbasic"},
+	"schedulerx2":      {"edasschedulerx"},
+	"ehpc":             {"ehs"},
+	"dysmsapi":         {"dysms"},
+	"dbs":              {"cbs"},
+	"mns_open":         {"mns"},
+	"servicecatalog":   {"srvcatalog"},
+	"oceanbasepro":     {"oceanbase"},
+	"chatbot":          {"beebot"},
+	"cloudapi":         {"apigateway"},
 }
 
 // defaultConfigPath returns the default location of the aliyun CLI shared

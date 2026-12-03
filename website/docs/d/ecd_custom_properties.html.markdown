@@ -52,7 +52,7 @@ The properties supports the following attributes:
 
 ---
 
-### `properties.property_values`
+### `properties-property_values`
 
 The property_values supports the following attributes:
 

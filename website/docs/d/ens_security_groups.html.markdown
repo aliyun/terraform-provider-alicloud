@@ -62,7 +62,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.permissions`
+### `groups-permissions`
 
 The permissions supports the following attributes:
 

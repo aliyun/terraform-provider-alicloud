@@ -74,7 +74,7 @@ The domains supports the following attributes:
 
 ---
 
-### `domains.listen`
+### `domains-listen`
 
 The listen supports the following attributes:
 
@@ -95,7 +95,7 @@ The listen supports the following attributes:
 
 ---
 
-### `domains.redirect`
+### `domains-redirect`
 
 The redirect supports the following attributes:
 
@@ -115,7 +115,7 @@ The redirect supports the following attributes:
 
 ---
 
-### `domains.redirect.request_headers`
+### `domains-redirect-request_headers`
 
 The request_headers supports the following attributes:
 

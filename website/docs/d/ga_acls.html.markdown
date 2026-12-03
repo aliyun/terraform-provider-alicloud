@@ -64,7 +64,7 @@ The acls supports the following attributes:
 
 ---
 
-### `acls.acl_entries`
+### `acls-acl_entries`
 
 The acl_entries supports the following attributes:
 

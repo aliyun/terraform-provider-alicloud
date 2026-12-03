@@ -157,7 +157,7 @@ The interfaces supports the following attributes:
 
 ---
 
-### `interfaces.associated_public_ip`
+### `interfaces-associated_public_ip`
 
 The associated_public_ip supports the following attributes:
 

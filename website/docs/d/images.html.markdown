@@ -106,7 +106,7 @@ The images supports the following attributes:
 
 ---
 
-### `images.disk_device_mappings`
+### `images-disk_device_mappings`
 
 The disk_device_mappings supports the following attributes:
 

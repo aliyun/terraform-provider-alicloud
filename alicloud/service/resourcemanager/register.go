@@ -34,6 +34,9 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_resource_manager_shared_resource", Factory: ResourceSharedResource},
 			{TypeName: "alicloud_resource_manager_shared_target", Factory: ResourceSharedTarget},
 		},
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_resource_manager_resource_share_accepter", Factory: NewResourceShareAccepterResource},
+		},
 		SDKDataSources: []conns.SDKDataSource{
 			{TypeName: "alicloud_resource_manager_account_deletion_check_task", Factory: DataSourceAccountDeletionCheckTask},
 			{TypeName: "alicloud_resource_manager_accounts", Factory: DataSourceAccounts},

@@ -78,7 +78,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.escalations`
+### `rules-escalations`
 
 The escalations supports the following attributes:
 
@@ -88,7 +88,7 @@ The escalations supports the following attributes:
 
 ---
 
-### `rules.escalations.critical`
+### `rules-escalations-critical`
 
 The critical supports the following attributes:
 
@@ -99,7 +99,7 @@ The critical supports the following attributes:
 
 ---
 
-### `rules.escalations.info`
+### `rules-escalations-info`
 
 The info supports the following attributes:
 
@@ -110,7 +110,7 @@ The info supports the following attributes:
 
 ---
 
-### `rules.escalations.warn`
+### `rules-escalations-warn`
 
 The warn supports the following attributes:
 

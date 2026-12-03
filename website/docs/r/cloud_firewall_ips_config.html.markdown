@@ -20,6 +20,8 @@ For information about Cloud Firewall IPS Config and how to use it, see [What is 
 
 Basic Usage
 
+Before applying this configuration, create a Cloud Firewall instance and wait until it is available.
+
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_cloud_firewall_ips_config&exampleId=61af145f-4343-578b-d051-3277508cdfbfdb33969d&activeTab=example&spm=docs.r.cloud_firewall_ips_config.0.61af145f43&intl_lang=EN_US" target="_blank">
     <img alt="Open in AliCloud" src="https://img.alicdn.com/imgextra/i1/O1CN01hjjqXv1uYUlY56FyX_!!6000000006049-55-tps-254-36.svg" style="max-height: 44px; max-width: 100%;">
@@ -35,16 +37,8 @@ provider "alicloud" {
   region = "cn-hangzhou"
 }
 
-
-resource "alicloud_cloud_firewall_instance" "default" {
-  payment_type = "PayAsYouGo"
-}
-
 resource "alicloud_cloud_firewall_ips_config" "default" {
-  lang = "zh"
-  depends_on = [
-    "alicloud_cloud_firewall_instance.default"
-  ]
+  lang        = "zh"
   max_sdl     = "1000"
   basic_rules = "1"
   run_mode    = "1"
@@ -97,5 +91,5 @@ The `timeouts` block allows you to specify [timeouts](https://www.terraform.io/d
 Cloud Firewall IPS Config can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_cloud_firewall_ips_config.example 
+$ terraform import alicloud_cloud_firewall_ips_config.example
 ```

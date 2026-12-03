@@ -63,7 +63,7 @@ The groups supports the following attributes:
 
 ---
 
-### `groups.sls_group_config`
+### `groups-sls_group_config`
 
 The sls_group_config supports the following attributes:
 

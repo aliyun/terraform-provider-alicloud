@@ -64,7 +64,7 @@ The domains supports the following attributes:
 
 ---
 
-### `domains.cert_infos`
+### `domains-cert_infos`
 
 The cert_infos supports the following attributes:
 
@@ -75,7 +75,7 @@ The cert_infos supports the following attributes:
 
 ---
 
-### `domains.sources`
+### `domains-sources`
 
 The sources supports the following attributes:
 

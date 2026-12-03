@@ -64,18 +64,18 @@ resource "alicloud_cr_scan_rule" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) Instance ID
-* `namespaces` - (Optional, List) Set of namespaces:  
-  - This parameter must not be empty when the scan scope is NAMESPACE.  
+* `namespaces` - (Optional, List) Set of namespaces:
+  - This parameter must not be empty when the scan scope is NAMESPACE.
   - This parameter must contain exactly one namespace when the scan scope is REPO.
-* `repo_names` - (Optional, List) Repository list:  
-  - This parameter must be empty when the scan scope is NAMESPACE.  
+* `repo_names` - (Optional, List) Repository list:
+  - This parameter must be empty when the scan scope is NAMESPACE.
   - This parameter must not be empty when the scan scope is REPO.
 * `repo_tag_filter_pattern` - (Required) Regular expression for matching tags that trigger a scan
-* `rule_name` - (Required) Event rule name  
+* `rule_name` - (Required) Event rule name
 * `scan_scope` - (Required) Scan scope
-* `scan_type` - (Required, ForceNew) Scan type:  
-  - `VUL`: Artifact vulnerability scan  
-  - `SBOM`: Artifact content analysis  
+* `scan_type` - (Required, ForceNew) Scan type:
+  - `VUL`: Artifact vulnerability scan
+  - `SBOM`: Artifact content analysis
 
 The default value of this parameter is `VUL`.
 

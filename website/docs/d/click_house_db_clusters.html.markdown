@@ -101,14 +101,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 ---
 
-### `clusters.scale_out_status`
+### `clusters-scale_out_status`
 
 * `progress` - Process.
 * `ratio` - Efficiency.
 
 ---
 
-### `clusters.db_cluster_access_white_list`
+### `clusters-db_cluster_access_white_list`
 
 * `db_cluster_ip_array_name` - Whitelist group name.
 * `security_ip_list` - The IP address list under the whitelist group.

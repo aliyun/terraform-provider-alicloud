@@ -66,6 +66,22 @@ so an AccTest failure cannot hide the Example result. The YAML declares the MR
 `accepted` event and master pushes. Provider paths include all of `alicloud/**`,
 including shared test-support packages and fixtures. GitHub workflows are unchanged.
 
+Example Import selection reads the candidate Provider's registered SDKv2 and Framework resources,
+not a manually maintained unsupported-resource list. A resource without a callable
+Importer is explicitly logged as `[SKIP] import <address>` and recorded in
+`import-capabilities.json`; its original state and apply/destroy checks are kept.
+Supported resources in the same example still undergo generated-config, zero-mutation
+plan and import-apply checks. Unknown registrations, unreadable documentation, or
+a resource whose docs declare `## Import` but whose Importer is missing fail closed.
+The selection summary is not an execution PASS; inspect the subsequent import
+phases and cleanup evidence. For example, the FC function example skips Import
+only for its OSS object while still importing the function and OSS bucket.
+The existing MaxCompute project generated-config exception remains explicit and
+reasoned in the report: its product_type and is_logical fields are not restored
+by import. This exception is separate from whether an Importer exists.
+Run `go test ./scripts/import` to check this selection against actual registration
+and verify that missing/documented import capabilities cannot silently pass.
+
 Configure the protected repository secret `ACUBE_PROVIDER_RUN_TOKEN` for
 `https://pre-acube.aliyun-inc.com`; cloud account keys stay in FC. The authenticated
 capabilities check must pass before submissions. Deploy the compatible server and
@@ -312,7 +328,19 @@ selection, document contract, native evidence and reuse/recovery regressions.
 ### Explicit remaining differences
 
 - General production helper ambiguity uses the expanded suite above. Shared
-  dependency or unrecognized registration changes still require review.
+  dependency or unrecognized registration changes still require review. A
+  changed `go.mod` is treated as semantically unchanged — and the ACC scope is
+  then derived from the ordinary call graph — only when `module`, `go`,
+  `toolchain`, every `require` path and version, and the `replace`, `exclude`
+  and `retract` sets are provably identical between the two revisions; comment
+  edits and `// indirect` marker or directive position moves are the only
+  tolerated differences. Unknown directives, parse anomalies and any
+  byte-level `go.sum` difference keep the manual blocker, so the gate fails
+  closed. Quoted tokens compare byte-for-byte, so two local paths differing
+  only inside quotes stay a real change, and constructs the lexer does not
+  support (escapes, raw strings, stray punctuation, duplicate entries, a `//`
+  glued inside a token) count as parse anomalies; comments are only recognized
+  at a token boundary, so a glued comment suffix cannot hide a version change.
 - This is a source reference analysis, not a typed runtime call graph. Reaching a
   resource implementation conservatively selects its type's tests; it cannot
   prove which lifecycle steps exercise a changed branch. Factory/interface

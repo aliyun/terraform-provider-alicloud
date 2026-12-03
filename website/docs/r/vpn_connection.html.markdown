@@ -339,7 +339,7 @@ The tunnel_options_specification supports the following attributes:
 
 ---
 
-### `tunnel_options_specification.tunnel_bgp_config`
+### `tunnel_options_specification-tunnel_bgp_config`
 
 The tunnel_bgp_config supports the following attributes:
 

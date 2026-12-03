@@ -75,5 +75,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Threat Detection Sas Trail can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_threat_detection_sas_trail.example 
+$ terraform import alicloud_threat_detection_sas_trail.example
 ```

@@ -68,7 +68,7 @@ The invocations supports the following attributes:
 
 ---
 
-### `invocations.invoke_instances`
+### `invocations-invoke_instances`
 
 The invoke_instances supports the following attributes:
 

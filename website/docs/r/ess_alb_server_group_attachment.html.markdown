@@ -154,5 +154,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 ESS alb server groups can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_ess_alb_server_group_attachment.example asg-xxx:sgp-xxx:5000 
+$ terraform import alicloud_ess_alb_server_group_attachment.example asg-xxx:sgp-xxx:5000
 ```

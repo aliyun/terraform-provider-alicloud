@@ -63,7 +63,7 @@ The clusters supports the following:
 
 ---
 
-### `clusters.worker_nodes`
+### `clusters-worker_nodes`
 
 The worker_nodes supports the following:
 
@@ -73,7 +73,7 @@ The worker_nodes supports the following:
 
 ---
 
-### `clusters.connections`
+### `clusters-connections`
 
 The connections supports the following:
 

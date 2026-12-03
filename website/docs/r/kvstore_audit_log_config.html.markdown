@@ -82,10 +82,10 @@ The following arguments are supported:
   * false: Closed.
 
   Note: When the Instance for the Cluster Architecture Or Read/Write Split Architecture, at the Same Time to Open Or Close the Data Node and the Proxy Node of the Audit Log Doesn't Support Separate Open.
-  
+
 * `instance_id` - (Required, ForceNew) Instance ID, Call the Describeinstances Get.
 * `retention` - (Optional) Audit Log Retention Period Value: 1~365.
-  
+
   -> **NOTE:** When the Instance dbaudit Value Is Set to True, This Parameter Entry into Force. The Parameter Setting of the Current Region of All a Tair (Redis OSS-Compatible) And Memcache (KVStore) Instance for a Data Entry into Force.
 
 ## Attributes Reference

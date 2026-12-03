@@ -414,7 +414,7 @@ The config supports the following attributes:
 
 ---
 
-### `config.managed_rulesets`
+### `config-managed_rulesets`
 
 The managed_rulesets supports the following attributes:
 

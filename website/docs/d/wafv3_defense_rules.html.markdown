@@ -190,7 +190,7 @@ The rules supports the following attributes:
 
 ---
 
-### `rules.config`
+### `rules-config`
 
 The config supports the following attributes:
 
@@ -221,7 +221,7 @@ The config supports the following attributes:
 
 ---
 
-### `rules.config.account_identifiers`
+### `rules-config-account_identifiers`
 
 The account_identifiers supports the following attributes:
 
@@ -233,7 +233,7 @@ The account_identifiers supports the following attributes:
 
 ---
 
-### `rules.config.conditions`
+### `rules-config-conditions`
 
 The conditions supports the following attributes:
 
@@ -244,7 +244,7 @@ The conditions supports the following attributes:
 
 ---
 
-### `rules.config.gray_config`
+### `rules-config-gray_config`
 
 The gray_config supports the following attributes:
 
@@ -254,7 +254,7 @@ The gray_config supports the following attributes:
 
 ---
 
-### `rules.config.rate_limit`
+### `rules-config-rate_limit`
 
 The rate_limit supports the following attributes:
 
@@ -267,7 +267,7 @@ The rate_limit supports the following attributes:
 
 ---
 
-### `rules.config.rate_limit.status`
+### `rules-config-rate_limit-status`
 
 The status supports the following attributes:
 
@@ -277,7 +277,7 @@ The status supports the following attributes:
 
 ---
 
-### `rules.config.time_config`
+### `rules-config-time_config`
 
 The time_config supports the following attributes:
 
@@ -288,7 +288,7 @@ The time_config supports the following attributes:
 
 ---
 
-### `rules.config.time_config.time_periods`
+### `rules-config-time_config-time_periods`
 
 The time_periods supports the following attributes:
 
@@ -297,7 +297,7 @@ The time_periods supports the following attributes:
 
 ---
 
-### `rules.config.time_config.week_time_periods`
+### `rules-config-time_config-week_time_periods`
 
 The week_time_periods supports the following attributes:
 
@@ -306,7 +306,7 @@ The week_time_periods supports the following attributes:
 
 ---
 
-### `rules.config.time_config.week_time_periods.day_periods`
+### `rules-config-time_config-week_time_periods-day_periods`
 
 The day_periods supports the following attributes:
 
@@ -315,7 +315,7 @@ The day_periods supports the following attributes:
 
 ---
 
-### `rules.config.waf_base_config`
+### `rules-config-waf_base_config`
 
 The waf_base_config supports the following attributes:
 
@@ -325,7 +325,7 @@ The waf_base_config supports the following attributes:
 
 ---
 
-### `rules.config.waf_base_config.rule_detail`
+### `rules-config-waf_base_config-rule_detail`
 
 The rule_detail supports the following attributes:
 
