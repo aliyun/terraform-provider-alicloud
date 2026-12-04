@@ -110,15 +110,15 @@ func (s *permissionService) BatchRevokePermissionsWithTimeout(ctx context.Contex
 }
 
 func (s *permissionService) postPermissionBatch(ctx context.Context, catalogId string, suffix string, permissions []interface{}, timeout time.Duration) (map[string]interface{}, error) {
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
 	client := s.client
 	action := permissionAction(catalogId, suffix)
 	request := map[string]interface{}{
 		"permissions": permissions,
 	}
 	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraRetryable(isPermissionCatalogNotReadyError), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return client.RoaPost("DlfNext", "2025-03-10", action, make(map[string]*string), nil, request, false)
 	})
 	logs.AddDebug(action, response, request)
