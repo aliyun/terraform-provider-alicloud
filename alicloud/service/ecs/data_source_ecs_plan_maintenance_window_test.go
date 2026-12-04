@@ -53,6 +53,18 @@ func TestAccAliCloudECSPlanMaintenanceWindowsDataSource(t *testing.T) {
 				),
 			},
 			{
+				// An explicit empty output_file queries successfully without exporting a file.
+				Config: testAccPlanMaintenanceWindowsDataSourceConfig(name, name, "", ""),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(planMaintenanceWindowsDataSourceId, "ids.#", "1"),
+					resource.TestCheckResourceAttrPair(planMaintenanceWindowsDataSourceId, "ids.0", planMaintenanceWindowResourceId, "id"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowsDataSourceId, "windows.#", "1"),
+					resource.TestCheckResourceAttrPair(planMaintenanceWindowsDataSourceId, "windows.0.plan_window_id", planMaintenanceWindowResourceId, "id"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowsDataSourceId, "windows.0.plan_window_name", name),
+					resource.TestCheckResourceAttr(planMaintenanceWindowsDataSourceId, "output_file", ""),
+				),
+			},
+			{
 				// A legal but non-matching name regex yields an empty result.
 				Config: testAccPlanMaintenanceWindowsDataSourceConfig(name, "^tf-nomatch-"+name+"$", "", outputFile),
 				Check: resource.ComposeTestCheckFunc(
