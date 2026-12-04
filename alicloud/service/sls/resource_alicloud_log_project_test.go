@@ -758,6 +758,8 @@ func TestAccAliCloudSlsProject_basic4209_twin(t *testing.T) {
 // Running this test requires ALICLOUD_ACCESS_KEY whose account has access
 // to cn-hangzhou-acdr-ut-3.
 func TestAccAliCloudSlsProject_signVersionV4(t *testing.T) {
+	t.Skip("CI accounts receive 401 Unauthorized / AccessKeyId not found from cn-hangzhou-acdr-ut-3.log.aliyuncs.com; re-enable after endpoint access is restored")
+
 	var v map[string]interface{}
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsProjectMap4209)
