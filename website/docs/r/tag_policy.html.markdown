@@ -14,6 +14,8 @@ For information about TAG Policy and how to use it, see [What is Policy](https:/
 
 -> **NOTE:** Available since v1.203.0.
 
+-> **NOTE:** Configure the provider for `cn-shanghai` and [enable the applicable Tag Policy mode](https://www.alibabacloud.com/help/en/resource-management/tag/user-guide/enable-the-tag-policy-feature) before using this resource.
+
 ## Example Usage
 
 Basic Usage
@@ -25,8 +27,16 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
-  default = "terraform-example"
+  default = "terraform_example"
 }
 
 provider "alicloud" {
@@ -37,8 +47,8 @@ resource "alicloud_tag_policy" "example" {
   policy_name    = var.name
   policy_desc    = var.name
   user_type      = "USER"
-  policy_content = <<EOF
-  {"tags":{"CostCenter":{"tag_value":{"@@assign":["Beijing","Shanghai"]},"tag_key":{"@@assign":"CostCenter"}}}}
+  policy_content = <<-EOF
+  {"tags":{"costcenter":{"tag_value":{"@@assign":["Beijing","Shanghai"]},"tag_key":{"@@assign":"CostCenter"}}}}
     EOF
 }
 ```
@@ -49,10 +59,10 @@ resource "alicloud_tag_policy" "example" {
 
 The following arguments are supported:
 
-* `policy_name` - (Required) The name of the tag policy. The name must be 1 to 128 characters in length and can contain letters, digits, and underscores (_).
-* `policy_content` - (Required) The document of the tag policy.
-* `policy_desc` - (Optional) The description of the policy. The description must be 1 to 512 characters in length.
-* `user_type` - (Optional, ForceNew)The mode of the Tag Policy feature. Valid values: `USER`, `RD`.
+* `policy_name` - (Required, String) The name of the tag policy. The name must be 1 to 128 characters in length and can contain letters, digits, and underscores (_).
+* `policy_content` - (Required, String) The tag policy as a JSON string. Use `jsonencode` or a JSON heredoc. For its structure and operators, see [Tag policy syntax](https://www.alibabacloud.com/help/en/resource-management/tag/user-guide/syntax-of-a-tag-policy).
+* `policy_desc` - (Optional, String) The policy description, up to 512 characters. An empty description is allowed.
+* `user_type` - (Optional, Computed, ForceNew, String) The Tag Policy mode. Valid values: `USER` for the current account, and `RD` for a resource directory managed by its management account. Specify the mode explicitly to select the intended scope. Changing the mode replaces the policy.
 
 ## Attributes Reference
 
