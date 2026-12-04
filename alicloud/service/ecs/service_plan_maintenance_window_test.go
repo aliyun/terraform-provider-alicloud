@@ -10,6 +10,7 @@ package ecs_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"strings"
 	"testing"
@@ -190,6 +191,47 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowDescribePaginationCycleIsNotNotFoun
 	}
 	if calls != 3 {
 		t.Fatalf("expected the cycle to be detected after 3 calls, made %d", calls)
+	}
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowDescribePaginationLimitIsNotNotFound(t *testing.T) {
+	pages := make(map[string]map[string]interface{}, 101)
+	token := ""
+	for page := 1; page <= 100; page++ {
+		nextToken := fmt.Sprintf("page-%d", page+1)
+		pages[token] = map[string]interface{}{
+			"PlanMaintenanceWindowList": []interface{}{
+				planMaintenanceWindowItemFixture(fmt.Sprintf("pw-%d", page), "other"),
+			},
+			"NextToken": nextToken,
+		}
+		token = nextToken
+	}
+	pages[token] = map[string]interface{}{
+		"PlanMaintenanceWindowList": []interface{}{
+			planMaintenanceWindowItemFixture("pw-target", "target"),
+		},
+		"NextToken": "",
+	}
+	calls := 0
+	patches := patchRpcPostPlanMaintenanceWindowsPages(pages, &calls)
+	defer patches.Reset()
+
+	object, err := newPlanMaintenanceWindowTestService().DescribePlanMaintenanceWindow(context.Background(), "pw-target")
+	if err == nil {
+		t.Fatalf("expected the page limit before the target page to return an error")
+	}
+	if errs.NotFoundError(err) {
+		t.Fatalf("an unread target beyond the page limit must not become NotFound: %s", err)
+	}
+	if !strings.Contains(err.Error(), "100 pages") {
+		t.Fatalf("expected the 100-page guard error, got: %s", err)
+	}
+	if len(object) != 0 {
+		t.Fatalf("expected no partial result after the page limit, got %d fields", len(object))
+	}
+	if calls != 100 {
+		t.Fatalf("expected the traversal to stop after 100 pages, made %d calls", calls)
 	}
 }
 

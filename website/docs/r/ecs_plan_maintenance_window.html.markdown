@@ -12,7 +12,7 @@ Provides an ECS Plan Maintenance Window resource. A plan maintenance window tell
 
 For information about ECS Plan Maintenance Window and how to use it, see [What is PlanMaintenanceWindow](https://next.api.alibabacloud.com/document/Ecs/2014-05-26/CreatePlanMaintenanceWindow).
 
--> **NOTE:** Available since v2.5.0.
+-> **NOTE:** Available since v2.6.0.
 
 -> **NOTE:** The `start_time` and `end_time` values of `time_period.0.range_list` are in UTC, and each range must span at least 2 hours. Hours range from `00` to `23`; minutes support only `00`.
 

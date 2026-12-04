@@ -12,7 +12,7 @@ The `alicloud_ecs_plan_maintenance_windows` data source provides the account's p
 
 For information on the API and its fields, see [DescribePlanMaintenanceWindows](https://next.api.alibabacloud.com/document/Ecs/2014-05-26/DescribePlanMaintenanceWindows).
 
--> **NOTE:** Available since v2.5.0.
+-> **NOTE:** Available since v2.6.0.
 
 -> **NOTE:** The data source follows the whole `NextToken` pagination of `DescribePlanMaintenanceWindows` before applying `name_regex`, so the result is complete regardless of the number of windows in the region.
 
