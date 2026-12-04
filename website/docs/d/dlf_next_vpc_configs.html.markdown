@@ -13,7 +13,7 @@ This data source provides the DLF Next trusted VPCs (VPC configurations) of the 
 
 For information about DLF Next and how to use it, see [What is DLF Next](https://www.alibabacloud.com/help/en/dlf/).
 
--> **NOTE:** Available since v2.5.0.
+-> **NOTE:** Available since v2.6.0.
 
 -> **NOTE:** The list is account/region level and shared: it contains every trusted VPC of the account, not only the ones managed by Terraform. Filter with `ids` when a specific entry is needed.
 
