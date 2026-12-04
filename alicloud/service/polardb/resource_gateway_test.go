@@ -76,8 +76,8 @@ func TestAccAliCloudPolarDBGateway_basic(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 				ImportStateVerifyIgnore: []string{
-					"zone_id", "db_cluster_class", "auto_renew", "period", "used_time",
-					"security_group_id", "db_type", "modify_time",
+					"zone_id", "auto_renew", "period", "used_time",
+					"security_group_id", "modify_time",
 				},
 			},
 		},

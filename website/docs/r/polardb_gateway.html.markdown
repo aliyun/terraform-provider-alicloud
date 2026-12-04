@@ -107,3 +107,5 @@ PolarDB Gateway can be imported using the ID, e.g.
 ```shell
 $ terraform import alicloud_polardb_gateway.example gw-abc12345678
 ```
+
+-> **NOTE:** `pay_type`, `vpc_id`, `vswitch_id`, `db_type` and `db_cluster_class` are read back from the gateway attribute API after import. The API does not return `zone_id`, `security_group_id`, `auto_renew`, `period` or `used_time`, so these arguments stay empty in the imported state; setting any of them in the configuration after import will show a difference and force replacement, since they are all `ForceNew`.
