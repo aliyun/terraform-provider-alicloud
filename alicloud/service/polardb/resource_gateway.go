@@ -204,6 +204,21 @@ func resourceGatewayRead(d *schema.ResourceData, meta interface{}) error {
 	if err = d.Set("region_id", client.RegionId); err != nil {
 		return errs.WrapError(err)
 	}
+	if value, ok := object["PayType"]; ok && value != nil {
+		if err = d.Set("pay_type", value); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+	if value, ok := object["VpcId"]; ok && value != nil {
+		if err = d.Set("vpc_id", value); err != nil {
+			return errs.WrapError(err)
+		}
+	}
+	if value, ok := object["VSwitchId"]; ok && value != nil {
+		if err = d.Set("vswitch_id", value); err != nil {
+			return errs.WrapError(err)
+		}
+	}
 	if value, ok := object["Status"]; ok && value != nil {
 		if err = d.Set("status", value); err != nil {
 			return errs.WrapError(err)
