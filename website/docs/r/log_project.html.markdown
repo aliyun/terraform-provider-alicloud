@@ -25,6 +25,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -42,6 +50,8 @@ resource "alicloud_log_project" "example" {
 
 Project With Policy Usage
 
+Terraform compares the JSON content of `policy` when planning. If you delete the policy outside Terraform while it is still configured, the next plan proposes restoring it. To clear a configured policy, remove the argument or set it to `"{}"`, then apply.
+
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_log_project&exampleId=5fd3dbc6-77b2-82a8-4d99-137bffbadcb2c329105b&activeTab=example&spm=docs.r.log_project.1.5fd3dbc677&intl_lang=EN_US" target="_blank">
     <img alt="Open in AliCloud" src="https://img.alicdn.com/imgextra/i1/O1CN01hjjqXv1uYUlY56FyX_!!6000000006049-55-tps-254-36.svg" style="max-height: 44px; max-width: 100%;">
@@ -49,6 +59,14 @@ Project With Policy Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -92,9 +110,9 @@ to create SLS project, store and store index one-click, like ECS instances.
 
 The following arguments are supported:
 
-* `policy` - (Optional, Available since v1.197.0) Log project policy, used to set a policy for a project.
+* `policy` - (Optional, String, Available since v1.197.0) The project's access policy as a JSON string. Use `jsonencode` to encode a Terraform object or provide a JSON heredoc. Terraform checks the JSON syntax during planning.
 * `description` - (Optional) Description.
-* `project_name` - (Optional, ForceNew, Available since v1.212.0) The name of the log project. It is the only in one Alicloud account. The project name is globally unique in Alibaba Cloud and cannot be modified after it is created. The naming rules are as follows:
+* `project_name` - (Optional, Computed, ForceNew, String, Available since v1.212.0) The globally unique project name. Specify exactly one of `project_name` and the deprecated `name`; use `project_name` for new configurations. Changing the name replaces the project. The naming rules are as follows:
   - The project name must be globally unique.
   - The name can contain only lowercase letters, digits, and hyphens (-).
   - It must start and end with a lowercase letter or number.

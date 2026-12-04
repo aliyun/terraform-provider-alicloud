@@ -25,19 +25,27 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
 }
 
 resource "alicloud_log_project" "example" {
-  name        = "terraform-example-${random_integer.default.result}"
-  description = "terraform-example"
+  project_name = "terraform-example-${random_integer.default.result}"
+  description  = "terraform-example"
 }
 
 resource "alicloud_log_store" "example" {
-  project               = alicloud_log_project.example.name
-  name                  = "example-store"
+  project_name          = alicloud_log_project.example.project_name
+  logstore_name         = "example-store"
   shard_count           = 3
   auto_split            = true
   max_split_shard_count = 60
@@ -54,6 +62,14 @@ Encrypt Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "region" {
   description = "The region of kms key."
   default     = "cn-hangzhou"
@@ -139,7 +155,7 @@ to create SLS project, store and store index one-click, like ECS instances.
 
 The following arguments are supported:
 
-* `append_meta` - (Optional, Computed) Determines whether to append log meta automatically. The meta includes log receive time and client IP address. Default to `true`.
+* `append_meta` - (Optional, Bool) Whether to append the log receive time and client IP address to logs. Defaults to `true`.
 * `auto_split` - (Optional) Determines whether to automatically split a shard. Default to `false`.
 * `enable_web_tracking` - (Optional) Whether open webtracking. webtracking network tracing, support the collection of HTML log, H5, Ios and android platforms.
 * `encrypt_conf` - (Optional, Computed, List, Available since 1.124.0) Encrypted storage of data, providing data static protection capability, `encrypt_conf` can be updated since 1.188.0 (only enable change is supported when updating logstore). See [`encrypt_conf`](#encrypt_conf) below.
@@ -150,8 +166,8 @@ The following arguments are supported:
 * `metering_mode` - (Optional, Computed, Available since v1.215.0) Metering mode. The default metering mode of ChargeByFunction, ChargeByDataIngest traffic mode.
 * `mode` - (Optional, Computed, Available since 1.202.0) The mode of storage. Default to `standard`, must be `standard` or `query`, `lite`.
 * `project_name` - (Optional, ForceNew, Available since v1.215.0) The project name to the log store belongs. You need to specify one of the attributes: `project_name`, `project`.
-* `retention_period` - (Optional, Computed, Int) The data retention time (in days). Valid values: `1-3650`. Default to `30`. Log store data will be stored permanently when the value is 3650.
-* `shard_count` - (Optional, ForceNew, Computed, Int) The number of shards in this log store. Default to `2`. You can modify it by "Split" or "Merge" operations. [Refer to details](https://www.alibabacloud.com/help/zh/sls/product-overview/shard).
+* `retention_period` - (Optional, Int) The data retention period in days. Valid values: `1` to `3650`. Defaults to `30`. A value of `3650` retains data permanently.
+* `shard_count` - (Optional, ForceNew, Int) The initial number of shards. Defaults to `2`. Use the [shard split or merge operations](https://www.alibabacloud.com/help/zh/sls/product-overview/shard) to change the shard count.
 * `telemetry_type` - (Optional, ForceNew, Available since 1.179.0) Determines whether store type is metric. `Metrics` means metric store, empty means log store.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
