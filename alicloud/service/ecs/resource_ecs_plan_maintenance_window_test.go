@@ -14,17 +14,18 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
+	providerframework "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/framework"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
-	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	sdkschema "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -455,15 +456,12 @@ func TestAccAliCloudECSPlanMaintenanceWindow_identity(t *testing.T) {
 }
 
 type planMaintenanceWindowProtocolProvider struct {
+	fwprovider.Provider
 	client *connectivity.AliyunClient
 }
 
 func (p *planMaintenanceWindowProtocolProvider) Metadata(_ context.Context, _ fwprovider.MetadataRequest, resp *fwprovider.MetadataResponse) {
 	resp.TypeName = "alicloud"
-}
-
-func (p *planMaintenanceWindowProtocolProvider) Schema(_ context.Context, _ fwprovider.SchemaRequest, resp *fwprovider.SchemaResponse) {
-	resp.Schema = providerschema.Schema{}
 }
 
 func (p *planMaintenanceWindowProtocolProvider) Configure(_ context.Context, _ fwprovider.ConfigureRequest, resp *fwprovider.ConfigureResponse) {
@@ -640,7 +638,10 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowProtocolCreateReadFailurePreservesI
 		planAttributes[name] = tftypes.NewValue(objectType.AttributeTypes[name], tftypes.UnknownValue)
 	}
 
-	server := providerserver.NewProtocol5(&planMaintenanceWindowProtocolProvider{client: client})()
+	server := providerserver.NewProtocol5(&planMaintenanceWindowProtocolProvider{
+		Provider: providerframework.NewProvider(&sdkschema.Provider{}),
+		client:   client,
+	})()
 	providerType := tftypes.Object{AttributeTypes: map[string]tftypes.Type{}}
 	providerConfig, err := tfprotov5.NewDynamicValue(providerType, tftypes.NewValue(providerType, map[string]tftypes.Value{}))
 	if err != nil {
