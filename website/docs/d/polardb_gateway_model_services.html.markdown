@@ -17,7 +17,7 @@ Provides a list of PolarDB AI Gateway model services. API keys are intentionally
 
 ```terraform
 data "alicloud_polardb_gateway_model_services" "example" {
-  gateway_id = "pg-abc"
+  gateway_id = alicloud_polardb_gateway.example.id
   protocol   = "openai"
 }
 ```
