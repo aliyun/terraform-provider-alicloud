@@ -54,14 +54,16 @@ func (r *vpcConfigResource) listVpcConfig(ctx context.Context, timeout time.Dura
 	if r.lister != nil {
 		return r.lister(timeout)
 	}
-	return r.vpcConfigServiceInstance().GetVpcConfigWithTimeout(ctx, timeout)
+	var service *vpcConfigService = r.vpcConfigServiceInstance()
+	return service.GetVpcConfigWithTimeout(ctx, timeout)
 }
 
 func (r *vpcConfigResource) updateVpcConfig(ctx context.Context, updates []interface{}, removals []interface{}, timeout time.Duration) error {
 	if r.updater != nil {
 		return r.updater(ctx, updates, removals, timeout)
 	}
-	return r.vpcConfigServiceInstance().UpdateVpcConfigWithTimeout(ctx, updates, removals, timeout)
+	var service *vpcConfigService = r.vpcConfigServiceInstance()
+	return service.UpdateVpcConfigWithTimeout(ctx, updates, removals, timeout)
 }
 
 func (r *vpcConfigResource) vpcConfigNow() time.Time {
