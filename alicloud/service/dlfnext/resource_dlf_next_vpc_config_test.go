@@ -293,7 +293,7 @@ resource "alicloud_dlf_next_vpc_config" "default" {
 func testAccDlfNextVpcConfigWithDataSourceConfig(vpcName string, optionsBlock string) string {
 	return testAccDlfNextVpcConfigConfig(vpcName, optionsBlock) + fmt.Sprintf(`
 data "alicloud_dlf_next_vpc_configs" "default" {
-  ids = [alicloud_vpc.default.id]
+  ids = [alicloud_dlf_next_vpc_config.default.vpc_id]
 }
 `)
 }

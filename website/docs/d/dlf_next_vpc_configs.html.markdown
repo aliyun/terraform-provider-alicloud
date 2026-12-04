@@ -40,7 +40,7 @@ resource "alicloud_dlf_next_vpc_config" "default" {
 }
 
 data "alicloud_dlf_next_vpc_configs" "default" {
-  ids = [alicloud_vpc.default.id]
+  ids = [alicloud_dlf_next_vpc_config.default.vpc_id]
 }
 
 output "trusted_options" {
