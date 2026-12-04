@@ -1,5 +1,8 @@
 ## 1.295.0 (Unreleased)
 
+- **New Resource:** `alicloud_wafv3_cloud_resource`
+- **New Data Source:** `alicloud_wafv3_cloud_resources`
+
 ENHANCEMENTS:
 
 - resource/alicloud_nlb_server_group: support ip_version_affinity_mode. ([#10705](https://github.com/aliyun/terraform-provider-alicloud/issues/10705))
