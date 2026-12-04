@@ -34,9 +34,9 @@ type vpcConfigVpcLister func(timeout time.Duration) ([]interface{}, error)
 func (s *vpcConfigService) GetVpcConfigWithTimeout(ctx context.Context, timeout time.Duration) ([]interface{}, error) {
 	client := s.client
 	request := make(map[string]interface{})
-	response, err := helper.RetryRpcPost(ctx, vpcConfigAction, func() (map[string]interface{}, error) {
-		return client.RoaGet("DlfNext", "2025-03-10", vpcConfigAction, make(map[string]*string), nil, nil)
-	}, timeout, vpcConfigNeedsRetry)
+	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy().WithExtraRetryable(vpcConfigNeedsRetry), func() (map[string]interface{}, error) {
+		return client.RoaGetNoRetry("DlfNext", "2025-03-10", vpcConfigAction, make(map[string]*string), nil, nil)
+	})
 	logs.AddDebug(vpcConfigAction, response, request)
 	if err != nil {
 		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, "vpc-config", vpcConfigAction, errs.AlibabaCloudSdkGoERROR)
@@ -59,9 +59,12 @@ func (s *vpcConfigService) UpdateVpcConfigWithTimeout(ctx context.Context, updat
 	if len(removals) > 0 {
 		request["removals"] = removals
 	}
-	response, err := helper.RetryRpcPost(ctx, vpcConfigAction, func() (map[string]interface{}, error) {
+	response, err := helper.RetryWithPolicy(ctx, timeout, helper.DefaultWritePolicy().WithExtraRetryable(vpcConfigNeedsRetry), func() (map[string]interface{}, error) {
+		if err := ctx.Err(); err != nil {
+			return nil, err
+		}
 		return client.RoaPost("DlfNext", "2025-03-10", vpcConfigAction, make(map[string]*string), nil, request, false)
-	}, timeout, vpcConfigNeedsRetry)
+	})
 	logs.AddDebug(vpcConfigAction, response, request)
 	if err != nil {
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "vpc-config", vpcConfigAction, errs.AlibabaCloudSdkGoERROR)
@@ -69,10 +72,10 @@ func (s *vpcConfigService) UpdateVpcConfigWithTimeout(ctx context.Context, updat
 	return nil
 }
 
-// vpcConfigNeedsRetry is helper.NeedRetry behind a local name so the retry
-// policy reads in one place.
+// vpcConfigNeedsRetry is the transient-error policy behind a local name so the
+// retry policy reads in one place.
 func vpcConfigNeedsRetry(err error) bool {
-	return helper.NeedRetry(err)
+	return helper.ClassifyRetryError(err, nil) != helper.RetryClassNonRetryable
 }
 
 // vpcConfigStringValue stringifies an API value with a nil guard.
