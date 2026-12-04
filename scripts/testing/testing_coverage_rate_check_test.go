@@ -360,6 +360,68 @@ func TestUnitScannerIllegalConfigStillBlocked(t *testing.T) {
 	}
 }
 
+// Aone 85631491: a captured step whose braces invert the raw slice bounds
+// (the first "{" sits after the last "}", e.g. a helper call replacing "}"
+// with "{") used to panic parseConfig with [start > end] and abort the whole
+// coverage check (exit 2). It must be skipped with a readable location, while
+// the standard-template steps of the same function still populate the
+// coverage sets.
+var malformedInvertedBraceStepSrc = fixtureTab(`func TestAccAliCloudMalformedInvertedBrace_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: strings.Replace(base, "}", "{", 1),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"name": "test",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerMalformedInvertedBraceStepSkippedNotPanicked(t *testing.T) {
+	ok, mustSet, _ := parseCoverageFixture(t, malformedInvertedBraceStepSrc)
+	if !ok {
+		t.Fatalf("scanner must skip the malformed step and keep parsing; got parse failure")
+	}
+	if !mustSet.Contains("name") {
+		t.Fatalf("expected 'name' captured from the standard-template step after the malformed one; got %v", mustSet.ToSlice())
+	}
+}
+
+// Aone 85631491 variant: a capture that opens a "{" but never closes a "}"
+// also inverts the slice bounds (LastIndex returns -1). It must be skipped
+// the same way instead of panicking, and later steps must still be scored.
+var malformedUnclosedBraceStepSrc = fixtureTab(`func TestAccAliCloudMalformedUnclosedBrace_basic(t *testing.T) {
+»cases := []resource.TestStep{
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"name": "test",
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»»{
+»»»Config: testAccConfig(map[string]interface{}{
+»»»»"name": "test2",
+»»»}),
+»»»Check: resource.ComposeAggregateTestCheckFunc(),
+»»},
+»}
+}
+`)
+
+func TestUnitScannerMalformedUnclosedBraceStepSkippedNotPanicked(t *testing.T) {
+	ok, mustSet, _ := parseCoverageFixture(t, malformedUnclosedBraceStepSrc)
+	if !ok {
+		t.Fatalf("scanner must skip the unclosed-brace step and keep parsing; got parse failure")
+	}
+	if !mustSet.Contains("name") {
+		t.Fatalf("expected 'name' captured from the step after the unclosed-brace one; got %v", mustSet.ToSlice())
+	}
+}
+
 // PlanOnly modify-coverage semantics (Aone 88271295 residual defect): a
 // PlanOnly step only refreshes the plan, it never applies, so a field whose
 // value changes only inside a PlanOnly step must NOT enter testModifySet —

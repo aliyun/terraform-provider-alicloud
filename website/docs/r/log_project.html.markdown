@@ -30,6 +30,9 @@ terraform {
     alicloud = {
       source = "aliyun/alicloud"
     }
+    random = {
+      source = "hashicorp/random"
+    }
   }
 }
 
@@ -63,6 +66,9 @@ terraform {
   required_providers {
     alicloud = {
       source = "aliyun/alicloud"
+    }
+    random = {
+      source = "hashicorp/random"
     }
   }
 }
