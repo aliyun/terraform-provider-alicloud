@@ -724,7 +724,7 @@ func TestAccAliCloudSlsProject_basic4209_twin(t *testing.T) {
 
 // Test Sls Project. <<< Resource test cases, automatically generated.
 
-// TestAccAliCloudSlsProject_signVersionV4 is the path-A representative for
+// SkipTestAccAliCloudSlsProject_signVersionV4 is the path-A representative for
 // v4 signature regression testing. It exercises the SDK v2 client.Do("Sls",
 // ...) path under a provider configured with sign_version.sls = "v4" (and
 // sign_version.oss = "v4"), matching the real-world provider.tf that first
@@ -757,7 +757,9 @@ func TestAccAliCloudSlsProject_basic4209_twin(t *testing.T) {
 // produce flakes unrelated to the provider wiring we are actually testing.
 // Running this test requires ALICLOUD_ACCESS_KEY whose account has access
 // to cn-hangzhou-acdr-ut-3.
-func TestAccAliCloudSlsProject_signVersionV4(t *testing.T) {
+// Disabled: the CI accounts receive 401 Unauthorized / AccessKeyId not found.
+// Restore the TestAcc prefix once these accounts can access the endpoint.
+func SkipTestAccAliCloudSlsProject_signVersionV4(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_log_project.default"
 	ra := acctest.ResourceAttrInit(resourceId, AlicloudSlsProjectMap4209)

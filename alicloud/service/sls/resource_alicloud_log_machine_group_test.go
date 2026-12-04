@@ -160,7 +160,7 @@ var logMachineGroupMap = map[string]string{
 //	  alicloud_sls_logtail_pipeline_config, alicloud_sls_machine_group,
 //	  alicloud_sls_oss_export_sink, alicloud_sls_scheduled_sql,
 //	  alicloud_log_project (Create / main Read / Update / Delete)
-//	  → represented by TestAccAliCloudSlsProject_signVersionV4.
+//	  → SkipTestAccAliCloudSlsProject_signVersionV4 (disabled pending endpoint access).
 //
 //	Path B — WithLogClient (aliyun-log-go-sdk) → applyLogClientSignVersion:
 //	  alicloud_log_alert, alicloud_log_alert_resource, alicloud_log_audit,
@@ -184,7 +184,7 @@ var logMachineGroupMap = map[string]string{
 //
 // The endpoint is hard-coded to cn-hangzhou-acdr-ut-3.log.aliyuncs.com
 // because only a v4-only endpoint is a meaningful environment for this
-// test — see the sibling TestAccAliCloudSlsProject_signVersionV4 doc
+// test — see the sibling SkipTestAccAliCloudSlsProject_signVersionV4 doc
 // comment for why public endpoints are unsuitable. Running this test
 // requires ALICLOUD_ACCESS_KEY whose account has access to
 // cn-hangzhou-acdr-ut-3.
@@ -227,7 +227,7 @@ func TestAccAliCloudLogMachineGroup_signVersionV4(t *testing.T) {
 			// post-import refresh and inline `provider "alicloud" {...}`
 			// blocks do not reliably propagate custom endpoints /
 			// sign_version into it. See the matching note on
-			// TestAccAliCloudSlsProject_signVersionV4.
+			// SkipTestAccAliCloudSlsProject_signVersionV4.
 		},
 	})
 }
