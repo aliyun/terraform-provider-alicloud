@@ -58,7 +58,7 @@ resource "alicloud_ram_role" "default" {
     ],
     "Version": "1"
   }
-  EOF
+EOF
   description                 = "this is a role test."
 }
 
