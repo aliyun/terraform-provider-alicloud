@@ -111,7 +111,7 @@ The following arguments are supported:
   - `PL1`: A single ESSD delivers up to 50,000 random read/write IOPS.
   - `PL2`: A single ESSD delivers up to 100,000 random read/write IOPS.
   - `PL3`: A single ESSD delivers up to 1,000,000 random read/write IOPS.
-* `provisioned_iops` - (Optional, Int, Available since v1.237.0) The provisioned read/write IOPS of the ESSD AutoPL disk. Valid values: 0 to min{50,000, 1,000 × Capacity - Baseline IOPS}.
+* `provisioned_iops` - (Optional, Int, Available since v1.237.0) The provisioned read/write IOPS of the ESSD AutoPL disk. Valid values: `0` to min{50,000, 1,000 × Capacity - Baseline IOPS}.
 
   -> **NOTE:** `provisioned_iops` is only valid when `category` is `cloud_auto`.
 * `resource_group_id` - (Optional) The ID of the resource group to which to add the disk.

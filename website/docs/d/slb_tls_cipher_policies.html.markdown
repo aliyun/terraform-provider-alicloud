@@ -69,5 +69,5 @@ The following attributes are exported in addition to the arguments listed above:
 ### `policies-relate_listeners`
 
 * `load_balancer_id` - The ID of SLB instance.
-* `port` - Listening port. Valid value: 1 to 65535.
+* `port` - Listening port. Valid value: `1` to `65535`.
 * `protocol` - Snooping protocols. Valid values: `TCP`, `UDP`, `HTTP`, or `HTTPS`.

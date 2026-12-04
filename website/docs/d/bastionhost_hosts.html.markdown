@@ -46,9 +46,9 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of Host IDs.
 * `instance_id` - (Required) Specify the new create a host where the Bastion host ID of.
 * `name_regex` - (Optional) A regex string to filter results by Host name.
-* `os_type` - (Optional) Specify the new create the host's operating system. Valid values: Linux Windows.
+* `os_type` - (Optional) Specify the new create the host's operating system. Valid values: `Linux` Windows.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `source` - (Optional) Specify the new create a host of source. Valid values: Local: localhost Ecs:ECS instance Rds:RDS exclusive cluster host.
+* `source` - (Optional) Specify the new create a host of source. Valid values: `Local`: localhost Ecs:ECS instance Rds:RDS exclusive cluster host.
 * `source_instance_id` - (Optional) Specify the newly created ECS instance ID or dedicated cluster host ID.
 * `source_instance_state` - (Optional) The source instance state.
 
@@ -65,7 +65,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The hosts supports the following attributes:
 
-* `active_address_type` - Specify the new create a host of address types. Valid values: Public: the IP address of a Public network Private: Private network address.
+* `active_address_type` - Specify the new create a host of address types. Valid values: `Public`: the IP address of a Public network Private: Private network address.
 * `comment` - Specify a host of notes, supports up to 500 characters.
 * `host_id` - The host ID.
 * `host_name` - Specify the new create a host name of the supports up to 128 characters.
@@ -73,9 +73,9 @@ The hosts supports the following attributes:
 * `host_public_address` - Specify the new create a host of the IP address of a public network, it is possible to use the domain name or IP ADDRESS.
 * `id` - The ID of the Host.
 * `instance_id` - Specify the new create a host where the Bastion host ID of.
-* `os_type` - Specify the new create the host's operating system. Valid values: Linux Windows.
+* `os_type` - Specify the new create the host's operating system. Valid values: `Linux` Windows.
 * `protocols` - The host of the protocol information.
-* `source` - Specify the new create a host of source. Valid values: Local: localhost Ecs:ECS instance Rds:RDS exclusive cluster host.
+* `source` - Specify the new create a host of source. Valid values: `Local`: localhost Ecs:ECS instance Rds:RDS exclusive cluster host.
 * `source_instance_id` - Specify the newly created ECS instance ID or dedicated cluster host ID.
 
 ---

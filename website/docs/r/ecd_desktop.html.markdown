@@ -134,9 +134,9 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 10 mines) Used when create the Desktop.
-* `delete` - (Defaults to 10 mines) Used when delete the Desktop.
-* `update` - (Defaults to 20 mines) Used when update the Desktop.
+* `create` - (Defaults to `10` mines) Used when create the Desktop.
+* `delete` - (Defaults to `10` mines) Used when delete the Desktop.
+* `update` - (Defaults to `20` mines) Used when update the Desktop.
 
 ## Import
 

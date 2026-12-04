@@ -55,19 +55,37 @@ var (
 		"max_results": {},
 	}
 	// Attribute-phase modifiers are matched only inside a CLOSED parenthesized
-	// modifier group whose members are modifier tokens — "(Optional)",
-	// "(Required, ForceNew)" — not free-form prose. attributeFieldRegex
-	// captures the whole description tail in words[2], so a plain Contains
-	// would mistake prose like "Optional metadata returned by the service."
-	// or "Required for subsequent API calls." for a modifier, and the prior
-	// \([^)]*\b<modifier>\b would also match an unclosed "(Optional" or a
+	// group whose members all belong to the documentation vocabulary —
+	// "(Optional)", "(Required, ForceNew)" — not free-form prose.
+	// attributeFieldRegex captures the whole description tail in words[2], so a
+	// plain Contains would mistake prose like "Optional metadata returned by the
+	// service." or "Required for subsequent API calls." for a modifier, and the
+	// prior \([^)]*\b<modifier>\b would also match an unclosed "(Optional" or a
 	// prose parenthesis like "(Required for subsequent API calls)" /
-	// "(Optional metadata returned by the service)". The group regex requires
-	// a closing ")" and only modifier tokens (Optional/Required/ForceNew/
-	// Deprecated, comma-separated) inside, so prose and unclosed parens are
-	// rejected; multi-token groups and Deprecated's legacy Contains behavior
-	// are preserved.
-	attrModifierGroupRe = regexp.MustCompile(`\(\s*(?:Optional|Required|ForceNew|Deprecated)(?:\s*,\s*(?:Optional|Required|ForceNew|Deprecated))*\s*\)`)
+	// "(Optional metadata returned by the service)".
+	//
+	// The group pattern deliberately leaves the member check to
+	// attrModifierMemberRe instead of spelling the modifiers into the pattern:
+	// a group that also names the type — "(Optional, List)", the shape a nested
+	// block keeps after being pasted out of the Argument Reference — used to be
+	// rejected as a whole, so the bullet lost its Optional marker and the gate
+	// demanded "(Optional)" on a line that already said it. Prose and unclosed
+	// parens are still rejected, because none of their members match the
+	// vocabulary; one stray word still voids the whole group.
+	//
+	// The vocabulary is the documentation contract: the modifier tokens, the
+	// schema-derived type names, and the Computed/Sensitive/Deprecated markers
+	// that legitimately ride along with them. Version metadata
+	// ("Available since v1.283.0", "Available in v1.140.0+") is admitted too:
+	// it shares the group with a real modifier in the docs, so voiding the
+	// group would take the Optional marker down with it. It never yields a
+	// modifier of its own — attrVersionMemberRe only keeps the group alive —
+	// and a non-version tail ("Available since the next release") still voids
+	// the group.
+	// No capture group: attrModifierGroups only consumes the whole match.
+	attrModifierGroupRe  = regexp.MustCompile(`\([^()]*\)`)
+	attrModifierMemberRe = regexp.MustCompile(`^(?:Optional|Required|ForceNew|Deprecated|Computed|Sensitive|List|List of String|Set|Map|MapString|JsonString|String|Int|Float|Bool|Number|Object)$`)
+	attrVersionMemberRe  = regexp.MustCompile(`^(?:Available|Deprecated)(?:\s+(?:since|in|from))?\s+(?:v?\d[\w.+]*|待发布)\.?$`)
 	// Argument lines carry additional metadata such as Computed, List and
 	// Available since. Parse only the first closed parenthesized group; later
 	// prose such as "Required when ..." is not a schema modifier. Modifiers may
@@ -936,6 +954,31 @@ func parseResourceDocs(resourceName, docsPath string, isResource bool, resourceA
 	return duplicates, nil
 }
 
+// attrModifierGroups returns the closed parenthesized groups of an
+// attribute-phase description tail whose comma-separated members all belong to
+// the documentation vocabulary. A group is taken whole or dropped whole: one
+// prose member — "(Required for subsequent API calls)" — voids it, so a
+// sentence cannot be promoted into a modifier by its first word.
+func attrModifierGroups(text string) []string {
+	groups := attrModifierGroupRe.FindAllString(text, -1)
+	matched := make([]string, 0, len(groups))
+	for _, group := range groups {
+		members := strings.Split(strings.TrimSuffix(strings.TrimPrefix(group, "("), ")"), ",")
+		vocabulary := true
+		for _, member := range members {
+			member = strings.TrimSpace(member)
+			if !attrModifierMemberRe.MatchString(member) && !attrVersionMemberRe.MatchString(member) {
+				vocabulary = false
+				break
+			}
+		}
+		if vocabulary {
+			matched = append(matched, group)
+		}
+	}
+	return matched
+}
+
 func parseMatchLine(words []string, phase, rootName string) *ResourceAttribute {
 	// A backticked bullet that does not name an attribute — "HTTP Listener",
 	// "foo.bar", a path — is a documentation grouping or see-also line. Keeping
@@ -989,9 +1032,9 @@ func parseMatchLine(words []string, phase, rootName string) *ResourceAttribute {
 		// for subsequent API calls." as modifiers, and an unclosed "(Optional"
 		// or a prose parenthesis like "(Required for subsequent API calls)" /
 		// "(Optional metadata returned by the service)" would also be wrong.
-		// Match only a closed modifier group whose members are modifier tokens;
+		// Match only a closed group whose members are documentation vocabulary;
 		// Deprecated keeps its legacy Contains behavior.
-		for _, group := range attrModifierGroupRe.FindAllString(words[2], -1) {
+		for _, group := range attrModifierGroups(words[2]) {
 			if strings.Contains(group, "Optional") {
 				result.Optional = "true"
 			}

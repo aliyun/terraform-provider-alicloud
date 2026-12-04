@@ -79,7 +79,7 @@ The following arguments are supported:
 * `delete_with_instance` - (Optional, Bool, Available since v1.283.0) Specifies whether to release the disk together with the instance. Valid values:
   - `true`: The disk is released together with the instance when the instance is released.
   - `false`: The disk is retained when the instance is released.
-* `description` - (Optional) The disk description. It must be 2 to 256 characters in length and cannot start with 'http:// 'or 'https.
+* `description` - (Optional) The disk description. It must be 2 to 256 characters in length and cannot start with `http://` or `https`.
 
   -> **NOTE:** From version 1.281.0, `description` can be modified.
 
@@ -128,14 +128,14 @@ For more information about how to select an ESSD performance level, see [ESSD cl
   - `Elastic_ephemeral_disk_standard`:64-8,192.
   - `Elastic_ephemeral_disk_premium`:64 to 8,192.
 
-If you specify the 'SnapshotId' parameter, the 'SnapshotId' parameter and the 'Size' parameter have the following limitations:
+If you specify the `SnapshotId` parameter, the `SnapshotId` parameter and the `Size` parameter have the following limitations:
 
-- If the snapshot capacity corresponding to the 'SnapshotId' parameter is greater than the set 'Size' parameter value, the actual size of the cloud disk created is the size of the specified snapshot.
-- If the snapshot capacity corresponding to the 'SnapshotId' parameter is less than the set 'Size' parameter value, the size of the cloud disk created is the specified 'Size' parameter value.
+- If the snapshot capacity corresponding to the `SnapshotId` parameter is greater than the set `Size` parameter value, the actual size of the cloud disk created is the size of the specified snapshot.
+- If the snapshot capacity corresponding to the `SnapshotId` parameter is less than the set `Size` parameter value, the size of the cloud disk created is the specified `Size` parameter value.
 
-* `snapshot_id` - (Optional, ForceNew) The snapshot used to create the cloud disk. Snapshots made on or before July 15, 2013 cannot be used to create cloud disks. The 'SnapshotId' parameter and the 'Size' parameter have the following limitations:
-  - If the snapshot capacity corresponding to the 'SnapshotId' parameter is greater than the set 'Size' parameter value, the actual size of the cloud disk created is the size of the specified snapshot.
-  - If the snapshot capacity corresponding to the 'SnapshotId' parameter is less than the set 'Size' parameter value, the size of the cloud disk created is the specified 'Size' parameter value.
+* `snapshot_id` - (Optional, ForceNew) The snapshot used to create the cloud disk. Snapshots made on or before July 15, 2013 cannot be used to create cloud disks. The `SnapshotId` parameter and the `Size` parameter have the following limitations:
+  - If the snapshot capacity corresponding to the `SnapshotId` parameter is greater than the set `Size` parameter value, the actual size of the cloud disk created is the size of the specified snapshot.
+  - If the snapshot capacity corresponding to the `SnapshotId` parameter is less than the set `Size` parameter value, the size of the cloud disk created is the specified `Size` parameter value.
   - Snapshots are not supported for creating elastic temporary disks.
 * `tags` - (Optional, Map, Available since v1.283.0) The list of tags.
 * `type` - (Optional) The method of expanding the disk. Value range:

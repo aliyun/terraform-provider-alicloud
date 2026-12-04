@@ -131,7 +131,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The resource ID in terraform of Express Sync Share Attachment. The value is formate as <express_sync_id>:<gateway_id>:<share_name>.
+* `id` - The resource ID in terraform of Express Sync Share Attachment. The value is formate as `<express_sync_id>:<gateway_id>:<share_name>`.
 
 ## Timeouts
 

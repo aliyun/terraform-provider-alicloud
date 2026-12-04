@@ -1,10 +1,13 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"reflect"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -686,6 +689,676 @@ func TestAccOther(t *testing.T) {}`
 		s := selectScope(before, fixture(t, files), []string{file})
 		if len(s.Blocked) != 0 || (len(s.Packages[dir]) != 0) != (sibling != "") {
 			t.Fatalf("incorrect protocol callback scope with sibling %q: %+v", sibling, s)
+		}
+	}
+}
+
+// TestUnit prefix: these regression cases must be collected by the remote
+// quick unit gate (scripts/ci/changed-unit-tests.go only collects TestUnit*).
+func TestUnitAccScopeNamedFuncTypeCallbackMatchesStructReceiver(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const other = dir + "/other_test.go"
+	const imports = `import (
+	"context"
+	"testing"
+
+	tfjson "github.com/hashicorp/terraform-json"
+	plancheck "github.com/hashicorp/terraform-plugin-testing/helper/plancheck"
+)
+`
+	const funcTypeSrc = `package demo_test
+` + imports + `type accountPlanCheckFunc func(*tfjson.Plan) error
+
+// The named function type carries a plancheck.PlanCheck callback for both the
+// PostApplyPostRefresh and PreApply phases; every construction site is a
+// conversion on the type name inside the unit test below.
+func (f accountPlanCheckFunc) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f(req.Plan)
+}
+
+func TestUnitAccountCallback(t *testing.T) {
+	postApply := accountPlanCheckFunc(func(*tfjson.Plan) error { return nil })
+	preApply := accountPlanCheckFunc(func(*tfjson.Plan) error { return nil })
+	runPlanChecks(postApply, preApply)
+}
+`
+	const structSrc = `package demo_test
+` + imports + `type accountPlanCheck struct {
+	check func(*tfjson.Plan) error
+}
+
+func (f accountPlanCheck) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f.check(req.Plan)
+}
+
+func TestUnitAccountCallback(t *testing.T) {
+	postApply := accountPlanCheck{check: func(*tfjson.Plan) error { return nil }}
+	preApply := accountPlanCheck{check: func(*tfjson.Plan) error { return nil }}
+	runPlanChecks(postApply, preApply)
+}
+`
+	shapes := []struct {
+		name      string
+		source    string
+		body      string
+		mutated   string
+		cbType    string
+		construct string
+	}{
+		{
+			name:      "named function type",
+			source:    funcTypeSrc,
+			body:      "resp.Error = f(req.Plan)",
+			mutated:   "resp.Error = changed(f(req.Plan))",
+			cbType:    "accountPlanCheckFunc",
+			construct: "accountPlanCheckFunc(nil)",
+		},
+		{
+			name:      "struct",
+			source:    structSrc,
+			body:      "resp.Error = f.check(req.Plan)",
+			mutated:   "resp.Error = changed(f.check(req.Plan))",
+			cbType:    "accountPlanCheck",
+			construct: "accountPlanCheck{check: nil}",
+		},
+	}
+	scenarios := []struct {
+		name      string
+		sibling   func(cbType, construct string) string
+		full      bool
+		wantCases []string
+	}{
+		{
+			name:      "unit-only construction",
+			sibling:   nil,
+			full:      false,
+			wantCases: nil,
+		},
+		{
+			name: "acceptance invokes the unit test",
+			sibling: func(cbType, construct string) string {
+				return "package demo_test\n\nfunc TestAccViaUnit(t *testing.T) { TestUnitAccountCallback(t) }"
+			},
+			full:      true,
+			wantCases: []string{"TestAccExisting", "TestAccViaUnit"},
+		},
+		{
+			name: "acceptance consumes the callback directly",
+			sibling: func(cbType, construct string) string {
+				return "package demo_test\n\nimport \"context\"\n\nfunc TestAccDirect(t *testing.T) {\n\tvar cb " + cbType + "\n\tcb.CheckPlan(context.Background(), nil)\n}"
+			},
+			full:      false,
+			wantCases: []string{"TestAccDirect"},
+		},
+		{
+			name: "acceptance passes the callback to the framework",
+			sibling: func(cbType, construct string) string {
+				return "package demo_test\n\nfunc TestAccFramework(t *testing.T) { runPlanChecks(" + construct + ", nil) }"
+			},
+			full:      true,
+			wantCases: []string{"TestAccExisting", "TestAccFramework"},
+		},
+		{
+			name: "callback escapes to a package variable",
+			sibling: func(cbType, construct string) string {
+				return "package demo_test\n\nvar shared = " + construct + "\n\nfunc TestAccShared(t *testing.T) { runPlanChecks(shared, nil) }"
+			},
+			full:      true,
+			wantCases: []string{"TestAccExisting", "TestAccShared"},
+		},
+	}
+	for _, scenario := range scenarios {
+		var scopes []accScope
+		for _, shape := range shapes {
+			files := map[string]string{file: shape.source + "func TestAccExisting(t *testing.T) {}\n"}
+			if scenario.sibling != nil {
+				files[other] = scenario.sibling(shape.cbType, shape.construct)
+			}
+			before := fixture(t, files)
+			files[file] = strings.Replace(files[file], shape.body, shape.mutated, 1)
+			s := selectScope(before, fixture(t, files), []string{file})
+			scopes = append(scopes, s)
+			if len(s.Blocked) != 0 {
+				t.Fatalf("%s / %s: unexpected blockers: %+v", scenario.name, shape.name, s)
+			}
+			if (len(s.FullPackages[dir]) != 0) != scenario.full {
+				t.Fatalf("%s / %s: full-package expansion = %v, want %v: %+v", scenario.name, shape.name, s.FullPackages, scenario.full, s)
+			}
+			if !reflect.DeepEqual(s.Packages[dir], scenario.wantCases) {
+				t.Fatalf("%s / %s: cases = %v, want %v", scenario.name, shape.name, s.Packages[dir], scenario.wantCases)
+			}
+		}
+		if !reflect.DeepEqual(scopes[0], scopes[1]) {
+			t.Fatalf("%s: named function type and struct receivers disagree: %+v vs %+v", scenario.name, scopes[0], scopes[1])
+		}
+	}
+	// A wholly added test file mirrors the original failure: the file's own new
+	// acceptance test is selected, but the unit-only callback must not expand the
+	// package selection.
+	for _, shape := range shapes {
+		before := fixture(t, map[string]string{file: "package demo_test\n\nfunc TestAccDemo(t *testing.T) {}\n"})
+		after := fixture(t, map[string]string{file: shape.source + "func TestAccDemo(t *testing.T) {}\n"})
+		s := selectScope(before, after, []string{file})
+		if len(s.Blocked) != 0 || len(s.FullPackages) != 0 || !reflect.DeepEqual(s.Packages, map[string][]string{dir: {"TestAccDemo"}}) {
+			t.Fatalf("%s: newly added callback file must only select its own new test: %+v", shape.name, s)
+		}
+	}
+}
+
+func TestUnitAccScopeExportedNamedFuncTypeCallbackStaysFailClosed(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const source = `package demo_test
+import (
+	"context"
+	"testing"
+
+	tfjson "github.com/hashicorp/terraform-json"
+	plancheck "github.com/hashicorp/terraform-plugin-testing/helper/plancheck"
+)
+type AccountPlanCheckFunc func(*tfjson.Plan) error
+func (f AccountPlanCheckFunc) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f(req.Plan)
+}
+func TestUnitAccountCallback(t *testing.T) {
+	runPlanChecks(AccountPlanCheckFunc(func(*tfjson.Plan) error { return nil }), nil)
+}
+func TestAccExisting(t *testing.T) {}
+`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "resp.Error = f(req.Plan)", "resp.Error = changed(f(req.Plan))", 1)})
+	s := selectScope(before, after, []string{file})
+	if len(s.Blocked) != 0 || len(s.FullPackages[dir]) == 0 {
+		t.Fatalf("exported callback receiver must stay fail-closed: %+v", s)
+	}
+}
+
+// A unit consumer that stores the callback into interface-typed package state
+// breaks the unit-only receiver proof: the stored value can reach an
+// acceptance test through storage the reference graph never connects. Both
+// the named function type and the struct carrier must stay fail-closed with
+// the consuming acceptance test selected, never a silent empty scope.
+func TestUnitAccScopeInterfaceStateEscapeStaysFailClosed(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const other = dir + "/other_test.go"
+	const imports = `import (
+	"context"
+	"testing"
+
+	tfjson "github.com/hashicorp/terraform-json"
+	plancheck "github.com/hashicorp/terraform-plugin-testing/helper/plancheck"
+)
+`
+	const funcTypeSrc = `package demo_test
+` + imports + `type accountPlanCheckFunc func(*tfjson.Plan) error
+
+func (f accountPlanCheckFunc) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f(req.Plan)
+}
+`
+	const structSrc = `package demo_test
+` + imports + `type accountPlanCheck struct {
+	check func(*tfjson.Plan) error
+}
+
+func (f accountPlanCheck) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f.check(req.Plan)
+}
+`
+	shapes := []struct {
+		name      string
+		source    string
+		body      string
+		mutated   string
+		construct string
+	}{
+		{
+			name:      "named function type",
+			source:    funcTypeSrc,
+			body:      "resp.Error = f(req.Plan)",
+			mutated:   "resp.Error = changed(f(req.Plan))",
+			construct: "accountPlanCheckFunc(func(*tfjson.Plan) error { return nil })",
+		},
+		{
+			name:      "struct",
+			source:    structSrc,
+			body:      "resp.Error = f.check(req.Plan)",
+			mutated:   "resp.Error = changed(f.check(req.Plan))",
+			construct: "accountPlanCheck{check: func(*tfjson.Plan) error { return nil }}",
+		},
+	}
+	scenarios := []struct {
+		name    string
+		write   func(construct string) string
+		sibling string
+	}{
+		{
+			name: "unit test stores the callback in a package-level interface variable",
+			write: func(construct string) string {
+				return "func TestUnitAccountCallback(t *testing.T) {\n\tpc = " + construct + "\n}"
+			},
+			sibling: "package demo_test\n\nimport (\n\t\"testing\"\n\n\tplancheck \"github.com/hashicorp/terraform-plugin-testing/helper/plancheck\"\n)\n\nvar pc plancheck.PlanCheck\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(pc) }\n",
+		},
+		{
+			name: "unit test stores the callback in an interface field of package-level state",
+			write: func(construct string) string {
+				return "func TestUnitAccountCallback(t *testing.T) {\n\tshared.check = " + construct + "\n}"
+			},
+			sibling: "package demo_test\n\nimport (\n\t\"testing\"\n\n\tplancheck \"github.com/hashicorp/terraform-plugin-testing/helper/plancheck\"\n)\n\ntype sharedState struct {\n\tcheck plancheck.PlanCheck\n}\n\nvar shared sharedState\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(shared.check) }\n",
+		},
+	}
+	for _, scenario := range scenarios {
+		var scopes []accScope
+		for _, shape := range shapes {
+			source := shape.source + scenario.write(shape.construct)
+			files := map[string]string{
+				file:  source + "\nfunc TestAccExisting(t *testing.T) {}\n",
+				other: scenario.sibling,
+			}
+			before := fixture(t, files)
+			files[file] = strings.Replace(files[file], shape.body, shape.mutated, 1)
+			s := selectScope(before, fixture(t, files), []string{file})
+			scopes = append(scopes, s)
+			if len(s.Blocked) != 0 {
+				t.Fatalf("%s / %s: unexpected blockers: %+v", scenario.name, shape.name, s)
+			}
+			if len(s.FullPackages[dir]) == 0 {
+				t.Fatalf("%s / %s: interface state escape must stay fail-closed (full-package expansion), got %+v", scenario.name, shape.name, s)
+			}
+			found := false
+			for _, name := range s.Packages[dir] {
+				if name == "TestAccEscape" {
+					found = true
+				}
+			}
+			if !found {
+				t.Fatalf("%s / %s: consuming acceptance test must be selected: %+v", scenario.name, shape.name, s)
+			}
+		}
+		if !reflect.DeepEqual(scopes[0], scopes[1]) {
+			t.Fatalf("%s: named function type and struct receivers disagree: %+v vs %+v", scenario.name, scopes[0], scopes[1])
+		}
+	}
+}
+
+// A unit consumer can hand the callback to a same-package helper that stores
+// it into package-level interface state. The direct-write guard only inspects
+// the consumer's own assignments, so a write made inside a callee leaves no
+// evidence in the reference graph and the certification used to produce a
+// silent empty scope. Consumers whose same-package call chain reaches a
+// package state write — directly or through further helpers — must stay
+// fail-closed with the consuming acceptance test selected, for both carriers;
+// a defined helper without state writes keeps the unit-only proof.
+func TestUnitAccScopeHelperIndirectStateEscapeStaysFailClosed(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const other = dir + "/other_test.go"
+	const imports = `import (
+	"context"
+	"testing"
+
+	tfjson "github.com/hashicorp/terraform-json"
+	plancheck "github.com/hashicorp/terraform-plugin-testing/helper/plancheck"
+)
+`
+	const funcTypeSrc = `package demo_test
+` + imports + `type accountPlanCheckFunc func(*tfjson.Plan) error
+
+func (f accountPlanCheckFunc) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f(req.Plan)
+}
+`
+	const structSrc = `package demo_test
+` + imports + `type accountPlanCheck struct {
+	check func(*tfjson.Plan) error
+}
+
+func (f accountPlanCheck) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f.check(req.Plan)
+}
+`
+	shapes := []struct {
+		name      string
+		source    string
+		body      string
+		mutated   string
+		construct string
+	}{
+		{
+			name:      "named function type",
+			source:    funcTypeSrc,
+			body:      "resp.Error = f(req.Plan)",
+			mutated:   "resp.Error = changed(f(req.Plan))",
+			construct: "accountPlanCheckFunc(func(_ *tfjson.Plan) error { return nil })",
+		},
+		{
+			name:      "struct",
+			source:    structSrc,
+			body:      "resp.Error = f.check(req.Plan)",
+			mutated:   "resp.Error = changed(f.check(req.Plan))",
+			construct: "accountPlanCheck{check: func(_ *tfjson.Plan) error { return nil }}",
+		},
+	}
+	scenarios := []struct {
+		name    string
+		helper  string
+		sibling string
+		full    bool
+	}{
+		{
+			name:    "helper stores the callback in a package-level interface variable",
+			helper:  "func install(c plancheck.PlanCheck) {\n\tpc = c\n}",
+			sibling: "package demo_test\n\nimport (\n\t\"testing\"\n\n\tplancheck \"github.com/hashicorp/terraform-plugin-testing/helper/plancheck\"\n)\n\nvar pc plancheck.PlanCheck\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(pc) }\n",
+			full:    true,
+		},
+		{
+			name:    "helper chain stores the callback in an interface field of package-level state",
+			helper:  "func install(c plancheck.PlanCheck) { store(c) }\nfunc store(c plancheck.PlanCheck) { shared.check = c }",
+			sibling: "package demo_test\n\nimport (\n\t\"testing\"\n\n\tplancheck \"github.com/hashicorp/terraform-plugin-testing/helper/plancheck\"\n)\n\ntype sharedState struct {\n\tcheck plancheck.PlanCheck\n}\n\nvar shared sharedState\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(shared.check) }\n",
+			full:    true,
+		},
+		{
+			name:    "defined helper without state writes keeps the unit-only proof",
+			helper:  "func keep(c plancheck.PlanCheck) { _ = c }",
+			sibling: "package demo_test\n\nimport (\n\t\"testing\"\n\n\tplancheck \"github.com/hashicorp/terraform-plugin-testing/helper/plancheck\"\n)\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(nil) }\n",
+			full:    false,
+		},
+	}
+	for _, scenario := range scenarios {
+		var scopes []accScope
+		for _, shape := range shapes {
+			source := shape.source + scenario.helper + "\nfunc TestUnitAccountCallback(t *testing.T) {\n\tinstall(" + shape.construct + ")\n}\n"
+			files := map[string]string{
+				file:  source + "\nfunc TestAccExisting(t *testing.T) {}\n",
+				other: scenario.sibling,
+			}
+			before := fixture(t, files)
+			files[file] = strings.Replace(files[file], shape.body, shape.mutated, 1)
+			s := selectScope(before, fixture(t, files), []string{file})
+			scopes = append(scopes, s)
+			if len(s.Blocked) != 0 {
+				t.Fatalf("%s / %s: unexpected blockers: %+v", scenario.name, shape.name, s)
+			}
+			if (len(s.FullPackages[dir]) != 0) != scenario.full {
+				t.Fatalf("%s / %s: full-package expansion = %v, want %v: %+v", scenario.name, shape.name, s.FullPackages, scenario.full, s)
+			}
+			found := false
+			for _, name := range s.Packages[dir] {
+				if name == "TestAccEscape" {
+					found = true
+				}
+			}
+			if found != scenario.full {
+				t.Fatalf("%s / %s: consuming acceptance test selection = %v, want %v: %+v", scenario.name, shape.name, found, scenario.full, s)
+			}
+		}
+		if !reflect.DeepEqual(scopes[0], scopes[1]) {
+			t.Fatalf("%s: named function type and struct receivers disagree: %+v vs %+v", scenario.name, scopes[0], scopes[1])
+		}
+	}
+}
+
+// A unit consumer can hand the callback to a same-package helper's method
+// instead of a plain function. The callee recording used to follow only plain
+// identifier calls, so a write made inside a helper-struct method left the
+// consumer's state-write guard empty and the certification produced a silent
+// empty scope. Method-mediated writes — made directly by the method, delegated
+// to another method or a plain function, or reached through a receiver whose
+// type stays unresolved — must stay fail-closed with the consuming acceptance
+// test selected, for both carriers; a helper method without state writes keeps
+// the unit-only proof.
+func TestUnitAccScopeHelperMethodStateEscapeStaysFailClosed(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const other = dir + "/other_test.go"
+	const imports = `import (
+	"context"
+	"testing"
+
+	tfjson "github.com/hashicorp/terraform-json"
+	plancheck "github.com/hashicorp/terraform-plugin-testing/helper/plancheck"
+)
+`
+	const funcTypeSrc = `package demo_test
+` + imports + `type accountPlanCheckFunc func(*tfjson.Plan) error
+
+func (f accountPlanCheckFunc) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f(req.Plan)
+}
+`
+	const structSrc = `package demo_test
+` + imports + `type accountPlanCheck struct {
+	check func(*tfjson.Plan) error
+}
+
+func (f accountPlanCheck) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f.check(req.Plan)
+}
+`
+	shapes := []struct {
+		name      string
+		source    string
+		body      string
+		mutated   string
+		construct string
+	}{
+		{
+			name:      "named function type",
+			source:    funcTypeSrc,
+			body:      "resp.Error = f(req.Plan)",
+			mutated:   "resp.Error = changed(f(req.Plan))",
+			construct: "accountPlanCheckFunc(func(_ *tfjson.Plan) error { return nil })",
+		},
+		{
+			name:      "struct",
+			source:    structSrc,
+			body:      "resp.Error = f.check(req.Plan)",
+			mutated:   "resp.Error = changed(f.check(req.Plan))",
+			construct: "accountPlanCheck{check: func(_ *tfjson.Plan) error { return nil }}",
+		},
+	}
+	const stateConsumer = "package demo_test\n\nimport (\n\t\"testing\"\n\n\tplancheck \"github.com/hashicorp/terraform-plugin-testing/helper/plancheck\"\n)\n\nvar pc plancheck.PlanCheck\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(pc) }\n"
+	const cleanConsumer = "package demo_test\n\nimport (\n\t\"testing\"\n\n\tplancheck \"github.com/hashicorp/terraform-plugin-testing/helper/plancheck\"\n)\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(nil) }\n"
+	scenarios := []struct {
+		name    string
+		helper  string
+		consume func(construct string) string
+		sibling string
+		full    bool
+	}{
+		{
+			name:    "helper method stores the callback in a package-level interface variable",
+			helper:  "type helper struct{}\n\nfunc (h helper) save(c plancheck.PlanCheck) { pc = c }",
+			consume: func(construct string) string { return "var h helper\n\th.save(" + construct + ")" },
+			sibling: stateConsumer,
+			full:    true,
+		},
+		{
+			name:    "helper method delegates to another method that stores the callback",
+			helper:  "type helper struct{}\n\nfunc (h helper) save(c plancheck.PlanCheck) { h.stash(c) }\n\nfunc (h helper) stash(c plancheck.PlanCheck) { pc = c }",
+			consume: func(construct string) string { return "var h helper\n\th.save(" + construct + ")" },
+			sibling: stateConsumer,
+			full:    true,
+		},
+		{
+			name:    "helper method delegates to a plain function that stores the callback",
+			helper:  "type helper struct{}\n\nfunc (h helper) save(c plancheck.PlanCheck) { stash(c) }\n\nfunc stash(c plancheck.PlanCheck) { pc = c }",
+			consume: func(construct string) string { return "var h helper\n\th.save(" + construct + ")" },
+			sibling: stateConsumer,
+			full:    true,
+		},
+		{
+			name:    "receiver resolved through a factory still reaches the state-writing method",
+			helper:  "type helper struct{}\n\nfunc (h helper) save(c plancheck.PlanCheck) { pc = c }\n\nfunc newHelper() helper { return helper{} }",
+			consume: func(construct string) string { return "newHelper().save(" + construct + ")" },
+			sibling: stateConsumer,
+			full:    true,
+		},
+		{
+			name:    "defined helper method without state writes keeps the unit-only proof",
+			helper:  "type helper struct{}\n\nfunc (h helper) keep(c plancheck.PlanCheck) { _ = c }",
+			consume: func(construct string) string { return "var h helper\n\th.keep(" + construct + ")" },
+			sibling: cleanConsumer,
+			full:    false,
+		},
+	}
+	for _, scenario := range scenarios {
+		var scopes []accScope
+		for _, shape := range shapes {
+			source := shape.source + scenario.helper + "\nfunc TestUnitAccountCallback(t *testing.T) {\n\t" + scenario.consume(shape.construct) + "\n}\n"
+			files := map[string]string{
+				file:  source + "\nfunc TestAccExisting(t *testing.T) {}\n",
+				other: scenario.sibling,
+			}
+			before := fixture(t, files)
+			files[file] = strings.Replace(files[file], shape.body, shape.mutated, 1)
+			s := selectScope(before, fixture(t, files), []string{file})
+			scopes = append(scopes, s)
+			if len(s.Blocked) != 0 {
+				t.Fatalf("%s / %s: unexpected blockers: %+v", scenario.name, shape.name, s)
+			}
+			if (len(s.FullPackages[dir]) != 0) != scenario.full {
+				t.Fatalf("%s / %s: full-package expansion = %v, want %v: %+v", scenario.name, shape.name, s.FullPackages, scenario.full, s)
+			}
+			found := false
+			for _, name := range s.Packages[dir] {
+				if name == "TestAccEscape" {
+					found = true
+				}
+			}
+			if found != scenario.full {
+				t.Fatalf("%s / %s: consuming acceptance test selection = %v, want %v: %+v", scenario.name, shape.name, found, scenario.full, s)
+			}
+		}
+		if !reflect.DeepEqual(scopes[0], scopes[1]) {
+			t.Fatalf("%s: named function type and struct receivers disagree: %+v vs %+v", scenario.name, scopes[0], scopes[1])
+		}
+	}
+}
+
+// A unit consumer can hand the callback to a helper living in another module
+// package. The state-write guard closes over the consumer's own package, so a
+// write into the other package's state left no evidence in the reference graph
+// and the certification produced a silent empty scope. Any import-qualified
+// call into another module package must keep the unit-only proof fail-closed
+// for both carriers; a cross-package reference that is not a call keeps the
+// proof.
+func TestUnitAccScopeCrossPackageHelperEscapeStaysFailClosed(t *testing.T) {
+	const dir = "alicloud/service/demo"
+	const file = dir + "/resource_demo_test.go"
+	const other = dir + "/other_test.go"
+	const ext = "alicloud/service/demoext/helper.go"
+	const extImport = "demoext \"github.com/aliyun/terraform-provider-alicloud/alicloud/service/demoext\""
+	const extSrc = `package demoext
+
+import (
+	plancheck "github.com/hashicorp/terraform-plugin-testing/helper/plancheck"
+)
+
+var Stored plancheck.PlanCheck
+
+func Save(c plancheck.PlanCheck) { Stored = c }
+`
+	const imports = `import (
+	"context"
+	"testing"
+
+	tfjson "github.com/hashicorp/terraform-json"
+	plancheck "github.com/hashicorp/terraform-plugin-testing/helper/plancheck"
+
+	` + extImport + `
+)
+`
+	const funcTypeSrc = `package demo_test
+` + imports + `type accountPlanCheckFunc func(*tfjson.Plan) error
+
+func (f accountPlanCheckFunc) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f(req.Plan)
+}
+`
+	const structSrc = `package demo_test
+` + imports + `type accountPlanCheck struct {
+	check func(*tfjson.Plan) error
+}
+
+func (f accountPlanCheck) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
+	resp.Error = f.check(req.Plan)
+}
+`
+	shapes := []struct {
+		name      string
+		source    string
+		body      string
+		mutated   string
+		construct string
+	}{
+		{
+			name:      "named function type",
+			source:    funcTypeSrc,
+			body:      "resp.Error = f(req.Plan)",
+			mutated:   "resp.Error = changed(f(req.Plan))",
+			construct: "accountPlanCheckFunc(func(_ *tfjson.Plan) error { return nil })",
+		},
+		{
+			name:      "struct",
+			source:    structSrc,
+			body:      "resp.Error = f.check(req.Plan)",
+			mutated:   "resp.Error = changed(f.check(req.Plan))",
+			construct: "accountPlanCheck{check: func(_ *tfjson.Plan) error { return nil }}",
+		},
+	}
+	scenarios := []struct {
+		name    string
+		consume func(construct string) string
+		sibling string
+		full    bool
+	}{
+		{
+			name:    "cross-package helper stores the callback in its own package state",
+			consume: func(construct string) string { return "demoext.Save(" + construct + ")" },
+			sibling: "package demo_test\n\nimport (\n\t\"testing\"\n\n\t" + extImport + "\n)\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(demoext.Stored) }\n",
+			full:    true,
+		},
+		{
+			name:    "cross-package reference that is not a call keeps the unit-only proof",
+			consume: func(construct string) string { return "_ = " + construct },
+			sibling: "package demo_test\n\nimport \"testing\"\n\nfunc TestAccEscape(t *testing.T) { runPlanChecks(nil) }\n",
+			full:    false,
+		},
+	}
+	for _, scenario := range scenarios {
+		var scopes []accScope
+		for _, shape := range shapes {
+			source := shape.source + "\nfunc TestUnitAccountCallback(t *testing.T) {\n\t" + scenario.consume(shape.construct) + "\n}\n"
+			files := map[string]string{
+				file:  source + "\nfunc TestAccExisting(t *testing.T) {}\n",
+				other: scenario.sibling,
+				ext:   extSrc,
+			}
+			before := fixture(t, files)
+			files[file] = strings.Replace(files[file], shape.body, shape.mutated, 1)
+			s := selectScope(before, fixture(t, files), []string{file})
+			scopes = append(scopes, s)
+			if len(s.Blocked) != 0 {
+				t.Fatalf("%s / %s: unexpected blockers: %+v", scenario.name, shape.name, s)
+			}
+			if (len(s.FullPackages[dir]) != 0) != scenario.full {
+				t.Fatalf("%s / %s: full-package expansion = %v, want %v: %+v", scenario.name, shape.name, s.FullPackages, scenario.full, s)
+			}
+			found := false
+			for _, name := range s.Packages[dir] {
+				if name == "TestAccEscape" {
+					found = true
+				}
+			}
+			if found != scenario.full {
+				t.Fatalf("%s / %s: consuming acceptance test selection = %v, want %v: %+v", scenario.name, shape.name, found, scenario.full, s)
+			}
+		}
+		if !reflect.DeepEqual(scopes[0], scopes[1]) {
+			t.Fatalf("%s: named function type and struct receivers disagree: %+v vs %+v", scenario.name, scopes[0], scopes[1])
 		}
 	}
 }
@@ -1380,5 +2053,416 @@ func TestAccRouteEntry_unrelated(t *testing.T) {}`,
 	if len(scope.Blocked) != 0 || len(scope.Packages) != 0 ||
 		!reflect.DeepEqual(scope.UnreferencedDeclarations, []string{svc + ":DescribeLegacy"}) {
 		t.Fatalf("concrete struct mismatch leaked ambiguity onto another receiver: %+v", scope)
+	}
+}
+
+func TestUnitGoModIndirectPromotionIsSemanticallyUnchanged(t *testing.T) {
+	base := `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+toolchain go1.22.7
+
+require (
+	github.com/alibabacloud-go/tea-roa-utils v1.1.5 // indirect
+	github.com/alibabacloud-go/tea v1.2.0
+)
+
+require github.com/hashicorp/terraform-plugin-framework v1.9.0
+`
+	head := `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+toolchain go1.22.7
+
+require (
+	// ROA root context client is now a direct dependency.
+	github.com/alibabacloud-go/tea v1.2.0
+	github.com/hashicorp/terraform-plugin-framework v1.9.0
+)
+
+require github.com/alibabacloud-go/tea-roa-utils v1.1.5
+`
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("indirect promotion plus reordering and comments flagged as a dependency change")
+	}
+}
+
+func TestUnitGoModRealChangesStillRequireManualReview(t *testing.T) {
+	const base = `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+require github.com/alibabacloud-go/tea v1.2.0
+
+require github.com/alibabacloud-go/tea-roa-utils v1.1.5 // indirect
+
+replace github.com/alibabacloud-go/tea => github.com/alibabacloud-go/tea v1.2.1
+
+exclude github.com/alibabacloud-go/old v0.9.0
+
+retract v1.0.0
+`
+	cases := map[string]string{
+		"version bump":              strings.Replace(base, "tea v1.2.0", "tea v1.3.0", 1),
+		"new dependency":            base + "\nrequire github.com/alibabacloud-go/new v2.0.0\n",
+		"removed dependency":        strings.Replace(base, "require github.com/alibabacloud-go/tea v1.2.0\n\n", "", 1),
+		"replace target change":     strings.Replace(base, "tea v1.2.1", "tea v1.2.2", 1),
+		"replace removed":           strings.Replace(base, "\nreplace github.com/alibabacloud-go/tea => github.com/alibabacloud-go/tea v1.2.1\n", "", 1),
+		"go version change":         strings.Replace(base, "go 1.22", "go 1.23", 1),
+		"module change":             strings.Replace(base, "module github.com/aliyun/terraform-provider-alicloud", "module github.com/aliyun/terraform-provider-alicloud/v2", 1),
+		"toolchain change":          strings.Replace(base, "go 1.22\n", "go 1.22\n\ntoolchain go1.23.0\n", 1),
+		"exclude added":             base + "\nexclude github.com/alibabacloud-go/old v0.8.0\n",
+		"retract added":             base + "\nretract [v1.1.0, v1.2.0]\n",
+		"unknown directive added":   base + "\ngodebug default=go1.22\n",
+		"conflicting duplicates":    base + "\nrequire github.com/alibabacloud-go/tea v1.3.0\n",
+		"unterminated quoted token": strings.Replace(base, "tea v1.2.0", `tea "v1.2.0`, 1),
+		"unterminated block":        strings.Replace(base, "retract v1.0.0", "retract (\n\tv1.0.0", 1),
+	}
+	for name, head := range cases {
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("%s waived a real dependency change", name)
+		}
+	}
+}
+
+func TestUnitGoModFormattingOnlyChangesAreUnchanged(t *testing.T) {
+	const base = `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+require (
+	github.com/alibabacloud-go/tea v1.2.0 // indirect
+	github.com/alibabacloud-go/tea-roa-utils v1.1.5
+)
+
+retract [v1.0.0,v1.2.0]
+`
+	head := `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+// only comments, marker position and block layout differ
+require (
+	github.com/alibabacloud-go/tea-roa-utils v1.1.5
+	github.com/alibabacloud-go/tea v1.2.0
+)
+
+retract [v1.0.0, v1.2.0]
+`
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("formatting-only go.mod change flagged as a dependency change")
+	}
+}
+
+func TestUnitModuleFilesLeaveCallGraphSelectionToDependencyGate(t *testing.T) {
+	const dir = "alicloud/service/cloudmonitorservice"
+	const file = dir + "/resource_cms_subscription_test.go"
+	const source = `package cloudmonitorservice
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+func TestAccCmsSubscription_basic(t *testing.T) { at.Region(t, at.Steps()) }
+`
+	before := fixture(t, map[string]string{file: source})
+	after := fixture(t, map[string]string{file: strings.Replace(source, "at.Steps()", "at.Steps(resourceCmsSubscription)", 1)})
+	scope := selectScope(before, after, []string{file, "go.mod"})
+	if len(scope.Blocked) != 0 || len(scope.Packages[dir]) != 1 {
+		t.Fatalf("module file blanket-blocked call graph selection: %+v", scope)
+	}
+}
+
+// accscopeSourceDir resolves the on-disk directory holding main.go and
+// layout.go. -trimpath builds record module-relative paths in
+// runtime.Caller, so that directory is only used when it really exists on
+// disk; otherwise fall back to paths reachable from the test binary's
+// working directory, which go test sets to the package source directory.
+func accscopeSourceDir(t *testing.T) string {
+	t.Helper()
+	if _, thisFile, _, ok := runtime.Caller(0); ok {
+		if dir := filepath.Dir(thisFile); fileExists(filepath.Join(dir, "main.go")) {
+			return dir
+		}
+	}
+	for _, dir := range []string{".", filepath.Join("scripts", "ci", "accscope")} {
+		if fileExists(filepath.Join(dir, "main.go")) {
+			if abs, err := filepath.Abs(dir); err == nil {
+				return abs
+			}
+		}
+	}
+	t.Fatal("cannot locate accscope source directory for the subprocess gate test")
+	return ""
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
+}
+
+func TestUnitDependencyGate(t *testing.T) {
+	sourceDir := accscopeSourceDir(t)
+	dir := t.TempDir()
+	t.Chdir(dir)
+	run := func(args ...string) string {
+		t.Helper()
+		out, err := exec.Command("git", append([]string{"-c", "core.hooksPath=/dev/null", "-c", "commit.gpgsign=false"}, args...)...).CombinedOutput()
+		if err != nil {
+			t.Fatalf("git %v: %s: %v", args, out, err)
+		}
+		return strings.TrimSpace(string(out))
+	}
+	run("init", "-q")
+	run("config", "user.name", "Scope fixture")
+	run("config", "user.email", "scope@example.invalid")
+	const testFile = "alicloud/service/cloudmonitorservice/resource_cms_subscription_test.go"
+	const testSource = `package cloudmonitorservice
+import at "github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+func TestAccCmsSubscription_basic(t *testing.T) { at.Region(t, at.Steps()) }
+`
+	const baseMod = `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+require (
+	github.com/alibabacloud-go/tea v1.2.0
+	github.com/alibabacloud-go/tea-roa-utils v1.1.5 // indirect
+)
+`
+	indirectPromotion := `module github.com/aliyun/terraform-provider-alicloud
+
+go 1.22
+
+require (
+	github.com/alibabacloud-go/tea v1.2.0
+)
+
+require github.com/alibabacloud-go/tea-roa-utils v1.1.5
+`
+	realChange := strings.Replace(baseMod, "tea v1.2.0", "tea v1.3.0", 1)
+	sumBase := "hash a\n"
+	sumChanged := "hash b\n"
+	changedTestSource := strings.Replace(testSource, "at.Steps()", "at.Steps(resourceCmsSubscription)", 1)
+	commit := func(mod, sum, test string) {
+		t.Helper()
+		if err := os.WriteFile("go.mod", []byte(mod), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile("go.sum", []byte(sum), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.MkdirAll(filepath.Dir(testFile), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(testFile, []byte(test), 0600); err != nil {
+			t.Fatal(err)
+		}
+		run("add", ".")
+		run("commit", "-qm", "snapshot")
+	}
+	commit(baseMod, sumBase, testSource)
+	base := run("rev-parse", "HEAD")
+	scopes := func(base, head string) accScope {
+		t.Helper()
+		cmd := exec.Command("go", "run", filepath.Join(sourceDir, "main.go"), filepath.Join(sourceDir, "layout.go"), "-base", base, "-head", head)
+		cmd.Env = append(os.Environ(), "GO111MODULE=off", "GOWORK=off")
+		var stderr bytes.Buffer
+		cmd.Stderr = &stderr
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("accscope run: %v: %s", err, stderr.String())
+		}
+		var scope accScope
+		if err := json.Unmarshal(out, &scope); err != nil {
+			t.Fatalf("accscope output: %v: %s", err, out)
+		}
+		return scope
+	}
+	t.Run("indirect promotion derives ACC scope from the call graph", func(t *testing.T) {
+		commit(indirectPromotion, sumBase, changedTestSource)
+		head := run("rev-parse", "HEAD")
+		scope := scopes(base, head)
+		if len(scope.Blocked) != 0 {
+			t.Fatalf("semantically unchanged go.mod still blocked: %v", scope.Blocked)
+		}
+		if len(scope.Packages["alicloud/service/cloudmonitorservice"]) != 1 {
+			t.Fatalf("call graph selection missing: %+v", scope)
+		}
+		if len(dependencyBlockers(base, head, []string{"go.mod"})) != 0 {
+			t.Fatal("dependencyBlockers disagreed with the end-to-end gate")
+		}
+	})
+	t.Run("real dependency change stays blocked", func(t *testing.T) {
+		commit(realChange, sumBase, changedTestSource)
+		head := run("rev-parse", "HEAD")
+		want := "manual ACC scope decision required for shared dependency change: go.mod"
+		scope := scopes(base, head)
+		if !reflect.DeepEqual(scope.Blocked, []string{want}) {
+			t.Fatalf("real dependency change not blocked: %v", scope.Blocked)
+		}
+		if blockers := dependencyBlockers(base, head, []string{"go.mod"}); !reflect.DeepEqual(blockers, []string{want}) {
+			t.Fatalf("dependencyBlockers missed the real change: %v", blockers)
+		}
+	})
+	t.Run("go.sum change stays blocked", func(t *testing.T) {
+		commit(indirectPromotion, sumChanged, changedTestSource)
+		head := run("rev-parse", "HEAD")
+		want := "manual ACC scope decision required for shared dependency change: go.sum"
+		scope := scopes(base, head)
+		if !reflect.DeepEqual(scope.Blocked, []string{want}) {
+			t.Fatalf("go.sum change not blocked: %v", scope.Blocked)
+		}
+	})
+	t.Run("missing module file fails closed", func(t *testing.T) {
+		if err := os.Remove("go.mod"); err != nil {
+			t.Fatal(err)
+		}
+		run("add", ".")
+		run("commit", "-qm", "drop go.mod")
+		head := run("rev-parse", "HEAD")
+		want := "manual ACC scope decision required for shared dependency change: go.mod"
+		if blockers := dependencyBlockers(base, head, []string{"go.mod"}); !reflect.DeepEqual(blockers, []string{want}) {
+			t.Fatalf("removed go.mod not blocked: %v", blockers)
+		}
+	})
+}
+
+func TestUnitGoModQuotedReplacementPathsStayDistinct(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => "./fixture one"
+`
+	// The quoted replacement target is identical on both sides, so removing
+	// only the indirect marker stays semantically unchanged.
+	head := strings.Replace(base, " // indirect", "", 1)
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("identical quoted replacement plus indirect promotion flagged as a dependency change")
+	}
+	// A second space inside the quoted path selects a different local module
+	// directory: the two targets must not collapse into one semantic entry.
+	wider := strings.Replace(base, `replace example.com/a => "./fixture one"`, `replace example.com/a => "./fixture  one"`, 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(wider))) {
+		t.Fatal("quoted replacement paths differing in inner whitespace collapsed into one entry")
+	}
+	// `//` inside a quoted string is part of the path, not a comment, so a
+	// different quoted path is still a real change.
+	slashy := strings.Replace(base, `replace example.com/a => "./fixture one"`, `replace example.com/a => "./fixture//two"`, 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(slashy))) {
+		t.Fatal("quoted replacement path containing slashes collapsed into a comment")
+	}
+}
+
+func TestUnitGoModUnsupportedLexicalConstructsFailClosed(t *testing.T) {
+	const clean = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => ./fixture
+`
+	// Each construct appears identically on both sides and only the indirect
+	// marker moves. The lexer does not fully support these constructs, so the
+	// gate cannot prove the module graph is unchanged and must fail closed.
+	unsupported := []string{
+		`replace example.com/a => "./x\"y"`,
+		"replace example.com/a => `./x y`",
+		`replace example.com/a => "./unterminated`,
+		`replace example.com/a => "glued"extra`,
+		`require example.com/ab"cd v1.0.0`,
+		`godebug default=go1.22`,
+	}
+	for _, construct := range unsupported {
+		base := strings.Replace(clean, `replace example.com/a => ./fixture`, construct, 1)
+		head := strings.Replace(base, " // indirect", "", 1)
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("unsupported construct waved through as semantically unchanged: %q", construct)
+		}
+	}
+}
+
+func TestUnitGoModUnknownDirectivesNeverPassTheGate(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+tool golang.org/x/tools/cmd/stringer
+`
+	// The unknown directive is byte-identical on both sides and only the
+	// indirect marker moves; the parser does not understand the directive's
+	// semantics or ordering, so the manual blocker must stay.
+	head := strings.Replace(base, " // indirect", "", 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+		t.Fatal("identical unknown directive plus indirect promotion waved through as unchanged")
+	}
+}
+
+func TestUnitGoModDuplicateDirectivesFailClosed(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0
+
+replace example.com/a => ./fixture
+
+exclude example.com/old v0.9.0
+
+retract v1.0.0
+`
+	// Even entries that duplicate an identical value are malformed module
+	// files; normalizing them into the same map entry would treat an invalid
+	// file as proof that nothing changed.
+	duplicates := map[string]string{
+		"require": base + "\nrequire github.com/x/y v1.0.0\n",
+		"replace": base + "\nreplace example.com/a => ./fixture\n",
+		"exclude": base + "\nexclude example.com/old v0.9.0\n",
+		"retract": base + "\nretract v1.0.0\n",
+	}
+	for name, head := range duplicates {
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("identical duplicate %s entry normalized away as a no-op", name)
+		}
+	}
+}
+
+func TestUnitGoModGluedCommentSuffixesFailClosed(t *testing.T) {
+	const base = `module example.com/m
+
+go 1.22
+
+require github.com/x/y v1.0.0 // indirect
+
+replace example.com/a => "./fixture one"
+`
+	promoted := strings.Replace(base, " // indirect", "", 1)
+	// Control: removing only the indirect marker stays semantically unchanged.
+	if !goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(promoted))) {
+		t.Fatal("indirect promotion flagged as a dependency change")
+	}
+	// A `//` glued to a token is not a comment in go.mod grammar: the module
+	// file is malformed, so the gate must fail closed instead of silently
+	// truncating the token and comparing the stripped values as equal.
+	heads := map[string]string{
+		"glued version suffix":     strings.Replace(promoted, "github.com/x/y v1.0.0", "github.com/x/y v1.0.0//canary", 1),
+		"glued indirect comment":   strings.Replace(promoted, "v1.0.0\n", "v1.0.0// indirect\n", 1),
+		"glued suffix after quote": strings.Replace(promoted, `=> "./fixture one"`, `=> "./fixture one"//x`, 1),
+	}
+	for name, head := range heads {
+		if goModSemanticallyUnchanged(parseGoMod([]byte(base)), parseGoMod([]byte(head))) {
+			t.Fatalf("glued // suffix waved through as semantically unchanged: %s", name)
+		}
+	}
+	// Even when the same glued suffix appears on both sides, both files are
+	// malformed: identical junk must not become proof that nothing changed.
+	gluedBase := strings.Replace(base, "github.com/x/y v1.0.0", "github.com/x/y v1.0.0//canary", 1)
+	gluedHead := strings.Replace(gluedBase, " // indirect", "", 1)
+	if goModSemanticallyUnchanged(parseGoMod([]byte(gluedBase)), parseGoMod([]byte(gluedHead))) {
+		t.Fatal("identical glued // suffix on both sides normalized away as a no-op")
 	}
 }

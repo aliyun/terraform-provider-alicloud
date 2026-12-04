@@ -24,7 +24,7 @@ class Client:
         self.submission_error = submission_error
         self.calls, self.submissions, self.queries = [], [], []
 
-    def call(self, method, path, body=None):
+    def call(self, method, path, body=None, deadline=None):
         self.calls.append((method, path))
         if path == '/capabilities':
             return {'submissionIdempotency': 'oss-admission-v1', 'accTestReuseQuery': 'complete-v1', **self.capabilities}
@@ -264,7 +264,7 @@ class ReuseTest(unittest.TestCase):
         frozen['packages'][PACKAGE] = cases
 
         class TimeLimitedClient(Client):
-            def call(self, method, path, body=None):
+            def call(self, method, path, body=None, deadline=None):
                 if path != '/acctest/reusable-cases':
                     return super().call(method, path, body)
                 self.queries.append(copy.deepcopy(body))
@@ -302,7 +302,7 @@ class ReuseTest(unittest.TestCase):
     def test_poll_error_does_not_report_zero_failures(self):
         client = Client([{'TestAccOne': 42}] * 2)
         original = client.call
-        def call(method, path, body=None):
+        def call(method, path, body=None, deadline=None):
             if path == '/43':
                 raise ValueError('ACube HTTP 502')
             return original(method, path, body)

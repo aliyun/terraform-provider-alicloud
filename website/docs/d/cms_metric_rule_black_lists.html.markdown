@@ -31,7 +31,7 @@ output "alicloud_cms_rule_black_list_example_id" {
 
 The following arguments are supported:
 
-* `category` - (Optional) Cloud service classification. For example, Redis includes kvstore_standard, kvstore_sharding, and kvstore_splitrw.
+* `category` - (Optional) Cloud service classification. For example, Redis includes `kvstore_standard`, `kvstore_sharding`, and `kvstore_splitrw`.
 * `metric_rule_black_list_id` - (Optional) The first ID of the resource
 * `namespace` - (Optional) The data namespace of the cloud service.
 * `ids` - (Optional, Computed) A list of Metric Rule Black List IDs.
@@ -54,7 +54,7 @@ The following attributes are exported in addition to the arguments listed above:
 The lists supports the following attributes:
 
 * `id` - The ID of the Metric Rule Black List.
-* `category` - Cloud service classification. For example, Redis includes kvstore_standard, kvstore_sharding, and kvstore_splitrw.
+* `category` - Cloud service classification. For example, Redis includes `kvstore_standard`, `kvstore_sharding`, and `kvstore_splitrw`.
 * `create_time` - The timestamp for creating an alert blacklist policy.Unit: milliseconds.
 * `effective_time` - The effective time range of the alert blacklist policy.
 * `enable_end_time` - The start timestamp of the alert blacklist policy.Unit: milliseconds.
@@ -66,7 +66,7 @@ The lists supports the following attributes:
 * `metrics` - Monitoring metrics in the instance.
 * `namespace` - The data namespace of the cloud service.
 * `scope_type` - The effective range of the alert blacklist policy. Value:-USER: The alert blacklist policy only takes effect in the current Alibaba cloud account.-GROUP: The alert blacklist policy takes effect in the specified application GROUP.
-* `scope_value` - Application Group ID list. The format is JSON Array.> This parameter is displayed only when 'ScopeType' is 'GROUP.
+* `scope_value` - Application Group ID list. The format is JSON Array. This parameter is displayed only when `ScopeType` is `GROUP`.
 
 ---
 

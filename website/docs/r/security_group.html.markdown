@@ -22,6 +22,8 @@ For information about ECS Security Group and how to use it, see [What is Securit
 
 Basic Usage
 
+Create a basic security group in its own VPC. The group uses the default internal connectivity policy.
+
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_security_group&exampleId=a779d5f6-6a79-09ec-6f53-24a3c18ea4b1edff5bfe&activeTab=example&spm=docs.r.security_group.0.a779d5f66a&intl_lang=EN_US" target="_blank">
     <img alt="Open in AliCloud" src="https://img.alicdn.com/imgextra/i1/O1CN01hjjqXv1uYUlY56FyX_!!6000000006049-55-tps-254-36.svg" style="max-height: 44px; max-width: 100%;">
@@ -29,20 +31,14 @@ Basic Usage
 </div></div>
 
 ```terraform
-resource "alicloud_security_group" "default" {
-  security_group_name = "terraform-example"
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
 }
-```
 
-Basic Usage for VPC
-
-<div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
-  <a href="https://api.aliyun.com/terraform?resource=alicloud_security_group&exampleId=99236f01-ecf3-77e3-3c27-670b6276d29fcf85b305&activeTab=example&spm=docs.r.security_group.1.99236f01ec&intl_lang=EN_US" target="_blank">
-    <img alt="Open in AliCloud" src="https://img.alicdn.com/imgextra/i1/O1CN01hjjqXv1uYUlY56FyX_!!6000000006049-55-tps-254-36.svg" style="max-height: 44px; max-width: 100%;">
-  </a>
-</div></div>
-
-```terraform
 resource "alicloud_vpc" "default" {
   vpc_name   = "terraform-example"
   cidr_block = "172.16.0.0/16"
@@ -51,6 +47,35 @@ resource "alicloud_vpc" "default" {
 resource "alicloud_security_group" "default" {
   security_group_name = "terraform-example"
   vpc_id              = alicloud_vpc.default.id
+}
+```
+
+Isolate instances within a basic security group
+
+<div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
+  <a href="https://api.aliyun.com/terraform?resource=alicloud_security_group&exampleId=99236f01-ecf3-77e3-3c27-670b6276d29fcf85b305&activeTab=example&spm=docs.r.security_group.1.99236f01ec&intl_lang=EN_US" target="_blank">
+    <img alt="Open in AliCloud" src="https://img.alicdn.com/imgextra/i1/O1CN01hjjqXv1uYUlY56FyX_!!6000000006049-55-tps-254-36.svg" style="max-height: 44px; max-width: 100%;">
+  </a>
+</div></div>
+
+```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = "terraform-example"
+  cidr_block = "172.16.0.0/16"
+}
+
+resource "alicloud_security_group" "default" {
+  security_group_name = "terraform-example"
+  vpc_id              = alicloud_vpc.default.id
+  inner_access_policy = "Drop"
 }
 ```
 
@@ -66,9 +91,11 @@ to create a security group and add several rules one-click.
 The following arguments are supported:
 
 * `description` - (Optional) The description of the security group. The description must be `2` to `256` characters in length. It cannot start with `http://` or `https://`.
-* `inner_access_policy` - (Optional, Available since v1.55.3) The internal access control policy of the security group. Valid values:
+* `inner_access_policy` - (Optional, Computed, String, Available since v1.55.3) The connectivity policy between instances in the security group. It conflicts with the deprecated `inner_access` argument. When creating a basic (`normal`) security group with neither argument set, the service uses `Accept`. If omitted for an existing group, the current value is read from the service. Valid values:
   - `Accept`: The internal interconnectivity policy.
   - `Drop`: The internal isolation policy.
+
+  -> **NOTE:** This setting can be changed only for a basic (`normal`) security group. Advanced (`enterprise`) security groups use internal isolation and do not allow this policy to be changed.
 * `resource_group_id` - (Optional, Computed, Available since v1.58.0) The ID of the resource group to which the security group belongs.
 
   -> **NOTE:** From version 1.115.0, `resource_group_id` can be modified.

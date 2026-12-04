@@ -362,14 +362,14 @@ The datasource_config-stores supports the following:
 
 The notify_config supports the following:
 
-* `active_days` - (Optional, ForceNew, List) The days of the week on which notifications are sent, 1-7 (type=DIRECT_NOTIFY). Default: [1,2,3,4,5,6,7]
-* `active_end_time` - (Optional, ForceNew) The daily end time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: 23:59
-* `active_start_time` - (Optional, ForceNew) The daily start time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: 00:00
+* `active_days` - (Optional, ForceNew, List) The days of the week on which notifications are sent, 1-7 (type=DIRECT_NOTIFY). Default: `1`, `2`, `3`, `4`, `5`, `6`, `7`
+* `active_end_time` - (Optional, ForceNew) The daily end time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `23:59`
+* `active_start_time` - (Optional, ForceNew) The daily start time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `00:00`
 * `channels` - (Optional, ForceNew, List) The list of notification channels (type=DIRECT_NOTIFY) See [`channels`](#notify_config-channels) below.
 * `notify_strategies` - (Optional, ForceNew, List) List of notification policy IDs (type=NOTIFY_POLICY, up to 1 for the current business)
-* `silence_time_secs` - (Optional, ForceNew, Int) The channel silence period in seconds (type=DIRECT_NOTIFY). Default: 86400
+* `silence_time_secs` - (Optional, ForceNew, Int) The channel silence period in seconds (type=DIRECT_NOTIFY). Default: `86400`
 * `type` - (Required, ForceNew, String) Notification configuration type. Valid values: `DIRECT_NOTIFY` and `NOTIFY_POLICY`
-* `utc_offset` - (Optional, ForceNew) UTC time zone offset (type=DIRECT_NOTIFY). Default: +08:00
+* `utc_offset` - (Optional, ForceNew) UTC time zone offset (type=DIRECT_NOTIFY). Default: `+08:00`
 
 ---
 

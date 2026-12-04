@@ -62,7 +62,7 @@ The following arguments are supported:
 
 * `cidr` - (Optional) The allocated address segment.
 * `ipam_pool_allocation_id` - (Optional) The instance ID of the ipam pool allocation.
-* `ipam_pool_allocation_name` - (Optional) The name of the ipam pool allocation.It must be 1 to 128 characters in length and cannot start with 'http:// 'or 'https.
+* `ipam_pool_allocation_name` - (Optional) The name of the ipam pool allocation.It must be 1 to 128 characters in length and cannot start with `http://` or `https`.
 * `ipam_pool_id` - (Required) The ID of the IPAM Pool.
 * `ids` - (Optional, Computed) A list of Ipam Pool Allocation IDs.
 * `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
@@ -84,9 +84,9 @@ The allocations supports the following attributes:
 
 * `cidr` - The allocated address segment.
 * `create_time` - Instance creation time.
-* `ipam_pool_allocation_description` - The description of the ipam pool alloctaion.It must be 1 to 256 characters in length and must start with an English letter or Chinese character, but cannot start with 'http:// 'or 'https. If it is not filled in, it is empty. The default value is empty.
+* `ipam_pool_allocation_description` - The description of the ipam pool alloctaion.It must be 1 to 256 characters in length and must start with an English letter or Chinese character, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_pool_allocation_id` - The instance ID of the ipam pool allocation.
-* `ipam_pool_allocation_name` - The name of the ipam pool allocation.It must be 1 to 128 characters in length and cannot start with 'http:// 'or 'https.
+* `ipam_pool_allocation_name` - The name of the ipam pool allocation.It must be 1 to 128 characters in length and cannot start with `http://` or `https`.
 * `ipam_pool_id` - The ID of the IPAM Pool.
 * `region_id` - When the IPAM Pool to which CIDR is allocated has the region attribute, this attribute is the IPAM Pool region.When the IPAM Pool to which CIDR is allocated does not have the region attribute, this attribute is the IPAM region.
 * `resource_id` - The ID of the resource.

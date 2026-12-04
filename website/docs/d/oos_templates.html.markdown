@@ -38,8 +38,8 @@ output "first_template_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of OOS Template ids. Each element in the list is same as template_name.
-* `name_regex` - (Optional) A regex string to filter the results by the template_name.
+* `ids` - (Optional) A list of OOS Template ids. Each element in the list is same as `template_name`.
+* `name_regex` - (Optional) A regex string to filter the results by the `template_name`.
 * `category` - (Optional) The category of template.
 * `created_by` - (Optional) The creator of the template.
 * `created_date` - (Optional) The template whose creation time is less than or equal to the specified time. The format is: YYYY-MM-DDThh:mm::ssZ.
@@ -57,7 +57,7 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` -  A list of OOS Template ids. Each element in the list is same as template_name.
+* `ids` -  A list of OOS Template ids. Each element in the list is same as `template_name`.
 * `names` -  (Available in v1.114.0+) A list of OOS Template names.
 * `templates` - A list of OOS Templates.
 
@@ -67,7 +67,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The templates supports the following attributes:
 
-* `id` - ID of the OOS Template. The value is same as template_name.
+* `id` - ID of the OOS Template. The value is same as `template_name`.
 * `template_name` - Name of the OOS Template.
 * `description` - Description of the OOS Template.
 * `template_id` - ID of the OOS Template resource.

@@ -28,6 +28,14 @@ Private Bucket
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -52,6 +60,14 @@ Static Website
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -75,6 +91,14 @@ Enable Logging
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -108,6 +132,14 @@ Referer configuration
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -136,6 +168,14 @@ Set lifecycle rule
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -330,7 +370,7 @@ resource "alicloud_oss_bucket_acl" "bucket-tag-lifecycle" {
 }
 ```
 
-Set bucket policy
+Set a bucket policy that grants the current Alibaba Cloud account read access to objects under `reports/`.
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_oss_bucket&exampleId=ac859beb-d9a3-1c87-9e63-a0b12dcc36541b9feae5&activeTab=example&spm=docs.r.oss_bucket.5.ac859bebd9&intl_lang=EN_US" target="_blank">
@@ -339,23 +379,36 @@ Set bucket policy
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
 }
 
-resource "alicloud_oss_bucket" "bucket-policy" {
-  bucket = "example-policy-${random_integer.default.result}"
+data "alicloud_account" "current" {}
 
-  policy = <<POLICY
-  {"Statement":
-      [{"Action":
-          ["oss:PutObject", "oss:GetObject", "oss:DeleteBucket"],
-        "Effect":"Allow",
-        "Resource":
-            ["acs:oss:*:*:*"]}],
-   "Version":"1"}
-  POLICY
+locals {
+  bucket_name = "example-policy-${random_integer.default.result}"
+}
+
+resource "alicloud_oss_bucket" "bucket-policy" {
+  bucket = local.bucket_name
+  policy = jsonencode({
+    Version = "1"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = [data.alicloud_account.current.id]
+      Action    = ["oss:GetObject"]
+      Resource  = ["acs:oss:*:${data.alicloud_account.current.id}:${local.bucket_name}/reports/*"]
+    }]
+  })
 }
 
 resource "alicloud_oss_bucket_acl" "default" {
@@ -375,6 +428,14 @@ When managing bucket configurations through standalone sub-resources such as `al
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -437,6 +498,14 @@ IA Bucket
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -457,6 +526,14 @@ Set bucket server-side encryption rule
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -505,6 +582,14 @@ Set bucket tags
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -534,6 +619,14 @@ Enable bucket versioning
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -561,6 +654,14 @@ Set bucket redundancy type
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -583,6 +684,14 @@ Set bucket accelerate configuration
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -606,6 +715,14 @@ Set bucket resource group id
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -636,12 +753,12 @@ The following arguments are supported:
 * `referer_config` - (Optional) The configuration of [referer](https://www.alibabacloud.com/help/doc-detail/31901.htm). See [`referer_config`](#referer_config) below.
 * `lifecycle_rule` - (Optional) A configuration of [object lifecycle management](https://www.alibabacloud.com/help/doc-detail/31904.htm). See [`lifecycle_rule`](#lifecycle_rule) below.
 * `policy` - (Optional, Available since 1.41.0) Json format text of bucket policy [bucket policy management](https://www.alibabacloud.com/help/doc-detail/100680.htm).
-* `storage_class` - (Optional, ForceNew) The [storage class](https://www.alibabacloud.com/help/doc-detail/51374.htm) to apply. Can be "Standard", "IA", "Archive", "ColdArchive" and "DeepColdArchive". Defaults to "Standard". "ColdArchive" is available since 1.203.0. "DeepColdArchive" is available since 1.209.0.
-* `redundancy_type` - (Optional, ForceNew, Available since 1.91.0) The [redundancy type](https://www.alibabacloud.com/help/doc-detail/90589.htm) to enable. Can be "LRS", and "ZRS". Defaults to "LRS".
+* `storage_class` - (Optional, ForceNew) The [storage class](https://www.alibabacloud.com/help/doc-detail/51374.htm) to apply. Can be "Standard", "IA", "Archive", "ColdArchive" and "DeepColdArchive". Defaults to `Standard`. "ColdArchive" is available since 1.203.0. "DeepColdArchive" is available since 1.209.0.
+* `redundancy_type` - (Optional, ForceNew, Available since 1.91.0) The [redundancy type](https://www.alibabacloud.com/help/doc-detail/90589.htm) to enable. Can be "LRS", and "ZRS". Defaults to `LRS`.
 * `server_side_encryption_rule` - (Optional, Available since 1.45.0) A configuration of server-side encryption. See [`server_side_encryption_rule`](#server_side_encryption_rule) below.
 * `tags` - (Optional, Available since 1.45.0) A mapping of tags to assign to the bucket. The items are no more than 10 for a bucket.
 * `versioning` - (Optional, Available since 1.45.0) A state of versioning. See [`versioning`](#versioning) below.
-* `force_destroy` - (Optional, Available since 1.45.0) A boolean that indicates all objects should be deleted from the bucket so that the bucket can be destroyed without error. These objects are not recoverable. Defaults to "false".
+* `force_destroy` - (Optional, Available since 1.45.0) A boolean that indicates all objects should be deleted from the bucket so that the bucket can be destroyed without error. These objects are not recoverable. Defaults to `false`.
 * `transfer_acceleration` - (Optional, Available since 1.123.1) A transfer acceleration status of a bucket. See [`transfer_acceleration`](#transfer_acceleration) below.
 * `lifecycle_rule_allow_same_action_overlap` - (Optional, Available since 1.208.1) A boolean that indicates lifecycle rules allow prefix overlap.
 * `access_monitor` - (Optional, Available since 1.208.1) A access monitor status of a bucket. See [`access_monitor`](#access_monitor) below.
@@ -757,7 +874,7 @@ The noncurrent_version_expiration configuration block supports the following:
 The noncurrent_version_transition configuration block supports the following:
 
 * `days` - (Required, Type: int) Specifies the number of days noncurrent object versions transition.
-* `storage_class` - (Required) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. Values: `IA`, `Archive`, `CodeArchive`, `DeepColdArchive`. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
+* `storage_class` - (Required, String) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. For [OSS lifecycle transitions](https://www.alibabacloud.com/help/en/oss/developer-reference/putbucketlifecycle), use the service-supported targets. Valid values: `IA`, `Archive`, `ColdArchive`, `DeepColdArchive`. The provider also accepts `Standard` during configuration validation, but OSS does not document it as a transition target. Use `return_to_std_when_visit` with `is_access_time` to restore Standard storage after access. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
 * `is_access_time` - (Optional, Type: bool, Available since 1.208.1) Specifies whether the lifecycle rule applies to objects based on their last access time. If set to `true`, the rule applies to objects based on their last access time; if set to `false`, the rule applies to objects based on their last modified time. If configure the rule based on the last access time, please enable `access_monitor` first.
 * `return_to_std_when_visit` - (Optional, Type: bool, Available since 1.208.1) Specifies whether to convert the storage class of non-Standard objects back to Standard after the objects are accessed. It takes effect only when the IsAccessTime parameter is set to true. If set to `true`, converts the storage class of the objects to Standard; if set to `false`, does not convert the storage class of the objects to Standard.
 

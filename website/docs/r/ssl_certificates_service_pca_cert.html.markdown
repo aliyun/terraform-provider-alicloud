@@ -141,7 +141,7 @@ By default, this value is the same as the city name of the organization associat
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `organization` - (Optional, ForceNew) Name of the organization associated with the subordinate CA certificate that issued this certificate.
-* `organization_unit` - (Optional, ForceNew) Department name. Default: Aliyun CDN.
+* `organization_unit` - (Optional, ForceNew) Department name. Default: `Aliyun` CDN.
 * `parent_identifier` - (Required, ForceNew) The unique identifier of the subordinate CA certificate that issued this certificate.
 * `resource_group_id` - (Optional, Computed) The resource group ID. You can obtain this ID by calling the [ListResources](https://help.aliyun.com/document_detail/2716559.html) operation.
 * `san_type` - (Optional) The Subject Alternative Name (SAN) type supported by the client certificate. Valid values:

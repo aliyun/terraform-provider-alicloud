@@ -31,7 +31,7 @@ output "first_key_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional) A list of KMS aliases IDs. The value is same as KMS alias_name.
+* `ids` - (Optional) A list of KMS aliases IDs. The value is same as KMS `alias_name`.
 * `name_regex` - (Optional) A regex string to filter the results by the KMS alias name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
@@ -39,7 +39,7 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` -  A list of kms aliases IDs. The value is same as KMS alias_name.
+* `ids` -  A list of kms aliases IDs. The value is same as KMS `alias_name`.
 * `names` -  A list of KMS alias name.
 * `aliases` - A list of KMS User alias.
 
@@ -49,6 +49,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The aliases supports the following attributes:
 
-* `id` - ID of the alias. The value is same as KMS alias_name.
+* `id` - ID of the alias. The value is same as KMS `alias_name`.
 * `key_id` - ID of the key.
 * `alias_name` - The unique identifier of the alias.

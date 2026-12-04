@@ -67,7 +67,7 @@ The following arguments are supported:
 * `end_time_type` - (Optional) Release mode of capacity reservation service. Value range:Limited: release at specified time. The EndTime parameter must be specified at the same time.Unlimited: manual release. No time limit.
 * `instance_amount` - (Required) The total number of instances that need to be reserved within the capacity reservation.
 * `instance_type` - (Required, ForceNew) Instance type. Currently, you can only set the capacity reservation service for one instance type.
-* `match_criteria` - (ForceNew, Optional) The type of private resource pool generated after the capacity reservation service takes effect. Value range:Open: Open mode.Target: dedicated mode.Default value: Open
+* `match_criteria` - (ForceNew, Optional) The type of private resource pool generated after the capacity reservation service takes effect. Value range:Open: Open mode.Target: dedicated mode.Default value: `Open`
 * `platform` - (ForceNew, Optional) platform of the capacity reservation, value range `windows`, `linux`.
 * `resource_group_id` - (ForceNew, Optional) The resource group id.
 * `tags` - (Optional) The tag of the resource.

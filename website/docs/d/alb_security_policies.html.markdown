@@ -63,5 +63,5 @@ The policies supports the following attributes:
 * `security_policy_id` - The first ID of the resource.
 * `security_policy_name` - The name of the resource. The name must be 2 to 128 characters in length and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
 * `status` - The status of the resource.
-* `tls_versions` - The TLS protocol versions that are supported. Valid values: TLSv1.0, TLSv1.1, TLSv1.2 and TLSv1.3.
+* `tls_versions` - The TLS protocol versions that are supported. Valid values: `TLSv1.0`, `TLSv1.1`, `TLSv1.2` and `TLSv1.3`.
 * `ciphers` - The supported cipher suites, which are determined by the TLS protocol version.

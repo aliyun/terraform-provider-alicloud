@@ -115,8 +115,8 @@ The following arguments are supported:
   - PrePaid: Monthly, or annual subscription. Make sure that your registered credit card is invalid or you have insufficient balance in your PayPal account. Otherwise, InvalidPayMethod error may occur.
   - PostPaid: Pay-As-You-Go.
 
-    Default value: PostPaid.
-* `instance_type` - (Optional) Instance type. For more information, call resource_alicloud_instances to obtain the latest instance type list.
+    Default value: `PostPaid`.
+* `instance_type` - (Optional) Instance type. For more information, call `resource_alicloud_instances` to obtain the latest instance type list.
 * `auto_release_time` - (Optional) Instance auto release time. The time is presented using the ISO8601 standard and in UTC time. The format is YYYY-MM-DDTHH:MM:SSZ.
 * `auto_renew` - (Optional, ForceNew) Whether to enable auto-renewal for the instance.
 * `auto_renew_period` - (Optional, ForceNew) The auto-renewal period of the instance.

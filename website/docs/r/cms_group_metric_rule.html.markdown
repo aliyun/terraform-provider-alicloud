@@ -26,6 +26,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "tf-example"
 }
@@ -42,13 +50,14 @@ resource "alicloud_cms_monitor_group" "default" {
 
 resource "alicloud_cms_group_metric_rule" "this" {
   group_id               = alicloud_cms_monitor_group.default.id
+  contact_groups         = alicloud_cms_alarm_contact_group.default.id
   group_metric_rule_name = var.name
   category               = "ecs"
   metric_name            = "cpu_total"
   namespace              = "acs_ecs_dashboard"
   rule_id                = var.name
-  period                 = "60"
-  interval               = "3600"
+  period                 = 60
+  interval               = "60"
   silence_time           = 85800
   no_effective_interval  = "00:00-05:30"
   webhook                = "http://www.aliyun.com"
@@ -73,6 +82,8 @@ resource "alicloud_cms_group_metric_rule" "this" {
 
 ## Argument Reference
 
+Use `DescribeMetricMetaList` to look up the `namespace`, `metric_name`, and supported statistics. Use the `metricCategory` label from `DescribeProjectMeta` for `category`.
+
 The following arguments are supported:
 
 * `rule_id` - (Required, ForceNew) The ID of the alert rule.
@@ -81,15 +92,15 @@ The following arguments are supported:
 * `metric_name` - (Required) The name of the metric.
 * `namespace` - (Required, ForceNew) The namespace of the service.
 * `category` - (Optional) The abbreviation of the service name.
-* `contact_groups` - (Optional) Alarm contact group.
+* `contact_groups` - (Optional, String) The alarm contact group for this rule, as a string. When referencing a contact group, use its name directly, for example `contact_groups = alicloud_cms_alarm_contact_group.default.id`. The `contact_groups` argument on `alicloud_cms_monitor_group` takes a list of names instead.
 * `dimensions` - (Optional) The dimensions that specify the resources to be associated with the alert rule.
 * `email_subject` - (Optional) The subject of the alert notification email.
-* `effective_interval` - (Optional) The time period during which the alert rule is effective.
-* `no_effective_interval` - (Optional) The time period during which the alert rule is ineffective.
-* `interval` - (Optional) The interval at which Cloud Monitor checks whether the alert rule is triggered. Unit: seconds.
-* `period` - (Optional, Int) The aggregation period of the monitoring data. Unit: seconds. The value is an integral multiple of 60. Default value: `300`.
+* `effective_interval` - (Optional) The time window when the rule is active, for example `05:31-23:59`.
+* `no_effective_interval` - (Optional) The time window when the rule is inactive, for example `00:00-05:30`.
+* `interval` - (Optional, Computed, String) The alert detection interval in seconds, for example `"60"`. Cloud Monitor recommends matching `period` so each check has a new data point. A shorter detection interval can leave too few data points to trigger an alert. The [PutGroupMetricRule API](https://www.alibabacloud.com/help/en/cms/cloudmonitor-1-0/developer-reference/api-cms-2019-01-01-putgroupmetricrule) does not specify a separate numeric range for this parameter. Updating it does not recreate the rule. Omitting it retains the value returned by Cloud Monitor during refresh or import.
+* `period` - (Optional, Computed, Int) The metric reporting interval in seconds. Select a positive multiple of `60` supported by the metric. When omitted on creation, Cloud Monitor defaults to `300`.
 * `silence_time` - (Optional, Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Default value: `86400`, which is equivalent to one day.
-* `webhook` - (Optional) The callback URL.
+* `webhook` - (Optional) A publicly reachable callback URL that accepts HTTP `POST` notifications.
 * `targets` - (Optional, Set, Available since v1.189.0) The information about the resource for which alerts are triggered. See [`targets`](#targets) below.
 * `escalations` - (Required, Set) Alarm level. See [`escalations`](#escalations) below.
 
@@ -111,6 +122,8 @@ The targets supports the following:
 ### `escalations`
 
 The escalations supports the following:
+
+For each severity, choose `statistics` from the selected metric's metadata. For example, a metric may support `Average`, `Minimum`, and `Maximum`. The supported `comparison_operator` values are `GreaterThanOrEqualToThreshold`, `GreaterThanThreshold`, `LessThanOrEqualToThreshold`, `LessThanThreshold`, `NotEqualToThreshold`, `GreaterThanYesterday`, `LessThanYesterday`, `GreaterThanLastWeek`, `LessThanLastWeek`, `GreaterThanLastPeriod`, and `LessThanLastPeriod`.
 
 * `critical` - (Optional) The critical level. See [`critical`](#escalations-critical) below.
 * `info` - (Optional) The info level. See [`info`](#escalations-info) below.

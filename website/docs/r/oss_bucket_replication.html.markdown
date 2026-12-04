@@ -198,7 +198,7 @@ The rtc configuration block supports the following:
 
 The following attributes are exported:
 
-* `id` - The current replication configuration resource ID. Composed of bucket name and rule_id with format `<bucket>:<rule_id>`.
+* `id` - The current replication configuration resource ID. Composed of bucket name and `rule_id` with format `<bucket>:<rule_id>`.
 * `rule_id` - The ID of the data replication rule.
 * `status` - The status of the data replication task. Can be starting, doing and closing.
 * `progress` - Retrieves the progress of the data replication task. This status is returned only when the data replication task is in the doing state.
@@ -209,7 +209,7 @@ The following attributes are exported:
 
 The progress supports the following attributes:
 
-* `historical_object` - The percentage of the replicated historical data. This element is valid only when historical_object_replication is set to enabled.
+* `historical_object` - The percentage of the replicated historical data. This element is valid only when `historical_object_replication` is set to enabled.
 * `new_object` - The time used to distinguish new data from historical data. Data that is written to the source bucket before the time is replicated to the destination bucket as new data. The value of this element is in GMT.
 
 ## Timeouts

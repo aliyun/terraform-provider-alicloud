@@ -62,14 +62,14 @@ resource "alicloud_selectdb_db_instance" "default" {
 
 The following arguments are supported:
 
-* `db_instance_class` - (Required) The class for default cluster in DBInstance. db_cluster_class has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
+* `db_instance_class` - (Required) The class for default cluster in DBInstance. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
 * `cache_size` - (Required) The cache size in DBInstance on creating default cluster. The number should be divided by 100.
 * `payment_type` - (Required) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
 * `db_instance_description` - (Required) The DBInstance description.
 * `engine_minor_version` - (Optional, Available since 1.248.0) The DBInstance minor version. Valid values: `3.0.12`,`4.0.4`.
 * `upgraded_engine_minor_version` - (Deprecated since 1.248.0) Field `upgraded_engine_minor_version` has been deprecated from provider version 1.248.0. New field `engine_minor_version` instead.
-* `period` - (Optional) It is valid when payment_type is `Subscription`. Valid values are `Year`, `Month`.
-* `period_time` - (Optional) The duration that you will buy DBInstance. It is valid when payment_type is `Subscription`. Valid values: [1~9], 12, 24, 36.
+* `period` - (Optional) It is valid when `payment_type` is `Subscription`. Valid values are `Year`, `Month`.
+* `period_time` - (Optional) The duration that you will buy DBInstance. It is valid when `payment_type` is `Subscription`. Valid values: `1~9`, 12, 24, 36.
 * `zone_id` - (Required, ForceNew) The ID of zone for DBInstance.
 * `vpc_id` - (Required, ForceNew) The ID of the VPC for DBInstance.
 * `vswitch_id` - (Required, ForceNew) The ID of vswitch for DBInstance.

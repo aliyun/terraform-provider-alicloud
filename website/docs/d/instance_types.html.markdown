@@ -88,7 +88,7 @@ The following arguments are supported:
 * `sorted_by` - (Optional) Sort mode, valid values: `CPU`, `Memory`, `Price`.
 * `gpu_amount` - (Optional, Available since v1.69.0) The GPU amount of an instance type.
 * `gpu_spec` - (Optional, Available since v1.69.0) The GPU spec of an instance type.
-* `instance_type_family` - (Optional) Filter the results based on their family name. For example: 'ecs.n4'.
+* `instance_type_family` - (Optional) Filter the results based on their family name. For example: `ecs.n4`.
 * `instance_type` - (Optional, Available since v1.222.0) Instance specifications. For more information, see instance Specification Family, or you can call the describe instance types interface to get the latest specification table.
 * `instance_charge_type` - (Optional) Filter the results by charge type. Valid values: `PrePaid` and `PostPaid`. Default to `PostPaid`.
 * `network_type` - (Optional) Filter the results by network type. Valid values: `Classic` and `Vpc`.
@@ -96,7 +96,7 @@ The following arguments are supported:
 * `eni_amount` - (Optional) Filter the result whose network interface number is no more than `eni_amount`.
 * `kubernetes_node_role` - (Optional) Filter the result which is used to create a [kubernetes cluster](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_kubernetes)
  and [managed kubernetes cluster](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_managed_kubernetes). Optional Values: `Master` and `Worker`.
-* `is_outdated` - (Optional, type: bool) If true, outdated instance types are included in the results. Default to false.
+* `is_outdated` - (Optional, type: bool) If true, outdated instance types are included in the results. Default to `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `system_disk_category` - (Optional, Available since v1.120.0) Filter the results by system disk category. Valid values: `cloud`, `ephemeral_ssd`, `cloud_essd`, `cloud_efficiency`, `cloud_ssd`, `cloud_essd_entry`, `cloud_auto`.
 

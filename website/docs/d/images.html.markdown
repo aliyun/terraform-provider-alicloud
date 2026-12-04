@@ -81,7 +81,7 @@ The images supports the following attributes:
 
 * `id` - The ID of the image.
 * `image_id` - The ID of the image.
-* `architecture` - The platform type of the image system: i386 or x86_64.
+* `architecture` - The platform type of the image system: i386 or `x86_64`.
 * `creation_time` - The creation time.
 * `description` - The description of the image.
 * `image_owner_alias` - The alias of the image owner.

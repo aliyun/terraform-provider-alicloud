@@ -61,14 +61,14 @@ resource "alicloud_ecs_elasticity_assurance" "default" {
 
 The following arguments are supported:
 
-* `assurance_times` - (Optional, ForceNew) The total number of times that the elasticity assurance can be applied. Set the value to Unlimited. This value indicates that the elasticity assurance can be applied an unlimited number of times within its effective duration. Default value: Unlimited.
+* `assurance_times` - (Optional, ForceNew) The total number of times that the elasticity assurance can be applied. Set the value to Unlimited. This value indicates that the elasticity assurance can be applied an unlimited number of times within its effective duration. Default value: `Unlimited`.
 * `auto_renew` - (Optional, Bool, Available since v1.261.0) Specifies whether to enable auto-renewal for the elasticity assurance. Valid values:
   - true
   - false
 
 Default value: `false`.
 
-* `auto_renew_period` - (Optional, Int, Available since v1.261.0) The auto-renewal period. Unit: month. Valid values: 1, 2, 3, 6, 12, 24, and 36.
+* `auto_renew_period` - (Optional, Int, Available since v1.261.0) The auto-renewal period. Unit: month. Valid values: `1`, `2`, `3`, `6`, `12`, `24`, and `36`.
   - Default value when `PeriodUnit` is set to Month: 1.
   - Default value when `PeriodUnit` is set to Year: 12.
 
@@ -77,14 +77,14 @@ Default value: `false`.
   - Month: Month
   - Year: Year
 
-Default value: Year
+Default value: `Year`
 
 * `description` - (Optional) Description of flexible guarantee service.
-* `instance_amount` - (Required, Int) The total number of instances for which to reserve the capacity of an instance type. Valid values: 1 to 1000.
+* `instance_amount` - (Required, Int) The total number of instances for which to reserve the capacity of an instance type. Valid values: `1` to `1000`.
 
   -> **NOTE:** From version 1.261.0, `instance_amount` can be modified.
 * `instance_type` - (Required, ForceNew) Instance type. Currently, only one instance type is supported.
-* `period` - (Optional) Length of purchase. The unit of duration is determined by the 'period_unit' parameter. Default value: 1.
+* `period` - (Optional) Length of purchase. The unit of duration is determined by the `period_unit` parameter. Default value: `1`.
   - When the `period_unit` parameter is set to Month, the valid values are 1, 2, 3, 4, 5, 6, 7, 8, and 9.
   - When the `period_unit` parameter is set to Year, the valid values are 1, 2, 3, 4, and 5.
 * `period_unit` - (Optional) Duration unit. Value range:-Month: Month-Year: YearDefault value: Year

@@ -80,7 +80,7 @@ The scopes supports the following attributes:
 
 * `create_time` - The creation time of the resource.
 * `ipam_id` - The id of the Ipam instance.
-* `ipam_scope_description` - The description of the IPAM's scope of action.It must be 2 to 256 characters in length and must start with a lowercase letter, but cannot start with 'http:// 'or 'https. If it is not filled in, it is empty. The default value is empty.
+* `ipam_scope_description` - The description of the IPAM's scope of action.It must be 2 to 256 characters in length and must start with a lowercase letter, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_scope_id` - The first ID of the resource.
 * `ipam_scope_name` - The name of the resource.
 * `ipam_scope_type` - IPAM scope of action type:**private**.> Currently, only the role scope of the private network is supported.

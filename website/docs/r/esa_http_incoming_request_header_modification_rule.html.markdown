@@ -98,7 +98,7 @@ The following arguments are supported:
 * `rule_name` - (Optional) Rule name. When adding global configuration, this parameter does not need to be set.
 * `sequence` - (Optional, Int) Order of rule execution. The smaller the value, the higher the priority for execution.
 * `site_id` - (Required, ForceNew) The site ID.
-* `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to version 0.
+* `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to `version` 0.
 
 ---
 

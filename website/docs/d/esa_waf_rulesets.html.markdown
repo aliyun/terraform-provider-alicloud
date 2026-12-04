@@ -85,7 +85,7 @@ The sets supports the following attributes:
 * `ruleset_id` - The ID of the WAF rule set.
 * `phase` - The WAF operation phase.
 * `name` - The name of the rule set.
-* `target` - Protection target type in http_bot.
+* `target` - Protection target type in `http_bot`.
 * `status` - The status of the rule set.
 * `update_time` - The last modification time of the rule set.
 * `types` - The list of rule types.

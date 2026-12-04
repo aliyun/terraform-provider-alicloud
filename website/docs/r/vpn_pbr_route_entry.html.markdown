@@ -155,7 +155,7 @@ The following arguments are supported:
 * `publish_vpc` - (Required) Whether to issue the destination route to the VPC.
 * `route_source` - (Required, ForceNew) The source CIDR block of the policy-based route.
 * `route_dest` - (Required, ForceNew) The destination CIDR block of the policy-based route.
-* `weight` - (Required) The weight of the policy-based route. Valid values: 0 and 100.
+* `weight` - (Required) The weight of the policy-based route. Valid values: `0` and `100`.
 * `description` - (Optional, ForceNew, String, Available since v2.3.0) The description of the policy-based route. The description must be 1 to 100 characters in length. This field is only set when the route entry is created; changing it forces a new resource to be created. The Describe API does not return this field, so the imported state does not contain it and setting it after an import also creates a new resource.
 * `priority` - (Optional, Computed, Int, Available since v2.3.0) The policy priority of the policy-based route. Valid values: `1` to `100`. A smaller value indicates a higher priority. Defaults to `10`. The server assigns this value when the argument is omitted during creation. If you later remove it from the configuration, the current value is retained; set `priority = 10` explicitly to restore `10`.
 

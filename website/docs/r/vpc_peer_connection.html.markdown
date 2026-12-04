@@ -117,7 +117,7 @@ The name must be 2 to 128 characters in length, and can contain digits, undersco
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the VPC peer connection. Use UTC time in the format' YYYY-MM-DDThh:mm:ssZ '.
+* `create_time` - The creation time of the VPC peer connection. Use UTC time in the format `YYYY-MM-DDThh:mm:ssZ`.
 * `region_id` - The region ID of the resource to which you want to create and add tags.
 
 ## Timeouts

@@ -155,14 +155,14 @@ The attachments supports the following attributes:
 
 * `attach_type` - attach type- **CEN**: indicates that the IPsec-VPN connection is associated with a transit router of a Cloud Enterprise Network (CEN) instance.- **NO_ASSOCIATED**: indicates that the IPsec-VPN connection is not associated with any resource.
 * `bgp_config` - Bgp configuration information.- This parameter is supported when you create an vpn attachment in single-tunnel mode.
-* `connection_status` - IPsec connection status- **ike_sa_not_established**: Phase 1 negotiations failed.- **ike_sa_established**: Phase 1 negotiations succeeded.- **ipsec_sa_not_established**: Phase 2 negotiations failed.- **ipsec_sa_established**: Phase 2 negotiations succeeded.
+* `connection_status` - IPsec connection status- `ike_sa_not_established`: Phase 1 negotiations failed.- `ike_sa_established`: Phase 1 negotiations succeeded.- `ipsec_sa_not_established`: Phase 2 negotiations failed.- `ipsec_sa_established`: Phase 2 negotiations succeeded.
 * `create_time` - The creation time of the resource
 * `customer_gateway_id` - Customer gateway ID.- This parameter is required when creating a single-tunnel mode vpn attachment.
-* `effect_immediately` - Specifies whether to immediately start IPsec negotiations after the configuration takes effect. Valid values:- **true**: immediately starts IPsec negotiations after the configuration is complete.- **false** (default): starts IPsec negotiations when inbound traffic is received.
+* `effect_immediately` - Specifies whether to immediately start IPsec negotiations after the configuration takes effect. Valid values: `true` (immediately starts IPsec negotiations after the configuration is complete) and `false` (the default; starts IPsec negotiations when inbound traffic is received).
 * `enable_dpd` - This parameter is supported if you create an vpn attachment in single-tunnel mode.Whether to enable the DPD (peer survival detection) function.- true (default): enables DPD. The initiator of the IPsec-VPN connection sends DPD packets to check the existence and availability of the peer. If no feedback is received from the peer within the specified period of time, the connection fails. In this case, ISAKMP SA and IPsec SA are deleted along with the security tunnel.- false: disables DPD. The initiator of the IPsec-VPN connection does not send DPD packets.
-* `enable_nat_traversal` - This parameter is supported if you create an vpn attachment in single-tunnel mode.Specifies whether to enable NAT traversal. Valid values:- true (default): enables NAT traversal. After NAT traversal is enabled, the initiator does not check the UDP ports during IKE negotiations and can automatically discover NAT gateway devices along the vpn attachment tunnel.- false: disables NAT traversal.
+* `enable_nat_traversal` - This parameter is supported if you create an vpn attachment in single-tunnel mode.Specifies whether to enable NAT traversal. Valid values: `true` (the default; enables NAT traversal, after which the initiator does not check the UDP ports during IKE negotiations and can automatically discover NAT gateway devices along the vpn attachment tunnel) and `false` (disables NAT traversal).
 * `enable_tunnels_bgp` - You can configure this parameter when you create a vpn attachment in dual-tunnel mode.Whether to enable the BGP function for the tunnel. Value: **true** or **false** (default).> before adding BGP configuration, we recommend that you understand the working mechanism and usage restrictions of the BGP dynamic routing function.
-* `tunnel_bandwidth` - The bandwidth specification of a single VPN tunnel. Valid values: **Standard** (default, 1 Gbps) and **Large** (3 Gbps).
+* `tunnel_bandwidth` - The bandwidth specification of a single VPN tunnel. Valid values: `Standard` (default, 1 Gbps) and **Large** (3 Gbps).
 * `health_check_config` - This parameter is supported if you create an vpn attachment in single-tunnel mode.Health check configuration information.
 * `ike_config` - The configurations of Phase 1 negotiations. - This parameter is supported if you create an vpn attachment in single-tunnel mode.
 * `internet_ip` - VPN gateway IP
@@ -173,7 +173,7 @@ The attachments supports the following attributes:
 * `resource_group_id` - The ID of the resource group
 * `status` - The status of the resource
 * `tags` - Tags
-* `tunnel_options_specification` - Configure the tunnel.-You can configure parameters in the **tunnel_options_specification** array when you create a vpn attachment in dual-tunnel mode.-When creating a vpn attachment in dual-tunnel mode, you must add both tunnels for the vpn attachment to ensure that the vpn attachment has link redundancy. Only two tunnels can be added to a vpn attachment.
+* `tunnel_options_specification` - Configure the tunnel.-You can configure parameters in the `tunnel_options_specification` array when you create a vpn attachment in dual-tunnel mode.-When creating a vpn attachment in dual-tunnel mode, you must add both tunnels for the vpn attachment to ensure that the vpn attachment has link redundancy. Only two tunnels can be added to a vpn attachment.
 * `vpn_attachment_name` - vpn attachment name
 * `vpn_connection_id` - The first ID of the resource
 * `id` - The ID of the resource supplied above.
@@ -184,7 +184,7 @@ The attachments supports the following attributes:
 
 The bgp_config supports the following attributes:
 
-* `local_asn` - The autonomous system number on the Alibaba Cloud side. The value range of autonomous system number is 1~4294967295. Default value: 45104.
+* `local_asn` - The autonomous system number on the Alibaba Cloud side. The value range of autonomous system number is 1~4294967295. Default value: `45104`.
 * `local_bgp_ip` - The BGP address on the Alibaba Cloud side. This address is an IP address in the IPsec tunnel network segment.- Before adding the BGP configuration, we recommend that you understand the working mechanism and usage restrictions of the BGP dynamic routing function. For more information, see BGP Dynamic Routing Bulletin.- We recommend that you use the private number of the autonomous system number to establish a BGP connection with Alibaba Cloud. Please refer to the documentation for the private number range of the autonomous system number.
 * `status` - The negotiation status of Bgp.- success- failed .
 * `tunnel_cidr` - IPsec tunnel network segment. This network segment must be a network segment with a mask length of 30 within 169.254.0.0/16.
@@ -198,7 +198,7 @@ The health_check_config supports the following attributes:
 * `dip` - Target IP.
 * `enable` - Whether health check is enabled:-**false**: not enabled. -**true**: enabled.
 * `interval` - The health check retry interval, in seconds.
-* `policy` - Whether to revoke the published route when the health check fails- **revoke_route**(default): withdraws published routes.- **reserve_route**: does not withdraw published routes.
+* `policy` - Whether to revoke the published route when the health check fails- `revoke_route`(default): withdraws published routes.- `reserve_route`: does not withdraw published routes.
 * `retry` - Number of retries for health check.
 * `sip` - SOURCE IP.
 * `status` - health check status.
@@ -209,12 +209,12 @@ The health_check_config supports the following attributes:
 
 The ike_config supports the following attributes:
 
-* `ike_auth_alg` - The authentication algorithm negotiated in the first stage. Valid values: md5, sha1, sha256, sha384, sha512. Default value: md5.
-* `ike_enc_alg` - The encryption algorithm that is used in Phase 1 negotiations. Valid values: aes, aes192, aes256, des, and 3des. Default value: aes.
-* `ike_lifetime` - The SA lifetime as a result of Phase 1 negotiations. Unit: seconds. Valid values: 0 to 86400. Default value: 86400.
-* `ike_mode` - IKE mode, the negotiation mode. Valid values: main and aggressive. Default value: main.
-* `ike_pfs` - The Diffie-Hellman key exchange algorithm used in the first stage negotiation. Valid values: group1, group2, group5, or group14. Default value: group2.
-* `ike_version` - The version of the IKE protocol. Value: ikev1 or ikev2. Default value: ikev1.
+* `ike_auth_alg` - The authentication algorithm negotiated in the first stage. Valid values: `md5`, `sha1`, `sha256`, `sha384`, `sha512`. Default value: `md5`.
+* `ike_enc_alg` - The encryption algorithm that is used in Phase 1 negotiations. Valid values: `aes`, `aes192`, `aes256`, `des`, and `3des`. Default value: `aes`.
+* `ike_lifetime` - The SA lifetime as a result of Phase 1 negotiations. Unit: seconds. Valid values: `0` to `86400`. Default value: `86400`.
+* `ike_mode` - IKE mode, the negotiation mode. Valid values: `main` and `aggressive`. Default value: `main`.
+* `ike_pfs` - The Diffie-Hellman key exchange algorithm used in the first stage negotiation. Valid values: `group1`, `group2`, `group5`, or `group14`. Default value: `group2`.
+* `ike_version` - The version of the IKE protocol. Value: ikev1 or ikev2. Default value: `ikev1`.
 * `local_id` - The identifier on the Alibaba Cloud side of the IPsec connection. The length is limited to 100 characters. The default value is leftId-not-exist.
 * `psk` - A pre-shared key for authentication between the VPN gateway and the local data center. The key length is 1~100 characters.- If you do not specify a pre-shared key, the system randomly generates a 16-bit string as the pre-shared key. - The pre-shared key of the IPsec-VPN connection must be the same as the authentication key of the on-premises data center. Otherwise, connections between the on-premises data center and the VPN gateway cannot be established.
 * `remote_id` - The identifier of the IPsec connection to the local data center. The length is limited to 100 characters. The default value is the IP address of the user gateway.
@@ -225,9 +225,9 @@ The ike_config supports the following attributes:
 
 The ipsec_config supports the following attributes:
 
-* `ipsec_auth_alg` - The authentication algorithm negotiated in the second stage. Valid values: md5, sha1, sha256, sha384, sha512. Default value: MD5.
-* `ipsec_enc_alg` - The encryption algorithm negotiated in the second stage. Valid values: aes, aes192, aes256, des, or 3des. Default value: aes.
-* `ipsec_lifetime` - The life cycle of SA negotiated in the second stage. Unit: seconds. Value range: 0~86400. Default value: 86400.
+* `ipsec_auth_alg` - The authentication algorithm negotiated in the second stage. Valid values: `md5`, `sha1`, `sha256`, `sha384`, `sha512`. Default value: `MD5`.
+* `ipsec_enc_alg` - The encryption algorithm negotiated in the second stage. Valid values: `aes`, `aes192`, `aes256`, `des`, or `3des`. Default value: `aes`.
+* `ipsec_lifetime` - The life cycle of SA negotiated in the second stage. Unit: seconds. Value range: 0~86400. Default value: `86400`.
 * `ipsec_pfs` - Diffie-Hellman Key Exchange Algorithm Used in Second Stage Negotiation.
 
 ---
@@ -242,7 +242,7 @@ The tunnel_options_specification supports the following attributes:
 * `internet_ip` - The local internet IP in Tunnel.
 * `role` - The role of Tunnel.
 * `state` - The state of Tunnel.
-* `status` - The negotiation status of Tunnel. - **ike_sa_not_established**: Phase 1 negotiations failed.- **ike_sa_established**: Phase 1 negotiations succeeded.- **ipsec_sa_not_established**: Phase 2 negotiations failed.- **ipsec_sa_established**: Phase 2 negotiations succeeded.
+* `status` - The negotiation status of Tunnel. - `ike_sa_not_established`: Phase 1 negotiations failed.- `ike_sa_established`: Phase 1 negotiations succeeded.- `ipsec_sa_not_established`: Phase 2 negotiations failed.- `ipsec_sa_established`: Phase 2 negotiations succeeded.
 * `tunnel_bgp_config` - Add the BGP configuration for the tunnel.> After you enable the BGP function for IPsec connections (that is, specify **EnableTunnelsBgp** as **true**), you must configure this parameter.
 * `tunnel_id` - The tunnel ID of IPsec-VPN connection.
 * `tunnel_ike_config` - Configuration information for the first phase negotiation.
@@ -257,7 +257,9 @@ The tunnel_options_specification supports the following attributes:
 The tunnel_bgp_config supports the following attributes:
 
 * `bgp_status` - BGP status.
-* `local_asn` - The number of the local (Alibaba Cloud) autonomous system of the tunnel. The value range of the autonomous system number is **1** to **4294967295**. Default value: **45104**.> We recommend that you use the private number of the autonomous system number to establish a BGP connection with Alibaba Cloud. The private number range of the autonomous system number please consult the document yourself.
+* `local_asn` - The number of the local (Alibaba Cloud) autonomous system of the tunnel. The value range of the autonomous system number is **1** to **4294967295**. Default value: `45104`.
+
+> We recommend that you use the private number of the autonomous system number to establish a BGP connection with Alibaba Cloud. The private number range of the autonomous system number please consult the document yourself.
 * `local_bgp_ip` - The local BGP address of the tunnel (on the Alibaba Cloud side). This address is an IP address in the BGP network segment.
 * `peer_asn` - Peer asn.
 * `peer_bgp_ip` - Peer bgp ip.
@@ -269,12 +271,12 @@ The tunnel_bgp_config supports the following attributes:
 
 The tunnel_ike_config supports the following attributes:
 
-* `ike_auth_alg` - The authentication algorithm negotiated in the first stage. Values: **md5**, **sha1**, **sha256**, **sha384**, **sha512**. Default value: **sha1**.
-* `ike_enc_alg` - The encryption algorithm negotiated in the first stage. Value: **aes**, **aes192**, **aes256**, **des**, or **3des**. Default value: **aes**.
-* `ike_lifetime` - The life cycle of SA negotiated in the first stage. Unit: seconds.Value range: **0** to **86400**. Default value: **86400**.
-* `ike_mode` - IKE version of the negotiation mode. Value: **main** or **aggressive**. Default value: **main**.-**main**: main mode, high security during negotiation.-**aggressive**: Savage mode, fast negotiation and high negotiation success rate.
-* `ike_pfs` - The first stage negotiates the Diffie-Hellman key exchange algorithm used. Default value: **group2**.Values: **group1**, **group2**, **group5**, **group14**.
-* `ike_version` - Version of the IKE protocol. Value: **ikev1** or **ikev2**. Default value: **ikev2**.Compared with IKEv1, IKEv2 simplifies the SA negotiation process and provides better support for multiple network segments.
+* `ike_auth_alg` - The authentication algorithm negotiated in the first stage. Values: **md5**, **sha1**, **sha256**, **sha384**, **sha512**. Default value: `sha1`.
+* `ike_enc_alg` - The encryption algorithm negotiated in the first stage. Value: **aes**, **aes192**, **aes256**, **des**, or **3des**. Default value: `aes`.
+* `ike_lifetime` - The life cycle of SA negotiated in the first stage. Unit: seconds.Value range: **0** to **86400**. Default value: `86400`.
+* `ike_mode` - IKE version of the negotiation mode. Valid values: `main` and `aggressive`. Default value: `main`. `main` is the main mode, which gives high security during negotiation; `aggressive` is the aggressive mode, which negotiates fast and has a high negotiation success rate.
+* `ike_pfs` - The first stage negotiates the Diffie-Hellman key exchange algorithm used. Valid values: `group1`, `group2`, `group5` and `group14`. Default value: `group2`.
+* `ike_version` - Version of the IKE protocol. Valid values: `ikev1` and `ikev2`. Default value: `ikev2`. Compared with IKEv1, IKEv2 simplifies the SA negotiation process and provides better support for multiple network segments.
 * `local_id` - The identifier of the local end of the tunnel (Alibaba Cloud side), which is used for the first phase of negotiation. The length is limited to 100 characters and cannot contain spaces. The default value is the IP address of the tunnel.**LocalId** supports the FQDN format. If you use the FQDN format, we recommend that you select **aggressive** (barbaric mode) as the negotiation mode.
 * `psk` - The pre-shared key is used for identity authentication between the tunnel and the tunnel peer.-The key can be 1 to 100 characters in length. It supports numbers, upper and lower case English letters, and characters on the right. It cannot contain spaces. '''~! \'@#$%^& *()_-+ ={}[]|;:',./? '''-If you do not specify a pre-shared key, the system randomly generates a 16-bit string as the pre-shared key. > The pre-shared key of the tunnel and the tunnel peer must be the same, otherwise the system cannot establish the tunnel normally.
 * `remote_id` - Identifier of the tunnel peer, which is used for the first-stage negotiation. The length is limited to 100 characters and cannot contain spaces. The default value is the IP address of the user gateway associated with the tunnel.- **RemoteId** supports the FQDN format. If you use the FQDN format, we recommend that you select **aggressive** (barbaric mode) as the negotiation mode.
@@ -285,7 +287,7 @@ The tunnel_ike_config supports the following attributes:
 
 The tunnel_ipsec_config supports the following attributes:
 
-* `ipsec_auth_alg` - The second stage negotiated authentication algorithm.Values: **md5**, **sha1**, **sha256**, **sha384**, **sha512**. Default value: **sha1**.
-* `ipsec_enc_alg` - The encryption algorithm negotiated in the second stage. Value: **aes**, **aes192**, **aes256**, **des**, or **3des**. Default value: **aes**.
-* `ipsec_lifetime` - The life cycle of SA negotiated in the second stage. Unit: seconds.Value range: **0** to **86400**. Default value: **86400**.
-* `ipsec_pfs` - The second stage negotiates the Diffie-Hellman key exchange algorithm used. Default value: **group2**.Values: **disabled**, **group1**, **group2**, **group5**, **group14**.
+* `ipsec_auth_alg` - The second stage negotiated authentication algorithm.Values: **md5**, **sha1**, **sha256**, **sha384**, **sha512**. Default value: `sha1`.
+* `ipsec_enc_alg` - The encryption algorithm negotiated in the second stage. Value: **aes**, **aes192**, **aes256**, **des**, or **3des**. Default value: `aes`.
+* `ipsec_lifetime` - The life cycle of SA negotiated in the second stage. Unit: seconds.Value range: **0** to **86400**. Default value: `86400`.
+* `ipsec_pfs` - The second stage negotiates the Diffie-Hellman key exchange algorithm used. Valid values: `disabled`, `group1`, `group2`, `group5` and `group14`. Default value: `group2`.

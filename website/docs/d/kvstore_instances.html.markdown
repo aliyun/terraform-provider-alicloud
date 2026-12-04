@@ -109,7 +109,7 @@ The instances supports the following attributes:
 * `security_ip_group_attribute` - By default, this parameter is left empty. The attribute of the whitelist. The console does not display the whitelist whose value of this parameter is hidden
 * `security_ip_group_name` - The name of the IP address whitelist.
 * `resource_group_id` - The ID of the resource group to which the instance belongs.
-* `vpc_auth_mode` - Indicates whether password authentication is enabled. Valid values: Open, Close.
+* `vpc_auth_mode` - Indicates whether password authentication is enabled. Valid values: `Open`, `Close`.
 * `auto_renew_period` - The duration for which the instance is automatically renewed. Unit: months.
 * `auto_renew` - Indicates whether auto-renewal is enabled for the instance.
 * `ssl_enable` - Indicates whether SSL encryption is enabled.

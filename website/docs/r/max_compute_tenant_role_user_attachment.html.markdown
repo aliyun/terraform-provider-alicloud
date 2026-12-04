@@ -60,7 +60,7 @@ The following arguments are supported:
 3. If the user is a RAM role, the AccountId format is v4_UID.
    Example: v4_300007628597555555
 
-* `tenant_role` - (Optional, ForceNew, Computed) Tenant role. By default, admin and super_administrator are available. You can add more roles in the console.
+* `tenant_role` - (Optional, ForceNew, Computed) Tenant role. By default, admin and `super_administrator` are available. You can add more roles in the console.
 
 ## Attributes Reference
 

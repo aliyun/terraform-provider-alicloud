@@ -54,14 +54,14 @@ output "alicloud_ssl_certificates_service_instance_example_id" {
 
 The following arguments are supported:
 
-* `brand` - (Optional) The certificate brand. Valid values: WoSign, CFCA, DigiCert, GeoTrust, GlobalSign, vTrus, and Alibaba.
+* `brand` - (Optional) The certificate brand. Valid values: `WoSign`, `CFCA`, `DigiCert`, `GeoTrust`, `GlobalSign`, `vTrus`, and `Alibaba`.
 * `certificate_status` - (Optional) The status of the certificate.
   - `issued`: Issued
   - `revoked`: Revoked
   - `willExpire`: Expiring Soon
   - `expired`: Expired
-* `certificate_type` - (Optional) The type of the certificate. Valid values: DV, OV, and EV.
-* `instance_type` - (Optional) The instance type. Valid values: BUY: official certificate; TEST: test certificate.
+* `certificate_type` - (Optional) The type of the certificate. Valid values: `DV`, `OV`, and `EV`.
+* `instance_type` - (Optional) The instance type. Valid values: `BUY`: official certificate; TEST: test certificate.
 * `keyword` - (Optional) Fuzzy search that matches domain names, instance names, or corresponding resource IDs.
 * `resource_group_id` - (Optional) The ID of the resource group.
 * `status` - (Optional) The instance status.

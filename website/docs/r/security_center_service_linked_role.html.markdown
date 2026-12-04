@@ -45,7 +45,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 min) Used when create the Slr.
-* `delete` - (Defaults to 1 min, Available since v1.163.0) Used when delete the Slr.
+* `delete` - (Defaults to `1` min, Available since v1.163.0) Used when delete the Slr.
 
 ## Import
 

@@ -73,12 +73,12 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation and the exported storage location cannot be modified without recreating the rule. See [`destination`](#destination) below.
 * `filter` - (Optional, Set) Container for inventory filtering rules. See [`filter`](#filter) below.
-* `included_object_versions` - (Optional) Whether the Object version information is included in the list. Valid values: All: export All version information of the Object. Current: exports the Current version of the Object.
+* `included_object_versions` - (Optional) Whether the Object version information is included in the list. Valid values: `All`: export All version information of the Object. Current: exports the Current version of the Object.
 * `incremental_inventory` - (Optional, Set) Configuration container for incremental inventory.
 
   -> **NOTE:** The parameter is immutable after resource creation; OSS fixes the incremental export cycle server-side. See [`incremental_inventory`](#incremental_inventory) below.
 * `inventory_id` - (Required, ForceNew) The ID of the inventory rule. The ID must be unique in the bucket.
-* `is_enabled` - (Optional) Identification of whether the manifest feature is enabled. Valid values: true: Enable the inventory feature. false: Do not enable the manifest feature.
+* `is_enabled` - (Optional) Identification of whether the manifest feature is enabled. Valid values: `true`: Enable the inventory feature. false: Do not enable the manifest feature.
 * `optional_fields` - (Optional, Set) Sets the configuration items included in the manifest results. See [`optional_fields`](#optional_fields) below.
 * `schedule` - (Optional, Set) Container for storing inventory export cycle information. See [`schedule`](#schedule) below.
 
@@ -98,7 +98,7 @@ The destination-oss_bucket_destination supports the following:
 
 * `account_id` - (Optional) The account ID granted by the Bucket owner.
 * `bucket` - (Optional) The Bucket where the exported manifest file is stored.
-* `encryption` - (Optional, Set) The encryption method of the manifest file. Valid value: SSE-OSS: Use the OSS fully managed key for encryption and decryption. SSE-KMS: Use the default KMS-managed CMK(Customer Master Key) or a specified CMK for encryption and decryption. See [`encryption`](#destination-oss_bucket_destination-encryption) below.
+* `encryption` - (Optional, Set) The encryption method of the manifest file. Valid value: `SSE-OSS`: Use the OSS fully managed key for encryption and decryption. SSE-KMS: Use the default KMS-managed CMK(Customer Master Key) or a specified CMK for encryption and decryption. See [`encryption`](#destination-oss_bucket_destination-encryption) below.
 * `format` - (Optional) The file format of the manifest file.
 * `prefix` - (Optional) The storage path prefix for the manifest file.
 * `role_arn` - (Optional) The name of the role that has the permission to read all files in the source Bucket and write files to the target Bucket. The format is acs:ram::uid:role/rolename.

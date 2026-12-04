@@ -70,7 +70,7 @@ The following arguments are supported:
 The `code_versions` supports the following:
 
 * `code_version` - (Required, ForceNew) The committed code version to deploy.
-* `percentage` - (Required, ForceNew) The traffic percentage of this code version. Valid values: 1 to 100.
+* `percentage` - (Required, ForceNew) The traffic percentage of this code version. Valid values: `1` to `100`.
 
 ## Attributes Reference
 

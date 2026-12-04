@@ -210,17 +210,17 @@ The following arguments are supported:
 * `cluster_ids` - (Optional, List, Available since v1.166.0) List of clusters.
 * `cluster_spec` - (Optional, Computed, Available since v1.166.0) Cluster specification
 * `customized_prometheus` - (Optional, Available since v1.211.2) Whether to customize Prometheus. Value:
-  -'true': custom Prometheus.
-  -'false': Do not customize Prometheus.
+  -`true`: custom Prometheus.
+  -`false`: Do not customize Prometheus.
 
-  Default value: 'false '.
+  Default value: `false`.
 * `edition` - (Optional, ForceNew) Grid instance version type (for example: the standard, the Pro version, etc.)
 * `extra_configuration` - (Optional, Computed, List) Data plane KubeAPI access capability See [`extra_configuration`](#extra_configuration) below.
 * `force` - (Optional) Whether to forcibly delete the ASM instance. Value:
-  -'true': force deletion of ASM instance
-  -'false': no forced deletion of ASM instance
+  -`true`: force deletion of ASM instance
+  -`false`: no forced deletion of ASM instance
 
-  Default value: false
+  Default value: `false`
 * `load_balancer` - (Optional, Computed, List) Load balancing information See [`load_balancer`](#load_balancer) below.
 * `mesh_config` - (Optional, Computed, List) Service grid configuration information See [`mesh_config`](#mesh_config) below.
 * `network` - (Required, ForceNew, List) Service grid network configuration information See [`network`](#network) below.
@@ -299,8 +299,8 @@ The mesh_config-audit supports the following:
 The mesh_config-control_plane_log supports the following:
 
 * `enabled` - (Required) Whether to enable control plane log collection. Value:
-  -'true': enables control plane log collection.
-  -'false': does not enable control plane log collection.
+  -`true`: enables control plane log collection.
+  -`false`: does not enable control plane log collection.
 * `log_ttl_in_day` - (Optional, Computed, Int, Available since v1.223.1) Lifecycle of logs has been collected to Alibaba Cloud SLS
 * `project` - (Optional) The name of the SLS Project to which the control plane logs are collected.
 

@@ -36,7 +36,7 @@ The following arguments are supported:
 * `name_regex` - (Optional) A regex string to filter results by Domain name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `resource_group_id` - (Optional) The Resource Group ID.
-* `status` - (Optional) The status of the resource. Valid values: "check_failed", "checking", "configure_failed", "configuring", "offline", "online".
+* `status` - (Optional) The status of the resource. Valid values: `check_failed`, `checking`, `configure_failed`, `configuring`, `offline`, `online`.
 
 ## Attributes Reference
 
@@ -71,7 +71,7 @@ The cert_infos supports the following attributes:
 * `cert_name` - If You Enable HTTPS Here Certificate Name.
 * `ssl_pub` - If You Enable HTTPS Here Key.
 * `cert_type` - Certificate Type. Value Range: Upload: Certificate. CAS: Certificate Authority Certificate. Free: Free Certificate.
-* `ssl_protocol` - Whether to Enable SSL Certificate. Valid Values: on, off.
+* `ssl_protocol` - Whether to Enable SSL Certificate. Valid Values: `on`, `off`.
 
 ---
 
@@ -79,7 +79,7 @@ The cert_infos supports the following attributes:
 
 The sources supports the following attributes:
 
-* `type` - the Origin Server Type. Valid Values: Ipaddr: IP Source Station Domain: the Domain Name, See Extra Domain Quota OSS: OSS Bucket as a Source Station.
+* `type` - the Origin Server Type. Valid Values: `Ipaddr`: IP Source Station Domain: the Domain Name, See Extra Domain Quota OSS: OSS Bucket as a Source Station.
 * `content` - The Back-to-Source Address.
 * `enabled` - State.
 * `port` - Port.

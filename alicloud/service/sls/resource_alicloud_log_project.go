@@ -1,6 +1,7 @@
 package sls
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"regexp"
@@ -13,6 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/tags"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/validators"
+	ctyjson "github.com/hashicorp/go-cty/cty/json"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -58,8 +60,12 @@ func resourceAliCloudSlsProject() *schema.Resource {
 				Computed: true,
 			},
 			"policy": {
-				Type:     schema.TypeString,
-				Optional: true,
+				Type:         schema.TypeString,
+				Optional:     true,
+				ValidateFunc: validateLogProjectPolicy,
+				DiffSuppressFunc: func(_ string, old, new string, _ *schema.ResourceData) bool {
+					return equivalentLogProjectPolicies(old, new)
+				},
 			},
 			"tags": tags.TagsSchema(),
 			"name": {
@@ -72,6 +78,29 @@ func resourceAliCloudSlsProject() *schema.Resource {
 			},
 		},
 	}
+}
+
+func validateLogProjectPolicy(value interface{}, key string) ([]string, []error) {
+	policy := value.(string)
+	if policy != "" && !json.Valid([]byte(policy)) {
+		return nil, []error{fmt.Errorf("%s must be a valid JSON document", key)}
+	}
+	return nil, nil
+}
+
+func equivalentLogProjectPolicies(old, new string) bool {
+	// SLS represents an absent policy as an empty JSON object.
+	if old == "" {
+		old = "{}"
+	}
+	if new == "" {
+		new = "{}"
+	}
+	var a, b ctyjson.SimpleJSONValue
+	if json.Unmarshal([]byte(old), &a) != nil || json.Unmarshal([]byte(new), &b) != nil {
+		return false
+	}
+	return a.RawEquals(b.Value)
 }
 
 func resourceAliCloudSlsProjectCreate(d *schema.ResourceData, meta interface{}) error {
@@ -158,8 +187,8 @@ func resourceAliCloudSlsProjectRead(d *schema.ResourceData, meta interface{}) er
 	if err != nil {
 		return errs.WrapError(err)
 	}
-	if policy != "" && policy != "{}" {
-		d.Set("policy", policy)
+	if err := d.Set("policy", policy); err != nil {
+		return errs.WrapError(err)
 	}
 	d.Set("name", d.Get("project_name"))
 	return nil
@@ -244,12 +273,9 @@ func resourceAliCloudSlsProjectUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 	if d.HasChange("policy") {
 		var requestInfo *sls.Client
-		policy := ""
-		if v, ok := d.GetOk("policy"); ok {
-			policy = v.(string)
-		}
+		policy := d.Get("policy").(string)
 		raw, err := client.WithLogClient(func(slsClient *sls.Client) (interface{}, error) {
-			if policy == "" {
+			if equivalentLogProjectPolicies(policy, "{}") {
 				return nil, slsClient.DeleteProjectPolicy(d.Id())
 			}
 			return nil, slsClient.UpdateProjectPolicy(d.Id(), policy)

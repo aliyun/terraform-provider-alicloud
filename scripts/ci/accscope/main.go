@@ -47,18 +47,33 @@ type declaration struct {
 	requestPackage                      string
 	interfaceMethods                    []string
 	structFields                        map[string]reference
-	mayPromoteOptionalCallbacks         bool
-	assets                              []string
-	test                                bool
-	isFunc                              bool
-	acc, unit                           bool
-	assertedTypes                       []string
-	privateTestFunc                     bool
-	sweeperAddress                      string
-	staticRegistration                  bool
-	accountSiteAlias                    reference
-	accountSiteChecks                   []reference
-	accountSiteCalls                    []string
+	funcType                            bool
+	// Package-level storage this declaration mutates (directly or through
+	// field, index and dereference chains). A certified unit consumer with
+	// such a write can hand a callback to code the reference graph never sees.
+	packageStateWrites map[string]bool
+	// Plain function names this declaration calls in its own package. Used to
+	// extend the package state write guard through same-package helper chains.
+	// Entries are either a plain name ("save"), a resolved same-package method
+	// ("helper.save"), or a wildcard for an unresolved receiver ("*.save").
+	callees []string
+	// Module-internal packages (other than the declaration's own) whose code
+	// this declaration calls. A consumer handing a callback to such a helper
+	// can have package state written where the same-package write guard never
+	// looks, so unit-only certification must reject it (fail-closed).
+	externalCalls               map[string]bool
+	mayPromoteOptionalCallbacks bool
+	assets                      []string
+	test                        bool
+	isFunc                      bool
+	acc, unit                   bool
+	assertedTypes               []string
+	privateTestFunc             bool
+	sweeperAddress              string
+	staticRegistration          bool
+	accountSiteAlias            reference
+	accountSiteChecks           []reference
+	accountSiteCalls            []string
 }
 
 type snapshot struct {
@@ -429,6 +444,24 @@ func packageValueName(expr ast.Expr, top map[ast.Node]bool) string {
 	return ""
 }
 
+// packageStorageName reports the package-level value at the root of a mutated
+// expression, following field, index and dereference chains: writing through
+// any of those shapes mutates state the whole package can observe.
+func packageStorageName(expr ast.Expr, top map[ast.Node]bool) string {
+	for {
+		switch x := ast.Unparen(expr).(type) {
+		case *ast.SelectorExpr:
+			expr = x.X
+		case *ast.IndexExpr:
+			expr = x.X
+		case *ast.StarExpr:
+			expr = x.X
+		default:
+			return packageValueName(ast.Unparen(expr), top)
+		}
+	}
+}
+
 func accountSiteValue(expr ast.Expr, pkg string, imports map[string]string, top map[ast.Node]bool, depth int) reference {
 	if depth > 8 {
 		return reference{}
@@ -775,6 +808,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			s.accountSiteWrites[pkg+"::"+name] = true
 		}
 	}
+	recordPackageStateWrite := func(d *declaration, expr ast.Expr) {
+		if name := packageStorageName(expr, top); name != "" {
+			if d.packageStateWrites == nil {
+				d.packageStateWrites = map[string]bool{}
+			}
+			d.packageStateWrites[pkg+"::"+name] = true
+		}
+	}
 	initIndex := 0
 	add := func(name, receiver string, node ast.Node) *declaration {
 		key := name
@@ -836,6 +877,11 @@ func parseSource(s *snapshot, file string, data []byte) error {
 						d.structFields[name.Name] = typeReference(field.Type, pkg, imports)
 					}
 				}
+			case *ast.FuncType:
+				// A named function type can carry methods (e.g. a plancheck.PlanCheck
+				// callback). Values of it exist only where the type name appears, so
+				// its construction sites are traceable like struct receivers.
+				d.funcType = true
 			}
 		case *ast.ValueSpec:
 			for i, ident := range decl.Names {
@@ -924,16 +970,20 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				if x.Tok != token.DEFINE {
 					for _, lhs := range x.Lhs {
 						recordAccountSiteWrite(lhs)
+						recordPackageStateWrite(d, lhs)
 					}
 				}
 			case *ast.RangeStmt:
 				if x.Tok == token.ASSIGN {
 					recordAccountSiteWrite(x.Key)
 					recordAccountSiteWrite(x.Value)
+					recordPackageStateWrite(d, x.Key)
+					recordPackageStateWrite(d, x.Value)
 				}
 			case *ast.UnaryExpr:
 				if x.Op == token.AND {
 					recordAccountSiteWrite(x.X)
+					recordPackageStateWrite(d, x.X)
 				}
 			case *ast.KeyValueExpr:
 				if key, ok := x.Key.(*ast.Ident); d.isFunc && ok && key.Name == "PreCheck" {
@@ -942,6 +992,60 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					}
 				}
 			case *ast.CallExpr:
+				// Calls to plain same-package functions and function values are the
+				// channel through which a consumer can delegate a package state write.
+				if fn, ok := ast.Unparen(x.Fun).(*ast.Ident); ok {
+					d.callees = append(d.callees, fn.Name)
+					// A dot import re-exports another module package's names as plain
+					// identifiers; such a call is cross-package even without a selector.
+					if fn.Obj == nil {
+						if imported := imports["."]; strings.HasPrefix(imported, module+"alicloud") {
+							if d.externalCalls == nil {
+								d.externalCalls = map[string]bool{}
+							}
+							d.externalCalls[strings.TrimPrefix(imported, module)] = true
+						}
+					}
+				} else if fn, ok := ast.Unparen(x.Fun).(*ast.SelectorExpr); ok {
+					// Method calls delegate the same way: record the callee so the
+					// state write guard can follow helper-struct methods, and refuse
+					// unit-only certification when the target is another module
+					// package whose own state the callback may reach.
+					if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] != "" {
+						// Import-qualified call. Only another module package can host
+						// package state the callback reaches; framework and std calls
+						// cannot write module state on their own. A package can never
+						// import itself, so a module-internal import is always another
+						// package (including a _test file importing its sibling).
+						if imported := imports[alias.Name]; strings.HasPrefix(imported, module+"alicloud") {
+							if d.externalCalls == nil {
+								d.externalCalls = map[string]bool{}
+							}
+							d.externalCalls[strings.TrimPrefix(imported, module)] = true
+						}
+					} else {
+						target := valueType(fn.X, pkg, imports, 0)
+						if configureInterface(target) {
+							target = reference{}
+						}
+						if strings.HasPrefix(target.pkg, "alicloud") && !strings.Contains(target.pkg, "#") && target.pkg != pkg {
+							// The receiver type lives in another module package; its
+							// methods may write that package's state.
+							if d.externalCalls == nil {
+								d.externalCalls = map[string]bool{}
+							}
+							d.externalCalls[target.pkg] = true
+						} else if target.factory || target.field != "" || target.resultIndex > 0 || target.name == "" {
+							// Receiver type not statically known (factory result,
+							// field selection, unresolved cross-file name): match any
+							// method of that name in the caller's package.
+							d.callees = append(d.callees, "*."+fn.Sel.Name)
+						} else {
+							// Same-package receiver: record the declared type name.
+							d.callees = append(d.callees, target.name+"."+fn.Sel.Name)
+						}
+					}
+				}
 				if d.isFunc {
 					if site, ok := accountSiteFromCheck(x, pkg, imports, top); ok {
 						d.accountSiteChecks = append(d.accountSiteChecks, site)
@@ -1142,6 +1246,336 @@ func readSnapshot(ref string) (*snapshot, error) {
 		return nil, fmt.Errorf("git archive %s: %w: %s", ref, err, strings.TrimSpace(stderr.String()))
 	}
 	return s, nil
+}
+
+// moduleSummary captures the semantic content of a go.mod file that the shared
+// dependency gate compares. Comment text, `// indirect` markers and directive
+// positions carry no module-graph semantics and are ignored; every field below
+// changing the build graph must keep the manual blocker in place.
+type moduleSummary struct {
+	module, goVersion, toolchain string
+	require                      map[string]string
+	replace                      map[string]string
+	exclude                      map[string]bool
+	retract                      map[string]bool
+	unknown                      map[string]bool
+	invalid                      string
+}
+
+// isModPunct reports whether a token is go.mod grammar punctuation. Such a
+// token can never be a module path, version or quoted string, so a directive
+// argument made of punctuation is malformed instead of a real value.
+func isModPunct(token string) bool {
+	switch token {
+	case "(", ")", "[", "]", ",", "=>":
+		return true
+	}
+	return false
+}
+
+// tokenizeModLine splits one go.mod line into grammar tokens: whitespace
+// separated words, `=>` and the `()[]{},` punctuation as standalone tokens, and
+// double-quoted strings kept byte-for-byte including the quotes so two paths
+// that differ only inside the quotes stay two distinct values. A `//` sequence
+// outside a quoted string starts a comment only at a token boundary (line
+// start or after whitespace or punctuation), matching go.mod lexing; a `//`
+// glued inside a word is malformed there, so it reports ok=false here instead
+// of silently truncating the token. Constructs outside the deliberately
+// supported subset — backslash escapes, backquoted raw strings, a quote glued
+// to a word or quoted string, a bare `=`, an unterminated string — report
+// ok=false so the gate fails closed instead of guessing at the line's meaning.
+func tokenizeModLine(text string) (tokens []string, ok bool) {
+	for i := 0; i < len(text); {
+		c := text[i]
+		switch {
+		case c == ' ' || c == '\t' || c == '\r':
+			i++
+		case c == '"':
+			// Quoted string token: keep the quotes and every byte in between.
+			end := strings.IndexByte(text[i+1:], '"')
+			if end < 0 || strings.IndexByte(text[i+1:i+1+end], '\\') >= 0 {
+				return nil, false
+			}
+			tokens = append(tokens, text[i:i+end+2])
+			i += end + 2
+			if i < len(text) {
+				switch d := text[i]; {
+				case d == ' ' || d == '\t' || d == '\r' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',':
+				default:
+					return nil, false // anything but whitespace or list punctuation glued to a quoted string is unsupported
+				}
+			}
+		case c == '/' && i+1 < len(text) && text[i+1] == '/':
+			return tokens, true // comment: the rest of the line has no semantics
+		case c == '=':
+			if i+1 >= len(text) || text[i+1] != '>' {
+				return nil, false
+			}
+			tokens = append(tokens, "=>")
+			i += 2
+		case c == '`' || c == '\\':
+			return nil, false // raw strings and escapes are unsupported
+		case c == '(' || c == ')' || c == '[' || c == ']' || c == ',':
+			tokens = append(tokens, string(c))
+			i++
+		default:
+			// Bare word: runs until whitespace, punctuation, a quote, a
+			// backslash or `=`. Comments only start at a token boundary (the
+			// case above), so a `//` found inside a word is malformed go.mod,
+			// not a comment: report it instead of silently truncating the
+			// token, which would let two versions differing only in that
+			// glued suffix compare as equal.
+			start := i
+			for i < len(text) {
+				d := text[i]
+				if d == ' ' || d == '\t' || d == '\r' || d == '"' || d == '`' || d == '\\' || d == '=' || d == '(' || d == ')' || d == '[' || d == ']' || d == ',' {
+					break
+				}
+				i++
+			}
+			if i < len(text) && text[i] == '"' {
+				return nil, false // a quote glued to a word is unsupported
+			}
+			if strings.Contains(text[start:i], "//") {
+				return nil, false // a // glued inside a word is malformed, not a comment
+			}
+			tokens = append(tokens, text[start:i])
+		}
+	}
+	return tokens, true
+}
+
+// parseGoMod parses the semantic directives of a go.mod file line by line.
+// Anything unexpected leaves `invalid` set: the gate then keeps the manual
+// blocker instead of guessing at the file's meaning.
+func parseGoMod(data []byte) *moduleSummary {
+	summary := &moduleSummary{require: map[string]string{}, replace: map[string]string{}, exclude: map[string]bool{}, retract: map[string]bool{}, unknown: map[string]bool{}}
+	fail := func(reason string, line int) *moduleSummary {
+		summary.invalid = fmt.Sprintf("%s on line %d", reason, line)
+		return summary
+	}
+	record := func(directive string, fields []string, line int) {
+		switch directive {
+		case "require":
+			if len(fields) != 2 || isModPunct(fields[0]) || isModPunct(fields[1]) {
+				fail("require entry needs a path and a version", line)
+				return
+			}
+			path, version := fields[0], fields[1]
+			if _, duplicate := summary.require[path]; duplicate {
+				fail("duplicate require entry for "+path, line)
+				return
+			}
+			summary.require[path] = version
+		case "replace":
+			arrow := -1
+			for i, field := range fields {
+				if field == "=>" {
+					arrow = i
+					break
+				}
+			}
+			if arrow < 1 || arrow > len(fields)-2 {
+				fail("replace entry needs old => new module specs", line)
+				return
+			}
+			old, target := fields[:arrow:arrow], fields[arrow+1:]
+			if len(old) > 2 || len(target) > 2 {
+				fail("replace entry needs old => new module specs", line)
+				return
+			}
+			for _, side := range [][]string{old, target} {
+				for _, field := range side {
+					if isModPunct(field) {
+						fail("replace entry needs old => new module specs", line)
+						return
+					}
+				}
+			}
+			key := strings.Join(old, " ")
+			if _, duplicate := summary.replace[key]; duplicate {
+				fail("duplicate replace entry for "+key, line)
+				return
+			}
+			summary.replace[key] = strings.Join(target, " ")
+		case "exclude":
+			if len(fields) != 2 || isModPunct(fields[0]) || isModPunct(fields[1]) {
+				fail("exclude entry needs a path and a version", line)
+				return
+			}
+			key := strings.Join(fields, " ")
+			if _, duplicate := summary.exclude[key]; duplicate {
+				fail("duplicate exclude entry", line)
+				return
+			}
+			summary.exclude[key] = true
+		case "retract":
+			for _, field := range fields {
+				if field == "(" || field == ")" || field == "=>" {
+					fail("retract entry has stray punctuation", line)
+					return
+				}
+			}
+			key := strings.Join(fields, " ")
+			if _, duplicate := summary.retract[key]; duplicate {
+				fail("duplicate retract entry", line)
+				return
+			}
+			summary.retract[key] = true
+		default:
+			summary.unknown[directive+" "+strings.Join(fields, " ")] = true
+		}
+	}
+	setScalar := func(field *string, directive, value string, line int) {
+		if *field != "" {
+			fail("duplicate "+directive+" directive", line)
+			return
+		}
+		*field = value
+	}
+	block := ""
+	for line, raw := range strings.Split(string(data), "\n") {
+		fields, ok := tokenizeModLine(raw)
+		if !ok {
+			return fail("unsupported quoting or token construct", line+1)
+		}
+		if len(fields) == 0 {
+			continue
+		}
+		if block != "" {
+			if fields[0] == ")" {
+				if len(fields) != 1 {
+					return fail("unexpected tokens after block close", line+1)
+				}
+				block = ""
+				continue
+			}
+			if block == "?" {
+				summary.unknown[strings.Join(fields, " ")] = true
+				continue
+			}
+			record(block, fields, line+1)
+			if summary.invalid != "" {
+				return summary
+			}
+			continue
+		}
+		switch fields[0] {
+		case "module", "go", "toolchain":
+			if len(fields) != 2 || isModPunct(fields[1]) {
+				return fail(fields[0]+" directive needs exactly one value", line+1)
+			}
+			switch fields[0] {
+			case "module":
+				setScalar(&summary.module, "module", fields[1], line+1)
+			case "go":
+				setScalar(&summary.goVersion, "go", fields[1], line+1)
+			case "toolchain":
+				setScalar(&summary.toolchain, "toolchain", fields[1], line+1)
+			}
+		case "require", "replace", "exclude", "retract":
+			if len(fields) == 2 && fields[1] == "(" {
+				block = fields[0]
+				continue
+			}
+			record(fields[0], fields[1:], line+1)
+		default:
+			if len(fields) == 2 && fields[1] == "(" {
+				block = "?"
+				summary.unknown[fields[0]+" ("] = true
+				continue
+			}
+			summary.unknown[strings.Join(fields, " ")] = true
+		}
+		if summary.invalid != "" {
+			return summary
+		}
+	}
+	if block != "" {
+		summary.invalid = "unterminated " + block + " block"
+	}
+	return summary
+}
+
+// goModSemanticallyUnchanged reports whether two parsed go.mod files define
+// the identical module graph. Parse anomalies or any unknown directive on
+// either side return false so the manual blocker stays in place: the parser
+// does not understand those semantics, so equality of the raw text is not
+// proof that the module graph is unchanged.
+func goModSemanticallyUnchanged(before, after *moduleSummary) bool {
+	if before.invalid != "" || after.invalid != "" {
+		return false
+	}
+	if len(before.unknown) > 0 || len(after.unknown) > 0 {
+		return false
+	}
+	if before.module != after.module || before.goVersion != after.goVersion || before.toolchain != after.toolchain {
+		return false
+	}
+	if len(before.require) != len(after.require) {
+		return false
+	}
+	for modulePath, version := range before.require {
+		if other, ok := after.require[modulePath]; !ok || other != version {
+			return false
+		}
+	}
+	if len(before.replace) != len(after.replace) {
+		return false
+	}
+	for old, spec := range before.replace {
+		if other, ok := after.replace[old]; !ok || other != spec {
+			return false
+		}
+	}
+	sameSet := func(before, after map[string]bool) bool {
+		if len(before) != len(after) {
+			return false
+		}
+		for key := range before {
+			if !after[key] {
+				return false
+			}
+		}
+		return true
+	}
+	if !sameSet(before.exclude, after.exclude) || !sameSet(before.retract, after.retract) {
+		return false
+	}
+	return true
+}
+
+// dependencyBlockers reports manual-review blockers for go.mod and go.sum
+// changes between two revisions. A changed module file only reaches the call
+// graph when its full semantic content — module/go/toolchain values, every
+// require path and version, and the replace/exclude/retract sets — is
+// provably unchanged; comment edits and indirect/direct marker or position
+// moves are the only tolerated differences. Quoted tokens compare
+// byte-for-byte, so two local paths differing only inside quotes stay a real
+// change. Any doubt (read failure, parse anomaly including unsupported
+// quoting or duplicate entries, any unknown directive, byte-level go.sum
+// difference) keeps the manual blocker, so the gate fails closed.
+func dependencyBlockers(base, head string, files []string) []string {
+	var blockers []string
+	changed := map[string]bool{}
+	for _, file := range files {
+		changed[file] = true
+	}
+	if changed["go.mod"] {
+		before, beforeErr := command("show", base+":go.mod")
+		after, afterErr := command("show", head+":go.mod")
+		if beforeErr != nil || afterErr != nil || !goModSemanticallyUnchanged(parseGoMod(before), parseGoMod(after)) {
+			blockers = append(blockers, "manual ACC scope decision required for shared dependency change: go.mod")
+		}
+	}
+	if changed["go.sum"] {
+		before, beforeErr := command("show", base+":go.sum")
+		after, afterErr := command("show", head+":go.sum")
+		if beforeErr != nil || afterErr != nil || !bytes.Equal(before, after) {
+			blockers = append(blockers, "manual ACC scope decision required for shared dependency change: go.sum")
+		}
+	}
+	return blockers
 }
 
 func resourceFile(file string, registered map[string]bool) bool {
@@ -1415,6 +1849,59 @@ func sortedKeys(values map[string]bool) []string {
 	return keys
 }
 
+// stateWritingDeclarations marks every declaration that writes package-level
+// storage directly or through a call to a same-package function, function
+// value or method. A certified unit consumer can hand a callback to such a
+// helper and the stored value then reaches acceptance tests through storage
+// the reference graph never connects, so the closure stays conservative: a
+// callee name matching several declarations (build variants, shadowing,
+// method-name wildcards for unresolved receivers) follows every match, and
+// call cycles mark each participant.
+func stateWritingDeclarations(s *snapshot) map[string]bool {
+	byName := map[string][]*declaration{}
+	for _, d := range s.decls {
+		if d.receiver == "" {
+			byName[d.pkg+"::"+d.name] = append(byName[d.pkg+"::"+d.name], d)
+			continue
+		}
+		// Receiver methods are delegation targets like plain functions: index
+		// them by declared receiver and by bare method name so a call whose
+		// receiver type stayed unresolved still reaches them.
+		byName[d.pkg+"::"+d.receiver+"."+d.name] = append(byName[d.pkg+"::"+d.receiver+"."+d.name], d)
+		byName[d.pkg+"::*."+d.name] = append(byName[d.pkg+"::*."+d.name], d)
+	}
+	// callee id -> caller ids; only names resolving inside the same package.
+	callers := map[string][]string{}
+	for id, d := range s.decls {
+		for _, name := range d.callees {
+			for _, target := range byName[d.pkg+"::"+name] {
+				callers[target.id] = append(callers[target.id], id)
+			}
+		}
+	}
+	writes := map[string]bool{}
+	for id, d := range s.decls {
+		if len(d.packageStateWrites) != 0 {
+			writes[id] = true
+		}
+	}
+	for changed := true; changed; {
+		changed = false
+		for callee, ids := range callers {
+			if !writes[callee] {
+				continue
+			}
+			for _, id := range ids {
+				if !writes[id] {
+					writes[id] = true
+					changed = true
+				}
+			}
+		}
+	}
+	return writes
+}
+
 // A _test.go file is compiled only into its directory's test binary. A production
 // file can reach other binaries through imports, including imports removed in head.
 func possibleConsumers(before, after *snapshot, file string) (tests, production map[string]bool) {
@@ -1508,9 +1995,6 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	changedFiles := map[string]bool{}
 	for _, file := range files {
 		changedFiles[file] = true
-		if file == "go.mod" || file == "go.sum" {
-			blocked["manual ACC scope decision required for shared dependency change: "+file] = true
-		}
 		if before.hazards[file] != after.hazards[file] || strings.Contains(after.hazards[file], "//go:build") || strings.Contains(after.hazards[file], "// +build") {
 			blocked["build/directive/side-effect import scope requires manual review: "+file] = true
 		}
@@ -1599,6 +2083,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	}
 	snapshots := []*snapshot{before, after}
 	graphs := []map[string][]edge{reverseGraph(before), reverseGraph(after)}
+	stateWrites := []map[string]bool{stateWritingDeclarations(before), stateWritingDeclarations(after)}
 	uncertain := map[string]map[string]bool{}
 	expand := func(file, reason string) {
 		if uncertain[file] == nil {
@@ -1723,8 +2208,17 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	}
 	// Protocol servers invoke methods through interfaces. A private test
 	// receiver constructed exclusively by standalone unit tests cannot be
-	// delivered to an acceptance test. Type references in helpers, fixtures,
-	// initializers, or tests invoked by other functions keep normal analysis.
+	// delivered to an acceptance test. Receivers backed by a struct or a named
+	// function type qualify: values of either shape exist only where the type
+	// is named, so every construction site stays in the reference graph. Type
+	// references in helpers, fixtures, initializers, or tests invoked by other
+	// functions keep normal analysis. A certified consumer that mutates
+	// package-level state — or delegates to a same-package helper, function or
+	// method that does — breaks that proof (or the receiver method itself): the
+	// stored value can reach an acceptance test through storage the reference
+	// graph never connects, and so does a consumer handing the callback to
+	// another module package, whose own state this analysis never inspects. In
+	// both cases the receiver stays fail-closed.
 	unitTestMethod := func(old, current *declaration) bool {
 		if hasLinkname {
 			return false
@@ -1737,9 +2231,20 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				ast.IsExported(d.receiver) || snapshots[i].hazards[d.file] != "" {
 				return false
 			}
+			// The receiver method may write itself into package state, directly
+			// or through a same-package helper call chain.
+			if stateWrites[i][d.id] {
+				return false
+			}
+			// A call into another module package hands the callback to code whose
+			// own package state this analysis never inspects, so refuse the
+			// unit-only proof instead of assuming the callee stays clean.
+			if len(d.externalCalls) != 0 {
+				return false
+			}
 			// Only certify a receiver declared in the same test file.
 			typ := snapshots[i].decls[d.pkg+":"+d.receiver+"@"+d.file]
-			if typ == nil || typ.structFields == nil {
+			if typ == nil || (typ.structFields == nil && !typ.funcType) {
 				return false
 			}
 			found := false
@@ -1748,7 +2253,8 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				if use.receiver == d.receiver && use.pkg == d.pkg {
 					continue
 				}
-				if e.ambiguity != "" || !use.unit || len(graphs[i][use.id]) != 0 {
+				if e.ambiguity != "" || !use.unit || len(graphs[i][use.id]) != 0 || stateWrites[i][use.id] ||
+					len(use.externalCalls) != 0 {
 					return false
 				}
 				found = true
@@ -2126,6 +2632,16 @@ func main() {
 		scope.LayoutIssues = issues
 		for _, issue := range issues {
 			scope.Blocked = append(scope.Blocked, issue.String())
+		}
+		// Module files are outside the alicloud/ snapshots: gate them here on
+		// their semantic content instead of any textual change. The gate needs
+		// the base/head dual-commit mode; -worktree is only valid together with
+		// -layout-only (validated at startup) and -layout-only already returned
+		// above, so the flag is always false here — the check stays defensive
+		// against future flag combinations rather than guarding a reachable
+		// path.
+		if !*worktree {
+			scope.Blocked = append(scope.Blocked, dependencyBlockers(*base, *head, relevant)...)
 		}
 		return json.NewEncoder(os.Stdout).Encode(scope)
 	}

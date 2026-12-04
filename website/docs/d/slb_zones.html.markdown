@@ -27,7 +27,7 @@ data "alicloud_slb_zones" "zones_ids" {
 The following arguments are supported:
 
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Deprecated from v1.154.0+) Default to false and only output `id` in the `zones` block. Set it to true can output more details.
+* `enable_details` - (Deprecated from v1.154.0+) Default to `false` and only output `id` in the `zones` block. Set it to true can output more details.
 * `available_slb_address_type` - (Optional) Filter the results by a slb instance network type. Valid values:
   * vpc: an internal SLB instance that is deployed in a virtual private cloud (VPC).
   * classic_internet: a public-facing SLB instance.

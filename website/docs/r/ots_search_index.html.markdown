@@ -238,7 +238,7 @@ The following arguments are supported:
 * `instance_name` - (Required, ForceNew) The name of the OTS instance in which table will located.
 * `table_name` - (Required, ForceNew) The name of the OTS table. If changed, a new table would be created.
 * `index_name` - (Required, ForceNew) The index name of the OTS Table. If changed, a new index would be created.
-* `time_to_live` - (Optional, ForceNew) The index type of the OTS Table. Specifies the retention period of data in the search index. Unit: seconds. Default value: -1.
+* `time_to_live` - (Optional, ForceNew) The index type of the OTS Table. Specifies the retention period of data in the search index. Unit: seconds. Default value: `-1`.
   If the retention period exceeds the TTL value, OTS automatically deletes expired data.
 * `schema` - (Required, ForceNew) The schema of the search index. If changed, a new index would be created. See [`schema`](#schema) below.
 
@@ -263,7 +263,7 @@ The field_schema supports the following:
 * `is_array` - (Optional, ForceNew) Specifies whether the value is an array. Type: Boolean. This parameter is not supported for `Nested`, `Vector` or `FuzzyKeyword` fields.
 * `index` - (Optional, ForceNew) Specifies whether to enable indexing for the column. Type: Boolean. Defaults to `true`. A `Nested` container may set this to `false`; virtual fields must set it to `true`.
 * `analyzer` - (Optional, ForceNew) Specifies the type of the analyzer that you want to use. Type: String. If fieldType is set to Text, you can configure this parameter. Otherwise, the default analyzer type single-word tokenization is used. Valid values: `SingleWord`, `Split`, `MinWord`, `MaxWord`, `Fuzzy`.
-* `enable_sort_and_agg` - (Optional, ForceNew) Specifies whether to enable sorting and aggregation. Type: Boolean. Sorting can be enabled only for fields for which enable_sort_and_agg is set to true. `Nested`, `Text` and `FuzzyKeyword` fields do not support sorting or aggregation.
+* `enable_sort_and_agg` - (Optional, ForceNew) Specifies whether to enable sorting and aggregation. Type: Boolean. Sorting can be enabled only for fields for which `enable_sort_and_agg` is set to true. `Nested`, `Text` and `FuzzyKeyword` fields do not support sorting or aggregation.
 * `store` - (Optional, ForceNew) Specifies whether to store the value of the field in the search index. Type: Boolean. If you set store to true, you can read the value of the field from the search index without querying the data table. This improves query performance. This parameter is not supported for `Nested` fields. When omitted, `Vector`, `FuzzyKeyword` and virtual fields follow the SDK default (`false` for `Text`, `true` for the other types), while the other top-level field types (all except `Nested`, which does not support `store`) keep the previous behavior and are created with `store = false`.
 * `date_format_list` - (Optional, ForceNew, Set) Specifies the date formats supported by a `Date` field; other field types do not support this argument. For backward compatibility, the Provider preserves the legacy passthrough behavior for a top-level `Date` field that omits this argument and does not add a local validation error. The OTS service currently requires a format for `Date` fields and may reject an omitted value. A `Date` sub-field of a `Nested` field must configure this argument. Use `epoch_second`, `epoch_millis`, `epoch_micros` or `epoch_nanos` for numeric timestamps, or a custom format matching string date values such as `yyyy-MM-dd HH:mm:ss.SSS`. The Provider does not validate the format strings and the service performs the final check. Available since v2.4.0.
 * `is_virtual_field` - (Optional, ForceNew) Specifies whether the field is a virtual column. Type: Boolean. When set to `true`, `source_field_name` is required and `index` must be `true`. This parameter is not supported for `Nested` fields. Available since v2.4.0.
@@ -280,7 +280,7 @@ The field_schema supports the following:
 The vector_options supports the following:
 
 * `data_type` - (Optional, ForceNew) The data type of the vector. Type: String. Valid values: `float32`. Required by the service. Available since v2.4.0.
-* `dimension` - (Optional, ForceNew) The number of dimensions of the vector. Type: Int. Valid values: 1 to 4096. Required by the service. Available since v2.4.0.
+* `dimension` - (Optional, ForceNew) The number of dimensions of the vector. Type: Int. Valid values: `1` to `4096`. Required by the service. Available since v2.4.0.
 * `metric_type` - (Optional, ForceNew) The similarity metric. Type: String. Valid values: `euclidean`, `cosine`, `dot_product`. Required by the service. Available since v2.4.0.
 
 ---
@@ -324,8 +324,8 @@ The sorter supports the following:
 
 * `sorter_type` - (Optional, ForceNew) Data is sorted by Which fields or keys. valid values: `PrimaryKeySort`, `FieldSort`.
 * `order` - (Optional, ForceNew) The sort order. Data can be sorted in ascending(`Asc`) or descending(`Desc`) order. Default value: `Asc`.
-* `field_name` - (Optional, ForceNew) The name of the field that is used to sort data. only required if sorter_type is FieldSort.
-* `mode` - (Optional, ForceNew) The sorting method that is used when the field contains multiple values. valid values: `Min`, `Max`, `Avg`. only required if sorter_type is FieldSort.
+* `field_name` - (Optional, ForceNew) The name of the field that is used to sort data. only required if `sorter_type` is FieldSort.
+* `mode` - (Optional, ForceNew) The sorting method that is used when the field contains multiple values. valid values: `Min`, `Max`, `Avg`. only required if `sorter_type` is FieldSort.
 
 ## Attributes Reference
 

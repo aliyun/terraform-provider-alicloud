@@ -157,7 +157,7 @@ The rules support the following:
 * `backup_type` - (Optional) The backup type. Valid values: `COMPLETE`, `INCREMENTAL`.
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`.
-* `disabled` - (Optional) Whether to disable the backup task. Valid values: true, false.
+* `disabled` - (Optional) Whether to disable the backup task. Valid values: `true`, `false`.
 
 ## Attributes Reference
 

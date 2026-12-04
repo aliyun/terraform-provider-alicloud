@@ -61,7 +61,7 @@ The following arguments are supported:
 
 * `ad_connector_office_site_name` - (Required) The name of the workspace. The name must be 2 to 255 characters in length. It must start with a letter and cannot start with `http://` or `https://`. It can contain digits, colons (:), underscores (_), and hyphens (-).
 * `ad_hostname` - (Optional) The ad hostname.
-* `bandwidth` - (Optional, ForceNew) The maximum public bandwidth value. Valid values: 0 to 200. If you do not specify this parameter or you set this parameter to 0, Internet access is disabled.
+* `bandwidth` - (Optional, ForceNew) The maximum public bandwidth value. Valid values: `0` to `200`. If you do not specify this parameter or you set this parameter to 0, Internet access is disabled.
 * `cen_id` - (Required, ForceNew) The ID of the CEN instance.
 * `cen_owner_id` - (Optional) The cen owner id.
 * `cidr_block` - (Required, ForceNew) Workspace Corresponds to the Security Office Network of IPv4 Segment.
@@ -76,7 +76,7 @@ The following arguments are supported:
 * `domain_name` - (Required) The domain name of the enterprise AD system. You can register each domain name only once.
 * `domain_password` - (Optional) The password of the domain administrator. The password can be up to 64 characters in length.
 * `domain_user_name` - (Optional) The username of the domain administrator. The username can be up to 64 characters in length.
-* `enable_admin_access` - (Optional, ForceNew, Computed) Specifies whether to grant the permissions of the local administrator to the desktop users. Default value: true.
+* `enable_admin_access` - (Optional, ForceNew, Computed) Specifies whether to grant the permissions of the local administrator to the desktop users. Default value: `true`.
 * `enable_internet_access` - (Optional, ForceNew, Computed) Specifies whether to enable Internet access.
 * `mfa_enabled` - (Optional) Specifies whether to enable multi-factor authentication (MFA).
 * `protocol_type` - (Optional) The protocol type. Valid values: `ASP`, `HDX`.

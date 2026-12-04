@@ -72,9 +72,12 @@ jobs:
     when: ${{ jobs.CheckScope.outputs.applicable == 'yes' }}
     steps:
       - uses: checkout
+      # test_document_checks.py runs the npm-resolved link-check E2E suite;
+      # without Node the suite cannot even install its tools.
       - uses: setup-env
         inputs:
           go-version: '1.25.8'
+          node-version: '20'
       - name: Range and release reconciliation regression
         run: |
           set -euo pipefail

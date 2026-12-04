@@ -194,7 +194,7 @@ The alerts supports the following attributes:
 The configuration supports the following attributes:
 
 * `annotations` - Label.
-* `auto_annotation` - Whether to turn on automatic labeling.true (default): The automatic annotation function is enabled, and the system automatically adds information such as__county__to the alarm. For more information, see Automatic Labeling.false: Turn off the automatic annotation function.
+* `auto_annotation` - Whether to turn on automatic labeling.true (default): The automatic annotation function is enabled, and the system automatically adds information such `as__county__to` the alarm. For more information, see Automatic Labeling.false: Turn off the automatic annotation function.
 * `condition_configuration` - Alarm trigger condition.
 * `dashboard` - The instrument cluster associated with the alarm. It is recommended to set to internal-alert-analysis.
 * `group_configuration` - Group evaluation configuration.
@@ -241,7 +241,7 @@ The condition_configuration supports the following attributes:
 The group_configuration supports the following attributes:
 
 * `fields` - The field used for grouping evaluation.When type is set to custom, fields must be set.
-* `type` - Group evaluation type. The values are as follows:no_group: not grouped.custom: custom.labels_auto: label automatic.Only applicable to time series data.
+* `type` - Group evaluation type. Valid values: `no_group` (not grouped), `custom` (custom) and `labels_auto` (label automatic). Only applicable to time series data.
 
 ---
 
@@ -249,8 +249,8 @@ The group_configuration supports the following attributes:
 
 The join_configurations supports the following attributes:
 
-* `condition` - When type is set to inner_join, left_join, right_join, full_join, left_exclude, or right_exclude, condition must be set, for example, set to $0.host = = $1.ip.
-* `type` - Collection operation type. The values are as follows:cross_join: Cartesian product.inner_join: inline.left_join: left joint.right_join: right link.full_join: full union.left_exclude: left repulsion.right_exclude: right repulsion.concat: stitching, traversing each dataset sequentially.no_join: not merged, only the first dataset is taken.
+* `condition` - When type is set to `inner_join`, `left_join`, `right_join`, `full_join`, `left_exclude`, or `right_exclude`, condition must be set, for example, set to $0.host = = $1.ip.
+* `type` - Collection operation type. Valid values: `cross_join` (Cartesian product), `inner_join` (inline), `left_join` (left joint), `right_join` (right link), `full_join` (full union), `left_exclude` (left repulsion), `right_exclude` (right repulsion), `concat` (stitching, traversing each dataset sequentially) and `no_join` (not merged, only the first dataset is taken).
 
 ---
 
@@ -307,7 +307,7 @@ The severity_configurations supports the following attributes:
 The eval_condition supports the following attributes:
 
 * `condition` - Data matching expression.When the data content does not need to be determined, set it to an empty string.In other cases, it needs to be set as an expression, for example, errCnt> 10.
-* `count_condition` - The number of pieces of data to determine the number of pieces of data to indicate how many pieces of data meet the conditions.If data exists, it is satisfied. Set it to an empty string.In other cases, it needs to be set as an expression, such as__count__> 3.
+* `count_condition` - The number of pieces of data to determine the number of pieces of data to indicate how many pieces of data meet the conditions.If data exists, it is satisfied. Set it to an empty string.In other cases, it needs to be set as an expression, such `as__count__`> 3.
 
 ---
 

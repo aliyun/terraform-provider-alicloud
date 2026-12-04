@@ -56,7 +56,7 @@ The connections supports the following attributes:
 * `remote_subnet` - The remote subnet of the VPN connection.
 * `create_time` - The creation time of the VPN connection.
 * `effect_immediately` - Whether the VPN connection takes effect immediately.
-* `status` - The status of the VPN connection, valid value:ike_sa_not_established, ike_sa_established, ipsec_sa_not_established, ipsec_sa_established.
+* `status` - The status of the VPN connection, valid values: `ike_sa_not_established`, `ike_sa_established`, `ipsec_sa_not_established` and `ipsec_sa_established`.
 * `enable_dpd` - Specifies whether to enable the dead peer detection (DPD) feature.
 * `enable_nat_traversal` - Specifies whether to enable NAT traversal.
 * `enable_tunnels_bgp` - Enable tunnel bgp.
@@ -64,7 +64,7 @@ The connections supports the following attributes:
 * `ipsec_config` - (Optional) The configurations of phase-two negotiation.
 * `vco_health_check` - (Optional) The health check configuration information.
 * `vpn_bgp_config` - (Optional) The configuration information for BGP.
-* `tunnel_options_specification` - The tunnel_options_specification.
+* `tunnel_options_specification` - The `tunnel_options_specification`.
 
 ---
 

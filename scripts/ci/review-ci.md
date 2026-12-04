@@ -52,11 +52,11 @@ pipeline ID.
 
 ## P0/P1 gate update
 
-Formal reports carrying ACube's `gatePolicy=formal-introduced-v1` gate on introduced P0/P1
-and unresolved regressions carried from this MR. A carried finding can omit `prRelation`.
-For other P0/P1 findings the bridge requires an explicit attribution. The values `changed`,
-`expanded` and `unknown` are valid and appear under other attributions. An absent or invalid
-attribution fails the check with `MALFORMED_REPORT`, including for reused reports.
+Formal reports carrying ACube's `gatePolicy=formal-introduced-v1` gate on `introduced` and
+`expanded` P0/P1 findings and unresolved regressions carried from this MR. A carried finding
+can omit `prRelation`. For other P0/P1 findings the bridge requires an explicit attribution.
+The values `changed` and `unknown` are valid and appear under other attributions. An absent or
+invalid attribution fails the check with `MALFORMED_REPORT`, including for reused reports.
 For preexisting P0/P1, ACube collects Agent results after CI exits. ACube emits `queued` for
 these background observations. For in-scope formal findings, both `queued` and `verifying`
 keep the check polling until the Agent returns a decision. An adopted in-scope finding

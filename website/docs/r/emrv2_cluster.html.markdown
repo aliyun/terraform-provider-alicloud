@@ -216,7 +216,7 @@ The `subscription_config` block supports the following:
 
 * `payment_duration_unit` - (Required) If paymentType is Subscription, this should be specified. Supported value: Month or Year.
 * `payment_duration` - (Required) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
-* `auto_renew` - (Optional) Auto renew for prepaid, ’true’ or ‘false’ . Default value: false.
+* `auto_renew` - (Optional) Auto renew for prepaid, ’true’ or ‘false’ . Default value: `false`.
 * `auto_pay_order` - (Optional, Available since v1.219.0) Auto pay order for payment type of subscription, ’true’ or ‘false’ .  Default value is ’true’.
 * `auto_renew_duration_unit` - (Optional) If paymentType is Subscription, this should be specified. Supported value: Month or Year.
 * `auto_renew_duration` - (Optional) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
@@ -248,9 +248,9 @@ The `node_attributes` block supports the following:
 * `ram_role` - (Required, ForceNew) Alicloud EMR uses roles to perform actions on your behalf when provisioning cluster resources, running applications, dynamically scaling resources. EMR uses the following roles when interacting with other Alicloud services. Default value is AliyunEmrEcsDefaultRole.
 * `key_pair_name` - (Required, ForceNew) The name of the key pair.
 * `data_disk_encrypted` - (Optional, ForceNew, Available since v1.204.0) Whether to enable data disk encryption.
-* `data_disk_kms_key_id` - (Optional, ForceNew, Available since v1.204.0) The kms key id used to encrypt the data disk. It takes effect when data_disk_encrypted is true.
+* `data_disk_kms_key_id` - (Optional, ForceNew, Available since v1.204.0) The kms key id used to encrypt the data disk. It takes effect when `data_disk_encrypted` is true.
 * `system_disk_encrypted` - (Optional, ForceNew, Available since v1.242.0) Whether to enable system disk encryption.
-* `system_disk_kms_key_id` - (Optional, ForceNew, Available since v1.242.0) The kms key id used to encrypt the system disk. It takes effect when system_disk_encrypted is true.
+* `system_disk_kms_key_id` - (Optional, ForceNew, Available since v1.242.0) The kms key id used to encrypt the system disk. It takes effect when `system_disk_encrypted` is true.
 
 ---
 
@@ -309,7 +309,7 @@ The subscription_config mapping supports the following:
 
 * `payment_duration_unit` - (Required) If paymentType is Subscription, this should be specified. Supported value: Month or Year.
 * `payment_duration` - (Required) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
-* `auto_renew` - (Optional) Auto renew for prepaid, ’true’ or ‘false’ . Default value: false.
+* `auto_renew` - (Optional) Auto renew for prepaid, ’true’ or ‘false’ . Default value: `false`.
 * `auto_pay_order` - (Optional, Available since v1.219.0) Auto pay order for payment type of subscription, ’true’ or ‘false’ . Default value is ’true’.
 * `auto_renew_duration_unit` - (Optional) If paymentType is Subscription, this should be specified. Supported value: Month or Year.
 * `auto_renew_duration` - (Optional) If paymentType is Subscription, this should be specified. Supported value: 1、2、3、4、5、6、7、8、9、12、24、36、48.
@@ -562,10 +562,10 @@ The node_selector mapping supports the following:
 
 * `node_select_type` - (Required) The bootstrap scripts execution target node select type. Supported value: NODE, NODEGROUP or CLUSTER.
 * `node_names` - (Optional) The bootstrap scripts execution target node names.
-* `node_group_id` - (Deprecated since v1.227.0) It has been deprecated from version 1.227.0 and new field 'node_group_ids' replaces it.
+* `node_group_id` - (Deprecated since v1.227.0) It has been deprecated from version 1.227.0 and new field `node_group_ids` replaces it.
 * `node_group_ids` - (Optional, Available since v1.227.0) The bootstrap scripts execution target node group ids.
 * `node_group_types` - (Optional) The bootstrap scripts execution target node group types.
-* `node_group_name` - (Deprecated since v1.227.0) It has been deprecated from version 1.227.0 and new field 'node_group_names' replaces it.
+* `node_group_name` - (Deprecated since v1.227.0) It has been deprecated from version 1.227.0 and new field `node_group_names` replaces it.
 * `node_group_names` - (Optional, Available since v1.227.0) The bootstrap scripts execution target node group names.
 
 ## Attributes Reference

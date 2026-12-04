@@ -189,7 +189,7 @@ The following arguments are supported:
 * `src_db_instance_name` - (Optional, ForceNew, Available since v1.287.0) The source instance ID for creating an instance from a backup set. Must be set together with `backup_id`; the GPDB CreateDBInstance API requires `SrcDbInstanceName` and `BackupId` to be null or not null at the same time. See [CreateDBInstance](https://www.alibabacloud.com/help/en/analyticdb-for-postgresql/latest/api-gpdb-2016-05-03-createdbinstance).
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 * `ip_whitelist` - (Optional, Set, Available since v1.187.0) The ip whitelist. See [`ip_whitelist`](#ip_whitelist) below.
-  Default to creating a whitelist group with the group name "default" and security_ip_list "127.0.0.1".
+  If not set, a whitelist group named `default` is created with `security_ip_list` set to `127.0.0.1`.
 * `parameters` - (Optional, Set, Available since v1.231.0) The parameters. See [`parameters`](#parameters) below.
 * `security_ip_list` - (Optional, List, Deprecated since v1.187.0) Field `security_ip_list` has been deprecated from provider version 1.187.0. New field `ip_whitelist` instead.
 * `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.187.0) Field `instance_charge_type` has been deprecated from provider version 1.187.0. New field `payment_type` instead.

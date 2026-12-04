@@ -62,17 +62,17 @@ The following arguments are supported:
 * `destination_region_id` - (Required, ForceNew) The ID of the region to which the disaster recovery site belongs.
 * `destination_zone_id` - (Required, ForceNew) The ID of the zone to which the disaster recovery site belongs.
 * `disk_replica_group_name` - (Optional, Available since v1.245.0) Consistent replication group name.
-* `enable_rtc` - (Optional, Computed) Whether to enable replication time control. Default value: false.
+* `enable_rtc` - (Optional, Computed) Whether to enable replication time control. Default value: `false`.
 * `one_shot` - (Optional, Available since v1.245.0) Whether to synchronize immediately. Value range:
   - true: Start data synchronization immediately.
   - false: Data Synchronization starts after the RPO time period.
 
-Default value: false.
+Default value: `false`.
 
 * `pair_ids` - (Optional, Set, Available since v1.245.0) List of replication pair IDs contained in a consistent replication group.
 * `rpo` - (Optional, Computed, Int) The RPO value set by the consistency group in seconds. Currently only 900 seconds are supported.
 * `resource_group_id` - (Optional, Computed, Available since v1.245.0) resource group ID of enterprise
-* `reverse_replicate` - (Optional, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Valid values: true and false. Default value: true.
+* `reverse_replicate` - (Optional, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Valid values: `true` and `false`. Default value: `true`.
 * `source_region_id` - (Required, ForceNew) The ID of the region to which the production site belongs.
 * `source_zone_id` - (Required, ForceNew) The ID of the zone to which the production site belongs.
 * `status` - (Optional, Computed) The status of the consistent replication group. Possible values:
@@ -98,7 +98,7 @@ Default value: false.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `group_name` - (Deprecated since v1.245.0). Field 'group_name' has been deprecated from provider version 1.245.0. New field 'disk_replica_group_name' instead.
+* `group_name` - (Deprecated since v1.245.0). Field `group_name` has been deprecated from provider version 1.245.0. New field `disk_replica_group_name` instead.
 
 ## Attributes Reference
 

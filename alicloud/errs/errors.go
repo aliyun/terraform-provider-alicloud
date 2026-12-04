@@ -275,13 +275,18 @@ func IsExpectedErrors(err error, expectCodes []string) bool {
 	}
 
 	if e, ok := err.(*tea.SDKError); ok {
+		// tea.StringValue keeps this nil-safe: a backend error can carry Code
+		// with Data unset (or all pointers nil), and dereferencing them would
+		// panic the plugin process. The empty-code guard on HasPrefix matters
+		// because strings.HasPrefix(code, "") is always true.
+		codeVal := tea.StringValue(e.Code)
+		dataVal := tea.StringValue(e.Data)
 		for _, code := range expectCodes {
 			// The second statement aims to match the tea sdk history bug.
-			// A code decoded from a body without a business code is empty, and
-			// an empty string is a prefix of every expected code; requiring a
-			// non-empty code keeps such unrelated failures from being
-			// classified as expected (not found, throttling, ...).
-			if *e.Code == code || (*e.Code != "" && strings.HasPrefix(code, *e.Code)) || strings.Contains(*e.Data, code) {
+			if codeVal == code || (codeVal != "" && strings.HasPrefix(code, codeVal)) {
+				return true
+			}
+			if dataVal != "" && strings.Contains(dataVal, code) {
 				return true
 			}
 		}

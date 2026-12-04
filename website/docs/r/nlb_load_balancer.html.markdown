@@ -231,7 +231,7 @@ You can call the [DescribeZones](https://www.alibabacloud.com/help/en/doc-detail
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Resource creation time, using Greenwich Mean Time, formating' yyyy-MM-ddTHH:mm:ssZ '.
+* `create_time` - Resource creation time, using Greenwich Mean Time, formatted as `yyyy-MM-ddTHH:mm:ssZ`.
 * `deletion_protection_config` - Specifies whether to enable deletion protection. Default value: `false`.
 * `dns_name` - The domain name of the NLB instance.
 * `load_balancer_business_status` - The business status of the NLB instance.

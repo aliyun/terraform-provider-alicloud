@@ -62,4 +62,4 @@ The instances supports the following attributes:
 * `source_region` - The source instance region.
 * `status` - Instance status.
 * `tags` - (Optional) The tag value corresponding to the tag key.
-* `type` - The instance type. Valid values: -**MIGRATION**: MIGRATION.-**SYNC**: synchronization.-**SUBSCRIBE**: SUBSCRIBE.
+* `type` - The instance type. Valid values: `MIGRATION` (migration), `SYNC` (synchronization) and `SUBSCRIBE` (subscription).

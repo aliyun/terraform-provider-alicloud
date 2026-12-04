@@ -78,7 +78,7 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.207.0, `disk_category` can be set to `cloud_essd_pl0`.
 * `payment_type` - (Required, ForceNew) The billing method. Valid values: `PayAsYouGo` and `Subscription`.
-* `cold_storage` - (Optional, Int) The cold storage capacity of the instance. Unit: GB. Valid values: [800, 1000000].
+* `cold_storage` - (Optional, Int) The cold storage capacity of the instance. Unit: GB. Valid values: `800`, `1000000`.
 * `core_spec` - (Optional, ForceNew) The core spec. When `disk_category` is `local_ssd_pro` or `local_hdd_pro`, this filed is valid.
   - When `disk_category` is `local_ssd_pro`, the valid values is `lindorm.i2.xlarge`, `lindorm.i2.2xlarge`, `lindorm.i2.4xlarge`, `lindorm.i2.8xlarge`.
   - When `disk_category` is `local_hdd_pro`, the valid values is `lindorm.d2c.6xlarge`, `lindorm.d2c.12xlarge`, `lindorm.d2c.24xlarge`, `lindorm.d2s.5xlarge`, `lindorm.d2s.10xlarge`, `lindorm.d1.2xlarge`, `lindorm.d1.4xlarge`, `lindorm.d1.6xlarge`.
@@ -87,7 +87,7 @@ The following arguments are supported:
 * `file_engine_node_count` - (Optional, Int) The count of file engine.
 * `file_engine_specification` - (Optional) The specification of file engine. Valid values: `lindorm.c.xlarge`.
 * `instance_name` - (Optional) The name of the instance.
-* `instance_storage` - (Optional) The storage capacity of the instance. Unit: GB. Valid values: [80, 10485760], and the value must be divisible by 80.
+* `instance_storage` - (Optional) The storage capacity of the instance. Unit: GB. Valid values: `80`, `10485760`, and the value must be divisible by 80.
 * `ip_white_list` - (Optional, List) The ip white list of instance.
 * `lts_node_count` - (Optional, Int) The count of lindorm tunnel service.
 * `lts_node_specification` - (Optional) The specification of lindorm tunnel service. Valid values: `lindorm.g.2xlarge`, `lindorm.g.xlarge`.
@@ -118,7 +118,7 @@ The following arguments are supported:
 * `primary_vswitch_id` - (Optional, ForceNew, Available since v1.192.0) Multi-available zone instances, the virtual switch ID of the primary available zone, must be under the available zone corresponding to the PrimaryZoneId. required if you need to create multiple availability zone instances.
 * `primary_zone_id` - (Optional, ForceNew, Available since v1.192.0) Multi-availability zone instance with the availability zone ID of the main availability zone. required if you need to create multiple availability zone instances.
 * `tags` - (Optional, Available since v1.177.0) A mapping of tags to assign to the resource.
-* `auto_renew` - (Optional, Available since v1.249.0) Specifies whether to enable auto-renewal for the instance. Valid when the `payment_type` is `Subscription`. Default value: false. Valid values: true(enables auto-renewal), false(disables auto-renewal).
+* `auto_renew` - (Optional, Available since v1.249.0) Specifies whether to enable auto-renewal for the instance. Valid when the `payment_type` is `Subscription`. Default value: `false`. Valid values: `true`(enables auto-renewal), false(disables auto-renewal).
 * `auto_renew_period` - (Optional, Available since v1.249.0) The subscription duration that is supported by auto-renewal. Unit: months. Valid values: `1` to `12`. This parameter is required only if the AutoRenew parameter is set to true.
 
 ## Attributes Reference

@@ -133,7 +133,7 @@ The following arguments are supported:
 
   ~> **NOTE:** The `database_user` will be encrypted if `sell_trust` set to `false`.
 
-* `instance_alias` - It has been deprecated from provider version 1.100.0 and 'instance_name' instead.
+* `instance_alias` - It has been deprecated from provider version 1.100.0 and `instance_name` instead.
 * `instance_name` - (Optional, Available since v1.100.0) Instance name, to help users quickly distinguish positioning.
 * `dba_uid` - (Required, ForceNew)  The DBA of the instance is passed into the Alibaba Cloud uid of the DBA.
 * `safe_rule` - (Required, ForceNew) The security rule of the instance is passed into the name of the security rule in the enterprise.
@@ -151,7 +151,7 @@ The following arguments are supported:
 * `skip_test` - (Optional) Whether the instance ignores test connectivity. Valid values: `true`, `false`.
 * `safe_rule_id` - (Optional) The safe rule id of the database instance.
 * `instance_alias` - (Optional, Deprecated from v1.100.0) Field `instance_alias` has been deprecated from version 1.100.0. Use `instance_name` instead.
-* `state` - (Deprecated) It has been deprecated from provider version 1.100.0 and 'status' instead.
+* `state` - (Deprecated) It has been deprecated from provider version 1.100.0 and `status` instead.
 
 ## Attributes Reference
 

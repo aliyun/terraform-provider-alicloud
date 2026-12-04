@@ -335,9 +335,9 @@ The slow_start_config supports the following:
 
 * `slow_start_duration` - (Optional, Computed, Int, Available since v1.242.0) The duration of a slow start.
 
-  Valid values: 30 to 900.
+  Valid values: `30` to `900`.
 
-  Default value: 30.
+  Default value: `30`.
 * `slow_start_enabled` - (Optional, Computed, Available since v1.242.0) Indicates whether slow starts are enabled. Valid values:
 
   - `true`

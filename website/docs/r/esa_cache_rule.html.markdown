@@ -66,7 +66,7 @@ The following arguments are supported:
 
 * `additional_cacheable_ports` - (Optional) Specifies additional ports on which caching is enabled. You can specify multiple ports, separated by commas (,). Value range: 8880, 2052, 2082, 2086, 2095, 2053, 2083, 2087, 2096.
 * `browser_cache_mode` - (Optional) Browser cache mode. Possible values:
-  - `no_cache`no_cache: Do not cache.
+  - `no_cache`: Do not cache.
   - `follow_origin`: Follow the origin server's cache policy.
   - `override_origin`: Override the origin server's cache policy.
 * `browser_cache_ttl` - (Optional) Browser cache expiration time in seconds.
@@ -97,7 +97,7 @@ The following arguments are supported:
 * `post_body_cache_key` - (Optional, Available since v1.274.0) Processing pattern for the cache key.
   - `md5`: Compute the MD5 hash of the request body, then include the resulting MD5 value in the cache key.
   - `ignore`: Exclude the request body content from the cache key.
-* `post_body_size_limit` - (Optional, Available since v1.274.0) Body size limit. The value is a numeric value in KB. Body sizes from 1 KB to 8 KB are supported. If the value is empty, it defaults to 8 KB.
+* `post_body_size_limit` - (Optional, Available since v1.274.0) Body size limit. The value is a numeric value in KB. Body sizes from 1 KB to 8 KB are supported. If the value is empty, it defaults to `8` KB.
 * `post_cache` - (Optional, Available since v1.274.0) Toggle for the Post cache feature.
 * `query_string` - (Optional) Query strings to be reserved or excluded. Multiple values are supported, separated by spaces.
 * `query_string_mode` - (Optional) The processing mode for query strings when generating the cache key. Possible values:
@@ -117,7 +117,7 @@ The following arguments are supported:
   - `on`: Enabled.
   - `off`: Disabled.
 * `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the [ListSites] API.
-* `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to version 0.
+* `site_version` - (Optional, ForceNew, Int) The version number of the site configuration. For sites that have enabled configuration version management, this parameter can be used to specify the effective version of the configuration site, which defaults to `version` 0.
 * `sort_query_string_for_cache` - (Optional) Query string sorting, disabled by default. Possible values:
   - `on`: Enable.
   - `off`: Disable.

@@ -64,7 +64,7 @@ The reservations supports the following attributes:
 * `end_time_type` - Release mode of capacity reservation service. Value range:Limited: release at specified time. The EndTime parameter must be specified at the same time.Unlimited: manual release. No time limit.
 * `instance_amount` - The total number of instances that need to be reserved within the capacity reservation
 * `instance_type` - Instance type. Currently, you can only set the capacity reservation service for one instance type.
-* `match_criteria` - The type of private resource pool generated after the capacity reservation service takes effect. Value range:Open: Open mode.Target: dedicated mode.Default value: Open
+* `match_criteria` - The type of private resource pool generated after the capacity reservation service takes effect. Value range:Open: Open mode.Target: dedicated mode.Default value: `Open`
 * `payment_type` - The payment type of the resource
 * `platform` - platform of the capacity reservation.
 * `resource_group_id` - The resource group id

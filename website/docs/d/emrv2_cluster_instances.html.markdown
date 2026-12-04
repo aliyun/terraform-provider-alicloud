@@ -208,8 +208,8 @@ The instances supports the following attributes:
 * `zone_id` - The emr cluster node group zone ID.
 * `public_ip` - The emr cluster ecs instance public ip.
 * `private_ip` - The emr cluster ecs instance private ip.
-* `auto_renew` - The emr cluster node group whether auto renew when payment type is 'Subscription'.
-* `auto_renew_duration_unit` - The emr cluster node group auto renew duration unit when payment type is 'Subscription'.
-* `auto_renew_duration` - The emr cluster node group auto renew duration when payment type is 'Subscription'.
+* `auto_renew` - The emr cluster node group whether auto renew when payment type is `Subscription`.
+* `auto_renew_duration_unit` - The emr cluster node group auto renew duration unit when payment type is `Subscription`.
+* `auto_renew_duration` - The emr cluster node group auto renew duration when payment type is `Subscription`.
 * `create_time` - The creation time of the resource.
 * `expire_time` - The expire time of the resource.

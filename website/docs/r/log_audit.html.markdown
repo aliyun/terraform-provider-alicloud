@@ -348,7 +348,7 @@ The following arguments are supported:
   - `idaas_user_collection_policy` - (Optional) IDaaS user behavior log collection policy script. Default empty.
 
 * `multi_account` - (Optional) Multi-account configuration, please fill in multiple aliuid.
-* `resource_directory_type` - (Optional, Available in 1.135.0+) Resource Directory type. Optional values are all or custom. If the value is custom, argument multi_account should be provided.
+* `resource_directory_type` - (Optional, Available in 1.135.0+) Resource Directory type. Optional values are all or custom. If the value is custom, argument `multi_account` should be provided.
 
 ## Attributes Reference
 

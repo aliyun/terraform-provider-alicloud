@@ -45,7 +45,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The waf_rules supports the following attributes:
 
-* `defense_scene` - The type of protection policy. The following scenarios are supported:-waf_group:Web basic protection-custom_acl: Custom protection policy-whitelist: whitelist
+* `defense_scene` - The type of protection policy. The following scenarios are supported:-`waf_group`:Web basic protection-`custom_acl`: Custom protection policy-whitelist: whitelist
 * `gmt_modified` - Revised the time. The date format is based on ISO8601 notation and uses UTC +0 time in the format of yyyy-MM-ddTHH:mm:ssZ.
 * `policy_id` - The protection policy ID.
 * `rule_name` - The name of the protection rule.
@@ -54,7 +54,7 @@ The waf_rules supports the following attributes:
 * `id` - The ID of the Waf Rule.
 * `action` - Specifies the action of the rule.
 * `cn_region_list` - The blocked regions in the Chinese mainland, separated by commas (,).
-* `regular_types` - The type of the regular expression. If the value of the tags field contains waf_group, you can specify this field.
+* `regular_types` - The type of the regular expression. If the value of the tags field contains `waf_group`, you can specify this field.
 * `remote_addr` - Filter by IP address.
 * `waf_group_ids` - The id of the waf rule group.
 * `effect` - The effective range of the frequency control blacklist.
@@ -83,10 +83,10 @@ The conditions supports the following attributes:
 The rate_limit supports the following attributes:
 
 * `target` - The statistical field for frequency control.
-* `interval` - The statistical interval. Valid values: 5 to 1800. Unit: seconds.
+* `interval` - The statistical interval. Valid values: `5` to `1800`. Unit: seconds.
 * `sub_key` - The subfield of the target field.
-* `threshold` - The trigger threshold of rate limiting. Valid values: 2 to 500000. Unit: requests.
-* `ttl` - The validity period of the blacklist. Valid values: 60 to 86400. Unit: seconds.
+* `threshold` - The trigger threshold of rate limiting. Valid values: `2` to `500000`. Unit: requests.
+* `ttl` - The validity period of the blacklist. Valid values: `60` to `86400`. Unit: seconds.
 * `status` - The information about the HTTP status code.
 
 ---

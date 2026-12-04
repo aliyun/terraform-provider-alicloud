@@ -88,7 +88,7 @@ resource "alicloud_alb_load_balancer_common_bandwidth_package_attachment" "defau
 The following arguments are supported:
 
 * `bandwidth_package_id` - (Required, ForceNew) The ID of the bound shared bandwidth package.
-* `dry_run` - (Optional) Whether to PreCheck this request only. Value:-**true**: sends a check request and does not bind the shared bandwidth package to the load balancing instance. Check items include whether required parameters, request format, and business restrictions have been filled in. If the check fails, the corresponding error is returned. If the check passes, the error code 'DryRunOperation' is returned '.-**false** (default): Sends a normal request, returns the HTTP 2xx status code after the check, and directly performs the operation.
+* `dry_run` - (Optional) Whether to PreCheck this request only. Values: `true`: sends a check request and does not bind the shared bandwidth package to the load balancing instance. Check items include whether required parameters, request format, and business restrictions have been filled in. If the check fails, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned. `false` (default): Sends a normal request, returns the HTTP 2xx status code after the check, and directly performs the operation.
 * `load_balancer_id` - (Required, ForceNew) The ID of the applied server load balancer instance.
 
 ## Attributes Reference

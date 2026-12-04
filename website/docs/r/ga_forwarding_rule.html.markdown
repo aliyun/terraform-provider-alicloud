@@ -203,7 +203,7 @@ The rule_conditions supports the following:
 
 The path_config supports the following:
 
-* `values` - (Optional, List) The length of the path is 1-128 characters. It must start with a forward slash (/), and can only contain letters, numbers, dollar sign ($), dash (-), and underscores (_) , half width full stop (.), plus sign (+), forward slash (/), and (&), wavy line (~), at (@), half width colon (:), apostrophe ('). It supports asterisk (*) and half width question mark (?) as wildcards.
+* `values` - (Optional, List) The length of the path is 1-128 characters. It must start with a forward slash (/), and can only contain letters, numbers, and the special characters `$`, `-`, `_`, `.`, `+`, `/`, `&`, `~`, `@`, `:` and `'`. It supports `*` and `?` as wildcards.
 
 ---
 

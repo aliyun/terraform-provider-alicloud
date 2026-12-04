@@ -1,8 +1,10 @@
 package natgateway
 
 import (
+	"context"
 	"fmt"
 	"log"
+	"net"
 	"strings"
 	"time"
 
@@ -12,7 +14,93 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
+
+func validateNatIpIpv4Prefix(i interface{}, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+	}
+	ip, ipNet, err := net.ParseCIDR(v)
+	if err != nil {
+		return nil, []error{fmt.Errorf("%s must be a valid CIDR block, got %q", k, v)}
+	}
+	if !ip.Equal(ipNet.IP) {
+		return nil, []error{fmt.Errorf("%s must be a network address, got %q", k, v)}
+	}
+	ones, bits := ipNet.Mask.Size()
+	if bits != 32 || ones != 28 {
+		return nil, []error{fmt.Errorf("%s must be a /28 network segment, got %q", k, v)}
+	}
+	return nil, nil
+}
+
+func natIpIdFromCreateResponse(response map[string]interface{}) (string, bool) {
+	if id, ok := response["NatIpId"].(string); ok && id != "" {
+		return id, true
+	}
+	natIps, ok := response["NatIps"].([]interface{})
+	if !ok {
+		return "", false
+	}
+	for _, item := range natIps {
+		entry, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if id, ok := entry["NatIpId"].(string); ok && id != "" {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+func natIpIdFromPrefixResponse(response map[string]interface{}, natGatewayId, ipv4Prefix string) (string, bool) {
+	natIps, ok := response["NatIps"].([]interface{})
+	if !ok {
+		return "", false
+	}
+	for _, item := range natIps {
+		entry, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		entryGatewayId, _ := entry["NatGatewayId"].(string)
+		entryPrefix, _ := entry["Ipv4Prefix"].(string)
+		if entryGatewayId != natGatewayId || entryPrefix != ipv4Prefix {
+			continue
+		}
+		if id, ok := entry["NatIpId"].(string); ok && id != "" {
+			return id, true
+		}
+	}
+	return "", false
+}
+
+func recoverNatIpIdByPrefix(client *connectivity.AliyunClient, createRequest map[string]interface{}) (string, error) {
+	natGatewayId := createRequest["NatGatewayId"].(string)
+	ipv4Prefix := createRequest["Ipv4Prefix"].(string)
+	action := "ListNatIps"
+	request := map[string]interface{}{
+		"NatGatewayId": natGatewayId,
+		"Ipv4Prefix":   ipv4Prefix,
+		"RegionId":     client.RegionId,
+		"MaxResults":   "100",
+		"ClientToken":  helper.BuildClientToken(action),
+	}
+	response, err := helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RpcPost("Vpc", "2016-04-28", action, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return "", err
+	}
+	if id, ok := natIpIdFromPrefixResponse(response, natGatewayId, ipv4Prefix); ok {
+		return id, nil
+	}
+	return "", fmt.Errorf("ListNatIps returned no NAT IP ID matching NatGatewayId=%v and Ipv4Prefix=%v", natGatewayId, ipv4Prefix)
+}
 
 func resourceAliCloudNatGatewayNatIp() *schema.Resource {
 	return &schema.Resource{
@@ -32,6 +120,19 @@ func resourceAliCloudNatGatewayNatIp() *schema.Resource {
 			"dry_run": {
 				Type:     schema.TypeBool,
 				Optional: true,
+			},
+			"ipv4_prefix": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ForceNew:     true,
+				ValidateFunc: validateNatIpIpv4Prefix,
+			},
+			"ipv4_prefix_count": {
+				Type:         schema.TypeInt,
+				Optional:     true,
+				ForceNew:     true,
+				ValidateFunc: validation.IntBetween(1, 1),
 			},
 			"nat_gateway_id": {
 				Type:     schema.TypeString,
@@ -98,6 +199,12 @@ func resourceAliCloudNatGatewayNatIpCreate(d *schema.ResourceData, meta interfac
 	if v, ok := d.GetOk("nat_ip_description"); ok {
 		request["NatIpDescription"] = v
 	}
+	if v, ok := d.GetOk("ipv4_prefix"); ok {
+		request["Ipv4Prefix"] = v
+	}
+	if v, ok := d.GetOk("ipv4_prefix_count"); ok {
+		request["Ipv4PrefixCount"] = v
+	}
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.RpcPost("Vpc", "2016-04-28", action, query, request, true)
@@ -116,7 +223,25 @@ func resourceAliCloudNatGatewayNatIpCreate(d *schema.ResourceData, meta interfac
 		return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_vpc_nat_ip", action, errs.AlibabaCloudSdkGoERROR)
 	}
 
-	d.SetId(fmt.Sprintf("%v:%v", request["NatGatewayId"], response["NatIpId"]))
+	natIpId, ok := natIpIdFromCreateResponse(response)
+	if !ok {
+		var recoveryErr error
+		if ipv4Prefix, ok := request["Ipv4Prefix"].(string); ok && ipv4Prefix != "" {
+			natIpId, recoveryErr = recoverNatIpIdByPrefix(client, request)
+		} else {
+			recoveryErr = fmt.Errorf("automatic identity recovery requires an explicit Ipv4Prefix")
+		}
+		if recoveryErr != nil {
+			var responseNatIpCount interface{} = "not-returned"
+			if natIps, ok := response["NatIps"].([]interface{}); ok {
+				responseNatIpCount = len(natIps)
+			}
+			requestId, _ := response["RequestId"].(string)
+			cause := fmt.Errorf("CreateNatIp returned no NAT IP ID and identity recovery failed: %v. The API may have created resources; before retrying, use ListNatIps with NatGatewayId and, when set, Ipv4Prefix to locate and manually release untracked resources. Request context: NatGatewayId=%v NatIpCidr=%v NatIp=%v Ipv4Prefix=%v Ipv4PrefixCount=%v responseNatIpCount=%v RequestId=%q", recoveryErr, request["NatGatewayId"], request["NatIpCidr"], request["NatIp"], request["Ipv4Prefix"], request["Ipv4PrefixCount"], responseNatIpCount, requestId)
+			return errs.WrapErrorf(cause, errs.DefaultErrorMsg, "alicloud_vpc_nat_ip", action, errs.ProviderERROR)
+		}
+	}
+	d.SetId(fmt.Sprintf("%v:%v", request["NatGatewayId"], natIpId))
 
 	nATGatewayServiceV2 := NATGatewayServiceV2{client}
 	stateConf := helper.BuildStateConf([]string{}, []string{"Available"}, d.Timeout(schema.TimeoutCreate), 5*time.Second, nATGatewayServiceV2.NatGatewayNatIpStateRefreshFunc(d.Id(), "NatIpStatus", []string{}))
@@ -143,6 +268,7 @@ func resourceAliCloudNatGatewayNatIpRead(d *schema.ResourceData, meta interface{
 
 	d.Set("nat_ip", objectRaw["NatIp"])
 	d.Set("nat_ip_cidr", objectRaw["NatIpCidr"])
+	d.Set("ipv4_prefix", objectRaw["Ipv4Prefix"])
 	d.Set("nat_ip_description", objectRaw["NatIpDescription"])
 	d.Set("nat_ip_name", objectRaw["NatIpName"])
 	d.Set("status", objectRaw["NatIpStatus"])
@@ -216,6 +342,10 @@ func resourceAliCloudNatGatewayNatIpDelete(d *schema.ResourceData, meta interfac
 	request["NatIpId"] = parts[1]
 	request["RegionId"] = client.RegionId
 	request["ClientToken"] = helper.BuildClientToken(action)
+
+	if v, ok := d.GetOk("ipv4_prefix"); ok {
+		request["Ipv4Prefix"] = v
+	}
 
 	if v, ok := d.GetOkExists("dry_run"); ok {
 		request["DryRun"] = v

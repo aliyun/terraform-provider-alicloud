@@ -54,7 +54,7 @@ resource "alicloud_esa_edge_container_app" "default" {
 The following arguments are supported:
 
 * `edge_container_app_name` - (Required, ForceNew) The application name must start with a lowercase letter. Lowercase letters, numbers, and bars are supported. The length is limited to 6 to 128 characters.
-* `health_check_fail_times` - (Optional, ForceNew, Int) The number of consecutive successful health checks required for an application to be considered as healthy. Valid values: 1 to 10. Default value: 2.
+* `health_check_fail_times` - (Optional, ForceNew, Int) The number of consecutive successful health checks required for an application to be considered as healthy. Valid values: `1` to `10`. Default value: `2`.
 * `health_check_host` - (Optional, ForceNew) The health check type. By default, this parameter is left empty.
 
 Valid values:
@@ -70,17 +70,17 @@ Default value: `3`.
 
   - **http\_2xx** (default)
   - **http\_3xx**
-* `health_check_port` - (Optional, ForceNew, Computed, Int) The URI used for health checks. The URI must be `1` to `80` characters in length. Default value: "/".
+* `health_check_port` - (Optional, ForceNew, Computed, Int) The URI used for health checks. The URI must be `1` to `80` characters in length. Default value: `/`.
 * `health_check_succ_times` - (Optional, ForceNew, Computed, Int) The interval between two consecutive health checks. Unit: seconds. Valid values: `1` to `50`. Default value: `5`.
-* `health_check_timeout` - (Optional, ForceNew, Computed, Int) The port used for health checks. Valid values: 1 to 65535. Default value: 80.
+* `health_check_timeout` - (Optional, ForceNew, Computed, Int) The port used for health checks. Valid values: `1` to `65535`. Default value: `80`.
 * `health_check_type` - (Optional, ForceNew, Computed) The remarks. This parameter is empty by default.
 * `health_check_uri` - (Optional, ForceNew, Computed) The HTTP request method for health checks. Valid values:
 
   - `HEAD` (default): requests the headers of the resource.
   - `GET`: requests the specified resource and returns both the headers and entity body.
-* `remarks` - (Optional, ForceNew) The backend port, which is also the service port of the application. Valid values: 1 to 65535.
+* `remarks` - (Optional, ForceNew) The backend port, which is also the service port of the application. Valid values: `1` to `65535`.
 * `service_port` - (Required, ForceNew, Int) The name of the application. The name must start with a lowercase letter and can contain lowercase letters, digits, and hyphens (-). The name must be 6 to 128 characters in length.
-* `target_port` - (Required, ForceNew, Int) The server port. Valid values: 1 to 65535.
+* `target_port` - (Required, ForceNew, Int) The server port. Valid values: `1` to `65535`.
 
 ## Attributes Reference
 

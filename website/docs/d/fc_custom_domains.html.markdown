@@ -76,4 +76,4 @@ The route_config supports the following attributes:
 The cert_config supports the following attributes:
 
 * `cert_name` - The name of the certificate.
-* `certificate` - Certificate data of the HTTPS certificates, follow the 'pem'.
+* `certificate` - Certificate data of the HTTPS certificates, follow the `pem`.

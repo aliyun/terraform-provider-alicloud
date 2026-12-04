@@ -40,7 +40,7 @@ The following arguments are supported:
 * `machine_types` - (Optional) The type of asset to query. Value:
   - **ecs**: server.
   - **cloud_product**: Cloud product.
-* `no_group_trace` - (Optional) Specifies whether to internationalize the name of the default group. Default value: false
+* `no_group_trace` - (Optional) Specifies whether to internationalize the name of the default group. Default value: `false`
 * `ids` - (Optional, Computed) A list of Asset IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

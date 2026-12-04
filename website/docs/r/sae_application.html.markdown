@@ -112,8 +112,8 @@ The following arguments are supported:
 * `command` - (Optional) Mirror start command. The command must be an executable object in the container. For example: sleep. Setting this command will cause the original startup command of the mirror to become invalid.
 * `web_container` - (Optional) The version of tomcat that the deployment package depends on. Image type applications are not supported.
 * `jdk` - (Optional) The JDK version that the deployment package depends on. Image type applications are not supported.
-* `jar_start_options` - (Optional) The JAR package starts the application option. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$package_path" $JarStartArgs.
-* `jar_start_args` - (Optional) The JAR package starts application parameters. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$package_path" $JarStartArgs.
+* `jar_start_options` - (Optional) The JAR package starts the application option. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$`package_path`" $JarStartArgs.
+* `jar_start_args` - (Optional) The JAR package starts application parameters. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$`package_path`" $JarStartArgs.
 * `app_description` - (Optional) Application description information. No more than 1024 characters.
 
   -> **NOTE:** From version 1.211.0, `app_description` can be modified.
@@ -142,11 +142,11 @@ The following arguments are supported:
 * `php_config` - (Optional) PHP configuration file content.
 * `php_config_location` - (Optional) PHP application startup configuration mount path, you need to ensure that the PHP server will start using this configuration file.
 * `security_group_id` - (Optional) Security group ID.
-* `termination_grace_period_seconds` - (Optional, Int) Graceful offline timeout, the default is 30, the unit is seconds. The value range is 1~60. Valid values: [1,60].
+* `termination_grace_period_seconds` - (Optional, Int) Graceful offline timeout, the default is 30, the unit is seconds. The value range is 1~60. Valid values: `1`, `60`.
 * `timezone` - (Optional) Time zone. Default value: `Asia/Shanghai`.
 * `war_start_options` - (Optional) WAR package launch application option. Application default startup command: java $JAVA_OPTS $CATALINA_OPTS [-Options] org.apache.catalina.startup.Bootstrap "$@" start.
-* `acr_instance_id` - (Optional, Available since v1.189.0) The ID of the ACR EE instance. Only necessary if the image_url is pointing to an ACR EE instance.
-* `acr_assume_role_arn` - (Optional, Available since v1.189.0) The ARN of the RAM role required when pulling images across accounts. Only necessary if the image_url is pointing to an ACR EE instance.
+* `acr_instance_id` - (Optional, Available since v1.189.0) The ID of the ACR EE instance. Only necessary if the `image_url` is pointing to an ACR EE instance.
+* `acr_assume_role_arn` - (Optional, Available since v1.189.0) The ARN of the RAM role required when pulling images across accounts. Only necessary if the `image_url` is pointing to an ACR EE instance.
 * `micro_registration` - (Optional, Available since v1.198.0) Select the Nacos registry. Valid values: `0`, `1`, `2`.
 * `envs` - (Optional) Container environment variable parameters. For example, `[{"name":"envtmp","value":"0"}]`. See [`envs`](#envs) below.
 * `sls_configs` - (Optional, String) Configuration for log collection to SLS. Valid parameter descriptions are as follows:

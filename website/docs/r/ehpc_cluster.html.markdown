@@ -104,7 +104,7 @@ The following arguments are supported:
   - `NoSpot`: The compute nodes are pay-as-you-go instances.
   - `SpotWithPriceLimit`: The compute nodes are preemptible instances that have a user-defined maximum hourly price.
   - `SpotAsPriceGo`: The compute nodes are preemptible instances for which the market price at the time of purchase is used as the bid price.
-* `deploy_mode` - (Optional, ForceNew) The mode in which the cluster is deployed. Valid values: `Standard`, `Simple`, `Tiny`. Default value: Standard.
+* `deploy_mode` - (Optional, ForceNew) The mode in which the cluster is deployed. Valid values: `Standard`, `Simple`, `Tiny`. Default value: `Standard`.
   - `Standard`: An account node, a scheduling node, a logon node, and multiple compute nodes are separately deployed.
   - `Simple`: A management node, a logon node, and multiple compute nodes are deployed. The management node consists of an account node and a scheduling node. The logon node and compute nodes are separately deployed.
   - `Tiny`: A management node and multiple compute nodes are deployed. The management node consists of an account node, a scheduling node, and a logon node. The compute nodes are separately deployed.
@@ -124,7 +124,7 @@ The following arguments are supported:
 * `login_count` - (Required, ForceNew) The number of the logon nodes. Valid values: `1`.
 * `login_instance_type` - (Required, ForceNew) The instance type of the logon nodes.
 * `manager_instance_type` - (Required, ForceNew) The instance type of the management nodes.
-* `manager_count` - (Optional, ForceNew) The number of the management nodes. Valid values: 1 and 2.
+* `manager_count` - (Optional, ForceNew) The number of the management nodes. Valid values: `1` and `2`.
 * `os_tag` - (Required, ForceNew) The image tag of the operating system.
 * `password` - (Optional, ForceNew) The root password of the logon node. The password must be 8 to 30 characters in length and contain at least three of the following items: uppercase letters, lowercase letters, digits, and special characters. The password can contain the following special characters: `( ) ~ ! @ # $ % ^ & * - + = { } [ ] : ; ‘ < > , . ? /`. You must specify either `password` or `key_pair_name`. If both are specified, the Password parameter prevails.
 * `period` - (Optional) The duration of the subscription. The unit of the duration is specified by the `period_unit` parameter. Default value: `1`.

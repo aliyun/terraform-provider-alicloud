@@ -63,8 +63,8 @@ The templates supports the following attributes:
 * `health_check_http_version` - The version of the HTTP protocol.  Valid values: `HTTP1.0` and `HTTP1.1`.  Default value: `HTTP1.1`.
 * `health_check_interval` - The time interval between two consecutive health checks.  Valid values: `1` to `50`. Unit: seconds.  Default value: `2`.
 * `health_check_method` - The health check method.  Valid values: `GET` and `HEAD`.  Default value: `HEAD`.
-* `health_check_path` - The URL that is used for health checks.  The URL must be 1 to 80 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URL can also contain the following extended characters: `_ ; ~ ! ( )* [ ] @ $ ^ : ' , +. The URL must start with a forward slash (/)`.
-* `health_check_protocol` - The protocol that is used for health checks.  Valid values: HTTP and TCP.  Default value: HTTP.
+* `health_check_path` - The URL that is used for health checks.  The URL must be 1 to 80 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URL can also contain the following extended characters: `_ ; ~ ! ( ) * [ ] @ $ ^ : ' , +`. The URL must start with a forward slash (/).
+* `health_check_protocol` - The protocol that is used for health checks.  Valid values: `HTTP` and `TCP`.  Default value: `HTTP`.
 * `id` - The ID of the Health Check Template.
 * `health_check_template_id` - The ID of the resource.
 * `health_check_template_name` - The name of the health check template.  The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (_), and hyphens (-). The name must start with a letter.

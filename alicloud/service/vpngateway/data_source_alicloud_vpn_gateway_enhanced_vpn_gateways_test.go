@@ -46,7 +46,18 @@ func TestAccAliCloudVpnGatewayEnhancedVpnGatewayDataSource(t *testing.T) {
 		}),
 	}
 
-	VpnGatewayEnhancedVpnGatewayCheckInfo.DataSourceTestCheck(t, rand, idsConf, VpcIdConf, allConf)
+	defaultListConf := acctest.DataSourceTestAccConfig{
+		ExistConfig: testAccCheckAlicloudVpnGatewayEnhancedVpnGatewaySourceConfig(rand, map[string]string{
+			"ids":            `["${alicloud_vpn_gateway_enhanced_vpn_gateway.default.id}"]`,
+			"enable_details": `"false"`,
+		}),
+		FakeConfig: testAccCheckAlicloudVpnGatewayEnhancedVpnGatewaySourceConfig(rand, map[string]string{
+			"ids":            `["${alicloud_vpn_gateway_enhanced_vpn_gateway.default.id}_fake"]`,
+			"enable_details": `"false"`,
+		}),
+	}
+
+	VpnGatewayEnhancedVpnGatewayCheckInfo.DataSourceTestCheck(t, rand, idsConf, VpcIdConf, allConf, defaultListConf)
 }
 
 var existVpnGatewayEnhancedVpnGatewayMapFunc = func(rand int) map[string]string {
@@ -64,6 +75,7 @@ var existVpnGatewayEnhancedVpnGatewayMapFunc = func(rand int) map[string]string 
 		"gateways.0.vpn_instance_id":              acctest.CHECKSET,
 		"gateways.0.vpc_id":                       acctest.CHECKSET,
 		"gateways.0.network_type":                 acctest.CHECKSET,
+		"gateways.0.resource_group_id":            acctest.CHECKSET,
 		"gateways.0.tags.%":                       acctest.CHECKSET,
 	}
 }
@@ -82,7 +94,12 @@ var VpnGatewayEnhancedVpnGatewayCheckInfo = acctest.DataSourceAttr{
 
 func testAccCheckAlicloudVpnGatewayEnhancedVpnGatewaySourceConfig(rand int, attrMap map[string]string) string {
 	var pairs []string
+	enableDetails := "true"
 	for k, v := range attrMap {
+		if k == "enable_details" {
+			enableDetails = strings.Trim(v, `"`)
+			continue
+		}
 		pairs = append(pairs, k+" = "+v)
 	}
 	config := fmt.Sprintf(`
@@ -138,9 +155,9 @@ resource "alicloud_vpn_gateway_enhanced_vpn_gateway" "default" {
 }
 
 data "alicloud_vpn_gateway_enhanced_vpn_gateways" "default" {
-  enable_details = true
+  enable_details = %s
 %s
 }
-`, rand, strings.Join(pairs, "\n   "))
+`, rand, enableDetails, strings.Join(pairs, "\n   "))
 	return config
 }

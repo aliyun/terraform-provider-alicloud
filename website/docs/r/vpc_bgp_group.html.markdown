@@ -86,7 +86,7 @@ The following arguments are supported:
   -> **NOTE:**  `65025` is reserved by Alibaba Cloud. By default, Alibaba Cloud uses `45104` as `LocalAsn`. If you use custom `LocalAsn` in multi-line access scenarios, loops in BGP may occur.
 
 * `peer_asn` - (Required) The ASN of the gateway device in the data center.
-* `route_limit` - (Optional, Computed, Int, Available since v1.261.0) The maximum number of routes supported by a BGP peer. Default value: 110.
+* `route_limit` - (Optional, Computed, Int, Available since v1.261.0) The maximum number of routes supported by a BGP peer. Default value: `110`.
 * `router_id` - (Required, ForceNew) The ID of the virtual border router (VBR) that is associated with the BGP group.
 
 ## Attributes Reference

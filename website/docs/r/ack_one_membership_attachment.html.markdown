@@ -111,7 +111,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The resource ID in terraform of Membership Attachment. It formats as < cluster_id >:< sub_cluster_id >.
+* `id` - The resource ID in terraform of Membership Attachment. It formats as < `cluster_id` >:< `sub_cluster_id` >.
 
 ## Timeouts
 

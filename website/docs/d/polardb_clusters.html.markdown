@@ -112,12 +112,12 @@ The clusters supports the following attributes:
 
 The db_nodes supports the following attributes:
 
-* `db_node_class` - The db_node_class of the db_nodes.
-* `max_iops` - The max_iops of the db_nodes.
-* `region_id` - The region_id of the db_nodes.
-* `db_node_role` - The db_node_role of the db_nodes.
-* `max_connections` - The max_connections of the db_nodes.
-* `zone_id` - The zone_id of the db_nodes.
-* `db_node_status` - The db_node_status of the db_nodes.
-* `db_node_id` - The db_node_id of the db_nodes.
-* `create_time` - The create_time of the db_nodes.
+* `db_node_class` - The `db_node_class` of the `db_nodes`.
+* `max_iops` - The `max_iops` of the `db_nodes`.
+* `region_id` - The `region_id` of the `db_nodes`.
+* `db_node_role` - The `db_node_role` of the `db_nodes`.
+* `max_connections` - The `max_connections` of the `db_nodes`.
+* `zone_id` - The `zone_id` of the `db_nodes`.
+* `db_node_status` - The `db_node_status` of the `db_nodes`.
+* `db_node_id` - The `db_node_id` of the `db_nodes`.
+* `create_time` - The `create_time` of the `db_nodes`.

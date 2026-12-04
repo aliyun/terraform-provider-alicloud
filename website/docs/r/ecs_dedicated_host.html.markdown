@@ -103,8 +103,8 @@ The following arguments are supported:
 
 The network_attributes supports the following:
 
-* `slb_udp_timeout` - (Optional) The timeout period for a UDP session between Server Load Balancer (SLB) and the dedicated host. Unit: seconds. Valid values: 15 to 310.
-* `udp_timeout` - (Optional) The timeout period for a UDP session between a user and an Alibaba Cloud service on the dedicated host. Unit: seconds. Valid values: 15 to 310.
+* `slb_udp_timeout` - (Optional) The timeout period for a UDP session between Server Load Balancer (SLB) and the dedicated host. Unit: seconds. Valid values: `15` to `310`.
+* `udp_timeout` - (Optional) The timeout period for a UDP session between a user and an Alibaba Cloud service on the dedicated host. Unit: seconds. Valid values: `15` to `310`.
 
 ## Attributes Reference
 

@@ -99,7 +99,7 @@ The following arguments are supported:
 
 * `dry_run` - (Optional) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
   - `false` (default): A normal request is sent, and a VPC connection is directly created after the check is passed.
-  - `true`: The check request is sent, only verification is performed, and no VPC connection is created. Check items include whether required parameters and request format are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code 'DryRunOperation' is returned '.
+  - `true`: The check request is sent, only verification is performed, and no VPC connection is created. Check items include whether required parameters and request format are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -129,7 +129,7 @@ The name must be 2 to 128 characters in length, and can contain letters, digits,
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `transit_router_attachment_name` - (Deprecated since v1.230.1) Field 'transit_router_attachment_name' has been deprecated from provider version 1.230.1. New field 'transit_router_vpc_attachment_name' instead.
+* `transit_router_attachment_name` - (Deprecated since v1.230.1) Field `transit_router_attachment_name` has been deprecated from provider version 1.230.1. New field `transit_router_vpc_attachment_name` instead.
 * `route_table_association_enabled` - (Optional, Bool, Deprecated since v1.192.0) Whether to enabled route table association.
 
   -> **NOTE:** "Field `route_table_association_enabled` has been deprecated from provider version 1.192.0. Please use the resource `alicloud_cen_transit_router_route_table_association` instead, [how to use alicloud_cen_transit_router_route_table_association](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cen_transit_router_route_table_association)."

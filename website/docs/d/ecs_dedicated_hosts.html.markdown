@@ -107,7 +107,7 @@ The hosts supports the following attributes:
 * `capacity` - (Available since v1.123.1) A collection of proprietary host performance indicators.
 * `cpu_over_commit_ratio` - (Available since v1.123.1) CPU oversold ratio.
 * `network_attributes` - dedicated host network parameters.
-* `operation_locks` - (Available since v1.123.1) The operation_locks.
+* `operation_locks` - (Available since v1.123.1) The `operation_locks`.
 * `supported_instance_type_families` - (Available since v1.123.1) ECS instance type family supported by the dedicated host.
 * `supported_custom_instance_type_families` - (Available since v1.123.1) A custom instance type family supported by a dedicated host.
 * `instances` - (Available since v1.250.0) The ECS instances that were created on the dedicated host.

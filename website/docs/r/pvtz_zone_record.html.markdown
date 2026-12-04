@@ -76,7 +76,7 @@ The following arguments are supported:
 * `type` - (Required, String) The type of the Private Zone Record. Valid values: `A`, `AAAA`, `CNAME`, `MX`, `PTR`, `SRV`, `TXT`.
 * `value` - (Required) The value of the Private Zone Record.
 * `ttl` - (Optional) The ttl of the Private Zone Record. Default to `60`.
-* `priority` - (Optional) The priority of the Private Zone Record. At present, only can "MX" record support it. Valid values: [1-99]. Default to 1.
+* `priority` - (Optional) The priority of the Private Zone Record. At present, only can "MX" record support it. Valid values: `1-99`. Default to `1`.
 * `remark` - (Optional, Available since v1.103.2) The remark of the Private Zone Record.
 * `status` - (Optional, Available since v1.109.0) Resolve record status. Value:
   - ENABLE: enable resolution.

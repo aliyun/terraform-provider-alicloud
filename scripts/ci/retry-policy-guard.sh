@@ -1,8 +1,11 @@
 #!/usr/bin/env bash
 
-# Guard the retry-policy boundary on master: newly added production Go code
-# under alicloud/ must use helper.RetryWithPolicy with SDK autoRetry disabled
-# instead of introducing legacy unbounded 5xx retries or double-layer retries.
+# Guard the retry-policy and error-classification boundary on master: newly
+# added production Go code under alicloud/ must use helper.RetryWithPolicy
+# with SDK autoRetry disabled instead of introducing legacy unbounded 5xx
+# retries or double-layer retries, must not mix 403/permission-denied codes
+# into NotFound checks, and must guard write-path RetryWithPolicy calls
+# against pre-cancelled contexts.
 #
 # The check inspects only lines ADDED by the change range (matching
 # scripts/ci/test-framework-guard.sh), so untouched legacy code remains
@@ -151,6 +154,459 @@ check_file() {
 				"hardcoded SDK auto-retry: RoaGetWithApiName(...) -> use RoaGetWithApiNameNoRetry(...) inside helper.RetryWithPolicy"
 		fi
 	done <<<"$added_lines"
+
+	# R4 & R5: Context-aware diff checks for added lines in this file:
+	#   R4: Permission-denied error codes (Forbidden/AccessDenied/NoPermission/Unauthorized)
+	#       must not be mixed into NotFound slices or NotFound checks.
+	#   R5: Write-path helper.RetryWithPolicy/helper.Retry calls with a cancellable ctx
+	#       must guard against pre-cancelled contexts (ctx.Err()/ctx.Done() before or
+	#       inside the closure, or a *WithContext transport call).
+	local py_out py_lineno py_msg
+	py_out="$(mktemp)"
+	python3 - "$file" "$added_lines" >"$py_out" <<'PY'
+import re
+import sys
+
+file_path = sys.argv[1]
+added_raw = sys.argv[2]
+
+added_linenos = set()
+for entry in added_raw.splitlines():
+    if not entry.strip():
+        continue
+    parts = entry.split(" ", 1)
+    if parts[0].isdigit():
+        added_linenos.add(int(parts[0]))
+
+if not added_linenos:
+    sys.exit(0)
+
+with open(file_path, "r", encoding="utf-8", errors="replace") as f:
+    source = f.read()
+
+raw_lines = source.splitlines()
+line_offsets = []
+offset = 0
+for raw in raw_lines:
+    line_offsets.append(offset)
+    offset += len(raw) + 1
+
+
+def offset_to_line(pos):
+    lo, hi = 0, len(line_offsets) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if line_offsets[mid] <= pos:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return hi + 1
+
+
+def has_ignore(lineno):
+    if 1 <= lineno <= len(raw_lines):
+        return bool(re.search(r"//\s*retry-guard:ignore\s+\S", raw_lines[lineno - 1]))
+    return False
+
+
+# Scan source once: produce comment-stripped code (preserving newlines/offsets),
+# structural code (comments AND string/rune literals blanked for brace/paren matching),
+# and string literals grouped by 1-based line number.
+n = len(source)
+code_chars = list(source)
+struct_chars = list(source)
+strings_by_line = {}
+
+i = 0
+line_no = 1
+while i < n:
+    ch = source[i]
+    if ch == "\n":
+        line_no += 1
+        i += 1
+        continue
+    if ch == "/" and i + 1 < n and source[i + 1] == "/":
+        while i < n and source[i] != "\n":
+            code_chars[i] = " "
+            struct_chars[i] = " "
+            i += 1
+        continue
+    if ch == "/" and i + 1 < n and source[i + 1] == "*":
+        code_chars[i] = " "
+        struct_chars[i] = " "
+        code_chars[i + 1] = " "
+        struct_chars[i + 1] = " "
+        i += 2
+        while i < n:
+            if source[i] == "*" and i + 1 < n and source[i + 1] == "/":
+                code_chars[i] = " "
+                struct_chars[i] = " "
+                code_chars[i + 1] = " "
+                struct_chars[i + 1] = " "
+                i += 2
+                break
+            if source[i] == "\n":
+                line_no += 1
+            else:
+                code_chars[i] = " "
+                struct_chars[i] = " "
+            i += 1
+        continue
+    if ch == '"':
+        start = i
+        start_line = line_no
+        struct_chars[i] = " "
+        i += 1
+        while i < n:
+            c = source[i]
+            if c == "\\" and i + 1 < n:
+                struct_chars[i] = " "
+                struct_chars[i + 1] = " "
+                i += 2
+                continue
+            if c == "\n":
+                line_no += 1
+                i += 1
+                break
+            struct_chars[i] = " "
+            i += 1
+            if c == '"':
+                break
+        lit = source[start + 1 : i - 1] if i > start + 1 else ""
+        strings_by_line.setdefault(start_line, []).append((start, i, lit))
+        continue
+    if ch == "`":
+        start = i
+        start_line = line_no
+        struct_chars[i] = " "
+        i += 1
+        while i < n:
+            c = source[i]
+            if c == "\n":
+                line_no += 1
+            else:
+                struct_chars[i] = " "
+            i += 1
+            if c == "`":
+                break
+        lit = source[start + 1 : i - 1] if i > start + 1 else ""
+        strings_by_line.setdefault(start_line, []).append((start, i, lit))
+        continue
+    if ch == "'":
+        struct_chars[i] = " "
+        i += 1
+        while i < n:
+            c = source[i]
+            if c == "\\" and i + 1 < n:
+                struct_chars[i] = " "
+                struct_chars[i + 1] = " "
+                i += 2
+                continue
+            if c == "\n":
+                line_no += 1
+                i += 1
+                break
+            struct_chars[i] = " "
+            i += 1
+            if c == "'":
+                break
+        continue
+    i += 1
+
+code_src = "".join(code_chars)
+struct_src = "".join(struct_chars)
+code_lines = code_src.splitlines()
+struct_lines = struct_src.splitlines()
+
+
+def find_matching(text, open_pos, open_ch, close_ch):
+    depth = 0
+    for idx in range(open_pos, len(text)):
+        c = text[idx]
+        if c == open_ch:
+            depth += 1
+        elif c == close_ch:
+            depth -= 1
+            if depth == 0:
+                return idx
+    return -1
+
+
+# Index top-level functions: (name, start_line, body_open_line, end_line)
+FUNC_HEADER_RE = re.compile(
+    r"^func\s+(?:\([^)]*\)\s*)?([A-Za-z_][A-Za-z0-9_]*)\s*(?:\[[^\]]*\])?\s*\("
+)
+functions = []
+brace_depth = 0
+for idx, sline in enumerate(struct_lines):
+    lineno = idx + 1
+    if brace_depth == 0:
+        m = FUNC_HEADER_RE.match(sline)
+        if m:
+            fname = m.group(1)
+            open_pos = struct_src.find("{", line_offsets[idx])
+            if open_pos != -1:
+                close_pos = find_matching(struct_src, open_pos, "{", "}")
+                if close_pos != -1:
+                    functions.append(
+                        (fname, lineno, offset_to_line(open_pos), offset_to_line(close_pos))
+                    )
+    brace_depth += sline.count("{") - sline.count("}")
+    if brace_depth < 0:
+        brace_depth = 0
+
+
+def enclosing_func(lineno):
+    for fn in functions:
+        if fn[1] <= lineno <= fn[3]:
+            return fn
+    return None
+
+
+# --- R4: Permission-denied error codes mixed into NotFound checks/slices ---
+PERM_CODE_RE = re.compile(r"(Forbidden|AccessDenied|NoPermission|Unauthorized)", re.IGNORECASE)
+NOT_FOUND_IDENT_RE = re.compile(r"notfound", re.IGNORECASE)
+NOT_FOUND_CODE_RE = re.compile(r"(?:NotFound|NotExist)", re.IGNORECASE)
+NOT_FOUND_BODY_RE = re.compile(
+    r"\b(?:NotFoundErr|NotFoundMsg|NotFoundError|GetNotFoundError|GetNotFoundMessage|RemoveResource)\b"
+    r'|\.\s*SetId\s*\(\s*""\s*\)'
+)
+NOT_FOUND_DECL_RE = re.compile(
+    r"(?:\b(?:var|const)\s+)?[A-Za-z0-9_]*notfound[A-Za-z0-9_]*\s*(?:=|:=|\[\s*\]string\b)",
+    re.IGNORECASE,
+)
+
+
+def is_notfound_context(lineno):
+    fn = enclosing_func(lineno)
+    if fn and NOT_FOUND_IDENT_RE.search(fn[0]):
+        return True
+
+    # Inspect statement / enclosing slice or if-condition context around lineno.
+    start_idx = max(0, lineno - 1)
+    line_code = code_lines[start_idx] if start_idx < len(code_lines) else ""
+
+    # 1. Direct NotFound variable/slice declaration or NotFoundError on same line.
+    if NOT_FOUND_DECL_RE.search(line_code) or "NotFoundError" in line_code:
+        return True
+
+    # 2. Look backwards for an unclosed composite literal / var declaration / if header.
+    #    Track unbalanced { and ( walking backwards from line start.
+    pos = line_offsets[start_idx]
+    search_floor = line_offsets[fn[1] - 1] if fn else max(0, pos - 4000)
+
+    # Walk backwards to find enclosing unclosed '{' or '('.
+    bal_brace = 0
+    bal_paren = 0
+    enclosing_open_positions = []
+    for k in range(pos - 1, search_floor - 1, -1):
+        c = struct_src[k]
+        if c == "}":
+            bal_brace += 1
+        elif c == "{":
+            if bal_brace == 0:
+                enclosing_open_positions.append(("{", k))
+            else:
+                bal_brace -= 1
+        elif c == ")":
+            bal_paren += 1
+        elif c == "(":
+            if bal_paren == 0:
+                enclosing_open_positions.append(("(", k))
+            else:
+                bal_paren -= 1
+
+    # Check if any enclosing '{' belongs to a *NotFound* slice/var literal.
+    for kind, open_k in enclosing_open_positions:
+        open_ln = offset_to_line(open_k)
+        hdr = code_lines[open_ln - 1]
+        if kind == "{" and NOT_FOUND_DECL_RE.search(hdr):
+            return True
+        if kind == "(" and "NotFoundError" in hdr:
+            return True
+
+    # Check if lineno is inside an IsExpectedErrors(...) call or an `if ... {` condition.
+    # Find the earliest enclosing '(' or the current line's IsExpectedErrors / if.
+    stmt_start_ln = lineno
+    for kind, open_k in enclosing_open_positions:
+        open_ln = offset_to_line(open_k)
+        # Only step out through parens or []string{...} literals inside a condition.
+        if kind == "(" or (kind == "{" and "[]string" in code_lines[open_ln - 1]):
+            stmt_start_ln = min(stmt_start_ln, open_ln)
+        else:
+            break
+
+    # Find end of the statement / if-header line (the '{' that opens the if-body, if any).
+    stmt_start_pos = line_offsets[stmt_start_ln - 1]
+    # Walk forward from stmt_start_pos to find the end of the condition/statement.
+    # For `if ... {`, find the '{' at paren_depth == 0 that is NOT preceded by `[]string`.
+    p_depth = 0
+    b_depth = 0
+    if_body_open = -1
+    stmt_end_pos = len(code_src)
+    line_end_after_target = (
+        line_offsets[lineno] if lineno < len(line_offsets) else len(code_src)
+    )
+    in_if = bool(re.match(r"^\s*(?:}\s*else\s+)?if\b", code_lines[stmt_start_ln - 1]))
+    for k in range(stmt_start_pos, min(len(struct_src), stmt_start_pos + 2000)):
+        c = struct_src[k]
+        if c == "(":
+            p_depth += 1
+        elif c == ")":
+            p_depth = max(0, p_depth - 1)
+        elif c == "{":
+            if in_if and p_depth == 0 and b_depth == 0:
+                if_body_open = k
+                stmt_end_pos = k
+                break
+            b_depth += 1
+        elif c == "}":
+            b_depth = max(0, b_depth - 1)
+        elif c == "\n" and not in_if and p_depth == 0 and b_depth == 0 and k >= line_end_after_target - 1:
+            stmt_end_pos = k
+            break
+
+    header_code = code_src[stmt_start_pos:stmt_end_pos]
+    if NOT_FOUND_DECL_RE.search(header_code) or "NotFoundError" in header_code:
+        return True
+
+    if "IsExpectedErrors" in header_code:
+        # Collect all string literals inside this IsExpectedErrors statement header.
+        hdr_start_ln = offset_to_line(stmt_start_pos)
+        hdr_end_ln = offset_to_line(max(stmt_start_pos, stmt_end_pos - 1))
+        for ln in range(hdr_start_ln, hdr_end_ln + 1):
+            for _, _, lit in strings_by_line.get(ln, []):
+                if NOT_FOUND_CODE_RE.search(lit):
+                    return True
+        # Check the if-body for explicit NotFound handling.
+        if if_body_open != -1:
+            if_body_close = find_matching(struct_src, if_body_open, "{", "}")
+            if if_body_close != -1:
+                body_code = code_src[if_body_open : if_body_close + 1]
+                if NOT_FOUND_BODY_RE.search(body_code):
+                    return True
+
+    return False
+
+
+for lineno in sorted(added_linenos):
+    if has_ignore(lineno):
+        continue
+    lits = strings_by_line.get(lineno, [])
+    if not lits:
+        continue
+    perm_matches = []
+    for _, _, lit in lits:
+        if PERM_CODE_RE.search(lit) and lit not in perm_matches:
+            perm_matches.append(lit)
+    if perm_matches and is_notfound_context(lineno):
+        joined = ", ".join(f'"{m}"' for m in perm_matches)
+        print(
+            f"{lineno}\tpermission error code ({joined}) mixed into NotFound check: "
+            "403/permission denials must fail instead of being treated as resource absence"
+        )
+
+
+# --- R5: Write-path helper.RetryWithPolicy / helper.Retry missing pre-call ctx.Err() ---
+RETRY_CALL_RE = re.compile(
+    r"(?<![A-Za-z0-9_])helper\.Retry(?:WithPolicy)?\s*(?:\[[^\]]*\])?\s*\("
+)
+WRITE_POLICY_RE = re.compile(r"\b(?:DefaultWritePolicy|NonIdempotentWritePolicy|WritePolicy)\b")
+READ_POLICY_RE = re.compile(r"\bDefaultReadPolicy\b")
+WRITE_FUNC_RE = re.compile(
+    r"^(?:Create|Update|Delete)$|(?:^|[^a-z])(?:Create|Update|Delete)(?:$|[^a-z])|^(?:create|update|delete)[A-Z_]"
+)
+CTX_CHECK_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*\.(?:Err|Done)\s*\(\s*\)")
+WITH_CONTEXT_CALL_RE = re.compile(r"\b[A-Za-z_][A-Za-z0-9_]*WithContext\s*\(")
+NON_CANCELLABLE_CTX_RE = re.compile(r"^(?:context\.(?:Background|TODO)\s*\(\s*\)|nil)$")
+
+
+def split_top_level_args(args_code, args_struct):
+    args = []
+    start = 0
+    dp = db = dk = 0
+    for idx, ch in enumerate(args_struct):
+        if ch == "(":
+            dp += 1
+        elif ch == ")":
+            dp -= 1
+        elif ch == "{":
+            db += 1
+        elif ch == "}":
+            db -= 1
+        elif ch == "[":
+            dk += 1
+        elif ch == "]":
+            dk -= 1
+        elif ch == "," and dp == 0 and db == 0 and dk == 0:
+            args.append(args_code[start:idx].strip())
+            start = idx + 1
+    tail = args_code[start:].strip()
+    if tail:
+        args.append(tail)
+    return args
+
+
+for lineno in sorted(added_linenos):
+    if has_ignore(lineno):
+        continue
+    if lineno < 1 or lineno > len(code_lines):
+        continue
+    line_code = code_lines[lineno - 1]
+    for m in RETRY_CALL_RE.finditer(line_code):
+        open_paren = line_offsets[lineno - 1] + m.end() - 1
+        close_paren = find_matching(struct_src, open_paren, "(", ")")
+        if close_paren == -1:
+            continue
+        call_code = code_src[open_paren + 1 : close_paren]
+        call_struct = struct_src[open_paren + 1 : close_paren]
+        args = split_top_level_args(call_code, call_struct)
+        if not args:
+            continue
+        ctx_arg = args[0]
+        if NON_CANCELLABLE_CTX_RE.match(ctx_arg):
+            continue
+
+        fn = enclosing_func(lineno)
+        is_write_policy = bool(WRITE_POLICY_RE.search(call_code))
+        is_write_func = (
+            fn is not None
+            and bool(WRITE_FUNC_RE.search(fn[0]))
+            and not bool(READ_POLICY_RE.search(call_code))
+        )
+        if not (is_write_policy or is_write_func):
+            continue
+
+        # Safe if the call/closure itself checks ctx.Err()/ctx.Done() or calls *WithContext(...).
+        if CTX_CHECK_RE.search(call_code) or WITH_CONTEXT_CALL_RE.search(call_code):
+            continue
+
+        # Safe if the enclosing function already guards ctx.Err()/ctx.Done() before this call,
+        # or if the passed callback identifier was constructed with *WithContext / ctx.Err().
+        guarded = False
+        if fn is not None:
+            prefix_code = code_src[line_offsets[fn[2] - 1] : line_offsets[lineno - 1]]
+            if CTX_CHECK_RE.search(prefix_code):
+                guarded = True
+            elif len(args) >= 4 and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", args[3]):
+                cb_name = args[3]
+                if re.search(rf"\b{re.escape(cb_name)}\s*:?=\s*func\b", prefix_code) and WITH_CONTEXT_CALL_RE.search(prefix_code):
+                    guarded = True
+
+        if not guarded:
+            print(
+                f"{lineno}\twrite-path helper.RetryWithPolicy missing pre-call ctx.Err() guard: "
+                "check if err := ctx.Err(); err != nil before calling or inside the closure "
+                "(or use *WithContext) to prevent sending a write on a pre-cancelled context"
+            )
+PY
+	if [[ -s "$py_out" ]]; then
+		while IFS=$'\t' read -r py_lineno py_msg; do
+			[[ -n "$py_lineno" ]] || continue
+			emit_violation "$file" "$py_lineno" "$py_msg"
+		done <"$py_out"
+	fi
+	rm -f "$py_out"
 }
 
 changed_files="$(git diff --name-only --diff-filter=MA "$diff_base" "$diff_head")"

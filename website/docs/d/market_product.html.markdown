@@ -75,7 +75,7 @@ The skus supports the following attributes:
 The package_versions supports the following attributes:
 
 * `package_name` - The package name of this product sku package.
-* `package_version` - The package version of this product sku package. Currently, the API products can return package_version, but others can not for ensure.
+* `package_version` - The package version of this product sku package. Currently, the API products can return `package_version`, but others can not for ensure.
 
 ---
 

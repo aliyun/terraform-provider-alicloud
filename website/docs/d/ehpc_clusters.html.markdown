@@ -92,7 +92,7 @@ The clusters supports the following attributes:
 * `volume_id` - The ID of the NAS instance. Currently, you cannot automatically create an Alibaba Cloud NAS instance.
 * `volume_mountpoint` - The mount target of the file system. Mount targets cannot be automatically created for NAS file systems.
 * `volume_protocol` - The type of the protocol that is used by the file system.
-* `volume_type` - The type of the network shared storage. Valid value: NAS.
+* `volume_type` - The type of the network shared storage. Valid value: `NAS`.
 * `vpc_id` - The ID of the VPC network.
 * `vswitch_id` - The vswitch id.
 * `manager_count` - The number of control nodes.

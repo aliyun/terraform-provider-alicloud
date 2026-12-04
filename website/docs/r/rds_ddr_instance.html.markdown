@@ -205,12 +205,12 @@ The following arguments are supported:
 
 * `engine` - (Required, ForceNew) Database type. Value options: MySQL, SQLServer.
 
-  -> **NOTE:** When the 'EngineVersion' changes, it can be used as the target database version for the large version upgrade of RDS for MySQL instance.
+  -> **NOTE:** When the `EngineVersion` changes, it can be used as the target database version for the large version upgrade of RDS for MySQL instance.
 * `engine_version` - (Required) Database version. Value options can refer to the latest docs [CreateDdrInstance](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/restore-data-to-a-new-instance-across-regions) `EngineVersion`.
 * `instance_type` - (Required) DB Instance type.
 
   -> **NOTE:** When `storage_auto_scale="Enable"`, do not perform `instance_storage` check. when `storage_auto_scale="Disable"`, if the instance itself `instance_storage`has changed. You need to manually revise the `instance_storage` in the template value.
-* `instance_storage` - (Required) The storage capacity of the destination instance. Valid values: 5 to 2000. Unit: GB.
+* `instance_storage` - (Required) The storage capacity of the destination instance. Valid values: `5` to `2000`. Unit: GB.
 
 This value must be a multiple of 5 GB. For more information, see Primary ApsaraDB RDS instance types.
 
@@ -226,38 +226,38 @@ This value must be a multiple of 5 GB. For more information, see Primary ApsaraD
 * `sql_collector_config_value` - (Optional) The sql collector keep time of the instance. Valid values are `30`, `180`, `365`, `1095`, `1825`, Default to `30`.
 
 * `instance_name` - (Optional) The name of DB instance. It a string of 2 to 256 characters.
-* `connection_string_prefix` - (Optional) The private connection string prefix. If you want to update public connection string prefix, please use resource alicloud_db_connection [connection_prefix](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/db_connection#connection_prefix).
+* `connection_string_prefix` - (Optional) The private connection string prefix. If you want to update public connection string prefix, please use resource `alicloud_db_connection` [`connection_prefix`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/db_connection#connection_prefix).
 
-  -> **NOTE:** The prefix must be 8 to 64 characters in length and can contain letters, digits, and hyphens (-). It cannot contain Chinese characters and special characters ~!#%^&*=+\|{};:'",<>/?
-* `port` - (Optional) The private port of the database service. If you want to update public port, please use resource alicloud_db_connection [port](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/db_connection#port).
+  -> **NOTE:** The prefix must be 8 to 64 characters in length and can contain letters, digits, and hyphens (-). It cannot contain Chinese characters and the special characters `~!#%^&*=+|{};:'",<>/?`
+* `port` - (Optional) The private port of the database service. If you want to update public port, please use resource `alicloud_db_connection` [port](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/db_connection#port).
 * `payment_type` - (Required) Valid values are `Subscription`, `PayAsYouGo`, Default to `PayAsYouGo`.
 * `resource_group_id` - (Optional) The ID of resource group which the DB instance belongs.
-* `period` - (Optional) The duration that you will buy DB instance (in month). It is valid when payment_type is `Subscription`. Valid values: [1~9], 12, 24, 36.
+* `period` - (Optional) The duration that you will buy DB instance (in month). It is valid when `payment_type` is `Subscription`. Valid values: `1~9`, 12, 24, 36.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
-* `monitoring_period` - (Optional) The monitoring frequency in seconds. Valid values are 5, 60, 300. Defaults to 300.
-* `auto_renew` - (Optional) Whether to renewal a DB instance automatically or not. It is valid when payment_type is `Subscription`. Default to `false`.
-* `auto_renew_period` - (Optional) Auto-renewal period of an instance, in the unit of the month. It is valid when payment_type is `Subscription`. Valid value:[1~12], Default to 1.
+* `monitoring_period` - (Optional) The monitoring frequency in seconds. Valid values are 5, 60, 300. Defaults to `300`.
+* `auto_renew` - (Optional) Whether to renewal a DB instance automatically or not. It is valid when `payment_type` is `Subscription`. Default to `false`.
+* `auto_renew_period` - (Optional) Auto-renewal period of an instance, in the unit of the month. It is valid when `payment_type` is `Subscription`. Valid values: `1` to `12`. The default value is `1`.
 * `zone_id` - (ForceNew, Optional) The Zone to launch the DB instance. It supports multiple zone.
 If it is a multi-zone and `vswitch_id` is specified, the vswitch must in the one of them.
 The multiple zone ID can be retrieved by setting `multi` to "true" in the data source `alicloud_zones`.
 * `vswitch_id` - (ForceNew, Optional) The virtual switch ID to launch DB instances in one VPC. If there are multiple vswitches, separate them with commas.
 * `private_ip_address` - (Optional) The private IP address of the instance. The private IP address must be within the Classless Inter-Domain Routing (CIDR) block of the vSwitch that is specified by the VSwitchId parameter.
 * `security_ips` - (Optional) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
-* `db_instance_ip_array_name` - (Optional) The name of the IP address whitelist. Default value: Default.
+* `db_instance_ip_array_name` - (Optional) The name of the IP address whitelist. Default value: `Default`.
 
   -> **NOTE:** A maximum of 200 IP address whitelists can be configured for each instance.
 * `db_instance_ip_array_attribute` - (Optional) The attribute of the IP address whitelist. By default, this parameter is empty.
 
   -> **NOTE:** The IP address whitelists that have the hidden attribute are not displayed in the ApsaraDB RDS console. These IP address whitelists are used to access Alibaba Cloud services, such as Data Transmission Service (DTS).
 * `security_ip_type` - (Optional) The type of IP address in the IP address whitelist.
-* `whitelist_network_type` - (Optional) The network type of the IP address whitelist. Default value: MIX. Valid values:
+* `whitelist_network_type` - (Optional) The network type of the IP address whitelist. Default value: `MIX`. Valid values:
   - Classic: classic network in enhanced whitelist mode
   - VPC: virtual private cloud (VPC) in enhanced whitelist mode
   - MIX: standard whitelist mode
 
   -> **NOTE:** In standard whitelist mode, IP addresses and CIDR blocks can be added only to the default IP address whitelist. In enhanced whitelist mode, IP addresses and CIDR blocks can be added to both IP address whitelists of the classic network type and those of the VPC network type.
-* `modify_mode` - (Optional) The method that is used to modify the IP address whitelist. Default value: Cover. Valid values:
+* `modify_mode` - (Optional) The method that is used to modify the IP address whitelist. Default value: `Cover`. Valid values:
   - Cover: Use the value of the SecurityIps parameter to overwrite the existing entries in the IP address whitelist.
   - Append: Add the IP addresses and CIDR blocks that are specified in the SecurityIps parameter to the IP address whitelist.
   - Delete: Delete IP addresses and CIDR blocks that are specified in the SecurityIps parameter from the IP address whitelist. You must retain at least one IP address or CIDR block.
@@ -266,7 +266,7 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
   * If the instance is attached with a read-only instance, you can use this parameter to synchronize the IP address whitelist to the read-only instance. If the instance is attached with multiple read-only instances, the read-only instances must be separated by commas (,).
   * If the instance is not attached with a read-only instance, this parameter is empty.
 * `parameters` - (Optional) Set of parameters needs to be set after DB instance was launched. Available parameters can refer to the latest docs [View database parameter templates](https://www.alibabacloud.com/help/doc-detail/26284.htm) . See [`parameters`](#parameters) below.
-* `force_restart` - (Optional) Set it to true to make some parameter efficient when modifying them. Default to false.
+* `force_restart` - (Optional) Set it to true to make some parameter efficient when modifying them. Default to `false`.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
@@ -280,7 +280,7 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
 * `upgrade_db_instance_kernel_version` - (Optional) Whether to upgrade a minor version of the kernel. Valid values:
   - true: upgrade
   - false: not to upgrade
-* `upgrade_time` - (Optional) The method to update the minor engine version. Default value: Immediate. It is valid only when `upgrade_db_instance_kernel_version = true`. Valid values:
+* `upgrade_time` - (Optional) The method to update the minor engine version. Default value: `Immediate`. It is valid only when `upgrade_db_instance_kernel_version = true`. Valid values:
   - Immediate: The minor engine version is immediately updated.
   - MaintainTime: The minor engine version is updated during the maintenance window. For more information about how to change the maintenance window, see ModifyDBInstanceMaintainTime.
   - SpecifyTime: The minor engine version is updated at the point in time you specify.
@@ -322,7 +322,7 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
   - perfer
   - verify-ca
   - verify-full (supported only when the instance runs PostgreSQL 12 or later)
-* `ha_config` - (Optional) The primary/secondary switchover mode of the instance. Default value: Auto. Valid values:
+* `ha_config` - (Optional) The primary/secondary switchover mode of the instance. Default value: `Auto`. Valid values:
   - Auto: The system automatically switches over services from the primary to secondary instances in the event of a fault.
   - Manual: You must manually switch over services from the primary to secondary instances in the event of a fault.
 
@@ -365,7 +365,7 @@ The multiple zone ID can be retrieved by setting `multi` to "true" in the data s
 * `vpc_id` - (Optional) The VPC ID of the instance.
 
   -> **NOTE:** This parameter applies only to ApsaraDB RDS for MySQL instances. For more information about Upgrade the major engine version of an ApsaraDB RDS for MySQL instance, see [Upgrade the major engine version of an RDS instance in the ApsaraDB RDS console](https://www.alibabacloud.com/help/en/apsaradb-for-rds/latest/upgrade-the-major-engine-version-of-an-apsaradb-rds-for-mysql-instance-1).
-* `effective_time` - (Optional) The method to update the engine version and change.  Default value: Immediate. Valid values:
+* `effective_time` - (Optional) The method to update the engine version and change.  Default value: `Immediate`. Valid values:
   - Immediate: The change immediately takes effect.
   - MaintainTime: The change takes effect during the specified maintenance window. For more information, see ModifyDBInstanceMaintainTime.
 
@@ -400,7 +400,7 @@ The pg_hba_conf mapping supports the following:
   -> **NOTE:** You can set this parameter to hostssl only when SSL encryption is enabled for the instance. For more information, see [Configure SSL encryption for an ApsaraDB RDS for PostgreSQL instance](https://www.alibabacloud.com/help/en/doc-detail/229518.htm).
 * `mask` - (Optional) The mask of the instance. If the value of the `Address` parameter is an IP address, you can use this parameter to specify the mask of the IP address.
 * `database` - (Required) The name of the database that the specified users are allowed to access. If you set this parameter to all, the specified users are allowed to access all databases in the instance. If you specify multiple databases, separate the database names with commas (,).
-* `priority_id` - (Required) The priority of an AD domain. If you set this parameter to 0, the AD domain has the highest priority. Valid values: 0 to 10000. This parameter is used to identify each AD domain. When you add an AD domain, the value of the PriorityId parameter of the new AD domain cannot be the same as the value of the PriorityId parameter for any existing AD domain. When you modify or delete an AD domain, you must also modify or delete the value of the PriorityId parameter for this AD domain.
+* `priority_id` - (Required) The priority of an AD domain. If you set this parameter to 0, the AD domain has the highest priority. Valid values: `0` to `10000`. This parameter is used to identify each AD domain. When you add an AD domain, the value of the PriorityId parameter of the new AD domain cannot be the same as the value of the PriorityId parameter for any existing AD domain. When you modify or delete an AD domain, you must also modify or delete the value of the PriorityId parameter for this AD domain.
 * `address` - (Required) The IP addresses from which the specified users can access the specified databases. If you set this parameter to 0.0.0.0/0, the specified users are allowed to access the specified databases from all IP addresses.
 * `user` - (Required) The user that is allowed to access the instance. If you specify multiple users, separate the usernames with commas (,).
 * `method` - (Required) The authentication method of Lightweight Directory Access Protocol (LDAP). Valid values: `trust`, `reject`, `scram-sha-256`, `md5`, `password`, `gss`, `sspi`, `ldap`, `radius`, `cert`, `pam`.

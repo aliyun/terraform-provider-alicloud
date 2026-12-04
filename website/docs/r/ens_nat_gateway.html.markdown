@@ -70,7 +70,7 @@ The following arguments are supported:
 
 * `ens_region_id` - (Required, ForceNew) The ID of the ENS node.
 * `instance_type` - (Optional, ForceNew) NAT specifications. Value: `enat.default`.
-* `nat_name` - (Optional) The name of the NAT gateway. The length is 1 to 128 characters, but it cannot start with 'http:// 'or 'https.
+* `nat_name` - (Optional) The name of the NAT gateway. The length is 1 to 128 characters, but it cannot start with `http://` or `https`.
 * `network_id` - (Required, ForceNew) The network ID.
 * `vswitch_id` - (Required, ForceNew) The vSwitch ID.
 

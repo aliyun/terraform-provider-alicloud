@@ -55,7 +55,7 @@ The images supports the following attributes:
 * `honeypot_image_name` - Honeypot mirror name.
 * `honeypot_image_type` - Honeypot mirror type.
 * `honeypot_image_version` - Honeypot Mirror version.
-* `multiports` - Ports supported by honeypots. In JSON format. Contains the following fields:-**log_type**: log type-**proto**: Support Protocol-**description**: description-**ports**: supports Port collection-**port_str**: supports port strings-**type**: type
+* `multiports` - Ports supported by honeypots. In JSON format. Contains the following fields:-`log_type`: log type-**proto**: Support Protocol-**description**: description-**ports**: supports Port collection-`port_str`: supports port strings-**type**: type
 * `proto` - Honeypot-supported protocols.
 * `service_port` - Honeypot service port.
 * `template` - Honeypot configuration parameter template.

@@ -122,7 +122,7 @@ The following attributes are exported:
 * `accepting_owner_uid` - The ID of the Alibaba Cloud account (primary account) of the receiving end of the VPC peering connection to be created.-to-peer connection to the VPC account.-account VPC peer-to-peer connection.
 * `accepting_region_id` - The region ID of the recipient of the VPC peering connection to be created.-to-peer connection in the same region, enter the same region ID as the region ID of the initiator.-region VPC peer-to-peer connection, enter a region ID that is different from the region ID of the initiator.
 * `accepting_vpc_id` - The VPC ID of the receiving end of the VPC peer connection.
-* `create_time` - The creation time of the VPC peer connection. Use UTC time in the format' YYYY-MM-DDThh:mm:ssZ '.
+* `create_time` - The creation time of the VPC peer connection. Use UTC time in the format `YYYY-MM-DDThh:mm:ssZ`.
 * `region_id` - The ID of the region where you want to query VPC peering connections.
 * `status` - The status of the resource
 * `vpc_id` - The VPC ID of the initiator of the VPC peering connection.

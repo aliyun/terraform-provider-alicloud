@@ -33,6 +33,55 @@ provider "alicloud" {
   region = "cn-hangzhou"
 }
 
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
+}
+
+resource "alicloud_apig_gateway" "route_gateway_arr" {
+  network_access_config {
+    type = "Internet"
+  }
+  zone_config {
+    select_option = "Auto"
+  }
+  vpc {
+    vpc_id = alicloud_vpc.default.id
+  }
+  vswitch {
+    vswitch_id = alicloud_vswitch.default.id
+  }
+  gateway_type = "API"
+  payment_type = "PayAsYouGo"
+  gateway_name = "${var.name}gw"
+  spec         = "apigw.small.x1"
+  log_config {
+    sls {
+      enable = true
+    }
+  }
+}
+
+resource "alicloud_apig_service" "route_svc_arr_1" {
+  service_name = "${var.name}svc1"
+  source_type  = "DNS"
+  gateway_id   = alicloud_apig_gateway.route_gateway_arr.id
+  addresses    = ["httpbin.org:80"]
+}
+
+resource "alicloud_apig_service" "route_svc_arr_2" {
+  service_name = "${var.name}svc2"
+  source_type  = "DNS"
+  gateway_id   = alicloud_apig_gateway.route_gateway_arr.id
+  addresses    = ["httpbin.org:80"]
+}
+
 resource "alicloud_apig_http_api" "route_httpapi_arr" {
   http_api_name = "cspec-route-arr-httpapi"
   protocols     = ["HTTP"]
@@ -45,28 +94,25 @@ resource "alicloud_apig_http_api" "route_httpapi_arr" {
 resource "alicloud_apig_route" "default" {
   backend {
     services {
-      version    = "v1.0"
-      port       = "8080"
+      port       = 8080
       protocol   = "HTTP"
-      weight     = "70"
-      service_id = "svc-a"
+      weight     = 70
+      service_id = alicloud_apig_service.route_svc_arr_1.id
     }
     services {
-      version    = "v1.0"
-      port       = "8081"
+      port       = 8081
       protocol   = "HTTP"
-      weight     = "30"
-      service_id = "svc-b"
+      weight     = 30
+      service_id = alicloud_apig_service.route_svc_arr_2.id
     }
-    scene = "SingleService"
+    scene = "MultiServiceByRatio"
   }
   description = "array route description"
   route_name  = "cspec-arr-route"
-  domain_infos {
-  }
-  domain_infos {
-  }
   http_api_id = alicloud_apig_http_api.route_httpapi_arr.id
+  environment_info {
+    environment_id = alicloud_apig_gateway.route_gateway_arr.environments.0.environment_id
+  }
   match {
     path {
       type  = "Prefix"
@@ -105,6 +151,15 @@ resource "alicloud_apig_route" "default" {
 The following arguments are supported:
 
 * `backend` - (Optional, Set) Backend service. See [`backend`](#backend) below.
+* `deploy` - (Optional) Specifies whether to publish (deploy) the route after it is created or updated. When it is set to `true`, the route is deployed via BatchDeployHttpApiRoutes after every creation or change, and the resource waits until the route deployment status becomes `Deployed`.
+
+  -> **NOTE:** Available since v2.5.0.
+
+  -> **NOTE:** Route publishing only deploys routes associated with a publishable domain (the default sub-domain of the route's environment). If `domain_ids` is not configured, the environment default sub-domain is bound to the route automatically before publishing. Explicitly configuring `domain_ids` disables this automatic binding: publishing always uses exactly the configured domains, so `domain_ids = []` clears the route's domains and a route left without any publishable domain will not reach the `Deployed` state.
+
+  -> **NOTE:** Route publishing is rejected by the API for HTTP APIs whose type does not support route-level deployment; for example, `Rest`-type HTTP APIs return `InvalidParameter.HttpApiTypeNotSupported` on publish. For those APIs, publishing is done at the API level (DeployHttpApi) instead.
+
+  -> **NOTE:** This resource does not take a deployed route offline. Setting `deploy` to `false` only stops Terraform from publishing the route; an already deployed route stays online. To take routes offline, undeploy the HTTP API in the console or use the UndeployHttpApi API.
 * `description` - (Optional) The description of the route.
 * `domain_ids` - (Optional, List) The list of domain name identifiers associated with this APIG route for inbound traffic routing.
 
@@ -137,7 +192,7 @@ The backend supports the following:
 The backend-services supports the following:
 
 * `port` - (Optional, ForceNew, Int) Service port. Do not specify this parameter for dynamic ports.
-* `protocol` - (Optional, ForceNew) Service protocol. Valid values: HTTP, TCP, and DUBBO.
+* `protocol` - (Optional, ForceNew) Service protocol. Valid values: `HTTP`, `TCP`, and `DUBBO`.
 * `service_id` - (Optional) The unique identifier of the backend service to which this route forwards traffic.
 * `version` - (Optional, ForceNew) The version label of the backend service used for routing and canary release scenarios.
 * `weight` - (Optional, Int) The percentage value of the traffic ratio. You can specify the weight of the service when the scenario is proportional (canary) routing. This parameter is not required in other scenarios.
@@ -158,7 +213,7 @@ The match supports the following:
 
 * `headers` - (Optional, List) The list of HTTP request header matching rules. See [`headers`](#match-headers) below.
 * `ignore_uri_case` - (Optional) Specifies whether the path is case-sensitive.
-* `methods` - (Optional, List) The request method. Valid values: GET, HEAD, POST, PUT, DELETE, CONNECT, OPTION, TRACE, and PATCH.
+* `methods` - (Optional, List) The request method. Valid values: `GET`, `HEAD`, `POST`, `PUT`, `DELETE`, `CONNECT`, `OPTION`, `TRACE`, and `PATCH`.
 * `path` - (Optional, Set) The path rule. See [`path`](#match-path) below.
 * `query_params` - (Optional, List) The matching rules for query parameters. See [`query_params`](#match-query_params) below.
 
@@ -169,7 +224,7 @@ The match supports the following:
 The match-headers supports the following:
 
 * `name` - (Optional) The HTTP request header name used to match incoming requests to this route.
-* `type` - (Optional) The header matching rule type. Valid values: Exact (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `type` - (Optional) The header matching rule type. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
 * `value` - (Optional) The HTTP request header value that incoming requests must supply to be routed.
 
 ---
@@ -178,7 +233,7 @@ The match-headers supports the following:
 
 The match-path supports the following:
 
-* `type` - (Optional) The path matching type. Valid values: Exact (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `type` - (Optional) The path matching type. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
 * `value` - (Optional) The URI path pattern that incoming requests must match to be routed by this route.
 
 ---
@@ -188,7 +243,7 @@ The match-path supports the following:
 The match-query_params supports the following:
 
 * `name` - (Optional) The query parameter name used to match incoming requests to this route.
-* `type` - (Optional) The matching rule for the query parameter. Valid values: Exact (exact match), Prefix (prefix match), and Regex (regular expression match).
+* `type` - (Optional) The matching rule for the query parameter. Valid values: `Exact` (exact match), Prefix (prefix match), and Regex (regular expression match).
 * `value` - (Optional) The query parameter value that incoming requests must supply to be routed by this route.
 
 ## Attributes Reference

@@ -395,7 +395,7 @@ class DocumentExamplesTest(unittest.TestCase):
         origin = dict(sourceId='a'*64, checkBaseSourceId='b'*64, commitSha='e'*40, baseCommitSha='f'*40)
 
         class Client:
-            def call(self, method, path, body=None):
+            def call(self, method, path, body=None, deadline=None):
                 if path == '/capabilities':
                     return dict(submissionIdempotency='oss-admission-v1', hclActions=['example'])
                 if path == '/sources/import':
@@ -448,7 +448,7 @@ class DocumentExamplesTest(unittest.TestCase):
         scene = Repository({}, {doc: page(config)}).plan()['examples'][0]
 
         class Client:
-            def call(self, method, path, body=None):
+            def call(self, method, path, body=None, deadline=None):
                 if path == '/capabilities':
                     return dict(submissionIdempotency='oss-admission-v1', hclActions=['lifecycle'])
                 if path == '/sources/import':
@@ -487,7 +487,7 @@ class DocumentExamplesTest(unittest.TestCase):
     def test_successful_scene_publishes_assertion_evidence_without_hcl_or_fake_prose_pass(self):
         scene = Repository({}, self.prepared()).plan()['examples'][0]
         class Client:
-            def call(_, method, path, body=None):
+            def call(_, method, path, body=None, deadline=None):
                 if path == '/capabilities':
                     return dict(submissionIdempotency='oss-admission-v1', hclActions=['example'])
                 if path == '/sources/import':

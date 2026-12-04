@@ -101,6 +101,15 @@ func establishedTimeoutDiffSuppressFunc(k, old, new string, d *schema.ResourceDa
 	return true
 }
 
+// udpDiffSuppressFunc suppresses the diff unless the listener protocol is udp.
+// It guards udp-only fields such as the UDP health check request/expect strings.
+func udpDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
+	if protocol, ok := d.GetOk("protocol"); ok && helper.Protocol(protocol.(string)) == helper.Udp {
+		return false
+	}
+	return true
+}
+
 func httpHttpsTcpDiffSuppressFunc(k, old, new string, d *schema.ResourceData) bool {
 	httpDiff := httpHttpsDiffSuppressFunc(k, old, new, d)
 	health, okHc := d.GetOk("health_check")

@@ -15,6 +15,8 @@ For information about Vpc Prefix List and how to use it, see [What is Prefix Lis
 
 -> **NOTE:** Available since v1.182.0.
 
+~> NOTE: The `entrys` field of this resource cannot be used together with `alicloud_vpc_prefix_list_entry` resources on the same prefix list. This resource reconciles `entrys` as a full set: its read records every cloud entry of the list, so even without `entrys` in the configuration its plans will propose removing entries added by `alicloud_vpc_prefix_list_entry` or out-of-band, and applying them will remove those entries. When the entries of this prefix list are managed by `alicloud_vpc_prefix_list_entry` resources in other modules or states, declare `lifecycle { ignore_changes = [entrys] }` on this resource.
+
 ## Example Usage
 
 Basic Usage

@@ -129,7 +129,7 @@ The following arguments are supported:
   - `on`
   - `off`
 * `ipv6_region` - (Optional, Computed, Available since v1.251.0) The region in which Ipv6 is enabled. The default value is x.x:
-  - 'x.x': Global.
+  - `x.x`: Global.
   - 'Cn.cn ': Mainland China.
 * `paused` - (Optional, Available since v1.266.0) Specifies whether to temporarily pause ESA on the website. If you set this parameter to true, all requests to the domains in your DNS records go directly to your origin server. Valid values:
   - `true`

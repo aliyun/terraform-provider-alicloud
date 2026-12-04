@@ -203,12 +203,15 @@ variable "name" {
     default = "%s"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "route_gateway_arr" {
@@ -219,10 +222,10 @@ resource "alicloud_apig_gateway" "route_gateway_arr" {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   gateway_type = "API"
   payment_type = "PayAsYouGo"
@@ -380,12 +383,15 @@ variable "name" {
     default = "%s"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "route_gateway_pre" {
@@ -396,10 +402,10 @@ resource "alicloud_apig_gateway" "route_gateway_pre" {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   gateway_type = "API"
   payment_type = "PayAsYouGo"
@@ -604,12 +610,15 @@ variable "name" {
     default = "%s"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "route_gateway_svc" {
@@ -620,10 +629,10 @@ resource "alicloud_apig_gateway" "route_gateway_svc" {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   gateway_type = "API"
   payment_type = "PayAsYouGo"
@@ -794,12 +803,15 @@ variable "name" {
     default = "%s"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "route_gateway_alt2" {
@@ -810,10 +822,10 @@ resource "alicloud_apig_gateway" "route_gateway_alt2" {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   gateway_type = "API"
   payment_type = "PayAsYouGo"
@@ -1034,12 +1046,15 @@ variable "name" {
     default = "%s"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "route_gateway_arr2" {
@@ -1050,10 +1065,10 @@ resource "alicloud_apig_gateway" "route_gateway_arr2" {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   gateway_type = "API"
   payment_type = "PayAsYouGo"
@@ -1181,12 +1196,15 @@ variable "name" {
     default = "%s"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "route_gateway_alt3" {
@@ -1197,10 +1215,10 @@ resource "alicloud_apig_gateway" "route_gateway_alt3" {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   gateway_type = "API"
   payment_type = "PayAsYouGo"
@@ -1260,7 +1278,7 @@ func TestAccAliCloudApigRoute_basic8931(t *testing.T) {
 					},
 					"environment_info": []map[string]interface{}{
 						{
-							"environment_id": "${alicloud_apig_environment.defaultenvironment.id}",
+							"environment_id": "${alicloud_apig_gateway.defaultgateway.environments.0.environment_id}",
 						},
 					},
 					"route_name": name,
@@ -1476,12 +1494,15 @@ variable "dns_address" {
   default = "httpbin.org:80"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "defaultgateway" {
@@ -1489,13 +1510,13 @@ resource "alicloud_apig_gateway" "defaultgateway" {
     type = "Intranet"
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   zone_config {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   payment_type = "PayAsYouGo"
   gateway_name = "${var.name}gw"
@@ -1505,12 +1526,6 @@ resource "alicloud_apig_gateway" "defaultgateway" {
 resource "alicloud_apig_domain" "defaultdomain" {
   domain_name = "${var.name}.example.com"
   protocol    = "HTTP"
-}
-
-resource "alicloud_apig_environment" "defaultenvironment" {
-  description      = "镇元测试环境"
-  environment_name = "${var.name}env"
-  gateway_id       = alicloud_apig_gateway.defaultgateway.id
 }
 
 resource "alicloud_apig_service" "defaultservice1" {
@@ -1580,7 +1595,7 @@ func TestAccAliCloudApigRoute_basic8980(t *testing.T) {
 					},
 					"environment_info": []map[string]interface{}{
 						{
-							"environment_id": "${alicloud_apig_environment.defaultenvironment.id}",
+							"environment_id": "${alicloud_apig_gateway.defaultgateway.environments.0.environment_id}",
 						},
 					},
 					"route_name": name,
@@ -1745,12 +1760,15 @@ variable "dns_address" {
   default = "httpbin.org:80"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "defaultgateway" {
@@ -1758,13 +1776,13 @@ resource "alicloud_apig_gateway" "defaultgateway" {
     type = "Intranet"
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   zone_config {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   payment_type = "PayAsYouGo"
   gateway_name = "${var.name}gw"
@@ -1774,12 +1792,6 @@ resource "alicloud_apig_gateway" "defaultgateway" {
 resource "alicloud_apig_domain" "defaultdomain" {
   domain_name = "${var.name}.example.com"
   protocol    = "HTTP"
-}
-
-resource "alicloud_apig_environment" "defaultenvironment" {
-  description      = "镇元测试环境"
-  environment_name = "${var.name}env"
-  gateway_id       = alicloud_apig_gateway.defaultgateway.id
 }
 
 resource "alicloud_apig_service" "defaultservice1" {
@@ -1856,7 +1868,7 @@ func TestAccAliCloudApigRoute_basic8981(t *testing.T) {
 					},
 					"environment_info": []map[string]interface{}{
 						{
-							"environment_id": "${alicloud_apig_environment.defaultenvironment.id}",
+							"environment_id": "${alicloud_apig_gateway.defaultgateway.environments.0.environment_id}",
 						},
 					},
 					"route_name": name,
@@ -2017,12 +2029,15 @@ variable "dns_address" {
   default = "httpbin.org:80"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "defaultgateway" {
@@ -2030,13 +2045,13 @@ resource "alicloud_apig_gateway" "defaultgateway" {
     type = "Intranet"
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   zone_config {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   payment_type = "PayAsYouGo"
   gateway_name = "${var.name}gw"
@@ -2056,12 +2071,6 @@ resource "alicloud_apig_domain" "defaultdomain2" {
 resource "alicloud_apig_domain" "defaultdomain3" {
   domain_name = "${var.name}c.example.com"
   protocol    = "HTTP"
-}
-
-resource "alicloud_apig_environment" "defaultenvironment" {
-  description      = "镇元测试环境"
-  environment_name = "${var.name}env"
-  gateway_id       = alicloud_apig_gateway.defaultgateway.id
 }
 
 resource "alicloud_apig_service" "defaultservice1" {
@@ -2131,7 +2140,7 @@ func TestAccAliCloudApigRoute_basic9263(t *testing.T) {
 					},
 					"environment_info": []map[string]interface{}{
 						{
-							"environment_id": "${alicloud_apig_environment.defaultenvironment.id}",
+							"environment_id": "${alicloud_apig_gateway.defaultgateway.environments.0.environment_id}",
 						},
 					},
 					"route_name": name,
@@ -2347,12 +2356,15 @@ variable "dns_address" {
   default = "httpbin.org:80"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "defaultgateway" {
@@ -2360,13 +2372,13 @@ resource "alicloud_apig_gateway" "defaultgateway" {
     type = "Intranet"
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   zone_config {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   payment_type = "PayAsYouGo"
   gateway_name = "${var.name}gw"
@@ -2376,12 +2388,6 @@ resource "alicloud_apig_gateway" "defaultgateway" {
 resource "alicloud_apig_domain" "defaultdomain" {
   domain_name = "${var.name}.example.com"
   protocol    = "HTTP"
-}
-
-resource "alicloud_apig_environment" "defaultenvironment" {
-  description      = "镇元测试环境"
-  environment_name = "${var.name}env"
-  gateway_id       = alicloud_apig_gateway.defaultgateway.id
 }
 
 resource "alicloud_apig_service" "defaultservice1" {
@@ -2500,12 +2506,15 @@ variable "name" {
     default = "%s"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 resource "alicloud_apig_gateway" "route_gateway_dids" {
@@ -2516,10 +2525,10 @@ resource "alicloud_apig_gateway" "route_gateway_dids" {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   gateway_type = "API"
   payment_type = "PayAsYouGo"
@@ -2848,12 +2857,15 @@ variable "name" {
     default = "%s"
 }
 
-data "alicloud_vpcs" "default" {
-  name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {}
@@ -2866,10 +2878,10 @@ resource "alicloud_apig_gateway" "route_gateway_arr" {
     select_option = "Auto"
   }
   vpc {
-    vpc_id = data.alicloud_vpcs.default.ids.0
+    vpc_id = alicloud_vpc.default.id
   }
   vswitch {
-    vswitch_id = data.alicloud_vswitches.default.ids.0
+    vswitch_id = alicloud_vswitch.default.id
   }
   gateway_type = "API"
   payment_type = "PayAsYouGo"
@@ -2922,3 +2934,311 @@ resource "alicloud_apig_domain" "route_domain_mo_2" {
 }
 
 // Test Apig Route. <<< Resource test cases, automatically generated.
+
+// Case resource_Route_deploy
+func TestAccAliCloudApigRoute_deploy(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_apig_route.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigRouteMapDeploy)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeApigRoute")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccapig%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigRouteBasicDependenceDeploy)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"backend": []map[string]interface{}{
+						{
+							"scene": "Mock",
+						},
+					},
+					"description": "deploy route description",
+					"environment_info": []map[string]interface{}{
+						{
+							"environment_id": "${alicloud_apig_gateway.route_gateway_pre.environments.0.environment_id}",
+						},
+					},
+					"route_name":  name,
+					"http_api_id": "${alicloud_apig_http_api.route_httpapi_pre.id}",
+					"match": []map[string]interface{}{
+						{
+							"path": []map[string]interface{}{
+								{
+									"type":  "Prefix",
+									"value": "/deploy-path",
+								},
+							},
+							"methods": []string{
+								"GET"},
+							"ignore_uri_case": "false",
+						},
+					},
+					"deploy": true,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "deploy route description",
+						"route_name":  name,
+						"http_api_id": acctest.CHECKSET,
+						"deploy":      "true",
+						"status":      "Deployed",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"domain_ids", "deploy"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "deploy route updated description",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description": "deploy route updated description",
+						"deploy":      "true",
+						"status":      "Deployed",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"domain_ids", "deploy"},
+			},
+			{
+				// `deploy` is intent-only: turning it off stops Terraform from
+				// publishing the route, but the route itself stays Deployed
+				// because APIG has no route-level undeploy API.
+				Config: testAccConfig(map[string]interface{}{
+					"deploy": false,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"deploy": "false",
+						"status": "Deployed",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"domain_ids", "deploy"},
+			},
+		},
+	})
+}
+
+var AlicloudApigRouteMapDeploy = map[string]string{
+	"status":           acctest.CHECKSET,
+	"create_time":      acctest.CHECKSET,
+	"route_id":         acctest.CHECKSET,
+	"gateway_status.%": acctest.CHECKSET,
+	"update_time":      acctest.CHECKSET,
+}
+
+// AlicloudApigRouteBasicDependenceDeploy provisions the HTTP API with type
+// Http, because BatchDeployHttpApiRoutes rejects Rest-type HTTP APIs with
+// InvalidParameter.HttpApiTypeNotSupported (observed in ACC run 42305).
+func AlicloudApigRouteBasicDependenceDeploy(name string) string {
+	return fmt.Sprintf(`
+variable "name" {
+    default = "%s"
+}
+
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/12"
+  vpc_name   = var.name
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id     = alicloud_vpc.default.id
+  zone_id    = "cn-hangzhou-k"
+  cidr_block = "172.16.1.0/24"
+}
+
+resource "alicloud_apig_gateway" "route_gateway_pre" {
+  network_access_config {
+    type = "Internet"
+  }
+  zone_config {
+    select_option = "Auto"
+  }
+  vpc {
+    vpc_id = alicloud_vpc.default.id
+  }
+  vswitch {
+    vswitch_id = alicloud_vswitch.default.id
+  }
+  gateway_type = "API"
+  payment_type = "PayAsYouGo"
+  gateway_name = format("%%sgw", var.name)
+  spec         = "apigw.small.x1"
+  log_config {
+    sls {
+      enable = true
+    }
+  }
+}
+
+resource "alicloud_apig_http_api" "route_httpapi_pre" {
+  http_api_name = format("%%sapi", var.name)
+  protocols     = ["HTTP"]
+  type          = "Http"
+  description   = "test description for route deploy"
+  base_path     = format("/%%s", var.name)
+}
+
+`, name)
+}
+
+// Case resource_Route_deployWithDomainIds
+// Covers the publish branch where `domain_ids` is explicitly configured: the
+// automatic environment default sub-domain binding must be skipped, and
+// publishing must still reach the Deployed state using exactly the configured
+// domain. The companion `route_domain_provider` route exposes the
+// environment default sub-domain id via its computed `environment_info`.
+func TestAccAliCloudApigRoute_deployWithDomainIds(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_apig_route.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudApigRouteMapDeployWithDomainIds)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return apig.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeApigRoute")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccapig%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudApigRouteBasicDependenceDeployWithDomainIds)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"backend": []map[string]interface{}{
+						{
+							"scene": "Mock",
+						},
+					},
+					"description": "deploy with domain_ids description",
+					"environment_info": []map[string]interface{}{
+						{
+							"environment_id": "${alicloud_apig_gateway.route_gateway_pre.environments.0.environment_id}",
+						},
+					},
+					"route_name":  name,
+					"http_api_id": "${alicloud_apig_http_api.route_httpapi_pre.id}",
+					"match": []map[string]interface{}{
+						{
+							"path": []map[string]interface{}{
+								{
+									"type":  "Prefix",
+									"value": "/deploy-dids-path",
+								},
+							},
+							"methods":         []string{"GET"},
+							"ignore_uri_case": "false",
+						},
+					},
+					"deploy": true,
+					"domain_ids": []string{
+						"${alicloud_apig_route.route_domain_provider.environment_info.0.sub_domains.0.domain_id}"},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":  "deploy with domain_ids description",
+						"route_name":   name,
+						"http_api_id":  acctest.CHECKSET,
+						"domain_ids.#": "1",
+						"deploy":       "true",
+						"status":       "Deployed",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"domain_ids", "deploy"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"description": "deploy with domain_ids updated description",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"description":  "deploy with domain_ids updated description",
+						"domain_ids.#": "1",
+						"deploy":       "true",
+						"status":       "Deployed",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"domain_ids", "deploy"},
+			},
+		},
+	})
+}
+
+var AlicloudApigRouteMapDeployWithDomainIds = map[string]string{
+	"status":           acctest.CHECKSET,
+	"create_time":      acctest.CHECKSET,
+	"route_id":         acctest.CHECKSET,
+	"gateway_status.%": acctest.CHECKSET,
+	"update_time":      acctest.CHECKSET,
+}
+
+// AlicloudApigRouteBasicDependenceDeployWithDomainIds reuses the deploy
+// dependence (dedicated VPC/VSwitch + gateway + Http-type HTTP API) and adds a
+// companion route without `deploy`, whose computed `environment_info` exposes
+// the environment default sub-domain id referenced by the target route.
+func AlicloudApigRouteBasicDependenceDeployWithDomainIds(name string) string {
+	return AlicloudApigRouteBasicDependenceDeploy(name) + `
+resource "alicloud_apig_route" "route_domain_provider" {
+  route_name = format("%sdp", var.name)
+  http_api_id = alicloud_apig_http_api.route_httpapi_pre.id
+  description = "route exposing the environment default sub-domain"
+
+  backend {
+    scene = "Mock"
+  }
+
+  environment_info {
+    environment_id = alicloud_apig_gateway.route_gateway_pre.environments.0.environment_id
+  }
+
+  match {
+    path {
+      type  = "Prefix"
+      value = "/domain-provider-path"
+    }
+    methods         = ["GET"]
+    ignore_uri_case = false
+  }
+}
+`
+}

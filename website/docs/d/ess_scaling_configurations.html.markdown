@@ -142,11 +142,11 @@ The configurations supports the following attributes:
 * `data_disks` - Data disks of the scaling configuration.
 * `lifecycle_state` - Lifecycle state of the scaling configuration.
 * `creation_time` - Creation time of the scaling configuration.
-* `instance_name` - (Optional,Available since v1.143.0) InstanceName of an ECS instance.
-* `host_name` - (Optional,Available since v1.143.0) Hostname of an ECS instance.
-* `spot_strategy` - (Optional, Available since v1.151.0) The spot strategy for a Pay-As-You-Go instance.
-* `spot_price_limit` - (Optional, Available since v1.151.0) The maximum price hourly for instance types.
-* `instance_pattern_info` - (Optional, Available since v1.240.0) intelligent configuration mode. In this mode, you only need to specify the number of vCPUs, memory size, instance family, and maximum price. The system selects an instance type that is provided at the lowest price based on your configurations to create ECS instances. This mode is available only for scaling groups that reside in virtual private clouds (VPCs). This mode helps reduce the failures of scale-out activities caused by insufficient inventory of instance types.
+* `instance_name` - (Computed,Available since v1.143.0) InstanceName of an ECS instance.
+* `host_name` - (Computed,Available since v1.143.0) Hostname of an ECS instance.
+* `spot_strategy` - (Computed, Available since v1.151.0) The spot strategy for a Pay-As-You-Go instance.
+* `spot_price_limit` - (Computed, Available since v1.151.0) The maximum price hourly for instance types.
+* `instance_pattern_info` - (Computed, Available since v1.240.0) intelligent configuration mode. In this mode, you only need to specify the number of vCPUs, memory size, instance family, and maximum price. The system selects an instance type that is provided at the lowest price based on your configurations to create ECS instances. This mode is available only for scaling groups that reside in virtual private clouds (VPCs). This mode helps reduce the failures of scale-out activities caused by insufficient inventory of instance types.
 
 ---
 
@@ -158,7 +158,7 @@ The data_disks supports the following attributes:
 * `category` - Category of data disk.
 * `snapshot_id` - Size of data disk.
 * `device` - Device attribute of data disk.
-* `delete_with_instance` - Delete_with_instance attribute of data disk.
+* `delete_with_instance` - `delete_with_instance` attribute of data disk.
 * `performance_level` - The performance level of the ESSD used as data disk.
 
 ---
@@ -180,6 +180,6 @@ The instance_pattern_info supports the following attributes:
 * `instance_family_level` - The instance family level in instancePatternInfo.
 * `max_price` - The maximum hourly price for a pay-as-you-go instance or a preemptible instance in instancePatternInfo.
 * `memory` - The memory size that is specified for an instance type in instancePatternInfo.
-* `burstable_performance` - Specifies whether to include burstable instance types.  Valid values: Exclude, Include, Required.
+* `burstable_performance` - Specifies whether to include burstable instance types.  Valid values: `Exclude`, `Include`, `Required`.
 * `excluded_instance_types` - Instance type N that you want to exclude. You can use wildcard characters, such as an asterisk (*), to exclude an instance type or an instance family.
-* `architectures` -  Architecture N of instance type N. Valid values: X86, Heterogeneous, BareMetal, Arm, SuperComputeCluster.
+* `architectures` -  Architecture N of instance type N. Valid values: `X86`, `Heterogeneous`, `BareMetal`, `Arm`, `SuperComputeCluster`.

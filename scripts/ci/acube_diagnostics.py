@@ -83,6 +83,35 @@ def error_excerpt(stdout):
     return text
 
 
+def phase_excerpt(stdout, phase):
+    if not stdout or not phase:
+        return ''
+    lines = ANSI.sub('', stdout).splitlines()
+    marker = re.compile(r'^\s*===\s*' + re.escape(phase) + r'(?:\s*\([^)]*\))?\s*===\s*$')
+    start = next((index for index, line in enumerate(lines) if marker.match(line)), None)
+    if start is None:
+        return ''
+    end = next((index for index in range(start + 1, len(lines))
+                if re.match(r'^\s*===\s*.+?\s*===\s*$', lines[index])), len(lines))
+    return redact('\n'.join(lines[start:end]), limit=32000)
+
+
+def log_excerpt(stdout, phase, output_tail):
+    if stdout:
+        excerpt = error_excerpt(stdout)
+        if excerpt:
+            return excerpt, 'error-match'
+        excerpt = phase_excerpt(stdout, phase)
+        if excerpt:
+            return excerpt, 'failed-phase'
+        if stdout.strip():
+            tail = '\n'.join(ANSI.sub('', stdout).splitlines()[-200:])
+            return redact(tail, limit=32000), 'stdout-tail'
+    if output_tail:
+        return redact(output_tail, limit=32000), 'status-outputTail'
+    return '', 'empty'
+
+
 def test_source_index(commit, package):
     """Map *_test.go basenames to sorted (line_number, func_name) anchors at commit."""
     if not commit or not package or not re.fullmatch(r'[0-9a-f]{40}', str(commit)):
@@ -219,19 +248,22 @@ def terminal_report(name, task_id, status, request, validation_error=None, logs=
             report['nextStep'] = f"Inspect the {phase} log and the named HCL example before retrying."
         else:
             report['nextStep'] = 'Inspect the ACube task result and its phase evidence before retrying.'
-    if validation_error and isinstance(logs, dict) and logs.get('stdout.log'):
-        try:
-            stdout = read_stdout(logs['stdout.log'], task_id)
-            report['logExcerpt'] = error_excerpt(stdout)
-            if tests:
-                package = (request.get('variables') or {}).get('TEST')
-                source_index = test_source_index(request.get('commitSha'), package)
-                report['caseErrors'] = case_errors(stdout, [c['name'] for c in tests.get('cases', [])
-                                                            if c.get('result') == 'FAIL'],
-                                                   source_index=source_index)
-        except (ValueError, OSError, urllib.error.URLError):
-            # Diagnostic transport must not mask the original validation failure.
-            report['diagnosticWarning'] = 'Remote stdout unavailable; original task failure retained'
+    if validation_error:
+        stdout = None
+        if isinstance(logs, dict) and logs.get('stdout.log'):
+            try:
+                stdout = read_stdout(logs['stdout.log'], task_id)
+            except (ValueError, OSError, urllib.error.URLError):
+                # Diagnostic transport must not mask the original validation failure.
+                report['diagnosticWarning'] = 'Remote stdout unavailable; original task failure retained'
+        report['logExcerpt'], report['logExcerptSource'] = log_excerpt(
+            stdout or '', report.get('failedPhase'), result.get('outputTail'))
+        if stdout is not None and tests:
+            package = (request.get('variables') or {}).get('TEST')
+            source_index = test_source_index(request.get('commitSha'), package)
+            report['caseErrors'] = case_errors(stdout, [c['name'] for c in tests.get('cases', [])
+                                                        if c.get('result') == 'FAIL'],
+                                               source_index=source_index)
     return report
 
 
@@ -341,10 +373,27 @@ def publish_acc_summary(output, commit, packages, failed=False):
     append_summary(block, first=True)
 
 
+def publish_failure_index(output, kind, run_id, failures):
+    job = 'IntegrationTest' if kind == 'acctest' else 'DocsExampleTest'
+    entries = []
+    for failure in failures:
+        entry = {'taskId': str(failure['taskId']), 'name': redact(failure['name']),
+                 'reportFile': str(failure['reportFile'])}
+        for key in ('failedPhase', 'failureSummary', 'nextStep'):
+            if failure.get(key) is not None:
+                entry[key] = redact(failure[key])
+        entries.append(entry)
+    target = report_directory(output) / 'failure-index.json'
+    target.write_text(json.dumps({'runId': str(run_id), 'job': job, 'failures': entries},
+                                 ensure_ascii=False, indent=2) + '\n')
+    target.chmod(0o600)
+
+
 def publish_report(output, report):
     text = json.dumps(report, ensure_ascii=False, indent=2)
     name = hashlib.sha256((report['name'] + ':' + report['taskId']).encode()).hexdigest()
-    (report_directory(output) / (name + '.json')).write_text(text + '\n')
+    target = report_directory(output) / (name + '.json')
+    target.write_text(text + '\n')
     print('ACube result: ' + json.dumps(report, ensure_ascii=False), flush=True)
     if report.get('failureSummary'):
         print(report['failureSummary'], flush=True)
@@ -359,7 +408,7 @@ def publish_report(output, report):
                  + '- Exit code: `' + str(report.get('exitCode')) + '`\n')
         if report.get('failureSummary'):
             block += '\n**' + report['failureSummary'] + '**\n\n' + report['nextStep'] + '\n\n'
-        for field in ('error', 'taskError', 'validationError', 'diagnosticWarning'):
+        for field in ('error', 'taskError', 'validationError', 'diagnosticWarning', 'logExcerptSource'):
             if report.get(field):
                 block += '- ' + field + ': ' + report[field] + '\n'
         if report.get('phases'):
@@ -375,3 +424,4 @@ def publish_report(output, report):
         if report.get('logExcerpt'):
             block += '\n```text\n' + report['logExcerpt'] + '\n```\n'
         append_summary(block)
+    return target.name

@@ -12,7 +12,7 @@ description: |-
 Provides an Alicloud Function Compute Trigger resource. Based on trigger, execute your code in response to events in Alibaba Cloud.
  For information about Service and how to use it, see [What is Function Compute](https://www.alibabacloud.com/help/en/fc/developer-reference/api-fc-open-2021-04-06-createtrigger).
 
--> **NOTE:** The resource requires a provider field 'account_id'. [See account_id](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs).
+-> **NOTE:** The resource requires a provider field `account_id`. [See account_id](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs).
 
 -> **NOTE:** Available since v1.93.0.
 
@@ -600,13 +600,13 @@ The following arguments are supported:
 
 * `service` - (Required, ForceNew) The Function Compute service name.
 * `function` - (Required, ForceNew) The Function Compute function name.
-* `name` - (ForceNew, Optional) The Function Compute trigger name. It is the only in one service and is conflict with "name_prefix".
+* `name` - (ForceNew, Optional) The Function Compute trigger name. It is the only in one service and is conflict with "`name_prefix`".
 * `name_prefix` - (ForceNew, Optional) Setting a prefix to get a only trigger name. It is conflict with "name".
 * `role` - (Optional) RAM role arn attached to the Function Compute trigger. Role used by the event source to call the function. The value format is "acs:ram::$account-id:role/$role-name". See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
 * `source_arn` - (Optional, ForceNew) Event source resource address. See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
-* `config` - (Optional) The config of Function Compute trigger.It is valid when `type` is not "mns_topic".See [Configure triggers and events](https://www.alibabacloud.com/help/doc-detail/70140.htm) for more details.
-* `config_mns` - (Optional, ForceNew, Available in 1.41.0) The config of Function Compute trigger when the type is "mns_topic".It is conflict with `config`.
-* `type` - (Required, ForceNew) The Type of the trigger. Valid values: ["oss", "log", "timer", "http", "mns_topic", "cdn_events", "eventbridge"].
+* `config` - (Optional) The config of Function Compute trigger.It is valid when `type` is not "`mns_topic`".See [Configure triggers and events](https://www.alibabacloud.com/help/doc-detail/70140.htm) for more details.
+* `config_mns` - (Optional, ForceNew, Available in 1.41.0) The config of Function Compute trigger when the type is "`mns_topic`".It is conflict with `config`.
+* `type` - (Required, ForceNew) The Type of the trigger. Valid values: `oss`, `log`, `timer`, `http`, `mns_topic`, `cdn_events`, `eventbridge`.
 
   -> **NOTE:** Config does not support modification when type is mns_topic.
 

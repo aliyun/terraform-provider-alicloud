@@ -39,7 +39,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of App Template IDs.
 * `name_regex` - (Optional) A regex string to filter results by App Template name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) Application template usage status. Valid values: ["attached", "unattached"].
+* `status` - (Optional) Application template usage status. Valid values: `attached`, `unattached`.
 
 ## Attributes Reference
 

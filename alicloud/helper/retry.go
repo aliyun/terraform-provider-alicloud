@@ -299,8 +299,9 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 		return RetryClassNonRetryable
 	}
 
+	messageStatusCode := extractStatusCodeFromMessage(msg)
 	if statusCode == 0 {
-		statusCode = extractStatusCodeFromMessage(msg)
+		statusCode = messageStatusCode
 	}
 
 	if strings.Contains(msg, "code: 500, 您已开通过") {
@@ -311,8 +312,12 @@ func ClassifyRetryError(err error, extra func(error) bool) RetryErrorClass {
 		return RetryClassThrottling
 	}
 
-	if code == ServiceUnavailable || statusCode == 502 || statusCode == 503 || statusCode == 504 || strings.Contains(msg, "Client.Timeout") {
+	if code == ServiceUnavailable || statusCode == 502 || statusCode == 503 || statusCode == 504 || messageStatusCode == 502 || messageStatusCode == 503 || messageStatusCode == 504 || strings.Contains(msg, "Client.Timeout") {
 		return RetryClassTransientInfra
+	}
+
+	if messageStatusCode >= 500 && messageStatusCode <= 599 {
+		return RetryClassServer5xx
 	}
 
 	if statusCode >= 500 && statusCode <= 599 {
@@ -376,13 +381,17 @@ func NeedRetry(err error) bool {
 	codeRegex := regexp.MustCompile("^code: 5[\\d]{2}")
 
 	if e, ok := err.(*tea.SDKError); ok {
-		if strings.Contains(*e.Message, "code: 500, 您已开通过") {
+		// tea.StringValue keeps classification nil-safe: an SDK error can
+		// carry a status code while Code/Message are unset.
+		msg := tea.StringValue(e.Message)
+		code := tea.StringValue(e.Code)
+		if strings.Contains(msg, "code: 500, 您已开通过") {
 			return false
 		}
-		if strings.Contains(*e.Message, "Client.Timeout") {
+		if strings.Contains(msg, "Client.Timeout") {
 			return true
 		}
-		if *e.Code == ServiceUnavailable || *e.Code == "Rejected.Throttling" || throttlingRegex.MatchString(*e.Code) || codeRegex.MatchString(*e.Message) {
+		if code == ServiceUnavailable || code == "Rejected.Throttling" || throttlingRegex.MatchString(code) || codeRegex.MatchString(msg) {
 			return true
 		}
 	}
@@ -430,12 +439,32 @@ func IncrementalWait(firstDuration time.Duration, increaseDuration time.Duration
 }
 
 // incrementalWaitContext is IncrementalWait for a lifecycle operation: the backoff sleep is
-// abandoned as soon as ctx is done and the function reports that it did not wait, so a cancelled
-// Terraform operation stops retrying instead of blocking on the next backoff.
-func incrementalWaitContext(ctx context.Context, firstDuration time.Duration, increaseDuration time.Duration) func() bool {
-	return incrementalWaitContextWithCap(ctx, firstDuration, increaseDuration, 20*time.Second)
+// abandoned as soon as ctx is done and capped at the operation deadline.
+func incrementalWaitContext(ctx context.Context, deadline time.Time, firstDuration time.Duration, increaseDuration time.Duration) func() bool {
+	retryCount := 0
+	return func() bool {
+		remaining := time.Until(deadline)
+		if remaining <= 0 {
+			return false
+		}
+		sleep := incrementalBackoff(retryCount, firstDuration, increaseDuration)
+		if sleep > remaining {
+			sleep = remaining
+		}
+		timer := time.NewTimer(sleep)
+		defer timer.Stop()
+		retryCount++
+		select {
+		case <-ctx.Done():
+			return false
+		case <-timer.C:
+			return true
+		}
+	}
 }
 
+// incrementalWaitContextWithCap backs RetryWithPolicy with context-aware,
+// capped exponential backoff.
 func incrementalWaitContextWithCap(ctx context.Context, firstDuration time.Duration, increaseDuration time.Duration, maxDuration time.Duration) func() bool {
 	retryCount := 0
 	return func() bool {
@@ -467,6 +496,14 @@ func retryContextError(ctx context.Context, fallback error) error {
 // exponential backoff bounded by timeout. Callers should disable SDK-layer
 // autoRetry (e.g. RpcPost(..., false) or RpcGetNoRetry) so RetryWithPolicy is the
 // single owner of retry decisions.
+//
+// call runs asynchronously and the timeout bounds how long RetryWithPolicy
+// waits for it: an attempt still in flight when the context ends (parent
+// cancellation or the timeout deadline) is abandoned and the context error is
+// returned, while an attempt that already completed wins over the deadline
+// and is judged by the normal retry rules. An abandoned attempt may still be
+// running under the caller's own I/O — make the underlying request
+// context-aware if it must stop with the retry.
 //
 // Unlike RetryRpcPost, RetryWithPolicy returns the raw response and error so
 // callers retain full control over errs.WrapErrorf and NotFound checks.
@@ -500,7 +537,38 @@ func RetryWithPolicy[T any](ctx context.Context, timeout time.Duration, policy R
 
 	var response T
 	for {
-		resp, err := call()
+		// Do not launch a new attempt after the operation context ended: an
+		// attempt started anyway could be a non-idempotent write that
+		// succeeds server-side while the caller only sees the context error.
+		if err := opCtx.Err(); err != nil {
+			return response, err
+		}
+
+		// call() may ignore every context (a raw RPC stuck on I/O), so it
+		// runs in its own goroutine and the select below bounds how long
+		// this loop waits for it. The channel is buffered: a late
+		// completion never blocks its goroutine.
+		results := make(chan retryCallResult[T], 1)
+		go func() {
+			resp, err := call()
+			results <- retryCallResult[T]{resp: resp, err: err}
+		}()
+
+		var res retryCallResult[T]
+		select {
+		case res = <-results:
+		case <-opCtx.Done():
+			// The context ended while the attempt was in flight. A result
+			// that already completed wins over the deadline; only an
+			// attempt with nothing to show is abandoned to the context
+			// error.
+			select {
+			case res = <-results:
+			default:
+				return response, opCtx.Err()
+			}
+		}
+		resp, err := res.resp, res.err
 		response = resp
 		if err == nil {
 			return response, nil
@@ -528,6 +596,13 @@ func RetryWithPolicy[T any](ctx context.Context, timeout time.Duration, policy R
 	}
 }
 
+// retryCallResult carries one asynchronous call() outcome back to
+// RetryWithPolicy.
+type retryCallResult[T any] struct {
+	resp T
+	err  error
+}
+
 // Retry is a convenience wrapper around RetryWithPolicy for calls that do not
 // return a response value.
 func Retry(ctx context.Context, timeout time.Duration, policy RetryPolicy, call func() error) error {
@@ -545,11 +620,14 @@ func Retry(ctx context.Context, timeout time.Duration, policy RetryPolicy, call 
 //
 // Deprecated: Use RetryWithPolicy with DefaultReadPolicy/DefaultWritePolicy/NonIdempotentWritePolicy instead.
 func RetryRpcPost(ctx context.Context, action string, call func() (map[string]interface{}, error), timeout time.Duration, retryable func(error) bool) (map[string]interface{}, error) {
-	wait := incrementalWaitContext(ctx, 3*time.Second, 5*time.Second)
 	var (
 		response map[string]interface{}
 		mu       sync.Mutex
 	)
+	if timeout <= 0 {
+		return response, errs.WrapErrorf(context.DeadlineExceeded, "calling %s failed", action)
+	}
+	wait := incrementalWaitContext(ctx, time.Now().Add(timeout), 3*time.Second, 5*time.Second)
 	err := retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		resp, e := call()
 		// RetryContext can return on cancellation while this callback is still

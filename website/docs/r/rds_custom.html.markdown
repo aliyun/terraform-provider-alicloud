@@ -215,7 +215,7 @@ Valid values: `1` to `5`. Default value: `1`.
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
 * `internet_max_bandwidth_out` - (Optional, Int) The maximum outbound public bandwidth for Custom for SQL Server, measured in Mbit/s.
-Valid values: 0 to 1024. Default value: 0.
+Valid values: `0` to `1024`. Default value: `0`.
 
 -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 

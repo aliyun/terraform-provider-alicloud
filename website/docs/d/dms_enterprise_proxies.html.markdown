@@ -49,7 +49,7 @@ The proxies supports the following attributes:
 * `https_port` - The port that was used by HTTPS clients to connect to the database instance.
 * `id` - The ID of the Proxy.
 * `instance_id` - The ID of the database instance.
-* `private_enable` - Indicates whether the internal endpoint is enabled. Default value: true.
+* `private_enable` - Indicates whether the internal endpoint is enabled. Default value: `true`.
 * `private_host` - The internal endpoint.
 * `protocol_port` - Database protocol connection port number.
 * `protocol_type` - Database protocol type, for example, MYSQL.

@@ -66,10 +66,10 @@ The following arguments are supported:
 * `vault_id` - (Required) The ID of Vault.
 * `source_type` - (Required) Data source type, valid values: `ECS_FILE`, `OSS`, `NAS`.
 * `status` - (Optional) The status of snapshot, valid values: `COMPLETE`, `PARTIAL_COMPLETE`.
-* `instance_id` - (Optional) The ID of ECS instance. The ecs backup client must have been installed on the host. While source_type equals `ECS_FILE`, this parameter must be set.
-* `bucket` - (Optional) The bucket name of OSS. While source_type equals `OSS`, this parameter must be set.
-* `file_system_id` - (Optional) The File System ID of Nas. While source_type equals `NAS`, this parameter must be set.
-* `create_time` - (Optional) File system creation timestamp of Nas. While source_type equals `NAS`, this parameter must be set.
+* `instance_id` - (Optional) The ID of ECS instance. The ecs backup client must have been installed on the host. While `source_type` equals `ECS_FILE`, this parameter must be set.
+* `bucket` - (Optional) The bucket name of OSS. While `source_type` equals `OSS`, this parameter must be set.
+* `file_system_id` - (Optional) The File System ID of Nas. While `source_type` equals `NAS`, this parameter must be set.
+* `create_time` - (Optional) File system creation timestamp of Nas. While `source_type` equals `NAS`, this parameter must be set.
 
   -> **NOTE:** The time format of the API adopts the ISO 8601 format, such as `2021-07-09T15:45:30CST` or `2021-07-09T07:45:30Z`.
 * `complete_time` - (Optional) Timestamp of Snapshot completion. Note The time format of the API adopts the ISO 8601 format, such as 2021-07-09T15:45:30CST or 2021-07-09T07:45:30Z.

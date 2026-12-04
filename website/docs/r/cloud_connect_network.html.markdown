@@ -51,7 +51,7 @@ The following arguments are supported:
 
 * `name` - (Optional) The name of the CCN instance. The name can contain 2 to 128 characters including a-z, A-Z, 0-9, periods, underlines, and hyphens. The name must start with an English letter, but cannot start with http:// or https://.
 * `description` - (Optional) The description of the CCN instance. The description can contain 2 to 256 characters. The description must start with English letters, but cannot start with http:// or https://.
-* `cidr_block` - (Optional) The CidrBlock of the CCN instance. Defaults to null.
+* `cidr_block` - (Optional) The CidrBlock of the CCN instance. Defaults to `null`.
 * `is_default` - (Required) Created by default. If the client does not have ccn in the binding, it will create a ccn for the user to replace.
 
 ## Attributes Reference

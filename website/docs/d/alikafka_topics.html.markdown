@@ -64,6 +64,6 @@ The topics supports the following attributes:
 * `partition_num` - Partition number of the topic.
 * `remark` - Remark of the topic.
 * `status` - The current status code of the topic. There are three values to describe the topic status: 0 stands for the topic is in service, 1 stands for freezing and 2 stands for pause.
-* `status_name` - The status_name of the topic.
-* `instance_id` - The instance_id of the instance.
+* `status_name` - The `status_name` of the topic.
+* `instance_id` - The `instance_id` of the instance.
 * `tags` - A mapping of tags to assign to the topic.

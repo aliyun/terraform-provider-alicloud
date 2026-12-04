@@ -27,7 +27,7 @@ data "alicloud_log_service" "open" {
 
 The following arguments are supported:
 
-* `enable` - (Optional) Setting the value to `On` returns `Opened`. Setting it to `Off` returns an empty status. Valid values: "On" or "Off". Default to "Off".
+* `enable` - (Optional) Setting the value to `On` returns `Opened`. Setting it to `Off` returns an empty status. Valid values: `On` or `Off`. Default to `Off`.
 
 ## Attributes Reference
 

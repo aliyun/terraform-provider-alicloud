@@ -67,11 +67,19 @@ The following arguments are supported:
   - false: The specified destination does not receive scheduled resource snapshots.
 * `delivery_channel_condition` - (Optional) The rule that is attached to the delivery channel.
 
+* `configuration_item_change_notification` - (Optional) Indicates whether the specified destination receives resource change logs. If the value of this parameter is true, Cloud Config delivers the resource change logs to OSS, Log Service, or MNS when the configurations of the resources change. Valid values:
+  - true: The specified destination receives resource change logs.
+  - false: The specified destination does not receive resource change logs.
+* `configuration_snapshot` - (Optional) Indicates whether the specified destination receives scheduled resource snapshots. Cloud Config delivers scheduled resource snapshots at 04:00Z and 16:00Z to OSS, MNS, or Log Service every day. The time is displayed in UTC. Valid values:
+  - true: The specified destination receives scheduled resource snapshots.
+  - false: The specified destination does not receive scheduled resource snapshots.
+* `delivery_channel_condition` - (Optional) The rule that is attached to the delivery channel.
+
   This parameter is available when you deliver data of all types to MNS or deliver snapshots to Log Service.
 
   If you specify the risk level or resource types for subscription events, this is as follows:
 
-  The lowest risk level of the events to which you want to subscribe is in the following format: {"filterType":"RuleRiskLevel","value":"1","multiple":false}, The value field indicates the risk level of the events to which you want to subscribe. Valid values: 1, 2, and 3. The value 1 indicates the high risk level, the value 2 indicates the medium risk level, and the value 3 indicates the low risk level.
+  The lowest risk level of the events to which you want to subscribe is in the following format: {"filterType":"RuleRiskLevel","value":"1","multiple":false}, The value field indicates the risk level of the events to which you want to subscribe. Valid values: `1`, `2`, and `3`. The value 1 indicates the high risk level, the value 2 indicates the medium risk level, and the value 3 indicates the low risk level.
 
   The setting of the resource types of the events to which you want to subscribe is in the following format: {"filterType":"ResourceType","values":["ACS::ACK::Cluster","ACS::ActionTrail::Trail","ACS::CBWP::CommonBandwidthPackage"],"multiple":true}, The values field indicates the resource types of the events to which you want to subscribe. The value of the field is a JSON array.
 

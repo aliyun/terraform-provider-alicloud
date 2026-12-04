@@ -154,8 +154,8 @@ The parameters supports the following attributes:
 
 * `parameter_name` - The name of the parameter.
 * `parameter_value` - The default value of the parameter.
-* `force_modify` - Indicates whether the parameter can be modified. Valid values: true | false
-* `force_restart` - Indicates whether the modified parameter takes effect only after a database restart. Valid values: true | false
+* `force_modify` - Indicates whether the parameter can be modified. Valid values: `true` | false
+* `force_restart` - Indicates whether the modified parameter takes effect only after a database restart. Valid values: `true` | false
 * `checking_code` - The value range of the parameter.
 * `parameter_description` - The description of the parameter.
 

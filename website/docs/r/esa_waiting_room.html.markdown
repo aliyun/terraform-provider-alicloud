@@ -108,8 +108,8 @@ The following arguments are supported:
 * `session_duration` - (Required) Session duration in minutes.
 * `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the [ListSites](https://help.aliyun.com/document_detail/2850189.html) interface.
 * `status` - (Required) Waiting room enabled status. Value:
-  - 'on': Enable waiting room
-  - 'off': Disabled waiting room
+  - `on`: Enable waiting room
+  - `off`: Disabled waiting room
 * `total_active_users` - (Required) Total number of active users.
 * `waiting_room_name` - (Required) The name of the waiting room.
 * `waiting_room_type` - (Required) Waiting room type, support:

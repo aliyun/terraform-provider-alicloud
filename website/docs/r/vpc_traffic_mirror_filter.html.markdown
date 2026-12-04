@@ -73,7 +73,7 @@ resource "alicloud_vpc_traffic_mirror_filter" "default" {
 The following arguments are supported:
 
 * `dry_run` - (Optional) Whether to PreCheck only this request. Value:
-  - **true**: The check request is sent without creating traffic Image filter conditions. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code 'DryRunOperation' is returned '.
+  - **true**: The check request is sent without creating traffic Image filter conditions. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
   - **false** (default): Sends a normal request, returns a 2xx HTTP status code after passing the check, and directly creates a filter condition.
 * `egress_rules` - (Optional, ForceNew, Computed, Available since v1.206.0+) Information about the outbound rule. See [`egress_rules`](#egress_rules) below.
 * `ingress_rules` - (Optional, ForceNew, Computed, Available since v1.206.0+) Inward direction rule information. See [`ingress_rules`](#ingress_rules) below.

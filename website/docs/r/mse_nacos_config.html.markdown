@@ -83,7 +83,7 @@ The following arguments are supported:
 * `accept_language` - (Optional) The language type of the returned information. Valid values: `zh`, `en`.
 * `instance_id` - (Required, ForceNew) The ID of the instance.
 * `data_id` - (Required, ForceNew) The ID of the data.
-* `namespace_id` - (Optional, ForceNew) The id of Namespace. If you want to create a config under the `public` namespace, this parameter can be set to an empty string  *`""`* or just not set this parameter.
+* `namespace_id` - (Optional, ForceNew) The id of Namespace. If you want to create a config under the `public` namespace, this parameter can be set to an empty string `""` or just not set this parameter.
 * `group` - (Required, ForceNew) The ID of the group.
 * `app_name` - (Optional) The name of the application.
 * `tags` - (Optional) The tags of the configuration.

@@ -52,3 +52,4 @@ The gateways supports the following attributes:
 * `ip_address` - The ip address of the VPN customer gateway.
 * `create_time` - The creation time of the VPN customer gateway.
 * `asn` - The autonomous system number of the local data center gateway device of the VPN customer gateway.
+* `resource_group_id` - (Computed, String, Available since v2.5.0) The ID of the resource group to which the VPN customer gateway belongs.

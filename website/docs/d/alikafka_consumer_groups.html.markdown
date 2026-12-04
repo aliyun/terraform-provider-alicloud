@@ -59,5 +59,5 @@ The groups supports the following attributes:
 * `id` - The ID of the consumer group, It is formatted to `<instance_id>:<consumer_id>`.
 * `consumer_id` - The name of the consumer group.
 * `remark` - The remark of the consumer group.
-* `instance_id` - The instance_id of the instance.
+* `instance_id` - The `instance_id` of the instance.
 * `tags` - A mapping of tags to assign to the consumer group.

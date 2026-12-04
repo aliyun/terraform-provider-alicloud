@@ -107,9 +107,9 @@ The following arguments are supported:
 * `vpc_id` - (Required) The virtual private cloud (VPC) ID of the internal endpoint.
 * `vswitch_id` - (Required) The vSwitch ID of the internal endpoint.
 * `connection_string_prefix` - (Required) The IP address of the internal endpoint.
-* `port` - (Required) The port number of the internal endpoint. You can specify the port number for the internal endpoint.Valid values: 3000 to 5999.
+* `port` - (Required) The port number of the internal endpoint. You can specify the port number for the internal endpoint.Valid values: `3000` to `5999`.
 * `db_instance_endpoint_description` - (Optional) The user-defined description of the endpoint.
-* `node_items` - (Required) The information about the node that is configured for the endpoint.  It contains two sub-fields(node_id and weight). See [`node_items`](#node_items) below.
+* `node_items` - (Required) The information about the node that is configured for the endpoint.  It contains two sub-fields(`node_id` and weight). See [`node_items`](#node_items) below.
 
 ---
 
@@ -118,7 +118,7 @@ The following arguments are supported:
 The node_items mapping supports the following:
 
 * `node_id` - (Required) The ID of the node.
-* `weight` - (Required) The weight of the node. Read requests are distributed based on the weight.Valid values: 0 to 100.
+* `weight` - (Required) The weight of the node. Read requests are distributed based on the weight.Valid values: `0` to `100`.
 
 ## Attributes Reference
 

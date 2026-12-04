@@ -201,9 +201,27 @@ class ReviewCiTest(unittest.TestCase):
         report = ci.apply_ci_gate({'gatePolicy': ci.FORMAL_INCREMENTAL, 'status': 'completed', 'conclusion': 'success',
                                    'findings': findings})
         self.assertEqual('FINDINGS_BLOCKED', report['resultKind'])
-        self.assertEqual([4, 5], [index for index, _ in ci.blocking_findings(report)])
-        self.assertIn('纳入门禁的 P0/P1：2 项 · 存量 P0/P1：0 项 · 其他归因 P0/P1：3 项',
+        self.assertEqual([2, 4, 5], [index for index, _ in ci.blocking_findings(report)])
+        self.assertIn('纳入门禁的 P0/P1：3 项 · 存量 P0/P1：0 项 · 其他归因 P0/P1：2 项',
                       ci.render(report, '', '', 'a' * 40))
+
+    def test_expanded_high_severity_blocks_incremental_gate_until_dismissed(self):
+        report = {'gatePolicy': ci.FORMAL_INCREMENTAL, 'status': 'completed', 'conclusion': 'pending',
+                  'findings': [{'findingId': 'F-01', 'severity': 'p1', 'prRelation': 'expanded'},
+                               {'findingId': 'F-02', 'severity': 'p2', 'prRelation': 'expanded'}],
+                  'dispositions': {'F-01': {'state': 'verifying'}}}
+        self.assertEqual('VERIFYING', ci.apply_ci_gate(report)['resultKind'])
+        report['dispositions']['F-01'] = {'state': 'adopted'}
+        report['conclusion'] = 'failure'
+        blocked = ci.apply_ci_gate(report)
+        self.assertEqual('FINDINGS_BLOCKED', blocked['resultKind'])
+        self.assertEqual(['F-01'], blocked['blockingFindingIds'])
+        rendered = ci.render(blocked, 'https://acube/', '形式化评审', 'a' * 40)
+        self.assertIn('纳入门禁的 P0/P1：1 项 · 存量 P0/P1：0 项', rendered)
+        self.assertNotIn('**本 MR 不阻断** · PR 关系 expanded', rendered)
+        report['dispositions']['F-01'] = {'state': 'ignored'}
+        report['conclusion'] = 'success'
+        self.assertEqual('PASSED', ci.apply_ci_gate(report)['resultKind'])
 
     def test_only_stock_high_severity_shows_tracking_and_valid_work_item_links(self):
         mark = {'stockVerification': 'confirmed', 'trackingState': 'awaiting_source', 'workItemId': '123'}

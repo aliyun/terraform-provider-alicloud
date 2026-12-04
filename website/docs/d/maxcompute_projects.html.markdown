@@ -67,7 +67,7 @@ The projects supports the following:
 * `project_name` - The name begins with a letter, containing letters, digits, and underscores (_). It can be 3 to 28 characters in length and is globally unique.
 * `properties` - Project base attributes
 * `security_properties` - Security-related attributes
-* `status` - The project status. Default value: AVAILABLE. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
+* `status` - The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
 * `type` - Project type
 
 ---
@@ -89,7 +89,7 @@ The projects-ip_white_list supports the following:
 
 The projects-properties supports the following:
 
-* `allow_full_scan` - Whether to allow full table scan. Default: false.
+* `allow_full_scan` - Whether to allow full table scan. Default: `false`.
 * `enable_decimal2` - Whether to turn on Decimal2.0.
 * `encryption` - Storage encryption. For details, see [Storage Encryption](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/storage-encryption)->
 

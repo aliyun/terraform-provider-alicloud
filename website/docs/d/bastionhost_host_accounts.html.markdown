@@ -48,7 +48,7 @@ The following arguments are supported:
 * `instance_id` - (Required) Specifies the database where you want to create your hosting account's host bastion host ID of.
 * `name_regex` - (Optional) A regex string to filter results by Host Account name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `protocol_name` - (Optional) Specify the new hosting account of the agreement name. Valid values: USING SSH and RDP.
+* `protocol_name` - (Optional) Specify the new hosting account of the agreement name. Valid values: `SSH` and `RDP`.
 
 ## Attributes Reference
 
@@ -70,4 +70,4 @@ The accounts supports the following attributes:
 * `id` - The ID of the Host Account.
 * `instance_id` - Specifies the database where you want to create your hosting account's host bastion host ID of.
 * `private_key_fingerprint` - The situation where the private keys of the fingerprint information.
-* `protocol_name` - Specify the new hosting account of the agreement name. Valid values: USING SSH and RDP.
+* `protocol_name` - Specify the new hosting account of the agreement name. Valid values: `SSH` and `RDP`.

@@ -57,7 +57,7 @@ The following arguments are supported:
 
 * `ipam_id` - (Required, ForceNew) The id of the Ipam instance.
 * `ipam_scope_description` - (Optional) The description of the IPAM's scope of action.
-It must be 2 to 256 characters in length and must start with a lowercase letter, but cannot start with 'http:// 'or 'https. If it is not filled in, it is empty. The default value is empty.
+It must be 2 to 256 characters in length and must start with a lowercase letter, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_scope_name` - (Optional) The name of the resource.
 * `ipam_scope_type` - (Optional, ForceNew) IPAM scope of action type:
 `private`.

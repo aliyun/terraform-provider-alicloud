@@ -94,7 +94,7 @@ The rules supports the following attributes:
 * `name` - The name of rule.
 * `product_code` - Product Code.
 * `product_id` - Product ID.
-* `risk_level_id` - Sensitive Data Identification Rules of Risk Level ID. Valid values:1:S1, Weak Risk Level. 2:S2, Medium Risk Level. 3:S3 High Risk Level. 4:S4, the Highest Risk Level.
+* `risk_level_id` - Sensitive Data Identification Rules of Risk Level ID. Valid values: `1` (S1, weak risk level), `2` (S2, medium risk level), `3` (S3, high risk level) and `4` (S4, the highest risk level).
 * `risk_level_name` - Sensitive Data Identification Rules the Risk Level of. S1: Weak Risk Level S2: Moderate Risk Level S3: High Risk Level S4: the Highest Risk Level.
 * `rule_id` - The first ID of the resource.
 * `stat_express` - Triggered the Alarm Conditions.

@@ -73,7 +73,7 @@ The ipams supports the following attributes:
 * `create_time` - The creation time of the resource.
 * `default_resource_discovery_association_id` - After an IPAM is created, the association between the resource discovery created by the system by default and the IPAM.
 * `default_resource_discovery_id` - After IPAM is created, the system creates resource discovery by default.
-* `ipam_description` - The description of IPAM.It must be 2 to 256 characters in length and must start with an uppercase letter or a Chinese character, but cannot start with 'http: // 'or 'https. If the description is not filled in, it is blank. The default value is blank.
+* `ipam_description` - The description of IPAM.It must be 2 to 256 characters in length and must start with an uppercase letter or a Chinese character, but cannot start with `http://` or `https`. If the description is not filled in, it is blank. The default value is blank.
 * `ipam_id` - The first ID of the resource.
 * `ipam_name` - The name of the resource.
 * `private_default_scope_id` - After an IPAM is created, the scope of the private network IPAM created by the system by default.

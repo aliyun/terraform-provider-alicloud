@@ -75,7 +75,7 @@ The following arguments are supported:
 
 * `resource_arn` - (Optional, ForceNew, Available since v1.268.0) Associated resource ARN.
 
-  -> **NOTE:**  This parameter is not available when the association type 'AssociationType' is the resource consumer 'Target'.
+  -> **NOTE:**  This parameter is not available when the association type `AssociationType` is the resource consumer `Target`.
 
 * `resource_id` - (Optional, ForceNew, Computed) The ID of the shared resource.
 * `resource_property` - (Optional, ForceNew, Available since v1.274.0) The property of the resource.

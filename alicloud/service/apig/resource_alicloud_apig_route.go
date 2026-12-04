@@ -2,6 +2,7 @@
 package apig
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -91,6 +93,10 @@ func ResourceRoute() *schema.Resource {
 			},
 			"description": {
 				Type:     schema.TypeString,
+				Optional: true,
+			},
+			"deploy": {
+				Type:     schema.TypeBool,
 				Optional: true,
 			},
 			"domain_ids": {
@@ -757,7 +763,154 @@ func resourceRouteUpdate(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 
+	if v, ok := d.GetOk("deploy"); ok && v.(bool) {
+		if err := deployApigRoute(d, meta); err != nil {
+			return err
+		}
+	}
+
 	return resourceRouteRead(d, meta)
+}
+
+// deployApigRoute publishes the route via BatchDeployHttpApiRoutes (synchronous
+// mode) and waits until its deployStatus reaches Deployed. Re-publishing an
+// already deployed route is tolerated by the API, so this call is safe to
+// repeat on every create/update while `deploy` is set.
+func deployApigRoute(d *schema.ResourceData, meta interface{}) error {
+	client := meta.(*connectivity.AliyunClient)
+	parts := strings.Split(d.Id(), ":")
+	if len(parts) != 2 {
+		return errs.WrapError(fmt.Errorf("invalid Resource Id %s. Expected parts' length %d, got %d", d.Id(), 2, len(parts)))
+	}
+	httpApiId := parts[0]
+	routeId := parts[1]
+
+	// Route-level publishing only deploys routes associated with a publishable
+	// domain (the environment default sub-domain). When `domain_ids` is absent
+	// from the configuration, bind the environment default sub-domains first so
+	// that publishing works out of the box, which matches the console publish
+	// flow. An explicitly configured `domain_ids` (including an empty list,
+	// which clears the route's domains) is respected as-is: GetOk cannot tell
+	// an omitted attribute from `domain_ids = []`, so the raw config is checked
+	// here to avoid silently re-binding domains the user just removed.
+	if !apigRouteDomainIdsConfigured(d.GetRawConfig()) {
+		if err := bindApigRouteDefaultDomains(d, meta, httpApiId, routeId); err != nil {
+			return err
+		}
+	}
+
+	action := fmt.Sprintf("/v1/http-apis/%s/routes/batch-deploy", httpApiId)
+	var request map[string]interface{}
+	var response map[string]interface{}
+	var query map[string]*string
+	request = make(map[string]interface{})
+	query = make(map[string]*string)
+	request["routeIds"] = []string{routeId}
+	request["async"] = false
+
+	policy := helper.DefaultWritePolicy().WithExtraCodes("DeployRouteForbidden")
+	response, err := helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), policy, func() (map[string]interface{}, error) {
+		return client.RoaPost("APIG", "2024-03-27", action, query, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	// With async=false the API returns the final per-route results keyed by
+	// route ID together with success/failed counts. Succeeded means the route
+	// was published; Rejected and Failed carry the reason in errorMessage.
+	dataRaw, _ := jsonpath.Get("$.data", response)
+	dataMap, _ := dataRaw.(map[string]interface{})
+	failedCount := 0
+	status := ""
+	errorMessage := ""
+	if dataMap != nil {
+		if v, ok := dataMap["failedCount"].(float64); ok {
+			failedCount = int(v)
+		}
+		if resultsRaw, ok := dataMap["results"].(map[string]interface{}); ok {
+			if resultRaw, ok := resultsRaw[routeId].(map[string]interface{}); ok {
+				if v, ok := resultRaw["status"].(string); ok {
+					status = v
+				}
+				if msg, ok := resultRaw["errorMessage"].(string); ok {
+					errorMessage = msg
+				}
+			}
+		}
+	}
+	if failedCount > 0 || status == "Failed" || status == "Rejected" {
+		return errs.WrapErrorf(fmt.Errorf("deploy route %s failed: status %s: %s", routeId, status, errorMessage), errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+
+	apigServiceV2 := NewService(client)
+	stateConf := helper.BuildStateConf([]string{"NotDeployed", "Deploying", ""}, []string{"Deployed"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, apigServiceV2.ApigRouteStateRefreshFunc(d.Id(), "deployStatus", []string{"DeployFailed"}))
+	if _, err := stateConf.WaitForState(); err != nil {
+		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	return nil
+}
+
+// apigRouteDomainIdsConfigured reports whether `domain_ids` appears in the raw
+// configuration. GetOk returns ok=false for both an omitted attribute and an
+// explicit empty list, which would make `domain_ids = []` (an intent to clear
+// the route's domains) look like "not configured" and trigger the default
+// sub-domain auto-binding during publish, silently overriding the user's
+// change. The raw config distinguishes the two: an omitted optional attribute
+// is null while an explicitly set list is never null.
+func apigRouteDomainIdsConfigured(raw cty.Value) bool {
+	if raw == cty.NilVal || raw.IsNull() || !raw.IsKnown() {
+		return false
+	}
+	v := raw.GetAttr("domain_ids")
+	return !v.IsNull() && v.IsKnown()
+}
+
+// bindApigRouteDefaultDomains associates the route with the default
+// sub-domains of its environment via UpdateHttpApiRoute. Without an associated
+// publishable domain, BatchDeployHttpApiRoutes accepts the request but the
+// route never reaches the Deployed state.
+func bindApigRouteDefaultDomains(d *schema.ResourceData, meta interface{}, httpApiId, routeId string) error {
+	client := meta.(*connectivity.AliyunClient)
+	apigServiceV2 := NewService(client)
+	object, err := apigServiceV2.DescribeApigRoute(d.Id())
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), "GetHttpApiRoute", errs.AlibabaCloudSdkGoERROR)
+	}
+	domainIds := make([]interface{}, 0)
+	if environmentInfoRaw, ok := object["environmentInfo"].(map[string]interface{}); ok {
+		if subDomainsRaw, ok := environmentInfoRaw["subDomains"].([]interface{}); ok {
+			for _, subDomainRaw := range subDomainsRaw {
+				if subDomain, ok := subDomainRaw.(map[string]interface{}); ok {
+					if domainId, ok := subDomain["domainId"].(string); ok && domainId != "" {
+						domainIds = append(domainIds, domainId)
+					}
+				}
+			}
+		}
+	}
+	if len(domainIds) == 0 {
+		return nil
+	}
+
+	action := fmt.Sprintf("/v1/http-apis/%s/routes/%s", httpApiId, routeId)
+	var request map[string]interface{}
+	var response map[string]interface{}
+	var query map[string]*string
+	request = make(map[string]interface{})
+	query = make(map[string]*string)
+	request["domainIds"] = domainIds
+
+	policy := helper.DefaultWritePolicy()
+	response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), policy, func() (map[string]interface{}, error) {
+		return client.RoaPut("APIG", "2024-03-27", action, query, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return nil
 }
 
 func resourceRouteDelete(d *schema.ResourceData, meta interface{}) error {

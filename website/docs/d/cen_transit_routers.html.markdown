@@ -30,7 +30,7 @@ output "first_transit_routers_type" {
 The following arguments are supported:
 
 * `cen_id` - (Required) The ID of the CEN instance.
-* `ids` - (Optional, Available in 1.151.0+) A list of resource id. The element value is same as <cen_id>:<transit_router_id>`.
+* `ids` - (Optional, Available in 1.151.0+) A list of resource id. The element value is same as `<cen_id>:<transit_router_id>`.
 * `name_regex` - (Optional, Available in 1.151.0+) A regex string to filter CEN Transit Routers by name.
 * `transit_router_id` - (Optional) The ID of the transit router.
 * `status` - (Optional) The status of the resource. Valid values `Active`, `Creating`, `Deleting` and `Updating`.

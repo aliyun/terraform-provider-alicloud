@@ -57,6 +57,6 @@ The applications supports the following attributes:
 * `create_time` - The Created time of the application.
 * `update_time` - The Updated time of the application.
 * `description` - Application group description information.
-* `id` - The ID of the Application. The value is formate as <application_name>.
+* `id` - The ID of the Application. The value is formate as `<application_name>`.
 * `resource_group_id` - The ID of the resource group.
 * `tags` - The tag of the resource.

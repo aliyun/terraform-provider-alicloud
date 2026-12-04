@@ -37,7 +37,7 @@ The following arguments are supported:
 * `ids` - (Optional) A list of ECS instance IDs.
 * `name_regex` - (Optional) A regex string to filter results by instance name.
 * `image_id` - (Optional) The image ID of some ECS instance used.
-* `status` - (Optional) Instance status. Valid values: "Creating", "Starting", "Running", "Stopping" and "Stopped". If undefined, all statuses are considered.
+* `status` - (Optional) Instance status. Valid values: `Creating`, `Starting`, `Running`, `Stopping` and `Stopped`. If undefined, all statuses are considered.
 * `vpc_id` - (Optional) ID of the VPC linked to the instances.
 * `vswitch_id` - (Optional) ID of the vSwitch linked to the instances.
 * `availability_zone` - (Optional) Availability zone where instances are located.

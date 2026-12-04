@@ -74,7 +74,7 @@ The instances supports the following attributes:
 * `ip_whitelist` - The ip whitelist.
 * `maintain_end_time` - The end time of the maintenance window for the instance.
 * `maintain_start_time` - The start time of the maintenance window for the instance.
-* `master_node_num` - The number of Master nodes. Valid values: 1 to 2. if it is not filled in, the default value is 1 Master node.
+* `master_node_num` - The number of Master nodes. Valid values: `1` to `2`. if it is not filled in, the default value is 1 Master node.
 * `memory_size` - The memory size of the compute node.
 * `payment_type` - The billing method of the instance. Valid values: `Subscription`, `PayAsYouGo`.
 * `seg_node_num` - Calculate the number of nodes. The value range of the high-availability version of the storage elastic mode is 4 to 512, and the value must be a multiple of 4. The value range of the basic version of the storage elastic mode is 2 to 512, and the value must be a multiple of 2. The-Serverless version has a value range of 2 to 512. The value must be a multiple of 2.

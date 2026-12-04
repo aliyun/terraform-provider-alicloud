@@ -50,11 +50,11 @@ resource "alicloud_api_gateway_group" "default" {
 
 The following arguments are supported:
 
-* `name` - (Required) The name of the api gateway group. Defaults to null.
-* `description` - (Optional) The description of the api gateway group. Defaults to null.
+* `name` - (Required) The name of the api gateway group. Defaults to `null`.
+* `description` - (Optional) The description of the api gateway group. Defaults to `null`.
 * `instance_id` - (Optional, ForceNew, Available in 1.179.0+) The id of the api gateway.
 * `base_path` - (Optional, Computed, Available since v1.228.0) The base path of the api gateway group. Defaults to `/`.
-* `user_log_config` - (Optional, Available since v1.246.0) user_log_config defines the config of user log of the group. See [`user_log_config`](#user_log_config) below.
+* `user_log_config` - (Optional, Available since v1.246.0) `user_log_config` defines the config of user log of the group. See [`user_log_config`](#user_log_config) below.
 * `vpc_intranet_enable` - (Optional, Available since v1.247.0) Whether to enable `vpc_domain`. Defaults to `false`.
 
 ---

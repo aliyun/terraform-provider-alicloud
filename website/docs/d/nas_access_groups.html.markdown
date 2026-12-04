@@ -37,7 +37,7 @@ The following arguments are supported:
 * `description` - (Optional) Filter results by a specific Description.
 * `access_group_name` - (Optional, Available in 1.95.0+) The name of access group.
 * `file_system_type` - (Optional, Available in 1.95.0+) The type of file system. Valid values: `standard`, `extreme` and `cpfs`. Default to `standard`.
-* `useutc_date_time` - (Optional, Available in 1.95.0+) Specifies whether the time to return is in UTC. Valid values: true and false.
+* `useutc_date_time` - (Optional, Available in 1.95.0+) Specifies whether the time to return is in UTC. Valid values: `true` and `false`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -54,7 +54,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `id` - This ID of this AccessGroup. It is formatted to ``<access_group_id>:<file_system_type>``. Before version 1.95.0, the value is `access_group_name`.
+* `id` - This ID of this AccessGroup. It is formatted as `<access_group_id>:<file_system_type>`. Before version 1.95.0, the value is `access_group_name`.
 * `rule_count` - RuleCount of the AccessGroup.
 * `type` - AccessGroupType of the AccessGroup. It is the same as `access_group_type` since version 1.95.0.
 * `mount_target_count` - MountTargetCount block of the AccessGroup

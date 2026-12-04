@@ -51,7 +51,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The listeners supports the following attributes:
 
-* `access_log_record_customized_headers_enabled` - Indicates whether the access log has a custom header field. Valid values: true and false. Default value: false.
+* `access_log_record_customized_headers_enabled` - Indicates whether the access log has a custom header field. Valid values: `true` and `false`. Default value: `false`.
 
   -> **NOTE:** Only Instances outside the Security Group to Access the Log Switch **accesslogenabled** Open, in Order to Set This Parameter to the **True**.
 * `access_log_tracing_config` - Xtrace Configuration Information.
@@ -72,7 +72,7 @@ The listeners supports the following attributes:
 * `max_results` - This Request Returned by the Maximum Number of Records.
 * `next_token` - The Current Call Returns to the Position of the Set to Null Represents the Data Has Been Read to the End of.
 * `quic_config` - Configuration Associated with the QuIC Listening.
-* `request_timeout` - The Specified Request Timeout Time. Value: `1` to `180`. Unit: Seconds. Default Value: 60. If the Timeout Time Within the Back-End Server Has Not Answered the ALB Will Give up Waiting, the Client Returns the HTTP 504 Error Code.
+* `request_timeout` - The Specified Request Timeout Time. Value: `1` to `180`. Unit: Seconds. Default Value: `60`. If the Timeout Time Within the Back-End Server Has Not Answered the ALB Will Give up Waiting, the Client Returns the HTTP 504 Error Code.
 * `security_policy_id` - Security Policy.
 
   -> **NOTE:** The attribute is valid when the attribute `ListenerProtocol` is `HTTPS`.
@@ -85,7 +85,7 @@ The listeners supports the following attributes:
 
 The access_log_tracing_config supports the following attributes:
 
-* `tracing_enabled` - Xtrace Function. Value: True Or False. Default Value: False.
+* `tracing_enabled` - Xtrace Function. Value: True Or False. Default Value: `False`.
 
   -> **NOTE:** Only Instances outside the Security Group to Access the Log Switch **accesslogenabled** Open, in Order to Set This Parameter to the **True**.
 * `tracing_sample` - Xtrace Sampling Rate. Value: **1~10000**.
@@ -153,7 +153,7 @@ The server_group_tuples supports the following attributes:
 The quic_config supports the following attributes:
 
 * `quic_listener_id` - The ID of the QUIC listener to be associated. If QuicUpgradeEnabled is set to true, this parameter is required. Only HTTPS listeners support this parameter.
-* `quic_upgrade_enabled` - Indicates whether quic upgrade is enabled. Valid values: true and false. Default value: false.
+* `quic_upgrade_enabled` - Indicates whether quic upgrade is enabled. Valid values: `true` and `false`. Default value: `false`.
 
 ---
 
@@ -168,9 +168,9 @@ The xforwarded_for_config supports the following attributes:
 * `xforwardedforclientcertfingerprintalias` - The Custom Header Field Names Only When `xforwardedforclientcertfingerprintenabled`, Which Evaluates to True When the Entry into Force of.The name must be 1 to 40 characters in length, and can contain letters, hyphens (-), underscores (_), and digits.
 * `xforwardedforclientcertfingerprintenabled` - Indicates Whether the `X-Forwarded-Clientcert-fingerprint` Header Field Is Used to Obtain Access to the Server Load Balancer Instance of the Client Certificate Fingerprint Value.
 * `xforwardedforclientcertsubjectdnalias` - The name of the custom header. This parameter is valid only if `xforwardedforclientcertsubjectdnenabled` is set to true. The name must be 1 to 40 characters in length, and can contain letters, hyphens (-), underscores (_), and digits.
-* `xforwardedforclientcertsubjectdnenabled` - Specifies whether to use the `X-Forwarded-Clientcert-subjectdn` header field to obtain information about the owner of the ALB client certificate. Valid values: true and false. Default value: false.
+* `xforwardedforclientcertsubjectdnenabled` - Specifies whether to use the `X-Forwarded-Clientcert-subjectdn` header field to obtain information about the owner of the ALB client certificate. Valid values: `true` and `false`. Default value: `false`.
 * `xforwardedforclientsrcportenabled` - Indicates Whether the X-Forwarded-Client-Port Header Field Is Used to Obtain Access to Server Load Balancer Instances to the Client, and Those of the Ports.
-* `xforwardedforenabled` - Indicates whether the X-Forwarded-For header field is used to obtain the real IP address of tqhe client. Valid values: true and false. Default value: true.
+* `xforwardedforenabled` - Indicates whether the X-Forwarded-For header field is used to obtain the real IP address of tqhe client. Valid values: `true` and `false`. Default value: `true`.
 * `xforwardedforprotoenabled` - Indicates Whether the X-Forwarded-Proto Header Field Is Used to Obtain the Server Load Balancer Instance Snooping Protocols.
-* `xforwardedforslbidenabled` - Indicates whether the SLB-ID header field is used to obtain the ID of the ALB instance. Valid values: true and false. Default value: false.
+* `xforwardedforslbidenabled` - Indicates whether the SLB-ID header field is used to obtain the ID of the ALB instance. Valid values: `true` and `false`. Default value: `false`.
 * `xforwardedforslbportenabled` - Indicates Whether the X-Forwarded-Port Header Field Is Used to Obtain the Server Load Balancer Instance Listening Port.

@@ -55,7 +55,7 @@ The following arguments are supported:
 * `delete_with_instance` - (Optional) Indicates whether the disk is released together with the instance.
 * `disk_name` - (Optional) The disk name.
 * `disk_type` - (Optional) The disk type. Valid values: `system`, `data`, `all`.
-* `dry_run` - (Optional) Specifies whether to check the validity of the request without actually making the request.request Default value: false. Valid values:
+* `dry_run` - (Optional) Specifies whether to check the validity of the request without actually making the request.request Default value: `false`. Valid values:
   * `true`: The validity of the request is checked but the request is not made. Check items include the required parameters, request format, service limits, and available ECS resources. If the check fails, the corresponding error message is returned. If the check succeeds, the DryRunOperation error code is returned.
   * `false`: The validity of the request is checked. If the check succeeds, a 2xx HTTP status code is returned and the request is made.
 * `enable_auto_snapshot` - (Optional) Indicates whether the automatic snapshot is deleted when the disk is released.

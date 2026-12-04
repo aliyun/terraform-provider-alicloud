@@ -16,6 +16,8 @@ For information about APIG Gateway and how to use it, see [What is Gateway](http
 
 -> **NOTE:** Available since v1.240.0.
 
+-> **NOTE:** Reading or importing a gateway requires the `apig:ListGatewayFeatures` permission. Changing `log_config` additionally requires the `apig:UpdateGatewayFeature` permission.
+
 ## Example Usage
 
 Basic Usage
@@ -31,6 +33,14 @@ variable "name" {
   default = "terraform-example"
 }
 
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 provider "alicloud" {
   region = "cn-hangzhou"
 }
@@ -44,6 +54,16 @@ data "alicloud_vswitches" "default" {
   vpc_id = data.alicloud_vpcs.default.ids.0
 }
 
+resource "random_integer" "default" {
+  max = 99999
+  min = 10000
+}
+
+resource "alicloud_log_project" "default" {
+  project_name = "terraform-example-${random_integer.default.result}"
+  description  = var.name
+}
+
 resource "alicloud_apig_gateway" "default" {
   network_access_config {
     type = "Intranet"
@@ -51,7 +71,8 @@ resource "alicloud_apig_gateway" "default" {
 
   log_config {
     sls {
-      enable = "false"
+      enable       = "true"
+      project_name = alicloud_log_project.default.project_name
     }
   }
 
@@ -93,7 +114,7 @@ The following arguments are supported:
 * `gateway_type` - (Optional, ForceNew, Computed, Available since v1.260.1) The gateway type. Valid values:
   - API: API Gateway
   - AI: AI Gateway
-* `log_config` - (Optional, Set) The log configuration for the gateway instance. See [`log_config`](#log_config) below. **Note: The parameter is immutable after resource creation.**
+* `log_config` - (Optional, List) The log configuration for the gateway instance. See [`log_config`](#log_config) below. Removing this block disables SLS logging and clears the SLS project configured on the gateway.
 * `network_access_config` - (Optional, Set) The network access type of the gateway instance. See [`network_access_config`](#network_access_config) below. **Note: The parameter is immutable after resource creation.**
 
 * `payment_type` - (Required, ForceNew) Payment type. Valid values:
@@ -122,8 +143,8 @@ The log_config supports the following:
 ### `log_config-sls`
 
 The log_config-sls supports the following:
-
-* `enable` - (Optional) The Simple Log Service configuration for the gateway.
+* `enable` - (Optional, Computed, Bool) Whether to enable Simple Log Service for the gateway. If omitted, the current setting on the gateway is preserved instead of being planned back to `false`.
+* `project_name` - (Optional, String, Available since v2.5.0) The name of an existing SLS project. It takes effect together with `enable`: when `enable` is `true`, the gateway writes its logs to this project. When `enable` is `false`, the project name is kept in the gateway configuration but logging stays disabled. If omitted, the SLS project currently configured on the gateway is preserved instead of being planned back to empty. Changing or explicitly removing this value updates the log configuration of the gateway in place.
 
 ---
 

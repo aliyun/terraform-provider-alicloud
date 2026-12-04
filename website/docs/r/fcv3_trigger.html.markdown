@@ -148,7 +148,7 @@ The following arguments are supported:
 * `source_arn` - (Optional, ForceNew) Trigger Event source ARN
 * `trigger_config` - (Optional) Trigger configuration. The configuration varies for different types of triggers.
 * `trigger_name` - (Optional, ForceNew, Computed) Trigger Name
-* `trigger_type` - (Required, ForceNew) The type of the trigger. Currently, the supported types include oss, log, http, timer, tablestore, cdn_events, mns_topic and eventbridge.
+* `trigger_type` - (Required, ForceNew) The type of the trigger. Currently, the supported types include oss, log, http, timer, tablestore, `cdn_events`, `mns_topic` and eventbridge.
 
 ## Attributes Reference
 

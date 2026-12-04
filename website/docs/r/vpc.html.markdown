@@ -63,12 +63,12 @@ The following arguments are supported:
 
   - You can specify one of the following CIDR blocks or their subsets as the primary IPv4 CIDR block of the VPC: 192.168.0.0/16, 172.16.0.0/12, and 10.0.0.0/8. These CIDR blocks are standard private CIDR blocks as defined by Request for Comments (RFC) documents. The subnet mask must be 8 to 28 bits in length.
   - You can also use a custom CIDR block other than 100.64.0.0/10, 224.0.0.0/4, 127.0.0.0/8, 169.254.0.0/16, and their subnets as the primary IPv4 CIDR block of the VPC.
-* `classic_link_enabled` - (Optional, Deprecated since v1.286.0) The status of ClassicLink function. Field 'classic_link_enabled' has been deprecated from provider version 1.286.0. The underlying ClassicLink feature has been deprecated by Alibaba Cloud and this field will be removed in a future version. For more information, see the deprecated API references [EnableVpcClassicLink](https://www.alibabacloud.com/help/en/vpc/developer-reference/api-vpc-2016-04-28-enablevpcclassiclink) and [DisableVpcClassicLink](https://www.alibabacloud.com/help/en/vpc/developer-reference/api-vpc-2016-04-28-disablevpcclassiclink).
+* `classic_link_enabled` - (Optional, Deprecated since v1.286.0) The status of ClassicLink function. Field `classic_link_enabled` has been deprecated from provider version 1.286.0. The underlying ClassicLink feature has been deprecated by Alibaba Cloud and this field will be removed in a future version. For more information, see the deprecated API references [EnableVpcClassicLink](https://www.alibabacloud.com/help/en/vpc/developer-reference/api-vpc-2016-04-28-enablevpcclassiclink) and [DisableVpcClassicLink](https://www.alibabacloud.com/help/en/vpc/developer-reference/api-vpc-2016-04-28-disablevpcclassiclink).
 * `description` - (Optional) The new description of the VPC.
 The description must be 1 to 256 characters in length, and cannot start with `http://` or `https://`.
 * `dns_hostname_status` - (Optional, Computed, Available since v1.240.0) Whether to enable the DNS hostname feature. Valid values: `ENABLED`, `DISABLED`.
 * `dry_run` - (Optional, Available since v1.119.0) Whether to PreCheck only this request. Value:
-  - `true`: The check request is sent without creating a VPC. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code 'DryRunOperation' is returned '.
+  - `true`: The check request is sent without creating a VPC. Check items include whether required parameters, request format, and business restrictions are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
   - `false` (default): Sends a normal request, returns an HTTP 2xx status code and directly creates a VPC.
 * `enable_ipv6` - (Optional, Computed, Available since v1.119.0) Whether to enable the IPv6 network segment. Value:
   - `false` (default): Not enabled.
@@ -98,7 +98,7 @@ The description must be 1 to 256 characters in length, and cannot start with `ht
 
   -> **NOTE:**   You can use resource groups to facilitate resource grouping and permission management for an Alibaba Cloud. For more information, see [What is resource management?](https://www.alibabacloud.com/help/en/doc-detail/94475.html)
 
-* `secondary_cidr_blocks` - (Optional, Computed, List, Deprecated since v1.185.0) Field 'secondary_cidr_blocks' has been deprecated from provider version 1.185.0 and it will be removed in the future version. Please use the new resource 'alicloud_vpc_ipv4_cidr_block'. `secondary_cidr_blocks` attributes and `alicloud_vpc_ipv4_cidr_block` resource cannot be used at the same time.
+* `secondary_cidr_blocks` - (Optional, Computed, List, Deprecated since v1.185.0) Field `secondary_cidr_blocks` has been deprecated from provider version 1.185.0 and it will be removed in the future version. Please use the new resource `alicloud_vpc_ipv4_cidr_block`. `secondary_cidr_blocks` attributes and `alicloud_vpc_ipv4_cidr_block` resource cannot be used at the same time.
 * `system_route_table_description` - (Optional, Computed) The description of the route table.
 The description must be 1 to 256 characters in length, and cannot start with `http://` or `https://`.
 * `system_route_table_name` - (Optional, Computed) The name of the route table.
@@ -113,10 +113,10 @@ The name must be 1 to 128 characters in length and cannot start with `http://` o
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.119.0). Field 'name' has been deprecated from provider version 1.119.0. New field 'vpc_name' instead.
-* `router_table_id` - (Deprecated since v1.227.1). Field 'router_table_id' has been deprecated from provider version 1.227.1. New field 'route_table_id' instead.
-* `secondary_cidr_blocks` - (Deprecated since v1.185.0) Field 'secondary_cidr_blocks' has been deprecated from provider version 1.185.0 and it will be removed in the future version. Please use the new resource 'alicloud_vpc_ipv4_cidr_block'. `secondary_cidr_blocks` attributes and `alicloud_vpc_ipv4_cidr_block` resource cannot be used at the same time.
-* `secondary_cidr_mask` - (Deprecated since v1.248.0) Field 'secondary_cidr_mask' has been deprecated from provider version 1.248.0. New resource 'alicloud_vpc_ipv4_cidr_block' instead.
+* `name` - (Deprecated since v1.119.0). Field `name` has been deprecated from provider version 1.119.0. New field `vpc_name` instead.
+* `router_table_id` - (Deprecated since v1.227.1). Field `router_table_id` has been deprecated from provider version 1.227.1. New field `route_table_id` instead.
+* `secondary_cidr_blocks` - (Deprecated since v1.185.0) Field `secondary_cidr_blocks` has been deprecated from provider version 1.185.0 and it will be removed in the future version. Please use the new resource `alicloud_vpc_ipv4_cidr_block`. `secondary_cidr_blocks` attributes and `alicloud_vpc_ipv4_cidr_block` resource cannot be used at the same time.
+* `secondary_cidr_mask` - (Deprecated since v1.248.0) Field `secondary_cidr_mask` has been deprecated from provider version 1.248.0. New resource `alicloud_vpc_ipv4_cidr_block` instead.
 
 ## Attributes Reference
 
@@ -138,7 +138,7 @@ The following attributes are exported:
 The ipv6_cidr_blocks supports the following attributes:
 
 * `ipv6_cidr_block` - The IPv6 CIDR block of the VPC.
-* `ipv6_isp` - Valid values: **BGP** (default): Alibaba Cloud BGP IPv6.
+* `ipv6_isp` - Valid values: `BGP` (default): Alibaba Cloud BGP IPv6.
 
 ## Timeouts
 

@@ -52,13 +52,18 @@ The following arguments are supported:
 * `Physical`: physical backup (supported for MySQL, SQL Server, and PostgreSQL)
 * `Snapshot`: snapshot backup (supported for all database engines)
 
+* `backup_method` - (Optional, ForceNew, Computed) The backup type. Valid values:
+* `Logical`: logical backup (supported only for MySQL)
+* `Physical`: physical backup (supported for MySQL, SQL Server, and PostgreSQL)
+* `Snapshot`: snapshot backup (supported for all database engines)
+
 Default value: `Physical`.
 
 -> **NOTE:**  * When using logical backup, the database must contain data (the data cannot be empty).
 
 -> **NOTE:**  * MariaDB instances support only snapshot backup, but you must specify `Physical` for this parameter.
 
-* `backup_retention_period` - (Optional, Int, Available since v1.273.0) When the database engine is SQL Server, `BackupStrategy` is set to `db`, `BackupMethod` is `Physical`, and `BackupType` is `FullBackup`, you can specify the retention period for the backup set. Valid values: 7 to 730 days, or - 1 (permanent retention).
+* `backup_retention_period` - (Optional, Int, Available since v1.273.0) When the database engine is SQL Server, `BackupStrategy` is set to `db`, `BackupMethod` is `Physical`, and `BackupType` is `FullBackup`, you can specify the retention period for the backup set. Valid values: `7` to `730` days, or - 1 (permanent retention).
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 

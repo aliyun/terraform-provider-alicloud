@@ -1,7 +1,12 @@
 # Generated from .aoneci/pull_request.yml by ci/provider-gates/render.py.
 name: Pull Request Checks
 triggers:
-  merge_request: {}
+  merge_request:
+    types:
+    - opened
+    - synchronize
+    - reopened
+    - edited
 envs:
   PROVIDER_PINNED_TITLE: 'yes'
   CODE_CI_SHALLOW_RANGE: '1'

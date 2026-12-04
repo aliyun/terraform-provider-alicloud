@@ -9,6 +9,7 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
@@ -56,6 +57,12 @@ func resourceAliCloudVPNGatewayCustomerGateway() *schema.Resource {
 				Required: true,
 				ForceNew: true,
 			},
+			"resource_group_id": {
+				Type:         schema.TypeString,
+				Optional:     true,
+				Computed:     true,
+				ValidateFunc: validation.StringIsNotEmpty,
+			},
 			"tags": tags.TagsSchema(),
 			"name": {
 				Type:       schema.TypeString,
@@ -91,6 +98,9 @@ func resourceAliCloudVPNGatewayCustomerGatewayCreate(d *schema.ResourceData, met
 
 	if v, ok := d.GetOk("customer_gateway_name"); ok {
 		request["Name"] = v
+	}
+	if v, ok := d.GetOk("resource_group_id"); ok {
+		request["ResourceGroupId"] = v
 	}
 	wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
@@ -136,6 +146,7 @@ func resourceAliCloudVPNGatewayCustomerGatewayRead(d *schema.ResourceData, meta 
 	d.Set("customer_gateway_name", objectRaw["Name"])
 	d.Set("description", objectRaw["Description"])
 	d.Set("ip_address", objectRaw["IpAddress"])
+	d.Set("resource_group_id", objectRaw["ResourceGroupId"])
 	tagsMaps, _ := jsonpath.Get("$.Tags.Tag", objectRaw)
 	d.Set("tags", tags.TagsToMap(tagsMaps))
 
@@ -177,6 +188,37 @@ func resourceAliCloudVPNGatewayCustomerGatewayUpdate(d *schema.ResourceData, met
 
 			if err != nil {
 				if helper.NeedRetry(err) {
+					wait()
+					return retry.RetryableError(err)
+				}
+				return retry.NonRetryableError(err)
+			}
+			logs.AddDebug(action, response, request)
+			return nil
+		})
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+		}
+	}
+
+	update = false
+	action = "MoveVpnResourceGroup"
+	request = make(map[string]interface{})
+	request["InstanceId"] = d.Id()
+	request["RegionId"] = client.RegionId
+	if _, ok := d.GetOk("resource_group_id"); ok && !d.IsNewResource() && d.HasChange("resource_group_id") {
+		update = true
+		request["NewResourceGroupId"] = d.Get("resource_group_id")
+	}
+
+	request["ResourceType"] = "CustomerGateway"
+	if update {
+		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
+		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
+			response, err = client.RpcPost("Vpc", "2016-04-28", action, nil, request, true) // retry-guard:ignore mechanical move of the legacy MoveVpnResourceGroup retry block from resource_alicloud_vpn_gateway.go
+
+			if err != nil {
+				if helper.NeedRetry(err) { // retry-guard:ignore mechanical move of the legacy MoveVpnResourceGroup retry block from resource_alicloud_vpn_gateway.go
 					wait()
 					return retry.RetryableError(err)
 				}

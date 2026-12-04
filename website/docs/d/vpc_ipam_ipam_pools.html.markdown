@@ -90,7 +90,7 @@ The pools supports the following attributes:
 * `has_sub_pool` - Whether it is a child address pool. Value:-**true**: Yes.-**false**: No.
 * `ip_version` - The IP protocol version. Currently, only **IPv4** is supported **.
 * `ipam_id` - Ipam id.
-* `ipam_pool_description` - The description of the IPAM address pool.It must be 2 to 256 characters in length and must start with an English letter or a Chinese character, but cannot start with 'http:// 'or 'https. If it is not filled in, it is empty. The default value is empty.
+* `ipam_pool_description` - The description of the IPAM address pool.It must be 2 to 256 characters in length and must start with an English letter or a Chinese character, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_pool_id` - The first ID of the resource.
 * `ipam_pool_name` - The name of the resource.
 * `ipam_scope_id` - Ipam scope id.

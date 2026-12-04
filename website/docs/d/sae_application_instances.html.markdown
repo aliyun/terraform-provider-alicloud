@@ -49,7 +49,7 @@ The following arguments are supported:
 
 * `ids` - (Optional, List) A list of Instance IDs.
 * `app_id` - (Required) The application ID.
-* `group_id` - (Required) The ID of the application group. If you want to get the `group_id`, please use the data source [alicloud_sae_application_groups](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/sae_application_groups).
+* `group_id` - (Required) The ID of the application group. If you want to get the `group_id`, please use the data source [`alicloud_sae_application_groups`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/data-sources/sae_application_groups).
 * `instance_id` - (Optional) The application instance ID.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 

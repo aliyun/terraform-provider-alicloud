@@ -328,7 +328,19 @@ selection, document contract, native evidence and reuse/recovery regressions.
 ### Explicit remaining differences
 
 - General production helper ambiguity uses the expanded suite above. Shared
-  dependency or unrecognized registration changes still require review.
+  dependency or unrecognized registration changes still require review. A
+  changed `go.mod` is treated as semantically unchanged — and the ACC scope is
+  then derived from the ordinary call graph — only when `module`, `go`,
+  `toolchain`, every `require` path and version, and the `replace`, `exclude`
+  and `retract` sets are provably identical between the two revisions; comment
+  edits and `// indirect` marker or directive position moves are the only
+  tolerated differences. Unknown directives, parse anomalies and any
+  byte-level `go.sum` difference keep the manual blocker, so the gate fails
+  closed. Quoted tokens compare byte-for-byte, so two local paths differing
+  only inside quotes stay a real change, and constructs the lexer does not
+  support (escapes, raw strings, stray punctuation, duplicate entries, a `//`
+  glued inside a token) count as parse anomalies; comments are only recognized
+  at a token boundary, so a glued comment suffix cannot hide a version change.
 - This is a source reference analysis, not a typed runtime call graph. Reaching a
   resource implementation conservatively selects its type's tests; it cannot
   prove which lifecycle steps exercise a changed branch. Factory/interface

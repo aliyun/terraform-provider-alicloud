@@ -65,7 +65,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The resource ID in terraform of State Configuration. The value is formate as <state_configuration_id>.
+* `id` - The resource ID in terraform of State Configuration. The value is formate as `<state_configuration_id>`.
 
 ## Import
 

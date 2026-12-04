@@ -134,20 +134,20 @@ resource "alicloud_api_gateway_api" "example" {
 
 The following arguments are supported:
 
-* `name` - (Required) The name of the api gateway api. Defaults to null.
-* `group_id` - (Required, ForceNew) The api gateway that the api belongs to. Defaults to null.
-* `description` - (Required) The description of the api. Defaults to null.
-* `auth_type` - (Required) The authorization Type including APP and ANONYMOUS. Defaults to null.
+* `name` - (Required) The name of the api gateway api. Defaults to `null`.
+* `group_id` - (Required, ForceNew) The api gateway that the api belongs to. Defaults to `null`.
+* `description` - (Required) The description of the api. Defaults to `null`.
+* `auth_type` - (Required) The authorization Type including APP and ANONYMOUS. Defaults to `null`.
 * `app_code_auth_type` - (Optional, Available since v1.292.0) The App Code authentication type, only valid when `auth_type` is `APP`. Valid values: `DISABLE`, `HEADER` and `HEADER_QUERY`. If not set, the default value `DEFAULT` is used.
-* `request_config` - (Required, List) Request_config defines how users can send requests to your API. See [`request_config`](#request_config) below.
-* `service_type` - (Required) The type of backend service. Type including HTTP, VPC, FunctionCompute and MOCK. Defaults to null.
-* `http_service_config` - (Optional, List) http_service_config defines the config when service_type selected 'HTTP'. See [`http_service_config`](#http_service_config) below.
-* `http_vpc_service_config` - (Optional, List) http_vpc_service_config defines the config when service_type selected 'HTTP-VPC'. See [`http_vpc_service_config`](#http_vpc_service_config) below.
-* `fc_service_config` - (Optional, List) fc_service_config defines the config when service_type selected 'FunctionCompute'. See [`fc_service_config`](#fc_service_config) below.
-* `mock_service_config` - (Optional, List) http_service_config defines the config when service_type selected 'MOCK'. See [`mock_service_config`](#mock_service_config) below.
-* `request_parameters` - (Optional, List) request_parameters defines the request parameters of the api. See [`request_parameters`](#request_parameters) below.
-* `constant_parameters` - (Optional, List) constant_parameters defines the constant parameters of the api. See [`constant_parameters`](#constant_parameters) below.
-* `system_parameters` - (Optional, List) system_parameters defines the system parameters of the api. See [`system_parameters`](#system_parameters) below.
+* `request_config` - (Required, List) The `request_config` block defines how users can send requests to your API. See [`request_config`](#request_config) below.
+* `service_type` - (Required) The type of backend service. Type including HTTP, VPC, FunctionCompute and MOCK. Defaults to `null`.
+* `http_service_config` - (Optional, List) `http_service_config` defines the config when `service_type` selected `HTTP`. See [`http_service_config`](#http_service_config) below.
+* `http_vpc_service_config` - (Optional, List) `http_vpc_service_config` defines the config when `service_type` selected `HTTP-VPC`. See [`http_vpc_service_config`](#http_vpc_service_config) below.
+* `fc_service_config` - (Optional, List) `fc_service_config` defines the config when `service_type` selected `FunctionCompute`. See [`fc_service_config`](#fc_service_config) below.
+* `mock_service_config` - (Optional, List) `http_service_config` defines the config when `service_type` selected `MOCK`. See [`mock_service_config`](#mock_service_config) below.
+* `request_parameters` - (Optional, List) `request_parameters` defines the request parameters of the api. See [`request_parameters`](#request_parameters) below.
+* `constant_parameters` - (Optional, List) `constant_parameters` defines the constant parameters of the api. See [`constant_parameters`](#constant_parameters) below.
+* `system_parameters` - (Optional, List) `system_parameters` defines the system parameters of the api. See [`system_parameters`](#system_parameters) below.
 * `stage_names` - (Optional, Type: list) Stages that the api need to be deployed. Valid values: `RELEASE`, `PRE`, `TEST`, or any custom stage name created via `alicloud_api_gateway_stage_model`.
 * `force_nonce_check` - (Optional, Type: bool, Available in v1.140+) Whether to prevent API replay attack. Default value: `false`.
 * `backend_id` - (Optional, Available since v1.279.0) The ID of the API Gateway Backend. When specified, the API references an existing backend created by `alicloud_api_gateway_backend`.
@@ -159,11 +159,11 @@ The following arguments are supported:
 
 The request_config mapping supports the following:
 
-* `protocol` - (Required) The protocol of api which supports values of 'HTTP','HTTPS' or 'HTTP,HTTPS'.
-* `method` - (Required) The method of the api, including 'GET','POST','PUT' etc.
+* `protocol` - (Required) The protocol of api which supports values of `HTTP`,`HTTPS` or 'HTTP,HTTPS'.
+* `method` - (Required) The method of the api, including `GET`,`POST`,`PUT` etc.
 * `path` - (Required) The request path of the api.
-* `mode` - (Required) The mode of the parameters between request parameters and service parameters, which support the values of 'MAPPING' and 'PASSTHROUGH'.
-* `body_format` - (Optional) The body format of the api, which support the values of 'STREAM' and 'FORM'.
+* `mode` - (Required) The mode of the parameters between request parameters and service parameters, which support the values of `MAPPING` and `PASSTHROUGH`.
+* `body_format` - (Optional) The body format of the api, which support the values of `STREAM` and `FORM`.
 
 ---
 
@@ -176,7 +176,7 @@ The http_service_config mapping supports the following:
 * `method` - (Required) The http method of backend service.
 * `timeout` - (Required) Backend service time-out time; unit: millisecond.
 * `aone_name` - (Optional) The name of aone.
-* `content_type_category` - (Optional, Available since v1.228.0) The content type category of backend service which supports values of 'DEFAULT','CUSTOM' and 'CLIENT'.
+* `content_type_category` - (Optional, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
 * `content_type_value` - (Optional, Available since v1.228.0) The content type value of backend service.
 
 ---
@@ -191,7 +191,7 @@ The http_vpc_service_config mapping supports the following:
 * `timeout` - (Required) Backend service time-out time. Unit: millisecond.
 * `aone_name` - (Optional) The name of aone.
 * `vpc_scheme` - (Optional, Available since v1.228.0) The vpc scheme of backend service which supports values of `HTTP` and `HTTPS`.
-* `content_type_category` - (Optional, Available since v1.228.0) The content type category of backend service which supports values of 'DEFAULT','CUSTOM' and 'CLIENT'.
+* `content_type_category` - (Optional, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
 * `content_type_value` - (Optional, Available since v1.228.0) The content type value of backend service.
 
 ---
@@ -234,7 +234,7 @@ The mock_service_config mapping supports the following:
 The request_parameters mapping supports the following:
 
 * `name` - (Required) Request's parameter name.
-* `type` - (Required) Parameter type which supports values of 'STRING','INT','BOOLEAN','LONG',"FLOAT" and "DOUBLE".
+* `type` - (Required) Parameter type which supports values of `STRING`,`INT`,`BOOLEAN`,`LONG`,"FLOAT" and "DOUBLE".
 * `required` - (Required) Parameter required or not; values: REQUIRED and OPTIONAL.
 * `in` - (Required) Request's parameter location; values: BODY, HEAD, QUERY, and PATH.
 * `in_service` - (Required) Backend service's parameter location; values: BODY, HEAD, QUERY, and PATH.
@@ -249,7 +249,7 @@ The request_parameters mapping supports the following:
 The constant_parameters mapping supports the following:
 
 * `name` - (Required) Constant parameter name.
-* `in` - (Required) Constant parameter location; values: 'HEAD' and 'QUERY'.
+* `in` - (Required) Constant parameter location; values: `HEAD` and `QUERY`.
 * `value` - (Required) Constant parameter value.
 * `description` - (Optional) The description of Constant parameter.
 
@@ -260,7 +260,7 @@ The constant_parameters mapping supports the following:
 The system_parameters mapping supports the following:
 
 * `name` - (Required) System parameter name which supports values including in [system parameter list](https://www.alibabacloud.com/help/doc-detail/43677.html).
-* `in` - (Required) System parameter location; values: 'HEAD' and 'QUERY'.
+* `in` - (Required) System parameter location; values: `HEAD` and `QUERY`.
 * `name_service` - (Required) Backend service's parameter name.
 
 ## Attributes Reference

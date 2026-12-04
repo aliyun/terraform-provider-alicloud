@@ -53,7 +53,7 @@ The groups supports the following attributes:
 * `device_active` - The Group Number of activated devices.
 * `device_count` - The Group Total number of devices.
 * `device_online` - The Group Number of online devices.
-* `error_message` - The Error_Message of the device group.
+* `error_message` - The `error_message` of the device group.
 * `group_desc` - The GroupDesc of the device group.
 * `group_id` - The GroupId of the device group.
 * `group_name` - The GroupName of the device group.

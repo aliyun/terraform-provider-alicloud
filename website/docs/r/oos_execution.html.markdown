@@ -114,7 +114,7 @@ The following attributes are exported:
 
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
-* `create` - (Defaults to 11 mins) Used when creating the alicloud_oos_execution.
+* `create` - (Defaults to 11 mins) Used when creating the `alicloud_oos_execution`.
 
 ## Import
 

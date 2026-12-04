@@ -109,7 +109,7 @@ The rules supports the following attributes:
 * `initial_max_size` - (Available since v1.242.0) The maximum number of ECS instances that can be added to the scaling group.
 * `predictive_value_behavior` - (Available since v1.242.0) The action on the predicted maximum value.
 * `predictive_scaling_mode` - (Available since v1.242.0) The mode of the predictive scaling rule.
-* `predictive_value_buffer` - (Available since v1.242.0) The ratio based on which the predicted value is increased if you set predictive_value_behavior to PredictiveValueOverrideMaxWithBuffer. If the predicted value that is increased by this ratio is greater than the initial maximum capacity, the increased value is used as the maximum value for prediction tasks.
+* `predictive_value_buffer` - (Available since v1.242.0) The ratio based on which the predicted value is increased if you set `predictive_value_behavior` to PredictiveValueOverrideMaxWithBuffer. If the predicted value that is increased by this ratio is greater than the initial maximum capacity, the increased value is used as the maximum value for prediction tasks.
 * `predictive_task_buffer_time` - (Available since v1.242.0) The amount of buffer time before the prediction task is executed. By default, all prediction tasks that are automatically created by a predictive scaling rule are executed on the hour. You can set a buffer time to execute prediction tasks and prepare resources in advance.
 * `target_value` - (Available since v1.242.0) The target value of the metric.
 * `metric_name` - (Available since v1.242.0) The predefined metric of the scaling rule.
@@ -117,7 +117,7 @@ The rules supports the following attributes:
 * `estimated_instance_warmup` - (Available since v1.250.0) The warm-up period during which a series of preparation measures are taken on new instances. Auto Scaling does not monitor the metric data of instances that are being warmed up.
 * `scale_in_evaluation_count` - (Available since v1.250.0) After you create a target tracking scaling rule, an event-triggered task is automatically created and associated with the scaling rule. This parameter defines the number of consecutive times the alert condition must be satisfied before the event-triggered task initiates a scale-in operation.
 * `scale_out_evaluation_count` - (Available since v1.250.0) After you create a target tracking scaling rule, an event-triggered task is automatically created and associated with the scaling rule. This parameter defines the number of consecutive times the alert condition must be satisfied before the event-triggered task initiates a scale-out operation.
-* `disable_scale_in` - (Available since v1.250.0) Indicates whether scale-in is disabled. This parameter is available only if you set ScalingRuleType to TargetTrackingScalingRule. Valid values: true, false.
+* `disable_scale_in` - (Available since v1.250.0) Indicates whether scale-in is disabled. This parameter is available only if you set ScalingRuleType to TargetTrackingScalingRule. Valid values: `true`, `false`.
 * `step_adjustment` - (Available since v1.250.0) The step adjustments of the step scaling rule.
 * `hybrid_monitor_namespace` - (Available since v1.250.0) The ID of the Hybrid Cloud Monitoring namespace.
 * `hybrid_metrics` - (Available since v1.250.0) The Hybrid Cloud Monitoring metrics.
@@ -128,8 +128,8 @@ The rules supports the following attributes:
 
 The step_adjustment supports the following attributes:
 
-* `metric_interval_lower_bound` - (Available since v1.250.0) The lower limit of each step adjustment. Valid values: -9.999999E18 to 9.999999E18.
-* `metric_interval_upper_bound` - (Available since v1.250.0) The upper limit of each step adjustment. Valid values: -9.999999E18 to 9.999999E18.
+* `metric_interval_lower_bound` - (Available since v1.250.0) The lower limit of each step adjustment. Valid values: `-9.999999E18` to `9.999999E18`.
+* `metric_interval_upper_bound` - (Available since v1.250.0) The upper limit of each step adjustment. Valid values: `-9.999999E18` to `9.999999E18`.
 * `scaling_adjustment` - (Available since v1.250.0) The number of instances that are scaled in each step adjustment.
 
 ---

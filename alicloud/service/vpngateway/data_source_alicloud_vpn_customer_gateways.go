@@ -75,6 +75,10 @@ func dataSourceAlicloudVpnCustomerGateways() *schema.Resource {
 							Type:     schema.TypeInt,
 							Computed: true,
 						},
+						"resource_group_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 					},
 				},
 			},
@@ -158,12 +162,13 @@ func vpnCgwsDecriptionAttributes(d *schema.ResourceData, vpnSetTypes []vpc.Custo
 	var s []map[string]interface{}
 	for _, vpn := range vpnSetTypes {
 		mapping := map[string]interface{}{
-			"id":          vpn.CustomerGatewayId,
-			"name":        vpn.Name,
-			"ip_address":  vpn.IpAddress,
-			"description": vpn.Description,
-			"create_time": TimestampToStr(vpn.CreateTime),
-			"asn":         vpn.Asn,
+			"id":                vpn.CustomerGatewayId,
+			"name":              vpn.Name,
+			"ip_address":        vpn.IpAddress,
+			"description":       vpn.Description,
+			"create_time":       TimestampToStr(vpn.CreateTime),
+			"asn":               vpn.Asn,
+			"resource_group_id": vpn.ResourceGroupId,
 		}
 		ids = append(ids, vpn.CustomerGatewayId)
 		names = append(names, vpn.Name)

@@ -32,7 +32,7 @@ The following arguments are supported:
 * `acl_action` - (Optional) The action that Cloud Firewall performs on the traffic. Valid values: `accept`, `drop`, `log`.
 * `destination` - (Optional) The destination address defined in the access control policy.
 * `ip_version` - (Optional) The IP version of the address in the access control policy.
-* `proto` - (Optional) The type of the protocol in the access control policy. Valid values: If `direction` is  `in`, the valid value is `ANY`. If `direction` is `out`, the valid values are `ANY`, `TCP`, `UDP`, `ICMP`.
+* `proto` - (Optional) The type of the protocol in the access control policy. Valid values: `ANY` when `direction` is `in`, and `ANY`, `TCP`, `UDP` or `ICMP` when `direction` is `out`.
 * `source` - (Optional) The source address in the access control policy.
 * `description` - (Optional) The description of the access control policy.
 * `lang` - (Optional) The language of the content within the response. Valid values: `en`, `zh`.

@@ -41,7 +41,7 @@ The following arguments are supported:
 * `disk_size` - (Optional) The size of the enhanced SSD (ESSD). Unit: GB.
 * `flow` - (Optional) The monthly data transfer quota. Unit: GB.
 * `memory` - (Optional) The memory size. Unit: GB.
-* `platform` - (Optional) Available in v1.161.0. The platform of Plan supported. Valid values: ["Linux", "Windows"].
+* `platform` - (Optional) Available in v1.161.0. The platform of Plan supported. Valid values: `Linux`, `Windows`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
