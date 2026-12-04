@@ -14,7 +14,7 @@ For information about RAM Role and how to use it, see [What is Role](https://www
 
 -> **NOTE:** Available since v1.0.0.
 
--> **NOTE:** When you want to destroy this resource forcefully(means remove all the relationships associated with it automatically and then destroy it) without set `force`  with `true` at beginning, you need add `force = true` to configuration file and run `terraform plan`, then you can delete resource forcefully.
+-> **NOTE:** To have Terraform detach policies before deleting this role, set `force = true` and run `terraform apply` while the role is still in the configuration. The delete operation uses the value saved in state.
 
 ## Example Usage
 
@@ -27,6 +27,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   min = 10000
   max = 99999
@@ -62,19 +70,17 @@ resource "alicloud_ram_role" "default" {
 
 The following arguments are supported:
 
-* `assume_role_policy_document` - (Optional, Available since v1.252.0) The trust policy that specifies one or more trusted entities to assume the RAM role. The trusted entities can be Alibaba Cloud accounts, Alibaba Cloud services, or identity providers (IdPs).
+* `assume_role_policy_document` - (Optional, Computed, String, Available since v1.252.0) The trust policy as a JSON string. Use `jsonencode` or a JSON heredoc to specify the accounts, services, or identity providers allowed to assume the role. On creation, this argument is required unless at least one of the deprecated `document`, `ram_users`, or `services` arguments is provided. Conflicts with the deprecated `document`, `version`, `ram_users`, and `services` arguments.
 * `description` - (Optional) The description of the RAM role. The description must be `1` to `1024` characters in length.
 * `max_session_duration` - (Optional, Int, Available since v1.105.0) The maximum session time of the RAM role. Default value: `3600`. Valid values: `3600` to `43200`.
-* `role_name` - (Optional, ForceNew, Available since v1.252.0) The name of the RAM role.
+* `role_name` - (Optional, Computed, ForceNew, String, Available since v1.252.0) The role name, 1 to 64 characters long. Use letters, digits, periods (.), or hyphens (-). Conflicts with the deprecated `name` argument. Changing the name replaces the role.
 * `tags` - (Optional, Map, Available since v1.252.0) The list of tags for the role.
-* `force` - (Optional, Bool) Specifies whether to force delete the Role. Default value: `false`. Valid values:
-  - `true`: Enable.
-  - `false`: Disable.
+* `force` - (Optional, Bool) Set to `true` to detach policies from the role before deletion. Defaults to `false`.
 * `name` - (Optional, ForceNew, Deprecated since v1.252.0) Field `name` has been deprecated from provider version 1.252.0. New field `role_name` instead.
 * `document` - (Optional, Deprecated since v1.252.0) Field `document` has been deprecated from provider version 1.252.0. New field `assume_role_policy_document` instead.
 * `version` - (Optional, Deprecated since v1.49.0) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead.
-* `ram_users` - (Optional, List, Deprecated since v1.49.0) Field `ram_users` has been deprecated from provider version 1.49.0. New field `document` instead.
-* `services` - (Optional, List, Deprecated since v1.49.0) Field `services` has been deprecated from provider version 1.49.0. New field `document` instead.
+* `ram_users` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `ram_users` has been deprecated from provider version 1.49.0. New field `document` instead.
+* `services` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `services` has been deprecated from provider version 1.49.0. New field `document` instead.
 
 ## Attributes Reference
 

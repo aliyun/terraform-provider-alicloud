@@ -16,6 +16,8 @@ For information about Actiontrail Trail and how to use it, see [What is Trail](h
 
 -> **NOTE:** Available since v1.95.0.
 
+-> **NOTE:** At least one of `oss_bucket_name`, `sls_project_arn`, and `max_compute_project_arn` must be specified to define the delivery target of the trail. Omitting all three is rejected by the ActionTrail `CreateTrail`/`UpdateTrail` API at apply time, so set one of them to avoid an apply-time error.
+
 ## Example Usage
 
 Basic Usage
@@ -27,6 +29,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "terraform-example"
 }
@@ -65,11 +75,9 @@ resource "alicloud_actiontrail_trail" "default" {
 
 The following arguments are supported:
 
--> **NOTE:** At least one of `oss_bucket_name`, `sls_project_arn`, and `max_compute_project_arn` must be specified to define the delivery target of the trail. Omitting all three is rejected by the ActionTrail `CreateTrail`/`UpdateTrail` API at apply time, so set one of them to avoid an apply-time error.
-
-* `data_event_trail_region` - (Optional, Available since v1.264.0) The regions where the trail tracks data events. The value is a comma-separated list of region IDs.
+* `data_event_trail_region` - (Optional, String, Available since v1.264.0) The regions where the trail tracks data events, as a comma-separated string of region IDs. Required when configuring `event_selectors`. Configure both arguments together.
 * `event_rw` - (Optional) The read/write type of the events to be delivered. Default value: `All`. Valid values: `Read`, `Write`, `All`.
-* `event_selectors` - (Optional, Available since v1.264.0) The configuration of the data event selector. This parameter is a JSON array that can contain a maximum of 20 elements.
+* `event_selectors` - (Optional, String, Available since v1.264.0) The data event selectors as a JSON string encoding an array of up to 20 objects. Use `jsonencode` and configure `data_event_trail_region` with it. Each object identifies a supported service with `ServiceName`. `ReadWriteType` selects the data event type. Valid values: `Read`, `Write`, `All`. The `EventName` and `ResourceArn` filters use `Equals` and `NotEquals` arrays, with at most 10 values in total per filter. See [PutDataEventSelector](https://www.alibabacloud.com/help/en/actiontrail/developer-reference/api-actiontrail-2020-07-06-putdataeventselector) for supported selector structure.
 * `is_organization_trail` - (Optional, ForceNew, Bool) Specifies whether to create a multi-account trail. Default value: `false`. Valid values:
   - `true`: Creates a multi-account trail.
   - `false`: Creates a single-account trail.
@@ -81,7 +89,7 @@ The following arguments are supported:
 * `sls_project_arn` - (Optional) The ARN of the Simple Log Service project to which the trail delivers logs.
 * `sls_write_role_arn` - (Optional) The ARN of the role that ActionTrail assumes to deliver operation events to the Simple Log Service project.
 * `status` - (Optional) The status of the trail. Default value: `Enable`. Valid values: `Enable`, `Disable`.
-* `trail_name` - (Optional, ForceNew, Available since v1.95.0) The name of the trail to be created.
+* `trail_name` - (Optional, Computed, ForceNew, String, Available since v1.95.0) The trail name, unique within the account. It must be 6 to 36 characters long, start with a lowercase letter, and contain only lowercase letters, digits, hyphens (-), and underscores (_). Specify exactly one of `trail_name` and the deprecated `name` argument. Changing the name replaces the trail.
 * `trail_region` - (Optional) The region of the trail.
 * `name` - (Optional, ForceNew, Deprecated since v1.95.0) Field `name` has been deprecated from provider version 1.95.0. New field `trail_name` instead.
 * `role_name` - (Deprecated since v1.118.0) Field `role_name` has been deprecated from provider version 1.118.0.

@@ -4,6 +4,7 @@ FEATURES:
 
 - **New Resource:** `alicloud_bss_open_api_report_definition`
 - **New Resource:** `alicloud_cms_contact`
+- **New Resource:** `alicloud_dlf_next_catalog`
 - **New Resource:** `alicloud_esa_error_pages_redirect_rule`
 - **New Resource:** `alicloud_express_connect_router_route_map_association`
 - **New Resource:** `alicloud_ram_account_access_key_policy`
@@ -13,6 +14,7 @@ FEATURES:
 - **New Resource:** `alicloud_vpc_prefix_list_entry`
 - **New Data Source:** `alicloud_bss_open_api_report_definitions`
 - **New Data Source:** `alicloud_cms_contacts`
+- **New Data Source:** `alicloud_dlf_next_catalogs`
 - **New Data Source:** `alicloud_express_connect_router_route_map_associations`
 - **New Data Source:** `alicloud_max_compute_quotas`
 - **New Data Source:** `alicloud_ram_account_access_key_policy`
@@ -23,6 +25,8 @@ FEATURES:
 
 ENHANCEMENTS:
 
+- CMS group metric rules support in-place updates to `interval`.
+- Clarify CMS contact group types and configuration and lifecycle behavior for ActionTrail, SLS, OSS and RAM resources.
 - docs: correct alicloud_eflo_cluster and alicloud_eflo_node_group `system_disk` and `file_system_mount_enabled` version annotations to v2.4.0.
 - API Gateway supports existing SLS projects and route deployment.
 - ECP instances expose private and public IP addresses. GA ACL names and entry descriptions accept Chinese characters.
@@ -36,6 +40,8 @@ ENHANCEMENTS:
 
 BUG FIXES:
 
+- Suppress equivalent JSON policy diffs for SLS log projects.
+- Recognize server errors in wrapped SDK messages when classifying retries.
 - Handle transient ESA delivery task creation errors, throttled cache reserve reads and global compression rule updates.
 - Treat missing ECS security group rules as successfully deleted.
 - Complete creation of triggered OOS executions and force deletion of waiting executions.
