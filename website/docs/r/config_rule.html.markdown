@@ -68,15 +68,15 @@ The following arguments are supported:
 * `rule_name` - (Required, ForceNew) The name of the rule.
 * `source_identifier` - (Required, ForceNew) The identifier of the rule.  For a managed rule, the value is the name of the managed rule. For a custom rule, the value is the ARN of the custom rule.
 * `source_owner` - (Required, ForceNew) Specifies whether you or Alibaba Cloud owns and manages the rule. Valid values:  `CUSTOM_FC`: The rule is a custom rule and you own the rule. `ALIYUN`: The rule is a managed rule and Alibaba Cloud owns the rule
-* `status` - (Optional) The status of the rule. Valid values: ACTIVE: The rule is monitoring the configurations of target resources. DELETING_RESULTS: The compliance evaluation result returned by the rule is being deleted. EVALUATING: The rule is triggered and is evaluating whether the configurations of target resources are compliant. INACTIVE: The rule is disabled from monitoring the configurations of target resources.
+* `status` - (Optional) The status of the rule. Valid values: `ACTIVE`: The rule is monitoring the configurations of target resources. DELETING_RESULTS: The compliance evaluation result returned by the rule is being deleted. EVALUATING: The rule is triggered and is evaluating whether the configurations of target resources are compliant. INACTIVE: The rule is disabled from monitoring the configurations of target resources.
 * `tag_key_scope` - (Optional) The rule monitors the tag key, only applies to rules created based on managed rules.
 * `tag_value_scope` - (Optional) The rule monitors the tag value, only applies to rules created based on managed rules.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `source_detail_message_type` - (Deprecated) Field 'source_detail_message_type' has been deprecated from provider version 1.124.1. New field 'config_rule_trigger_types' instead.
-* `source_maximum_execution_frequency` - (Deprecated) Field 'source_maximum_execution_frequency' has been deprecated from provider version 1.124.1. New field 'maximum_execution_frequency' instead.
-* `scope_compliance_resource_types` - (Deprecated) Field 'scope_compliance_resource_types' has been deprecated from provider version 1.124.1. New field 'resource_types_scope' instead.
+* `source_detail_message_type` - (Deprecated) Field `source_detail_message_type` has been deprecated from provider version 1.124.1. New field `config_rule_trigger_types` instead.
+* `source_maximum_execution_frequency` - (Deprecated) Field `source_maximum_execution_frequency` has been deprecated from provider version 1.124.1. New field `maximum_execution_frequency` instead.
+* `scope_compliance_resource_types` - (Deprecated) Field `scope_compliance_resource_types` has been deprecated from provider version 1.124.1. New field `resource_types_scope` instead.
 
 ## Attributes Reference
 

@@ -364,7 +364,7 @@ The following arguments are supported:
 
 ### `group_configuration`
 
-* `type` - (Required) Group configuration type, including no_group, labels_auto, custom.
+* `type` - (Required) Group configuration type, including `no_group`, `labels_auto`, custom.
 * `fields` - (Optional) Group configuration's fields list when type is custom.
 
 ---
@@ -378,7 +378,7 @@ The following arguments are supported:
 
 ### `join_configurations`
 
-* `type` - (Required) Join type, including cross_join, inner_join, left_join, right_join, full_join, left_exclude, right_exclude, concat, no_join.
+* `type` - (Required) Join type, including `cross_join`, `inner_join`, `left_join`, `right_join`, `full_join`, `left_exclude`, `right_exclude`, concat, `no_join`.
 * `condition` - (Required) Join condition.
 
 ---

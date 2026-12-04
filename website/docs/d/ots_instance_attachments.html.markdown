@@ -49,7 +49,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The attachments supports the following attributes:
 
-* `id` - The resource ID, the value is same as "instance_name".
+* `id` - The resource ID, the value is same as "`instance_name`".
 * `domain` - The domain of the instance attachment.
 * `endpoint` - The access endpoint of the instance attachment.
 * `region` - The region of the instance attachment.

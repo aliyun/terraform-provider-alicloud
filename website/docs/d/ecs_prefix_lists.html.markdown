@@ -36,7 +36,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed)  A list of Prefix List IDs.
 * `name_regex` - (Optional) A regex string to filter results by `prefix_list_name`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Specifies whether to return detailed information about the prefix list entries. Default: false.
+* `enable_details` - (Optional) Specifies whether to return detailed information about the prefix list entries. Default: `false`.
 
 ## Attributes Reference
 

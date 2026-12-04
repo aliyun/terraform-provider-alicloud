@@ -60,8 +60,8 @@ The following arguments are supported:
 * `proxy_ip` - (ForceNew, Optional) The IP address of the proxy.
 * `probe_version` - (ForceNew, Optional) The version of the probe.
 * `service_ip_list` - (Computed, Optional) Listen to the IP address list.
-* `uuid` - (ForceNew, Optional) Machine uuid, **probe_type** is `host_probe`. This value cannot be empty.
-* `vpc_id` - (ForceNew, Optional) The ID of the VPC. **probe_type** is `vpc_black_hole_probe`. This value cannot be empty.
+* `uuid` - (ForceNew, Optional) Machine uuid, `probe_type` is `host_probe`. This value cannot be empty.
+* `vpc_id` - (ForceNew, Optional) The ID of the VPC. `probe_type` is `vpc_black_hole_probe`. This value cannot be empty.
 
 ---
 

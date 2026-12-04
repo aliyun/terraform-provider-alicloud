@@ -191,7 +191,7 @@ The notification_settings-notification_channels supports the following:
 
 The notification_settings-notification_receivers supports the following:
 
-* `receiver_type` - (Optional) The type of the receiver. Valid values: AliyunUid/DingToken/FeishuToken/WebHookUrl.
+* `receiver_type` - (Optional) The type of the receiver. Valid values: `AliyunUid`/`DingToken`/`FeishuToken`/`WebHookUrl`.
 * `receiver_values` - (Optional, List) Receiver Value List
 
 ---

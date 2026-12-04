@@ -99,7 +99,7 @@ The following arguments are supported:
 * `security_enhancement_strategy` - (Optional, ForceNew) The security enhancement strategy. Valid values:
   - `Active`: Enable security enhancement strategy, it only works on system images.
   - `Deactive`: Disable security enhancement strategy, it works on all images.
-* `instance_name` - (Optional, ForceNew) The name of the ECS. This instance_name can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin with a hyphen, and must not begin with `http://` or `https://`.
+* `instance_name` - (Optional, ForceNew) The name of the ECS. This `instance_name` can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin with a hyphen, and must not begin with `http://` or `https://`.
 * `password` - (Optional, Sensitive, ForceNew) The password to an instance is a string of 8 to 30 characters. It must contain uppercase/lowercase letters and numerals, but cannot contain special symbols.
 * `password_inherit` - (Optional, ForceNew) Whether to use the password preset in the image.
 * `zone_id` - (Optional, ForceNew, Computed)The ID of the zone in which to create the instance.

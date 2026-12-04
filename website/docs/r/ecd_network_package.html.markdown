@@ -54,7 +54,7 @@ resource "alicloud_ecd_network_package" "default" {
 
 The following arguments are supported:
 
-* `bandwidth` - (Required) The bandwidth of package public network bandwidth peak. Valid values: 1~200. Unit:Mbps.
+* `bandwidth` - (Required) The bandwidth of package public network bandwidth peak. Valid values: `1~200`. Unit:Mbps.
 * `office_site_id` - (Required, ForceNew) The ID of office site.
 
 ## Attributes Reference

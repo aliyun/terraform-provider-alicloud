@@ -105,7 +105,7 @@ The following arguments are supported:
   - `ddosDip`: Anti-DDoS Premium.
 
   -> **NOTE:** From version 1.214.0, `product_type` can be set to `ddosDip`.
-* `period` - (Optional, Int) The duration that you will buy DdosCoo instance (in month). Valid values: [1~9], `12`, `24`, `36`. Default value: `1`. At present, the provider does not support modify `period`.
+* `period` - (Optional, Int) The duration that you will buy DdosCoo instance (in month). Valid values: `1~9`, `12`, `24`, `36`. Default value: `1`. At present, the provider does not support modify `period`.
 * `tags` - (Optional, Map, Available since v1.248.0) A mapping of tags to assign to the resource.
 * `modify_type` - (Optional, Available since v1.248.0) The type of modification. Valid values: `UPGRADE`, `DOWNGRADE`.
 

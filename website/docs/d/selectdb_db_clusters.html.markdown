@@ -81,10 +81,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The clusters supports the following:
 
-* `id` - The resource ID in terraform of DBCluster. It formats as <db_instance_id>:<db_cluster_id>.
+* `id` - The resource ID in terraform of DBCluster. It formats as `<db_instance_id>:<db_cluster_id>`.
 * `db_cluster_id` - The cluster ID.
 * `db_instance_id` - The instance ID.
-* `db_cluster_class` - The DBCluster class. db_cluster_class has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
+* `db_cluster_class` - The DBCluster class. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
 * `db_cluster_description` - The DBCluster description.
 * `engine` - The Engine of the DBCluster.
 * `engine_version` - The engine version of the DBCluster.

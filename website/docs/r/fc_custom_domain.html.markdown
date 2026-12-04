@@ -144,8 +144,8 @@ The route_config supports the following:
 The cert_config supports the following:
 
 * `cert_name` - (Required) The name of the certificate, used to distinguish different certificates.
-* `private_key` - (Required) Private key of the HTTPS certificates, follow the 'pem' format.
-* `certificate` - (Required) Certificate data of the HTTPS certificates, follow the 'pem' format.
+* `private_key` - (Required) Private key of the HTTPS certificates, follow the `pem` format.
+* `certificate` - (Required) Certificate data of the HTTPS certificates, follow the `pem` format.
 
 ## Attributes Reference
 

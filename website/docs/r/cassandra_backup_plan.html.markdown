@@ -79,7 +79,7 @@ The following arguments are supported:
 * `backup_time` - (Required) The start time of the backup task each day. The time is displayed in UTC and denoted by Z.
 * `cluster_id` - (Required, ForceNew) The ID of the cluster for the backup.
 * `data_center_id` - (Required, ForceNew) The ID of the data center for the backup in the cluster.
-* `retention_period` - (Optional, Computed) The duration for which you want to retain the backup. Valid values: 1 to 30. Unit: days. Default value: `30`.
+* `retention_period` - (Optional, Computed) The duration for which you want to retain the backup. Valid values: `1` to `30`. Unit: days. Default value: `30`.
 
 ## Attributes Reference
 

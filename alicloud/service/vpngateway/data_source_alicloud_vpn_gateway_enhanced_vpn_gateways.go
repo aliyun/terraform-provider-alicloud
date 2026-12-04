@@ -68,6 +68,10 @@ func dataSourceAliCloudVpnGatewayEnhancedVpnGateways() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"resource_group_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"status": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -205,6 +209,7 @@ func dataSourceAliCloudVpnGatewayEnhancedVpnGatewayRead(d *schema.ResourceData, 
 		mapping["disaster_recovery_vswitch_id"] = objectRaw["DisasterRecoveryVSwitchId"]
 		mapping["gateway_type"] = objectRaw["GatewayType"]
 		mapping["network_type"] = objectRaw["NetworkType"]
+		mapping["resource_group_id"] = objectRaw["ResourceGroupId"]
 		mapping["status"] = objectRaw["Status"]
 		mapping["vswitch_id"] = objectRaw["VSwitchId"]
 		mapping["vpc_id"] = objectRaw["VpcId"]
@@ -266,6 +271,7 @@ func dataSourceAliCloudVpnGatewayEnhancedVpnGatewayReadDescription(d *schema.Res
 	mapping["disaster_recovery_vswitch_id"] = objectRaw["DisasterRecoveryVSwitchId"]
 	mapping["gateway_type"] = objectRaw["GatewayType"]
 	mapping["network_type"] = objectRaw["NetworkType"]
+	mapping["resource_group_id"] = objectRaw["ResourceGroupId"]
 	mapping["status"] = objectRaw["Status"]
 	mapping["vswitch_id"] = objectRaw["VSwitchId"]
 	mapping["vpc_id"] = objectRaw["VpcId"]

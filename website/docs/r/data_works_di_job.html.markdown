@@ -322,7 +322,7 @@ The table_mappings supports the following:
 The table_mappings-source_object_selection_rules supports the following:
 
 * `action` - (Optional) Select an action. Value range: Include/Exclude
-* `expression` - (Optional) Expression, such as mysql_table_1
+* `expression` - (Optional) Expression, such as `mysql_table_1`
 * `expression_type` - (Optional) Expression type, value range: Exact/Regex
 * `object_type` - (Optional) Object type, optional enumeration value:
 

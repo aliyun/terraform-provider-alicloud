@@ -2,6 +2,7 @@
 package vpngateway
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"time"
@@ -59,6 +60,11 @@ func resourceAliCloudVpnGatewayEnhancedVpnGateway() *schema.Resource {
 				Optional: true,
 				ForceNew: true,
 			},
+			"resource_group_id": {
+				Type:     schema.TypeString,
+				Optional: true,
+				Computed: true,
+			},
 			"status": {
 				Type:     schema.TypeString,
 				Computed: true,
@@ -109,6 +115,9 @@ func resourceAliCloudVpnGatewayEnhancedVpnGatewayCreate(d *schema.ResourceData, 
 	}
 	if v, ok := d.GetOk("network_type"); ok {
 		request["NetworkType"] = v
+	}
+	if v, ok := d.GetOk("resource_group_id"); ok {
+		request["ResourceGroupId"] = v
 	}
 	if v, ok := d.GetOk("disaster_recovery_vswitch_id"); ok {
 		request["DisasterRecoveryVSwitchId"] = v
@@ -166,6 +175,7 @@ func resourceAliCloudVpnGatewayEnhancedVpnGatewayRead(d *schema.ResourceData, me
 	d.Set("disaster_recovery_vswitch_id", objectRaw["DisasterRecoveryVSwitchId"])
 	d.Set("gateway_type", objectRaw["GatewayType"])
 	d.Set("network_type", objectRaw["NetworkType"])
+	d.Set("resource_group_id", objectRaw["ResourceGroupId"])
 	d.Set("status", objectRaw["Status"])
 	d.Set("vswitch_id", objectRaw["VSwitchId"])
 	d.Set("vpc_id", objectRaw["VpcId"])
@@ -240,6 +250,27 @@ func resourceAliCloudVpnGatewayEnhancedVpnGatewayUpdate(d *schema.ResourceData, 
 		vPNGatewayServiceV2 := VPNGatewayServiceV2{client}
 		if err := vPNGatewayServiceV2.SetResourceTags(d, "VpnGateWay"); err != nil {
 			return errs.WrapError(err)
+		}
+	}
+
+	if v, ok := d.GetOk("resource_group_id"); ok && !d.IsNewResource() && d.HasChange("resource_group_id") {
+		moveAction := "MoveVpnResourceGroup"
+		moveRequest := make(map[string]interface{})
+		moveRequest["InstanceId"] = d.Id()
+		moveRequest["RegionId"] = client.RegionId
+		moveRequest["ResourceType"] = "VpnGateWay"
+		moveRequest["NewResourceGroupId"] = v
+		response, err = helper.RetryWithPolicy(context.Background(), d.Timeout(schema.TimeoutUpdate), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+			return client.RpcPost("Vpc", "2016-04-28", moveAction, nil, moveRequest, false)
+		})
+		logs.AddDebug(moveAction, response, moveRequest)
+		if err != nil {
+			return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), moveAction, errs.AlibabaCloudSdkGoERROR)
+		}
+		vPNGatewayServiceV2 := VPNGatewayServiceV2{client}
+		stateConf := helper.BuildStateConf([]string{}, []string{"active"}, d.Timeout(schema.TimeoutUpdate), 5*time.Second, vPNGatewayServiceV2.VpnGatewayEnhancedVpnGatewayStateRefreshFunc(d.Id(), "Status", []string{}))
+		if _, err := stateConf.WaitForState(); err != nil {
+			return errs.WrapErrorf(err, errs.IdMsg, d.Id())
 		}
 	}
 	return resourceAliCloudVpnGatewayEnhancedVpnGatewayRead(d, meta)

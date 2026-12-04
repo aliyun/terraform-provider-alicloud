@@ -132,11 +132,11 @@ The following arguments are supported:
 
   Package year and Month value range: Month.
 
-  Default value: Month of the package, which is billed by volume. The default period is Hour.
+  Default value: `Month` of the package, which is billed by volume. The default period is Hour.
 * `primary_instance` - (Optional, ForceNew, Available since v1.230.0) The ID of the primary instance.
 * `primary_region` - (Optional, ForceNew, Available since v1.230.0) The primary instance Region.
 * `resource_group_id` - (Optional, ForceNew, Computed) The ID of the enterprise resource group to which the instance resides.
-* `series` - (Required, ForceNew) Series of OceanBase cluster instances-normal (default): Standard cluster version (cloud disk)-normal_SSD: Standard cluster version (local disk)-history: history Library cluster version.
+* `series` - (Required, ForceNew) Series of OceanBase cluster instances-normal (default): Standard cluster version (cloud disk)-`normal_SSD`: Standard cluster version (local disk)-history: history Library cluster version.
 * `zones` - (Required, ForceNew, Set) Information about the zone where the cluster is deployed.
 * `upgrade_spec_native` - (Optional, Available since v1.230.0) Valid values:
   - false: migration and configuration change.

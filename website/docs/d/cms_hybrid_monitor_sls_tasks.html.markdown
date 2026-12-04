@@ -51,7 +51,7 @@ The tasks supports the following attributes:
 * `collect_interval` - The interval between the cloud monitoring plug-in collecting host monitoring data.
 * `collect_target_endpoint` - The address where the cloudmonitor Plug-In collects the monitoring data of the host.
 * `collect_target_path` - When the cloud monitor Agent collects, the relative path of the collection.
-* `collect_target_type` - The type of the monitoring data. Valid values: Spring, Tomcat, Nginx, Tengine, JVM, Redis, MySQL, and AWS.
+* `collect_target_type` - The type of the monitoring data. Valid values: `Spring`, `Tomcat`, `Nginx`, `Tengine`, `JVM`, `Redis`, `MySQL`, and `AWS`.
 * `collect_timout` - The timeout period for the cloudmonitor plug-in to collect host monitoring data.
 * `create_time` - Create the timestamp of the monitoring task. Unit: milliseconds.
 * `description` - Monitoring task description.

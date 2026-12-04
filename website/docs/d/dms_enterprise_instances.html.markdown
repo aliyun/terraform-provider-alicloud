@@ -38,11 +38,11 @@ The following arguments are supported:
 * `env_type` - (Optional) The type of the environment to which the database instance belongs.
 * `instance_source` - (Optional) The source of the database instance.
 * `instance_type` - (Optional) The type of the database instance.
-* `net_type` - (Optional) The network type of the database instance. Valid values: CLASSIC and VPC. For more information about the valid values, see the description of the RegisterInstance operation.
+* `net_type` - (Optional) The network type of the database instance. Valid values: `CLASSIC` and `VPC`. For more information about the valid values, see the description of the RegisterInstance operation.
 * `search_key` - (Optional) The keyword used to query database instances.
 * `tid` - (Optional) The ID of the tenant in Data Management (DMS) Enterprise.
-* `name_regex` - (Optional, Available since v1.100.0) A regex string to filter the results by the DMS Enterprise Instance instance_alias.
-* `instance_alias_regex` - (Optional) A regex string to filter the results by the DMS Enterprise Instance instance_alias.
+* `name_regex` - (Optional, Available since v1.100.0) A regex string to filter the results by the DMS Enterprise Instance `instance_alias`.
+* `instance_alias_regex` - (Optional) A regex string to filter the results by the DMS Enterprise Instance `instance_alias`.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference

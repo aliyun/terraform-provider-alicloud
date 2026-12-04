@@ -25,6 +25,23 @@ func GetUserHomeDir() (string, error) {
 // types are JSON-marshaled first. A leading "~" expands to the user's home
 // directory. An existing target file is removed before writing.
 func WriteToFile(filePath string, data interface{}) error {
+	return writeToFile(filePath, data, 422)
+}
+
+// WriteToFilePrivate persists data like WriteToFile but creates the target
+// file with owner-only permissions (0o600), for results that carry personal
+// data such as the contact email addresses and phone numbers a data source
+// exports. An existing target file is removed before writing so the mode
+// applies at creation: ioutil.WriteFile only applies the mode when it creates
+// the file, and the legacy mode 422 (0o646) on a reused path would leave the
+// group and other permission bits in place.
+func WriteToFilePrivate(filePath string, data interface{}) error {
+	return writeToFile(filePath, data, 0o600)
+}
+
+// writeToFile is the WriteToFile implementation; mode is the permission bits
+// the target file is created with.
+func writeToFile(filePath string, data interface{}, mode os.FileMode) error {
 	var out string
 	switch data.(type) {
 	case string:
@@ -56,7 +73,7 @@ func WriteToFile(filePath string, data interface{}) error {
 		}
 	}
 
-	return ioutil.WriteFile(filePath, []byte(out), 422)
+	return ioutil.WriteFile(filePath, []byte(out), mode)
 }
 
 // DataResourceIdHash generates a hash for the set hash function used by

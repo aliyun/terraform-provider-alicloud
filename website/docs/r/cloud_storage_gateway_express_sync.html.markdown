@@ -126,7 +126,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The resource ID in terraform of ExpressSync. The value is formate as <express_sync_id>.
+* `id` - The resource ID in terraform of ExpressSync. The value is formate as `<express_sync_id>`.
 
 ## Timeouts
 

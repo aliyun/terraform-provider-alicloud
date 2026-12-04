@@ -85,10 +85,10 @@ The following arguments are supported:
 * `prefix_list_id`- (Optional, ForceNew) The ID of the source/destination prefix list to which you want to control access.
 
   -> **NOTE:** If you specify `cidr_ip`,`source_security_group_id`,`ipv6_cidr_ip` parameter, this parameter is ignored.
-* `port_range` - (Optional, ForceNew) The range of port numbers relevant to the IP protocol. Default to "-1/-1". When the protocol is tcp or udp, each side port number range from 1 to 65535 and '-1/-1' will be invalid.
-  For example, `1/200` means that the range of the port numbers is 1-200. Other protocols' 'port_range' can only be "-1/-1", and other values will be invalid.
+* `port_range` - (Optional, ForceNew) The range of port numbers relevant to the IP protocol. Defaults to `-1/-1`. When the protocol is tcp or udp, each side port number range from 1 to 65535 and `-1/-1` will be invalid.
+  For example, `1/200` means that the range of the port numbers is 1-200. Other protocols' `port_range` can only be "-1/-1", and other values will be invalid.
 * `nic_type` - (Optional, ForceNew) Network type, can be either `internet` or `intranet`, the default value is `internet`.
-* `description` - (Optional) The description of the security group rule. The description can be up to 1 to 512 characters in length. Defaults to null.
+* `description` - (Optional) The description of the security group rule. The description can be up to 1 to 512 characters in length. Defaults to `null`.
 
   -> **NOTE:**  You must specify one of the following field: `cidr_ip`,`source_security_group_id`,`prefix_list_id`,`ipv6_cidr_ip`.
 

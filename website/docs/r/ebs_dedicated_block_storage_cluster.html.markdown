@@ -59,7 +59,7 @@ The following attributes are exported:
 * `delivery_capacity` - Capacity to be delivered in GB.
 * `description` - The description of the dedicated block storage cluster.
 * `expired_time` - The expiration time of the dedicated block storage cluster, in the Unix timestamp format, in seconds.
-* `performance_level` - Cloud disk performance level, possible values:-PL0.-PL1.-PL2.-PL3.> Only valid in SupportedCategory = cloud_essd.
+* `performance_level` - Cloud disk performance level, possible values: `PL0`, `PL1`, `PL2` and `PL3`. Only valid in SupportedCategory = `cloud_essd`.
 * `status` - The status of the resource
 * `supported_category` - This parameter is not supported.
 * `used_capacity` - The used (created disk) capacity of the current cluster, in GB

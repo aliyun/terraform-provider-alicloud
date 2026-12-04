@@ -102,7 +102,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the resource.
-* `update` - (Defaults to 5 mins, Available since v1.292.0) Used when update the resource.
+* `update` - (Defaults to `5` mins, Available since v1.292.0) Used when update the resource.
 * `delete` - (Defaults to 5 mins) Used when delete the resource.
 
 ## Import

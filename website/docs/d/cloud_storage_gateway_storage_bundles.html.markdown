@@ -37,7 +37,7 @@ The following arguments are supported:
 * `name_regex` - (Optional) A regex string to filter results by Storage Bundle name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 * `page_number` - (Optional) Page number.
-* `page_size` - (Optional) Page size. Default to 50.
+* `page_size` - (Optional) Page size. Default to `50`.
 
 ## Attributes Reference
 

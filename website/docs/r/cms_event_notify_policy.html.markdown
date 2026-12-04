@@ -155,9 +155,9 @@ The notify_strategy-routes-channels supports the following:
 
 The notify_strategy-routes-effect_time_range supports the following:
 
-* `day_in_week` - (Optional, List) The effective days of the week. Valid values: 0 to 6 (0 indicates Sunday and 6 indicates Saturday).
-* `end_time_in_minute` - (Optional, Int) The end time in minutes. Valid values: 0 to 1439.
-* `start_time_in_minute` - (Optional, Int) The start time in minutes. Valid values: 0 to 1438.
+* `day_in_week` - (Optional, List) The effective days of the week. Valid values: `0` to `6` (0 indicates Sunday and 6 indicates Saturday).
+* `end_time_in_minute` - (Optional, Int) The end time in minutes. Valid values: `0` to `1439`.
+* `start_time_in_minute` - (Optional, Int) The start time in minutes. Valid values: `0` to `1438`.
 * `time_zone` - (Optional) The time zone, such as Asia/Shanghai.
 
 ---

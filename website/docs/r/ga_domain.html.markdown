@@ -45,7 +45,7 @@ resource "alicloud_ga_domain" "default" {
 The following arguments are supported:
 
 * `accelerator_id` - (Required, ForceNew) The ID of the global acceleration instance.
-* `domain` - (Required, ForceNew) The accelerated domain name to be added. only top-level domain names are supported, such as 'example.com'.
+* `domain` - (Required, ForceNew) The accelerated domain name to be added. only top-level domain names are supported, such as `example.com`.
 
 ## Attributes Reference
 

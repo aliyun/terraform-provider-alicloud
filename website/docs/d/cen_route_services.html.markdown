@@ -61,4 +61,4 @@ The services supports the following attributes:
 * `host_region_id` - The region of the cloud service.
 * `host_vpc_id` - The VPC associated with the cloud service.
 * `status` - The status of the cloud service.
-* `update_interval` - The update interval. Default value: 5. The value cannot be modified.
+* `update_interval` - The update interval. Default value: `5`. The value cannot be modified.

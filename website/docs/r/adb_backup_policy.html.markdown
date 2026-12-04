@@ -71,14 +71,14 @@ The alicloud_adb_backup_policy resource allows you to manage your adb cluster po
 The following arguments are supported:
 
 * `db_cluster_id` - (Required, ForceNew) The Id of cluster that can run database.
-* `preferred_backup_period` - (Required) ADB Cluster backup period. Valid values: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday].
+* `preferred_backup_period` - (Required) ADB Cluster backup period. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
 * `preferred_backup_time` - (Required) ADB Cluster backup time, in the format of HH:mmZ- HH:mmZ. Time setting interval is one hour. China time is 8 hours behind it.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `id` - The current backup policy resource ID. It is same as 'db_cluster_id'.
+* `id` - The current backup policy resource ID. It is same as `db_cluster_id`.
 * `backup_retention_period` - Cluster backup retention days, Fixed for 7 days, not modified.
 
 ## Import

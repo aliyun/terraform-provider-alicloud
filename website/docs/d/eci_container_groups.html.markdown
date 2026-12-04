@@ -115,7 +115,7 @@ The containers supports the following attributes:
 
 The ports supports the following attributes:
 
-* `port` - The port number. Valid values: 1 to 65535.
+* `port` - The port number. Valid values: `1` to `65535`.
 * `protocol` - Valid values: `TCP` and `UDP`.
 
 ---
@@ -185,7 +185,7 @@ The events supports the following attributes:
 * `message` - The content of the event.
 * `name` - The name of the object to which the event belongs.
 * `reason` - The name of the event.
-* `type` - The type of the event. Valid values: Normal and Warning.
+* `type` - The type of the event. Valid values: `Normal` and `Warning`.
 
 ---
 
@@ -223,7 +223,7 @@ The init_containers supports the following attributes:
 
 The ports supports the following attributes:
 
-* `port` - The port number. Valid values: 1 to 65535.
+* `port` - The port number. Valid values: `1` to `65535`.
 * `protocol` - Valid values: `TCP` and `UDP`.
 
 ---
