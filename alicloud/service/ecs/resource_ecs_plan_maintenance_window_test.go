@@ -16,6 +16,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	fwdatasource "github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	fwprovider "github.com/hashicorp/terraform-plugin-framework/provider"
 	providerschema "github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -563,15 +564,15 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowResponseDecoding(t *testing.T) {
 			if response.Diagnostics.HasError() {
 				t.Fatalf("Read diagnostics: %+v", response.Diagnostics)
 			}
-			var decoded struct {
-				Enable types.Bool  `tfsdk:"enable"`
-				Min    types.Int64 `tfsdk:"min_maintenance_interval"`
+			var enable types.Bool
+			var minInterval types.Int64
+			diagnostics := response.State.GetAttribute(context.Background(), path.Root("enable"), &enable)
+			diagnostics.Append(response.State.GetAttribute(context.Background(), path.Root("min_maintenance_interval"), &minInterval)...)
+			if diagnostics.HasError() {
+				t.Fatalf("decoding enable/min: %+v", diagnostics)
 			}
-			if diagnostics := response.State.Get(context.Background(), &decoded); diagnostics.HasError() {
-				t.Fatalf("decoding state: %+v", diagnostics)
-			}
-			if decoded.Enable.ValueBool() != tc.wantEnable || decoded.Min.ValueInt64() != tc.wantMin {
-				t.Fatalf("decoded enable/min = %v/%d, want %v/%d", decoded.Enable.ValueBool(), decoded.Min.ValueInt64(), tc.wantEnable, tc.wantMin)
+			if enable.ValueBool() != tc.wantEnable || minInterval.ValueInt64() != tc.wantMin {
+				t.Fatalf("decoded enable/min = %v/%d, want %v/%d", enable.ValueBool(), minInterval.ValueInt64(), tc.wantEnable, tc.wantMin)
 			}
 			if calls != 1 {
 				t.Fatalf("Read made %d Describe calls, want 1", calls)

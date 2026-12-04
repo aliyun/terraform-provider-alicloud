@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
@@ -174,18 +175,16 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceResponseDecoding(t *test
 			if response.Diagnostics.HasError() {
 				t.Fatalf("Read diagnostics: %+v", response.Diagnostics)
 			}
-			var decoded struct {
-				Windows types.List `tfsdk:"windows"`
+			var windows types.List
+			if diagnostics := response.State.GetAttribute(context.Background(), path.Root("windows"), &windows); diagnostics.HasError() {
+				t.Fatalf("decoding windows: %+v", diagnostics)
 			}
-			if diagnostics := response.State.Get(context.Background(), &decoded); diagnostics.HasError() {
-				t.Fatalf("decoding state: %+v", diagnostics)
+			if len(windows.Elements()) != 1 {
+				t.Fatalf("decoded %d windows, want 1", len(windows.Elements()))
 			}
-			if len(decoded.Windows.Elements()) != 1 {
-				t.Fatalf("decoded %d windows, want 1", len(decoded.Windows.Elements()))
-			}
-			window, ok := decoded.Windows.Elements()[0].(types.Object)
+			window, ok := windows.Elements()[0].(types.Object)
 			if !ok {
-				t.Fatalf("decoded window has type %T", decoded.Windows.Elements()[0])
+				t.Fatalf("decoded window has type %T", windows.Elements()[0])
 			}
 			attributes := window.Attributes()
 			enable := attributes["enable"].(types.Bool)
