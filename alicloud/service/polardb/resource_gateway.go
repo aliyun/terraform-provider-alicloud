@@ -169,6 +169,17 @@ func resourceGatewayCreate(d *schema.ResourceData, meta interface{}) error {
 		request["Period"] = d.Get("period")
 		request["UsedTime"] = d.Get("used_time")
 	}
+	if request["ZoneId"] == nil {
+		if v, ok := d.GetOk("vswitch_id"); ok {
+			// check vswitchId in zone
+			vpcService := VpcService{client}
+			vsw, err := vpcService.DescribeVSwitch(v.(string))
+			if err != nil {
+				return errs.WrapErrorf(err, errs.DefaultErrorMsg, "alicloud_polardb_gateway", "DescribeVSwitch", errs.AlibabaCloudSdkGoERROR)
+			}
+			request["ZoneId"] = vsw.ZoneId
+		}
+	}
 
 	response, err := client.RpcPost("polardb", "2017-08-01", action, nil, request, false)
 	logs.AddDebug(action, response, request)

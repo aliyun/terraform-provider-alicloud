@@ -41,7 +41,7 @@ resource "alicloud_polardb_gateway" "default" {
 
 The following arguments are supported:
 
-* `zone_id` - (Optional, ForceNew, Available since v1.290.0) The zone ID of the PolarDB gateway.
+* `zone_id` - (Optional, ForceNew, Available since v1.290.0) The zone ID of the PolarDB gateway. If not specified, it is inferred from the zone of the specified `vswitch_id`.
 * `db_cluster_class` - (Optional, ForceNew, Available since v1.290.0) The specifications of the PolarDB gateway.
 * `pay_type` - (Required, ForceNew, Available since v1.290.0) The billing method. Valid values: `Postpaid`, `Prepaid`.
 * `auto_renew` - (Optional, ForceNew, Available since v1.290.0) Whether to enable automatic renewal for a subscription gateway. Default value: `false`.
@@ -108,4 +108,4 @@ PolarDB Gateway can be imported using the ID, e.g.
 $ terraform import alicloud_polardb_gateway.example gw-abc12345678
 ```
 
--> **NOTE:** `pay_type`, `vpc_id`, `vswitch_id`, `db_type` and `db_cluster_class` are read back from the gateway attribute API after import. The API does not return `zone_id`, `security_group_id`, `auto_renew`, `period` or `used_time`, so these arguments stay empty in the imported state; setting any of them in the configuration after import will show a difference and force replacement, since they are all `ForceNew`.
+-> **NOTE:** `pay_type`, `vpc_id`, `vswitch_id`, `db_type` and `db_cluster_class` are read back from the gateway attribute API after import. The API does not return `zone_id`, `security_group_id`, `auto_renew`, `period` or `used_time`, so these arguments stay empty in the imported state; setting any of them in the configuration after import will show a difference and force replacement, since they are all `ForceNew`. When `zone_id` is omitted in the configuration, it is inferred from `vswitch_id` at creation time, which keeps the imported state consistent with the configuration.
