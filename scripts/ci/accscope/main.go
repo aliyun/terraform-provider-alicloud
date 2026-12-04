@@ -47,18 +47,33 @@ type declaration struct {
 	requestPackage                      string
 	interfaceMethods                    []string
 	structFields                        map[string]reference
-	mayPromoteOptionalCallbacks         bool
-	assets                              []string
-	test                                bool
-	isFunc                              bool
-	acc, unit                           bool
-	assertedTypes                       []string
-	privateTestFunc                     bool
-	sweeperAddress                      string
-	staticRegistration                  bool
-	accountSiteAlias                    reference
-	accountSiteChecks                   []reference
-	accountSiteCalls                    []string
+	funcType                            bool
+	// Package-level storage this declaration mutates (directly or through
+	// field, index and dereference chains). A certified unit consumer with
+	// such a write can hand a callback to code the reference graph never sees.
+	packageStateWrites map[string]bool
+	// Plain function names this declaration calls in its own package. Used to
+	// extend the package state write guard through same-package helper chains.
+	// Entries are either a plain name ("save"), a resolved same-package method
+	// ("helper.save"), or a wildcard for an unresolved receiver ("*.save").
+	callees []string
+	// Module-internal packages (other than the declaration's own) whose code
+	// this declaration calls. A consumer handing a callback to such a helper
+	// can have package state written where the same-package write guard never
+	// looks, so unit-only certification must reject it (fail-closed).
+	externalCalls               map[string]bool
+	mayPromoteOptionalCallbacks bool
+	assets                      []string
+	test                        bool
+	isFunc                      bool
+	acc, unit                   bool
+	assertedTypes               []string
+	privateTestFunc             bool
+	sweeperAddress              string
+	staticRegistration          bool
+	accountSiteAlias            reference
+	accountSiteChecks           []reference
+	accountSiteCalls            []string
 }
 
 type snapshot struct {
@@ -429,6 +444,24 @@ func packageValueName(expr ast.Expr, top map[ast.Node]bool) string {
 	return ""
 }
 
+// packageStorageName reports the package-level value at the root of a mutated
+// expression, following field, index and dereference chains: writing through
+// any of those shapes mutates state the whole package can observe.
+func packageStorageName(expr ast.Expr, top map[ast.Node]bool) string {
+	for {
+		switch x := ast.Unparen(expr).(type) {
+		case *ast.SelectorExpr:
+			expr = x.X
+		case *ast.IndexExpr:
+			expr = x.X
+		case *ast.StarExpr:
+			expr = x.X
+		default:
+			return packageValueName(ast.Unparen(expr), top)
+		}
+	}
+}
+
 func accountSiteValue(expr ast.Expr, pkg string, imports map[string]string, top map[ast.Node]bool, depth int) reference {
 	if depth > 8 {
 		return reference{}
@@ -775,6 +808,14 @@ func parseSource(s *snapshot, file string, data []byte) error {
 			s.accountSiteWrites[pkg+"::"+name] = true
 		}
 	}
+	recordPackageStateWrite := func(d *declaration, expr ast.Expr) {
+		if name := packageStorageName(expr, top); name != "" {
+			if d.packageStateWrites == nil {
+				d.packageStateWrites = map[string]bool{}
+			}
+			d.packageStateWrites[pkg+"::"+name] = true
+		}
+	}
 	initIndex := 0
 	add := func(name, receiver string, node ast.Node) *declaration {
 		key := name
@@ -836,6 +877,11 @@ func parseSource(s *snapshot, file string, data []byte) error {
 						d.structFields[name.Name] = typeReference(field.Type, pkg, imports)
 					}
 				}
+			case *ast.FuncType:
+				// A named function type can carry methods (e.g. a plancheck.PlanCheck
+				// callback). Values of it exist only where the type name appears, so
+				// its construction sites are traceable like struct receivers.
+				d.funcType = true
 			}
 		case *ast.ValueSpec:
 			for i, ident := range decl.Names {
@@ -924,16 +970,20 @@ func parseSource(s *snapshot, file string, data []byte) error {
 				if x.Tok != token.DEFINE {
 					for _, lhs := range x.Lhs {
 						recordAccountSiteWrite(lhs)
+						recordPackageStateWrite(d, lhs)
 					}
 				}
 			case *ast.RangeStmt:
 				if x.Tok == token.ASSIGN {
 					recordAccountSiteWrite(x.Key)
 					recordAccountSiteWrite(x.Value)
+					recordPackageStateWrite(d, x.Key)
+					recordPackageStateWrite(d, x.Value)
 				}
 			case *ast.UnaryExpr:
 				if x.Op == token.AND {
 					recordAccountSiteWrite(x.X)
+					recordPackageStateWrite(d, x.X)
 				}
 			case *ast.KeyValueExpr:
 				if key, ok := x.Key.(*ast.Ident); d.isFunc && ok && key.Name == "PreCheck" {
@@ -942,6 +992,60 @@ func parseSource(s *snapshot, file string, data []byte) error {
 					}
 				}
 			case *ast.CallExpr:
+				// Calls to plain same-package functions and function values are the
+				// channel through which a consumer can delegate a package state write.
+				if fn, ok := ast.Unparen(x.Fun).(*ast.Ident); ok {
+					d.callees = append(d.callees, fn.Name)
+					// A dot import re-exports another module package's names as plain
+					// identifiers; such a call is cross-package even without a selector.
+					if fn.Obj == nil {
+						if imported := imports["."]; strings.HasPrefix(imported, module+"alicloud") {
+							if d.externalCalls == nil {
+								d.externalCalls = map[string]bool{}
+							}
+							d.externalCalls[strings.TrimPrefix(imported, module)] = true
+						}
+					}
+				} else if fn, ok := ast.Unparen(x.Fun).(*ast.SelectorExpr); ok {
+					// Method calls delegate the same way: record the callee so the
+					// state write guard can follow helper-struct methods, and refuse
+					// unit-only certification when the target is another module
+					// package whose own state the callback may reach.
+					if alias, ok := fn.X.(*ast.Ident); ok && alias.Obj == nil && imports[alias.Name] != "" {
+						// Import-qualified call. Only another module package can host
+						// package state the callback reaches; framework and std calls
+						// cannot write module state on their own. A package can never
+						// import itself, so a module-internal import is always another
+						// package (including a _test file importing its sibling).
+						if imported := imports[alias.Name]; strings.HasPrefix(imported, module+"alicloud") {
+							if d.externalCalls == nil {
+								d.externalCalls = map[string]bool{}
+							}
+							d.externalCalls[strings.TrimPrefix(imported, module)] = true
+						}
+					} else {
+						target := valueType(fn.X, pkg, imports, 0)
+						if configureInterface(target) {
+							target = reference{}
+						}
+						if strings.HasPrefix(target.pkg, "alicloud") && !strings.Contains(target.pkg, "#") && target.pkg != pkg {
+							// The receiver type lives in another module package; its
+							// methods may write that package's state.
+							if d.externalCalls == nil {
+								d.externalCalls = map[string]bool{}
+							}
+							d.externalCalls[target.pkg] = true
+						} else if target.factory || target.field != "" || target.resultIndex > 0 || target.name == "" {
+							// Receiver type not statically known (factory result,
+							// field selection, unresolved cross-file name): match any
+							// method of that name in the caller's package.
+							d.callees = append(d.callees, "*."+fn.Sel.Name)
+						} else {
+							// Same-package receiver: record the declared type name.
+							d.callees = append(d.callees, target.name+"."+fn.Sel.Name)
+						}
+					}
+				}
 				if d.isFunc {
 					if site, ok := accountSiteFromCheck(x, pkg, imports, top); ok {
 						d.accountSiteChecks = append(d.accountSiteChecks, site)
@@ -1745,6 +1849,59 @@ func sortedKeys(values map[string]bool) []string {
 	return keys
 }
 
+// stateWritingDeclarations marks every declaration that writes package-level
+// storage directly or through a call to a same-package function, function
+// value or method. A certified unit consumer can hand a callback to such a
+// helper and the stored value then reaches acceptance tests through storage
+// the reference graph never connects, so the closure stays conservative: a
+// callee name matching several declarations (build variants, shadowing,
+// method-name wildcards for unresolved receivers) follows every match, and
+// call cycles mark each participant.
+func stateWritingDeclarations(s *snapshot) map[string]bool {
+	byName := map[string][]*declaration{}
+	for _, d := range s.decls {
+		if d.receiver == "" {
+			byName[d.pkg+"::"+d.name] = append(byName[d.pkg+"::"+d.name], d)
+			continue
+		}
+		// Receiver methods are delegation targets like plain functions: index
+		// them by declared receiver and by bare method name so a call whose
+		// receiver type stayed unresolved still reaches them.
+		byName[d.pkg+"::"+d.receiver+"."+d.name] = append(byName[d.pkg+"::"+d.receiver+"."+d.name], d)
+		byName[d.pkg+"::*."+d.name] = append(byName[d.pkg+"::*."+d.name], d)
+	}
+	// callee id -> caller ids; only names resolving inside the same package.
+	callers := map[string][]string{}
+	for id, d := range s.decls {
+		for _, name := range d.callees {
+			for _, target := range byName[d.pkg+"::"+name] {
+				callers[target.id] = append(callers[target.id], id)
+			}
+		}
+	}
+	writes := map[string]bool{}
+	for id, d := range s.decls {
+		if len(d.packageStateWrites) != 0 {
+			writes[id] = true
+		}
+	}
+	for changed := true; changed; {
+		changed = false
+		for callee, ids := range callers {
+			if !writes[callee] {
+				continue
+			}
+			for _, id := range ids {
+				if !writes[id] {
+					writes[id] = true
+					changed = true
+				}
+			}
+		}
+	}
+	return writes
+}
+
 // A _test.go file is compiled only into its directory's test binary. A production
 // file can reach other binaries through imports, including imports removed in head.
 func possibleConsumers(before, after *snapshot, file string) (tests, production map[string]bool) {
@@ -1926,6 +2083,7 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	}
 	snapshots := []*snapshot{before, after}
 	graphs := []map[string][]edge{reverseGraph(before), reverseGraph(after)}
+	stateWrites := []map[string]bool{stateWritingDeclarations(before), stateWritingDeclarations(after)}
 	uncertain := map[string]map[string]bool{}
 	expand := func(file, reason string) {
 		if uncertain[file] == nil {
@@ -2050,8 +2208,17 @@ func selectScope(before, after *snapshot, files []string) accScope {
 	}
 	// Protocol servers invoke methods through interfaces. A private test
 	// receiver constructed exclusively by standalone unit tests cannot be
-	// delivered to an acceptance test. Type references in helpers, fixtures,
-	// initializers, or tests invoked by other functions keep normal analysis.
+	// delivered to an acceptance test. Receivers backed by a struct or a named
+	// function type qualify: values of either shape exist only where the type
+	// is named, so every construction site stays in the reference graph. Type
+	// references in helpers, fixtures, initializers, or tests invoked by other
+	// functions keep normal analysis. A certified consumer that mutates
+	// package-level state — or delegates to a same-package helper, function or
+	// method that does — breaks that proof (or the receiver method itself): the
+	// stored value can reach an acceptance test through storage the reference
+	// graph never connects, and so does a consumer handing the callback to
+	// another module package, whose own state this analysis never inspects. In
+	// both cases the receiver stays fail-closed.
 	unitTestMethod := func(old, current *declaration) bool {
 		if hasLinkname {
 			return false
@@ -2064,9 +2231,20 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				ast.IsExported(d.receiver) || snapshots[i].hazards[d.file] != "" {
 				return false
 			}
+			// The receiver method may write itself into package state, directly
+			// or through a same-package helper call chain.
+			if stateWrites[i][d.id] {
+				return false
+			}
+			// A call into another module package hands the callback to code whose
+			// own package state this analysis never inspects, so refuse the
+			// unit-only proof instead of assuming the callee stays clean.
+			if len(d.externalCalls) != 0 {
+				return false
+			}
 			// Only certify a receiver declared in the same test file.
 			typ := snapshots[i].decls[d.pkg+":"+d.receiver+"@"+d.file]
-			if typ == nil || typ.structFields == nil {
+			if typ == nil || (typ.structFields == nil && !typ.funcType) {
 				return false
 			}
 			found := false
@@ -2075,7 +2253,8 @@ func selectScope(before, after *snapshot, files []string) accScope {
 				if use.receiver == d.receiver && use.pkg == d.pkg {
 					continue
 				}
-				if e.ambiguity != "" || !use.unit || len(graphs[i][use.id]) != 0 {
+				if e.ambiguity != "" || !use.unit || len(graphs[i][use.id]) != 0 || stateWrites[i][use.id] ||
+					len(use.externalCalls) != 0 {
 					return false
 				}
 				found = true
