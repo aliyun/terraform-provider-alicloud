@@ -110,9 +110,9 @@ to create SLS project, store and store index one-click, like ECS instances.
 
 The following arguments are supported:
 
-* `policy` - (Optional, Available since v1.197.0) The project's access policy as a JSON string. Terraform checks the JSON syntax during planning.
+* `policy` - (Optional, String, Available since v1.197.0) The project's access policy as a JSON string. Use `jsonencode` to encode a Terraform object or provide a JSON heredoc. Terraform checks the JSON syntax during planning.
 * `description` - (Optional) Description.
-* `project_name` - (Optional, ForceNew, Available since v1.212.0) The name of the log project. It is the only in one Alicloud account. The project name is globally unique in Alibaba Cloud and cannot be modified after it is created. The naming rules are as follows:
+* `project_name` - (Optional, Computed, ForceNew, String, Available since v1.212.0) The globally unique project name. Specify exactly one of `project_name` and the deprecated `name`; use `project_name` for new configurations. Changing the name replaces the project. The naming rules are as follows:
   - The project name must be globally unique.
   - The name can contain only lowercase letters, digits, and hyphens (-).
   - It must start and end with a lowercase letter or number.

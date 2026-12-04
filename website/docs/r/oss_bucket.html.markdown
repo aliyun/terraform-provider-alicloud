@@ -28,6 +28,14 @@ Private Bucket
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -52,6 +60,14 @@ Static Website
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -75,6 +91,14 @@ Enable Logging
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -108,6 +132,14 @@ Referer configuration
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -136,6 +168,14 @@ Set lifecycle rule
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -339,6 +379,14 @@ Set bucket policy
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -375,6 +423,14 @@ When managing bucket configurations through standalone sub-resources such as `al
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -437,6 +493,14 @@ IA Bucket
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -457,6 +521,14 @@ Set bucket server-side encryption rule
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -505,6 +577,14 @@ Set bucket tags
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -534,6 +614,14 @@ Enable bucket versioning
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -561,6 +649,14 @@ Set bucket redundancy type
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -583,6 +679,14 @@ Set bucket accelerate configuration
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -606,6 +710,14 @@ Set bucket resource group id
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 resource "random_integer" "default" {
   max = 99999
   min = 10000
@@ -757,7 +869,7 @@ The noncurrent_version_expiration configuration block supports the following:
 The noncurrent_version_transition configuration block supports the following:
 
 * `days` - (Required, Type: int) Specifies the number of days noncurrent object versions transition.
-* `storage_class` - (Required) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. Values: `IA`, `Archive`, `CodeArchive`, `DeepColdArchive`. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
+* `storage_class` - (Required, String) Specifies the storage class that objects that conform to the rule are converted into. The storage class of the objects in a bucket of the IA storage class can be converted into Archive but cannot be converted into Standard. For [OSS lifecycle transitions](https://www.alibabacloud.com/help/en/oss/developer-reference/putbucketlifecycle), use the service-supported targets. Valid values: `IA`, `Archive`, `ColdArchive`, `DeepColdArchive`. The provider also accepts `Standard` during configuration validation, but OSS does not document it as a transition target. Use `return_to_std_when_visit` with `is_access_time` to restore Standard storage after access. ColdArchive is available since 1.203.0. DeepColdArchive is available since 1.209.0.
 * `is_access_time` - (Optional, Type: bool, Available since 1.208.1) Specifies whether the lifecycle rule applies to objects based on their last access time. If set to `true`, the rule applies to objects based on their last access time; if set to `false`, the rule applies to objects based on their last modified time. If configure the rule based on the last access time, please enable `access_monitor` first.
 * `return_to_std_when_visit` - (Optional, Type: bool, Available since 1.208.1) Specifies whether to convert the storage class of non-Standard objects back to Standard after the objects are accessed. It takes effect only when the IsAccessTime parameter is set to true. If set to `true`, converts the storage class of the objects to Standard; if set to `false`, does not convert the storage class of the objects to Standard.
 
