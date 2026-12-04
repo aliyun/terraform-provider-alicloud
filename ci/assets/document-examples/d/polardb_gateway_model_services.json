@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "77d927da8eb225cdbc16ef2b181f74448039eb26bb43532d5cd2cf16b6a18f3c",
+      "ready": true,
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\nvariable \"name\" {\n  default = \"tf-hcl-gw-doc-services\"\n}\n\nvariable \"zone_id\" {\n  default = \"cn-beijing-l\"\n}\n\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"172.16.0.0/12\"\n}\n\nresource \"alicloud_vswitch\" \"default\" {\n  vpc_id       = alicloud_vpc.default.id\n  cidr_block   = \"172.16.0.0/21\"\n  zone_id      = var.zone_id\n  vswitch_name = var.name\n}\n\nresource \"alicloud_polardb_gateway\" \"example\" {\n  pay_type         = \"Postpaid\"\n  vpc_id           = alicloud_vpc.default.id\n  vswitch_id       = alicloud_vswitch.default.id\n  db_type          = \"PostgreSQL\"\n  db_cluster_class = \"polar.app.g2.small\"\n}\n\ndata \"alicloud_polardb_gateway_model_services\" \"example\" {\n  gateway_id = alicloud_polardb_gateway.example.id\n  protocol   = \"openai\"\n}\n",
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}
