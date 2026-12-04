@@ -557,9 +557,9 @@ resource "alicloud_dlf_next_permission" "default" {
 func testAccDlfNextPermissionWithDataSourceConfig(catalogId, principal, expireTime string, filterLines string) string {
 	return testAccDlfNextPermissionConfig(catalogId, principal, expireTime) + fmt.Sprintf(`
 data "alicloud_dlf_next_permissions" "default" {
-  catalog_id    = %q
+  catalog_id    = alicloud_dlf_next_permission.default.catalog_id
   resource_type = "CATALOG"
 %s
 }
-`, catalogId, filterLines)
+`, filterLines)
 }
