@@ -2,6 +2,7 @@ package ecs_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"os"
 	"reflect"
@@ -20,6 +21,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	fwresource "github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
@@ -483,6 +485,99 @@ func planMaintenanceWindowProtocolDynamic(t *testing.T, objectType tftypes.Objec
 		t.Fatalf("encoding protocol value: %s", err)
 	}
 	return &dynamic
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowResponseDecoding(t *testing.T) {
+	tests := []struct {
+		name        string
+		enable      interface{}
+		minInterval interface{}
+		wantEnable  bool
+		wantMin     int64
+		wantError   string
+	}{
+		{name: "json number and string bool", enable: "true", minInterval: json.Number("12"), wantEnable: true, wantMin: 12},
+		{name: "string number and bool", enable: false, minInterval: "24", wantEnable: false, wantMin: 24},
+		{name: "whole float", enable: true, minInterval: float64(36), wantEnable: true, wantMin: 36},
+		{name: "integer", enable: false, minInterval: int(48), wantEnable: false, wantMin: 48},
+		{name: "fractional number", enable: true, minInterval: 1.5, wantError: "MinMaintenanceInterval is float64 (1.5) instead of a whole number"},
+		{name: "malformed bool", enable: "not-a-bool", minInterval: 1, wantError: "Enable is string (not-a-bool) instead of a boolean"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			item := planMaintenanceWindowItemFixture("pw-decode", "decode")
+			item["Enable"] = tc.enable
+			item["MinMaintenanceInterval"] = tc.minInterval
+			item["SupportMaintenanceAction"] = "Reboot"
+			calls := 0
+			patches := patchRpcPostPlanMaintenanceWindowsPages(map[string]map[string]interface{}{
+				"": {
+					"PlanMaintenanceWindowList": []interface{}{item},
+					"NextToken":                 "",
+				},
+			}, &calls)
+			defer patches.Reset()
+
+			resourceImpl := ecs.NewPlanMaintenanceWindowResource()
+			configurable, ok := resourceImpl.(fwresource.ResourceWithConfigure)
+			if !ok {
+				t.Fatalf("resource does not support Configure")
+			}
+			var configureResponse fwresource.ConfigureResponse
+			configurable.Configure(context.Background(), fwresource.ConfigureRequest{ProviderData: newPlanMaintenanceWindowTestClient()}, &configureResponse)
+			if configureResponse.Diagnostics.HasError() {
+				t.Fatalf("Configure diagnostics: %+v", configureResponse.Diagnostics)
+			}
+
+			var schemaResponse fwresource.SchemaResponse
+			resourceImpl.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResponse)
+			if schemaResponse.Diagnostics.HasError() {
+				t.Fatalf("Schema diagnostics: %+v", schemaResponse.Diagnostics)
+			}
+			objectType, ok := schemaResponse.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+			if !ok {
+				t.Fatalf("unexpected resource schema type %T", schemaResponse.Schema.Type().TerraformType(context.Background()))
+			}
+			raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+			for name, attributeType := range objectType.AttributeTypes {
+				raw[name] = tftypes.NewValue(attributeType, nil)
+			}
+			raw["id"] = tftypes.NewValue(tftypes.String, "pw-decode")
+			state := tfsdk.State{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, raw)}
+			response := &fwresource.ReadResponse{State: state}
+			resourceImpl.Read(context.Background(), fwresource.ReadRequest{State: state}, response)
+
+			if tc.wantError != "" {
+				found := false
+				for _, diagnostic := range response.Diagnostics.Errors() {
+					if strings.Contains(diagnostic.Detail(), tc.wantError) {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatalf("expected malformed-value diagnostic %q, got: %+v", tc.wantError, response.Diagnostics)
+				}
+				return
+			}
+			if response.Diagnostics.HasError() {
+				t.Fatalf("Read diagnostics: %+v", response.Diagnostics)
+			}
+			var decoded struct {
+				Enable types.Bool  `tfsdk:"enable"`
+				Min    types.Int64 `tfsdk:"min_maintenance_interval"`
+			}
+			if diagnostics := response.State.Get(context.Background(), &decoded); diagnostics.HasError() {
+				t.Fatalf("decoding state: %+v", diagnostics)
+			}
+			if decoded.Enable.ValueBool() != tc.wantEnable || decoded.Min.ValueInt64() != tc.wantMin {
+				t.Fatalf("decoded enable/min = %v/%d, want %v/%d", decoded.Enable.ValueBool(), decoded.Min.ValueInt64(), tc.wantEnable, tc.wantMin)
+			}
+			if calls != 1 {
+				t.Fatalf("Read made %d Describe calls, want 1", calls)
+			}
+		})
+	}
 }
 
 func TestUnitAliCloudEcsPlanMaintenanceWindowProtocolCreateReadFailurePreservesId(t *testing.T) {

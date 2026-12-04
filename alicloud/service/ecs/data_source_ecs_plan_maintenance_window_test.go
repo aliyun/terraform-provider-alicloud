@@ -1,13 +1,20 @@
 package ecs_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -90,6 +97,107 @@ func TestAccAliCloudECSPlanMaintenanceWindowsDataSource(t *testing.T) {
 			},
 		},
 	})
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceResponseDecoding(t *testing.T) {
+	tests := []struct {
+		name        string
+		enable      interface{}
+		minInterval interface{}
+		wantError   string
+	}{
+		{name: "json number and string bool", enable: "true", minInterval: json.Number("24")},
+		{name: "fractional number", enable: true, minInterval: 2.5, wantError: "MinMaintenanceInterval is float64 (2.5) instead of a whole number"},
+		{name: "malformed bool", enable: "not-a-bool", minInterval: 1, wantError: "Enable is string (not-a-bool) instead of a boolean"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			item := planMaintenanceWindowItemFixture("pw-decode", "decode")
+			item["Enable"] = tc.enable
+			item["MinMaintenanceInterval"] = tc.minInterval
+			item["SupportMaintenanceAction"] = "Reboot"
+			calls := 0
+			patches := patchRpcPostPlanMaintenanceWindowsPages(map[string]map[string]interface{}{
+				"": {
+					"PlanMaintenanceWindowList": []interface{}{item},
+					"NextToken":                 "",
+				},
+			}, &calls)
+			defer patches.Reset()
+
+			dataSource := ecs.NewPlanMaintenanceWindowsDataSource()
+			configurable, ok := dataSource.(datasource.DataSourceWithConfigure)
+			if !ok {
+				t.Fatalf("data source does not support Configure")
+			}
+			var configureResponse datasource.ConfigureResponse
+			configurable.Configure(context.Background(), datasource.ConfigureRequest{ProviderData: newPlanMaintenanceWindowTestClient()}, &configureResponse)
+			if configureResponse.Diagnostics.HasError() {
+				t.Fatalf("Configure diagnostics: %+v", configureResponse.Diagnostics)
+			}
+
+			var schemaResponse datasource.SchemaResponse
+			dataSource.Schema(context.Background(), datasource.SchemaRequest{}, &schemaResponse)
+			if schemaResponse.Diagnostics.HasError() {
+				t.Fatalf("Schema diagnostics: %+v", schemaResponse.Diagnostics)
+			}
+			objectType, ok := schemaResponse.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+			if !ok {
+				t.Fatalf("unexpected data source schema type %T", schemaResponse.Schema.Type().TerraformType(context.Background()))
+			}
+			raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+			for name, attributeType := range objectType.AttributeTypes {
+				raw[name] = tftypes.NewValue(attributeType, nil)
+			}
+			response := &datasource.ReadResponse{State: tfsdk.State{
+				Schema: schemaResponse.Schema,
+				Raw:    tftypes.NewValue(objectType, nil),
+			}}
+			dataSource.Read(context.Background(), datasource.ReadRequest{Config: tfsdk.Config{
+				Schema: schemaResponse.Schema,
+				Raw:    tftypes.NewValue(objectType, raw),
+			}}, response)
+
+			if tc.wantError != "" {
+				found := false
+				for _, diagnostic := range response.Diagnostics.Errors() {
+					if strings.Contains(diagnostic.Detail(), tc.wantError) {
+						found = true
+					}
+				}
+				if !found {
+					t.Fatalf("expected malformed-value diagnostic %q, got: %+v", tc.wantError, response.Diagnostics)
+				}
+				return
+			}
+			if response.Diagnostics.HasError() {
+				t.Fatalf("Read diagnostics: %+v", response.Diagnostics)
+			}
+			var decoded struct {
+				Windows types.List `tfsdk:"windows"`
+			}
+			if diagnostics := response.State.Get(context.Background(), &decoded); diagnostics.HasError() {
+				t.Fatalf("decoding state: %+v", diagnostics)
+			}
+			if len(decoded.Windows.Elements()) != 1 {
+				t.Fatalf("decoded %d windows, want 1", len(decoded.Windows.Elements()))
+			}
+			window, ok := decoded.Windows.Elements()[0].(types.Object)
+			if !ok {
+				t.Fatalf("decoded window has type %T", decoded.Windows.Elements()[0])
+			}
+			attributes := window.Attributes()
+			enable := attributes["enable"].(types.Bool)
+			minInterval := attributes["min_maintenance_interval"].(types.Int64)
+			if !enable.ValueBool() || minInterval.ValueInt64() != 24 {
+				t.Fatalf("decoded enable/min = %v/%d, want true/24", enable.ValueBool(), minInterval.ValueInt64())
+			}
+			if calls != 1 {
+				t.Fatalf("Read made %d Describe calls, want 1", calls)
+			}
+		})
+	}
 }
 
 // testAccPlanMaintenanceWindowsDataSourceConfig builds a target window plus a data

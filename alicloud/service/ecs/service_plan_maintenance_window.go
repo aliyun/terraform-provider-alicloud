@@ -135,13 +135,22 @@ func (s *Service) WaitForPlanMaintenanceWindowDeletion(ctx context.Context, id s
 // WaitForPlanMaintenanceWindowUpdate polls DescribePlanMaintenanceWindows until
 // the modified window reflects the requested values, since ModifyPlanMaintenanceWindow
 // can return before the change is visible to Describe.
-func (s *Service) WaitForPlanMaintenanceWindowUpdate(ctx context.Context, id string, matches func(map[string]interface{}) bool) (map[string]interface{}, error) {
+func (s *Service) WaitForPlanMaintenanceWindowUpdate(ctx context.Context, id string, matches func(map[string]interface{}) (bool, error)) (map[string]interface{}, error) {
 	deadline := time.Now().Add(planMaintenanceWindowTimeout)
 	var lastErr error
 	for {
 		object, err := s.DescribePlanMaintenanceWindow(ctx, id)
-		if err == nil && len(object) > 0 && (matches == nil || matches(object)) {
-			return object, nil
+		if err == nil && len(object) > 0 {
+			if matches == nil {
+				return object, nil
+			}
+			matched, matchErr := matches(object)
+			if matchErr != nil {
+				return nil, matchErr
+			}
+			if matched {
+				return object, nil
+			}
 		}
 		if err != nil {
 			if !NotFoundError(err) {

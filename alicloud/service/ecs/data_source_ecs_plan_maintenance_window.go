@@ -2,10 +2,8 @@ package ecs
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"regexp"
-	"strconv"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
@@ -185,14 +183,29 @@ func (d *planMaintenanceWindowsDataSource) Read(ctx context.Context, req datasou
 		if nameRegex != nil && !nameRegex.MatchString(name) {
 			continue
 		}
+		enable, err := ecsDecodeBoolMember(item, "Enable")
+		if err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s: decoding DescribePlanMaintenanceWindows response", planMaintenanceWindowsTypeName),
+				err.Error(),
+			)
+			return
+		}
 		if !config.Enable.IsNull() && !config.Enable.IsUnknown() {
-			enabled, ok := planMaintenanceWindowsBool(item, "Enable")
-			if !ok || enabled != config.Enable.ValueBool() {
+			if enable.IsNull() || enable.ValueBool() != config.Enable.ValueBool() {
 				continue
 			}
 		}
+		window, err := planMaintenanceWindowItemValue(item, enable)
+		if err != nil {
+			resp.Diagnostics.AddError(
+				fmt.Sprintf("Reading %s: decoding DescribePlanMaintenanceWindows response", planMaintenanceWindowsTypeName),
+				err.Error(),
+			)
+			return
+		}
 		ids = append(ids, planMaintenanceWindowsString(item, "PlanWindowId"))
-		windows = append(windows, planMaintenanceWindowItemValue(item))
+		windows = append(windows, window)
 		output = append(output, item)
 	}
 
@@ -234,38 +247,6 @@ func planMaintenanceWindowsString(item map[string]interface{}, key string) strin
 	return ""
 }
 
-func planMaintenanceWindowsBool(item map[string]interface{}, key string) (bool, bool) {
-	switch v := item[key].(type) {
-	case bool:
-		return v, true
-	case string:
-		if b, err := strconv.ParseBool(v); err == nil {
-			return b, true
-		}
-	}
-	return false, false
-}
-
-func planMaintenanceWindowsInt64(item map[string]interface{}, key string) types.Int64 {
-	switch v := item[key].(type) {
-	case float64:
-		return types.Int64Value(int64(v))
-	case json.Number:
-		if n, err := v.Int64(); err == nil {
-			return types.Int64Value(n)
-		}
-	case int:
-		return types.Int64Value(int64(v))
-	case int64:
-		return types.Int64Value(v)
-	case string:
-		if n, err := strconv.ParseInt(v, 10, 64); err == nil {
-			return types.Int64Value(n)
-		}
-	}
-	return types.Int64Null()
-}
-
 func planMaintenanceWindowsStringAttr(item map[string]interface{}, key string) attr.Value {
 	if v, ok := item[key].(string); ok && v != "" {
 		return types.StringValue(v)
@@ -275,10 +256,10 @@ func planMaintenanceWindowsStringAttr(item map[string]interface{}, key string) a
 
 // planMaintenanceWindowItemValue maps one DescribePlanMaintenanceWindows item
 // onto the ObjectType element used by the `windows` list.
-func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
-	enable := types.BoolNull()
-	if b, ok := planMaintenanceWindowsBool(item, "Enable"); ok {
-		enable = types.BoolValue(b)
+func planMaintenanceWindowItemValue(item map[string]interface{}, enable types.Bool) (attr.Value, error) {
+	minMaintenanceInterval, err := ecsDecodeInt64Member(item, "MinMaintenanceInterval", "MinMaintenanceInterval")
+	if err != nil {
+		return nil, err
 	}
 
 	timePeriod := types.ObjectNull(planMaintenanceWindowTimePeriodItemAttrTypes)
@@ -346,12 +327,12 @@ func planMaintenanceWindowItemValue(item map[string]interface{}) attr.Value {
 		"plan_window_name":           planMaintenanceWindowsStringAttr(item, "PlanWindowName"),
 		"enable":                     enable,
 		"support_maintenance_action": planMaintenanceWindowsStringAttr(item, "SupportMaintenanceAction"),
-		"min_maintenance_interval":   planMaintenanceWindowsInt64(item, "MinMaintenanceInterval"),
+		"min_maintenance_interval":   minMaintenanceInterval,
 		"create_time":                planMaintenanceWindowsStringAttr(item, "CreateTime"),
 		"modified_time":              planMaintenanceWindowsStringAttr(item, "ModifiedTime"),
 		"time_period":                timePeriod,
 		"scope":                      scope,
 		"resource_group_id":          resourceGroupId,
 		"tags":                       tags,
-	})
+	}), nil
 }

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
-	"strconv"
 	"strings"
 	"time"
 
@@ -332,8 +331,15 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 		)
 		return
 	}
-	state := planMaintenanceWindowPreserveOptional(planMaintenanceWindowState(object), plan)
-	resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
+	state, err := planMaintenanceWindowState(object)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: decoding DescribePlanMaintenanceWindows response", planMaintenanceWindowTypeName),
+			err.Error(),
+		)
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, planMaintenanceWindowPreserveOptional(state, plan))...)
 }
 
 func (r *planMaintenanceWindowResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -355,7 +361,14 @@ func (r *planMaintenanceWindowResource) Read(ctx context.Context, req resource.R
 		)
 		return
 	}
-	newState := planMaintenanceWindowState(object)
+	newState, err := planMaintenanceWindowState(object)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Reading %s: decoding DescribePlanMaintenanceWindows response", planMaintenanceWindowTypeName),
+			err.Error(),
+		)
+		return
+	}
 	// On import the prior state holds only the ID (plan_window_name is null), so
 	// every attribute is read from the API; for a managed refresh, keep Optional
 	// attributes that the configuration left unset to avoid server-default drift.
@@ -408,7 +421,15 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 		)
 		return
 	}
-	resp.Diagnostics.Append(resp.State.Set(ctx, planMaintenanceWindowPreserveOptional(planMaintenanceWindowState(object), plan))...)
+	newState, err := planMaintenanceWindowState(object)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			fmt.Sprintf("Updating %s: decoding DescribePlanMaintenanceWindows response", planMaintenanceWindowTypeName),
+			err.Error(),
+		)
+		return
+	}
+	resp.Diagnostics.Append(resp.State.Set(ctx, planMaintenanceWindowPreserveOptional(newState, plan))...)
 }
 
 func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
@@ -649,7 +670,7 @@ func planMaintenanceWindowAsSlice(v interface{}) ([]interface{}, bool) {
 // reflects every field the update wrote, so the readback waits out the eventual
 // consistency between ModifyPlanMaintenanceWindow and DescribePlanMaintenanceWindows
 // for all mutable fields, not just a subset.
-func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel) func(map[string]interface{}) bool {
+func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel) func(map[string]interface{}) (bool, error) {
 	wantName := plan.PlanWindowName.ValueString()
 	wantEnable := plan.Enable.ValueBool()
 	wantAction := plan.SupportMaintenanceAction.ValueString()
@@ -701,54 +722,61 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 		sort.Strings(wantTags)
 	}
 
-	return func(object map[string]interface{}) bool {
+	return func(object map[string]interface{}) (bool, error) {
 		if planMaintenanceWindowsString(object, "PlanWindowName") != wantName {
-			return false
+			return false, nil
 		}
-		if enabled, ok := planMaintenanceWindowsBool(object, "Enable"); !ok || enabled != wantEnable {
-			return false
+		enabled, err := ecsDecodeBoolMember(object, "Enable")
+		if err != nil {
+			return false, err
+		}
+		if enabled.IsNull() || enabled.ValueBool() != wantEnable {
+			return false, nil
 		}
 		if planMaintenanceWindowsString(object, "SupportMaintenanceAction") != wantAction {
-			return false
+			return false, nil
 		}
 		timePeriod, ok := planMaintenanceWindowAsMap(object["TimePeriod"])
 		if !ok {
-			return false
+			return false, nil
 		}
 		if periodUnit, _ := timePeriod["PeriodUnit"].(string); periodUnit != wantPeriodUnit {
-			return false
+			return false, nil
 		}
 		ranges, _ := planMaintenanceWindowAsSlice(timePeriod["RangeList"])
 		if len(ranges) != len(wantRanges) {
-			return false
+			return false, nil
 		}
 		for index, raw := range ranges {
 			item, ok := raw.(map[string]interface{})
 			if !ok {
-				return false
+				return false, nil
 			}
 			start, _ := item["StartTime"].(string)
 			end, _ := item["EndTime"].(string)
 			if start != wantRanges[index][0] || end != wantRanges[index][1] {
-				return false
+				return false, nil
 			}
 		}
 		if wantAction != "PerformanceImpact" {
-			got := planMaintenanceWindowsInt64(object, "MinMaintenanceInterval")
+			got, err := ecsDecodeInt64Member(object, "MinMaintenanceInterval", "MinMaintenanceInterval")
+			if err != nil {
+				return false, err
+			}
 			if got.IsNull() || got.ValueInt64() != wantMin {
-				return false
+				return false, nil
 			}
 		}
 		target, ok := planMaintenanceWindowAsMap(object["TargetResource"])
 		if !ok {
-			return false
+			return false, nil
 		}
 		if scope, _ := target["Scope"].(string); scope != wantScope {
-			return false
+			return false, nil
 		}
 		if hasResourceGroup {
 			if resourceGroup, _ := target["ResourceGroupId"].(string); resourceGroup != wantResourceGroup {
-				return false
+				return false, nil
 			}
 		}
 		if hasTags {
@@ -766,10 +794,10 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 			}
 			sort.Strings(gotTags)
 			if strings.Join(gotTags, ",") != strings.Join(wantTags, ",") {
-				return false
+				return false, nil
 			}
 		}
-		return true
+		return true, nil
 	}
 }
 
@@ -788,48 +816,20 @@ func planMaintenanceWindowPreserveOptional(state planMaintenanceWindowResourceMo
 
 // planMaintenanceWindowState maps a DescribePlanMaintenanceWindows item onto
 // the resource model.
-func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWindowResourceModel {
+func planMaintenanceWindowState(object map[string]interface{}) (planMaintenanceWindowResourceModel, error) {
 	str := func(key string) types.String {
 		if v, ok := object[key].(string); ok && v != "" {
 			return types.StringValue(v)
 		}
 		return types.StringNull()
 	}
-	// The tea-rpc client decodes RPC numbers as json.Number, int or float64,
-	// so every numeric encoding the transport produces must map back to Int64
-	// or planned values would collapse to null ("inconsistent result after
-	// apply").
-	int64Val := func(key string) types.Int64 {
-		switch v := object[key].(type) {
-		case float64:
-			return types.Int64Value(int64(v))
-		case json.Number:
-			if n, err := v.Int64(); err == nil {
-				return types.Int64Value(n)
-			}
-		case int:
-			return types.Int64Value(int64(v))
-		case int64:
-			return types.Int64Value(v)
-		case string:
-			if n, err := strconv.ParseInt(v, 10, 64); err == nil {
-				return types.Int64Value(n)
-			}
-		}
-		return types.Int64Null()
+	enable, err := ecsDecodeBoolMember(object, "Enable")
+	if err != nil {
+		return planMaintenanceWindowResourceModel{}, fmt.Errorf("decoding plan maintenance window response: %w", err)
 	}
-	// The response decodes Enable as a JSON boolean; some gateways answer with
-	// a string, so both encodings map to types.Bool.
-	boolVal := func(key string) types.Bool {
-		switch v := object[key].(type) {
-		case bool:
-			return types.BoolValue(v)
-		case string:
-			if b, err := strconv.ParseBool(v); err == nil {
-				return types.BoolValue(b)
-			}
-		}
-		return types.BoolNull()
+	minMaintenanceInterval, err := ecsDecodeInt64Member(object, "MinMaintenanceInterval", "MinMaintenanceInterval")
+	if err != nil {
+		return planMaintenanceWindowResourceModel{}, fmt.Errorf("decoding plan maintenance window response: %w", err)
 	}
 
 	timePeriod := types.ListNull(planMaintenanceWindowTimePeriodType)
@@ -904,13 +904,13 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 		Id:                       str("PlanWindowId"),
 		PlanWindowId:             str("PlanWindowId"),
 		PlanWindowName:           str("PlanWindowName"),
-		Enable:                   boolVal("Enable"),
+		Enable:                   enable,
 		SupportMaintenanceAction: str("SupportMaintenanceAction"),
 		TimePeriod:               timePeriod,
 		Scope:                    scope,
 		Tags:                     tags,
 		ResourceGroupId:          resourceGroupId,
-		MinMaintenanceInterval:   int64Val("MinMaintenanceInterval"),
+		MinMaintenanceInterval:   minMaintenanceInterval,
 		CreateTime:               str("CreateTime"),
 		ModifiedTime:             str("ModifiedTime"),
 	}
@@ -921,5 +921,5 @@ func planMaintenanceWindowState(object map[string]interface{}) planMaintenanceWi
 	if model.SupportMaintenanceAction.ValueString() == "PerformanceImpact" {
 		model.MinMaintenanceInterval = types.Int64Null()
 	}
-	return model
+	return model, nil
 }

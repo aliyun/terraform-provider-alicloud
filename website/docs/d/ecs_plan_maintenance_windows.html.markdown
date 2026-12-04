@@ -72,7 +72,7 @@ The following arguments are supported:
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments above:
-* `id` - The ID of the data source, derived from the filters.
+* `id` - (Computed, String) The ID of the data source, derived from the filters.
 * `ids` - (Computed, List of String) A list of plan maintenance window IDs that match the filters.
 * `windows` - (Computed, List of Object) A list of plan maintenance windows that match the filters.
 
@@ -80,7 +80,7 @@ The following attributes are exported in addition to the arguments above:
 
 ### `windows`
 
-The windows supports the following attributes:
+The `windows` block supports the following attributes:
 
 * `plan_window_id` - (String) The unique ID of the plan maintenance window.
 * `plan_window_name` - (String) The name of the plan maintenance window.
@@ -98,7 +98,7 @@ The windows supports the following attributes:
 
 ### `windows-time_period`
 
-The time_period supports the following attributes:
+The `time_period` block supports the following attributes:
 
 * `period_unit` - (String) The period unit of the window (`Daily` or `Weekly`).
 * `range_list` - (List of Object) The time ranges in which the window takes effect. See [`windows-time_period-range_list`](#windows-time_period-range_list) below.
@@ -107,7 +107,7 @@ The time_period supports the following attributes:
 
 ### `windows-time_period-range_list`
 
-The range_list supports the following attributes:
+The `range_list` block supports the following attributes:
 
 * `start_time` - (String) The start time of the window (UTC).
 * `end_time` - (String) The end time of the window (UTC).
@@ -116,7 +116,7 @@ The range_list supports the following attributes:
 
 ### `windows-tags`
 
-The tags supports the following attributes:
+The `tags` block supports the following attributes:
 
 * `key` - (String) The key of the tag.
 * `value` - (String) The value of the tag.

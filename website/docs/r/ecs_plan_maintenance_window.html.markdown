@@ -102,7 +102,7 @@ The following arguments are supported:
 
 ### `tags`
 
-The tags supports the following attributes:
+The `tags` block supports the following attributes:
 
 * `key` - (String) The key of the tag used to filter the target resources.
 * `value` - (String) The value of the tag used to filter the target resources.
@@ -111,7 +111,7 @@ The tags supports the following attributes:
 
 ### `time_period`
 
-The time_period supports the following attributes:
+The `time_period` block supports the following attributes:
 
 * `period_unit` - (String) The period unit of the window. Valid values: `Daily`, `Weekly`.
 * `range_list` - (List of Object) The time ranges in which the window takes effect within the period. See [`range_list`](#time_period-range_list) below.
@@ -120,7 +120,7 @@ The time_period supports the following attributes:
 
 ### `time_period-range_list`
 
-The range_list supports the following attributes:
+The `range_list` block supports the following attributes:
 
 * `start_time` - (String) The start time of the window (UTC). `Weekly` format: `Monday,22:00` (weekday substitutable, Sunday included); `Daily` format: `22:00`. Hours: `00`-`23`; minutes: only `00` is supported.
 * `end_time` - (String) The end time of the window (UTC), in the same format as `start_time`. Each range must span at least 2 hours; 1-hour ranges are rejected.
@@ -128,7 +128,7 @@ The range_list supports the following attributes:
 ## Attributes Reference
 
 The following attributes are exported:
-* `id` - The ID of the resource. It is the same as `plan_window_id`.
+* `id` - (Computed, String) The ID of the resource. It is the same as `plan_window_id`.
 * `plan_window_id` - (Computed, String) The unique ID of the plan maintenance window, returned by CreatePlanMaintenanceWindow.
 * `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Defaults to `1`; only set for `Reboot`/`Redeploy` windows.
 * `create_time` - (Computed, String) The creation time of the plan maintenance window, in ISO 8601 UTC format `yyyy-MM-ddTHH:mm:ssZ`.
@@ -136,7 +136,7 @@ The following attributes are exported:
 
 ## Import
 
-ECS Plan Maintenance Window can be imported using the id, e.g.
+ECS Plan Maintenance Window can be imported using the `id`, e.g.
 
 ```shell
 $ terraform import alicloud_ecs_plan_maintenance_window.example <plan_window_id>
