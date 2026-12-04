@@ -43,9 +43,9 @@ The following arguments are supported:
 * `ids` - (Optional, Available 1.52.0+) A list of Security Group IDs.
 * `name_regex` - (Optional) A regex string to filter the resulting security groups by their names.
 * `vpc_id` - (Optional) Used to retrieve security groups that belong to the specified VPC ID.
-* `resource_group_id` - (Optional, Available since v1.58.0) The Id of resource group which the security_group belongs.
+* `resource_group_id` - (Optional, Available since v1.58.0) The Id of resource group which the `security_group` belongs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Default to true. Set it to false to only output `id` in the `groups` block.
+* `enable_details` - (Optional) Default to `true`. Set it to false to only output `id` in the `groups` block.
 * `tags` - (Optional) A map of tags assigned to the ECS instances. It must be in the format:
 
   ```terraform
@@ -75,7 +75,7 @@ The groups supports the following attributes:
 * `name` - The name of the security group.
 * `description` - The description of the security group.
 * `vpc_id` - The ID of the VPC that owns the security group.
-* `resource_group_id` - The Id of resource group which the security_group belongs.
+* `resource_group_id` - The Id of resource group which the `security_group` belongs.
 * `security_group_type` - The type of the security group.
 * `inner_access` - Whether to allow inner network access.
 * `creation_time` - Creation time of the security group.

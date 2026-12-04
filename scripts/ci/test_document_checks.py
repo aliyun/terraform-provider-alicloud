@@ -2,6 +2,7 @@
 import contextlib
 import importlib.util
 import io
+import json
 import os
 from pathlib import Path
 import re
@@ -361,125 +362,8 @@ class DocumentToolDirectoryTest(unittest.TestCase):
                 os.chdir(previous)
 
 
-class LinkRetryTest(unittest.TestCase):
-    """A transport failure must not throw away the pages already checked."""
-
-    def run_retry(self, message, succeed_on=None, padding=0):
-        with tempfile.TemporaryDirectory() as directory:
-            counter = Path(directory) / 'attempts'
-            stub = Path(directory) / 'stub.sh'
-            stub.write_text('#!/bin/bash\n'
-                            'count=$(( $(cat ' + shlex.quote(str(counter)) + ' 2>/dev/null || echo 0) + 1 ))\n'
-                            'echo "$count" > ' + shlex.quote(str(counter)) + '\n' +
-                            ('if [ "$count" -ge ' + str(succeed_on) + ' ]; then exit 0; fi\n'
-                             if succeed_on else '') +
-                            'echo ' + shlex.quote(message) + '\n' +
-                            ('yes padding-padding-padding-padding | head -c ' + str(padding) + '\n'
-                             if padding else '') +
-                            'exit 1\n')
-            result = subprocess.run(
-                ['bash', '-e', '-o', 'pipefail', '-c',
-                 checks.link_retry('bash ' + shlex.quote(str(stub)), delay=0)],
-                capture_output=True, text=True)
-            attempts = int(counter.read_text()) if counter.exists() else 0
-            return result.returncode, attempts, result.stdout + result.stderr
-
-    def test_transient_failure_retries_only_the_failing_file(self):
-        code, attempts, output = self.run_retry(
-            '[✖] https://example.invalid/ -> Status: 0 ETIMEDOUT', succeed_on=2)
-        self.assertEqual((code, attempts), (0, 2))
-        self.assertIn('Network failure, retrying', output)
-
-    def test_socket_hang_up_is_treated_as_transient(self):
-        code, attempts, _ = self.run_retry(
-            "[✖] https://example.invalid/ -> Status: 0 Error: socket hang up\n  code: 'ECONNRESET'",
-            succeed_on=3)
-        self.assertEqual((code, attempts), (0, 3))
-
-    def test_persistent_transport_failure_still_fails_after_three_attempts(self):
-        code, attempts, _ = self.run_retry(
-            '[✖] https://example.invalid/ -> Status: 0 ECONNRESET')
-        self.assertEqual((code, attempts), (1, 3))
-
-    def test_dead_link_fails_on_the_first_attempt(self):
-        code, attempts, _ = self.run_retry(
-            '[✖] https://example.invalid/missing -> Status: 404')
-        self.assertEqual((code, attempts), (1, 1))
-
-    def test_tool_error_without_a_link_status_is_not_retried(self):
-        code, attempts, _ = self.run_retry('npm error ETIMEDOUT')
-        self.assertEqual((code, attempts), (1, 1))
-
-    def test_dead_link_alongside_a_transport_failure_is_not_retried(self):
-        # The page is doomed either way; retrying only delays the verdict.
-        code, attempts, _ = self.run_retry(
-            '[✖] https://example.invalid/a -> Status: 0 ETIMEDOUT\n'
-            '[✖] https://example.invalid/missing -> Status: 404')
-        self.assertEqual((code, attempts), (1, 1))
-
-    def test_large_output_does_not_disable_the_retry(self):
-        # A pipe lets grep -q exit on the first match, which kills the writer
-        # with SIGPIPE; under pipefail that reads as a mismatch and the retry
-        # is skipped, so the verdict must not depend on the output size.
-        code, attempts, output = self.run_retry(
-            '[✖] https://example.invalid/ -> Status: 0 ECONNRESET', succeed_on=2, padding=200000)
-        self.assertEqual((code, attempts), (0, 2))
-        self.assertIn('Network failure, retrying', output)
-
-    def test_changed_pages_are_checked_through_the_retry(self):
-        with tempfile.TemporaryDirectory() as directory:
-            doc = Path(directory) / 'website/docs/r/demo.html.markdown'
-            doc.parent.mkdir(parents=True)
-            doc.write_text('# Example\n')
-            previous = Path.cwd()
-            os.chdir(directory)
-            try:
-                command = checks.scoped_commands(['website/docs/r/demo.html.markdown'])['markdown-link']
-            finally:
-                os.chdir(previous)
-        self.assertIn('Network failure, retrying', command)
-        self.assertIn('markdown-link-check@3.14.2', command)
-
-
-class ParallelPageLoopTest(unittest.TestCase):
-    """The changed pages run concurrently, and every page still gets checked.
-
-    xargs schedules the pages itself, so one failing page must not stop the
-    pages behind it: the loop only reports failure after every page ran, and
-    each page sees its own path in $doc.
-    """
-
-    def run_pages(self, files, page_command, jobs='4'):
-        with tempfile.TemporaryDirectory() as directory:
-            marker = Path(directory) / 'pages'
-            command = checks.parallel_page_loop(
-                files, 'echo "$doc" >> ' + shlex.quote(str(marker)) + '\n' + page_command, jobs)
-            result = subprocess.run(
-                ['bash', '-e', '-o', 'pipefail', '-c', command],
-                capture_output=True, text=True)
-            pages = marker.read_text().splitlines() if marker.exists() else []
-            return result.returncode, sorted(pages), result.stdout + result.stderr
-
-    def test_every_page_runs_once(self):
-        code, pages, _ = self.run_pages(['a.md', 'b.md', 'c.md'], 'true')
-        self.assertEqual((code, pages), (0, ['a.md', 'b.md', 'c.md']))
-
-    def test_failing_page_does_not_skip_the_pages_behind_it(self):
-        # xargs reports failure after any page exited non-zero, once every
-        # page ran. The exact code is an implementation detail of the xargs
-        # variant (123 on GNU/Linux CI, 1 on BSD); any non-zero code fails
-        # the check.
-        code, pages, _ = self.run_pages(['a.md', 'b.md'], 'exit 1')
-        self.assertNotEqual(code, 0)
-        self.assertEqual(pages, ['a.md', 'b.md'])
-
-    def test_no_files_short_circuits_without_a_pipeline(self):
-        self.assertEqual(checks.parallel_page_loop([], 'true'),
-                         'echo "No matching documentation files changed."')
-
-
 class ResolvedLinkCheckTest(unittest.TestCase):
-    """The link check resolves one pinned binary and reuses it for every page."""
+    """The link check resolves one pinned library and checks every page once."""
 
     def command_for(self, *paths):
         with tempfile.TemporaryDirectory() as directory:
@@ -494,28 +378,272 @@ class ResolvedLinkCheckTest(unittest.TestCase):
             finally:
                 os.chdir(previous)
 
-    def test_changed_pages_call_one_locally_resolved_binary(self):
+    def test_changed_pages_are_checked_by_one_batch_process(self):
         command = self.command_for('website/docs/r/first.html.markdown',
                                    'website/docs/r/second.html.markdown')
         self.assertEqual(command.count('npm install'), 1)
         self.assertIn('markdown-link-check@3.14.2', command)
-        self.assertIn('"$link_check" --quiet --verbose --config', command)
+        self.assertIn('markdown-link-check-batch.js', command)
+        self.assertIn('MARKDOWN_LINK_CHECK_PREFIX="$link_check_dir"', command)
+        self.assertIn('website/docs/r/first.html.markdown', command)
+        self.assertIn('website/docs/r/second.html.markdown', command)
+        # One process replaces the per-page xargs pipeline and the per-page
+        # transport retry; the retry now lives inside the batch script.
         self.assertNotIn('npx', command)
-        self.assertIn('xargs -0 -n 1 -P', command)
-        self.assertIn('./website/docs/r/first.html.markdown', command)
-        self.assertIn('./website/docs/r/second.html.markdown', command)
+        self.assertNotIn('xargs', command)
         self.assertNotIn('for doc in', command)
+        self.assertNotIn('Network failure, retrying', command)
 
     def test_the_parallelism_is_configurable_in_the_environment(self):
         command = self.command_for('website/docs/r/demo.html.markdown')
-        self.assertIn('-P "${LINK_CHECK_JOBS:-8}"', command)
+        self.assertIn('--jobs "${LINK_CHECK_JOBS:-8}"', command)
 
-    def test_the_retry_still_runs_per_page(self):
-        # The pages run concurrently, but each page keeps its own transport
-        # retry budget inside the concurrent page script.
-        command = self.command_for('website/docs/r/demo.html.markdown')
-        self.assertIn('Network failure, retrying', command)
-        self.assertIn('bash -c', command)
+    def test_no_matching_pages_short_circuits_without_an_install(self):
+        command = self.command_for('website/docs/index.html.markdown')
+        self.assertEqual(command, 'echo "No matching documentation files changed."')
+
+
+class BatchLinkCheckE2ETest(unittest.TestCase):
+    """The batch checker deduplicates URLs and retries transport noise only.
+
+    These tests run the real markdown-link-check library against a local
+    server that counts requests, so the verdicts are the library's own.
+    """
+
+    BATCH = Path(__file__).with_name('markdown-link-check-batch.js')
+
+    @classmethod
+    def setUpClass(cls):
+        # The suite is part of the gate: a missing or failed npm install is a
+        # real failure, never a skip, because silently skipping would leave the
+        # deduplication contract unverified in CI. The rendered pipelines
+        # install Node for exactly this suite (ci/provider-gates/render.py).
+        cls.prefix = tempfile.mkdtemp(prefix='mlc-prefix-')
+        try:
+            install = subprocess.run(
+                ['npm', 'install', '--silent', '--no-audit', '--no-fund',
+                 '--prefix', cls.prefix, 'markdown-link-check@3.14.2'],
+                capture_output=True, text=True)
+        except OSError as error:
+            raise AssertionError(
+                'npm is not installed; the pipelines that run this suite must '
+                'install Node (ci/provider-gates/render.py): %s' % error) from error
+        if install.returncode != 0 or not Path(cls.prefix, 'node_modules').exists():
+            raise AssertionError(
+                'npm install markdown-link-check@3.14.2 failed (exit %d): %s'
+                % (install.returncode, install.stderr[:200]))
+        cls.server = cls.CountingServer()
+        cls.server.start()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.server.stop()
+        subprocess.run(['rm', '-rf', cls.prefix], check=False)
+
+    class CountingServer:
+        """A local server counting requests: /ok, /status206, /missing,
+        /always-flaky and /flaky/<n> hang up the first n connections."""
+
+        def __init__(self):
+            import http.server
+            import threading
+            self.requests = {}
+            self.handler = http.server.BaseHTTPRequestHandler
+            outer = self
+
+            class Handler(self.handler):
+                def log_message(self, *args):
+                    pass
+
+                def do_GET(self):
+                    outer.requests[self.path] = outer.requests.get(self.path, 0) + 1
+                    if self.path.startswith('/flaky') or self.path == '/always-flaky':
+                        fails = 10**9
+                        if self.path.startswith('/flaky/'):
+                            fails = int(self.path.rsplit('/', 1)[1])
+                        if outer.requests[self.path] <= fails:
+                            self.connection.close()
+                            return
+                        self.send_response(200)
+                        self.end_headers()
+                        return
+                    if self.path == '/missing':
+                        self.send_response(404)
+                        self.end_headers()
+                        return
+                    if self.path == '/status206':
+                        self.send_response(206)
+                        self.end_headers()
+                        return
+                    self.send_response(200)
+                    self.end_headers()
+
+            self.httpd = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+            self.thread = threading.Thread(target=self.httpd.serve_forever)
+
+        def start(self):
+            self.thread.start()
+
+        def stop(self):
+            self.httpd.shutdown()
+            self.httpd.server_close()
+            self.thread.join()
+
+        def count(self, path):
+            return self.requests.get(path, 0)
+
+    def run_batch(self, pages, config=None):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, content in pages.items():
+                page = root / name
+                page.parent.mkdir(parents=True, exist_ok=True)
+                page.write_text(content)
+            config_path = root / 'link-config.json'
+            config_path.write_text(json.dumps(config or {
+                'timeout': '5s', 'retryOn429': False,
+                'aliveStatusCodes': [200, 206],
+            }))
+            result = subprocess.run(
+                ['node', str(self.BATCH), '--config', 'link-config.json', '--jobs', '4']
+                + list(pages),
+                cwd=directory, capture_output=True, text=True,
+                env=dict(os.environ,
+                         MARKDOWN_LINK_CHECK_PREFIX=self.prefix,
+                         LINK_RETRY_BACKOFF='0,0'))
+        return result.returncode, result.stdout + result.stderr
+
+    def run_cli(self, pages, config=None):
+        """The original per-page CLI, for differential verdict comparison."""
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for name, content in pages.items():
+                page = root / name
+                page.parent.mkdir(parents=True, exist_ok=True)
+                page.write_text(content)
+            config_path = root / 'link-config.json'
+            config_path.write_text(json.dumps(config or {
+                'timeout': '5s', 'retryOn429': False,
+                'aliveStatusCodes': [200, 206],
+            }))
+            cli = Path(self.prefix) / 'node_modules/markdown-link-check/markdown-link-check'
+            result = subprocess.run(
+                ['node', str(cli), '--quiet', '--verbose', '--config', 'link-config.json']
+                + list(pages),
+                cwd=directory, capture_output=True, text=True)
+        return result.returncode, result.stdout + result.stderr
+
+    def test_repeated_url_is_fetched_once_per_run(self):
+        # The same URL on several pages shares one verdict and one request.
+        url = f'http://127.0.0.1:{self.server.httpd.server_address[1]}/ok'
+        code, output = self.run_batch({
+            'a.md': f'# A\n[ok]({url})\n',
+            'b.md': f'# B\n[same]({url})\n',
+            'c.md': f'# C\n[again]({url})\n',
+        })
+        self.assertEqual(code, 0, output)
+        self.assertEqual(self.server.count('/ok'), 1)
+        self.assertIn('3 pages checked, 1 unique remote URL fetched', output)
+
+    def test_transient_failure_recovers_through_the_url_retry(self):
+        port = self.server.httpd.server_address[1]
+        code, output = self.run_batch({
+            'a.md': f'# A\n[flaky](http://127.0.0.1:{port}/flaky/2)\n',
+        })
+        self.assertEqual(code, 0, output)
+        self.assertIn('Network failure, retrying (1/3)', output)
+        self.assertIn('Network failure, retrying (2/3)', output)
+        self.assertEqual(self.server.count('/flaky/2'), 3)
+
+    def test_persistent_transport_failure_fails_with_capped_attempts(self):
+        port = self.server.httpd.server_address[1]
+        code, output = self.run_batch({
+            'a.md': f'# A\n[always](http://127.0.0.1:{port}/always-flaky)\n',
+        })
+        self.assertEqual(code, 1, output)
+        self.assertIn('Status: 0', output)
+        self.assertIn('socket hang up', output)
+        self.assertEqual(output.count('[✖]'), 1, output)
+        self.assertEqual(output.count('Status: 0'), 1, output)
+        self.assertEqual(self.server.count('/always-flaky'), 3)
+
+    def test_real_http_failure_is_not_retried(self):
+        port = self.server.httpd.server_address[1]
+        code, output = self.run_batch({
+            'a.md': f'# A\n[missing](http://127.0.0.1:{port}/missing)\n',
+        })
+        self.assertEqual(code, 1, output)
+        self.assertIn('Status: 404', output)
+        self.assertIn('ERROR: 1 dead link found in a.md', output)
+        self.assertEqual(output.count('[✖]'), 1, output)
+        self.assertEqual(output.count('Status: 404'), 1, output)
+        self.assertEqual(self.server.count('/missing'), 1)
+
+    def test_partial_content_status_is_alive(self):
+        port = self.server.httpd.server_address[1]
+        code, output = self.run_batch({
+            'a.md': f'# A\n[partial](http://127.0.0.1:{port}/status206)\n',
+        })
+        self.assertEqual(code, 0, output)
+
+    def test_missing_anchor_on_the_page_still_fails_without_network(self):
+        code, output = self.run_batch({
+            'a.md': '# A\n[jump](#no-such-anchor)\n',
+        })
+        self.assertEqual(code, 1, output)
+        self.assertIn('#no-such-anchor', output)
+        self.assertEqual(self.server.requests, {})
+
+    def test_relative_link_resolves_against_the_page_directory(self):
+        # The CLI passes the page's directory as baseUrl; the batch must do
+        # the same or every relative link dies with an invalid URL.
+        code, output = self.run_batch({
+            'nested/target.md': '# Target\n',
+            'nested/source.md': '# Source\n[rel](./target.md)\n',
+        })
+        self.assertEqual(code, 0, output)
+        self.assertIn('0 unique remote URLs fetched', output)
+
+    def test_missing_relative_target_fails_exactly_like_the_cli(self):
+        pages = {'nested/source.md': '# Source\n[rel](./target.md)\n'}
+        code, output = self.run_batch(pages)
+        cli_code, cli_output = self.run_cli(pages)
+        self.assertEqual(cli_code, 1, cli_output)
+        self.assertEqual(code, cli_code)
+        self.assertIn('Status: 400', output)
+        self.assertIn('Status: 400', cli_output)
+
+    def test_the_same_relative_string_is_isolated_per_page(self):
+        # ./target.md means a different file in each directory, so one page
+        # passes and the other fails: page-local links never share a verdict.
+        code, output = self.run_batch({
+            'a/target.md': '# Target\n',
+            'a/page.md': '# A\n[present](./target.md)\n',
+            'b/page.md': '# B\n[absent](./target.md)\n',
+        })
+        self.assertEqual(code, 1, output)
+        self.assertIn('ERROR: 1 dead link found in b/page.md', output)
+        self.assertNotIn('a/page.md !', output)
+
+    def test_anchor_verdicts_match_the_cli(self):
+        pages = {'anchors.md': '# Title\n[good](#title)\n[bad](#no-such-anchor)\n'}
+        code, output = self.run_batch(pages)
+        cli_code, cli_output = self.run_cli(pages)
+        self.assertEqual(cli_code, 1, cli_output)
+        self.assertEqual(code, cli_code)
+        self.assertIn('#no-such-anchor', output)
+        self.assertIn('#no-such-anchor', cli_output)
+        self.assertIn('0 unique remote URLs fetched', output)
+
+    def test_ignored_pattern_is_never_requested(self):
+        code, output = self.run_batch({
+            'a.md': '# A\n[ignored](https://ignore.example/anything)\n',
+        }, config={
+            'timeout': '5s', 'aliveStatusCodes': [200, 206],
+            'ignorePatterns': [{'pattern': '^https?://ignore\\.example'}],
+        })
+        self.assertEqual(code, 0, output)
+        self.assertIn('0 unique remote URLs fetched', output)
 
 
 class DocumentFullScopeTest(unittest.TestCase):
@@ -569,6 +697,154 @@ class DocumentFullScopeTest(unittest.TestCase):
         for group in ('format', 'spelling'):
             with self.subTest(group=group):
                 self.assertEqual(self.run_group(['README.md'], group, full=True), 1)
+
+
+class AvailableSinceVersionCheckTest(unittest.TestCase):
+    """Verify newly added attribute Available since versions are unreleased."""
+
+    def test_detect_release_versions_prefers_changelog_v2_and_stable_tags(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / 'CHANGELOG-v2.md').write_text(
+                '## 2.5.0 (Unreleased)\n\n## 2.4.0 (November 27, 2026)\n'
+            )
+            (root / 'CHANGELOG.md').write_text(
+                '## 1.295.0 (Unreleased)\n\n## 1.294.0 (October 8, 2026)\n'
+            )
+            released, next_ver = checks.detect_release_versions(root)
+            self.assertEqual(released, (2, 4, 0))
+            self.assertEqual(next_ver, (2, 5, 0))
+
+    def test_detect_release_versions_uses_stable_git_tags_and_ignores_prereleases(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(['git', 'init', '-q', '-b', 'master'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'core.hooksPath', '/dev/null'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=root, check=True)
+            (root / 'README.md').write_text('# Demo\n')
+            subprocess.run(['git', 'add', 'README.md'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-q', '-m', 'init'], cwd=root, check=True)
+            subprocess.run(['git', 'tag', 'v2.4.0'], cwd=root, check=True)
+            subprocess.run(['git', 'tag', 'v2.6.0-beta1'], cwd=root, check=True)
+            subprocess.run(['git', 'tag', 'bench-holdout-cr-999'], cwd=root, check=True)
+
+            (root / 'CHANGELOG-v2.md').write_text('## 2.5.0 (December 4, 2026)\n')
+            self.assertEqual(checks.detect_release_versions(root, base='HEAD'),
+                             ((2, 4, 0), (2, 5, 0)))
+            (root / 'CHANGELOG-v2.md').unlink()
+
+            released, next_ver = checks.detect_release_versions(root)
+            self.assertEqual(released, (2, 4, 0))
+            self.assertEqual(next_ver, (2, 5, 0))
+
+    def test_new_attribute_with_next_unreleased_version_passes(self):
+        diff = (
+            '--- a/website/docs/r/demo.html.markdown\n'
+            '+++ b/website/docs/r/demo.html.markdown\n'
+            '@@ -20,0 +21,2 @@\n'
+            '+* `new_star` - (Optional, Available since v2.5.0) Star bullet.\n'
+            '+- `new_dash` - (Computed, Available since v2.5.0) Dash bullet.\n'
+        )
+        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
+        self.assertEqual(findings, [])
+
+    def test_new_attribute_with_already_released_or_older_version_fails(self):
+        diff = (
+            '--- a/website/docs/r/demo.html.markdown\n'
+            '+++ b/website/docs/r/demo.html.markdown\n'
+            '@@ -20,0 +21,2 @@\n'
+            '+* `stale_current` - (Optional, Available since v2.4.0) Same as latest tag.\n'
+            '+- `stale_older` - (Computed,Available since v2.3.0) Older than latest tag.\n'
+        )
+        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
+        self.assertEqual(len(findings), 2, findings)
+        self.assertIn('website/docs/r/demo.html.markdown:21:', findings[0])
+        self.assertIn('`stale_current`', findings[0])
+        self.assertIn('v2.4.0', findings[0])
+        self.assertIn('v2.5.0', findings[0])
+        self.assertIn('website/docs/r/demo.html.markdown:22:', findings[1])
+        self.assertIn('`stale_older`', findings[1])
+        self.assertIn('v2.3.0', findings[1])
+        self.assertIn('v2.5.0', findings[1])
+
+    def test_modifying_or_moving_existing_old_version_attribute_passes(self):
+        diff = (
+            '--- a/website/docs/r/demo.html.markdown\n'
+            '+++ b/website/docs/r/demo.html.markdown\n'
+            '@@ -10,1 +10,1 @@\n'
+            '-* `existing_attr` - (Optional, Available since v1.200.0) Old wording.\n'
+            '+* `existing_attr` - (Optional, Available since v1.200.0) Better wording with `foo`.\n'
+            '@@ -15,1 +15,0 @@\n'
+            '-* `moved_attr` - (Optional, Available since v2.3.0) Relocated field.\n'
+            '@@ -30,0 +29,2 @@\n'
+            '+* `moved_attr` - (Optional, Available since v2.3.0) Relocated field.\n'
+            '+-> **NOTE:** Historical note: Available since v1.120.0 in legacy mode.\n'
+        )
+        findings = checks.check_available_since_diff(diff, (2, 4, 0), (2, 5, 0))
+        self.assertEqual(findings, [])
+
+    def test_end_to_end_cli_check_and_node_group_wiring(self):
+        self.assertIn('available-since', checks.GROUPS['node'])
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            subprocess.run(['git', 'init', '-q', '-b', 'master'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'core.hooksPath', '/dev/null'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.name', 'Test'], cwd=root, check=True)
+            subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=root, check=True)
+            (root / 'CHANGELOG-v2.md').write_text(
+                '## 2.5.0 (Unreleased)\n\n## 2.4.0 (November 27, 2026)\n'
+            )
+            doc = root / 'website/docs/r/demo.html.markdown'
+            doc.parent.mkdir(parents=True)
+            doc.write_text(
+                '# alicloud_demo\n\n'
+                '* `legacy` - (Optional, Available since v1.180.0) Old description.\n'
+            )
+            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-q', '-m', 'base'], cwd=root, check=True)
+            subprocess.run(['git', 'tag', 'v2.4.0'], cwd=root, check=True)
+            base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+            # Commit 1: edit legacy attribute + add valid v2.5.0 attribute -> PASS.
+            doc.write_text(
+                '# alicloud_demo\n\n'
+                '* `legacy` - (Optional, Available since v1.180.0) Clarified description.\n'
+                '* `valid_new` - (Optional, Available since v2.5.0) New field.\n'
+            )
+            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-q', '-m', 'good'], cwd=root, check=True)
+            good_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+            script = str(Path(__file__).with_name('run-document-checks.py'))
+            ok_proc = subprocess.run(
+                [sys.executable, script, '--check-available-since', 'website/docs/r/demo.html.markdown'],
+                cwd=root, capture_output=True, text=True,
+                env=dict(os.environ, DIFF_BASE=base, DIFF_HEAD=good_head),
+            )
+            self.assertEqual(ok_proc.returncode, 0, ok_proc.stdout + ok_proc.stderr)
+
+            # Commit 2: add attribute mistakenly tagged v2.4.0 -> FAIL.
+            doc.write_text(
+                '# alicloud_demo\n\n'
+                '* `legacy` - (Optional, Available since v1.180.0) Clarified description.\n'
+                '* `valid_new` - (Optional, Available since v2.5.0) New field.\n'
+                '- `wrong_old` - (Optional, Available since v2.4.0) Wrong version.\n'
+            )
+            subprocess.run(['git', 'add', '.'], cwd=root, check=True)
+            subprocess.run(['git', 'commit', '-q', '-m', 'bad'], cwd=root, check=True)
+            bad_head = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=root, text=True).strip()
+
+            bad_proc = subprocess.run(
+                [sys.executable, script, '--check-available-since', 'website/docs/r/demo.html.markdown'],
+                cwd=root, capture_output=True, text=True,
+                env=dict(os.environ, DIFF_BASE=base, DIFF_HEAD=bad_head),
+            )
+            self.assertEqual(bad_proc.returncode, 1, bad_proc.stdout + bad_proc.stderr)
+            self.assertIn('`wrong_old`', bad_proc.stdout)
+            self.assertIn('v2.4.0', bad_proc.stdout)
+            self.assertIn('v2.5.0', bad_proc.stdout)
+            self.assertNotIn('`legacy`', bad_proc.stdout)
 
 
 if __name__ == '__main__':

@@ -119,7 +119,7 @@ The name must be 2 to 128 characters in length, and can contain letters, digits,
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `connection_drain` - (Deprecated since v1.231.0). Field 'connection_drain' has been deprecated from provider version 1.231.0. New field 'connection_drain_enabled' instead.
+* `connection_drain` - (Deprecated since v1.231.0). Field `connection_drain` has been deprecated from provider version 1.231.0. New field `connection_drain_enabled` instead.
 
 ---
 

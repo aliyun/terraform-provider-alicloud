@@ -72,7 +72,7 @@ The following arguments are supported:
   For a PolarDB for PostgreSQL cluster or a PolarDB-O cluster, this parameter is not required, by default, SSL encryption is enabled for all endpoints.
 * `db_endpoint_description` - (Optional) The name of the endpoint.
 * `connection_prefix` - (Optional) Prefix of the specified endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter.
-* `port` - (Optional) Port of the specified endpoint. Valid values: 3000 to 5999.
+* `port` - (Optional) Port of the specified endpoint. Valid values: `3000` to `5999`.
 
 ## Attributes Reference
 

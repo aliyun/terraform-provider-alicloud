@@ -52,5 +52,5 @@ The entries supports the following attributes:
 * `next_hop` - The next hop of the policy-based route.
 * `route_source` - The source CIDR block of the policy-based route.
 * `route_dest` - The destination CIDR block of the policy-based route.
-* `weight` - The weight of the policy-based route. Valid values: 0 and 100.
+* `weight` - The weight of the policy-based route. Valid values: `0` and `100`.
 * `status` - The status of the VPN Pbr Route Entry.

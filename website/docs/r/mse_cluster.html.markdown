@@ -111,7 +111,7 @@ The following arguments are supported:
 * `pub_slb_specification` - (Optional) The specification of public network SLB. Serverless Instance could ignore this parameter.
 * `vswitch_id` - (Optional) The id of VSwitch.
 * `mse_version` - (Optional, ForceNew, Computed, Available since v1.177.0) The version of MSE. Valid values: `mse_dev` or `mse_pro` or `mse_serverless`(Available since v1.232.0).
-* `connection_type` - (Optional, ForceNew, Available since v1.183.0) The connection type. Valid values: `slb`,`single_eni`(Available since v1.232.0). If your region is one of `ap-southeast-6、us-west-1、eu-central-1、us-east-1、ap-southeast-1`,and your cluster's mse_version is `mse_dev`,please use `single_eni`.
+* `connection_type` - (Optional, ForceNew, Available since v1.183.0) The connection type. Valid values: `slb`,`single_eni`(Available since v1.232.0). If your region is one of `ap-southeast-6、us-west-1、eu-central-1、us-east-1、ap-southeast-1`,and your cluster's `mse_version` is `mse_dev`,please use `single_eni`.
 * `request_pars` - (Optional, Available since v1.183.0) The extended request parameters in the JSON format.
 * `vpc_id` - (Optional, Available since v1.185.0) The id of the VPC.
 

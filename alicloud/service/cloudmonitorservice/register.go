@@ -11,6 +11,12 @@ import (
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "Cms",
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_cms_contact",
+				Factory:  NewContactResource,
+			},
+		},
 		SDKResources: []conns.SDKResource{
 			{
 				TypeName: "alicloud_cloud_monitor_service_metric_alarm_rule",
@@ -231,6 +237,10 @@ func ServicePackage() conns.ServicePackage {
 			{
 				TypeName: "alicloud_cms_metric_list",
 				Factory:  NewMetricListDataSource,
+			},
+			{
+				TypeName: "alicloud_cms_contacts",
+				Factory:  NewContactsDataSource,
 			},
 		},
 	}

@@ -101,7 +101,7 @@ The following arguments are supported:
 
   Restrictions:
   - 2~128 English or Chinese characters in length.
-  - Must start with upper and lower case letters or Chinese, and cannot start with 'http://' and 'https'.
+  - Must start with upper and lower case letters or Chinese, and cannot start with 'http://' and `https`.
   - Can contain numbers, colons (:), underscores (_), or dashes (-).
 
   -> **NOTE:** For `standard` file system types, the NAS server writes `description` asynchronously after the file system is created. The Provider waits for this field to be persisted before the first read so that the value is correctly populated in state.
@@ -151,7 +151,7 @@ The following arguments are supported:
 
 * `recycle_bin` - (Optional, Computed, List) Recycle Bin See [`recycle_bin`](#recycle_bin) below.
 
-* `redundancy_type` - (Optional, ForceNew, Computed, Available since v1.267.0) Storage redundancy type. Only effective for General CPFS. Options: Locally Redundant Storage (LRS), Zone-Redundant Storage (ZRS). Default value: LRS.
+* `redundancy_type` - (Optional, ForceNew, Computed, Available since v1.267.0) Storage redundancy type. Only effective for General CPFS. Options: Locally Redundant Storage (LRS), Zone-Redundant Storage (ZRS). Default value: `LRS`.
 
 * `redundancy_vswitch_ids` - (Optional, ForceNew, List, Available since v1.267.0) Redundancy vSwitch ID list. Only set when the file system's storage redundancy type is Zone-Redundant Storage (ZRS), and must set vSwitch IDs from three different availability zones under the same VPC.
 
@@ -205,7 +205,7 @@ The following arguments are supported:
 
 The auto_upgrade_config supports the following:
 
-* `capacity_used_ratio` - (Optional, Computed, Int, Available since v2.1.0) The capacity usage threshold. Valid values: 1 to 99. Unit: percent.
+* `capacity_used_ratio` - (Optional, Computed, Int, Available since v2.1.0) The capacity usage threshold. Valid values: `1` to `99`. Unit: percent.
 
 * `enabled` - (Optional, Computed, Bool, Available since v2.1.0) Whether to enable automatic capacity expansion.
 

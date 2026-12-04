@@ -545,20 +545,20 @@ func rosTemplateEstimateCostOrder(raw interface{}) (*rosTemplateEstimateCostOrde
 	}
 
 	return &rosTemplateEstimateCostOrderModel{
-		Currency:       types.StringValue(currency),
-		OriginalAmount: types.Float64Value(originalAmount),
-		DiscountAmount: types.Float64Value(discountAmount),
-		TradeAmount:    types.Float64Value(tradeAmount),
-		TaxAmount:      types.Float64Value(taxAmount),
-		RuleIds:        ruleIds,
-	}, map[string]interface{}{
-		"Currency":       currency,
-		"OriginalAmount": originalAmount,
-		"DiscountAmount": discountAmount,
-		"TradeAmount":    tradeAmount,
-		"TaxAmount":      taxAmount,
-		"RuleIds":        rosTemplateEstimateCostPlainInt64List(ruleIds),
-	}, nil
+			Currency:       types.StringValue(currency),
+			OriginalAmount: types.Float64Value(originalAmount),
+			DiscountAmount: types.Float64Value(discountAmount),
+			TradeAmount:    types.Float64Value(tradeAmount),
+			TaxAmount:      types.Float64Value(taxAmount),
+			RuleIds:        ruleIds,
+		}, map[string]interface{}{
+			"Currency":       currency,
+			"OriginalAmount": originalAmount,
+			"DiscountAmount": discountAmount,
+			"TradeAmount":    tradeAmount,
+			"TaxAmount":      taxAmount,
+			"RuleIds":        rosTemplateEstimateCostPlainInt64List(ruleIds),
+		}, nil
 }
 
 func rosTemplateEstimateCostOrderSupplement(raw interface{}) (*rosTemplateEstimateCostOrderSupplementModel, map[string]interface{}, error) {
@@ -593,20 +593,20 @@ func rosTemplateEstimateCostOrderSupplement(raw interface{}) (*rosTemplateEstima
 	}
 
 	return &rosTemplateEstimateCostOrderSupplementModel{
-		AutoRenew:  types.BoolValue(autoRenew),
-		ChargeType: types.StringValue(chargeType),
-		Period:     types.Int64Value(int64(period)),
-		PeriodUnit: types.StringValue(periodUnit),
-		PriceType:  types.StringValue(priceType),
-		Quantity:   types.Int64Value(int64(quantity)),
-	}, map[string]interface{}{
-		"AutoRenew":  autoRenew,
-		"ChargeType": chargeType,
-		"Period":     period,
-		"PeriodUnit": periodUnit,
-		"PriceType":  priceType,
-		"Quantity":   quantity,
-	}, nil
+			AutoRenew:  types.BoolValue(autoRenew),
+			ChargeType: types.StringValue(chargeType),
+			Period:     types.Int64Value(int64(period)),
+			PeriodUnit: types.StringValue(periodUnit),
+			PriceType:  types.StringValue(priceType),
+			Quantity:   types.Int64Value(int64(quantity)),
+		}, map[string]interface{}{
+			"AutoRenew":  autoRenew,
+			"ChargeType": chargeType,
+			"Period":     period,
+			"PeriodUnit": periodUnit,
+			"PriceType":  priceType,
+			"Quantity":   quantity,
+		}, nil
 }
 
 // rosTemplateEstimateCostRules accepts both response shapes of the rules

@@ -62,9 +62,9 @@ The following arguments are supported:
 * `name` - (Optional) Name of the Server Certificate.
 * `server_certificate` - (Optional, ForceNew) the content of the ssl certificate. where `alicloud_certificate_id` is null, it is required, otherwise it is ignored.
 * `private_key` - (Optional, ForceNew) the content of privat key of the ssl certificate specified by `server_certificate`. where `alicloud_certificate_id` is null, it is required, otherwise it is ignored.
-* `alicloud_certifacte_id` - (Optional, ForceNew, Deprecated from v1.68.0) Field 'alicloud_certifacte_id' has been deprecated from provider version 1.68.0. Use 'alicloud_certificate_id' replaces it.
+* `alicloud_certifacte_id` - (Optional, ForceNew, Deprecated from v1.68.0) Field `alicloud_certifacte_id` has been deprecated from provider version 1.68.0. Use `alicloud_certificate_id` replaces it.
 * `alicloud_certificate_id` - (Optional, ForceNew) an id of server certificate ssued/proxied by alibaba cloud. but it is not supported on the international site of alibaba cloud now.
-* `alicloud_certifacte_name` - (Optional, ForceNew, Deprecated from v1.68.0) Field 'alicloud_certifacte_name' has been deprecated from provider version 1.68.0. Use 'alicloud_certificate_name' replaces it.
+* `alicloud_certifacte_name` - (Optional, ForceNew, Deprecated from v1.68.0) Field `alicloud_certifacte_name` has been deprecated from provider version 1.68.0. Use `alicloud_certificate_name` replaces it.
 * `alicloud_certificate_name` - (Optional, ForceNew) the name of the certificate specified by `alicloud_certificate_id`.but it is not supported on the international site of alibaba cloud now.
 * `alicloud_certificate_region_id` - (Optional, ForceNew, Available in 1.69.0+) the region of the certificate specified by `alicloud_certificate_id`. but it is not supported on the international site of alibaba cloud now.
 * `resource_group_id` - (Optional, ForceNew, Available in 1.58.0+) The Id of resource group which the slb server certificate belongs.

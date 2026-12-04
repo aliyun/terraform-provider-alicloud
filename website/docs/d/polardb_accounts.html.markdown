@@ -92,7 +92,7 @@ The accounts supports the following attributes:
 * `account_description` - Account description.
 * `account_lock_state` - Account lock state, Valid values are `Lock`, `UnLock`.
 * `account_name` - Account name.
-* `account_status` - Cluster address type.`Cluster`: the default address of the Cluster.`Primary`: Primary address.`Custom`: Custom cluster addresses.
+* `account_status` - Cluster address type. `Cluster`: the default address of the Cluster. `Primary`: Primary address. `Custom`: Custom cluster addresses.
 * `account_type` - Account type, Valid values are `Normal`, `Super`.
 * `database_privileges` - A list of database privilege. Each element contains the following attributes.
 

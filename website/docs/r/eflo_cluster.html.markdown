@@ -141,7 +141,7 @@ The following arguments are supported:
 * `cluster_type` - (Optional, ForceNew) cluster type
 * `components` - (Optional, List) Component (software instance) See [`components`](#components) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `hpn_zone` - (Optional) Cluster Number
-* `ignore_failed_node_tasks` - (Optional) Whether to allow skipping failed nodes. Default value: False
+* `ignore_failed_node_tasks` - (Optional) Whether to allow skipping failed nodes. Default value: `False`
 * `networks` - (Optional, List) Network Information See [`networks`](#networks) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.
 * `nimiz_vswitches` - (Optional, List) Node virtual switch
 * `node_groups` - (Optional, List) Node Group List See [`node_groups`](#node_groups) below. **Note: The parameter is immutable after resource creation.** It is applied only when the cluster is created; this resource does not update it for an existing cluster, and a change to this argument is not applied.

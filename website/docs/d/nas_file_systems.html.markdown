@@ -76,16 +76,16 @@ The systems supports the following attributes:
 * `storage_type` - StorageType block of the FileSystem.
 * `metered_size` - MeteredSize of the FileSystem.
 * `create_time` - Time of creation.
-* `capacity` - (Optional, Available in v1.140.0+) The capacity of the file system.
-* `file_system_type` - (Optional, Available in v1.140.0+) The type of the file system.
+* `capacity` - (Computed, Available in v1.140.0+) The capacity of the file system.
+* `file_system_type` - (Computed, Available in v1.140.0+) The type of the file system.
                           Valid values:
                           `standard`,
                           `extreme`,
                           `cpfs`,
                           `cpfsse`.
-* `encrypt_type` - (Optional, Available in v1.121.2+) Whether the file system is encrypted. Valid values: `0` (The file system is not encrypted), `1` (The file system is encrypted with a managed secret key), `2` (User management key).
-* `kms_key_id` - (Optional, Available in v1.140.0+) The id of the KMS key.
-* `zone_id` - (Optional, Available in v1.140.0+) The id of the zone. Each region consists of multiple isolated locations known as zones. Each zone has an independent power supply and network.
+* `encrypt_type` - (Computed, Available in v1.121.2+) Whether the file system is encrypted. Valid values: `0` (The file system is not encrypted), `1` (The file system is encrypted with a managed secret key), `2` (User management key).
+* `kms_key_id` - (Computed, Available in v1.140.0+) The id of the KMS key.
+* `zone_id` - (Computed, Available in v1.140.0+) The id of the zone. Each region consists of multiple isolated locations known as zones. Each zone has an independent power supply and network.
 
 ---
 

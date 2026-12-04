@@ -83,7 +83,7 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `havip_name` - (Deprecated since v1.259.0). Field 'havip_name' has been deprecated from provider version 1.259.0. New field 'ha_vip_name' instead.
+* `havip_name` - (Deprecated since v1.259.0). Field `havip_name` has been deprecated from provider version 1.259.0. New field `ha_vip_name` instead.
 
 ## Attributes Reference
 

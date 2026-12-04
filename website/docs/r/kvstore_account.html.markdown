@@ -93,7 +93,7 @@ The following arguments are supported:
 * `kms_encryption_context` - (Optional) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a Tair (Redis OSS-Compatible) And Memcache (KVStore) account with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
 * `account_type` - (Optional, ForceNew) Privilege type of account.
   - Normal: Common privilege.
-    Default to Normal.
+    Default to `Normal`.
 * `account_privilege` - (Optional) The privilege of account access database. Default value: `RoleReadWrite`
   - `RoleReadOnly`: This value is only for Redis and Memcache
   - `RoleReadWrite`: This value is only for Redis and Memcache

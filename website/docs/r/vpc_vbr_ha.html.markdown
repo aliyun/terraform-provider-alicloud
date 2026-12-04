@@ -86,7 +86,7 @@ resource "alicloud_vpc_vbr_ha" "example" {
 The following arguments are supported:
 
 * `description` - (Optional, ForceNew) The description of the VBR switching group.
-It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with 'http:// 'or 'https.
+It must be 2 to 256 characters in length and must start with a letter or Chinese, but cannot start with `http://` or `https`.
 * `dry_run` - (Optional) Whether to PreCheck only this request. Value range:
   - *true**: The check request is sent and the instance is not started. Check whether the required parameters, request format, and instance status are filled in. If the check does not pass, the corresponding error is returned. If the check passes, DRYRUN.SUCCESS is returned.
   - *false** (default): Send a normal request and start the instance directly after passing the check.

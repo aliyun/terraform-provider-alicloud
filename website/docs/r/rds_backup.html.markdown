@@ -63,7 +63,7 @@ Default value: `Physical`.
 
 -> **NOTE:**  * MariaDB instances support only snapshot backup, but you must specify `Physical` for this parameter.
 
-* `backup_retention_period` - (Optional, Int, Available since v1.273.0) When the database engine is SQL Server, `BackupStrategy` is set to `db`, `BackupMethod` is `Physical`, and `BackupType` is `FullBackup`, you can specify the retention period for the backup set. Valid values: 7 to 730 days, or - 1 (permanent retention).
+* `backup_retention_period` - (Optional, Int, Available since v1.273.0) When the database engine is SQL Server, `BackupStrategy` is set to `db`, `BackupMethod` is `Physical`, and `BackupType` is `FullBackup`, you can specify the retention period for the backup set. Valid values: `7` to `730` days, or - 1 (permanent retention).
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 

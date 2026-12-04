@@ -76,7 +76,7 @@ The following arguments are supported:
 
 * `image_pipeline_id` - (Optional, String) The ID of the image pipeline whose executions are queried.
 * `execution_id` - (Optional, String) The ID of a specific execution.
-* `status` - (Optional, String) The execution status to filter by. Multiple statuses can be separated by commas. Valid values: the twelve status literals published by `DescribeImagePipelineExecutions`, namely `PREPARING`, `REPAIRING`, `BUILDING`, `TESTING`, `DISTRIBUTING`, `RELEASING`, `SUCCESS`, `PARTITION_SUCCESS`, `FAILED`, `TEST_FAILED`, `CANCELLING` and `CANCELLED`. Omit the attribute to query every status; a comma separated value must not contain empty entries.
+* `status` - (Optional, String) The execution status to filter by. Multiple statuses can be separated by commas. Valid values are the twelve status literals published by `DescribeImagePipelineExecutions`, namely `PREPARING`, `REPAIRING`, `BUILDING`, `TESTING`, `DISTRIBUTING`, `RELEASING`, `SUCCESS`, `PARTITION_SUCCESS`, `FAILED`, `TEST_FAILED`, `CANCELLING` and `CANCELLED`. Omit the attribute to query every status; a comma separated value must not contain empty entries.
 * `tags` - (Optional, Map of String) A mapping of tags to filter by. Each entry is sent as a `Tag` filter. A maximum of 20 entries is allowed. A key must be 1 to 128 characters, must not start with `aliyun` or `acs:`, and must not contain `http://` or `https://`. A value may be empty, is limited to 128 characters and must not contain `http://` or `https://`. A null value is rejected: omit the entry to leave the tag out of the request, or use an empty string to send an empty value.
 * `ids` - (Optional, Computed, List of String) A list of execution IDs to filter by. The filter is applied on the provider side after all pages are read; blank IDs are dropped and repeated IDs are applied once.
 * `max_results` - (Optional, Int) The number of entries per page. Valid values: `1` to `500`. Defaults to `50`. Only the server decides when the result ends: a page with fewer entries than this value is still followed when the server returns a continuation token, and no short-page completeness check applies.
@@ -98,7 +98,7 @@ The executions supports the following attributes:
 
 * `execution_id` - (String) The ID of the execution.
 * `image_pipeline_id` - (String) The ID of the image pipeline.
-* `status` - (String) The status of the execution. Valid values: the same as the `status` filter.
+* `status` - (String) The status of the execution. Same as the `status` filter.
 * `creation_time` - (String) The time when the execution was created, in UTC and formatted as `2026-11-05T10:00:00Z`.
 * `modified_time` - (String) The time when the execution was last modified, in UTC and formatted as `2026-11-05T10:00:00Z`.
 * `resource_group_id` - (String) The ID of the resource group.

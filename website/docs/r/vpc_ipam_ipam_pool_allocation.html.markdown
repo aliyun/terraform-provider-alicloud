@@ -70,9 +70,9 @@ The following arguments are supported:
   -> **NOTE:**  Enter at least one of `Cidr` or **CidrMask.
 
 * `ipam_pool_allocation_description` - (Optional) The description of the ipam pool alloctaion.
-It must be 1 to 256 characters in length and must start with an English letter or Chinese character, but cannot start with 'http:// 'or 'https. If it is not filled in, it is empty. The default value is empty.
+It must be 1 to 256 characters in length and must start with an English letter or Chinese character, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_pool_allocation_name` - (Optional) The name of the ipam pool allocation.
-It must be 1 to 128 characters in length and cannot start with 'http:// 'or 'https.
+It must be 1 to 128 characters in length and cannot start with `http://` or `https`.
 * `ipam_pool_id` - (Required, ForceNew) The ID of the IPAM Pool.
 
 ## Attributes Reference

@@ -54,7 +54,7 @@ The instances supports the following attributes:
 
 * `auto_renew` - Auto renew.
 * `cpu_number` - The cpu core number of instance.
-* `disk_category` - The disk type of instance. `cloud_ssd` refers to SSD disk, `cloud_efficiency` refers to efficiency disk,cloud_essd refers to ESSD PL1 disk.
+* `disk_category` - The disk type of instance. `cloud_ssd` refers to SSD disk, `cloud_efficiency` refers to efficiency disk,`cloud_essd` refers to ESSD PL1 disk.
 * `engine_type` - The engine type of instance. Enumerative: `tsdb_tsdb` refers to TSDB, `tsdb_influxdb` refers to TSDB for InfluxDB️.
 * `expired_time` - Instance expiration time.
 * `id` - The ID of the Instance.

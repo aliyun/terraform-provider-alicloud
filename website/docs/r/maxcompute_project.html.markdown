@@ -44,10 +44,10 @@ resource "alicloud_maxcompute_project" "default" {
 The following arguments are supported:
 
 * `comment` - (Optional, ForceNew) Project description information. The length is 1 to 256 English or Chinese characters. The default value is blank.
-* `default_quota` - (Optional) Used to implement computing resource allocation. Valid values: subQuota Nickname
+* `default_quota` - (Optional) Used to implement computing resource allocation. Valid values: `subQuota` Nickname
 If the calculation Quota is not specified, the default Quota resource will be consumed by jobs initiated by the project. For more information about computing resource usage, see [Computing Resource Usage](https://www.alibabacloud.com/help/en/maxcompute/user-guide/use-of-computing-resources).
 * `ip_white_list` - (Optional, List) IP whitelist See [`ip_white_list`](#ip_white_list) below.
-* `is_logical` - (Optional) Whether to logically delete. Default value: true. Value: (ture/false),
+* `is_logical` - (Optional) Whether to logically delete. Default value: `true`. Value: (ture/false),
 
   -> **NOTE:** -- ture: In this case, the project status will be changed to' deleting' and completely deleted after 14 days. -- false: delete immediately, that is, completely deleted and permanently irrecoverable.
 
@@ -55,7 +55,7 @@ If the calculation Quota is not specified, the default Quota resource will be co
 * `project_name` - (Optional, ForceNew, Computed) The name begins with a letter, containing letters, digits, and underscores (_). It can be 3 to 28 characters in length and is globally unique.
 * `properties` - (Optional, List) Project base attributes See [`properties`](#properties) below.
 * `security_properties` - (Optional, List) Security-related attributes See [`security_properties`](#security_properties) below.
-* `status` - (Optional, Computed) The project status. Default value: AVAILABLE. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
+* `status` - (Optional, Computed) The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
 * `three_tier_model` - (Optional, Bool, Available since v1.253.0) Indicates whether data storage by schema is supported. Valid values:
   - `true`: supported.
 * `tags` - (Optional, Map) The tag of the resource

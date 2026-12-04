@@ -107,7 +107,7 @@ The following arguments are supported:
 * `frontend_port` - (Optional, Int, ForceNew, Deprecated since v2.3.0) The frontend port used by the HTTPS listener of the SLB instance. Valid values: `1` to `65535`. It has been deprecated from provider version 2.3.0, use `listener_port` instead. Exactly one of `listener_port` or `frontend_port` must be specified.
 * `domain` - (Required, ForceNew) The domain name.
 * `server_certificate_id` - (Required) The ID of the certificate used by the domain name.
-* `delete_protection_validation` - (Optional, Available in 1.63.0+) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default to false.
+* `delete_protection_validation` - (Optional, Available in 1.63.0+) Checking DeleteProtection of SLB instance before deleting. If true, this resource will not be deleted when its SLB instance enabled DeleteProtection. Default to `false`.
 
 ## Attributes Reference
 

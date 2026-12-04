@@ -77,20 +77,20 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.232.0, When `payment_type` is set to `PayAsYouGo`, or `cfw_log` is set to `false`, `cfw_log_storage` will be ignored.
 
-  * `premium_version` - The valid cfw_log_storage is [1000, 500000] with the step size 1000. Default Value: `1000`. Unit: GB.
-  * `enterprise_version` - The valid cfw_log_storage is [3000, 500000] with the step size 1000. Default Value: `3000`. Unit: GB.
-  * `ultimate_version` - The valid cfw_log_storage is [5000, 500000] with the step size 1000. Default Value: `5000`. Unit: GB.
-* `ip_number` - (Optional) The number of public IPs that can be protected. Valid values: 20 to 4000.
-  * `premium_version` - The valid cfw_log_storage is [60, 1000] with the step size 1. Default Value: `20`.
-  * `enterprise_version` - The valid cfw_log_storage is [60, 1000] with the step size 1. Default Value: `50`.
-  * `ultimate_version` - The valid cfw_log_storage is [400, 4000] with the step size 1. Default Value: `400`.
-* `band_width` - (Optional) Public network processing capability. Valid values: 10 to 15000. Unit: Mbps.
-  * `premium_version` - The valid cfw_log_storage is [10, 2000] with the step size 5. Default Value: `10`. Unit: Mbps.
-  * `enterprise_version` - The valid cfw_log_storage is [50, 5000] with the step size 5. Default Value: `50`. Unit: Mbps.
-  * `ultimate_version` - The valid cfw_log_storage is [200, 15000] with the step size 5. Default Value: `200`. Unit: Mbps.
+  * `premium_version` - The valid `cfw_log_storage` is [1000, 500000] with the step size 1000. Default Value: `1000`. Unit: GB.
+  * `enterprise_version` - The valid `cfw_log_storage` is [3000, 500000] with the step size 1000. Default Value: `3000`. Unit: GB.
+  * `ultimate_version` - The valid `cfw_log_storage` is [5000, 500000] with the step size 1000. Default Value: `5000`. Unit: GB.
+* `ip_number` - (Optional) The number of public IPs that can be protected. Valid values: `20` to `4000`.
+  * `premium_version` - The valid `cfw_log_storage` is [60, 1000] with the step size 1. Default Value: `20`.
+  * `enterprise_version` - The valid `cfw_log_storage` is [60, 1000] with the step size 1. Default Value: `50`.
+  * `ultimate_version` - The valid `cfw_log_storage` is [400, 4000] with the step size 1. Default Value: `400`.
+* `band_width` - (Optional) Public network processing capability. Valid values: `10` to `15000`. Unit: Mbps.
+  * `premium_version` - The valid `cfw_log_storage` is [10, 2000] with the step size 5. Default Value: `10`. Unit: Mbps.
+  * `enterprise_version` - The valid `cfw_log_storage` is [50, 5000] with the step size 5. Default Value: `50`. Unit: Mbps.
+  * `ultimate_version` - The valid `cfw_log_storage` is [200, 15000] with the step size 5. Default Value: `200`. Unit: Mbps.
 * `fw_vpc_number` - (Optional) The number of protected VPCs. It will be ignored when `spec = "premium_version"`. Valid values between 2 and 500.
-  * `enterprise_version` - The valid cfw_log_storage is [2, 200] with the step size 1. Default Value: `2`.
-  * `ultimate_version` - The valid cfw_log_storage is [5, 500] with the step size 1. Default Value: `5`.
+  * `enterprise_version` - The valid `cfw_log_storage` is [2, 200] with the step size 1. Default Value: `2`.
+  * `ultimate_version` - The valid `cfw_log_storage` is [5, 500] with the step size 1. Default Value: `5`.
 * `instance_count` - (Optional)  The number of assets.
 * `auto_asset_protection` - (Optional, Computed, Available since v1.283.0) Internet asset protection switch. Valid values: `true`, `false`.
 * `cfw_account` - (Optional, Available since v1.209.1, Bool) Whether to use multi-account. Valid values: `true`, `false`.

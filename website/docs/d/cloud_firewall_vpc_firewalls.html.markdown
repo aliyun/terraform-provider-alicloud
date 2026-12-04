@@ -58,7 +58,7 @@ The following attributes are exported in addition to the arguments listed above:
 The firewalls supports the following attributes:
 
 * `bandwidth` - Bandwidth specifications for high-speed channels. Unit: Mbps.
-* `connect_type` - The communication type of the VPC firewall. Valid value: **expressconnect**, which indicates Express Connect.
+* `connect_type` - The communication type of the VPC firewall. Valid value: `expressconnect`, which indicates Express Connect.
 * `local_vpc` - The details of the local VPC.
 * `peer_vpc` - The details of the peer VPC.
 * `region_status` - The region is open. Value:-**enable**: is enabled, indicating that VPC firewall can be configured in this region.-**disable**: indicates that VPC firewall cannot be configured in this region.

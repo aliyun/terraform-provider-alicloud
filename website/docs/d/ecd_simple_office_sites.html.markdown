@@ -50,7 +50,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The sites supports the following attributes:
 
-* `bandwidth` - (Deprecated from 1.142.0) The Internet Bandwidth Peak. It has been deprecated from version 1.142.0 and can be found in the new datasource alicloud_ecd_network_packages.
+* `bandwidth` - (Deprecated from 1.142.0) The Internet Bandwidth Peak. It has been deprecated from version 1.142.0 and can be found in the new datasource `alicloud_ecd_network_packages`.
 * `cen_id` - Cloud Enterprise Network Instance Id.
 * `cidr_block` - Workspace Corresponds to the Security Office Network of IPv4 Segment.
 * `create_time` - Workspace Creation Time.

@@ -126,7 +126,7 @@ resource "alicloud_ecs_launch_template" "default" {
 The following arguments are supported:
 
 * `auto_renew` - (Optional, ForceNew, Computed, Available since v1.226.0) Specifies whether to enable auto-renewal for the instance. This parameter is valid only if `internet_charge_type` is set to `PrePaid`.
-* `auto_renew_period` - (Optional, ForceNew, Computed, Available since v1.226.0) The auto-renewal period of the instance. Valid values when `period_unit` is set to `Month`: 1, 2, 3, 6, 12, 24, 36, 48, and 60. Default value: 1.
+* `auto_renew_period` - (Optional, ForceNew, Computed, Available since v1.226.0) The auto-renewal period of the instance. Valid values when `period_unit` is set to `Month`: 1, 2, 3, 6, 12, 24, 36, 48, and 60. Default value: `1`.
 * `auto_release_time` - (Optional) Instance auto release time. The time is presented using the ISO8601 standard and in UTC time. The format is  YYYY-MM-DDTHH:MM:SSZ.
 * `data_disks` - (Optional) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
 * `deployment_set_id` - (Optional) The Deployment Set Id.
@@ -137,7 +137,7 @@ The following arguments are supported:
 * `image_owner_alias` - (Optional) Mirror source. Valid values: `system`, `self`, `others`, `marketplace`, `""`. Default to: `""`.
 * `instance_name` - (Optional) The name of the instance. The name must be `2` to `128` characters in length. It must start with a letter and cannot start with http:// or https://. It can contain letters, digits, colons (:), underscores (_), periods (.), commas (,), brackets ([]), and hyphens (-).
 * `instance_charge_type` - (Optional) Billing methods. Valid values: `PostPaid`, `PrePaid`.
-* `instance_type` - (Optional) Instance type. For more information, call resource_alicloud_instances to obtain the latest instance type list.
+* `instance_type` - (Optional) Instance type. For more information, call `resource_alicloud_instances` to obtain the latest instance type list.
 * `internet_charge_type` - (Optional) Internet bandwidth billing method. Valid values: `PayByTraffic`, `PayByBandwidth`.
 * `internet_max_bandwidth_in` - (Optional) The maximum inbound bandwidth from the Internet network, measured in Mbit/s. Value range: [1, 200].
 * `internet_max_bandwidth_out` - (Optional) Maximum outbound bandwidth from the Internet, its unit of measurement is Mbit/s. Value range: [0, 100].
@@ -186,7 +186,7 @@ The following arguments are supported:
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
 * `template_tags` - (Optional) A mapping of tags to assign to the launch template.
-* `default_version_number` - (Optional, Int, Computed, Available since v1.241.0) The version number of the default launch template version. Default to 1. It is conflict with `update_default_version_number`.
+* `default_version_number` - (Optional, Int, Computed, Available since v1.241.0) The version number of the default launch template version. Default to `1`. It is conflict with `update_default_version_number`.
 * `update_default_version_number` - (Optional, Bool, Available since v1.241.0) Whether to update the default version of the launch template to the latest version automatically. It is conflict with `default_version_number`.
 * `image_options` - (Optional, Set, Available since v1.254.0) The options of images. See [`image_options`](#image_options) below.
 * `name` - (Optional, ForceNew, Deprecated) It has been deprecated from version 1.120.0, and use field `launch_template_name` instead.

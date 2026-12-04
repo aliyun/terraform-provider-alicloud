@@ -11,6 +11,7 @@ import (
 
 	"github.com/alibabacloud-go/tea/tea"
 	sdkErrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
+	"github.com/denverdino/aliyungo/common"
 )
 
 type retryPolicyHTTPStatusError int
@@ -123,7 +124,7 @@ func TestUnitIncrementalWaitContextStopsWhenCancelled(t *testing.T) {
 	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
 
 	ctx, cancel := context.WithCancel(context.Background())
-	wait := incrementalWaitContext(ctx, 3*time.Second, 5*time.Second)
+	wait := incrementalWaitContext(ctx, time.Now().Add(time.Minute), 3*time.Second, 5*time.Second)
 	cancel()
 
 	start := time.Now()
@@ -132,6 +133,75 @@ func TestUnitIncrementalWaitContextStopsWhenCancelled(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("incrementalWaitContext slept %s after cancellation", elapsed)
+	}
+}
+
+func TestUnitIncrementalWaitContextHonorsDeadline(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	deadline := time.Now().Add(50 * time.Millisecond)
+	wait := incrementalWaitContext(context.Background(), deadline, time.Hour, time.Hour)
+	start := time.Now()
+	if !wait() {
+		t.Fatal("the first wait should complete when capped at the remaining deadline")
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("deadline-capped wait took %v", elapsed)
+	}
+	if wait() {
+		t.Fatal("an expired operation deadline must not start another backoff")
+	}
+}
+
+func TestUnitRetryRpcPostHonorsTimeoutDuringBackoff(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	calls := 0
+	start := time.Now()
+	_, err := RetryRpcPost(context.Background(), "Test", func() (map[string]interface{}, error) {
+		calls++
+		return nil, errors.New("transient")
+	}, 50*time.Millisecond, func(error) bool { return true })
+	if err == nil {
+		t.Fatal("RetryRpcPost must return an error after its timeout")
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("RetryRpcPost slept past its timeout: %v", elapsed)
+	}
+	if calls != 1 {
+		t.Fatalf("expected no retry after the timeout, got %d calls", calls)
+	}
+}
+
+func TestUnitRetryRpcPostZeroTimeout(t *testing.T) {
+	calls := 0
+	start := time.Now()
+	_, err := RetryRpcPost(context.Background(), "Test", func() (map[string]interface{}, error) {
+		calls++
+		return nil, errors.New("transient")
+	}, 0, func(error) bool { return true })
+	if !strings.Contains(err.Error(), context.DeadlineExceeded.Error()) {
+		t.Fatalf("zero timeout must return DeadlineExceeded, got %v", err)
+	}
+	if calls != 0 {
+		t.Fatalf("zero timeout must not invoke the API, got %d calls", calls)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("zero timeout took %v", elapsed)
+	}
+}
+
+func TestUnitNeedRetryNilSafe(t *testing.T) {
+	// tea.SDKError fields can be nil; NeedRetry must not dereference them.
+	if NeedRetry(&tea.SDKError{}) {
+		t.Fatalf("all-nil SDKError must not be retryable")
+	}
+	if !NeedRetry(&tea.SDKError{Code: tea.String("Throttling.User"), Message: tea.String("throttled")}) {
+		t.Fatalf("throttling error must be retryable")
 	}
 }
 
@@ -205,6 +275,26 @@ func TestUnitClassifyRetryError(t *testing.T) {
 		{
 			name: "generic 500 parsed from message without StatusCode",
 			err:  &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("code: 500, internal error")},
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "tea HTTP 400 preserves leading message 500",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InternalError"), Message: tea.String("code: 500, internal error")},
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "tea HTTP 400 message 503 remains transient infrastructure",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InternalError"), Message: tea.String("code: 503, temporarily unavailable")},
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "SDK server HTTP 400 preserves leading message 500",
+			err:  sdkErrors.NewServerError(400, `{"Code":"InternalError","Message":"code: 500, internal error"}`, ""),
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "common HTTP 400 preserves leading message 500",
+			err:  &common.Error{StatusCode: 400, ErrorResponse: common.ErrorResponse{Code: "InternalError", Message: "code: 500, internal error"}},
 			want: RetryClassServer5xx,
 		},
 		{

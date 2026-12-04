@@ -31,7 +31,7 @@ The following arguments are supported:
 * `ids` - (Optional, Computed) A list of Waf Policy IDs.
 * `name_regex` - (Optional) A regex string to filter results by the name of the Waf Policy.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `query_args` - (Optional) The query conditions. The value is a string in the JSON format. Format: `{"PolicyIds":"The ID of the proteuleIds":"Thection policy","R range of protection rule IDs","PolicyNameLike":"The name of the protection policy","DomainNames":"The protected domain names","PolicyType":"default","DefenseScenes":"waf_group","PolicyStatus":"on","OrderBy":"GmtModified","Desc":"false"}`.
+* `query_args` - (Optional) The query conditions. The value is a string in the JSON format. Format: `{"PolicyIds":"The ID of the protection policy","RuleIds":"The range of protection rule IDs","PolicyNameLike":"The name of the protection policy","DomainNames":"The protected domain names","PolicyType":"default","DefenseScenes":"waf_group","PolicyStatus":"on","OrderBy":"GmtModified","Desc":"false"}`.
 * `status` - (Optional) The status of the resource. Valid values: `on`, `off`.
 
 ## Attributes Reference

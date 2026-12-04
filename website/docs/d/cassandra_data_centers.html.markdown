@@ -53,7 +53,7 @@ The centers supports the following attributes:
 * `data_center_id` - The id of the Cassandra dataCenter.
 * `data_center_name` - The name of the Cassandra dataCenter.
 * `disk_size` - One node disk size, unit:GB.
-* `disk_type` - Cloud_ssd or cloud_efficiency.
+* `disk_type` - `cloud_ssd` or `cloud_efficiency`.
 * `instance_type` - The instance type of the Cassandra dataCenter, eg: cassandra.c.large.
 * `lock_mode` - The lock mode of the dataCenter.
 * `node_count` - The node count of dataCenter.
