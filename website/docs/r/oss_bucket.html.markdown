@@ -370,7 +370,7 @@ resource "alicloud_oss_bucket_acl" "bucket-tag-lifecycle" {
 }
 ```
 
-Set bucket policy
+Set a bucket policy that grants the current Alibaba Cloud account read access to objects under `reports/`.
 
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_oss_bucket&exampleId=ac859beb-d9a3-1c87-9e63-a0b12dcc36541b9feae5&activeTab=example&spm=docs.r.oss_bucket.5.ac859bebd9&intl_lang=EN_US" target="_blank">
@@ -392,18 +392,23 @@ resource "random_integer" "default" {
   min = 10000
 }
 
-resource "alicloud_oss_bucket" "bucket-policy" {
-  bucket = "example-policy-${random_integer.default.result}"
+data "alicloud_account" "current" {}
 
-  policy = <<POLICY
-  {"Statement":
-      [{"Action":
-          ["oss:PutObject", "oss:GetObject", "oss:DeleteBucket"],
-        "Effect":"Allow",
-        "Resource":
-            ["acs:oss:*:*:*"]}],
-   "Version":"1"}
-  POLICY
+locals {
+  bucket_name = "example-policy-${random_integer.default.result}"
+}
+
+resource "alicloud_oss_bucket" "bucket-policy" {
+  bucket = local.bucket_name
+  policy = jsonencode({
+    Version = "1"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = [data.alicloud_account.current.id]
+      Action    = ["oss:GetObject"]
+      Resource  = ["acs:oss:*:${data.alicloud_account.current.id}:${local.bucket_name}/reports/*"]
+    }]
+  })
 }
 
 resource "alicloud_oss_bucket_acl" "default" {
