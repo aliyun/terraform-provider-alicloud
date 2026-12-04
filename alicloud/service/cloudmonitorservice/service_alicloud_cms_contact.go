@@ -121,6 +121,9 @@ func (s *CmsServiceV2) DeleteCmsContactWithId(ctx context.Context, id string) er
 		helper.DefaultWritePolicy().WithExtraCodes(contactRetryCodes...),
 		func() (map[string]interface{}, error) {
 			// autoRetry=false keeps helper.RetryWithPolicy the single owner of retries.
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			return s.client.RoaDelete(contactProduct, contactAPIVersion, contactDeletePath, query, nil, nil, false)
 		})
 	logs.AddDebug("DeleteContacts", response, query)

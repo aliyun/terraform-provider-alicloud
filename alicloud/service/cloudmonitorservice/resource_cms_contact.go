@@ -275,6 +275,9 @@ func (r *contactResource) Create(ctx context.Context, req resource.CreateRequest
 	response, err := helper.RetryWithPolicy(ctx, contactTimeout,
 		helper.NonIdempotentWritePolicy().WithExtraCodes(contactRetryCodes...),
 		func() (map[string]interface{}, error) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			return r.Meta().RoaPost(contactProduct, contactAPIVersion, contactCollectionPath, nil, nil, body, false)
 		})
 	// The response and the body carry contact channels, so both are masked
@@ -409,6 +412,9 @@ func (r *contactResource) Update(ctx context.Context, req resource.UpdateRequest
 	response, err := helper.RetryWithPolicy(ctx, contactTimeout,
 		helper.DefaultWritePolicy().WithExtraCodes(contactRetryCodes...),
 		func() (map[string]interface{}, error) {
+			if err := ctx.Err(); err != nil {
+				return nil, err
+			}
 			return r.Meta().RoaPatch(contactProduct, contactAPIVersion, action, nil, nil, body, false)
 		})
 	// The response and the body carry contact channels, so both are masked
