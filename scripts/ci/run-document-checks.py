@@ -206,7 +206,7 @@ def format_semver(version):
     return f'v{version[0]}.{version[1]}.{version[2]}'
 
 
-def detect_release_versions(repo_root=Path('.')):
+def detect_release_versions(repo_root=Path('.'), base=None):
     """Return (latest_released, suggested_next) semver tuples from repo metadata.
 
     Checks CHANGELOG-v2.md (falling back to CHANGELOG.md), providerVersion in
@@ -217,11 +217,20 @@ def detect_release_versions(repo_root=Path('.')):
     unreleased = None
     released = None
 
+    # A release PR can date its changelog and bump the client in the same diff.
+    def metadata(path):
+        if base is not None:
+            entry = subprocess.check_output(
+                ['git', 'ls-tree', base, '--', path], cwd=root, text=True)
+            if not entry:
+                return ''
+            return subprocess.check_output(
+                ['git', 'show', f'{base}:{path}'], cwd=root, encoding='utf-8', errors='replace')
+        file = root / path
+        return file.read_text(encoding='utf-8', errors='replace') if file.is_file() else ''
+
     for changelog_name in ('CHANGELOG-v2.md', 'CHANGELOG.md'):
-        changelog = root / changelog_name
-        if not changelog.is_file():
-            continue
-        for line in changelog.read_text(encoding='utf-8', errors='replace').splitlines():
+        for line in metadata(changelog_name).splitlines():
             match = CHANGELOG_HEADING_RE.match(line.strip())
             if not match:
                 continue
@@ -237,13 +246,11 @@ def detect_release_versions(repo_root=Path('.')):
         if released is not None or unreleased is not None:
             break
 
-    version_go = root / 'alicloud/client/config/version.go'
-    if version_go.is_file():
-        match = PROVIDER_VERSION_RE.search(version_go.read_text(encoding='utf-8', errors='replace'))
-        if match:
-            ver = parse_semver(match.group(1))
-            if ver is not None and (released is None or ver > released):
-                released = ver
+    match = PROVIDER_VERSION_RE.search(metadata('alicloud/client/config/version.go'))
+    if match:
+        ver = parse_semver(match.group(1))
+        if ver is not None and (released is None or ver > released):
+            released = ver
 
     tag_proc = subprocess.run(
         ['git', 'tag', '-l', 'v[0-9]*.[0-9]*.[0-9]*'],
@@ -354,7 +361,7 @@ def run_available_since_check(files=None, repo_root=Path('.')):
     if not diff_base or not diff_head:
         print('Available-since check skipped: DIFF_BASE/DIFF_HEAD not set.')
         return 0
-    latest_released, suggested_next = detect_release_versions(repo_root)
+    latest_released, suggested_next = detect_release_versions(repo_root, base=diff_base)
     if latest_released is None:
         print('Available-since check skipped: unable to determine latest released version.')
         return 0
