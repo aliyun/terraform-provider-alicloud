@@ -220,7 +220,9 @@ func resourceGatewayRead(d *schema.ResourceData, meta interface{}) error {
 		}
 	}
 	if value, ok := object["DbType"].(string); ok && value != "" {
-		if err = d.Set("db_type", value); err != nil {
+		// The attribute API returns engine codes like "polardb_pg" while the schema
+		// validates "MySQL"/"PostgreSQL"; map them back so state stays plan-clean.
+		if err = d.Set("db_type", flattenPolarDBPolarFsDBType(value)); err != nil {
 			return errs.WrapError(err)
 		}
 	}
