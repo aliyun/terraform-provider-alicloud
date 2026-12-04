@@ -110,6 +110,9 @@ func (s *permissionService) BatchRevokePermissionsWithTimeout(ctx context.Contex
 }
 
 func (s *permissionService) postPermissionBatch(ctx context.Context, catalogId string, suffix string, permissions []interface{}, timeout time.Duration) (map[string]interface{}, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
 	client := s.client
 	action := permissionAction(catalogId, suffix)
 	request := map[string]interface{}{
