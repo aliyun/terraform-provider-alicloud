@@ -71,10 +71,10 @@ The following arguments are supported:
 
   - Match all incoming requests: Set the value to true.
   - Set the value to a custom expression, for example, (http.host eq "video.example.com"): Match the specified request.
-* `rule_enable` - (Optional) Specifies whether to enable the rule. Valid values: You do not need to set this parameter when you add global configurations. Valid values:
+* `rule_enable` - (Optional) Specifies whether to enable the rule. You do not need to set this parameter when you add global configurations. Valid values:
 
-  - on
-  - off
+  - `on`
+  - `off`
 * `rule_name` - (Optional) The rule name.
 * `sequence` - (Optional, Computed, Int) The order in which the rule is executed. A smaller value gives priority to the rule.
 * `site_id` - (Required, ForceNew) The website ID, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
@@ -89,7 +89,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Custom Response Code Rule.
 * `delete` - (Defaults to 5 mins) Used when delete the Custom Response Code Rule.

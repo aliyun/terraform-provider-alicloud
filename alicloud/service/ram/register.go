@@ -41,6 +41,18 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_ram_system_policys", Factory: DataSourceSystemPolicys},
 			{TypeName: "alicloud_ram_users", Factory: DataSourceUsers},
 		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_ram_account_access_key_policy",
+				Factory:  NewAccountAccessKeyPolicyResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_ram_account_access_key_policy",
+				Factory:  NewAccountAccessKeyPolicyDataSource,
+			},
+		},
 		EphemeralResources: []conns.EphemeralResource{
 			{
 				TypeName: "alicloud_ram_access_key",

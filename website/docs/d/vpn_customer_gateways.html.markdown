@@ -38,10 +38,18 @@ The following attributes are exported:
 
 * `ids` IDs of VPN customer gateway.
 * `names` names of VPN customer gateway.
-* `gateways` - A list of VPN customer gateways. Each element contains the following attributes:
-  * `id` - ID of the VPN customer gateway .
-  * `name` - The name of the VPN customer gateway.
-  * `description` - The description of the VPN customer gateway.
-  * `ip_address` - The ip address of the VPN customer gateway.
-  * `create_time` - The creation time of the VPN customer gateway.
-  * `asn` - The autonomous system number of the local data center gateway device of the VPN customer gateway.
+* `gateways` - A list of VPN customer gateways.
+
+---
+
+### `gateways`
+
+The gateways supports the following attributes:
+
+* `id` - ID of the VPN customer gateway .
+* `name` - The name of the VPN customer gateway.
+* `description` - The description of the VPN customer gateway.
+* `ip_address` - The ip address of the VPN customer gateway.
+* `create_time` - The creation time of the VPN customer gateway.
+* `asn` - The autonomous system number of the local data center gateway device of the VPN customer gateway.
+* `resource_group_id` - (Computed, String, Available since v2.5.0) The ID of the resource group to which the VPN customer gateway belongs.

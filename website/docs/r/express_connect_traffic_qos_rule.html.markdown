@@ -129,9 +129,9 @@ The following arguments are supported:
 * `queue_id` - (Required, ForceNew) The QoS queue ID.
 * `remarking_dscp` - (Optional, Computed, Int) Modify The DSCP value in the flow. Value range: `0` to `63`. If the value is not modified, the value is - 1.
 * `rule_description` - (Optional) The description of the QoS rule.
-The length is 0 to 256 characters and cannot start with 'http:// 'or 'https.
+The length is 0 to 256 characters and cannot start with `http://` or `https`.
 * `rule_name` - (Optional) The name of the QoS rule.
-The length is 0 to 128 characters and cannot start with 'http:// 'or 'https.
+The length is 0 to 128 characters and cannot start with `http://` or `https`.
 * `src_cidr` - (Optional) The QoS rule traffic matches the source IPv4 CIDR block.
 
   -> **NOTE:**  If this parameter is not supported, enter `SrcIPv6Cidr` or **DstIPv6Cidr**.
@@ -152,7 +152,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Traffic Qos Rule.
 * `delete` - (Defaults to 5 mins) Used when delete the Traffic Qos Rule.

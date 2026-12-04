@@ -57,6 +57,8 @@ The following arguments are supported:
 * `quota_category` - (Optional) The quota category. Valid values: `CommonQuota`, `FlowControl`, `WhiteListLabel`.
 * `status` - (Optional) The status of the quota application. Valid Values: `Agree`, `Disagree` and `Process`.
 
+---
+
 ### `dimensions`
 
 The dimensions supports the following:
@@ -70,6 +72,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `applications` - A list of Quotas Quota Applications. Each element contains the following attributes:
 
+---
+
 ### `applications`
 
 The applications supports the following attributes:
@@ -78,7 +82,7 @@ The applications supports the following attributes:
 * `approve_value` - The approve value.
 * `audit_reason` - The audit reason.
 * `desire_value` - The desire value of the quota application.
-* `dimensions` - The quota dimensions. See [`dimensions`](#applicationsdimensions) below.
+* `dimensions` - The quota dimensions. See [`dimensions`](#applications-dimensions) below.
 * `effective_time` - The effective time.
 * `expire_time` - The expire time.
 * `id` - The ID of the Application Info.
@@ -91,7 +95,9 @@ The applications supports the following attributes:
 * `reason` - The reason of the quota application.
 * `status` - The status of the quota application.
 
-### `applications.dimensions`
+---
+
+### `applications-dimensions`
 
 The dimensions supports the following:
 

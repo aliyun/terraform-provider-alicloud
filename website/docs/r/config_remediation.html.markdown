@@ -80,9 +80,9 @@ resource "alicloud_config_remediation" "default" {
 The following arguments are supported:
 
 * `config_rule_id` - (Required, ForceNew) Rule ID.
-* `invoke_type` - (Required) Execution type, valid values: `Manual`, `Automatic`.
+* `invoke_type` - (Required) Execution type, valid values: `NON_EXECUTION`, `AUTO_EXECUTION`, `MANUAL_EXECUTION`, `NOT_CONFIG`.
 * `params` - (Required, JsonString) Remediation parameter.
-* `remediation_source_type` - (Optional, ForceNew) Remediation resource type, valid values: `ALIYUN` , `CUSTOMER`.
+* `remediation_source_type` - (Optional, ForceNew) Remediation resource type, valid values: `ALIYUN`, `CUSTOM`.
 * `remediation_template_id` - (Required) Remediation template ID.
 * `remediation_type` - (Required, ForceNew) Remediation type, valid values: `OOS`, `FC`.
 
@@ -97,7 +97,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Remediation.
 * `delete` - (Defaults to 5 mins) Used when delete the Remediation.

@@ -44,7 +44,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `line_codes` - A list of lines codes.
 * `line_display_names` - A list of line display names.
-* `lines` - A list of cloud resolution line. Each element contains the following attributes:
-  * `line_code` - Line code.
-  * `line_display_name` - Line display name.
-  * `line_name` - Line name.
+* `lines` - A list of cloud resolution line.
+
+---
+
+### `lines`
+
+The lines supports the following attributes:
+
+* `line_code` - Line code.
+* `line_display_name` - Line display name.
+* `line_name` - Line name.

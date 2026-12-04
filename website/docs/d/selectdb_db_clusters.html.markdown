@@ -66,7 +66,7 @@ output "db_cluster" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed)  A list of DBCluster IDs.
+* `ids` - (Optional, Computed)  A list of DBCluster IDs.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -75,14 +75,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `clusters` - A list of SelectDB DBClusters. Each element contains the following attributes:
 
+---
+
 ### `clusters`
 
 The clusters supports the following:
 
-* `id` - The resource ID in terraform of DBCluster. It formats as <db_instance_id>:<db_cluster_id>.
+* `id` - The resource ID in terraform of DBCluster. It formats as `<db_instance_id>:<db_cluster_id>`.
 * `db_cluster_id` - The cluster ID.
 * `db_instance_id` - The instance ID.
-* `db_cluster_class` - The DBCluster class. db_cluster_class has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
+* `db_cluster_class` - The DBCluster class. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
 * `db_cluster_description` - The DBCluster description.
 * `engine` - The Engine of the DBCluster.
 * `engine_version` - The engine version of the DBCluster.
@@ -98,7 +100,9 @@ The clusters supports the following:
 * `params` - The details about each parameter in DBCluster returned.
 * `param_change_logs` - The configuration change logs of parameters.
 
-### `clusters.params`
+---
+
+### `clusters-params`
 
 The params supports the following:
 
@@ -111,7 +115,9 @@ The params supports the following:
 * `is_dynamic` - Indicates whether the parameter immediately takes effect without requiring a restart.
 * `is_user_modifiable` - Indicates whether the parameter is modifiable.
 
-### `clusters.param_change_logs`
+---
+
+### `clusters-param_change_logs`
 
 The param_change_logs supports the following:
 

@@ -4,11 +4,19 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/conns"
 )
 
-// ServicePackage registers the ExpressConnectRouter product's SDKv2 resources
-// and data sources that have migrated into this product subpackage.
+// ServicePackage registers the ExpressConnectRouter product's SDKv2 and
+// Framework resources and data sources that live in this product subpackage.
+// New types use the Framework (Resources); the existing siblings remain on
+// SDKv2 (SDKResources). The mux server serves both in one protocol v5 server.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
 		Name: "ExpressConnectRouter",
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_express_connect_router_route_map_association", Factory: NewRouteMapAssociationResource},
+		},
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_express_connect_router_route_map_associations", Factory: NewRouteMapAssociationsDataSource},
+		},
 		SDKResources: []conns.SDKResource{
 			{TypeName: "alicloud_express_connect_router_express_connect_router", Factory: ResourceExpressConnectRouter},
 			{TypeName: "alicloud_express_connect_router_grant_association", Factory: ResourceGrantAssociation},

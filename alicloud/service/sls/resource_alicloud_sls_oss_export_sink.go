@@ -266,7 +266,7 @@ func resourceAliCloudSlsOssExportSinkCreate(d *schema.ResourceData, meta interfa
 	err = retry.Retry(d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
 		response, err = client.Do("Sls", helper.RoaParam("POST", "2020-12-30", "CreateOSSExport", action), query, body, nil, hostMap, false)
 		if err != nil {
-			if errs.IsExpectedErrors(err, []string{"403"}) || helper.NeedRetry(err) {
+			if errs.IsExpectedErrors(err, []string{"403", "ProjectNotExist"}) || helper.NeedRetry(err) { // retry-guard:ignore pre-existing predicate, whitelist-only edit
 				wait()
 				return retry.RetryableError(err)
 			}

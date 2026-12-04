@@ -1,8 +1,11 @@
 package rds
 
 import (
+	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -10,10 +13,21 @@ import (
 	"github.com/PaesslerAG/jsonpath"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/id"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
+
+const (
+	DefaultDBInstanceIpArrayName = "default"
+	// DBInstanceIPArrayGroupLimit is the documented maximum number of IP
+	// whitelist groups per instance. The undeletable default group always
+	// occupies one of them, and the legacy group selected through
+	// db_instance_ip_array_name occupies a second one whenever it is distinct
+	// from the default group, so the block set holds what remains.
+	DBInstanceIPArrayGroupLimit = 200
 )
 
 func resourceAliCloudDBInstance() *schema.Resource {
@@ -22,6 +36,22 @@ func resourceAliCloudDBInstance() *schema.Resource {
 		Read:   resourceAliCloudDBInstanceRead,
 		Update: resourceAliCloudDBInstanceUpdate,
 		Delete: resourceAliCloudDBInstanceDelete,
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+			if legacySecurityIpsConfiguredEmpty(d.GetRawConfig()) {
+				if legacySecurityIpsStateIsLocalhost(d) {
+					old, _ := d.GetChange("security_ips")
+					if err := d.SetNew("security_ips", old); err != nil {
+						return err
+					}
+				} else if err := d.SetNewComputed("security_ips"); err != nil {
+					return err
+				}
+			}
+			if err := validateDBInstanceIpArrays(d); err != nil {
+				return err
+			}
+			return validateDBInstanceIpArraysOwnership(ctx, d, meta)
+		},
 		Importer: &schema.ResourceImporter{
 			State: schema.ImportStatePassthrough,
 		},
@@ -171,6 +201,41 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Computed: true,
 				Optional: true,
 			},
+			// Direct group management is limited to ordinary MySQL, PostgreSQL
+			// and SQL Server groups. Templates and groups with a nonempty API
+			// attribute are protected.
+			"db_instance_ip_arrays": {
+				Type:          schema.TypeSet,
+				Optional:      true,
+				ConflictsWith: []string{"template_id_list"},
+				MaxItems:      DBInstanceIPArrayGroupLimit - 1,
+				Elem: &schema.Resource{
+					Schema: map[string]*schema.Schema{
+						"name": {
+							Type:         schema.TypeString,
+							Optional:     true,
+							ValidateFunc: StringLenBetween(1, 64),
+						},
+						"security_ips": {
+							Type:     schema.TypeSet,
+							Optional: true,
+							MinItems: 1,
+							Elem:     &schema.Schema{Type: schema.TypeString, ValidateFunc: validateDBInstanceIpArraySecurityIpsEntry},
+						},
+					},
+				},
+			},
+			// db_instance_ip_arrays_managed is the authoritative ownership
+			// record for the groups declared in db_instance_ip_arrays. A failed
+			// apply can retain the planned db_instance_ip_arrays set while this
+			// computed map keeps its prior confirmed value, so Read, removal and
+			// rename decisions must use this record instead. It is written only
+			// after the API call and a read-back confirm the group.
+			"db_instance_ip_arrays_managed": {
+				Type:     schema.TypeMap,
+				Computed: true,
+				Elem:     &schema.Schema{Type: schema.TypeString},
+			},
 			"db_instance_ip_array_name": {
 				Type:             schema.TypeString,
 				Optional:         true,
@@ -314,9 +379,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 							ForceNew: true,
 						},
 						"master_user_password": {
-							Type:     schema.TypeString,
-							Required: true,
-							ForceNew: true,
+							Type:      schema.TypeString,
+							Required:  true,
+							ForceNew:  true,
+							Sensitive: true,
 						},
 					},
 				},
@@ -448,9 +514,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				Sensitive: true,
 			},
 			"server_key": {
-				Type:     schema.TypeString,
-				Optional: true,
-				Computed: true,
+				Type:      schema.TypeString,
+				Optional:  true,
+				Computed:  true,
+				Sensitive: true,
 			},
 			"client_ca_enabled": {
 				Type:     schema.TypeInt,
@@ -655,9 +722,10 @@ func resourceAliCloudDBInstance() *schema.Resource {
 				ValidateFunc: StringInSlice([]string{"optimized", "none"}, false),
 			},
 			"template_id_list": {
-				Type:     schema.TypeList,
-				Optional: true,
-				Elem:     &schema.Schema{Type: schema.TypeInt},
+				Type:          schema.TypeList,
+				Optional:      true,
+				Elem:          &schema.Schema{Type: schema.TypeInt},
+				ConflictsWith: []string{"db_instance_ip_arrays"},
 			},
 			// lintignore: S006
 			"templates": {
@@ -764,6 +832,35 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	client := meta.(*connectivity.AliyunClient)
 	rdsService := RdsService{client}
 	d.Partial(true)
+
+	groups, _ := d.Get("db_instance_ip_arrays").(*schema.Set)
+	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+	if err := validateDBInstanceIpArraysEngine(d.Get("engine").(string), groups, managed); err != nil {
+		return WrapError(err)
+	}
+	if d.HasChange("db_instance_ip_arrays") || d.HasChange("template_id_list") {
+		if err := validateDBInstanceIpArraysTemplateCoexistence(groups, managed, d.Get("template_id_list").([]interface{})); err != nil {
+			return WrapError(err)
+		}
+	}
+
+	// One budget is computed once and shared by the whitelist ownership and
+	// template prechecks, the group writes and every read-back or wait they
+	// perform. A precheck retry must not leave a second full update window.
+	var ipArraysDeadline time.Time
+	if d.HasChange("db_instance_ip_arrays") || d.HasChange("template_id_list") {
+		ipArraysDeadline = time.Now().Add(d.Timeout(schema.TimeoutUpdate))
+	}
+
+	// Run the ownership check before any other field is modified. A group that
+	// already exists on the instance but is not recorded as managed by this
+	// resource is never taken over, so the refusal must happen before the first
+	// write of the whole update.
+	if d.HasChange("db_instance_ip_arrays") {
+		if err := precheckDBInstanceIpArraysOwnership(d, meta, ipArraysDeadline); err != nil {
+			return WrapError(err)
+		}
+	}
 	stateConf := BuildStateConf([]string{"DBInstanceClassChanging", "DBInstanceNetTypeChanging", "CONFIG_ENCRYPTING", "SSL_MODIFYING", "TDE_MODIFYING"}, []string{"Running"}, d.Timeout(schema.TimeoutUpdate), 60*time.Second, rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}))
 	if d.HasChange("parameters") {
 		if err := rdsService.ModifyParameters(d, "parameters"); err != nil {
@@ -917,55 +1014,46 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 
 		addedIDs := getDifference(newIDSet, oldIDSet)
 		removedIDs := getDifference(oldIDSet, newIDSet)
+		templateCtx, cancel := context.WithDeadline(context.Background(), ipArraysDeadline)
+		defer cancel()
+		applyTemplateChanges := func(action string, ids []int) error {
+			for _, id := range ids {
+				if err := templateCtx.Err(); err != nil {
+					return WrapErrorf(fmt.Errorf("update timeout budget is exhausted before %s: %v", action, err), IdMsg, d.Id())
+				}
+				request := map[string]interface{}{
+					"RegionId":   client.RegionId,
+					"InsName":    d.Id(),
+					"TemplateId": id,
+				}
+				response, err := client.RpcPostWithContext(templateCtx, "Rds", "2014-08-15", action, nil, request)
+				if err != nil {
+					return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
+				}
+				addDebug(action, response, request)
 
-		for _, id := range addedIDs {
-			action := "AttachWhitelistTemplateToInstance"
-			request := map[string]interface{}{
-				"RegionId":   client.RegionId,
-				"InsName":    d.Id(),
-				"TemplateId": id,
+				budget, ok := remainingLifecycleBudget(ipArraysDeadline)
+				if !ok {
+					return WrapErrorf(fmt.Errorf("update timeout budget is exhausted after %s", action), IdMsg, d.Id())
+				}
+				stateConf := BuildStateConf(
+					[]string{},
+					[]string{"Running"},
+					budget,
+					5*time.Second,
+					rdsService.dbInstanceStateRefreshFuncWithContext(templateCtx, d.Id(), []string{"Deleting"}, ipArraysDeadline),
+				)
+				if _, err := stateConf.WaitForStateContext(templateCtx); err != nil {
+					return WrapErrorf(err, IdMsg, d.Id())
+				}
 			}
-			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
-			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
-			}
-			addDebug(action, response, request)
-
-			stateConf := BuildStateConf(
-				[]string{},
-				[]string{"Running"},
-				d.Timeout(schema.TimeoutUpdate),
-				5*time.Second,
-				rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}),
-			)
-			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
-			}
+			return nil
 		}
-
-		for _, id := range removedIDs {
-			action := "DetachWhitelistTemplateToInstance"
-			request := map[string]interface{}{
-				"RegionId":   client.RegionId,
-				"InsName":    d.Id(),
-				"TemplateId": id,
-			}
-			response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
-			if err != nil {
-				return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
-			}
-			addDebug(action, response, request)
-
-			stateConf := BuildStateConf(
-				[]string{},
-				[]string{"Running"},
-				d.Timeout(schema.TimeoutUpdate),
-				5*time.Second,
-				rdsService.RdsDBInstanceStateRefreshFunc(d.Id(), []string{"Deleting"}),
-			)
-			if _, err := stateConf.WaitForState(); err != nil {
-				return WrapErrorf(err, IdMsg, d.Id())
-			}
+		if err := applyTemplateChanges("AttachWhitelistTemplateToInstance", addedIDs); err != nil {
+			return err
+		}
+		if err := applyTemplateChanges("DetachWhitelistTemplateToInstance", removedIDs); err != nil {
+			return err
 		}
 	}
 
@@ -1677,6 +1765,11 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 	}
 
 	if d.IsNewResource() {
+		if d.HasChange("db_instance_ip_arrays") {
+			if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
+				return WrapError(err)
+			}
+		}
 		d.Partial(false)
 		return resourceAliCloudDBInstanceRead(d, meta)
 	}
@@ -1700,8 +1793,18 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
-	if d.HasChange("security_ips") {
+	securityIpsConfiguredEmpty := legacySecurityIpsConfiguredEmpty(d.GetRawConfig())
+	securityIpsChanged := d.HasChange("security_ips")
+	if securityIpsConfiguredEmpty {
+		securityIpsChanged = !legacySecurityIpsStateIsLocalhost(d)
+	}
+	if securityIpsChanged {
 		ipList := expandStringList(d.Get("security_ips").(*schema.Set).List())
+		// On the first nonempty-to-empty transition the value is planned as
+		// computed, so resource data still reports the previous addresses here.
+		if securityIpsConfiguredEmpty {
+			ipList = nil
+		}
 
 		ipstr := strings.Join(ipList[:], COMMA_SEPARATED)
 		// default disable connect from outside
@@ -1738,7 +1841,7 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 			if err != nil {
-				if NeedRetry(err) {
+				if isRetryableModifySecurityIpsError(err) {
 					wait()
 					return retry.RetryableError(err)
 				}
@@ -2126,6 +2229,19 @@ func resourceAliCloudDBInstanceUpdate(d *schema.ResourceData, meta interface{}) 
 		}
 	}
 
+	// db_instance_ip_arrays is written last: the ownership precheck above already
+	// ran before any other field was modified, and every other changed field of
+	// this update has been applied by the time the groups are written. A failed
+	// group write removes new groups and restores confirmed changes and deletions
+	// of managed groups before returning the error. Although the planned set can
+	// remain in failed state, the computed ownership map retains its prior value,
+	// so the retry does not adopt orphans.
+	if d.HasChange("db_instance_ip_arrays") {
+		if err := modifyDBInstanceIpArrays(d, meta, ipArraysDeadline); err != nil {
+			return WrapError(err)
+		}
+	}
+
 	d.Partial(false)
 	return resourceAliCloudDBInstanceRead(d, meta)
 }
@@ -2142,6 +2258,14 @@ func parseDBInstanceParamGroupId(response map[string]interface{}) (string, bool)
 	}
 	paramGroupId, ok := dbParamGroupInfo["ParamGroupId"].(string)
 	return paramGroupId, ok
+}
+
+func sqlCollectorRetentionValueValid(value int) bool {
+	switch value {
+	case 30, 180, 365, 1095, 1825:
+		return true
+	}
+	return false
 }
 
 // ParseDBInstanceParamGroupId is the exported wrapper for the unexported
@@ -2164,13 +2288,17 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 		return WrapError(err)
 	}
 
-	dbInstanceIpArrayName := "default"
+	dbInstanceIpArrayName := DefaultDBInstanceIpArrayName
 	if v, ok := d.GetOk("db_instance_ip_array_name"); ok {
 		dbInstanceIpArrayName = v.(string)
 	}
 
-	ips, err := rdsService.GetSecurityIps(d.Id(), dbInstanceIpArrayName)
+	managedIpArrays := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+	apiIpArrays, err := readDBInstanceIpArraysForState(&rdsService, d.Id(), managedIpArrays, d.Timeout(schema.TimeoutRead))
 	if err != nil {
+		return WrapError(err)
+	}
+	if err := validateManagedDBInstanceIpArrayAttributes(apiIpArrays, managedIpArrays); err != nil {
 		return WrapError(err)
 	}
 
@@ -2238,11 +2366,21 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	d.Set("storage_auto_scale", d.Get("storage_auto_scale"))
 	d.Set("storage_threshold", d.Get("storage_threshold"))
 	d.Set("storage_upper_bound", d.Get("storage_upper_bound"))
+	d.Set("force_restart", d.Get("force_restart"))
 
 	d.Set("resource_group_id", instance["ResourceGroupId"])
 	d.Set("monitoring_period", monitoringPeriod)
 
-	d.Set("security_ips", ips)
+	d.Set("security_ips", FlattenSecurityIps(apiIpArrays, dbInstanceIpArrayName))
+	// Only the groups recorded as managed by this resource are refreshed, so
+	// groups created outside Terraform are neither adopted nor reported as
+	// drift, and a planned set left in state by a failed apply is ignored.
+	ipArrays := flattenDBInstanceIpArrays(apiIpArrays, dbInstanceIpArrayName)
+	trackedIpArrays, record := filterDBInstanceIpArraysByManaged(ipArrays, managedIpArrays)
+	d.Set("db_instance_ip_arrays", trackedIpArrays)
+	if err := setDBInstanceIpArraysManaged(d, record); err != nil {
+		return WrapError(err)
+	}
 	d.Set("db_instance_ip_array_name", d.Get("db_instance_ip_array_name"))
 	d.Set("db_instance_ip_array_attribute", d.Get("db_instance_ip_array_attribute"))
 	d.Set("db_instance_type", instance["DBInstanceType"])
@@ -2335,7 +2473,9 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	if err != nil {
 		return WrapError(err)
 	}
-	d.Set("sql_collector_config_value", configValue)
+	if sqlCollectorRetentionValueValid(configValue) {
+		d.Set("sql_collector_config_value", configValue)
+	}
 
 	if err = rdsService.RefreshParameters(d, "parameters"); err != nil {
 		return WrapError(err)
@@ -2417,9 +2557,9 @@ func resourceAliCloudDBInstanceRead(d *schema.ResourceData, meta interface{}) er
 	if err != nil {
 		return WrapError(err)
 	}
+	d.Set("security_group_ids", groups)
 	if len(groups) > 0 {
 		d.Set("security_group_id", strings.Join(groups, COMMA_SEPARATED))
-		d.Set("security_group_ids", groups)
 	}
 
 	sslAction, err := rdsService.DescribeDBInstanceSSL(d.Id())
@@ -2592,7 +2732,7 @@ func resourceAliCloudDBInstanceDelete(d *schema.ResourceData, meta interface{}) 
 	err = retry.Retry(10*time.Minute, func() *retry.RetryError {
 		response, err := client.RpcPost("Rds", "2014-08-15", action, nil, request, false)
 		if err != nil && !NotFoundError(err) {
-			if IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus", "IncorrectDBInstanceState"}) || NeedRetry(err) {
+			if IsExpectedErrors(err, []string{"OperationDenied.DBInstanceStatus", "OperationDenied.ReadDBInstanceStatus", "IncorrectDBInstanceState", "EngineMigration.ActionDisabled", "InvalideStatus.Format"}) || NeedRetry(err) {
 				return retry.RetryableError(err)
 			}
 			return retry.NonRetryableError(err)
@@ -2605,8 +2745,7 @@ func resourceAliCloudDBInstanceDelete(d *schema.ResourceData, meta interface{}) 
 		return WrapErrorf(err, DefaultErrorMsg, d.Id(), action, AlibabaCloudSdkGoERROR)
 	}
 
-	stateConf := BuildStateConf([]string{"Processing", "Pending", "NoStart", "Failed", "Default"}, []string{}, d.Timeout(schema.TimeoutDelete), 30*time.Second, rdsService.RdsTaskStateRefreshFunc(d.Id(), "DeleteDBInstance"))
-	if _, err = stateConf.WaitForState(); err != nil {
+	if err := waitForDBInstanceDeleted(&rdsService, d.Id(), d.Timeout(schema.TimeoutDelete)); err != nil {
 		return WrapErrorf(err, IdMsg, d.Id())
 	}
 	return nil
@@ -2903,4 +3042,1132 @@ func ConvertMySQLInstanceOptimizedWritesResponse(source string) string {
 		// the caller skip writing and avoids schema validation failures on refresh.
 		return ""
 	}
+}
+
+func modifyDBInstanceIpArrays(d *schema.ResourceData, meta interface{}, updateDeadline time.Time) error {
+	client := meta.(*connectivity.AliyunClient)
+	rdsService := RdsService{client}
+	return modifyDBInstanceIpArraysWithService(d, &rdsService, updateDeadline)
+}
+
+func modifyDBInstanceIpArraysWithService(d *schema.ResourceData, rdsService ipArrayWriteService, updateDeadline time.Time) error {
+	remainingUpdateTime := func() (time.Duration, error) {
+		remaining := time.Until(updateDeadline)
+		if remaining <= 0 {
+			return 0, fmt.Errorf("update timeout budget is exhausted while modifying db_instance_ip_arrays")
+		}
+		return remaining, nil
+	}
+
+	legacyGroupName, _ := d.Get("db_instance_ip_array_name").(string)
+	if legacyGroupName == "" {
+		legacyGroupName = DefaultDBInstanceIpArrayName
+	}
+
+	newSet := d.Get("db_instance_ip_arrays").(*schema.Set)
+	newGroups := make(map[string]map[string]interface{}, newSet.Len())
+	for _, item := range newSet.List() {
+		group := item.(map[string]interface{})
+		newGroups[group["name"].(string)] = group
+	}
+	// managedBefore is the only trustworthy ownership record. The block set in
+	// failed state can contain planned groups that were never confirmed.
+	managedBefore := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+
+	timeout, err := remainingUpdateTime()
+	if err != nil {
+		return WrapError(err)
+	}
+	apiIpArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return loadDBInstanceIpArraysWithinBudget(rdsService, d.Id(), timeout)
+	}, expectedDBInstanceIpArrays(newSet, managedBefore), timeout)
+	if err != nil {
+		return WrapError(err)
+	}
+	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managedBefore) {
+		return WrapErrorf(fmt.Errorf("describe did not return every previously managed group in a nonempty response; the response is incomplete and no group is claimed, deleted or written"), DefaultErrorMsg, d.Id(), "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
+	}
+
+	// Re-check ownership before the first write. The plan may not have known the
+	// instance id, the legacy group name or the group names, and the cloud may
+	// have changed since then.
+	if err := checkDBInstanceIpArraysOwnership(newSet, managedBefore, apiIpArrays, legacyGroupName); err != nil {
+		return WrapError(err)
+	}
+
+	names := sortedDBInstanceIpArrayNames(newGroups)
+	deleted := make(map[string]string)
+
+	// beforeIps is the pre-apply cloud snapshot, not the potentially stale
+	// ownership value. It covers configured groups and groups removed in this
+	// apply so every restoration uses the content observed before the first write.
+	beforeIps := make(map[string]string, len(managedBefore)+len(names))
+	for name := range managedBefore {
+		if existing, ok := findDBInstanceIpArray(apiIpArrays, name); ok {
+			beforeIps[name], _ = existing["SecurityIPList"].(string)
+		}
+	}
+	for _, name := range names {
+		if _, ok := beforeIps[name]; ok {
+			continue
+		}
+		if existing, ok := findDBInstanceIpArray(apiIpArrays, name); ok {
+			beforeIps[name], _ = existing["SecurityIPList"].(string)
+		}
+	}
+	confirmed := make(map[string]string, len(managedBefore)+len(names))
+	for name, ips := range managedBefore {
+		confirmed[name] = ips
+		if before, observed := beforeIps[name]; observed {
+			confirmed[name] = before
+		}
+	}
+
+	// Delete only the groups recorded as managed before this update. Groups
+	// created outside Terraform are never considered, even when a failed apply
+	// left them in the planned set that the SDK copied into state.
+	removed := removedDBInstanceIpArrayNames(managedBefore, newGroups)
+	for _, name := range removed {
+		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
+			delete(confirmed, name)
+			continue
+		}
+		existing, ok := findDBInstanceIpArray(apiIpArrays, name)
+		if !ok {
+			delete(confirmed, name)
+			continue
+		}
+		if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
+			return WrapError(fmt.Errorf("managed whitelist group %q now has nonempty attribute %q; refusing to modify or delete a protected group", name, attribute))
+		}
+		currentIps, _ := existing["SecurityIPList"].(string)
+		timeout, err := remainingUpdateTime()
+		if err != nil {
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(err))
+		}
+		confirmedAbsent, deleteErr := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, timeout)
+		if confirmedAbsent {
+			deleted[name] = currentIps
+			delete(confirmed, name)
+		}
+		if deleteErr != nil {
+			cause := WrapErrorf(deleteErr, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+			if !confirmedAbsent {
+				left, budgetErr := remainingUpdateTime()
+				if budgetErr != nil {
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; the removal outcome for group %q is unknown and must be checked outside Terraform: %v", cause, name, budgetErr)))
+				}
+				currentArrays, readErr := rdsService.DescribeDBSecurityIpsWithTimeout(d.Id(), left)
+				if readErr != nil {
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; reading group %q after the removal error also failed: %v; check the group outside Terraform", cause, name, readErr)))
+				}
+				existing, found := findDBInstanceIpArray(currentArrays, name)
+				if !found {
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; the group list response after the removal error does not contain previously managed group %q, so the removal outcome is unknown; check the group outside Terraform", cause, name)))
+				}
+				if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
+					delete(confirmed, name)
+					return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(fmt.Errorf("%v; group %q acquired nonempty attribute %q during removal; refusing to restore or delete a protected group", cause, name, attribute)))
+				}
+				observedIps, _ := existing["SecurityIPList"].(string)
+				confirmed[name] = observedIps
+			}
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, cause)
+		}
+	}
+
+	// Create or overwrite the configured groups. Ownership advances only after
+	// the write and a read-back confirm the group. A write error never proves
+	// that the cloud was left unchanged: ModifySecurityIps can be accepted and
+	// then fail in the Running wait, or its transport outcome can be unknown.
+	// Every such error is reconciled against a real read-back, and the record
+	// advances only for groups whose desired content is observed.
+	for _, name := range names {
+		ips := strings.Join(expandStringList(newGroups[name]["security_ips"].(*schema.Set).List()), COMMA_SEPARATED)
+		before, existedBefore := beforeIps[name]
+		timeout, err := remainingUpdateTime()
+		if err != nil {
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, WrapError(err))
+		}
+		if err := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, ips, timeout); err != nil {
+			cause := WrapErrorf(err, DefaultErrorMsg, d.Id(), "ModifySecurityIps", AlibabaCloudSdkGoERROR)
+			confirmedIps, written, resolveErr := resolveDBInstanceIpArrayWrite(rdsService, d.Id(), name, ips, before, existedBefore, updateDeadline, cause)
+			if written {
+				confirmed[name] = confirmedIps
+			}
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, resolveErr)
+		}
+		confirmedIps, err := confirmDBInstanceIpArrayWritten(rdsService, d.Id(), name, ips, updateDeadline)
+		if err != nil {
+			// A failed read-back is an unknown outcome, not proof of a failed
+			// write, so resolve it the same way as a write error instead of
+			// acting on the planned value.
+			writtenIps, written, resolveErr := resolveDBInstanceIpArrayWrite(rdsService, d.Id(), name, ips, before, existedBefore, updateDeadline, err)
+			if written {
+				confirmed[name] = writtenIps
+			}
+			return rollbackNewDBInstanceIpArrays(d, rdsService, managedBefore, beforeIps, confirmed, deleted, updateDeadline, resolveErr)
+		}
+		confirmed[name] = confirmedIps
+	}
+
+	if err := setDBInstanceIpArraysManaged(d, confirmed); err != nil {
+		return WrapError(err)
+	}
+	return nil
+}
+
+// rollbackNewDBInstanceIpArrays restores the pre-apply cloud snapshot and then
+// keeps the real error. It removes groups created by this apply, recreates
+// groups deleted earlier in the apply, and restores confirmed changes to
+// previously managed groups. The planned set can remain in failed state while
+// the computed ownership map keeps its prior value, so confirmed mutations are
+// undone without treating a stale ownership address as the cloud's prior value.
+func rollbackNewDBInstanceIpArrays(d *schema.ResourceData, rdsService ipArrayWriteService, managedBefore, beforeIps, confirmed, deleted map[string]string, deadline time.Time, cause error) error {
+	created := make([]string, 0, len(confirmed))
+	for name := range confirmed {
+		if _, managed := managedBefore[name]; !managed {
+			created = append(created, name)
+		}
+	}
+	sort.Strings(created)
+
+	residual := make([]string, 0, len(created))
+	for _, name := range created {
+		current, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, d.Id(), name, deadline, false)
+		if checkErr != nil {
+			residual = append(residual, fmt.Sprintf("%s (pre-removal check: %v)", name, checkErr))
+			continue
+		}
+		left := time.Until(deadline)
+		if left <= 0 {
+			residual = append(residual, name)
+			continue
+		}
+		currentIps, _ := current["SecurityIPList"].(string)
+		confirmedAbsent, deleteErr := rdsService.DeleteDBSecurityIpsGroup(d.Id(), name, currentIps, left)
+		if !confirmedAbsent {
+			residual = append(residual, fmt.Sprintf("%s (removal: %v)", name, deleteErr))
+		}
+	}
+
+	restore := make(map[string]bool)
+	for name := range managedBefore {
+		before, observed := beforeIps[name]
+		if !observed {
+			before = managedBefore[name]
+		}
+		if after, ok := confirmed[name]; ok && !dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(after), dbInstanceIpArrayIPSet(before)) {
+			restore[name] = true
+		}
+	}
+	for name := range deleted {
+		restore[name] = true
+	}
+	names := make([]string, 0, len(restore))
+	for name := range restore {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		before, observed := beforeIps[name]
+		if !observed {
+			before = managedBefore[name]
+		}
+		if before == "" {
+			residual = append(residual, name)
+			continue
+		}
+		_, confirmedDeleted := deleted[name]
+		if _, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, d.Id(), name, deadline, confirmedDeleted); checkErr != nil {
+			residual = append(residual, fmt.Sprintf("%s (pre-restoration check: %v)", name, checkErr))
+			continue
+		}
+		left := time.Until(deadline)
+		if left <= 0 {
+			residual = append(residual, name)
+			continue
+		}
+		modifyErr := rdsService.ModifyDBSecurityIpsGroup(d.Id(), name, before, left)
+		if _, confirmErr := confirmDBInstanceIpArrayWritten(rdsService, d.Id(), name, before, deadline); confirmErr != nil {
+			residual = append(residual, fmt.Sprintf("%s (write: %v; read-back: %v)", name, modifyErr, confirmErr))
+		}
+	}
+	if len(residual) > 0 {
+		return WrapError(fmt.Errorf("%v; the previous whitelist state could not be restored for groups %s; check them outside Terraform", cause, strings.Join(residual, ", ")))
+	}
+	return cause
+}
+
+// ipArrayWriteService is the cloud surface the whitelist update needs: read the
+// groups, write one group and remove one group. It is an interface so the
+// write, wait-failure and reconciliation flow can be tested without cloud
+// access.
+type ipArrayWriteService interface {
+	securityIpsGroupReader
+	ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error
+	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error)
+}
+
+// resolveDBInstanceIpArrayWrite determines what a group write actually left in
+// the cloud. ModifySecurityIps can be accepted and then fail in the Running
+// wait, and a transport error can hide an accepted request, so the error alone
+// never proves that nothing changed. The read-back decides:
+//   - desired content observed: the write is confirmed and ownership may
+//     advance, while the original error is still returned;
+//   - content unchanged or the group absent: nothing is claimed;
+//   - anything else: the pre-write content is restored, or a group this write
+//     created is removed, so no unowned orphan is left behind;
+//   - read-back unavailable: nothing is claimed or deleted and the error says
+//     the group must be checked outside Terraform.
+func resolveDBInstanceIpArrayWrite(rdsService ipArrayWriteService, instanceId, name, wantIps, beforeIps string, existedBefore bool, deadline time.Time, cause error) (string, bool, error) {
+	left := time.Until(deadline)
+	if left <= 0 {
+		return "", false, WrapError(fmt.Errorf("%v; the update budget is exhausted, so the result of writing group %q is unknown and the group must be checked outside Terraform", cause, name))
+	}
+	ipArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return rdsService.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
+	}, map[string]string{name: ""}, left)
+	if err != nil {
+		return "", false, WrapError(fmt.Errorf("%v; reading group %q back to decide whether the write was applied also failed: %v; must be checked outside Terraform before the next apply", cause, name, err))
+	}
+	existing, found := findDBInstanceIpArray(ipArrays, name)
+	if !found && existedBefore {
+		return "", false, WrapError(fmt.Errorf("%v; the nonempty group list response does not contain previously managed group %q, so the write result is unknown and the group must be checked outside Terraform", cause, name))
+	}
+	currentIps := ""
+	if found {
+		currentIps, _ = existing["SecurityIPList"].(string)
+		if dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(currentIps), dbInstanceIpArrayIPSet(wantIps)) {
+			return strings.Join(sortedDBInstanceIpArrayIPList(dbInstanceIpArrayIPSet(wantIps)), COMMA_SEPARATED), true, cause
+		}
+		if existedBefore && dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(currentIps), dbInstanceIpArrayIPSet(beforeIps)) {
+			return "", false, cause
+		}
+	}
+	if !found && !existedBefore {
+		// The rejected write left nothing behind; there is nothing to undo.
+		return "", false, cause
+	}
+	// The write did not take effect or left unexpected content. Restore the
+	// pre-write state instead of claiming or keeping an unowned group.
+	return "", false, compensateDBInstanceIpArrayWrite(instanceId, rdsService, name, beforeIps, existedBefore, currentIps, deadline, cause)
+}
+
+// ipArrayWriteCompensator is the write surface needed to roll back a group
+// whose write could not be read back.
+type ipArrayWriteCompensator interface {
+	securityIpsGroupReader
+	ModifyDBSecurityIpsGroup(instanceId, groupName, ips string, timeout time.Duration) error
+	DeleteDBSecurityIpsGroup(instanceId, groupName, currentIps string, timeout time.Duration) (bool, error)
+}
+
+func readUnprotectedDBInstanceIpArrayForCompensation(reader securityIpsGroupReader, instanceId, name string, deadline time.Time, allowConfirmedAbsence bool) (map[string]interface{}, error) {
+	left := time.Until(deadline)
+	if left <= 0 {
+		return nil, fmt.Errorf("the update budget is exhausted before checking group %q", name)
+	}
+	ipArrays, err := reader.DescribeDBSecurityIpsWithTimeout(instanceId, left)
+	if err != nil {
+		return nil, fmt.Errorf("reading group %q before compensation failed: %v", name, err)
+	}
+	if dbInstanceIpArraysResponseIncomplete(ipArrays, nil) {
+		return nil, fmt.Errorf("the group list response is empty, so the protection state of group %q is unknown", name)
+	}
+	existing, found := findDBInstanceIpArray(ipArrays, name)
+	if !found {
+		if allowConfirmedAbsence {
+			return nil, nil
+		}
+		return nil, fmt.Errorf("the nonempty group list response does not contain group %q, so its protection state is unknown; refusing to modify or delete it", name)
+	}
+	if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
+		return nil, fmt.Errorf("group %q now has nonempty attribute %q; refusing to modify or delete a protected group", name, attribute)
+	}
+	return existing, nil
+}
+
+// compensateDBInstanceIpArrayWrite rolls back a write that the API accepted but
+// that could not be read back, so the group does not become an orphan that is
+// neither owned nor deletable. A previously managed group is restored to its
+// previous content; a new group is removed. The original error is always kept.
+func compensateDBInstanceIpArrayWrite(instanceId string, rdsService ipArrayWriteCompensator, name, beforeIps string, existedBefore bool, writtenIps string, deadline time.Time, cause error) error {
+	left := time.Until(deadline)
+	if left <= 0 {
+		return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
+	}
+	if existedBefore && beforeIps == "" {
+		return cause
+	}
+	current, checkErr := readUnprotectedDBInstanceIpArrayForCompensation(rdsService, instanceId, name, deadline, false)
+	if checkErr != nil {
+		return WrapError(fmt.Errorf("%v; %v; check the group outside Terraform", cause, checkErr))
+	}
+	if existedBefore {
+		left = time.Until(deadline)
+		if left <= 0 {
+			return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
+		}
+		modifyErr := rdsService.ModifyDBSecurityIpsGroup(instanceId, name, beforeIps, left)
+		_, confirmErr := confirmDBInstanceIpArrayWritten(rdsService, instanceId, name, beforeIps, deadline)
+		if confirmErr != nil {
+			return WrapError(fmt.Errorf("%v; restoring the previous content of group %q returned write error %v and read-back error %v; check the group outside Terraform", cause, name, modifyErr, confirmErr))
+		}
+		return cause
+	}
+	left = time.Until(deadline)
+	if left <= 0 {
+		return WrapError(fmt.Errorf("%v; the update budget is exhausted, so group %q may remain and must be checked outside Terraform", cause, name))
+	}
+	currentIps, _ := current["SecurityIPList"].(string)
+	confirmedAbsent, deleteErr := rdsService.DeleteDBSecurityIpsGroup(instanceId, name, currentIps, left)
+	if confirmedAbsent {
+		return cause
+	}
+	return WrapError(fmt.Errorf("%v; removing group %q whose write could not be read back did not confirm absence (write/read-back error: %v); check the group outside Terraform", cause, name, deleteErr))
+}
+
+const dbInstanceIpArraysManagedKeyPrefix = "v1:"
+
+func dbInstanceIpArraysManagedStateKey(name string) string {
+	return dbInstanceIpArraysManagedKeyPrefix + base64.RawURLEncoding.EncodeToString([]byte(name))
+}
+
+func dbInstanceIpArraysManagedName(key string) (string, bool) {
+	if !strings.HasPrefix(key, dbInstanceIpArraysManagedKeyPrefix) {
+		return "", false
+	}
+	decoded, err := base64.RawURLEncoding.DecodeString(strings.TrimPrefix(key, dbInstanceIpArraysManagedKeyPrefix))
+	if err != nil || len(decoded) == 0 {
+		return "", false
+	}
+	return string(decoded), true
+}
+
+func encodeDBInstanceIpArraysManaged(managed map[string]string) map[string]string {
+	encoded := make(map[string]string, len(managed))
+	for name, ips := range managed {
+		if name != "" {
+			encoded[dbInstanceIpArraysManagedStateKey(name)] = ips
+		}
+	}
+	return encoded
+}
+
+func setDBInstanceIpArraysManaged(d *schema.ResourceData, managed map[string]string) error {
+	return d.Set("db_instance_ip_arrays_managed", encodeDBInstanceIpArraysManaged(managed))
+}
+
+// dbInstanceIpArraysManaged reads both the flatmap-safe representation and the
+// raw-name keys written by the previous provider. If both forms name one group,
+// the encoded entry wins deterministically; malformed encoded keys stay invalid
+// rather than becoming a different raw group name.
+func dbInstanceIpArraysManaged(value interface{}) map[string]string {
+	result := make(map[string]string)
+	add := func(key, ips string, encodedOnly bool) {
+		name, encoded := dbInstanceIpArraysManagedName(key)
+		if encodedOnly && !encoded {
+			return
+		}
+		if !encoded {
+			if key == "" || strings.HasPrefix(key, dbInstanceIpArraysManagedKeyPrefix) {
+				return
+			}
+			name = key
+		}
+		if _, exists := result[name]; encodedOnly || !exists {
+			result[name] = ips
+		}
+	}
+	switch raw := value.(type) {
+	case map[string]interface{}:
+		for key, ips := range raw {
+			if v, ok := ips.(string); ok {
+				add(key, v, true)
+			}
+		}
+		for key, ips := range raw {
+			if v, ok := ips.(string); ok {
+				add(key, v, false)
+			}
+		}
+	case map[string]string:
+		for key, ips := range raw {
+			add(key, ips, true)
+		}
+		for key, ips := range raw {
+			add(key, ips, false)
+		}
+	}
+	return result
+}
+
+func sortedDBInstanceIpArrayNames(groups map[string]map[string]interface{}) []string {
+	names := make([]string, 0, len(groups))
+	for name := range groups {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	return names
+}
+
+// removedDBInstanceIpArrayNames lists the managed groups that the configuration
+// no longer declares. The block set in state is deliberately not an input: a
+// failed apply can leave a group there that this resource never managed.
+func removedDBInstanceIpArrayNames(managed map[string]string, newGroups map[string]map[string]interface{}) []string {
+	removed := make([]string, 0, len(managed))
+	for name := range managed {
+		if newGroups[name] == nil {
+			removed = append(removed, name)
+		}
+	}
+	sort.Strings(removed)
+	return removed
+}
+
+func configuredDBInstanceIpArrayNames(groups *schema.Set) []string {
+	names := make([]string, 0, groups.Len())
+	for _, item := range groups.List() {
+		group, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if name, _ := group["name"].(string); name != "" {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	return names
+}
+
+func validateManagedDBInstanceIpArrayAttributes(apiIpArrays []interface{}, managed map[string]string) error {
+	names := make([]string, 0, len(managed))
+	for name := range managed {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		existing, found := findDBInstanceIpArray(apiIpArrays, name)
+		if !found {
+			continue
+		}
+		if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
+			return fmt.Errorf("managed whitelist group %q now has nonempty attribute %q; refusing to modify, delete or silently release a protected group", name, attribute)
+		}
+	}
+	return nil
+}
+
+// checkDBInstanceIpArraysOwnership protects reserved, nonempty-attribute and
+// externally managed groups. The legacy name can be unknown during a plan, so
+// the apply check repeats the same validation with its concrete value.
+func checkDBInstanceIpArraysOwnership(groups *schema.Set, managed map[string]string, apiIpArrays []interface{}, legacyGroupName string) error {
+	if err := validateManagedDBInstanceIpArrayAttributes(apiIpArrays, managed); err != nil {
+		return err
+	}
+	for _, name := range configuredDBInstanceIpArrayNames(groups) {
+		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
+			return fmt.Errorf("db_instance_ip_arrays group %q is reserved: manage the default group with security_ips and db_instance_ip_array_name", name)
+		}
+		existing, found := findDBInstanceIpArray(apiIpArrays, name)
+		if !found {
+			continue
+		}
+		if attribute, _ := existing["DBInstanceIPArrayAttribute"].(string); attribute != "" {
+			return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: its nonempty attribute %q marks a protected system or template group", name, attribute)
+		}
+		if _, owned := managedDBInstanceIpArray(managed, name); !owned {
+			return fmt.Errorf("db_instance_ip_arrays cannot manage group %q: it already exists on the instance but is not managed by this resource; remove it outside Terraform or use another name", name)
+		}
+	}
+	return nil
+}
+
+// precheckDBInstanceIpArraysOwnership runs the apply-time ownership check before
+// any other field of the update is modified. It reads the groups with the
+// remaining time of the one deadline that also bounds the later writes, so a
+// precheck retry cannot hand the writes a fresh full update window.
+func precheckDBInstanceIpArraysOwnership(d *schema.ResourceData, meta interface{}, deadline time.Time) error {
+	client, ok := meta.(*connectivity.AliyunClient)
+	if !ok || client == nil {
+		return nil
+	}
+	rdsService := RdsService{client}
+	return precheckDBInstanceIpArraysOwnershipWithReader(&rdsService, d, deadline)
+}
+
+type dbInstanceIpArraysApplyReader interface {
+	securityIpsGroupReader
+	DescribeInstanceLinkedWhitelistTemplateWithTimeout(instanceId string, timeout time.Duration) (map[string]interface{}, error)
+}
+
+func precheckDBInstanceIpArraysOwnershipWithReader(reader dbInstanceIpArraysApplyReader, d *schema.ResourceData, deadline time.Time) error {
+	groups, ok := d.Get("db_instance_ip_arrays").(*schema.Set)
+	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+	if !ok || (groups.Len() == 0 && len(managed) == 0) {
+		return nil
+	}
+	legacyGroupName, _ := d.Get("db_instance_ip_array_name").(string)
+	if legacyGroupName == "" {
+		legacyGroupName = DefaultDBInstanceIpArrayName
+	}
+	left, ok := remainingLifecycleBudget(deadline)
+	if !ok {
+		return WrapError(fmt.Errorf("update timeout budget is exhausted before the db_instance_ip_arrays ownership precheck, so no read or write was issued"))
+	}
+	apiIpArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return reader.DescribeDBSecurityIpsWithTimeout(d.Id(), timeout)
+	}, expectedDBInstanceIpArrays(groups, managed), left)
+	if err != nil {
+		return WrapError(err)
+	}
+	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managed) {
+		return WrapError(fmt.Errorf("the ownership precheck read is incomplete: it did not return every previously managed group in a nonempty response; the update is refused before any write"))
+	}
+	if err := checkDBInstanceIpArraysOwnership(groups, managed, apiIpArrays, legacyGroupName); err != nil {
+		return WrapError(err)
+	}
+	left, ok = remainingLifecycleBudget(deadline)
+	if !ok {
+		return WrapError(fmt.Errorf("update timeout budget is exhausted before the linked whitelist template precheck, so no write was issued"))
+	}
+	linked, err := reader.DescribeInstanceLinkedWhitelistTemplateWithTimeout(d.Id(), left)
+	if err != nil {
+		return WrapError(err)
+	}
+	templates, ok := linked["Templates"].([]interface{})
+	if !ok {
+		return WrapError(fmt.Errorf("linked whitelist template response has an invalid Templates value; refusing direct group writes"))
+	}
+	if len(templates) > 0 {
+		return WrapError(fmt.Errorf("db_instance_ip_arrays cannot be changed while an external whitelist template is linked to the instance; detach the template before managing direct groups"))
+	}
+	return nil
+}
+
+// describeDBSecurityIpsWithinContext reads the whitelist groups for the
+// plan-time check. The plan context is the caller's cancellation signal: a
+// cancelled plan issues no read, and a cancelled read stops retrying instead of
+// continuing in the background after the caller returned.
+func describeDBSecurityIpsWithinContext(ctx context.Context, reader securityIpsGroupContextReader, instanceId string, timeout time.Duration) ([]interface{}, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, WrapError(fmt.Errorf("the plan was cancelled before reading whitelist groups: %v", err))
+	}
+	type readResult struct {
+		ipArrays []interface{}
+		err      error
+	}
+	done := make(chan readResult, 1)
+	go func() {
+		ipArrays, err := reader.DescribeDBSecurityIpsWithContext(ctx, instanceId, timeout)
+		done <- readResult{ipArrays: ipArrays, err: err}
+	}()
+	select {
+	case <-ctx.Done():
+		return nil, WrapError(fmt.Errorf("the plan was cancelled while reading whitelist groups: %v", ctx.Err()))
+	case result := <-done:
+		return result.ipArrays, result.err
+	}
+}
+
+// validateDBInstanceIpArraysOwnership is the plan-time half of the ownership
+// check. It refuses an unmanaged takeover before the plan is applied.
+func validateDBInstanceIpArraysOwnership(ctx context.Context, d *schema.ResourceDiff, meta interface{}) error {
+	if d.Id() == "" || !d.HasChange("db_instance_ip_arrays") {
+		return nil
+	}
+	groups, ok := d.Get("db_instance_ip_arrays").(*schema.Set)
+	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+	if !ok || (groups.Len() == 0 && len(managed) == 0) {
+		return nil
+	}
+	client, ok := meta.(*connectivity.AliyunClient)
+	if !ok || client == nil {
+		return nil
+	}
+	legacyGroupName, _ := d.Get("db_instance_ip_array_name").(string)
+	if legacyGroupName == "" {
+		legacyGroupName = DefaultDBInstanceIpArrayName
+	}
+	rdsService := RdsService{client}
+	apiIpArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return describeDBSecurityIpsWithinContext(ctx, &rdsService, d.Id(), timeout)
+	}, expectedDBInstanceIpArrays(groups, managed), 5*time.Minute)
+	if err != nil {
+		return WrapError(err)
+	}
+	if dbInstanceIpArraysResponseIncomplete(apiIpArrays, managed) {
+		return WrapError(fmt.Errorf("the plan-time ownership read did not return every previously managed group in a nonempty response; the plan is refused"))
+	}
+	if err := checkDBInstanceIpArraysOwnership(groups, managed, apiIpArrays, legacyGroupName); err != nil {
+		return WrapError(err)
+	}
+	linked, err := rdsService.DescribeInstanceLinkedWhitelistTemplateWithContext(ctx, d.Id(), 5*time.Minute)
+	if err != nil {
+		return WrapError(err)
+	}
+	templates, ok := linked["Templates"].([]interface{})
+	if !ok {
+		return WrapError(fmt.Errorf("linked whitelist template response has an invalid Templates value; refusing direct group changes"))
+	}
+	if len(templates) > 0 {
+		return WrapError(fmt.Errorf("db_instance_ip_arrays cannot be changed while an external whitelist template is linked to the instance; detach the template before managing direct groups"))
+	}
+	return nil
+}
+
+// dbSecurityIpsConfirmPollInterval bounds how often a write read-back re-reads
+// the group list. Tests override it so the poll runs deterministically.
+var dbSecurityIpsConfirmPollInterval = 2 * time.Second
+
+// confirmDBInstanceIpArrayWritten reads the group back and returns its recorded
+// address list. A write that cannot be observed before the deadline is an
+// error: ownership must never advance on the planned value alone.
+func confirmDBInstanceIpArrayWritten(reader securityIpsGroupReader, instanceId, name, wantIps string, deadline time.Time) (string, error) {
+	want := dbInstanceIpArrayIPSet(wantIps)
+	for {
+		left := time.Until(deadline)
+		if left <= 0 {
+			return "", WrapErrorf(fmt.Errorf("whitelist group %q was written but could not be read back before the update budget was exhausted", name), DefaultErrorMsg, instanceId, "DescribeDBInstanceIPArrayList", AlibabaCloudSdkGoERROR)
+		}
+		ipArrays, err := reader.DescribeDBSecurityIpsWithTimeout(instanceId, left)
+		if err != nil {
+			return "", WrapError(err)
+		}
+		if existing, ok := findDBInstanceIpArray(ipArrays, name); ok {
+			got, _ := existing["SecurityIPList"].(string)
+			if dbInstanceIpArrayIPSetsEqual(dbInstanceIpArrayIPSet(got), want) {
+				return strings.Join(sortedDBInstanceIpArrayIPList(want), COMMA_SEPARATED), nil
+			}
+		}
+		pause := dbSecurityIpsConfirmPollInterval
+		if left < pause {
+			pause = left
+		}
+		time.Sleep(pause)
+	}
+}
+
+func dbInstanceIpArrayIPSet(raw string) map[string]bool {
+	set := make(map[string]bool)
+	for _, ip := range strings.Split(raw, COMMA_SEPARATED) {
+		if ip = strings.TrimSpace(ip); ip != "" {
+			set[ip] = true
+		}
+	}
+	return set
+}
+
+func dbInstanceIpArrayIPSetsEqual(a, b map[string]bool) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for ip := range a {
+		if !b[ip] {
+			return false
+		}
+	}
+	return true
+}
+
+func sortedDBInstanceIpArrayIPList(set map[string]bool) []string {
+	ips := make([]string, 0, len(set))
+	for ip := range set {
+		ips = append(ips, ip)
+	}
+	sort.Strings(ips)
+	return ips
+}
+
+// securityIpsGroupReader is the minimal read surface the update entry needs.
+type securityIpsGroupReader interface {
+	DescribeDBSecurityIpsWithTimeout(instanceId string, timeout time.Duration) ([]interface{}, error)
+}
+
+// securityIpsGroupContextReader is the read surface the plan-time check needs:
+// the read must observe the plan context so a cancelled plan stops retrying
+// instead of leaving a read running after the caller returned.
+type securityIpsGroupContextReader interface {
+	securityIpsGroupReader
+	DescribeDBSecurityIpsWithContext(ctx context.Context, instanceId string, timeout time.Duration) ([]interface{}, error)
+}
+
+// loadDBInstanceIpArraysWithinBudget reads the current whitelist groups with the
+// remaining update budget. An exhausted budget aborts before any Cover or
+// Delete call is attempted.
+func loadDBInstanceIpArraysWithinBudget(reader securityIpsGroupReader, instanceId string, timeout time.Duration) ([]interface{}, error) {
+	if timeout <= 0 {
+		return nil, fmt.Errorf("update timeout budget is exhausted before reading whitelist groups")
+	}
+	return reader.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
+}
+
+// The first explicit empty list must be planned as computed so Terraform keeps
+// the LOCAL_HOST_IP read-back. Once state contains that fallback, the same empty
+// configuration is equivalent to it and must not produce another diff or write.
+func legacySecurityIpsStateIsLocalhost(d interface {
+	GetChange(string) (interface{}, interface{})
+}) bool {
+	old, _ := d.GetChange("security_ips")
+	ips, ok := old.(*schema.Set)
+	if !ok || ips.Len() != 1 {
+		return false
+	}
+	ip, ok := ips.List()[0].(string)
+	return ok && ip == LOCAL_HOST_IP
+}
+
+// legacySecurityIpsConfiguredEmpty reports whether the configuration sets the
+// legacy security_ips attribute to an explicit empty list. A null value means
+// the attribute is unset: it stays computed and keeps the cloud value.
+func legacySecurityIpsConfiguredEmpty(raw cty.Value) bool {
+	if raw.IsNull() || !raw.IsKnown() || !raw.Type().IsObjectType() {
+		return false
+	}
+	if _, ok := raw.Type().AttributeTypes()["security_ips"]; !ok {
+		return false
+	}
+	configured := raw.GetAttr("security_ips")
+	if configured.IsNull() || !configured.IsKnown() {
+		return false
+	}
+	configuredType := configured.Type()
+	if !configuredType.IsSetType() && !configuredType.IsListType() && !configuredType.IsTupleType() {
+		return false
+	}
+	return configured.LengthInt() == 0
+}
+
+// validateDBInstanceIpArraysEngine restricts db_instance_ip_arrays to the
+// engines the ModifySecurityIps contract covers for group management and
+// this feature targets: MySQL, PostgreSQL and SQL Server. Group behaviour
+// is verified by this resource's acceptance tests on MySQL and PostgreSQL;
+// SQL Server is accepted on the contract and the source requirement and is
+// pending a successful real-cloud acceptance run on that engine. The
+// ModifySecurityIps contract also lists MariaDB, but no requirement or
+// acceptance coverage exists for MariaDB groups yet, so they stay rejected
+// until verified; see the CR decision record for the engine scope.
+func validateDBInstanceIpArraysEngine(engine string, groups *schema.Set, managed map[string]string) error {
+	if groups.Len() == 0 && len(managed) == 0 {
+		return nil
+	}
+	if engine != string(MySQL) && engine != string(PostgreSQL) && engine != string(SQLServer) {
+		return fmt.Errorf("db_instance_ip_arrays supports only MySQL, PostgreSQL and SQL Server; engine %q cannot safely create, modify or remove directly managed whitelist groups", engine)
+	}
+	return nil
+}
+
+func validateDBInstanceIpArraysTemplateCoexistence(groups *schema.Set, managed map[string]string, templateIDs []interface{}) error {
+	if len(templateIDs) > 0 && (groups.Len() > 0 || len(managed) > 0) {
+		return fmt.Errorf("db_instance_ip_arrays and template_id_list are mutually exclusive; remove all directly managed groups before attaching a whitelist template, or detach every template before managing direct groups")
+	}
+	return nil
+}
+
+// validateDBInstanceIpArrays rejects unsupported combinations, reserved names,
+// duplicate group names and group counts beyond what the instance limit leaves
+// for the block set, all at plan time, before any API call is made.
+func validateDBInstanceIpArrays(d *schema.ResourceDiff) error {
+	groups := d.Get("db_instance_ip_arrays").(*schema.Set)
+	managed := dbInstanceIpArraysManaged(d.Get("db_instance_ip_arrays_managed"))
+	if d.HasChange("db_instance_ip_arrays") {
+		if err := validateDBInstanceIpArraysEngine(d.Get("engine").(string), groups, managed); err != nil {
+			return err
+		}
+	}
+	if d.HasChange("db_instance_ip_arrays") || d.HasChange("template_id_list") {
+		if err := validateDBInstanceIpArraysTemplateCoexistence(groups, managed, d.Get("template_id_list").([]interface{})); err != nil {
+			return err
+		}
+	}
+	legacyGroupName, _ := d.Get("db_instance_ip_array_name").(string)
+	if legacyGroupName == "" {
+		legacyGroupName = DefaultDBInstanceIpArrayName
+	}
+	groupList := groups.List()
+	// The instance keeps its undeletable default group, and the legacy group
+	// selected by db_instance_ip_array_name occupies a second slot whenever it
+	// is distinct from the default group. Both count against the instance
+	// limit, so only what remains is available to the block set.
+	reservedGroups := 1
+	reservedDetail := "the undeletable default group always uses one of them"
+	if !sameDBInstanceIpArrayName(legacyGroupName, DefaultDBInstanceIpArrayName) {
+		reservedGroups = 2
+		reservedDetail = fmt.Sprintf("the undeletable default group and the group %q selected by db_instance_ip_array_name always use two of them", legacyGroupName)
+	}
+	if len(groupList)+reservedGroups > DBInstanceIPArrayGroupLimit {
+		return fmt.Errorf("db_instance_ip_arrays supports at most %d groups on this instance: an instance supports %d whitelist groups in total and %s", DBInstanceIPArrayGroupLimit-reservedGroups, DBInstanceIPArrayGroupLimit, reservedDetail)
+	}
+	var seen []string
+	for _, item := range groupList {
+		group := item.(map[string]interface{})
+		name, _ := group["name"].(string)
+		if name == "" {
+			return fmt.Errorf("db_instance_ip_arrays.name must be non-empty when a whitelist group block is declared")
+		}
+		if isProtectedDBInstanceIpArrayName(name, legacyGroupName) {
+			return fmt.Errorf("db_instance_ip_arrays group %q is reserved: manage the default group with security_ips and db_instance_ip_array_name", name)
+		}
+		if first, exists := declaredDBInstanceIpArrayName(seen, name); exists {
+			return fmt.Errorf("db_instance_ip_arrays contains duplicate group %q: group names are compared case-insensitively and %q names the same group", name, first)
+		}
+		seen = append(seen, name)
+		if len(expandStringList(group["security_ips"].(*schema.Set).List())) == 0 {
+			return fmt.Errorf("db_instance_ip_arrays group %q requires at least one security_ips entry", name)
+		}
+	}
+	// A case-only rename of a managed group (office -> Office) cannot be
+	// applied safely: the service identifies groups by name while comparing
+	// the names case-insensitively, so the update would run as a delete and
+	// re-create of the same cloud group, and an echoed name with a different
+	// case than the configuration would leave the block set with a permanent
+	// diff. Reject the rename during the plan and keep the two-step rename
+	// (remove and apply, then re-add with the new name) as the supported path.
+	if d.Id() != "" {
+		managedNames := make([]string, 0, len(managed))
+		for name := range managed {
+			managedNames = append(managedNames, name)
+		}
+		sort.Strings(managedNames)
+		for _, name := range managedNames {
+			if declared, ok := declaredDBInstanceIpArrayName(seen, name); ok && declared != name {
+				return fmt.Errorf("db_instance_ip_arrays group %q cannot be renamed to %q: group names are compared case-insensitively, so a case-only rename would delete and re-create the same group; remove the group from the configuration and apply before adding it back with the new name", name, declared)
+			}
+		}
+	}
+	return nil
+}
+
+// sameDBInstanceIpArrayName reports whether two whitelist group names refer to
+// the same group. The ModifySecurityIps contract documents the default group as
+// "Default" while its own examples and the console use "default", and how the
+// service treats names that differ only in case is not documented, so the
+// provider cannot tell such names apart safely: comparing them
+// case-insensitively keeps a case variant of a reserved or already managed name
+// from silently writing, adopting or deleting the wrong group, and rejects an
+// ambiguous declaration instead.
+func sameDBInstanceIpArrayName(a, b string) bool {
+	return strings.EqualFold(a, b)
+}
+
+func declaredDBInstanceIpArrayName(seen []string, name string) (string, bool) {
+	for _, declared := range seen {
+		if sameDBInstanceIpArrayName(declared, name) {
+			return declared, true
+		}
+	}
+	return "", false
+}
+
+// managedDBInstanceIpArray looks a whitelist group up in an ownership record
+// with the case-insensitive group-name comparison.
+func managedDBInstanceIpArray(managed map[string]string, name string) (string, bool) {
+	for key, ips := range managed {
+		if sameDBInstanceIpArrayName(key, name) {
+			return ips, true
+		}
+	}
+	return "", false
+}
+
+// validateDBSecurityIpsEntry rejects whitelist entries that the
+// ModifySecurityIps contract cannot represent. The SecurityIps value is a
+// single comma-separated list, so an empty entry would merge with its
+// neighbours, and the contract rejects spaces around the separators.
+func validateDBSecurityIpsEntry(i interface{}, k string) (warnings []string, errors []error) {
+	v, ok := i.(string)
+	if !ok {
+		errors = append(errors, fmt.Errorf("expected type of %s to be string", k))
+		return warnings, errors
+	}
+	if v == "" {
+		errors = append(errors, fmt.Errorf("%s must not be an empty string: the whitelist is a comma-separated list and an empty entry would corrupt it", k))
+		return warnings, errors
+	}
+	if strings.TrimSpace(v) != v {
+		errors = append(errors, fmt.Errorf("%s must not contain leading or trailing whitespace: ModifySecurityIps rejects spaces around the comma separators of the IP list", k))
+	}
+	return warnings, errors
+}
+
+func validateDBInstanceIpArraySecurityIpsEntry(i interface{}, k string) (warnings []string, errors []error) {
+	warnings, errors = validateDBSecurityIpsEntry(i, k)
+	if len(errors) > 0 {
+		return warnings, errors
+	}
+	if strings.Contains(i.(string), COMMA_SEPARATED) {
+		errors = append(errors, fmt.Errorf("%s must contain one IP address or CIDR block per element; use separate security_ips elements instead of a comma-separated list", k))
+	}
+	return warnings, errors
+}
+
+// isProtectedDBInstanceIpArrayName reports whether a whitelist group must never
+// be deleted or managed through db_instance_ip_arrays. The default group and the
+// legacy single group are managed by security_ips; hidden system groups back
+// DMS, DTS and DAS and are filtered out before this check is reached. Group
+// names are compared case-insensitively; see sameDBInstanceIpArrayName.
+func isProtectedDBInstanceIpArrayName(name, legacyGroupName string) bool {
+	if sameDBInstanceIpArrayName(name, DefaultDBInstanceIpArrayName) {
+		return true
+	}
+	return sameDBInstanceIpArrayName(name, legacyGroupName)
+}
+
+func findDBInstanceIpArray(ipArrays []interface{}, name string) (map[string]interface{}, bool) {
+	for _, item := range ipArrays {
+		ipArray, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		if arrayName, _ := ipArray["DBInstanceIPArrayName"].(string); sameDBInstanceIpArrayName(arrayName, name) {
+			return ipArray, true
+		}
+	}
+	return nil, false
+}
+
+func flattenDBInstanceIpArrays(ipArrays []interface{}, excludeName string) []map[string]interface{} {
+	result := make([]map[string]interface{}, 0, len(ipArrays))
+	for _, item := range ipArrays {
+		ipArray, ok := item.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		name, _ := ipArray["DBInstanceIPArrayName"].(string)
+		if name == "" || sameDBInstanceIpArrayName(name, excludeName) {
+			continue
+		}
+		attribute, _ := ipArray["DBInstanceIPArrayAttribute"].(string)
+		if attribute != "" {
+			continue
+		}
+		ipList := make([]string, 0)
+		if v, ok := ipArray["SecurityIPList"].(string); ok && v != "" {
+			ipList = strings.Split(v, COMMA_SEPARATED)
+		}
+		result = append(result, map[string]interface{}{
+			"name":         name,
+			"security_ips": ipList,
+		})
+	}
+	return result
+}
+
+// filterDBInstanceIpArraysByManaged keeps only the groups recorded as managed
+// by this resource. The returned record drops groups that no longer exist and
+// refreshes the stored addresses from the API, so ownership always reflects a
+// confirmed cloud state. Groups created outside Terraform are never adopted.
+func filterDBInstanceIpArraysByManaged(ipArrays []map[string]interface{}, managed map[string]string) ([]map[string]interface{}, map[string]string) {
+	tracked := make([]map[string]interface{}, 0, len(ipArrays))
+	record := make(map[string]string, len(managed))
+	for _, group := range ipArrays {
+		name, ok := group["name"].(string)
+		if !ok || name == "" {
+			continue
+		}
+		if _, owned := managedDBInstanceIpArray(managed, name); !owned {
+			continue
+		}
+		tracked = append(tracked, group)
+		ips, _ := group["security_ips"].([]string)
+		record[name] = strings.Join(ips, COMMA_SEPARATED)
+	}
+	return tracked, record
+}
+
+// dbInstanceIpArraysResponseIncomplete reports whether a response is unsafe for
+// an ownership decision. Write paths require every previously managed group;
+// normal Read uses a second consistent response before accepting their absence
+// as external deletion.
+func dbInstanceIpArraysResponseIncomplete(ipArrays []interface{}, managed map[string]string) bool {
+	if len(ipArrays) == 0 {
+		return true
+	}
+	for name := range managed {
+		if _, found := findDBInstanceIpArray(ipArrays, name); !found {
+			return true
+		}
+	}
+	return false
+}
+
+func expectedDBInstanceIpArrays(groups *schema.Set, managed map[string]string) map[string]string {
+	expected := make(map[string]string, len(managed)+groups.Len())
+	for name, ips := range managed {
+		expected[name] = ips
+	}
+	for _, name := range configuredDBInstanceIpArrayNames(groups) {
+		expected[name] = ""
+	}
+	return expected
+}
+
+type dbInstanceIpArraysReadFunc func(timeout time.Duration) ([]interface{}, error)
+
+func readDBInstanceIpArraysConsistently(read dbInstanceIpArraysReadFunc, managed map[string]string, timeout time.Duration) ([]interface{}, error) {
+	deadline := time.Now().Add(timeout)
+	first, err := read(timeout)
+	if err != nil {
+		return nil, WrapError(err)
+	}
+	if !dbInstanceIpArraysResponseIncomplete(first, managed) {
+		return first, nil
+	}
+	left := time.Until(deadline)
+	if left <= 0 {
+		return nil, WrapError(fmt.Errorf("whitelist response is incomplete and no read budget remains"))
+	}
+	second, err := read(left)
+	if err != nil {
+		return nil, WrapError(fmt.Errorf("confirming an incomplete whitelist response failed: %v", err))
+	}
+	if !dbInstanceIpArraysResponseIncomplete(second, managed) {
+		return second, nil
+	}
+	if dbInstanceIpArraysResponseIncomplete(second, nil) {
+		return nil, WrapError(fmt.Errorf("whitelist response is empty or incomplete"))
+	}
+	if !dbInstanceIpArraysResponsesEqual(first, second) {
+		return nil, WrapError(fmt.Errorf("two whitelist responses disagree about expected groups"))
+	}
+	return second, nil
+}
+
+func readDBInstanceIpArraysForState(reader securityIpsGroupReader, instanceId string, managed map[string]string, timeout time.Duration) ([]interface{}, error) {
+	ipArrays, err := readDBInstanceIpArraysConsistently(func(timeout time.Duration) ([]interface{}, error) {
+		return reader.DescribeDBSecurityIpsWithTimeout(instanceId, timeout)
+	}, managed, timeout)
+	if err != nil {
+		return nil, WrapError(fmt.Errorf("%v; preserving the previous state", err))
+	}
+	return ipArrays, nil
+}
+
+func dbInstanceIpArraysResponsesEqual(first, second []interface{}) bool {
+	fingerprint := func(ipArrays []interface{}) []string {
+		groups := make([]string, 0, len(ipArrays))
+		for _, item := range ipArrays {
+			group, ok := item.(map[string]interface{})
+			if !ok {
+				continue
+			}
+			name, _ := group["DBInstanceIPArrayName"].(string)
+			ips, _ := group["SecurityIPList"].(string)
+			attribute, _ := group["DBInstanceIPArrayAttribute"].(string)
+			groups = append(groups, fmt.Sprintf("%q:%q:%q", name, attribute, strings.Join(sortedDBInstanceIpArrayIPList(dbInstanceIpArrayIPSet(ips)), COMMA_SEPARATED)))
+		}
+		sort.Strings(groups)
+		return groups
+	}
+	firstGroups := fingerprint(first)
+	secondGroups := fingerprint(second)
+	if len(firstGroups) != len(secondGroups) {
+		return false
+	}
+	for i := range firstGroups {
+		if firstGroups[i] != secondGroups[i] {
+			return false
+		}
+	}
+	return true
 }

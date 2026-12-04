@@ -83,7 +83,7 @@ The following arguments are supported:
 * `accept_language` - (Optional) The language type of the returned information. Valid values: `zh`, `en`.
 * `instance_id` - (Required, ForceNew) The ID of the instance.
 * `data_id` - (Required, ForceNew) The ID of the data.
-* `namespace_id` - (Optional, ForceNew) The id of Namespace. If you want to create a config under the `public` namespace, this parameter can be set to an empty string  *`""`* or just not set this parameter.
+* `namespace_id` - (Optional, ForceNew) The id of Namespace. If you want to create a config under the `public` namespace, this parameter can be set to an empty string `""` or just not set this parameter.
 * `group` - (Required, ForceNew) The ID of the group.
 * `app_name` - (Optional) The name of the application.
 * `tags` - (Optional) The tags of the configuration.
@@ -101,7 +101,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 mins) Used when creating the Nacos Config.
 * `update` - (Defaults to 1 mins) Used when updating the Nacos Config.

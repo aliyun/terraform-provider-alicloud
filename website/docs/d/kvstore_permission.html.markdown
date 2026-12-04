@@ -29,7 +29,7 @@ data "alicloud_kvstore_permission" "open" {
 
 The following arguments are supported:
 
-* `enable` - (Optional) Setting the value to `On` to assigns a RAM role to Tair (Redis OSS-Compatible) And Memcache (KVStore). If has been enabled, return the result. Valid values: "On" or "Off". Default to "Off".
+* `enable` - (Optional) Setting the value to `On` to assigns a RAM role to Tair (Redis OSS-Compatible) And Memcache (KVStore). If has been enabled, return the result. Valid values: `On` or `Off`. Default to `Off`.
 
 ## Attributes Reference
 

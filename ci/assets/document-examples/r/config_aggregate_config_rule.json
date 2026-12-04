@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "example-1",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "4ba2c7a9a3621805ff7e98aa0c444f420e2fd2e520b41acd49f4ce0484c6b664",
+      "mainTf": "terraform {\n  required_version = \">= 1.2\"\n\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n    random = {\n      source = \"hashicorp/random\"\n    }\n  }\n}\n\nresource \"random_integer\" \"suffix\" {\n  min = 100000\n  max = 999999\n}\n\ndata \"alicloud_config_aggregators\" \"example\" {\n  name_regex = \"^tf-testacccn-beijingconfigaggregatecompliancepack65877$\"\n  status     = \"Normal\"\n\n  lifecycle {\n    postcondition {\n      condition     = length(self.ids) == 1\n      error_message = \"Select exactly one active Cloud Config account group dedicated to this example.\"\n    }\n  }\n}\n\nresource \"alicloud_config_aggregate_config_rule\" \"default\" {\n  aggregate_config_rule_name = \"contains-tag-${random_integer.suffix.result}\"\n  aggregator_id              = one(data.alicloud_config_aggregators.example.ids)\n  config_rule_trigger_types  = \"ConfigurationItemChangeNotification\"\n  source_owner               = \"ALIYUN\"\n  source_identifier          = \"contains-tag\"\n  risk_level                 = 1\n  resource_types_scope       = [\"ACS::ECS::Instance\"]\n  input_parameters = {\n    key   = \"example\"\n    value = \"example\"\n  }\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "apply-and-converge",
+          "check": "lifecycle"
+        },
+        {
+          "id": "import-no-changes",
+          "check": "import"
+        },
+        {
+          "id": "destroy-and-empty-state",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

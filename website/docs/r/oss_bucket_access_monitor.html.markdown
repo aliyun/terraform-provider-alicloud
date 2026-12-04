@@ -61,7 +61,7 @@ Terraform cannot destroy resource `alicloud_oss_bucket_access_monitor`. Terrafor
 The following arguments are supported:
 
 * `bucket` - (Required, ForceNew) The name of the bucket.
-* `status` - (Required) Specifies whether to enable access tracking for the bucket. Valid values: Enabled: enables access tracking. Disabled: disables access tracking.
+* `status` - (Required) Specifies whether to enable access tracking for the bucket. Valid values: `Enabled`: enables access tracking. Disabled: disables access tracking.
 
 ## Attributes Reference
 
@@ -71,7 +71,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Access Monitor.
 * `update` - (Defaults to 5 mins) Used when update the Bucket Access Monitor.

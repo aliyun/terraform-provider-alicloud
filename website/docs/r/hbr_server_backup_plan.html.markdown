@@ -95,6 +95,8 @@ The following arguments are supported:
 * `cross_account_user_id` - (Optional, ForceNew, Available since v1.199.0) The original account ID of the cross account backup managed by the current account.
 * `cross_account_role_name` - (Optional, ForceNew, Available since v1.199.0) The role name created in the original account RAM backup by the cross account managed by the current account.
 
+---
+
 ### `detail`
 
 The `detail` supports the following:

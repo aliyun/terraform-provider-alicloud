@@ -74,6 +74,199 @@ func TestLayoutKeepsInternalUnitExternalAcceptanceBoundary(t *testing.T) {
 	}
 }
 
+func TestLayoutRejectsTopicSplitComplementaryTests(t *testing.T) {
+	files := layoutFixture()
+	files["alicloud/service/demo/resource_demo_test.go"] = "package demo_test; import \"testing\"; func TestAccDemo(t *testing.T) {}"
+	before := fixture(t, files)
+
+	body := "alicloud/service/demo/resource_demo_body_test.go"
+	state := "alicloud/service/demo/resource_demo_state_test.go"
+	files[body] = "package demo; import \"testing\"; func TestUnitDemoBody(t *testing.T) {}"
+	files[state] = "package demo; import \"testing\"; func TestUnitDemoState(t *testing.T) {}"
+
+	issues := layoutIssues(before, fixture(t, files), []string{body, state})
+	if len(issues) != 2 {
+		t.Fatalf("expected 2 LAYOUT002 issues for topic-split complementary tests, got %+v", issues)
+	}
+	for _, issue := range issues {
+		if issue.Code != "LAYOUT002" || !strings.Contains(issue.Fix, "alicloud/service/demo/resource_demo_unit_test.go") {
+			t.Fatalf("unexpected issue: %+v", issue)
+		}
+	}
+
+	delete(files, body)
+	delete(files, state)
+	unit := "alicloud/service/demo/resource_demo_unit_test.go"
+	files[unit] = "package demo; import \"testing\"; func TestUnitDemoBody(t *testing.T) {}; func TestUnitDemoState(t *testing.T) {}"
+	if got := layoutIssues(before, fixture(t, files), []string{unit}); len(got) != 0 {
+		t.Fatalf("canonical complementary unit test should pass: %+v", got)
+	}
+}
+
+func TestLayoutServiceSplitTestsFollowSingleComplementaryUnitRule(t *testing.T) {
+	files := layoutFixture()
+	files["alicloud/service/demo/service.go"] = "package demo; func Shared() {}"
+	files["alicloud/service/demo/service_contact.go"] = "package demo; func redact() {}"
+	files["alicloud/service/demo/service_contact_test.go"] = "package demo_test; import \"testing\"; func TestUnitServiceContact(t *testing.T) {}"
+	before := fixture(t, files)
+
+	// Topic-split complementary test under named service file must converge to *_unit_test.go.
+	redact := "alicloud/service/demo/service_contact_redact_test.go"
+	files[redact] = "package demo; import \"testing\"; func TestUnitServiceContactRedact(t *testing.T) {}"
+	issues := layoutIssues(before, fixture(t, files), []string{redact})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/service/demo/service_contact_unit_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to service_contact_unit_test.go, got %+v", issues)
+	}
+
+	// Canonical complementary unit test under named service file is legal.
+	delete(files, redact)
+	unit := "alicloud/service/demo/service_contact_unit_test.go"
+	files[unit] = "package demo; import \"testing\"; func TestUnitServiceContactRedact(t *testing.T) {}"
+	if got := layoutIssues(before, fixture(t, files), []string{unit}); len(got) != 0 {
+		t.Fatalf("canonical complementary service unit test should pass: %+v", got)
+	}
+
+	// Same-package *_unit_test.go under named service file must merge into service_contact_test.go.
+	files[unit] = "package demo_test; import \"testing\"; func TestUnitServiceContactExtra(t *testing.T) {}"
+	issues = layoutIssues(before, fixture(t, files), []string{unit})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/service/demo/service_contact_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to service_contact_test.go, got %+v", issues)
+	}
+
+	// Supplemental test beside generic service.go should not be misattributed as a service.go split.
+	delete(files, unit)
+	genericExtra := "alicloud/service/demo/service_helper_test.go"
+	files[genericExtra] = "package demo; import \"testing\"; func TestUnitSharedHelper(t *testing.T) {}"
+	if got := layoutIssues(before, fixture(t, files), []string{genericExtra}); len(got) != 0 {
+		t.Fatalf("generic service supplemental test should remain legal: %+v", got)
+	}
+}
+
+func TestLayoutNonServiceHelperSplitTestsTriggerLAYOUT002(t *testing.T) {
+	files := layoutFixture()
+	files["alicloud/service/demo/kms_decrypt.go"] = "package demo; func decrypt() {}"
+	files["alicloud/service/demo/kms_decrypt_test.go"] = "package demo_test; import \"testing\"; func TestUnitKmsDecrypt(t *testing.T) {}"
+	files["alicloud/service/demo/resource_demo_helpers.go"] = "package demo; func decode() {}"
+	before := fixture(t, files)
+
+	// Topic-split complementary test for non-service helper must converge to *_unit_test.go.
+	splitErr := "alicloud/service/demo/kms_decrypt_error_test.go"
+	files[splitErr] = "package demo; import \"testing\"; func TestUnitKmsDecryptError(t *testing.T) {}"
+	issues := layoutIssues(before, fixture(t, files), []string{splitErr})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/service/demo/kms_decrypt_unit_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to kms_decrypt_unit_test.go, got %+v", issues)
+	}
+
+	// Canonical complementary unit test for non-service helper is legal.
+	delete(files, splitErr)
+	unit := "alicloud/service/demo/kms_decrypt_unit_test.go"
+	files[unit] = "package demo; import \"testing\"; func TestUnitKmsDecryptError(t *testing.T) {}"
+	if got := layoutIssues(before, fixture(t, files), []string{unit}); len(got) != 0 {
+		t.Fatalf("canonical complementary helper unit test should pass: %+v", got)
+	}
+
+	// Same-package topic-split test for non-service helper must merge into *_test.go.
+	delete(files, unit)
+	samePkgSplit := "alicloud/service/demo/kms_decrypt_edge_test.go"
+	files[samePkgSplit] = "package demo_test; import \"testing\"; func TestUnitKmsDecryptEdge(t *testing.T) {}"
+	issues = layoutIssues(before, fixture(t, files), []string{samePkgSplit})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/service/demo/kms_decrypt_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to kms_decrypt_test.go, got %+v", issues)
+	}
+
+	// Direct companion test for an existing non-service helper is legal.
+	delete(files, samePkgSplit)
+	direct := "alicloud/service/demo/resource_demo_helpers_test.go"
+	files[direct] = "package demo; import \"testing\"; func TestUnitHelpers(t *testing.T) {}"
+	if got := layoutIssues(before, fixture(t, files), []string{direct}); len(got) != 0 {
+		t.Fatalf("direct companion test for grandfathered helper should pass: %+v", got)
+	}
+
+	// Topic-split test for grandfathered helper targets that helper's companion test.
+	delete(files, direct)
+	grandfatheredSplit := "alicloud/service/demo/resource_demo_helpers_decode_test.go"
+	files[grandfatheredSplit] = "package demo; import \"testing\"; func TestUnitHelpersDecode(t *testing.T) {}"
+	issues = layoutIssues(before, fixture(t, files), []string{grandfatheredSplit})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/service/demo/resource_demo_helpers_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to resource_demo_helpers_test.go, got %+v", issues)
+	}
+}
+
+func TestLayoutNewIllegalHelperDoesNotExemptItsTest(t *testing.T) {
+	files := layoutFixture()
+	before := fixture(t, files)
+	helperFile := "alicloud/service/demo/resource_demo_helpers.go"
+	helperTest := "alicloud/service/demo/resource_demo_helpers_test.go"
+	files[helperFile] = "package demo; func decode() {}"
+	files[helperTest] = "package demo; import \"testing\"; func TestUnitDecode(t *testing.T) {}"
+	issues := layoutIssues(before, fixture(t, files), []string{helperFile, helperTest})
+	if len(issues) != 2 {
+		t.Fatalf("expected LAYOUT001 and LAYOUT002, got %+v", issues)
+	}
+	if issues[0].Code != "LAYOUT001" || issues[1].Code != "LAYOUT002" || !strings.Contains(issues[1].Fix, "resource_demo_test.go") {
+		t.Fatalf("unexpected issues: %+v", issues)
+	}
+}
+
+func TestLayoutRootTopicSplitTestsTriggerLAYOUT002AndGrandfatherExisting(t *testing.T) {
+	files := layoutFixture()
+	files["alicloud/resource_alicloud_demo.go"] = "package alicloud; func demo() {}"
+	files["alicloud/resource_alicloud_demo_test.go"] = "package alicloud_test; import \"testing\"; func TestAccDemo(t *testing.T) {}"
+	files["alicloud/router_interface_delete_test_helpers_test.go"] = "package alicloud; import \"testing\"; func TestUnitOld(t *testing.T) {}"
+	before := fixture(t, files)
+
+	// Modifying an existing root test file stays grandfathered.
+	files["alicloud/router_interface_delete_test_helpers_test.go"] = "package alicloud; import \"testing\"; func TestUnitOld(t *testing.T) { _ = 1 }"
+	if got := layoutIssues(before, fixture(t, files), []string{"alicloud/router_interface_delete_test_helpers_test.go"}); len(got) != 0 {
+		t.Fatalf("existing root test file should remain grandfathered: %+v", got)
+	}
+
+	// New topic-split complementary test under alicloud/ converges to *_unit_test.go.
+	body := "alicloud/resource_alicloud_demo_body_test.go"
+	files[body] = "package alicloud; import \"testing\"; func TestUnitDemoBody(t *testing.T) {}"
+	issues := layoutIssues(before, fixture(t, files), []string{body})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/resource_alicloud_demo_unit_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to alicloud/resource_alicloud_demo_unit_test.go, got %+v", issues)
+	}
+
+	// Canonical complementary unit test under alicloud/ is legal.
+	delete(files, body)
+	unit := "alicloud/resource_alicloud_demo_unit_test.go"
+	files[unit] = "package alicloud; import \"testing\"; func TestUnitDemoBody(t *testing.T) {}"
+	if got := layoutIssues(before, fixture(t, files), []string{unit}); len(got) != 0 {
+		t.Fatalf("canonical complementary root unit test should pass: %+v", got)
+	}
+
+	// Same-package topic-split test under alicloud/ merges into *_test.go.
+	delete(files, unit)
+	samePkg := "alicloud/resource_alicloud_demo_state_test.go"
+	files[samePkg] = "package alicloud_test; import \"testing\"; func TestUnitDemoState(t *testing.T) {}"
+	issues = layoutIssues(before, fixture(t, files), []string{samePkg})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/resource_alicloud_demo_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to alicloud/resource_alicloud_demo_test.go, got %+v", issues)
+	}
+
+	// Topic-split test beside an existing test-only root file triggers LAYOUT002.
+	delete(files, samePkg)
+	extra := "alicloud/router_interface_delete_test_helpers_extra_test.go"
+	files[extra] = "package alicloud; import \"testing\"; func TestUnitExtra(t *testing.T) {}"
+	issues = layoutIssues(before, fixture(t, files), []string{extra})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || !strings.Contains(issues[0].Fix, "alicloud/router_interface_delete_test_helpers_test.go") {
+		t.Fatalf("expected LAYOUT002 pointing to router_interface_delete_test_helpers_test.go, got %+v", issues)
+	}
+
+	// Standalone *_unit_test.go and non-test .go under alicloud/ root.
+	delete(files, extra)
+	standalone := "alicloud/standalone_unit_test.go"
+	rootHelper := "alicloud/helper_demo.go"
+	files[standalone] = "package alicloud; import \"testing\"; func TestUnitStandalone(t *testing.T) {}"
+	files[rootHelper] = "package alicloud; func helperDemo() {}"
+	issues = layoutIssues(before, fixture(t, files), []string{standalone, rootHelper})
+	if len(issues) != 1 || issues[0].Code != "LAYOUT002" || issues[0].File != standalone {
+		t.Fatalf("expected only standalone_unit_test.go to fail with LAYOUT002, got %+v", issues)
+	}
+}
+
 func TestLayoutRegisteredHelpersNameAndSharedFilesAreLegal(t *testing.T) {
 	files := layoutFixture()
 	before := fixture(t, files)

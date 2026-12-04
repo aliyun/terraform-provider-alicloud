@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_cr_namespace
 
--> **DEPRECATION NOTICE:** This resource is deprecated and will be removed in a future release.
+-> **DEPRECATED:** This resource has been deprecated since v1.276.0 and will be removed in the future. Please use `alicloud_cr_ee_namespace` instead.
 
 This resource will help you to manager Container Registry namespaces, see [What is Namespace](https://www.alibabacloud.com/help/en/acr/developer-reference/api-cr-2018-12-01-createnamespace).
 

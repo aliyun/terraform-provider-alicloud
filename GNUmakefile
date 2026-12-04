@@ -174,8 +174,8 @@ check-production-deps:
 # Compile, link and initialize the standard alicloud/service/cloudauth test
 # binary without running any acceptance test (go test -run '^$' -count=1 -v).
 # INITIALIZATION_ONLY / countsAsAccTest=false: proves ONE service test binary
-# builds+inits, not the root main build and not a real ACC. Run unconditionally
-# inside `ci-check-quick`; see scripts/ci/initialization-check.sh.
+# builds+inits, not the root main build and not a real ACC. Standalone opt-in
+# target (not run inside `ci-check-quick`); see scripts/ci/initialization-check.sh.
 check-initialization:
 	@"$(CURDIR)/scripts/ci/initialization-check.sh"
 
@@ -359,3 +359,8 @@ macarm:
 	GOOS=darwin GOARCH=arm64 go build -o bin/terraform-provider-alicloud_v1.0.0
 	cp bin/terraform-provider-alicloud_v1.0.0 ~/.terraform.d/plugins/registry.terraform.io/aliyun/alicloud/1.0.0/darwin_arm64/
 	mv bin/terraform-provider-alicloud_v1.0.0 ~/.terraform.d/plugins/registry.terraform.io/hashicorp/alicloud/1.0.0/darwin_arm64/
+
+.PHONY: check-provider-templates
+check-provider-templates:
+	python3 ci/provider-gates/render.py --check
+	python3 -m unittest discover -s ci/provider-gates -p 'test_*.py'

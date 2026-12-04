@@ -74,7 +74,7 @@ The following arguments are supported:
 * `yarm_config` - (Required) The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.
   - `namespace`: the namespace of the Alibaba Cloud service.
   - `metric_list`: the metrics of the Alibaba Cloud service.
-  
+
 ## Attributes Reference
 
 The following attributes are exported:
@@ -84,7 +84,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 2 mins) Used when create the Hybrid Monitor Fc Task.
 * `delete` - (Defaults to 2 mins) Used when delete the Hybrid Monitor Fc Task.

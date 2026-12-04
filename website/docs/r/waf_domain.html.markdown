@@ -55,7 +55,7 @@ The following arguments are supported:
 * `http_to_user_ip` - (Optional) Specifies whether to enable the HTTP back-to-origin feature. After this feature is enabled, the WAF instance can use HTTP to forward HTTPS requests to the origin server.
 By default, port 80 is used to forward the requests to the origin server. Valid values: `On` and `Off`. Default to `Off`.
 * `https_port` - (Optional) List of the HTTPS ports.
-* `https_redirect` - (Optional) Specifies whether to redirect HTTP requests as HTTPS requests. Valid values: "On" and `Off`. Default to `Off`.
+* `https_redirect` - (Optional) Specifies whether to redirect HTTP requests as HTTPS requests. Valid values: `On` and `Off`. Default to `Off`.
 * `instance_id` - (Required, ForceNew) The ID of the WAF instance.
 * `is_access_product` - (Required) Specifies whether to configure a Layer-7 proxy, such as Anti-DDoS Pro or CDN, to filter the inbound traffic before it is forwarded to WAF. Valid values: `On` and `Off`. Default to `Off`.
 * `load_balancing` - (Optional) The load balancing algorithm that is used to forward requests to the origin. Valid values: `IpHash` and `RoundRobin`. Default to `IpHash`.
@@ -64,6 +64,8 @@ By default, port 80 is used to forward the requests to the origin server. Valid 
 * `resource_group_id` - (Optional, ForceNew) The ID of the resource group to which the queried domain belongs in Resource Management. By default, no value is specified, indicating that the domain belongs to the default resource group.
 * `source_ips` - (Optional) List of the IP address or domain of the origin server to which the specified domain points.
 * `write_time` - (Optional) The timeout period for a WAF exclusive cluster write connection. Unit: seconds.
+
+---
 
 ### `log_headers`
 

@@ -112,8 +112,8 @@ The following arguments are supported:
 * `command` - (Optional) Mirror start command. The command must be an executable object in the container. For example: sleep. Setting this command will cause the original startup command of the mirror to become invalid.
 * `web_container` - (Optional) The version of tomcat that the deployment package depends on. Image type applications are not supported.
 * `jdk` - (Optional) The JDK version that the deployment package depends on. Image type applications are not supported.
-* `jar_start_options` - (Optional) The JAR package starts the application option. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$package_path" $JarStartArgs.
-* `jar_start_args` - (Optional) The JAR package starts application parameters. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$package_path" $JarStartArgs.
+* `jar_start_options` - (Optional) The JAR package starts the application option. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$`package_path`" $JarStartArgs.
+* `jar_start_args` - (Optional) The JAR package starts application parameters. Application default startup command: $JAVA_HOME/bin/java $JarStartOptions -jar $CATALINA_OPTS "$`package_path`" $JarStartArgs.
 * `app_description` - (Optional) Application description information. No more than 1024 characters.
 
   -> **NOTE:** From version 1.211.0, `app_description` can be modified.
@@ -142,15 +142,13 @@ The following arguments are supported:
 * `php_config` - (Optional) PHP configuration file content.
 * `php_config_location` - (Optional) PHP application startup configuration mount path, you need to ensure that the PHP server will start using this configuration file.
 * `security_group_id` - (Optional) Security group ID.
-* `termination_grace_period_seconds` - (Optional, Int) Graceful offline timeout, the default is 30, the unit is seconds. The value range is 1~60. Valid values: [1,60].
+* `termination_grace_period_seconds` - (Optional, Int) Graceful offline timeout, the default is 30, the unit is seconds. The value range is 1~60. Valid values: `1`, `60`.
 * `timezone` - (Optional) Time zone. Default value: `Asia/Shanghai`.
 * `war_start_options` - (Optional) WAR package launch application option. Application default startup command: java $JAVA_OPTS $CATALINA_OPTS [-Options] org.apache.catalina.startup.Bootstrap "$@" start.
-* `acr_instance_id` - (Optional, Available since v1.189.0) The ID of the ACR EE instance. Only necessary if the image_url is pointing to an ACR EE instance.
-* `acr_assume_role_arn` - (Optional, Available since v1.189.0) The ARN of the RAM role required when pulling images across accounts. Only necessary if the image_url is pointing to an ACR EE instance.
+* `acr_instance_id` - (Optional, Available since v1.189.0) The ID of the ACR EE instance. Only necessary if the `image_url` is pointing to an ACR EE instance.
+* `acr_assume_role_arn` - (Optional, Available since v1.189.0) The ARN of the RAM role required when pulling images across accounts. Only necessary if the `image_url` is pointing to an ACR EE instance.
 * `micro_registration` - (Optional, Available since v1.198.0) Select the Nacos registry. Valid values: `0`, `1`, `2`.
-* `envs` - (Optional) Container environment variable parameters. For example, `[{"name":"envtmp","value":"0"}]`. The value description is as follows:
-  * `name` - environment variable name.
-  * `value` - Environment variable value or environment variable reference.
+* `envs` - (Optional) Container environment variable parameters. For example, `[{"name":"envtmp","value":"0"}]`. See [`envs`](#envs) below.
 * `sls_configs` - (Optional, String) Configuration for log collection to SLS. Valid parameter descriptions are as follows:
   * `projectName`: Configures the project name on SLS.
   * `logDir`: Path to the logs.
@@ -165,6 +163,7 @@ The following arguments are supported:
   -> **NOTE:** Projects that are automatically created with applications will be deleted along with the application deletion. Therefore, when selecting existing projects, you cannot choose projects automatically created by SAE.
 * `php` - (Optional, Available since v1.211.0) The Php environment.
 * `image_pull_secrets` - (Optional, Available since v1.211.0) The ID of the corresponding Secret.
+* `oidc_role_name` - (Optional, String, Available since v2.4.0) The RAM role for the identity authentication service. You must create an OpenID Connect (OIDC) identity provider and an identity provider role in the same region in advance. For more information, see [Create an OIDC identity provider](https://www.alibabacloud.com/help/en/ram/developer-reference/api-ims-2019-08-15-createoidcprovider) and [Create a role-based SSO identity provider](https://www.alibabacloud.com/help/en/ram/developer-reference/api-ims-2019-08-15-createsamlprovider).
 * `programming_language` - (Optional, ForceNew, Available since v1.211.0) The programming language that is used to create the application. Valid values: `java`, `php`, `other`.
 * `command_args_v2` - (Optional, List, Available since v1.211.0) The parameters of the image startup command.
 * `custom_host_alias_v2` - (Optional, Set, Available since v1.211.0) The custom mapping between the hostname and IP address in the container. See [`custom_host_alias_v2`](#custom_host_alias_v2) below.
@@ -192,12 +191,25 @@ The following arguments are supported:
 * `tomcat_config` - (Deprecated since v1.211.0) Tomcat file configuration, set to "{}" means to delete the configuration:  useDefaultConfig: Whether to use a custom configuration, if it is true, it means that the custom configuration is not used; if it is false, it means that the custom configuration is used. If you do not use custom configuration, the following parameter configuration will not take effect.  contextInputType: Select the access path of the application.  war: No need to fill in the custom path, the access path of the application is the WAR package name. root: No need to fill in the custom path, the access path of the application is /. custom: You need to fill in the custom path in the custom path below. contextPath: custom path, this parameter only needs to be configured when the contextInputType type is custom.  httpPort: The port range is 1024~65535. Ports less than 1024 need Root permission to operate. Because the container is configured with Admin permissions, please fill in a port greater than 1024. If not configured, the default is 8080. maxThreads: Configure the number of connections in the connection pool, the default size is 400. uriEncoding: Tomcat encoding format, including UTF-8, ISO-8859-1, GBK and GB2312. If not set, the default is ISO-8859-1. useBodyEncoding: Whether to use BodyEncoding for URL. Valid values: `contextInputType`, `contextPath`, `httpPort`, `maxThreads`, `uriEncoding`, `useBodyEncoding`, `useDefaultConfig`. Use `tomcat_config_v2` instead.
 * `update_strategy` - (Deprecated since v1.211.0) The update strategy. Use `update_strategy_v2` instead.
 
+---
+
+### `envs`
+
+The envs mapping supports the following:
+
+* `name` - environment variable name.
+* `value` - Environment variable value or environment variable reference.
+
+---
+
 ### `custom_host_alias_v2`
 
 The custom_host_alias_v2 supports the following:
 
 * `host_name` - (Optional) The domain name or hostname.
 * `ip` - (Optional) The IP address.
+
+---
 
 ### `oss_mount_descs_v2`
 
@@ -210,6 +222,8 @@ The oss_mount_descs_v2 supports the following:
   - `true`: The application has the read-only permissions.
   - `false`: The application has the read and write permissions.
 
+---
+
 ### `config_map_mount_desc_v2`
 
 The config_map_mount_desc_v2 supports the following:
@@ -217,6 +231,8 @@ The config_map_mount_desc_v2 supports the following:
 * `config_map_id` - (Optional) The ID of the ConfigMap.
 * `mount_path` - (Optional) The mount path.
 * `key` - (Optional) The key.
+
+---
 
 ### `liveness_v2`
 
@@ -230,17 +246,23 @@ The liveness_v2 supports the following:
 * `tcp_socket` - (Optional, Set) The liveness check settings of the container. See [`tcp_socket`](#liveness_v2-tcp_socket) below.
 * `http_get` - (Optional, Set) The liveness check settings of the container. See [`http_get`](#liveness_v2-http_get) below.
 
+---
+
 ### `liveness_v2-exec`
 
 The exec supports the following:
 
 * `command` - (Optional, List) The health check command.
 
+---
+
 ### `liveness_v2-tcp_socket`
 
 The tcp_socket supports the following:
 
 * `port` - (Optional, Int) The port that is used to check the status of TCP connections.
+
+---
 
 ### `liveness_v2-http_get`
 
@@ -251,6 +273,8 @@ The http_get supports the following:
 * `scheme` - (Optional) The protocol that is used to perform the health check. Valid values: `HTTP` and `HTTPS`.
 * `key_word` - (Optional) The custom keywords.
 * `is_contain_key_word` - (Optional, Bool) Specifies whether the response contains keywords. Valid values: `true` and `false`. If you do not set it, the advanced settings are not used.
+
+---
 
 ### `readiness_v2`
 
@@ -265,17 +289,23 @@ The readiness_v2 supports the following:
 * `tcp_socket` - (Optional, Set) The liveness check settings of the container. See [`tcp_socket`](#readiness_v2-tcp_socket) below.
 * `http_get` - (Optional, Set) The liveness check settings of the container. See [`http_get`](#readiness_v2-http_get) below.
 
+---
+
 ### `readiness_v2-exec`
 
 The exec supports the following:
 
 * `command` - (Optional, List) The health check command.
 
+---
+
 ### `readiness_v2-tcp_socket`
 
 The tcp_socket supports the following:
 
 * `port` - (Optional, Int) The port that is used to check the status of TCP connections.
+
+---
 
 ### `readiness_v2-http_get`
 
@@ -287,11 +317,15 @@ The http_get supports the following:
 * `key_word` - (Optional) The custom keywords.
 * `is_contain_key_word` - (Optional, Bool) Specifies whether the response contains keywords. Valid values: `true` and `false`. If you do not set it, the advanced settings are not used.
 
+---
+
 ### `post_start_v2`
 
 The post_start_v2 supports the following:
 
 * `exec` - (Optional, Set) Execute. See [`exec`](#post_start_v2-exec) below.
+
+---
 
 ### `post_start_v2-exec`
 
@@ -299,17 +333,23 @@ The exec supports the following:
 
 * `command` - (Optional, List) The command.
 
+---
+
 ### `pre_stop_v2`
 
 The pre_stop_v2 supports the following:
 
 * `exec` - (Optional, Set) Execute. See [`exec`](#pre_stop_v2-exec) below.
 
+---
+
 ### `pre_stop_v2-exec`
 
 The exec supports the following:
 
 * `command` - (Optional, List) The command.
+
+---
 
 ### `tomcat_config_v2`
 
@@ -321,12 +361,16 @@ The tomcat_config_v2 supports the following:
 * `uri_encoding` - (Optional) The URI encoding scheme in the Tomcat container.
 * `use_body_encoding_for_uri` - (Optional) Specifies whether to use the encoding scheme that is specified by BodyEncoding for URL.
 
+---
+
 ### `update_strategy_v2`
 
 The update_strategy_v2 supports the following:
 
 * `type` - (Optional) The type of the release policy. Valid values: `GrayBatchUpdate` and `BatchUpdate`.
 * `batch_update` - (Optional, Set) The phased release policy. See [`batch_update`](#update_strategy_v2-batch_update) below.
+
+---
 
 ### `update_strategy_v2-batch_update`
 
@@ -335,6 +379,8 @@ The batch_update supports the following:
 * `release_type` - (Optional) The processing method for the batches. Valid values: `auto` and `manual`.
 * `batch` - (Optional, Int) The number of batches in which you want to release the instances.
 * `batch_wait_time` - (Optional, Int) The time interval at which the instances in a batch are deployed. Unit: seconds.
+
+---
 
 ### `nas_configs`
 
@@ -346,6 +392,8 @@ The nas_configs supports the following:
 * `mount_domain` - (Optional) The domain name of the mount target.
 * `read_only` - (Optional, Bool) Specifies whether the application can read data from or write data to resources in the directory of the NAS. Valid values: `true` and `false`. If you set `read_only` to `false`, the application has the read and write permissions.
 
+---
+
 ### `kafka_configs`
 
 The kafka_configs supports the following:
@@ -353,6 +401,8 @@ The kafka_configs supports the following:
 * `kafka_instance_id` - (Optional) The  ID of the ApsaraMQ for Kafka instance.
 * `kafka_endpoint` - (Optional) The endpoint of the ApsaraMQ for Kafka API.
 * `kafka_configs` - (Optional, Set) One or more logging configurations of ApsaraMQ for Kafka. See [`kafka_configs`](#kafka_configs-kafka_configs) below.
+
+---
 
 ### `kafka_configs-kafka_configs`
 
@@ -362,6 +412,8 @@ The kafka_configs supports the following:
 * `log_dir` - (Optional) The path in which logs are stored.
 * `kafka_topic` - (Optional) The topic of the Kafka.
 
+---
+
 ### `pvtz_discovery_svc`
 
 The pvtz_discovery_svc supports the following:
@@ -370,6 +422,8 @@ The pvtz_discovery_svc supports the following:
 * `namespace_id` - (Optional, ForceNew) The ID of the namespace.
 * `enable` - (Optional, Bool) Enables the Kubernetes Service-based registration and discovery feature.
 * `port_protocols` - (Optional, Set) The port number and protocol. See [`port_protocols`](#pvtz_discovery_svc-port_protocols) below.
+
+---
 
 ### `pvtz_discovery_svc-port_protocols`
 

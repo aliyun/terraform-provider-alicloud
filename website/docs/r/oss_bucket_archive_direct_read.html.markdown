@@ -57,7 +57,7 @@ Terraform cannot destroy resource `alicloud_oss_bucket_archive_direct_read`. Ter
 The following arguments are supported:
 
 * `bucket` - (Required, ForceNew) The name of the bucket
-* `enabled` - (Required) Specifies whether to enable real-time access of Archive objects for a bucket. Valid values: true and false.
+* `enabled` - (Required) Specifies whether to enable real-time access of Archive objects for a bucket. Valid values: `true` and `false`.
 
 ## Attributes Reference
 
@@ -67,7 +67,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Archive Direct Read.
 * `update` - (Defaults to 5 mins) Used when update the Bucket Archive Direct Read.

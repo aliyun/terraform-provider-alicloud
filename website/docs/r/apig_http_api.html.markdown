@@ -85,10 +85,10 @@ The following arguments are supported:
 * `resource_group_id` - (Optional, Computed) The ID of the resource group. It can be modified to migrate the resource to another resource group.
 * `type` - (Required, ForceNew) The type of the HTTP API. Multiple types are supported and must be separated by commas (,).
   - Http
-  - Rest  
-  - LLM  
-  - WebSocket  
-  - HttpIngress  
+  - Rest
+  - LLM
+  - WebSocket
+  - HttpIngress
 
 ## Attributes Reference
 
@@ -98,7 +98,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Http Api.
 * `delete` - (Defaults to 5 mins) Used when delete the Http Api.

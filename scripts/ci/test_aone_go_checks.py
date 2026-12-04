@@ -37,7 +37,8 @@ class GoChecksTest(unittest.TestCase):
         self.git('config', 'commit.gpgsign', 'false')
         self.git('config', 'user.name', 'CI Regression')
         self.git('config', 'user.email', 'ci@example.invalid')
-        for name in ['aone-range.py', 'check_scope.py', 'run-vet-check.py', 'run-errcheck.py']:
+        for name in ['aone-range.py', 'check_scope.py', 'run-vet-check.py', 'run-errcheck.py',
+                     'changed-unit-tests.go']:
             self.write('scripts/ci/' + name, (ROOT / 'scripts/ci' / name).read_text())
         for name in ['GNUmakefile', '.golangci.yml']:
             self.write(name, (ROOT / name).read_text())
@@ -64,7 +65,7 @@ class GoChecksTest(unittest.TestCase):
 
     def run_job(self, job):
         workflow, step = {
-            'Compile': ('acctest-terraform-basic.yml', 'Vet changed Go packages'),
+            'Compile': ('acctest-terraform-basic.yml', 'Vet and run changed unit tests'),
             'ProductionBuild': ('acctest-terraform-basic.yml', 'Build root provider main'),
             'errcheck': ('acctest-terraform-lint.yml', 'Check changed Go packages'),
         }[job]
@@ -88,6 +89,52 @@ class GoChecksTest(unittest.TestCase):
         result = self.run_job('Compile')
         self.assertEqual(result.returncode, 0, result.stdout)
         self.assertIn('./alicloud/service/sample', result.stdout)
+
+    def test_compile_fails_on_changed_unit_from_earlier_commit(self):
+        self.write('alicloud/service/sample/value_test.go',
+                   'package sample\n\nimport "testing"\n\n'
+                   'func TestUnitValue(t *testing.T) { t.Fatal("unexpected value") }\n')
+        self.commit()
+        self.write('README.md', 'Later commit without Go changes.\n')
+        self.commit()
+        result = self.run_job('Compile')
+        self.assertNotEqual(result.returncode, 0, result.stdout)
+        self.assertIn('unexpected value', result.stdout)
+        self.assertIn('"failed":1', result.stdout)
+
+    def test_compile_leaves_terraform_cli_cases_for_quick(self):
+        self.write('alicloud/service/sample/terraform_test.go', """package sample
+
+import (
+    "os"
+    "testing"
+)
+
+func TestUnitPureGo(t *testing.T) {}
+
+// ci:terraform-cli
+func TestUnitTerraformCore(t *testing.T) {
+    if os.Getenv("TF_ACC_TERRAFORM_PATH") != "quick-cli" {
+        t.Fatal("unexpected Terraform CLI path")
+    }
+}
+""")
+        self.commit()
+        compile_result = self.run_job('Compile')
+        self.assertEqual(compile_result.returncode, 0, compile_result.stdout)
+        self.assertIn('Terraform CLI test left to Quick: ./alicloud/service/sample TestUnitTerraformCore',
+                      compile_result.stdout)
+        self.assertIn('=== RUN   TestUnitPureGo', compile_result.stdout)
+        self.assertNotIn('=== RUN   TestUnitTerraformCore', compile_result.stdout)
+
+        quick = subprocess.run(
+            ['go', 'run', 'scripts/ci/changed-unit-tests.go'], cwd=self.root,
+            env=dict(self.env, CI_CHECK_BASE=self.env['CODE_MR_BASE'], TF_ACC_TERRAFORM_PATH='quick-cli'),
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120,
+        )
+        self.assertEqual(quick.returncode, 0, quick.stdout)
+        self.assertIn('=== RUN   TestUnitTerraformCore', quick.stdout)
+        self.assertIn('"passed":2', quick.stdout)
 
     def test_missing_base_fails_before_vet_or_lint_can_skip(self):
         self.env['CODE_MR_BASE'] = 'f' * 40

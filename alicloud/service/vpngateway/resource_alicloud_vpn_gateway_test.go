@@ -517,7 +517,7 @@ func TestAccAliCloudVPNGateway_basic3(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.VPNSingleConnectRegions)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
 		},
 
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -525,14 +525,15 @@ func TestAccAliCloudVPNGateway_basic3(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"vpc_id":               "${alicloud_vswitch.default.vpc_id}",
-					"name":                 name,
-					"vswitch_id":           "${alicloud_vswitch.default.id}",
-					"description":          name,
-					"bandwidth":            "10",
-					"enable_ssl":           "true",
-					"auto_propagate":       "true",
-					"instance_charge_type": "PostPaid",
+					"vpc_id":                       "${alicloud_vswitch.default.vpc_id}",
+					"name":                         name,
+					"vswitch_id":                   "${alicloud_vswitch.default.id}",
+					"disaster_recovery_vswitch_id": "${alicloud_vswitch.default1.id}",
+					"description":                  name,
+					"bandwidth":                    "200",
+					"enable_ssl":                   "true",
+					"auto_propagate":               "true",
+					"instance_charge_type":         "PostPaid",
 					"tags": map[string]string{
 						"Created": "TF",
 						"For":     "Test",
@@ -545,7 +546,7 @@ func TestAccAliCloudVPNGateway_basic3(t *testing.T) {
 						"name":                 name,
 						"vswitch_id":           acctest.CHECKSET,
 						"description":          name,
-						"bandwidth":            "10",
+						"bandwidth":            "200",
 						"enable_ssl":           "true",
 						"auto_propagate":       "true",
 						"instance_charge_type": "PostPaid",
@@ -614,7 +615,7 @@ func TestAccAliCloudVPNGateway_basic4(t *testing.T) {
 		PreCheck: func() {
 			acctest.PreCheck(t)
 			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
-			acctest.PreCheckWithRegions(t, true, connectivity.VPNSingleConnectRegions)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
 		},
 
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -622,14 +623,15 @@ func TestAccAliCloudVPNGateway_basic4(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"vpc_id":         "${alicloud_vswitch.default.vpc_id}",
-					"name":           name,
-					"vswitch_id":     "${alicloud_vswitch.default.id}",
-					"description":    name,
-					"bandwidth":      "10",
-					"enable_ssl":     "true",
-					"auto_propagate": "true",
-					"payment_type":   "PayAsYouGo",
+					"vpc_id":                       "${alicloud_vswitch.default.vpc_id}",
+					"name":                         name,
+					"vswitch_id":                   "${alicloud_vswitch.default.id}",
+					"disaster_recovery_vswitch_id": "${alicloud_vswitch.default1.id}",
+					"description":                  name,
+					"bandwidth":                    "200",
+					"enable_ssl":                   "true",
+					"auto_propagate":               "true",
+					"payment_type":                 "PayAsYouGo",
 					"tags": map[string]string{
 						"Created": "TF",
 						"For":     "Test",
@@ -642,7 +644,7 @@ func TestAccAliCloudVPNGateway_basic4(t *testing.T) {
 						"name":           name,
 						"vswitch_id":     acctest.CHECKSET,
 						"description":    name,
-						"bandwidth":      "10",
+						"bandwidth":      "200",
 						"enable_ssl":     "true",
 						"auto_propagate": "true",
 						"payment_type":   "PayAsYouGo",
@@ -706,17 +708,21 @@ resource "alicloud_vpc" "default" {
 	name = "${var.name}"
 }
 
+data "alicloud_vpn_gateway_zones" "default" {
+	spec = "200M"
+}
+
 resource "alicloud_vswitch" "default" {
 	vpc_id = "${alicloud_vpc.default.id}"
 	cidr_block = "172.16.0.0/21"
-	availability_zone = "me-east-1a"
+	availability_zone = "${data.alicloud_vpn_gateway_zones.default.ids.0}"
 	name = "${var.name}"
 }
 
 resource "alicloud_vswitch" "default1" {
 	vpc_id = "${alicloud_vpc.default.id}"
 	cidr_block = "172.17.0.0/22"
-	availability_zone = "me-east-1a"
+	availability_zone = "${data.alicloud_vpn_gateway_zones.default.ids[length(data.alicloud_vpn_gateway_zones.default.ids) > 1 ? 1 : 0]}"
 	name = "${var.name}"
 }
 `, name)
@@ -740,19 +746,20 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5658(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckPrePaidResources(t)
+			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		// CheckDestroy:  rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"vpc_id":                       "${data.alicloud_vpcs.default.ids.0}",
-					"vswitch_id":                   "${data.alicloud_vswitches.default0.ids.0}",
-					"disaster_recovery_vswitch_id": "${data.alicloud_vswitches.default1.ids.0}",
+					"vpc_id":                       "${alicloud_vpc.default.id}",
+					"vswitch_id":                   "${local.primary_vswitch}",
+					"disaster_recovery_vswitch_id": "${local.disaster_recovery_vswitch}",
 					"bandwidth":                    "${var.spec}",
 					"vpn_gateway_name":             name,
-					"payment_type":                 "Subscription",
+					"payment_type":                 "PayAsYouGo",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
@@ -776,10 +783,10 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5658(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"vpn_type":         "Normal",
 					"vpn_gateway_name": name + "_update",
-					"vswitch_id":       "${data.alicloud_vswitches.default0.ids.0}",
-					"vpc_id":           "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_id":       "${local.primary_vswitch}",
+					"vpc_id":           "${alicloud_vpc.default.id}",
 					"network_type":     "public",
-					"payment_type":     "Subscription",
+					"payment_type":     "PayAsYouGo",
 					"bandwidth":        "${var.spec}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -789,7 +796,7 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5658(t *testing.T) {
 						"vswitch_id":       acctest.CHECKSET,
 						"vpc_id":           acctest.CHECKSET,
 						"network_type":     "public",
-						"payment_type":     "Subscription",
+						"payment_type":     "PayAsYouGo",
 						"bandwidth":        acctest.CHECKSET,
 					}),
 				),
@@ -858,42 +865,40 @@ variable "name" {
     default = "%s"
 }
 
-variable "region_id" {
-  default = "ap-southeast-2"
-}
-
-variable "az2" {
-  default = "ap-southeast-2b"
-}
-
-variable "az1" {
-  default = "ap-southeast-2b"
-}
-
 variable "spec" {
-  default = "20"
+  default = "200"
 }
 
-data "alicloud_zones" "default" {
-  available_resource_creation = "VSwitch"
+data "alicloud_vpn_gateway_zones" "default" {
+  spec = "200M"
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {
   name_regex = "default"
 }
 
-data "alicloud_vpcs" "default" {
-    name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/16"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default0" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id           = data.alicloud_zones.default.zones.0.id
+resource "alicloud_vswitch" "default0" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids.0
+  vswitch_name = var.name
 }
 
-data "alicloud_vswitches" "default1" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id           = data.alicloud_zones.default.zones.1.id
+resource "alicloud_vswitch" "default1" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.1.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids[length(data.alicloud_vpn_gateway_zones.default.ids) > 1 ? 1 : 0]
+  vswitch_name = var.name
+}
+
+locals {
+  primary_vswitch          = alicloud_vswitch.default0.id
+  disaster_recovery_vswitch = alicloud_vswitch.default1.id
 }
 
 `, name)
@@ -1074,8 +1079,8 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5632(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckPrePaidResources(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.VPNSupportRegions)
+			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		// CheckDestroy:  rac.CheckResourceDestroy(),
@@ -1083,12 +1088,12 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5632(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"vpn_type":                     "Normal",
-					"disaster_recovery_vswitch_id": "${data.alicloud_vswitches.default0.ids.0}",
+					"disaster_recovery_vswitch_id": "${local.primary_vswitch}",
 					"vpn_gateway_name":             name,
-					"vswitch_id":                   "${data.alicloud_vswitches.default1.ids.0}",
-					"vpc_id":                       "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_id":                   "${local.disaster_recovery_vswitch}",
+					"vpc_id":                       "${alicloud_vpc.default.id}",
 					"network_type":                 "public",
-					"payment_type":                 "Subscription",
+					"payment_type":                 "PayAsYouGo",
 					"bandwidth":                    "${var.spec}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
@@ -1098,7 +1103,7 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5632(t *testing.T) {
 						"vswitch_id":       acctest.CHECKSET,
 						"vpc_id":           acctest.CHECKSET,
 						"network_type":     "public",
-						"payment_type":     "Subscription",
+						"payment_type":     "PayAsYouGo",
 						"bandwidth":        acctest.CHECKSET,
 					}),
 				),
@@ -1177,40 +1182,37 @@ variable "name" {
     default = "%s"
 }
 
-variable "region_id" {
-  default = "eu-central-1"
-}
-
-variable "az2" {
-  default = "eu-central-1a"
-}
-
-variable "az1" {
-  default = "eu-central-1b"
-}
-
 variable "spec" {
-  default = "10"
+  default = "200"
 }
 
-data "alicloud_zones" "default" {
-  available_resource_creation = "VSwitch"
+data "alicloud_vpn_gateway_zones" "default" {
+  spec = "200M"
 }
 
-data "alicloud_vpcs" "default" {
-    name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/16"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default0" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.zones.0.id
+resource "alicloud_vswitch" "default0" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids.0
+  vswitch_name = var.name
 }
 
-data "alicloud_vswitches" "default1" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.zones.1.id
+resource "alicloud_vswitch" "default1" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.1.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids[length(data.alicloud_vpn_gateway_zones.default.ids) > 1 ? 1 : 0]
+  vswitch_name = var.name
 }
 
+locals {
+  primary_vswitch          = alicloud_vswitch.default0.id
+  disaster_recovery_vswitch = alicloud_vswitch.default1.id
+}
 
 `, name)
 }
@@ -1232,27 +1234,27 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic3671(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckPrePaidResources(t)
-			acctest.PreCheckWithRegions(t, true, connectivity.VPNSupportRegions)
+			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
-		// CheckDestroy:  rac.CheckResourceDestroy(),
+		CheckDestroy:      rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"vpc_id":                       "${data.alicloud_vpcs.default.ids.0}",
+					"vpc_id":                       "${alicloud_vpc.default.id}",
 					"bandwidth":                    "${var.spec}",
 					"vpn_gateway_name":             name,
-					"payment_type":                 "Subscription",
-					"disaster_recovery_vswitch_id": "${data.alicloud_vswitches.default0.ids.0}",
-					"vswitch_id":                   "${data.alicloud_vswitches.default1.ids.0}",
+					"payment_type":                 "PayAsYouGo",
+					"disaster_recovery_vswitch_id": "${alicloud_vswitch.default0.id}",
+					"vswitch_id":                   "${alicloud_vswitch.default1.id}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"vpc_id":           acctest.CHECKSET,
 						"bandwidth":        acctest.CHECKSET,
 						"vpn_gateway_name": name,
-						"payment_type":     "Subscription",
+						"payment_type":     "PayAsYouGo",
 					}),
 				),
 			},
@@ -1402,12 +1404,12 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic3671(t *testing.T) {
 				Config: testAccConfig(map[string]interface{}{
 					"vpn_type":                     "Normal",
 					"ssl_connections":              "0",
-					"disaster_recovery_vswitch_id": "${data.alicloud_vswitches.default0.ids.0}",
+					"disaster_recovery_vswitch_id": "${alicloud_vswitch.default0.id}",
 					"vpn_gateway_name":             name + "_update",
-					"vswitch_id":                   "${data.alicloud_vswitches.default1.ids.0}",
-					"vpc_id":                       "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_id":                   "${alicloud_vswitch.default1.id}",
+					"vpc_id":                       "${alicloud_vpc.default.id}",
 					"network_type":                 "public",
-					"payment_type":                 "Subscription",
+					"payment_type":                 "PayAsYouGo",
 					"description":                  "test",
 					"bandwidth":                    "${var.spec}",
 					"resource_group_id":            "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
@@ -1420,7 +1422,7 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic3671(t *testing.T) {
 						"vswitch_id":        acctest.CHECKSET,
 						"vpc_id":            acctest.CHECKSET,
 						"network_type":      "public",
-						"payment_type":      "Subscription",
+						"payment_type":      "PayAsYouGo",
 						"description":       "test",
 						"bandwidth":         acctest.CHECKSET,
 						"resource_group_id": acctest.CHECKSET,
@@ -1492,27 +1494,32 @@ variable "name" {
 }
 
 variable "spec" {
-  default = "5"
+  default = "200"
 }
 
-data "alicloud_zones" "default" {
-  available_resource_creation = "VSwitch"
+data "alicloud_vpn_gateway_zones" "default" {
+  spec = "200M"
 }
 
 data "alicloud_resource_manager_resource_groups" "default" {}
 
-data "alicloud_vpcs" "default" {
-    name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/16"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default0" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.zones.0.id
+resource "alicloud_vswitch" "default0" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids.0
+  vswitch_name = var.name
 }
 
-data "alicloud_vswitches" "default1" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.zones.1.id
+resource "alicloud_vswitch" "default1" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.1.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids[length(data.alicloud_vpn_gateway_zones.default.ids) > 1 ? 1 : 0]
+  vswitch_name = var.name
 }
 
 
@@ -1536,8 +1543,8 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5489(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckPrePaidResources(t)
-			// testAccPreCheckWithRegions(t, true, connectivity.VPNSupportRegions)
+			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		// CheckDestroy:  rac.CheckResourceDestroy(),
@@ -1545,12 +1552,12 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5489(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"vpn_type":                     "Normal",
-					"disaster_recovery_vswitch_id": "${data.alicloud_vswitches.default1.ids.0}",
+					"disaster_recovery_vswitch_id": "${local.disaster_recovery_vswitch}",
 					"vpn_gateway_name":             name + "_update",
-					"vswitch_id":                   "${data.alicloud_vswitches.default0.ids.0}",
-					"vpc_id":                       "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_id":                   "${local.primary_vswitch}",
+					"vpc_id":                       "${alicloud_vpc.default.id}",
 					"network_type":                 "public",
-					"payment_type":                 "Subscription",
+					"payment_type":                 "PayAsYouGo",
 					"ssl_connections":              "5",
 					"bandwidth":                    "${var.spec}",
 					"enable_ssl":                   "true",
@@ -1562,7 +1569,7 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5489(t *testing.T) {
 						"vswitch_id":       acctest.CHECKSET,
 						"vpc_id":           acctest.CHECKSET,
 						"network_type":     "public",
-						"payment_type":     "Subscription",
+						"payment_type":     "PayAsYouGo",
 						"ssl_connections":  "5",
 						"bandwidth":        acctest.CHECKSET,
 					}),
@@ -1642,40 +1649,37 @@ variable "name" {
     default = "%s"
 }
 
-variable "region_id" {
-  default = "eu-central-1"
-}
-
-variable "az2" {
-  default = "eu-central-1a"
-}
-
-variable "az1" {
-  default = "eu-central-1b"
-}
-
 variable "spec" {
-  default = "500"
+  default = "200"
 }
 
-data "alicloud_zones" "default" {
-  available_resource_creation = "VSwitch"
+data "alicloud_vpn_gateway_zones" "default" {
+  spec = "200M"
 }
 
-data "alicloud_vpcs" "default" {
-    name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/16"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default0" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.zones.0.id
+resource "alicloud_vswitch" "default0" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids.0
+  vswitch_name = var.name
 }
 
-data "alicloud_vswitches" "default1" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.zones.1.id
+resource "alicloud_vswitch" "default1" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.1.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids[length(data.alicloud_vpn_gateway_zones.default.ids) > 1 ? 1 : 0]
+  vswitch_name = var.name
 }
 
+locals {
+  primary_vswitch          = alicloud_vswitch.default0.id
+  disaster_recovery_vswitch = alicloud_vswitch.default1.id
+}
 
 `, name)
 }
@@ -1697,7 +1701,8 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5488(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
-			acctest.PreCheckPrePaidResources(t)
+			acctest.PreCheckWithAccountSiteType(t, acctest.IntlSite)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{connectivity.APSouthEast1})
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
 		// CheckDestroy:  rac.CheckResourceDestroy(),
@@ -1705,12 +1710,12 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5488(t *testing.T) {
 			{
 				Config: testAccConfig(map[string]interface{}{
 					"vpn_type":                     "Normal",
-					"disaster_recovery_vswitch_id": "${data.alicloud_vswitches.default1.ids.0}",
+					"disaster_recovery_vswitch_id": "${local.disaster_recovery_vswitch}",
 					"vpn_gateway_name":             name,
-					"vswitch_id":                   "${data.alicloud_vswitches.default0.ids.0}",
-					"vpc_id":                       "${data.alicloud_vpcs.default.ids.0}",
+					"vswitch_id":                   "${local.primary_vswitch}",
+					"vpc_id":                       "${alicloud_vpc.default.id}",
 					"network_type":                 "public",
-					"payment_type":                 "Subscription",
+					"payment_type":                 "PayAsYouGo",
 					"ssl_connections":              "5",
 					"bandwidth":                    "${var.spec}",
 					"enable_ssl":                   "true",
@@ -1723,7 +1728,7 @@ func TestAccAliCloudVPNGatewayVPNGateway_basic5488(t *testing.T) {
 						"vswitch_id":       acctest.CHECKSET,
 						"vpc_id":           acctest.CHECKSET,
 						"network_type":     "public",
-						"payment_type":     "Subscription",
+						"payment_type":     "PayAsYouGo",
 						"ssl_connections":  "5",
 						"bandwidth":        acctest.CHECKSET,
 					}),
@@ -1807,24 +1812,33 @@ variable "spec" {
   default = "200"
 }
 
-data "alicloud_zones" "default" {
-  available_resource_creation = "VSwitch"
+data "alicloud_vpn_gateway_zones" "default" {
+  spec = "200M"
 }
 
-data "alicloud_vpcs" "default" {
-    name_regex = "^default-NODELETING$"
+resource "alicloud_vpc" "default" {
+  cidr_block = "172.16.0.0/16"
+  vpc_name   = var.name
 }
 
-data "alicloud_vswitches" "default0" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.zones.0.id
+resource "alicloud_vswitch" "default0" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.0.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids.0
+  vswitch_name = var.name
 }
 
-data "alicloud_vswitches" "default1" {
-  vpc_id = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_zones.default.zones.1.id
+resource "alicloud_vswitch" "default1" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "172.16.1.0/24"
+  zone_id      = data.alicloud_vpn_gateway_zones.default.ids[length(data.alicloud_vpn_gateway_zones.default.ids) > 1 ? 1 : 0]
+  vswitch_name = var.name
 }
 
+locals {
+  primary_vswitch          = alicloud_vswitch.default0.id
+  disaster_recovery_vswitch = alicloud_vswitch.default1.id
+}
 
 `, name)
 }

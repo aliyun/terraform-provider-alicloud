@@ -45,7 +45,7 @@ resource "alicloud_ecd_simple_office_site" "default" {
 
 The following arguments are supported:
 
-* `bandwidth` - (Deprecated from 1.142.0) The Internet Bandwidth Peak. It has been deprecated from version 1.142.0 and can be found in the new resource alicloud_ecd_network_package.
+* `bandwidth` - (Deprecated from 1.142.0) The Internet Bandwidth Peak. It has been deprecated from version 1.142.0 and can be found in the new resource `alicloud_ecd_network_package`.
 * `cen_id` - (Optional, ForceNew) Cloud Enterprise Network Instance ID.
 * `cen_owner_id` - (Optional) The cen owner id.
 * `cidr_block` - (Required, ForceNew) Workspace Corresponds to the Security Office Network of IPv4 Segment.

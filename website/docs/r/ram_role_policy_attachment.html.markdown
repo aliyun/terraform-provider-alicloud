@@ -28,7 +28,7 @@ Basic Usage
 # Create a RAM Role Policy attachment.
 resource "alicloud_ram_role" "role" {
   role_name                   = "roleName"
-  assume_role_policy_document = <<EOF
+  assume_role_policy_document = <<-EOF
     {
       "Statement": [
         {
@@ -36,7 +36,7 @@ resource "alicloud_ram_role" "role" {
           "Effect": "Allow",
           "Principal": {
             "Service": [
-              "apigateway.aliyuncs.com", 
+              "apigateway.aliyuncs.com",
               "ecs.aliyuncs.com"
             ]
           }
@@ -55,7 +55,7 @@ resource "random_integer" "default" {
 
 resource "alicloud_ram_policy" "policy" {
   policy_name     = "tf-example-${random_integer.default.result}"
-  policy_document = <<EOF
+  policy_document = <<-EOF
   {
     "Statement": [
       {
@@ -103,7 +103,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Role Policy Attachment.
 * `delete` - (Defaults to 5 mins) Used when delete the Role Policy Attachment.

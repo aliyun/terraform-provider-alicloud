@@ -7,13 +7,13 @@ description: |-
   Provides a Alicloud Cassandra Backup Plan resource.
 ---
 
-# alicloud\_cassandra\_backup\_plan
+# alicloud_cassandra_backup_plan
 
 Provides a Cassandra Backup Plan resource.
 
 For information about Cassandra Backup Plan and how to use it, see [What is Backup Plan](https://www.alibabacloud.com/help/doc-detail/157522.htm).
 
--> **NOTE:** Available in v1.128.0+.
+-> **NOTE:** Available since v1.128.0.
 
 -> **DEPRECATED:**  This resource has been [deprecated](https://www.alibabacloud.com/help/en/apsaradb-for-cassandra/latest/cassandra-delisting-notice) from version `1.220.0`.
 
@@ -24,7 +24,7 @@ Basic Usage
 ```terraform
 
 variable "name" {
-  default = "tf-testAccCassandrBackupPlan"
+  default = "tf-example-backup-plan"
 }
 
 data "alicloud_cassandra_zones" "example" {
@@ -79,7 +79,7 @@ The following arguments are supported:
 * `backup_time` - (Required) The start time of the backup task each day. The time is displayed in UTC and denoted by Z.
 * `cluster_id` - (Required, ForceNew) The ID of the cluster for the backup.
 * `data_center_id` - (Required, ForceNew) The ID of the data center for the backup in the cluster.
-* `retention_period` - (Optional, Computed) The duration for which you want to retain the backup. Valid values: 1 to 30. Unit: days. Default value: `30`.
+* `retention_period` - (Optional, Computed) The duration for which you want to retain the backup. Valid values: `1` to `30`. Unit: days. Default value: `30`.
 
 ## Attributes Reference
 

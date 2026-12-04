@@ -18,5 +18,17 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  DataSourcePricingModules,
 			},
 		},
+		Resources: []conns.Resource{
+			{
+				TypeName: "alicloud_bss_open_api_report_definition",
+				Factory:  NewBssOpenApiReportDefinitionResource,
+			},
+		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_bss_open_api_report_definitions",
+				Factory:  NewBssOpenApiReportDefinitionsDataSource,
+			},
+		},
 	}
 }

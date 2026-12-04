@@ -76,7 +76,7 @@ The following arguments are supported:
 
 * `backup_retention_period` - (Optional) Data backup days. Valid values: `7` to `730`.
 * `db_cluster_id` - (Required, ForceNew) The id of the DBCluster.
-* `preferred_backup_period` - (Required) DBCluster Backup period. A list of DBCluster Backup period. Valid values: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].
+* `preferred_backup_period` - (Required) DBCluster Backup period. A list of DBCluster Backup period. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
 * `preferred_backup_time` - (Required) DBCluster backup time, in the format of `HH:mmZ-HH:mmZ`. Time setting interval is one hour. China time is 8 hours behind it.
 
 ## Attributes Reference
@@ -88,7 +88,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 mins) Used when create the Backup Policy.
 

@@ -192,6 +192,162 @@ func dataSourceAliCloudCmsAlertRulesV2() *schema.Resource {
 										Type:     schema.TypeString,
 										Computed: true,
 									},
+									"no_data_alert_severity": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"no_data_alert_level": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"no_data_duration_secs": {
+										Type:     schema.TypeInt,
+										Computed: true,
+									},
+									"no_data_append_value": {
+										Type:     schema.TypeFloat,
+										Computed: true,
+									},
+									"match_operator": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"match_field": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"match_value": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"count_operator": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"count_threshold": {
+										Type:     schema.TypeInt,
+										Computed: true,
+									},
+									"alert_count": {
+										Type:     schema.TypeInt,
+										Computed: true,
+									},
+									"triggers": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"expression_type": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"query_name": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"operator": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"threshold": {
+													Type:     schema.TypeFloat,
+													Computed: true,
+												},
+												"min": {
+													Type:     schema.TypeFloat,
+													Computed: true,
+												},
+												"max": {
+													Type:     schema.TypeFloat,
+													Computed: true,
+												},
+												"logic_operator": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"conditions": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"expression_type": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+															"query_name": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+															"operator": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+															"threshold": {
+																Type:     schema.TypeFloat,
+																Computed: true,
+															},
+															"min": {
+																Type:     schema.TypeFloat,
+																Computed: true,
+															},
+															"max": {
+																Type:     schema.TypeFloat,
+																Computed: true,
+															},
+															"sensitivity": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+															"abs_deviation": {
+																Type:     schema.TypeFloat,
+																Computed: true,
+															},
+															"baseline_period": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+														},
+													},
+												},
+												"condition": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"count_condition": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"match_field": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"match_operator": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"match_value": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"count_operator": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"count_threshold": {
+													Type:     schema.TypeInt,
+													Computed: true,
+												},
+												"duration_secs": {
+													Type:     schema.TypeInt,
+													Computed: true,
+												},
+												"severity": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+											},
+										},
+									},
 									"simple_escalation": {
 										Type:     schema.TypeList,
 										Computed: true,
@@ -388,6 +544,30 @@ func dataSourceAliCloudCmsAlertRulesV2() *schema.Resource {
 										Type:     schema.TypeFloat,
 										Computed: true,
 									},
+									"min": {
+										Type:     schema.TypeFloat,
+										Computed: true,
+									},
+									"max": {
+										Type:     schema.TypeFloat,
+										Computed: true,
+									},
+									"sensitivity": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"abs_deviation": {
+										Type:     schema.TypeFloat,
+										Computed: true,
+									},
+									"baseline_period": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"enable_severity_suppression": {
+										Type:     schema.TypeBool,
+										Computed: true,
+									},
 								},
 							},
 						},
@@ -423,6 +603,26 @@ func dataSourceAliCloudCmsAlertRulesV2() *schema.Resource {
 									"product_category": {
 										Type:     schema.TypeString,
 										Computed: true,
+									},
+									"project": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"stores": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"store": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"store_type": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+											},
+										},
 									},
 									"region_id": {
 										Type:     schema.TypeString,
@@ -514,6 +714,55 @@ func dataSourceAliCloudCmsAlertRulesV2() *schema.Resource {
 						"observe_resource_type": {
 							Type:     schema.TypeString,
 							Computed: true,
+						},
+						"observe_resource_config": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"entity_domain": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"entity_type": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"resources": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem:     &schema.Schema{Type: schema.TypeString},
+									},
+									"relation_type": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"namespace": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"product_category": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+								},
+							},
+						},
+						"rca_config": {
+							Type:     schema.TypeList,
+							Computed: true,
+							Elem: &schema.Resource{
+								Schema: map[string]*schema.Schema{
+									"enable_rca": {
+										Type:     schema.TypeBool,
+										Computed: true,
+									},
+									"digital_employee_name": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+								},
+							},
 						},
 						"partition_key": {
 							Type:     schema.TypeString,
@@ -645,6 +894,123 @@ func dataSourceAliCloudCmsAlertRulesV2() *schema.Resource {
 									"expr": {
 										Type:     schema.TypeString,
 										Computed: true,
+									},
+									"log_set": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"window_secs": {
+										Type:     schema.TypeInt,
+										Computed: true,
+									},
+									"offset_secs": {
+										Type:     schema.TypeInt,
+										Computed: true,
+									},
+									"aggregate": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"group_type": {
+										Type:     schema.TypeString,
+										Computed: true,
+									},
+									"group_field_list": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem:     &schema.Schema{Type: schema.TypeString},
+									},
+									"queries": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"name": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"expr": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"metric_set": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"metric": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"label_filters": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"name": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+															"operator": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+															"value": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+														},
+													},
+												},
+												"time_unit": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"start": {
+													Type:     schema.TypeInt,
+													Computed: true,
+												},
+												"end": {
+													Type:     schema.TypeInt,
+													Computed: true,
+												},
+												"window": {
+													Type:     schema.TypeInt,
+													Computed: true,
+												},
+											},
+										},
+									},
+									"joinings": {
+										Type:     schema.TypeList,
+										Computed: true,
+										Elem: &schema.Resource{
+											Schema: map[string]*schema.Schema{
+												"type": {
+													Type:     schema.TypeString,
+													Computed: true,
+												},
+												"conditions": {
+													Type:     schema.TypeList,
+													Computed: true,
+													Elem: &schema.Resource{
+														Schema: map[string]*schema.Schema{
+															"lhs_field": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+															"rhs_field": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+															"operator": {
+																Type:     schema.TypeString,
+																Computed: true,
+															},
+														},
+													},
+												},
+											},
+										},
 									},
 									"entity_domain": {
 										Type:     schema.TypeString,
@@ -1006,10 +1372,26 @@ func dataSourceAliCloudCmsAlertRulesV2Read(d *schema.ResourceData, meta interfac
 			conditionConfigMap["legacy_raw"] = conditionConfigRaw["legacyRaw"]
 			conditionConfigMap["legacy_type"] = conditionConfigRaw["legacyType"]
 			conditionConfigMap["no_data_policy"] = conditionConfigRaw["noDataPolicy"]
+			conditionConfigMap["no_data_alert_severity"] = conditionConfigRaw["noDataAlertSeverity"]
+			conditionConfigMap["no_data_alert_level"] = conditionConfigRaw["noDataAlertLevel"]
+			conditionConfigMap["no_data_duration_secs"] = conditionConfigRaw["noDataDurationSecs"]
+			conditionConfigMap["no_data_append_value"] = conditionConfigRaw["noDataAppendValue"]
+			conditionConfigMap["match_operator"] = conditionConfigRaw["matchOperator"]
+			conditionConfigMap["match_field"] = conditionConfigRaw["matchField"]
+			conditionConfigMap["match_value"] = conditionConfigRaw["matchValue"]
+			conditionConfigMap["count_operator"] = conditionConfigRaw["countOperator"]
+			conditionConfigMap["count_threshold"] = conditionConfigRaw["countThreshold"]
+			conditionConfigMap["alert_count"] = conditionConfigRaw["alertCount"]
 			conditionConfigMap["operator"] = conditionConfigRaw["operator"]
 			conditionConfigMap["relation"] = conditionConfigRaw["relation"]
 			conditionConfigMap["severity"] = conditionConfigRaw["severity"]
 			conditionConfigMap["threshold"] = conditionConfigRaw["threshold"]
+			conditionConfigMap["min"] = conditionConfigRaw["min"]
+			conditionConfigMap["max"] = conditionConfigRaw["max"]
+			conditionConfigMap["sensitivity"] = conditionConfigRaw["sensitivity"]
+			conditionConfigMap["abs_deviation"] = conditionConfigRaw["absDeviation"]
+			conditionConfigMap["baseline_period"] = conditionConfigRaw["baselinePeriod"]
+			conditionConfigMap["enable_severity_suppression"] = conditionConfigRaw["enableSeveritySuppression"]
 			conditionConfigMap["type"] = conditionConfigRaw["type"]
 			conditionConfigMap["yoy_time_unit"] = conditionConfigRaw["yoyTimeUnit"]
 			conditionConfigMap["yoy_time_value"] = conditionConfigRaw["yoyTimeValue"]
@@ -1127,6 +1509,61 @@ func dataSourceAliCloudCmsAlertRulesV2Read(d *schema.ResourceData, meta interfac
 			}
 			conditionConfigMap["simple_escalation"] = simpleEscalationMaps
 
+			triggersRaw := conditionConfigRaw["triggers"]
+			triggersMaps := make([]map[string]interface{}, 0)
+			if triggersRaw != nil {
+				for i, triggersChildRaw := range convert.ConvertToInterfaceArray(triggersRaw) {
+					triggersChildMap, ok := triggersChildRaw.(map[string]interface{})
+					if !ok {
+						return fmt.Errorf("failed to parse rules.condition_config.triggers.%d for %s: item is not an object", i, objectRaw["uuid"])
+					}
+					conditions := make([]map[string]interface{}, 0)
+					if conditionsRaw := triggersChildMap["conditions"]; conditionsRaw != nil {
+						for j, conditionItem := range convert.ConvertToInterfaceArray(conditionsRaw) {
+							condition, ok := conditionItem.(map[string]interface{})
+							if !ok {
+								return fmt.Errorf("failed to parse rules.condition_config.triggers.%d.conditions.%d for %s: item is not an object", i, j, objectRaw["uuid"])
+							}
+							expressionType := condition["expressionType"]
+							if expressionType == nil || expressionType == "" {
+								expressionType = "SIMPLE"
+							}
+							conditions = append(conditions, map[string]interface{}{
+								"expression_type": expressionType,
+								"query_name":      condition["queryName"],
+								"operator":        condition["operator"],
+								"threshold":       condition["threshold"],
+								"min":             condition["min"],
+								"max":             condition["max"],
+								"sensitivity":     condition["sensitivity"],
+								"abs_deviation":   condition["absDeviation"],
+								"baseline_period": condition["baselinePeriod"],
+							})
+						}
+					}
+					triggersMaps = append(triggersMaps, map[string]interface{}{
+						"expression_type": triggersChildMap["expressionType"],
+						"query_name":      triggersChildMap["queryName"],
+						"operator":        triggersChildMap["operator"],
+						"threshold":       triggersChildMap["threshold"],
+						"min":             triggersChildMap["min"],
+						"max":             triggersChildMap["max"],
+						"logic_operator":  triggersChildMap["logicOperator"],
+						"conditions":      conditions,
+						"condition":       triggersChildMap["condition"],
+						"count_condition": triggersChildMap["countCondition"],
+						"match_field":     triggersChildMap["matchField"],
+						"match_operator":  triggersChildMap["matchOperator"],
+						"match_value":     triggersChildMap["matchValue"],
+						"count_operator":  triggersChildMap["countOperator"],
+						"count_threshold": triggersChildMap["countThreshold"],
+						"duration_secs":   triggersChildMap["durationSecs"],
+						"severity":        triggersChildMap["severity"],
+					})
+				}
+			}
+			conditionConfigMap["triggers"] = triggersMaps
+
 			thresholdListRaw := conditionConfigRaw["thresholdList"]
 			thresholdListMaps := make([]map[string]interface{}, 0)
 			if thresholdListRaw != nil {
@@ -1155,8 +1592,24 @@ func dataSourceAliCloudCmsAlertRulesV2Read(d *schema.ResourceData, meta interfac
 			datasourceConfigMap["legacy_raw"] = datasourceConfigRaw["legacyRaw"]
 			datasourceConfigMap["legacy_type"] = datasourceConfigRaw["legacyType"]
 			datasourceConfigMap["product_category"] = datasourceConfigRaw["productCategory"]
+			datasourceConfigMap["project"] = datasourceConfigRaw["project"]
 			datasourceConfigMap["region_id"] = datasourceConfigRaw["regionId"]
 			datasourceConfigMap["type"] = datasourceConfigRaw["type"]
+			storesRaw := datasourceConfigRaw["stores"]
+			storesMaps := make([]map[string]interface{}, 0)
+			if storesRaw != nil {
+				for i, storesChildRaw := range convert.ConvertToInterfaceArray(storesRaw) {
+					storesChildMap, ok := storesChildRaw.(map[string]interface{})
+					if !ok {
+						return fmt.Errorf("failed to parse rules.datasource_config.stores.%d for %s: item is not an object", i, objectRaw["uuid"])
+					}
+					storesMaps = append(storesMaps, map[string]interface{}{
+						"store":      storesChildMap["store"],
+						"store_type": storesChildMap["storeType"],
+					})
+				}
+			}
+			datasourceConfigMap["stores"] = storesMaps
 
 			datasourceConfigMaps = append(datasourceConfigMaps, datasourceConfigMap)
 		}
@@ -1218,6 +1671,12 @@ func dataSourceAliCloudCmsAlertRulesV2Read(d *schema.ResourceData, meta interfac
 			queryConfigMap["entity_domain"] = queryConfigRaw["entityDomain"]
 			queryConfigMap["entity_type"] = queryConfigRaw["entityType"]
 			queryConfigMap["expr"] = queryConfigRaw["expr"]
+			queryConfigMap["log_set"] = queryConfigRaw["logSet"]
+			queryConfigMap["window_secs"] = queryConfigRaw["windowSecs"]
+			queryConfigMap["offset_secs"] = queryConfigRaw["offsetSecs"]
+			queryConfigMap["aggregate"] = queryConfigRaw["aggregate"]
+			queryConfigMap["group_type"] = queryConfigRaw["groupType"]
+			queryConfigMap["group_field_list"] = queryConfigRaw["groupFieldList"]
 			queryConfigMap["group_id"] = queryConfigRaw["groupId"]
 			queryConfigMap["legacy_raw"] = queryConfigRaw["legacyRaw"]
 			queryConfigMap["legacy_type"] = queryConfigRaw["legacyType"]
@@ -1229,6 +1688,12 @@ func dataSourceAliCloudCmsAlertRulesV2Read(d *schema.ResourceData, meta interfac
 			queryConfigMap["type"] = queryConfigRaw["type"]
 
 			queryConfigMap["dimensions"] = queryConfigRaw["dimensions"]
+			queries, joinings, err := CmsAlertRuleV2ParseQueryRelations(fmt.Sprint(objectRaw["uuid"]), queryConfigRaw)
+			if err != nil {
+				return err
+			}
+			queryConfigMap["queries"] = queries
+			queryConfigMap["joinings"] = joinings
 
 			entityFieldsRaw := queryConfigRaw["entityFields"]
 			entityFieldsMaps := make([]map[string]interface{}, 0)
@@ -1321,6 +1786,26 @@ func dataSourceAliCloudCmsAlertRulesV2Read(d *schema.ResourceData, meta interfac
 			queryConfigMaps = append(queryConfigMaps, queryConfigMap)
 		}
 		mapping["query_config"] = queryConfigMaps
+		observeResourceConfigMaps := make([]map[string]interface{}, 0)
+		if observeResourceConfigRaw, ok := objectRaw["observeResourceConfig"].(map[string]interface{}); ok && len(observeResourceConfigRaw) > 0 {
+			observeResourceConfigMaps = append(observeResourceConfigMaps, map[string]interface{}{
+				"entity_domain":    observeResourceConfigRaw["entityDomain"],
+				"entity_type":      observeResourceConfigRaw["entityType"],
+				"resources":        observeResourceConfigRaw["resources"],
+				"relation_type":    observeResourceConfigRaw["relationType"],
+				"namespace":        observeResourceConfigRaw["namespace"],
+				"product_category": observeResourceConfigRaw["productCategory"],
+			})
+		}
+		mapping["observe_resource_config"] = observeResourceConfigMaps
+		rcaConfigMaps := make([]map[string]interface{}, 0)
+		if rcaConfigRaw, ok := objectRaw["rcaConfig"].(map[string]interface{}); ok && len(rcaConfigRaw) > 0 {
+			rcaConfigMaps = append(rcaConfigMaps, map[string]interface{}{
+				"enable_rca":            rcaConfigRaw["enableRca"],
+				"digital_employee_name": rcaConfigRaw["digitalEmployeeName"],
+			})
+		}
+		mapping["rca_config"] = rcaConfigMaps
 		scheduleConfigMaps := make([]map[string]interface{}, 0)
 		scheduleConfigMap := make(map[string]interface{})
 

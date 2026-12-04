@@ -42,7 +42,7 @@ The following arguments are supported:
 * `resource_group_id` - (Optional) The ID of the resource group.
 * `security_policy_name` - (Required) The name of the resource. The name must be 2 to 128 characters in length and must start with a letter. It can contain digits, periods (.), underscores (_), and hyphens (-).
 * `dry_run` - (Optional) The dry run.
-* `tls_versions` - (Required) The TLS protocol versions that are supported. Valid values: TLSv1.0, TLSv1.1, TLSv1.2 and TLSv1.3.
+* `tls_versions` - (Required) The TLS protocol versions that are supported. Valid values: `TLSv1.0`, `TLSv1.1`, `TLSv1.2` and `TLSv1.3`.
 * `ciphers` - (Required) The supported cipher suites, which are determined by the TLS protocol version.The specified cipher suites must be supported by at least one TLS protocol version that you select.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 

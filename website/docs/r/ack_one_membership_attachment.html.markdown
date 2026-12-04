@@ -85,9 +85,8 @@ resource "alicloud_cs_kubernetes_node_pool" "default" {
 }
 
 resource "alicloud_ack_one_cluster" "default" {
-  depends_on = [alicloud_cs_managed_kubernetes.default]
   network {
-    vpc_id    = alicloud_vpc.default.id
+    vpc_id    = alicloud_cs_managed_kubernetes.default.vpc_id
     vswitches = [alicloud_vswitch.default.id]
   }
   argocd_enabled = false
@@ -112,7 +111,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The resource ID in terraform of Membership Attachment. It formats as < cluster_id >:< sub_cluster_id >.
+* `id` - The resource ID in terraform of Membership Attachment. It formats as < `cluster_id` >:< `sub_cluster_id` >.
 
 ## Timeouts
 

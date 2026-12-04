@@ -94,7 +94,7 @@ The following arguments are supported:
 * `active` - (Optional) Whether active current eci scaling configuration in the specified scaling group. Note that only
   one configuration can be active. Default to `false`.
 * `force_delete` - (Optional) The eci scaling configuration will be deleted forcibly with deleting its scaling group.
-  Default to false.
+  Default to `false`.
 * `scaling_group_id` - (Required, ForceNew) ID of the scaling group of a eci scaling configuration.
 * `scaling_configuration_name` - (Optional) Name shown for the scheduled task. which must contain 2-64 characters (
   English or Chinese), starting with numbers, English letters or Chinese characters, and can contain number,
@@ -104,18 +104,18 @@ The following arguments are supported:
   256 characters in length and cannot start with http:// or https://.
 * `security_group_id` - (Optional) ID of the security group used to create new instance. It is conflict
   with `security_group_ids`.
-* `container_group_name` - (Optional) The name series of the elastic container instances created from the scaling configuration. If you want to use an ordered instance name, specify the value for this parameter in the following format: name_prefix\(AUTO_INCREMENT\)[begin_number,bits]name_suffix.
+* `container_group_name` - (Optional) The name series of the elastic container instances created from the scaling configuration. If you want to use an ordered instance name, specify the value for this parameter in the following format: `name_prefix`\(AUTO_INCREMENT\)[`begin_number`,bits]`name_suffix`.
   name_prefix: the prefix of the hostname.
   (AUTO_INCREMENT): the sort method. This is a static field.
-  begin_number: the start value of the sequential values. Valid values: 0 to 999999.
-  bits: the number of digits in sequential values. Valid values: 1 to 6. If the number of digits in the specified begin_number value is greater than the value of the bits field, the bits field is automatically set to 6.
+  begin_number: the start value of the sequential values. Valid values: `0` to `999999`.
+  bits: the number of digits in sequential values. Valid values: `1` to `6`. If the number of digits in the specified begin_number value is greater than the value of the bits field, the bits field is automatically set to 6.
   name_suffix: the suffix of the hostname. This field is optional.
 * `restart_policy` - (Optional) The restart policy of the container group. Default to `Always`.
 * `cpu` - (Optional) The amount of CPU resources allocated to the container group.
 * `memory` - (Optional) The amount of memory resources allocated to the container group.
 * `resource_group_id` - (Optional) ID of resource group.
 * `dns_policy` - (Optional) dns policy of contain group.
-* `override` - (Optional, Available since v1.268.0) Specifies whether to overwrite the data. Valid values: true, false.
+* `override` - (Optional, Available since v1.268.0) Specifies whether to overwrite the data. Valid values: `true`, `false`.
 * `enable_sls` - (Optional) Enable sls log service.
 * `ram_role_name` - (Optional) The RAM role that the container group assumes. ECI and ECS share the same RAM role.
 * `spot_strategy` - (Optional) The spot strategy for a Pay-As-You-Go instance. Valid values: `NoSpot`, `SpotAsPriceGo`
@@ -152,8 +152,10 @@ The following arguments are supported:
 * `ephemeral_storage` - (Optional) The size of ephemeral storage.
 * `load_balancer_weight` - (Optional) The weight of an ECI instance attached to the Server Group.
 * `instance_types` - (Optional, Available since v1.223.0) The specified ECS instance types. You can specify up to five ECS instance types.
-* `cost_optimization` - (Optional, Available since v1.232.0) Indicates whether the Cost Optimization feature is enabled. Valid values: true,false.
-* `instance_family_level` - (Optional, Available since v1.232.0) The level of the instance family, which is used to filter instance types that meet the specified criteria. This parameter takes effect only if you set CostOptimization to true. Valid values: EntryLevel, EnterpriseLevel, CreditEntryLevel.
+* `cost_optimization` - (Optional, Available since v1.232.0) Indicates whether the Cost Optimization feature is enabled. Valid values: `true`,`false`.
+* `instance_family_level` - (Optional, Available since v1.232.0) The level of the instance family, which is used to filter instance types that meet the specified criteria. This parameter takes effect only if you set CostOptimization to true. Valid values: `EntryLevel`, `EnterpriseLevel`, `CreditEntryLevel`.
+
+---
 
 ### `volumes`
 
@@ -182,6 +184,8 @@ The volume supports the following:
 
   -> **NOTE:** Every volume mounted must have a name and type attributes.
 
+---
+
 ### `volumes-config_file_volume_config_file_to_paths`
 
 The config_file_volume_config_file_to_path supports the following:
@@ -189,6 +193,8 @@ The config_file_volume_config_file_to_path supports the following:
 * `content` - (Optional) The content of the configuration file. Maximum size: 32 KB.
 * `path` - (Optional) The relative file path.
 * `mode` - (Optional, Available since v1.232.0) The permissions on the ConfigFileVolume directory.
+
+---
 
 ### `init_containers`
 
@@ -213,6 +219,8 @@ The init_container supports the following:
 * `security_context_read_only_root_file_system` - (Optional, Available since 1.215.0) Mounts the container's root filesystem as read-only.
 * `security_context_run_as_user` - (Optional, Available since 1.215.0) Specifies user ID  under which all processes run.
 
+---
+
 ### `init_containers-environment_vars`
 
 The environment_var supports the following:
@@ -223,12 +231,16 @@ The environment_var supports the following:
 * `field_ref_field_path` - (Optional, Available since 1.215.0) Environment variable value reference. Optional values:
   - status.podIP: IP of pod.
 
+---
+
 ### `init_containers-ports`
 
 The port supports the following:
 
-* `port` - (Optional, ForceNew) The port number. Valid values: 1 to 65535.
-* `protocol` - (Optional, ForceNew) Valid values: TCP and UDP.
+* `port` - (Optional) The port number. Valid values: `1` to `65535`.
+* `protocol` - (Optional) Valid values: `TCP` and `UDP`.
+
+---
 
 ### `init_containers-volume_mounts`
 
@@ -239,7 +251,9 @@ The volume_mount supports the following:
 * `name` - (Optional) The name of the mounted volume.
 * `read_only` - (Optional) Default to `false`.
 * `sub_path` - (Optional, Available since 1.232.0) The subdirectory of volume N.
-* `mount_propagation` - (Optional, Available since 1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: None, HostToCotainer, Bidirectional.
+* `mount_propagation` - (Optional, Available since 1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
+
+---
 
 ### `image_registry_credentials`
 
@@ -252,12 +266,16 @@ The image_registry_credential supports the following:
 * `username` - (Optional) The username used to log on to the image repository. It is required
   when `image_registry_credential` is configured.
 
+---
+
 ### `security_context_sysctls`
 
 The security_context_sysctl supports the following:
 
 * `name` - (Optional, Available since v1.232.0) The system name of the security context in which the elastic container instance is run.
 * `value` - (Optional, Available since v1.232.0) The system value of the security context in which the elastic container instance is run.
+
+---
 
 ### `dns_config_options`
 
@@ -266,12 +284,16 @@ The dns_config_option supports the following:
 * `name` - (Optional, Available since v1.232.0) The option name.
 * `value` - (Optional, Available since v1.232.0) The option value.
 
+---
+
 ### `host_aliases`
 
 The host_aliases supports the following:
 
 * `hostnames` - (Optional) Adds a host name.
 * `ip` - (Optional) Adds an IP address.
+
+---
 
 ### `containers`
 
@@ -292,33 +314,35 @@ The container supports the following:
    See [`volume_mounts`](#containers-volume_mounts) below for details.
 * `working_dir` - (Optional) The working directory of the container.
 * `liveness_probe_exec_commands` - (Optional, Available in 1.193.1+) Commands that you want to run in containers when you use the CLI to perform liveness probes.
-* `liveness_probe_period_seconds` - (Optional, Available in 1.193.1+) The interval at which the liveness probe is performed. Unit: seconds. Default value: 10. Minimum value: 1.
+* `liveness_probe_period_seconds` - (Optional, Available in 1.193.1+) The interval at which the liveness probe is performed. Unit: seconds. Default value: `10`. Minimum value: 1.
 * `liveness_probe_http_get_path` - (Optional, Available in 1.193.1+) The path to which HTTP GET requests are sent when you use HTTP requests to perform liveness probes.
-* `liveness_probe_failure_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive failures for the liveness probe to be considered failed after having been successful. Default value: 3.
+* `liveness_probe_failure_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive failures for the liveness probe to be considered failed after having been successful. Default value: `3`.
 * `liveness_probe_initial_delay_seconds` - (Optional, Available in 1.193.1+) The number of seconds after container has started before liveness probes are initiated.
 * `liveness_probe_http_get_port` - (Optional, Available in 1.193.1+) The port to which HTTP GET requests are sent when you use HTTP requests to perform liveness probes.
-* `liveness_probe_http_get_scheme` - (Optional, Available in 1.193.1+) The protocol type of HTTP GET requests when you use HTTP requests for liveness probes.Valid values:HTTP and HTTPS.
+* `liveness_probe_http_get_scheme` - (Optional, Available in 1.193.1+) The protocol type of HTTP GET requests when you use HTTP requests for liveness probes. Valid values: `HTTP` and `HTTPS`.
 * `liveness_probe_tcp_socket_port` - (Optional, Available in 1.193.1+) The port detected by TCP sockets when you use TCP sockets to perform liveness probes.
-* `liveness_probe_success_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive successes for the liveness probe to be considered successful after having failed. Default value: 1. Set the value to 1.
-* `liveness_probe_timeout_seconds` - (Optional, Available in 1.193.1+) The timeout period for the liveness probe. Unit: seconds. Default value: 1. Minimum value: 1.
+* `liveness_probe_success_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive successes for the liveness probe to be considered successful after having failed. Default value: `1`. Set the value to 1.
+* `liveness_probe_timeout_seconds` - (Optional, Available in 1.193.1+) The timeout period for the liveness probe. Unit: seconds. Default value: `1`. Minimum value: 1.
 * `readiness_probe_exec_commands` - (Optional, Available in 1.193.1+) Commands that you want to run in containers when you use the CLI to perform readiness probes.
-* `readiness_probe_period_seconds` - (Optional, Available in 1.193.1+) The interval at which the readiness probe is performed. Unit: seconds. Default value: 10. Minimum value: 1.
+* `readiness_probe_period_seconds` - (Optional, Available in 1.193.1+) The interval at which the readiness probe is performed. Unit: seconds. Default value: `10`. Minimum value: 1.
 * `readiness_probe_http_get_path` - (Optional, Available in 1.193.1+) The path to which HTTP GET requests are sent when you use HTTP requests to perform readiness probes.
-* `readiness_probe_failure_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive failures for the readiness probe to be considered failed after having been successful. Default value: 3.
+* `readiness_probe_failure_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive failures for the readiness probe to be considered failed after having been successful. Default value: `3`.
 * `readiness_probe_initial_delay_seconds` - (Optional, Available in 1.193.1+) The number of seconds after container N has started before readiness probes are initiated.
 * `readiness_probe_http_get_port` - (Optional, Available in 1.193.1+) The port to which HTTP GET requests are sent when you use HTTP requests to perform readiness probes.
-* `readiness_probe_http_get_scheme` - (Optional, Available in 1.193.1+) The protocol type of HTTP GET requests when you use HTTP requests for readiness probes. Valid values: HTTP and HTTPS.
+* `readiness_probe_http_get_scheme` - (Optional, Available in 1.193.1+) The protocol type of HTTP GET requests when you use HTTP requests for readiness probes. Valid values: `HTTP` and `HTTPS`.
 * `readiness_probe_tcp_socket_port` - (Optional, Available in 1.193.1+) The port detected by Transmission Control Protocol (TCP) sockets when you use TCP sockets to perform readiness probes.
-* `readiness_probe_success_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive successes for the readiness probe to be considered successful after having failed. Default value: 1. Set the value to 1.
-* `readiness_probe_timeout_seconds` - (Optional, Available in 1.193.1+) The timeout period for the readiness probe. Unit: seconds. Default value: 1. Minimum value: 1.
+* `readiness_probe_success_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive successes for the readiness probe to be considered successful after having failed. Default value: `1`. Set the value to 1.
+* `readiness_probe_timeout_seconds` - (Optional, Available in 1.193.1+) The timeout period for the readiness probe. Unit: seconds. Default value: `1`. Minimum value: 1.
 * `security_context_capability_adds` - (Optional, Available since 1.215.0) Grant certain permissions to processes within container. Optional values:
   - NET_ADMIN: Allow network management tasks to be performed.
   - NET_RAW: Allow raw sockets.
 * `lifecycle_pre_stop_handler_execs` - (Optional, Available since 1.216.0) The commands to be executed in containers when you use the CLI to specify the preStop callback function.
 * `security_context_read_only_root_file_system` - (Optional, Available since 1.215.0) Mounts the container's root filesystem as read-only.
 * `security_context_run_as_user` - (Optional, Available since 1.215.0) Specifies user ID  under which all processes run.
-* `tty` - (Optional, Available since v1.232.0) Specifies whether to enable the Interaction feature. Valid values: true, false.
+* `tty` - (Optional, Available since v1.232.0) Specifies whether to enable the Interaction feature. Valid values: `true`, `false`.
 * `stdin` - (Optional, Available since v1.232.0) Specifies whether container N allocates buffer resources to standard input streams during its active runtime. If you do not specify this parameter, an end-of-file (EOF) error occurs.
+
+---
 
 ### `containers-environment_vars`
 
@@ -330,12 +354,16 @@ The environment_var supports the following:
 * `field_ref_field_path` - (Optional, Available since 1.215.0) Environment variable value reference. Optional values:
   - status.podIP: IP of pod.
 
+---
+
 ### `containers-ports`
 
 The port supports the following:
 
-* `port` - (Optional, ForceNew) The port number. Valid values: 1 to 65535.
-* `protocol` - (Optional, ForceNew) Valid values: TCP and UDP.
+* `port` - (Optional) The port number. Valid values: `1` to `65535`.
+* `protocol` - (Optional) Valid values: `TCP` and `UDP`.
+
+---
 
 ### `containers-volume_mounts`
 
@@ -346,7 +374,9 @@ The volume_mount supports the following:
 * `name` - (Optional) The name of the mounted volume.
 * `read_only` - (Optional) Default to `false`.
 * `sub_path` - (Optional, Available since v1.232.0) The subdirectory of volume N.
-* `mount_propagation` - (Optional, Available since v1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: None, HostToCotainer, Bidirectional.
+* `mount_propagation` - (Optional, Available since v1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
+
+---
 
 ### `acr_registry_infos`
 

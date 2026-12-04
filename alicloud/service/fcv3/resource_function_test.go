@@ -11,6 +11,24 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
+// Pre-existing TypeList reorder-coverage debt on alicloud_fcv3_function, unchanged by this
+// change. This MR only extends the gpu_type validator enum and relaxes the memory_size
+// ValidateFunc range in resource_function.go, plus this test file's GPU Ada case; no
+// schema attribute structure was added or modified. That source touch surfaces fcv3's
+// pre-existing stock, marked per scripts/collection-order/README.md "Bypassing stock attributes".
+// collection-order: bypass custom_container_config.entrypoint -- pre-existing attribute outside this change
+// collection-order: bypass custom_container_config.command -- pre-existing attribute outside this change
+// collection-order: bypass custom_dns.searches -- pre-existing attribute outside this change
+// collection-order: bypass custom_dns.dns_options -- pre-existing attribute outside this change
+// collection-order: bypass custom_dns.name_servers -- pre-existing attribute outside this change
+// collection-order: bypass custom_runtime_config.args -- pre-existing attribute outside this change
+// collection-order: bypass custom_runtime_config.command -- pre-existing attribute outside this change
+// collection-order: bypass instance_lifecycle_config.initializer.command -- pre-existing attribute outside this change
+// collection-order: bypass layers -- pre-existing attribute outside this change
+// collection-order: bypass nas_config.mount_points -- pre-existing attribute outside this change
+// collection-order: bypass oss_mount_config.mount_points -- pre-existing attribute outside this change
+// collection-order: bypass vpc_config.vswitch_ids -- pre-existing attribute outside this change
+
 var AliCloudFc3FunctionMap6916 = map[string]string{
 	"cpu":               "0.5",
 	"function_name":     acctest.CHECKSET,
@@ -879,6 +897,113 @@ func TestAccAliCloudFcv3Function_basic6950_raw(t *testing.T) {
 			// Clearing GPU therefore requires a Provider-side two-phase
 			// update (separate clear call, then resize), tracked outside
 			// this test fixture.
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"code", "layers"},
+			},
+		},
+	})
+}
+
+// Case GPU function on Ada card types (fc.gpu.ada.3 / fc.gpu.ada.2) with a
+// memory size above the former 32768MB local cap: per
+// https://help.aliyun.com/zh/functioncompute/instance-types-and-specifications
+// the Ada series allows function memory of 65536~122880MB with 16 cores, and
+// GPU cards only accept their full video memory size (fc.gpu.ada.3 = 49152MB,
+// fc.gpu.ada.2 = 24576MB).
+func TestAccAliCloudFcv3Function_gpuAda(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_fcv3_function.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudFc3FunctionMap6950)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return fcv3.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeFunction")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacc%sfc3function%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudFc3FunctionBasicDependence6950)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"function_name": name,
+					// GPU function requires memory >= 4096 and integer cpu in [4,8,16].
+					"memory_size": "65536",
+					"runtime":     "custom-container",
+					"timeout":     "3",
+					"handler":     "index.handler",
+					"description": "Create",
+					"cpu":         "16",
+					"disk_size":   "512",
+					"custom_container_config": []map[string]interface{}{
+						{
+							"image": "${var.image1}",
+							"port":  "9000",
+						},
+					},
+					"gpu_config": []map[string]interface{}{
+						{
+							"gpu_type":        "fc.gpu.ada.3",
+							"gpu_memory_size": "49152",
+						},
+					},
+					// there is a bug in api,
+					"log_config": []map[string]interface{}{
+						{
+							"log_begin_rule": "None",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"function_name":                name,
+						"memory_size":                  "65536",
+						"cpu":                          "16",
+						"gpu_config.0.gpu_type":        "fc.gpu.ada.3",
+						"gpu_config.0.gpu_memory_size": "49152",
+					}),
+				),
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"memory_size": "65536",
+					"timeout":     "6",
+					"handler":     "index.Handler",
+					"description": "update",
+					"cpu":         "16",
+					"custom_container_config": []map[string]interface{}{
+						{
+							"image": "${var.image2}",
+							"port":  "9001",
+						},
+					},
+					"gpu_config": []map[string]interface{}{
+						{
+							"gpu_type":        "fc.gpu.ada.2",
+							"gpu_memory_size": "24576",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"memory_size":                  "65536",
+						"timeout":                      "6",
+						"handler":                      "index.Handler",
+						"description":                  "update",
+						"gpu_config.0.gpu_type":        "fc.gpu.ada.2",
+						"gpu_config.0.gpu_memory_size": "24576",
+					}),
+				),
+			},
 			{
 				ResourceName:            resourceId,
 				ImportState:             true,

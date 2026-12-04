@@ -108,13 +108,15 @@ The following arguments are supported:
 * `session_duration` - (Required) Session duration in minutes.
 * `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the [ListSites](https://help.aliyun.com/document_detail/2850189.html) interface.
 * `status` - (Required) Waiting room enabled status. Value:
-  - 'on': Enable waiting room
-  - 'off': Disabled waiting room
+  - `on`: Enable waiting room
+  - `off`: Disabled waiting room
 * `total_active_users` - (Required) Total number of active users.
 * `waiting_room_name` - (Required) The name of the waiting room.
 * `waiting_room_type` - (Required) Waiting room type, support:
   - `default`: Indicates the default type.
   - `custom`: indicates a custom type.
+
+---
 
 ### `host_name_and_path`
 
@@ -133,7 +135,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Waiting Room.
 * `delete` - (Defaults to 5 mins) Used when delete the Waiting Room.

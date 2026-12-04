@@ -1,8 +1,10 @@
 package apig
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"strconv"
 	"strings"
 	"time"
@@ -1249,3 +1251,131 @@ func (s *Service) ApigSecretStateRefreshFuncWithApi(id string, field string, fai
 }
 
 // DescribeApigSecret >>> Encapsulated.
+
+// DescribeApigGatewayFeature <<< Encapsulated get interface for Apig Gateway Feature.
+func (s *Service) DescribeApigGatewayFeature(gatewayId string, name string) (map[string]interface{}, error) {
+	items, err := s.ListApigGatewayFeatures(gatewayId)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, itemRaw := range items {
+		item, ok := itemRaw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		definition, ok := item["definition"].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		featureName, ok := definition["name"].(string)
+		if !ok || featureName != name {
+			continue
+		}
+		valueRaw := item["value"]
+		if valueRaw == nil {
+			return nil, nil
+		}
+		value, ok := valueRaw.(string)
+		if !ok {
+			return nil, errs.WrapErrorf(errs.Error("gateway feature %s value is not a string", name), errs.FailedGetAttributeMsg, gatewayId, "$.data.items", items)
+		}
+		if value == "" {
+			return nil, nil
+		}
+		feature := make(map[string]interface{})
+		decoder := json.NewDecoder(strings.NewReader(value))
+		decoder.UseNumber()
+		if err := decoder.Decode(&feature); err != nil {
+			return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, gatewayId, "$.data.items", items)
+		}
+		var trailing interface{}
+		if err := decoder.Decode(&trailing); err != io.EOF {
+			if err == nil {
+				err = fmt.Errorf("gateway feature %s value contains multiple JSON values", name)
+			}
+			return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, gatewayId, "$.data.items", items)
+		}
+		return feature, nil
+	}
+
+	return nil, nil
+}
+
+// ListApigGatewayFeatures <<< Encapsulated list interface for Apig Gateway Feature.
+func (s *Service) ListApigGatewayFeatures(gatewayId string) ([]interface{}, error) {
+	client := s.client
+	var request map[string]interface{}
+	var response map[string]interface{}
+	var query map[string]*string
+
+	action := fmt.Sprintf("/v1/gateways/%s/gateway-features", gatewayId)
+	request = make(map[string]interface{})
+	query = make(map[string]*string)
+
+	var err error
+	response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RoaGetNoRetry("APIG", "2024-03-27", action, query, nil, nil)
+	})
+	logs.AddDebug(action, response, request)
+
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"NotFound.GatewayNotFound", "Conflict.GatewayIsDeleted"}) || errs.NotFoundError(err) {
+			return nil, errs.WrapErrorf(errs.NotFoundErr("Gateway", gatewayId), errs.NotFoundMsg, err)
+		}
+		return nil, errs.WrapErrorf(err, errs.DefaultErrorMsg, gatewayId, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	if response == nil {
+		return nil, errs.WrapErrorf(errs.NotFoundErr("Gateway", gatewayId), errs.NotFoundMsg, response)
+	}
+	code, _ := jsonpath.Get("$.code", response)
+	if helper.InArray(fmt.Sprint(code), []string{"NotFound.GatewayNotFound", "Conflict.GatewayIsDeleted"}) {
+		return nil, errs.WrapErrorf(errs.NotFoundErr("Gateway", gatewayId), errs.NotFoundMsg, response)
+	}
+
+	dataRaw, err := jsonpath.Get("$.data", response)
+	if err != nil {
+		return nil, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, gatewayId, "$.data", response)
+	}
+	data, ok := dataRaw.(map[string]interface{})
+	if !ok {
+		return nil, errs.WrapErrorf(errs.Error("gateway feature response data is not an object"), errs.FailedGetAttributeMsg, gatewayId, "$.data", response)
+	}
+	itemsRaw, ok := data["items"]
+	// The contract defines items as an array; an omitted or null items is handled as an empty list.
+	if !ok || itemsRaw == nil {
+		return nil, nil
+	}
+	items, ok := itemsRaw.([]interface{})
+	if !ok {
+		return nil, errs.WrapErrorf(errs.Error("gateway feature response items is not an array"), errs.FailedGetAttributeMsg, gatewayId, "$.data.items", response)
+	}
+
+	return items, nil
+}
+
+// UpdateApigGatewayFeature <<< Encapsulated update interface for Apig Gateway Feature.
+func (s *Service) UpdateApigGatewayFeature(gatewayId string, name string, value string) error {
+	client := s.client
+	var request map[string]interface{}
+	var response map[string]interface{}
+	var query map[string]*string
+
+	action := fmt.Sprintf("/v1/gateways/%s/gateway-features/%s", gatewayId, name)
+	request = make(map[string]interface{})
+	query = make(map[string]*string)
+	request["value"] = value
+
+	var err error
+	response, err = helper.RetryWithPolicy(context.Background(), 1*time.Minute, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		return client.RoaPut("APIG", "2024-03-27", action, query, nil, request, false)
+	})
+	logs.AddDebug(action, response, request)
+
+	if err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, gatewayId, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return nil
+}
+
+// DescribeApigGatewayFeature >>> Encapsulated.

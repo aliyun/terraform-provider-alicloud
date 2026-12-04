@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_copy_image
 
--> **DEPRECATED:** `alicloud_copy_image` is a deprecated alias of [alicloud_image_copy](https://www.terraform.io/docs/providers/alicloud/r/image_copy). Use `alicloud_image_copy` instead. The two resources share the same schema and backend `CopyImage` API; this page is retained only for backward compatibility and will be removed in a future release.
+-> **DEPRECATED:** `alicloud_copy_image` is a deprecated alias of [alicloud_image_copy](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/image_copy). Use `alicloud_image_copy` instead. The two resources share the same schema and backend `CopyImage` API; this page is retained only for backward compatibility and will be removed in a future release.
 
 Copies a custom image from one region to another. You can use copied images to perform operations in the target region, such as creating instances (RunInstances) and replacing system disks (ReplaceSystemDisk).
 
@@ -62,8 +62,8 @@ The following arguments are supported:
 
 * `source_image_id` - (Required, ForceNew) The source image ID.
 * `source_region_id` - (Required, ForceNew) The ID of the region to which the source custom image belongs. You can call [DescribeRegions](https://www.alibabacloud.com/help/doc-detail/25609.htm) to view the latest regions of Alibaba Cloud.
-* `image_name` - (Optional) The image name. It must be 2 to 128 characters in length, and must begin with a letter or Chinese character (beginning with http:// or https:// is not allowed). It can contain digits, colons (:), underscores (_), or hyphens (-). Default value: null.
-* `description` - (Optional) The description of the image. It must be 2 to 256 characters in length and must not start with http:// or https://. Default value: null.
+* `image_name` - (Optional) The image name. It must be 2 to 128 characters in length, and must begin with a letter or Chinese character (beginning with http:// or https:// is not allowed). It can contain digits, colons (:), underscores (_), or hyphens (-). Default value: `null`.
+* `description` - (Optional) The description of the image. It must be 2 to 256 characters in length and must not start with http:// or https://. Default value: `null`.
 * `encrypted` - (Optional, ForceNew) Indicates whether to encrypt the image.
 * `kms_key_id` - (Optional, ForceNew) Key ID used to encrypt the image.
 * `tags` - (Optional) The tag value of an image. The value of N ranges from 1 to 20.
@@ -74,11 +74,11 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Optional, Deprecated) Attribute 'name' has been deprecated, please use `image_name` instead.
+* `name` - (Optional, Deprecated) Attribute `name` has been deprecated, please use `image_name` instead.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when copying the image (until it reaches the initial `Available` status).
 * `delete` - (Defaults to 10 mins) Used when terminating the image.

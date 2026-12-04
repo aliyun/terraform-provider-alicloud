@@ -86,7 +86,7 @@ When Setting this parameter, you need to pay attention:
 After the DeleteWithInstance is set to false, once the instance is under security control, the value "LockReason" : "security" is marked in OperationLocks. When the instance is released, the disk will be ignored and released at the same time.
 If the target disk to be attached is an elastic temporary disk, you must set the DeleteWithInstance parameter to true.
 This parameter is not supported for cloud disks with the multi-Mount feature enabled.
-* `disk_id` - (Required, ForceNew) The ID of the cloud disk to be mounted. The cloud disk ('DiskId') and the instance ('InstanceId') must be in the same zone.
+* `disk_id` - (Required, ForceNew) The ID of the cloud disk to be mounted. The cloud disk (`DiskId`) and the instance (`InstanceId`) must be in the same zone.
 * `instance_id` - (Required, ForceNew) The ID of the target RDS Custom instance.
 
 ## Attributes Reference
@@ -99,7 +99,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Custom Disk Attachment.
 * `delete` - (Defaults to 5 mins) Used when delete the Custom Disk Attachment.

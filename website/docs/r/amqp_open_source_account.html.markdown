@@ -106,10 +106,10 @@ resource "alicloud_amqp_open_source_account" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Description  
-* `instance_id` - (Required, ForceNew) Instance ID  
-* `password` - (Required) User password  
-* `user_name` - (Required, ForceNew) User name  
+* `description` - (Optional) Description
+* `instance_id` - (Required, ForceNew) Instance ID
+* `password` - (Required) User password
+* `user_name` - (Required, ForceNew) User name
 
 ## Attributes Reference
 
@@ -119,7 +119,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Open Source Account.
 * `delete` - (Defaults to 5 mins) Used when delete the Open Source Account.

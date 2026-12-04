@@ -108,7 +108,7 @@ The following arguments are supported:
   - `DenyAll`: denies all traffic to the endpoint.
   - `AllowAll`: allows all traffic to the endpoint.
   - `AllowCustom`: allows traffic only to specified destinations in the endpoint.
-  
+
 ## Attributes Reference
 
 The following attributes are exported:
@@ -121,7 +121,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Custom Routing Endpoint.
 * `update` - (Defaults to 5 mins) Used when update the Custom Routing Endpoint.

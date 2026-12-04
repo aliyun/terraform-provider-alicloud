@@ -107,14 +107,14 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The id of addon, which consists of the cluster id and the addon name, with the structure <cluster_ud>:<addon_name>.
+* `id` - The id of addon, which consists of the cluster id and the addon name, with the structure `<cluster_ud>:<addon_name>`.
 * `next_version` - (Deprecated since v1.273.0) The version which addon can be upgraded to.
 * `can_upgrade` - (Deprecated since v1.273.0) Is the addon ready for upgrade.
 * `required` - Is it a mandatory addon to be installed.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when installing addon in the kubernetes cluster.
 * `update` - (Defaults to 10 mins) Used when upgrading addon in the kubernetes cluster.

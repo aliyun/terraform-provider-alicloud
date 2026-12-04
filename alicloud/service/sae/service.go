@@ -1,6 +1,7 @@
 package sae
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -21,6 +22,10 @@ import (
 type Service struct {
 	client *connectivity.AliyunClient
 }
+
+// saeApplicationNlbPath is shared by BindNlb (POST), UnbindNlb (DELETE) and
+// DescribeApplicationNlbs (GET) of the SAE 2019-05-06 OpenAPI.
+const saeApplicationNlbPath = "/pop/v1/sam/app/nlb"
 
 // NewService constructs the SAE (2019-05-06) Service from a connectivity client.
 func NewService(client *connectivity.AliyunClient) *Service {
@@ -345,6 +350,37 @@ func (s *Service) DescribeApplicationSlb(id string) (object map[string]interface
 		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Data", response)
 	}
 	object = v.(map[string]interface{})
+	return object, nil
+}
+
+func (s *Service) DescribeApplicationNlbs(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	var response map[string]interface{}
+	client := s.client
+	action := saeApplicationNlbPath
+	request := map[string]*string{
+		"AppId": helper.StringPointer(id),
+	}
+	response, err = helper.RetryWithPolicy(ctx, 3*time.Minute, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		return client.RoaGetNoRetry("sae", "2019-05-06", action, request, nil, nil)
+	})
+	logs.AddDebug(action, response, request)
+	if err != nil {
+		if errs.IsExpectedErrors(err, []string{"InvalidAppId.NotFound", "InvalidApplication.NotFound"}) {
+			return object, errs.WrapErrorf(errs.NotFoundErr("SAE:Application", id), errs.NotFoundMsg, errs.ProviderERROR)
+		}
+		return object, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, action, errs.AlibabaCloudSdkGoERROR)
+	}
+	v, err := jsonpath.Get("$.Data", response)
+	if err != nil {
+		return object, errs.WrapErrorf(err, errs.FailedGetAttributeMsg, id, "$.Data", response)
+	}
+	if v == nil {
+		return object, nil
+	}
+	object, ok := v.(map[string]interface{})
+	if !ok {
+		return nil, fmt.Errorf("application %s $.Data has unexpected type %T", id, v)
+	}
 	return object, nil
 }
 

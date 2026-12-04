@@ -53,9 +53,8 @@ The following arguments are supported:
 
 * `instance_type` - (Required, ForceNew) The instance type of the public IP address asset. Value: `ecs`,`slb`,`eip`.
 * `instance_id` - (Required, ForceNew) The ID of the instance.
-* `ddos_type` - (Required, ForceNew) The type of the threshold to query. Valid values: `defense`,`blackhole`.
+* `ddos_type` - (Required, ForceNew) The type of the threshold to query. Valid values: `defense`.
   -`defense` - scrubbing threshold.
-  -`blackhole` - DDoS mitigation threshold.
 * `bps` - (Optional) Specifies the traffic scrubbing threshold. Unit: Mbit/s. The traffic scrubbing threshold cannot exceed the peak inbound or outbound Internet traffic, whichever is larger, of the asset.
 * `pps` - (Optional) The current message number cleaning threshold. Unit: pps.
 * `is_auto` - (Optional) Whether it is the system default threshold. Value:

@@ -89,6 +89,7 @@ The following arguments are supported:
 * `disaster_recovery_vswitch_id` - (Optional, ForceNew) The ID of the backup VSwitch to which the VPN gateway is attached.
 * `gateway_type` - (Required, ForceNew) VPN gateway type
 * `network_type` - (Optional, ForceNew) Type of Gateway
+* `resource_group_id` - (Optional, String) The ID of the resource group to which the VPN gateway belongs. If not specified, the default resource group is used. Changing this parameter migrates the gateway to the new resource group in place via `MoveVpnResourceGroup`; the instance ID is preserved and the resource groups of the associated IPsec connections are updated together. Available since v2.5.0.
 * `tags` - (Optional, Map) The Tag of
 * `vswitch_id` - (Optional, ForceNew) The ID of the VSwitch to which the VPN gateway is attached.
 * `vpc_id` - (Required, ForceNew) The ID of the VPC to which the VPN gateway belongs.
@@ -105,7 +106,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Enhanced Vpn Gateway.
 * `delete` - (Defaults to 5 mins) Used when delete the Enhanced Vpn Gateway.

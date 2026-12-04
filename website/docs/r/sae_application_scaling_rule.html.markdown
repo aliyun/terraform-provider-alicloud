@@ -144,6 +144,8 @@ The following arguments are supported:
 * `scaling_rule_timer` - (Optional) Configuration of Timing Resilient Policies. See [`scaling_rule_timer`](#scaling_rule_timer) below.
 * `scaling_rule_metric` - (Optional) Monitor the configuration of the indicator elasticity strategy. See [`scaling_rule_metric`](#scaling_rule_metric) below.
 
+---
+
 ### `scaling_rule_timer`
 
 The scaling_rule_timer supports the following:
@@ -152,6 +154,8 @@ The scaling_rule_timer supports the following:
 * `end_date` - (Optional) The End Date. When the `begin_date` and `end_date` values are empty. it indicates long-term execution and is the default value.
 * `period` - (Optional) The period in which a timed elastic scaling strategy is executed.
 * `schedules` - (Optional) Resilient Scaling Strategy Trigger Timing. See [`schedules`](#scaling_rule_timer-schedules) below.
+
+---
 
 ### `scaling_rule_timer-schedules`
 
@@ -168,6 +172,8 @@ The schedules supports the following:
 
   -> **NOTE:** The attribute is valid when the attribute `scaling_rule_type` is `mix`.
 
+---
+
 ### `scaling_rule_metric`
 
 The scaling_rule_metric supports the following:
@@ -178,6 +184,8 @@ The scaling_rule_metric supports the following:
 * `scale_up_rules` - (Optional) Apply expansion rules. See [`scale_up_rules`](#scaling_rule_metric-scale_up_rules) below.
 * `scale_down_rules` - (Optional) Apply shrink rules. See [`scale_down_rules`](#scaling_rule_metric-scale_down_rules) below.
 
+---
+
 ### `scaling_rule_metric-scale_up_rules`
 
 The scale_up_rules supports the following:
@@ -186,6 +194,8 @@ The scale_up_rules supports the following:
 * `stabilization_window_seconds` - (Optional) Cooling time for expansion or contraction. Valid values: `0` to `3600`. Unit: seconds. The default is `0` seconds.
 * `disabled` - (Optional) Whether shrinkage is prohibited.
 
+---
+
 ### `scaling_rule_metric-scale_down_rules`
 
 The scale_down_rules supports the following:
@@ -193,6 +203,8 @@ The scale_down_rules supports the following:
 * `step` - (Optional) Elastic expansion or contraction step size. the maximum number of instances to be scaled in per unit time.
 * `stabilization_window_seconds` - (Optional) Cooling time for expansion or contraction. Valid values: `0` to `3600`. Unit: seconds. The default is `0` seconds.
 * `disabled` - (Optional) Whether shrinkage is prohibited.
+
+---
 
 ### `scaling_rule_metric-metrics`
 

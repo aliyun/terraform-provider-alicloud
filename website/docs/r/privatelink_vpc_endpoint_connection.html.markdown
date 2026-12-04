@@ -91,7 +91,7 @@ resource "alicloud_privatelink_vpc_endpoint_connection" "example" {
 
 The following arguments are supported:
 
-* `bandwidth` - (Optional, Computed, Int) The bandwidth of the endpoint connection. Valid values: 1024 to 10240. Unit: Mbit/s.
+* `bandwidth` - (Optional, Computed, Int) The bandwidth of the endpoint connection. Valid values: `1024` to `10240`. Unit: Mbit/s.
 
   Note: The bandwidth of an endpoint connection is in the range of 100 to 10,240 Mbit/s. The default bandwidth is 1,024 Mbit/s. When the endpoint is connected to the endpoint service, the default bandwidth is the minimum bandwidth. In this case, the connection bandwidth range is 1,024 to 10,240 Mbit/s.
 * `traffic_control_mode` - (Optional, Computed, String) The traffic control mode of the endpoint connection. Valid values: `Scalability` and `BandwidthLimit`. When the value is `BandwidthLimit`, the `bandwidth` parameter takes effect and specifies the bandwidth upper limit. When the value is `Scalability`, the bandwidth is auto-elastic and the `bandwidth` parameter is ignored.
@@ -111,7 +111,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Vpc Endpoint Connection.
 * `delete` - (Defaults to 5 mins) Used when delete the Vpc Endpoint Connection.

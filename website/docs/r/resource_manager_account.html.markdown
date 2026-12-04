@@ -75,7 +75,7 @@ The account name must be unique in the resource directory.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `abandon_able_check_id` - (Deprecated since v1.249.0). Field 'abandon_able_check_id' has been deprecated from provider version 1.249.0. New field 'abandonable_check_id' instead.
+* `abandon_able_check_id` - (Deprecated since v1.249.0). Field `abandon_able_check_id` has been deprecated from provider version 1.249.0. New field `abandonable_check_id` instead.
 
 ## Attributes Reference
 
@@ -90,7 +90,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Account.
 * `delete` - (Defaults to 5 mins) Used when delete the Account.

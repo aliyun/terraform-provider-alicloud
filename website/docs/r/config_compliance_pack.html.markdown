@@ -94,11 +94,15 @@ The following arguments are supported:
 * `config_rule_ids` - (Optional, Set, Available since v1.141.0) A list of Config Rule IDs. See [`config_rule_ids`](#config_rule_ids) below.
 * `config_rules` - (Optional, Set, Deprecated since v1.141.0) A list of Config Rules. See [`config_rules`](#config_rules) below. Use `config_rule_ids` instead.
 
+---
+
 ### `config_rule_ids`
 
 The config_rule_ids supports the following:
 
 * `config_rule_id` - (Optional) The rule ID of Config Rule.
+
+---
 
 ### `config_rules`
 
@@ -106,6 +110,8 @@ The config_rules supports the following:
 
 * `managed_rule_identifier` - (Required) The Managed Rule Identifier.
 * `config_rule_parameters` - (Optional, Set) A list of Config Rule Parameters. See [`config_rule_parameters`](#config_rules-config_rule_parameters) below.
+
+---
 
 ### `config_rules-config_rule_parameters`
 
@@ -123,7 +129,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 1 mins) Used when create the Compliance Pack.
 * `update` - (Defaults to 2 mins) Used when update the Compliance Pack.

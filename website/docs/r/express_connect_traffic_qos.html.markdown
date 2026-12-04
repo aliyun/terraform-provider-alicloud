@@ -44,9 +44,9 @@ resource "alicloud_express_connect_traffic_qos" "createQos" {
 The following arguments are supported:
 
 * `qos_description` - (Optional) The description of the QoS policy.
-  The length is `0` to `256` characters and cannot start with 'http:// 'or 'https.
+  The length is `0` to `256` characters and cannot start with `http://` or `https`.
 * `qos_name` - (Optional) The name of the QoS policy.
-  The length is `0` to `128` characters and cannot start with 'http:// 'or 'https.
+  The length is `0` to `128` characters and cannot start with `http://` or `https`.
 * `resource_group_id` - (Optional, Available since v1.261.0) The ID of the resource group.
 * `tags` - (Optional, Map, Available since v1.261.0) The tag of the resource.
 
@@ -59,7 +59,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Traffic Qos.
 * `delete` - (Defaults to 5 mins) Used when delete the Traffic Qos.

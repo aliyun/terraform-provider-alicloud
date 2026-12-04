@@ -115,6 +115,14 @@ func DataSourceEcpInstances() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"private_ip": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"public_ip": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"status": {
 							Type:     schema.TypeString,
 							Computed: true,
@@ -243,6 +251,7 @@ func dataSourceEcpInstancesRead(d *schema.ResourceData, meta interface{}) error 
 	names := make([]interface{}, 0)
 	s := make([]map[string]interface{}, 0)
 	for _, object := range objects {
+		vpcAttributes, _ := object["VpcAttributes"].(map[string]interface{})
 		mapping := map[string]interface{}{
 			"description":       object["Description"],
 			"image_id":          object["ImageId"],
@@ -256,7 +265,11 @@ func dataSourceEcpInstancesRead(d *schema.ResourceData, meta interface{}) error 
 			"resolution":        object["Resolution"],
 			"security_group_id": object["SecurityGroupId"],
 			"status":            object["Status"],
-			"vswitch_id":        object["VpcAttributes"].(map[string]interface{})["VSwitchId"],
+			"vswitch_id":        vpcAttributes["VSwitchId"],
+			"private_ip":        vpcAttributes["PrivateIpAddress"],
+		}
+		if eipAddress, ok := object["EipAddress"].(map[string]interface{}); ok {
+			mapping["public_ip"] = eipAddress["IpAddress"]
 		}
 		ids = append(ids, fmt.Sprint(mapping["id"]))
 		names = append(names, object["InstanceName"])

@@ -52,7 +52,7 @@ resource "alicloud_vpc_ipam_ipam" "default" {
 The following arguments are supported:
 
 * `ipam_description` - (Optional) The description of IPAM.
-It must be 2 to 256 characters in length and must start with an uppercase letter or a Chinese character, but cannot start with 'http: // 'or 'https. If the description is not filled in, it is blank. The default value is blank.
+It must be 2 to 256 characters in length and must start with an uppercase letter or a Chinese character, but cannot start with `http://` or `https`. If the description is not filled in, it is blank. The default value is blank.
 * `ipam_name` - (Optional) The name of the resource.
 * `operating_region_list` - (Required, List) List of IPAM effective regions.
 * `resource_group_id` - (Optional, Computed) The ID of the resource group.
@@ -71,7 +71,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Ipam.
 * `delete` - (Defaults to 5 mins) Used when delete the Ipam.

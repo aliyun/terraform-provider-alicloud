@@ -76,13 +76,13 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - This ID of Config Delivery Channel.  
+* `id` - This ID of Config Delivery Channel.
 
 ## Timeouts
 
 -> **NOTE:** Available since v1.104.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 3 mins) Used when create the Config Delivery Channel.
 * `update` - (Defaults to 3 mins) Used when update the Config Delivery Channel.

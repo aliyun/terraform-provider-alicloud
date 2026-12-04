@@ -3,50 +3,149 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"flag"
 	"fmt"
 	"log"
 	"os"
+	"path/filepath"
+	"regexp"
 	"strings"
+
+	providerregistry "github.com/aliyun/terraform-provider-alicloud/alicloud/provider/registry"
+	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/sdkv2"
+	"github.com/hashicorp/hcl/v2"
+	"github.com/hashicorp/hcl/v2/hclsyntax"
+	"github.com/hashicorp/hcl/v2/hclwrite"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+)
+
+const (
+	manualImportDocPhrase = "not returned by the api and must be manually configured after import"
+	importMapFilename     = "import-map.json"
+	importOverrideResult  = "import-overrides.json"
+)
+
+var (
+	argBulletRe     = regexp.MustCompile(`^\*\s+` + "`" + `([a-zA-Z0-9_]+)` + "`" + `\s*-\s*\(([^)]*)\)(.*)$`)
+	requiredRe      = regexp.MustCompile(`\bRequired\b`)
+	importHeadingRe = regexp.MustCompile(`(?mi)^##\s+Import\s*$`)
 )
 
 func main() {
-	stateFilePath := strings.TrimSpace(os.Args[1])
-	stateContent, err := os.ReadFile(stateFilePath + "/terraform.tfstate")
-	if err != nil {
-		log.Println("reading the state file failed, error: ", err)
+	patchGenerated := flag.Bool("patch-generated", false, "patch generate.tf with documented non-importable required fields from main.tf")
+	docsDir := flag.String("docs-dir", filepath.Join("website", "docs", "r"), "directory containing resource markdown docs")
+	flag.Parse()
+
+	if flag.NArg() < 1 {
+		log.Println("usage: import_check.go [-patch-generated] [-docs-dir=website/docs/r] <import-dir>")
 		os.Exit(1)
+	}
+	dir := strings.TrimSpace(flag.Arg(0))
+
+	if *patchGenerated {
+		applied, err := patchGeneratedConfig(dir, *docsDir)
+		if err != nil {
+			log.Println("patching generated import config failed, error: ", err)
+			os.Exit(1)
+		}
+		if len(applied) == 0 {
+			return
+		}
+		payload, err := json.MarshalIndent(ImportOverrideReport{Applied: applied}, "", "  ")
+		if err != nil {
+			log.Println("marshalling import override report failed, error: ", err)
+			os.Exit(1)
+		}
+		if err := os.WriteFile(filepath.Join(dir, importOverrideResult), payload, 0644); err != nil {
+			log.Println("writing import override report failed, error: ", err)
+			os.Exit(1)
+		}
+		return
+	}
+
+	if err := generateImportConfig(dir, *docsDir); err != nil {
+		log.Println(err)
+		os.Exit(1)
+	}
+}
+
+func generateImportConfig(stateFilePath, docsDir string) error {
+	capabilities := make(map[string]bool)
+	for name, resource := range sdkv2.Provider().ResourcesMap {
+		capabilities[name] = resource.Importer != nil && (resource.Importer.State != nil || resource.Importer.StateContext != nil)
+	}
+	for _, service := range providerregistry.ServicePackages() {
+		for _, registration := range service.Resources {
+			_, supported := registration.Factory().(resource.ResourceWithImportState)
+			capabilities[registration.TypeName] = supported
+		}
+	}
+	return generateImportConfigWithCapabilities(stateFilePath, docsDir, capabilities)
+}
+
+// Capability discovery uses the same registered resources as the tested binary.
+// Unknown resources fail closed rather than being mistaken for unsupported ones.
+func generateImportConfigWithCapabilities(stateFilePath, docsDir string, capabilities map[string]bool) error {
+	stateContent, err := os.ReadFile(filepath.Join(stateFilePath, "terraform.tfstate"))
+	if err != nil {
+		return fmt.Errorf("reading the state file failed, error: %w", err)
 	}
 
 	resourceState := new(TerraformState)
-	err = json.Unmarshal(stateContent, resourceState)
-	if err != nil {
-		log.Println("unmarshalling the state content failed, error: ", err)
-		os.Exit(1)
+	if err := json.Unmarshal(stateContent, resourceState); err != nil {
+		return fmt.Errorf("unmarshalling the state content failed, error: %w", err)
 	}
+
 	var appendBuf bytes.Buffer
+	importMap := make(map[string]ImportSourceRef)
+	report := ImportCapabilityReport{Skipped: []ImportSkip{}, Selected: []string{}}
 	for _, res := range resourceState.Resources {
 		if res.Mode != "managed" || !strings.HasPrefix(res.Type, "alicloud_") {
 			continue
 		}
-		if _, ok := importUnsupportedResources[res.Type]; ok {
-			log.Printf("[WARNING] %s does not support import.", res.Type)
+		supported, known := capabilities[res.Type]
+		if !known {
+			return fmt.Errorf("import capability unknown: %s is not registered in the provider", res.Type)
+		}
+		// Preserve the existing generated-config exception independently of capability.
+		// ImportStateVerifyIgnore includes product_type and is_logical for this resource.
+		if res.Type == "alicloud_maxcompute_project" {
+			address := res.Type + "." + res.Name
+			reason := "existing generated-config exception: product_type and is_logical are not restored by import"
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: reason})
+			log.Printf("[SKIP] import %s: %s; apply and destroy remain required", address, reason)
 			continue
+		}
+		if !supported {
+			doc, err := os.ReadFile(filepath.Join(docsDir, strings.TrimPrefix(res.Type, "alicloud_")+".html.markdown"))
+			if err != nil {
+				return fmt.Errorf("checking import contract for %s: %w", res.Type, err)
+			}
+			if importHeadingRe.Match(doc) {
+				return fmt.Errorf("%s documents Import support but its registered resource has no Importer", res.Type)
+			}
+			address := res.Type + "." + res.Name
+			report.Skipped = append(report.Skipped, ImportSkip{Address: address, Reason: "registered resource has no Importer"})
+			log.Printf("[SKIP] import %s: registered resource has no Importer; apply and destroy remain required", address)
+			continue
+		}
+		providerRef, err := importProviderReference(res.Provider)
+		if err != nil {
+			return fmt.Errorf("import %s.%s: %w", res.Type, res.Name, err)
+		}
+		providerLine := ""
+		if providerRef != "" {
+			providerLine = " provider = " + providerRef + "\n"
 		}
 		for _, instance := range res.Instances {
 			item := instance.(map[string]interface{})
 			id := item["attributes"].(map[string]interface{})["id"]
-			to := res.Type + "." + res.Name
+			importName := res.Name + "-import"
 			// -generate-config-out does not support count and for_each
 			// some example depends on specified region
-			to += "-import"
 			if v, ok := item["index_key"]; ok {
-				//if vv, okk := v.(string) ; okk {
-				//	to += fmt.Sprintf("[\"%v\"]", vv)
-				//}else {
-				//	to += fmt.Sprintf("[%v]", v)
-				//}
 				if vv, okk := v.(string); okk {
-					bufs := make([]byte, 0)
+					bufs := make([]byte, 0, len(vv))
 					for _, ch := range vv {
 						if (ch > 47 && ch < 58) || (ch > 64 && ch < 91) || (ch > 96 && ch < 123) || ch == 45 || ch == 95 {
 							bufs = append(bufs, byte(ch))
@@ -54,21 +153,335 @@ func main() {
 						}
 						bufs = append(bufs, '-')
 					}
-					to += "-" + string(bufs)
+					importName += "-" + string(bufs)
 				} else {
-					to += fmt.Sprintf("-%v", v)
+					importName += fmt.Sprintf("-%v", v)
 				}
 			}
+			to := res.Type + "." + importName
+			report.Selected = append(report.Selected, to)
+			importMap[to] = ImportSourceRef{Type: res.Type, Name: res.Name}
 			appendBuf.WriteString(fmt.Sprintf(`
 import {
  id = "%s"
  to = %s
-}
+%s}
 
-`, id, to))
+`, id, to, providerLine))
 		}
 	}
-	os.WriteFile(stateFilePath+"/import.tf", appendBuf.Bytes(), 0644)
+
+	if err := os.WriteFile(filepath.Join(stateFilePath, "import.tf"), appendBuf.Bytes(), 0644); err != nil {
+		return fmt.Errorf("writing import.tf failed, error: %w", err)
+	}
+	mapBytes, err := json.MarshalIndent(importMap, "", "  ")
+	if err != nil {
+		return fmt.Errorf("marshalling import map failed, error: %w", err)
+	}
+	if err := os.WriteFile(filepath.Join(stateFilePath, importMapFilename), mapBytes, 0644); err != nil {
+		return fmt.Errorf("writing %s failed, error: %w", importMapFilename, err)
+	}
+	reportBytes, err := json.MarshalIndent(report, "", "  ")
+	if err != nil {
+		return err
+	}
+	if err := os.WriteFile(filepath.Join(stateFilePath, "import-capabilities.json"), reportBytes, 0644); err != nil {
+		return err
+	}
+	log.Printf("[import-capabilities] selected=%d skipped=%d (unsupported); import execution is verified separately", len(report.Selected), len(report.Skipped))
+	return nil
+}
+
+// Generated resource addresses are new, so Terraform cannot infer their alias
+// from the original configuration. Preserve the state binding explicitly.
+func importProviderReference(address string) (string, error) {
+	const root = `provider["registry.terraform.io/aliyun/alicloud"]`
+	if address == root {
+		return "alicloud", nil
+	}
+	if strings.HasPrefix(address, root+".") {
+		alias := strings.TrimPrefix(address, root+".")
+		if hclsyntax.ValidIdentifier(alias) {
+			return "alicloud." + alias, nil
+		}
+	}
+	return "", fmt.Errorf("unsupported provider binding %q; refusing to import with the default account", address)
+}
+
+type ImportSkip struct {
+	Address string `json:"address"`
+	Reason  string `json:"reason"`
+}
+
+type ImportCapabilityReport struct {
+	Selected []string     `json:"selected"`
+	Skipped  []ImportSkip `json:"skipped"`
+}
+
+// patchGeneratedConfig restores documented create-only Required attributes/blocks
+// from main.tf into generate.tf when missing from Terraform's generated config,
+// and adds only those attributes to lifecycle.ignore_changes.
+func patchGeneratedConfig(dir, docsDir string) ([]string, error) {
+	genPath := filepath.Join(dir, "generate.tf")
+	genBytes, err := os.ReadFile(genPath)
+	if err != nil {
+		return nil, fmt.Errorf("reading generate.tf: %w", err)
+	}
+	mainPath := filepath.Join(dir, "main.tf")
+	mainBytes, err := os.ReadFile(mainPath)
+	if err != nil {
+		return nil, fmt.Errorf("reading main.tf: %w", err)
+	}
+
+	genFile, diags := hclwrite.ParseConfig(genBytes, genPath, hcl.InitialPos)
+	if diags.HasErrors() {
+		return nil, fmt.Errorf("parsing generate.tf: %s", diags.Error())
+	}
+	mainFile, diags := hclwrite.ParseConfig(mainBytes, mainPath, hcl.InitialPos)
+	if diags.HasErrors() {
+		return nil, fmt.Errorf("parsing main.tf: %s", diags.Error())
+	}
+
+	importMap := loadImportMap(filepath.Join(dir, importMapFilename))
+	sourceBlocks := make(map[string]*hclwrite.Block)
+	for _, block := range mainFile.Body().Blocks() {
+		if block.Type() == "resource" && len(block.Labels()) == 2 {
+			sourceBlocks[block.Labels()[0]+"."+block.Labels()[1]] = block
+		}
+	}
+
+	docCache := make(map[string][]string)
+	var applied []string
+
+	for _, block := range genFile.Body().Blocks() {
+		if block.Type() != "resource" || len(block.Labels()) != 2 {
+			continue
+		}
+		resType, importName := block.Labels()[0], block.Labels()[1]
+		if !strings.HasPrefix(resType, "alicloud_") {
+			continue
+		}
+
+		fields, cached := docCache[resType]
+		if !cached {
+			fields = documentedManualImportFields(docsDir, resType)
+			docCache[resType] = fields
+		}
+		if len(fields) == 0 {
+			continue
+		}
+
+		srcKey := resolveSourceAddress(resType, importName, importMap)
+		srcBlock := sourceBlocks[srcKey]
+		if srcBlock == nil {
+			continue
+		}
+
+		var patchedOnBlock []string
+		for _, field := range fields {
+			if hasField(block.Body(), field) {
+				continue
+			}
+			if !copyField(block.Body(), srcBlock.Body(), field) {
+				continue
+			}
+			patchedOnBlock = append(patchedOnBlock, field)
+			entry := fmt.Sprintf("%s.%s.%s", resType, importName, field)
+			applied = append(applied, entry)
+			log.Printf("[import-override] applied documented create-only required field: %s", entry)
+		}
+		if len(patchedOnBlock) > 0 {
+			addIgnoreChanges(block.Body(), patchedOnBlock)
+		}
+	}
+
+	if len(applied) == 0 {
+		return nil, nil
+	}
+	formatted := hclwrite.Format(genFile.Bytes())
+	if err := os.WriteFile(genPath, formatted, 0644); err != nil {
+		return nil, fmt.Errorf("writing patched generate.tf: %w", err)
+	}
+	return applied, nil
+}
+
+func loadImportMap(path string) map[string]ImportSourceRef {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return nil
+	}
+	var m map[string]ImportSourceRef
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil
+	}
+	return m
+}
+
+func resolveSourceAddress(resType, importName string, importMap map[string]ImportSourceRef) string {
+	if ref, ok := importMap[resType+"."+importName]; ok && ref.Type != "" && ref.Name != "" {
+		return ref.Type + "." + ref.Name
+	}
+	if idx := strings.LastIndex(importName, "-import"); idx > 0 {
+		return resType + "." + importName[:idx]
+	}
+	return resType + "." + importName
+}
+
+func documentedManualImportFields(docsDir, resType string) []string {
+	docName := strings.TrimPrefix(resType, "alicloud_") + ".html.markdown"
+	raw, err := os.ReadFile(filepath.Join(docsDir, docName))
+	if err != nil {
+		return nil
+	}
+	return parseDocumentedManualImportFields(string(raw))
+}
+
+// parseDocumentedManualImportFields extracts top-level Required arguments in
+// "## Argument Reference" whose description includes manualImportDocPhrase.
+func parseDocumentedManualImportFields(markdown string) []string {
+	lines := strings.Split(markdown, "\n")
+	inArgRef := false
+	seen := make(map[string]bool)
+	var fields []string
+
+	var curName, curFlags string
+	var curText strings.Builder
+	flush := func() {
+		if curName == "" {
+			return
+		}
+		if requiredRe.MatchString(curFlags) && strings.Contains(strings.ToLower(curText.String()), manualImportDocPhrase) {
+			if !seen[curName] {
+				seen[curName] = true
+				fields = append(fields, curName)
+			}
+		}
+		curName = ""
+		curFlags = ""
+		curText.Reset()
+	}
+
+	for _, rawLine := range lines {
+		trimmed := strings.TrimSpace(rawLine)
+		if !inArgRef {
+			if strings.EqualFold(trimmed, "## Argument Reference") {
+				inArgRef = true
+			}
+			continue
+		}
+		if strings.HasPrefix(trimmed, "## ") || strings.HasPrefix(trimmed, "### ") || trimmed == "---" {
+			flush()
+			break
+		}
+		if m := argBulletRe.FindStringSubmatch(rawLine); m != nil {
+			flush()
+			curName = m[1]
+			curFlags = m[2]
+			curText.WriteString(m[3])
+			continue
+		}
+		if curName != "" {
+			if strings.HasPrefix(rawLine, " ") || strings.HasPrefix(rawLine, "\t") {
+				curText.WriteByte(' ')
+				curText.WriteString(trimmed)
+			} else if trimmed != "" {
+				flush()
+			}
+		}
+	}
+	flush()
+	return fields
+}
+
+func hasField(body *hclwrite.Body, name string) bool {
+	if body.GetAttribute(name) != nil {
+		return true
+	}
+	for _, b := range body.Blocks() {
+		if b.Type() == name {
+			return true
+		}
+	}
+	return false
+}
+
+func copyField(dst, src *hclwrite.Body, name string) bool {
+	if attr := src.GetAttribute(name); attr != nil {
+		dst.SetAttributeRaw(name, attr.Expr().BuildTokens(nil))
+		return true
+	}
+	copied := false
+	for _, b := range src.Blocks() {
+		if b.Type() == name {
+			cloneBlock(dst, b)
+			copied = true
+		}
+	}
+	return copied
+}
+
+func cloneBlock(dst *hclwrite.Body, src *hclwrite.Block) {
+	child := dst.AppendNewBlock(src.Type(), src.Labels())
+	child.Body().AppendUnstructuredTokens(src.Body().BuildTokens(nil))
+}
+
+func addIgnoreChanges(body *hclwrite.Body, fields []string) {
+	var lifecycle *hclwrite.Block
+	for _, b := range body.Blocks() {
+		if b.Type() == "lifecycle" {
+			lifecycle = b
+			break
+		}
+	}
+	if lifecycle == nil {
+		lifecycle = body.AppendNewBlock("lifecycle", nil)
+	}
+
+	var existing []string
+	seen := make(map[string]bool)
+	if attr := lifecycle.Body().GetAttribute("ignore_changes"); attr != nil {
+		for _, tok := range attr.Expr().BuildTokens(nil) {
+			if tok.Type == hclsyntax.TokenIdent {
+				name := string(tok.Bytes)
+				if name == "all" {
+					return
+				}
+				if !seen[name] {
+					seen[name] = true
+					existing = append(existing, name)
+				}
+			}
+		}
+	}
+	for _, f := range fields {
+		if !seen[f] {
+			seen[f] = true
+			existing = append(existing, f)
+		}
+	}
+
+	tokens := hclwrite.Tokens{
+		{Type: hclsyntax.TokenOBrack, Bytes: []byte("[")},
+	}
+	for i, name := range existing {
+		if i > 0 {
+			tokens = append(tokens, &hclwrite.Token{Type: hclsyntax.TokenComma, Bytes: []byte(",")})
+			tokens = append(tokens, &hclwrite.Token{Type: hclsyntax.TokenIdent, Bytes: []byte(" " + name)})
+		} else {
+			tokens = append(tokens, &hclwrite.Token{Type: hclsyntax.TokenIdent, Bytes: []byte(name)})
+		}
+	}
+	tokens = append(tokens, &hclwrite.Token{Type: hclsyntax.TokenCBrack, Bytes: []byte("]")})
+	lifecycle.Body().SetAttributeRaw("ignore_changes", tokens)
+}
+
+type ImportSourceRef struct {
+	Type string `json:"type"`
+	Name string `json:"name"`
+}
+
+type ImportOverrideReport struct {
+	Applied []string `json:"applied"`
 }
 
 type TerraformState struct {
@@ -87,13 +500,4 @@ type Resource struct {
 	Name      string        `json:"name"`
 	Provider  string        `json:"provider"`
 	Instances []interface{} `json:"instances"`
-}
-
-var importUnsupportedResources = map[string]struct{}{
-	"alicloud_ram_access_key":             {},
-	"alicloud_ram_role_attachment":        {},
-	"alicloud_maxcompute_project":         {},
-	"alicloud_api_gateway_app_attachment": {},
-	"alicloud_nas_smb_acl_attachment":     {},
-	"alicloud_ots_instance_attachment":    {},
 }

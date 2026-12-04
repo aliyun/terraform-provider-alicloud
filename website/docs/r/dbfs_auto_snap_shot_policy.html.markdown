@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_dbfs_auto_snap_shot_policy
 
-~> **NOTE:** This resource has been deprecated since v1.279.0 and will be removed in the future. See: [DBFS](https://help.aliyun.com/en/dbfs/).
+-> **DEPRECATED:** This resource has been deprecated since v1.279.0 and will be removed in the future. See: [DBFS API documentation](https://next.api.alibabacloud.com/product/DBFS).
 
 Provides a Dbfs Auto Snap Shot Policy resource.
 
@@ -49,7 +49,6 @@ The following arguments are supported:
 * `repeat_weekdays` - (Required) A collection of automatic snapshots performed on several days of the week. Value range: 1~7, for example, `1` means Monday.
 * `retention_days` - (Required) Automatic snapshot retention days.
 * `time_points` - (Required) The set of times at which the snapshot is taken on the day the automatic snapshot is executed. Value range: `00` to `23`, representing 24 time points from 00:00 to 23:00, for example, `01` indicates 01:00.
-
 
 ## Attributes Reference
 

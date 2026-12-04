@@ -128,10 +128,12 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Instance.
+* `private_ip` - (Available since v2.5.0) The private IP address of the instance.
+* `public_ip` - (Available since v2.5.0) The elastic public IP address of the instance. It is empty if no EIP is allocated.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 3 mins) Used when create the Instance.
 * `update` - (Defaults to 3 mins) Used when update the Instance.

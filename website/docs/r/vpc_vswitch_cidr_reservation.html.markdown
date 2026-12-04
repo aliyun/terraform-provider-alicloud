@@ -68,7 +68,7 @@ The following arguments are supported:
 * `cidr_reservation_cidr` - (Optional, ForceNew) Reserved network segment CIdrBlock.
 * `cidr_reservation_description` - (Optional) The description of the reserved CIDR block.
 * `cidr_reservation_mask` - (Optional, ForceNew) Reserved segment mask.
-* `cidr_reservation_type` - (Optional, ForceNew) Reserved CIDR Block Type.Valid values: `Prefix`. Default value: Prefix.
+* `cidr_reservation_type` - (Optional, ForceNew) Reserved CIDR Block Type.Valid values: `Prefix`. Default value: `Prefix`.
 * `ip_version` - (Optional, ForceNew) Reserved ip version of network segment, valid values: `IPv4`, `IPv6`, default IPv4.
 * `vswitch_cidr_reservation_name` - (Optional) The name of the resource.
 * `vswitch_id` - (Required, ForceNew) The Id of the switch instance.
@@ -85,7 +85,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Vswitch Cidr Reservation.
 * `delete` - (Defaults to 5 mins) Used when delete the Vswitch Cidr Reservation.

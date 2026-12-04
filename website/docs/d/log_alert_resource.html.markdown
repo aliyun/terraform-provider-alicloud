@@ -13,7 +13,7 @@ Using this data source can init SLS Alert resources automatically.
 
 For information about SLS Alert and how to use it, see [SLS Alert Overview](https://www.alibabacloud.com/help/en/doc-detail/209202.html)
 
--> **DEPRECATED:**  This resource  has been deprecated from version `1.219.0`. Please use new resource [alicloud_log_alert_resource](https://www.terraform.io/docs/providers/alicloud/r/log_alert_resource).
+-> **DEPRECATED:**  This resource  has been deprecated from version `1.219.0`. Please use new resource [alicloud_log_alert_resource](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/log_alert_resource).
 
 -> **NOTE:** Available since v1.161.0.
 
@@ -30,6 +30,6 @@ data "alicloud_log_alert_resource" "example_user" {
 
 The following arguments are supported:
 
-* `type` - (Required) The type of alert resources, must be user or project, 'user' for init aliyuncloud account's alert center resource, including project named sls-alert-{uid}-{region} and some dashboards; 'project' for init project's alert resource, including logstore named internal-alert-history and alert dashboard.
+* `type` - (Required) The type of alert resources, must be user or project, `user` for init aliyuncloud account's alert center resource, including project named sls-alert-{uid}-{region} and some dashboards; `project` for init project's alert resource, including logstore named internal-alert-history and alert dashboard.
 * `lang` - (Optional) The lang of alert center resource when type is user.
 * `project` - (Optional) The project of alert resource when type is project.

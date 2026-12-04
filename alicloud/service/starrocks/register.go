@@ -18,5 +18,11 @@ func ServicePackage() conns.ServicePackage {
 				Factory:  ResourceNodeGroup,
 			},
 		},
+		DataSources: []conns.DataSource{
+			{
+				TypeName: "alicloud_star_rocks_instances",
+				Factory:  NewStarRocksInstancesDataSource,
+			},
+		},
 	}
 }

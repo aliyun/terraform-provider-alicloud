@@ -1,6 +1,7 @@
 package oos_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
 	"os"
@@ -76,6 +77,9 @@ func testSweepOosExecution(region string) error {
 			action = "DeleteExecutions"
 			request := map[string]interface{}{
 				"ExecutionIds": convert.ConvertListToJsonString(convert.ConvertListStringToListInterface([]string{item["ExecutionId"].(string)})),
+				// Waiting executions, e.g. from timer trigger tests, are rejected
+				// by DeleteExecutions without force.
+				"Force": true,
 			}
 			_, err = client.RpcPost("oos", "2019-06-01", action, nil, request, false)
 			if err != nil {
@@ -198,6 +202,46 @@ func TestAccAliCloudOOSExecution_complete(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudOOSExecution_timerTrigger(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_oos_execution.default"
+	ra := acctest.ResourceAttrInit(resourceId, OosExecutionMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return oos.NewOosService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeOosExecution")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(1000000, 9999999)
+	name := fmt.Sprintf("tf-testAccOosExecutionTimer%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, OosExecutionTimerTriggerDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"template_name": "${alicloud_oos_template.default.template_name}",
+					"parameters":    `{\"Status\":\"Running\",\"OOSAssumeRole\":\"${alicloud_ram_role.default.name}\"}`,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"template_name": acctest.CHECKSET,
+						"status":        "Waiting",
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 var OosExecutionMap = map[string]string{
 	"create_date": acctest.CHECKSET,
 	"executed_by": acctest.CHECKSET,
@@ -243,6 +287,74 @@ func OosExecutionBasicdependence(name string) string {
 		  }
 		}
 	`, name)
+}
+
+func OosExecutionTimerTriggerDependence(name string) string {
+	return fmt.Sprintf(`
+		resource "alicloud_ram_role" "default" {
+		  role_name = "%s-role"
+		  force     = true
+		  assume_role_policy_document = <<EOF
+		  {
+			"Statement": [
+			  {
+				"Action": "sts:AssumeRole",
+				"Effect": "Allow",
+				"Principal": {
+				  "Service": [
+					"oos.aliyuncs.com"
+				  ]
+				}
+			  }
+			],
+			"Version": "1"
+		  }
+		  EOF
+		}
+
+		resource "alicloud_oos_template" "default" {
+		  content= <<EOF
+		  {
+			"FormatVersion": "OOS-2019-06-01",
+			"Description": "Timer trigger test",
+			"Parameters":{
+			  "Status":{
+				"Type": "String",
+				"Description": "(Required) The status of the Ecs instance."
+			  },
+			  "OOSAssumeRole":{
+				"Type": "String",
+				"Description": "(Required) The RAM role OOS assumes to run trigger executions."
+			  }
+			},
+			"RamRole": "{{ OOSAssumeRole }}",
+			"Tasks": [
+			  {
+				"Properties" :{
+				  "Type": "at",
+				  "Expression": "2031-01-01T00:00:00Z",
+				  "EndDate": "2031-12-31T00:00:00Z"
+				},
+				"Name": "timer",
+				"Action": "ACS::TimerTrigger"
+			  },
+			  {
+				"Properties" :{
+				  "Parameters":{
+					"Status": "{{ Status }}"
+				  },
+				  "API": "DescribeInstances",
+				  "Service": "Ecs"
+				},
+				"Name": "foo",
+				"Action": "ACS::ExecuteApi"
+			  }]
+		  }
+		  EOF
+		  template_name = "%s"
+		  version_name = "test"
+		}
+	`, name, name)
 }
 
 // lintignore: R001
@@ -309,6 +421,73 @@ func TestUnitAlicloudOOSExecution(t *testing.T) {
 			"ExecutionId": "MockExecutionId",
 		},
 	}
+	// Counters as a map with numeric values exercises the map→JSON conversion
+	// branch of Read, unlike the string Counters of the mocks above.
+	ReadCountersMapMockResponse := map[string]interface{}{
+		"Executions": []interface{}{
+			map[string]interface{}{
+				"Counters": map[string]interface{}{
+					"Success": json.Number("1"),
+					"Failed":  json.Number("0"),
+					"Total":   3,
+					"Ratio":   0.5,
+				},
+				"CreateDate": "create_date",
+				"EndDate":    "end_date",
+				"ExecutedBy": "executed_by",
+				"IsParent":   "is_parent",
+				"Mode":       "mode",
+				"Outputs":    "outputs",
+				"Parameters": map[string]interface{}{"Status": "Running"},
+				"Tags": map[string]interface{}{
+					"Created": "TF",
+					"For":     "Test",
+				},
+				"ParentExecutionId": "parent_execution_id",
+				"RamRole":           "ram_role",
+				"StartDate":         "start_date",
+				"Status":            "Success",
+				"StatusMessage":     "status_message",
+				"TemplateId":        "template_id",
+				"TemplateName":      "template_name",
+				"TemplateVersion":   "template_version",
+				"UpdateDate":        "update_date",
+				"ExecutionId":       "MockExecutionId",
+			},
+		},
+		"Execution": map[string]interface{}{
+			"ExecutionId": "MockExecutionId",
+		},
+	}
+	TimerTriggerMockResponse := map[string]interface{}{
+		"Executions": []interface{}{
+			map[string]interface{}{
+				"Category":          "TimerTrigger",
+				"Counters":          "counters",
+				"CreateDate":        "create_date",
+				"EndDate":           "end_date",
+				"ExecutedBy":        "executed_by",
+				"IsParent":          true,
+				"Mode":              "mode",
+				"Outputs":           "outputs",
+				"Parameters":        map[string]interface{}{"Status": "Running"},
+				"ParentExecutionId": "parent_execution_id",
+				"RamRole":           "ram_role",
+				"SafetyCheck":       "Skip",
+				"StartDate":         "start_date",
+				"Status":            "Waiting",
+				"StatusMessage":     "status_message",
+				"TemplateId":        "template_id",
+				"TemplateName":      "template_name",
+				"TemplateVersion":   "template_version",
+				"UpdateDate":        "update_date",
+				"ExecutionId":       "MockExecutionId",
+			},
+		},
+		"Execution": map[string]interface{}{
+			"ExecutionId": "MockExecutionId",
+		},
+	}
 
 	responseMock := map[string]func(errorCode string) (map[string]interface{}, error){
 		"RetryError": func(errorCode string) (map[string]interface{}, error) {
@@ -332,6 +511,14 @@ func TestUnitAlicloudOOSExecution(t *testing.T) {
 		},
 		"CreateNormal": func(errorCode string) (map[string]interface{}, error) {
 			result := ReadMockResponse
+			return result, nil
+		},
+		"CreateTimerTriggerNormal": func(errorCode string) (map[string]interface{}, error) {
+			result := TimerTriggerMockResponse
+			return result, nil
+		},
+		"ReadCountersMapNormal": func(errorCode string) (map[string]interface{}, error) {
+			result := ReadCountersMapMockResponse
 			return result, nil
 		},
 		"UpdateNormal": func(errorCode string) (map[string]interface{}, error) {
@@ -395,6 +582,25 @@ func TestUnitAlicloudOOSExecution(t *testing.T) {
 		patches.Reset()
 		assert.Nil(t, err)
 	})
+	t.Run("CreateTimerTriggerNormal", func(t *testing.T) {
+		dTimer, _ := schema.InternalMap(p["alicloud_oos_execution"].Schema).Data(nil, nil)
+		dTimer.MarkNewResource()
+		for key, value := range map[string]interface{}{
+			"parameters":    `{\"Status\":\"Running\"}`,
+			"template_name": "template_name",
+		} {
+			err := dTimer.Set(key, value)
+			assert.Nil(t, err)
+		}
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			return responseMock["CreateTimerTriggerNormal"]("")
+		})
+		err := oos.ResourceAlicloudOosExecutionCreate(dTimer, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		assert.Equal(t, "MockExecutionId", dTimer.Id())
+		assert.Equal(t, "Waiting", dTimer.Get("status"))
+	})
 
 	// Set ID for Update and Delete Method
 	d.SetId("MockExecutionId")
@@ -446,8 +652,43 @@ func TestUnitAlicloudOOSExecution(t *testing.T) {
 		patches.Reset()
 		assert.Nil(t, err)
 	})
+	t.Run("DeleteWaitingExecutionForceRetry", func(t *testing.T) {
+		deleteRejected := true
+		forceRequested := false
+		patches := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, request map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			if deleteRejected {
+				deleteRejected = false
+				return nil, &tea.SDKError{
+					Code:       tea.String("Execution.DeleteFailed"),
+					Data:       tea.String("Current status (Waiting) is not allowed to delete"),
+					Message:    tea.String("Current status (Waiting) is not allowed to delete"),
+					StatusCode: tea.Int(400),
+				}
+			}
+			if _, ok := request["Force"]; ok {
+				forceRequested = true
+			}
+			return responseMock["DeleteNormal"]("")
+		})
+		err := oos.ResourceAlicloudOosExecutionDelete(d, rawClient)
+		patches.Reset()
+		assert.Nil(t, err)
+		assert.True(t, forceRequested)
+	})
 
 	//Read
+	t.Run("ReadCountersMapNormal", func(t *testing.T) {
+		patcheDorequest := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+			return responseMock["ReadCountersMapNormal"]("")
+		})
+		err := oos.ResourceAlicloudOosExecutionRead(d, rawClient)
+		patcheDorequest.Reset()
+		assert.Nil(t, err)
+		// json.Number, int and float64 counters all convert to JSON numbers,
+		// with keys marshalled in sorted order.
+		assert.Equal(t, `{"Failed":0,"Ratio":0.5,"Success":1,"Total":3}`, d.Get("counters"))
+	})
+
 	t.Run("ReadDescribeOosExecutionNotFound", func(t *testing.T) {
 		patcheDorequest := gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, _ *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			NotFoundFlag := true

@@ -115,7 +115,7 @@ The following arguments are supported:
 * `db_instance_id` - (Required, ForceNew) Instance ID.
 * `db_proxy_endpoint_id` - (Required, ForceNew)Database proxy connection address ID.
 * `connection_string_prefix` - (Required)The prefix for the new database proxy connection address can be customized.
-* `db_proxy_connection_string_net_type` - (Required, ForceNew)The network type of the new database proxy connection address,This resource defaults to Public.
+* `db_proxy_connection_string_net_type` - (Required, ForceNew)The network type of the new database proxy connection address,This resource defaults to `Public`.
 * `db_proxy_new_connect_string_port` - (Not required, Optional)The port for the new database proxy connection address is 3306 by default for MySQL and 5432 by default for PostgreSQL, which can be customized.
 
 ## Attributes Reference
@@ -126,7 +126,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 60 mins) Used when create the Proxy Public Network Address.
 * `delete` - (Defaults to 20 mins) Used when delete the Proxy Public Network Address.

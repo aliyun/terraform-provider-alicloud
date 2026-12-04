@@ -179,8 +179,8 @@ When the Role is AcceptingSide (connecting to the receiving end), the Spec value
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `auto_pay` - (Deprecated since v1.263.0). Field 'name' has been deprecated from provider version 1.263.0.
-* `opposite_interface_id` - (Deprecated since v1.263.1). Field 'router_table_id' has been deprecated from provider version 1.263.0.
+* `auto_pay` - (Deprecated since v1.263.0). Field `name` has been deprecated from provider version 1.263.0.
+* `opposite_interface_id` - (Deprecated since v1.263.1). Field `router_table_id` has been deprecated from provider version 1.263.0.
 
 ## Attributes Reference
 
@@ -208,7 +208,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Router Interface.
 * `delete` - (Defaults to 5 mins) Used when delete the Router Interface.

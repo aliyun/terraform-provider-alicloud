@@ -67,14 +67,14 @@ resource "alicloud_aligreen_keyword_lib" "default" {
 The following arguments are supported:
 
 * `biz_types` - (Optional, ForceNew) The business scenario. Example:["bizTypeA","bizTypeB"]
-* `category` - (Optional, ForceNew) The category of the text library. Valid values: BLACK: a blacklist. WHITE: a whitelist. REVIEW: a review list
+* `category` - (Optional, ForceNew) The category of the text library. Valid values: `BLACK`: a blacklist. WHITE: a whitelist. REVIEW: a review list
 * `enable` - (Optional, ForceNew) Specifies whether to enable text library.true: Enable the text library. This is the default value.false: Disable the text library.
 * `keyword_lib_name` - (Required) The name of the keyword library defined by the customer. It can contain no more than 20 characters in Chinese, English, and underscore (_).
 * `lang` - (Optional) Language.
 * `language` - (Optional, ForceNew) Language used by the text Library
-* `lib_type` - (Optional, ForceNew) The category of the text library in each moderation scenario. Valid values: textKeyword: a text library against which terms in text are matched. similarText: a text library against which text patterns are matched. textKeyword: a text library against which terms extracted from images are matched. voiceText: a text library against which terms converted from audio are matched.
-* `match_mode` - (Optional, ForceNew) The matching method. Valid values:fuzzy: fuzzy match precise: exact match
-* `resource_type` - (Required, ForceNew) The moderation scenario to which the text library applies. Valid values:TEXT: text anti-spam、IMAGE: ad violation detection、VOICE: audio anti-spam
+* `lib_type` - (Optional, ForceNew) The category of the text library in each moderation scenario. Valid values: `textKeyword`: a text library against which terms in text are matched. similarText: a text library against which text patterns are matched. textKeyword: a text library against which terms extracted from images are matched. voiceText: a text library against which terms converted from audio are matched.
+* `match_mode` - (Optional, ForceNew) The matching method. Valid values: `fuzzy` (fuzzy match) and `precise` (exact match).
+* `resource_type` - (Required, ForceNew) The moderation scenario to which the text library applies. Valid values: `TEXT` (text anti-spam), `IMAGE` (ad violation detection) and `VOICE` (audio anti-spam).
 
 ## Attributes Reference
 
@@ -84,7 +84,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Keyword Lib.
 * `delete` - (Defaults to 5 mins) Used when delete the Keyword Lib.

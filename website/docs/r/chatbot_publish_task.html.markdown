@@ -11,7 +11,7 @@ description: |-
 
 Provides a Chatbot Publish Task resource.
 
-For information about Chatbot Publish Task and how to use it, see [What is Publish Task](https://help.aliyun.com/document_detail/433996.html).
+For information about Chatbot Publish Task and how to use it, see [CreateInstancePublishTask API](https://next.api.alibabacloud.com/document/Chatbot/2022-04-08/CreateInstancePublishTask).
 
 -> **NOTE:** Available since v1.203.0.
 
@@ -44,7 +44,6 @@ The following arguments are supported:
 * `agent_key` - (Optional) The business space key. If you do not set it, the default business space is accessed. The key value is obtained on the business management page of the primary account.
 * `biz_type` - (Required, ForceNew) The type of the publishing unit. Please use the CreateInstancePublishTask API to publish the robot.
 * `data_id_list` - (Optional) Additional release information. Currently supported: If the BizType is faq, enter the category Id in this field to indicate that only the knowledge under these categories is published.
-
 
 ## Attributes Reference
 

@@ -195,6 +195,60 @@ func TestAccAliCloudRdsParameterGroup_basic1(t *testing.T) {
 	})
 }
 
+func TestAccAliCloudRdsParameterGroupMysql84(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_rds_parameter_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AlicloudRdsParameterGroupMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return rds.NewRdsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeRdsParameterGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf_testAccAlicloudRdsParameterGroup%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AlicloudRdsParameterGroupBasicDependence0)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"engine":         "mysql",
+					"engine_version": "8.4",
+					"param_detail": []map[string]interface{}{
+						{
+							"param_name":  "back_log",
+							"param_value": "3000",
+						},
+						{
+							"param_name":  "wait_timeout",
+							"param_value": "86400",
+						},
+					},
+					"parameter_group_name": "${var.name}",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"engine":               "mysql",
+						"engine_version":       "8.4",
+						"param_detail.#":       "2",
+						"parameter_group_name": name,
+					}),
+				),
+			},
+			{
+				ResourceName:      resourceId,
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 var AlicloudRdsParameterGroupMap0 = map[string]string{}
 
 func AlicloudRdsParameterGroupBasicDependence0(name string) string {

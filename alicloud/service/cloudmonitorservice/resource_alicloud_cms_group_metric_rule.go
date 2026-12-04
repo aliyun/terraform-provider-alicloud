@@ -82,6 +82,7 @@ func resourceAliCloudCmsGroupMetricRule() *schema.Resource {
 			"interval": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
 			},
 			"period": {
 				Type:     schema.TypeInt,
@@ -399,6 +400,11 @@ func resourceAliCloudCmsGroupMetricRuleRead(d *schema.ResourceData, meta interfa
 	d.Set("email_subject", object["MailSubject"])
 	d.Set("effective_interval", object["EffectiveInterval"])
 	d.Set("no_effective_interval", object["NoEffectiveInterval"])
+	if v, ok := object["Interval"]; ok && v != nil {
+		if err := d.Set("interval", fmt.Sprint(v)); err != nil {
+			return errs.WrapError(err)
+		}
+	}
 	periodVal, err := convert.FormatInt(object["Period"])
 	if err != nil {
 		return err
@@ -597,6 +603,13 @@ func resourceAliCloudCmsGroupMetricRuleUpdate(d *schema.ResourceData, meta inter
 	}
 	if v, ok := d.GetOk("no_effective_interval"); ok {
 		request["NoEffectiveInterval"] = v
+	}
+
+	if !d.IsNewResource() && d.HasChange("interval") {
+		update = true
+	}
+	if v, ok := d.GetOk("interval"); ok {
+		request["Interval"] = v
 	}
 
 	if !d.IsNewResource() && d.HasChange("period") {

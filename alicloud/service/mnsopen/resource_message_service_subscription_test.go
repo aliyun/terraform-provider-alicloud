@@ -5,6 +5,7 @@ import (
 	"log"
 	"os"
 	"reflect"
+	"regexp"
 	"testing"
 
 	gomonkey "github.com/agiledragon/gomonkey/v2"
@@ -21,6 +22,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -38,6 +40,12 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 		"filter_tag":            "CreateMessageServiceSubscriptionValue",
 		"notify_content_format": "CreateMessageServiceSubscriptionValue",
 		"notify_strategy":       "CreateMessageServiceSubscriptionValue",
+		"dm_attributes": []interface{}{
+			map[string]interface{}{
+				"account_name": "CreateMessageServiceSubscriptionValue",
+				"subject":      "CreateMessageServiceSubscriptionValue",
+			},
+		},
 	}
 	for key, value := range attributes {
 		err := dInit.Set(key, value)
@@ -101,8 +109,11 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	errorCodes := []string{"NonRetryableError", "Throttling", "nil"}
 	for index, errorCode := range errorCodes {
 		retryIndex := index - 1 // a counter used to cover retry scenario; the same below
-		patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, _ map[string]interface{}, _ map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
+		patches = gomonkey.ApplyMethod(reflect.TypeOf(&client.Client{}), "DoRequest", func(_ *client.Client, action *string, _ *string, _ *string, _ *string, _ *string, query map[string]interface{}, body map[string]interface{}, _ *util.RuntimeOptions) (map[string]interface{}, error) {
 			if *action == "Subscribe" {
+				// push_type is not dm in this fixture, so the dm_attributes block must not be sent.
+				assert.NotContains(t, query, "DmAttributes")
+				assert.NotContains(t, body, "DmAttributes")
 				switch errorCode {
 				case "NonRetryableError":
 					return failedResponseMock(errorCode)
@@ -285,6 +296,20 @@ func TestUnitAliCloudMessageServiceSubscription(t *testing.T) {
 	}
 }
 
+// Case push_type 保持 master 语义（Required、非 ForceNew）；dm_attributes 的变更由计划期替换表达
+func TestUnitAliCloudMessageServiceSubscriptionPushTypeCompatibility(t *testing.T) {
+	schemaMap := sdkv2.Provider().ResourcesMap["alicloud_message_service_subscription"].Schema
+
+	pushType, ok := schemaMap["push_type"]
+	assert.True(t, ok)
+	assert.True(t, pushType.Required)
+	assert.False(t, pushType.ForceNew)
+
+	dmAttributes, ok := schemaMap["dm_attributes"]
+	assert.True(t, ok)
+	assert.True(t, dmAttributes.ForceNew)
+}
+
 // Case Subscription全生命周期_TF_增加dlq版本 9850
 func TestAccAliCloudMessageServiceSubscription_basic9850(t *testing.T) {
 	var v map[string]interface{}
@@ -445,6 +470,122 @@ func TestAccAliCloudMessageServiceSubscription_basic9850_twin(t *testing.T) {
 	})
 }
 
+// Case Subscription邮箱推送_dm_attributes 真值行使与替换语义
+func TestAccAliCloudMessageServiceSubscription_dmAttributes(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_message_service_subscription.default"
+	ra := tfacctest.ResourceAttrInit(resourceId, AliCloudMessageServiceSubscriptionMap9850)
+	rc := tfacctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return mnsopen.NewMessageServiceServiceV2(tfacctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeMessageServiceSubscription")
+	rac := tfacctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := acctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tfaccmessageservicedm%d", rand)
+	testAccConfig := tfacctest.ResourceTestAccConfig(resourceId, name, AliCloudMessageServiceSubscriptionDmBasicDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			tfacctest.PreCheckWithRegions(t, true, []connectivity.Region{"cn-hangzhou"})
+			tfacctest.PreCheck(t)
+		},
+		ProviderFactories: tfacctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"push_type":         "dm",
+					"endpoint":          "smq-ep:dm:${data.alicloud_account.default.id}:__dynamic",
+					"subscription_name": name,
+					"topic_name":        "${alicloud_message_service_topic.default.id}",
+					"dm_attributes": []map[string]interface{}{
+						{
+							"account_name": "notify@example.com",
+							"subject":      name,
+						},
+					},
+					"sts_role_arn": "acs:ram::${data.alicloud_account.default.id}:role/AliyunMNSNotificationRole",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"push_type":                    "dm",
+						"endpoint":                     tfacctest.CHECKSET,
+						"subscription_name":            name,
+						"topic_name":                   tfacctest.CHECKSET,
+						"dm_attributes.#":              "1",
+						"dm_attributes.0.account_name": "notify@example.com",
+						"dm_attributes.0.subject":      name,
+						"sts_role_arn":                 tfacctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"push_type", "dm_attributes", "sts_role_arn"},
+			},
+			{
+				// dm_attributes is ForceNew: changing a sub-field must replace the subscription.
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Config: testAccConfig(map[string]interface{}{
+					"dm_attributes": []map[string]interface{}{
+						{
+							"account_name": "notify@example.com",
+							"subject":      name + "-updated",
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"dm_attributes.#":              "1",
+						"dm_attributes.0.account_name": "notify@example.com",
+						"dm_attributes.0.subject":      name + "-updated",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"push_type", "dm_attributes", "sts_role_arn"},
+			},
+			{
+				// Removing dm_attributes while push_type stays dm must fail at plan time,
+				// before the ForceNew replacement destroys the existing subscription.
+				Config: testAccConfig(map[string]interface{}{
+					"dm_attributes": tfacctest.REMOVEKEY,
+				}),
+				ExpectError: regexp.MustCompile("`dm_attributes` must set `account_name` or `subject` when `push_type` is `dm`"),
+			},
+			{
+				// A present but empty dm_attributes block must fail with a field-level message
+				// instead of the generic "required" one.
+				Config: testAccConfig(map[string]interface{}{
+					"dm_attributes": []map[string]interface{}{{}},
+				}),
+				ExpectError: regexp.MustCompile("`dm_attributes` must set `account_name` or `subject`"),
+			},
+			{
+				// Omitting sts_role_arn while push_type stays dm must also fail at plan time.
+				Config: testAccConfig(map[string]interface{}{
+					"dm_attributes": []map[string]interface{}{
+						{
+							"account_name": "notify@example.com",
+							"subject":      name + "-updated",
+						},
+					},
+					"sts_role_arn": tfacctest.REMOVEKEY,
+				}),
+				ExpectError: regexp.MustCompile("`sts_role_arn` is required when `push_type` is `dm`"),
+			},
+		},
+	})
+}
+
 var AliCloudMessageServiceSubscriptionMap9850 = map[string]string{
 	"create_time":           tfacctest.CHECKSET,
 	"notify_content_format": tfacctest.CHECKSET,
@@ -468,6 +609,22 @@ func AliCloudMessageServiceSubscriptionBasicDependence9850(name string) string {
   		message_retention_period = 345600
   		visibility_timeout       = 30
   		polling_wait_seconds     = 0
+	}
+`, name)
+}
+
+// Subscribe does not validate the DirectMail sender address or the STS role when the
+// subscription is created, so the dm case needs no account-level fixture for either.
+func AliCloudMessageServiceSubscriptionDmBasicDependence(name string) string {
+	return fmt.Sprintf(`
+	variable "name" {
+		default = "%s"
+	}
+
+	data "alicloud_account" "default" {}
+
+	resource "alicloud_message_service_topic" "default" {
+		topic_name = var.name
 	}
 `, name)
 }

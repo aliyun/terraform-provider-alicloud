@@ -99,7 +99,7 @@ Value:
 * `file_system_id` - (Required, ForceNew) The ID of the file system.
 * `protocol_spec` - (Required, ForceNew) The specification of the protocol machine cluster.
   - Value range: General、CL1、CL2
-  - Default value: General
+  - Default value: `General`
 * `protocol_throughput` - (Optional, ForceNew, Computed, Int) The throughput of the protocol service. Unit: MB/s.
 * `protocol_type` - (Required, ForceNew) The protocol type supported by the protocol service.
 
@@ -121,7 +121,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 20 mins) Used when create the Protocol Service.
 * `delete` - (Defaults to 20 mins) Used when delete the Protocol Service.

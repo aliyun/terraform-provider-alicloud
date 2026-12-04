@@ -91,20 +91,45 @@ func TestUnitIsProviderNotFound(t *testing.T) {
 	}
 }
 
+func TestUnitIsExpectedErrorsNilSafe(t *testing.T) {
+	// A tea.SDKError can carry Code with Data unset, or no fields at all.
+	// Dereferencing them used to panic; classification must stay false.
+	cases := []struct {
+		name string
+		err  error
+	}{
+		{"all nil", &tea.SDKError{}},
+		{"nil code", &tea.SDKError{Data: tea.String("some data"), Message: tea.String("msg"), StatusCode: tea.Int(500)}},
+		{"nil data", &tea.SDKError{Code: tea.String("SomeOtherCode"), Message: tea.String("msg"), StatusCode: tea.Int(500)}},
+	}
+	for _, c := range cases {
+		if errs.IsExpectedErrors(c.err, []string{"NotFound"}) {
+			t.Fatalf("%s: expected no match without panicking", c.name)
+		}
+	}
+	if !errs.IsExpectedErrors(&tea.SDKError{Code: tea.String("NotFound")}, []string{"NotFound"}) {
+		t.Fatalf("expected an exact code match")
+	}
+}
+
 func TestUnitIsExpectedErrors(t *testing.T) {
 	cases := map[string]struct {
 		err   error
 		codes []string
 		want  bool
 	}{
-		"nil":              {err: nil, codes: []string{"NotFound"}, want: false},
-		"teaExact":         {err: teaSDKError(400, "NotFound", "", ""), codes: []string{"NotFound"}, want: true},
-		"teaPrefix":        {err: teaSDKError(400, "NotFound", "", ""), codes: []string{"NotFound.Instance"}, want: true},
-		"teaDataContains":  {err: teaSDKError(400, "Error", "", "ResourceNotFound in data"), codes: []string{"ResourceNotFound"}, want: true},
-		"teaNoMatch":       {err: teaSDKError(400, "InvalidParameter", "", ""), codes: []string{"NotFound"}, want: false},
-		"plainContains":    {err: fmt.Errorf("Error: NotFound - Resource not found"), codes: []string{"NotFound"}, want: true},
-		"plainNoMatch":     {err: fmt.Errorf("Some error occurred"), codes: []string{"NotFound"}, want: false},
-		"multipleExpected": {err: teaSDKError(400, "Throttling", "", ""), codes: []string{"NotFound", "Throttling", "InvalidParameter"}, want: true},
+		"nil":             {err: nil, codes: []string{"NotFound"}, want: false},
+		"teaExact":        {err: teaSDKError(400, "NotFound", "", ""), codes: []string{"NotFound"}, want: true},
+		"teaPrefix":       {err: teaSDKError(400, "NotFound", "", ""), codes: []string{"NotFound.Instance"}, want: true},
+		"teaDataContains": {err: teaSDKError(400, "Error", "", "ResourceNotFound in data"), codes: []string{"ResourceNotFound"}, want: true},
+		"teaNoMatch":      {err: teaSDKError(400, "InvalidParameter", "", ""), codes: []string{"NotFound"}, want: false},
+		// A 4xx/5xx body without a business code decodes as an empty code; it
+		// must not satisfy the prefix rule and match every expected code.
+		"teaEmptyCodeNoMatch":      {err: teaSDKError(400, "", "request rejected", ""), codes: []string{"NotFound"}, want: false},
+		"teaEmptyCodeRetryNoMatch": {err: teaSDKError(503, "", "", ""), codes: []string{"Throttling", "ExceedingQuota"}, want: false},
+		"plainContains":            {err: fmt.Errorf("Error: NotFound - Resource not found"), codes: []string{"NotFound"}, want: true},
+		"plainNoMatch":             {err: fmt.Errorf("Some error occurred"), codes: []string{"NotFound"}, want: false},
+		"multipleExpected":         {err: teaSDKError(400, "Throttling", "", ""), codes: []string{"NotFound", "Throttling", "InvalidParameter"}, want: true},
 	}
 	for name, c := range cases {
 		t.Run(name, func(t *testing.T) {

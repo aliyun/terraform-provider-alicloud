@@ -94,7 +94,7 @@ resource "alicloud_nas_protocol_mount_target" "default" {
 The following arguments are supported:
 
 * `access_group_name` - (Optional, ForceNew, Computed) The permission group name.
-Default value: DEFAULT_VPC_GROUP_NAME
+Default value: `DEFAULT_VPC_GROUP_NAME`
 * `description` - (Optional) Description of the protocol service mount target. Display as the export directory name in the console.
 
 Limitations:
@@ -147,7 +147,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Protocol Mount Target.
 * `delete` - (Defaults to 5 mins) Used when delete the Protocol Mount Target.

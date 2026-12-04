@@ -1,4 +1,77 @@
-## 2.4.0 (Unreleased)
+## 2.5.0 (December 4, 2026)
+
+FEATURES:
+
+- **New Resource:** `alicloud_bss_open_api_report_definition`
+- **New Resource:** `alicloud_cms_contact`
+- **New Resource:** `alicloud_dlf_next_catalog`
+- **New Resource:** `alicloud_esa_error_pages_redirect_rule`
+- **New Resource:** `alicloud_express_connect_router_route_map_association`
+- **New Resource:** `alicloud_ram_account_access_key_policy`
+- **New Resource:** `alicloud_realtime_compute_vvp_namespace`
+- **New Resource:** `alicloud_resource_manager_resource_share_accepter`
+- **New Resource:** `alicloud_sae_load_balancer_nlb`
+- **New Resource:** `alicloud_vpc_prefix_list_entry`
+- **New Data Source:** `alicloud_bss_open_api_report_definitions`
+- **New Data Source:** `alicloud_cms_contacts`
+- **New Data Source:** `alicloud_dlf_next_catalogs`
+- **New Data Source:** `alicloud_express_connect_router_route_map_associations`
+- **New Data Source:** `alicloud_max_compute_quotas`
+- **New Data Source:** `alicloud_ram_account_access_key_policy`
+- **New Data Source:** `alicloud_realtime_compute_vvp_namespaces`
+- **New Data Source:** `alicloud_ros_template_estimate_cost`
+- **New Data Source:** `alicloud_sae_load_balancer_nlb`
+- **New Data Source:** `alicloud_star_rocks_instances`
+
+ENHANCEMENTS:
+
+- CMS group metric rules support in-place updates to `interval`.
+- Clarify CMS contact group types and configuration and lifecycle behavior for ActionTrail, SLS, OSS and RAM resources.
+- docs: correct alicloud_eflo_cluster and alicloud_eflo_node_group `system_disk` and `file_system_mount_enabled` version annotations to v2.4.0.
+- API Gateway supports existing SLS projects and route deployment.
+- ECP instances expose private and public IP addresses. GA ACL names and entry descriptions accept Chinese characters.
+- HBase instances expose IP whitelists and accept more than 200 core instances. RDS instances support multiple IP whitelist groups, and parameter groups support MySQL 8.4.
+- FC v3 functions support additional GPU card types and larger GPU memory settings.
+- Message Service subscriptions support DirectMail attributes. OTS tables support stream expiration.
+- SLB listeners support additional attributes. NAT IPs support IPv4 prefixes and prefix counts.
+- VPN customer gateways and enhanced VPN gateways support resource group IDs.
+- Resource Manager shared targets allow changing wait_for_association in place.
+- Align CMS v2 alert rule resource and data source fields.
+
+BUG FIXES:
+
+- Suppress equivalent JSON policy diffs for SLS log projects.
+- Recognize server errors in wrapped SDK messages when classifying retries.
+- Handle transient ESA delivery task creation errors, throttled cache reserve reads and global compression rule updates.
+- Treat missing ECS security group rules as successfully deleted.
+- Complete creation of triggered OOS executions and force deletion of waiting executions.
+- Retry SLS OSS export creation when the project is temporarily unavailable and explain unsupported Logtail imports.
+
+## 2.4.0 (November 27, 2026)
+
+FEATURES:
+
+- **New Data Source documentation:** `alicloud_ecs_auto_provisioning_groups`
+- **New Data Source documentation:** `alicloud_ecs_image_pipeline_executions`
+- **New Data Source:** `alicloud_polardb_network_channels`
+- **New Data Source documentation:** `alicloud_reserved_instances`
+- **New Data Source documentation:** `alicloud_rocketmq_consumer_groups`
+- **New Data Source documentation:** `alicloud_rocketmq_instances`
+- **New Data Source documentation:** `alicloud_rocketmq_topics`
+- **New Resource documentation:** `alicloud_pvtz_inbound_endpoint`
+
+ENHANCEMENTS:
+
+- Provider: extend V4 request signing support for legacy ECS, NAS, CMS, SLS, OTS, MNS, FC and VPC calls.
+- resource/alicloud_eflo_node_group: support `system_disk.file_system_mount_enabled`.
+- resource/alicloud_sae_application: support `oidc_role_name`. ([#11615](https://github.com/aliyun/terraform-provider-alicloud/pull/11615))
+
+BUG FIXES:
+
+- resource/alicloud_cs_kubernetes_addon: run the addon uninstall operation on delete. ([#11617](https://github.com/aliyun/terraform-provider-alicloud/pull/11617))
+- resource/alicloud_eflo_cluster: preserve the resource group ID when the service returns an empty value.
+- resource/alicloud_express_connect_router_tr_association: only delete attachments owned by the association.
+- resource/alicloud_slb_master_slave_server_group: retry transient errors when creating a master-slave server group.
 
 ## 2.3.0 (November 19, 2026)
 

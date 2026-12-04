@@ -79,10 +79,10 @@ resource "alicloud_gpdb_database" "defaultPPmRVa" {
 
 
 resource "alicloud_gpdb_db_extension" "default" {
-  extension_name       = "uuid-ossp"
-  db_instance_id       = alicloud_gpdb_instance.defaultqsmpIy.id
-  database_name        = alicloud_gpdb_database.defaultPPmRVa.database_name
-  is_laexample_version = true
+  extension_name    = "uuid-ossp"
+  db_instance_id    = alicloud_gpdb_instance.defaultqsmpIy.id
+  database_name     = alicloud_gpdb_database.defaultPPmRVa.database_name
+  is_latest_version = true
 }
 ```
 
@@ -114,7 +114,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Db Extension.
 * `delete` - (Defaults to 5 mins) Used when delete the Db Extension.

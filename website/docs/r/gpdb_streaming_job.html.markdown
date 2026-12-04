@@ -183,7 +183,7 @@ The following arguments are supported:
   - true
   - false
 
-  Default value: false.
+  Default value: `false`.
 * `update_columns` - (Optional, List) Update Field
 * `write_mode` - (Optional) The write mode.
 
@@ -204,7 +204,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Streaming Job.
 * `delete` - (Defaults to 5 mins) Used when delete the Streaming Job.

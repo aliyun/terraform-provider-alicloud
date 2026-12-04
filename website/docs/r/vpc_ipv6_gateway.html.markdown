@@ -85,11 +85,11 @@ The following attributes are exported:
 * `expired_time` - The expiration time of IPv6 gateway.
 * `instance_charge_type` - The charge type of IPv6 gateway.
 * `ipv6_gateway_id` - Resource primary key attribute field.
-* `status` - The status of the resource. Valid values: Available, Pending and Deleting.
+* `status` - The status of the resource. Valid values: `Available`, `Pending` and `Deleting`.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Ipv6 Gateway.
 * `delete` - (Defaults to 5 mins) Used when delete the Ipv6 Gateway.

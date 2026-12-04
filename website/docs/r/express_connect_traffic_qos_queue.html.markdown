@@ -67,13 +67,13 @@ The following arguments are supported:
 
 * `bandwidth_percent` - (Optional, Computed) QoS queue bandwidth percentage.
 
-  - When the QoS queue type is `Medium`, this field must be entered. Valid values: 1 to 100.
+  - When the QoS queue type is `Medium`, this field must be entered. Valid values: `1` to `100`.
   - When the QoS queue type is `Default`, this field is "-".
 * `qos_id` - (Required, ForceNew) The ID of the QoS policy.
 * `queue_description` - (Optional) The description of the QoS queue.
-The length is 0 to 256 characters and cannot start with 'http:// 'or 'https.
+The length is 0 to 256 characters and cannot start with `http://` or `https`.
 * `queue_name` - (Optional) The name of the QoS queue.
-The length is 0 to 128 characters and cannot start with 'http:// 'or 'https.
+The length is 0 to 128 characters and cannot start with `http://` or `https`.
 * `queue_type` - (Required, ForceNew) QoS queue type, value:
   - `High`: High priority queue.
   - `Medium`: Normal priority queue.
@@ -91,7 +91,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 8 mins) Used when create the Traffic Qos Queue.
 * `delete` - (Defaults to 8 mins) Used when delete the Traffic Qos Queue.

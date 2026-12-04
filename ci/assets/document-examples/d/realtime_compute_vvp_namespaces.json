@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "all",
+      "blocks": [
+        1
+      ],
+      "originalSha256": "131e7f49c8cc9d0fa2ed03d24a5e5878b0e624966e2b1ff5c471f1727613c773",
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\nresource \"alicloud_realtime_compute_vvp_namespace\" \"default\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  namespace   = var.namespace\n  ha          = false\n\n  resource_spec = [\n    {\n      cpu       = 2\n      memory_gb = 8\n    }\n  ]\n}\n\nvariable \"namespace\" {\n  default = \"tf-hcl-vvp-ns-doc-all\"\n}\n\nvariable \"name\" {\n  default = \"tf-hcl-vvp-ws-doc-all\"\n}\n\nvariable \"zone_id\" {\n  default = \"cn-beijing-f\"\n}\n\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"172.16.0.0/12\"\n}\n\nresource \"alicloud_vswitch\" \"default\" {\n  vpc_id       = alicloud_vpc.default.id\n  cidr_block   = \"172.16.0.0/21\"\n  zone_id      = var.zone_id\n  vswitch_name = var.name\n}\n\nresource \"alicloud_oss_bucket\" \"default\" {\n  bucket = \"${var.name}-${alicloud_vpc.default.id}\"\n}\n\nresource \"alicloud_realtime_compute_vvp_instance\" \"default\" {\n  storage {\n    oss {\n      bucket = alicloud_oss_bucket.default.bucket\n    }\n  }\n  vvp_instance_name = var.name\n  vpc_id            = alicloud_vpc.default.id\n  vswitch_ids       = [alicloud_vswitch.default.id]\n  payment_type      = \"PayAsYouGo\"\n\n  default_namespace_resource_spec {\n    cpu       = 1\n    memory_gb = 4\n  }\n\n  resource_spec {\n    cpu       = 4\n    memory_gb = 16\n  }\n}\n\ndata \"alicloud_realtime_compute_vvp_namespaces\" \"default\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  depends_on  = [alicloud_realtime_compute_vvp_namespace.default]\n}\n\noutput \"namespace_names\" {\n  value = data.alicloud_realtime_compute_vvp_namespaces.default.names\n}\n\ncheck \"namespace_list_contract\" {\n  assert {\n    condition = (\n      length(data.alicloud_realtime_compute_vvp_namespaces.default.names) == 2 &&\n      contains(data.alicloud_realtime_compute_vvp_namespaces.default.names, \"${var.name}-default\") &&\n      contains(data.alicloud_realtime_compute_vvp_namespaces.default.names, var.namespace) &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.default.names) == length(data.alicloud_realtime_compute_vvp_namespaces.default.namespaces)\n    )\n    error_message = \"The Namespace list did not return the default and managed Namespace with consistent names and rows.\"\n  }\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    },
+    {
+      "id": "managed",
+      "blocks": [
+        1,
+        2
+      ],
+      "originalSha256": "9bd855574c9836f3f96bafdeff1ffe31ca8429fd0c3c80b7b38845a729fe6c27",
+      "mainTf": "terraform {\n  required_providers {\n    alicloud = {\n      source = \"aliyun/alicloud\"\n    }\n  }\n}\n\nprovider \"alicloud\" {\n  region = \"cn-beijing\"\n}\n\nresource \"alicloud_realtime_compute_vvp_namespace\" \"default\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  namespace   = var.namespace\n  ha          = false\n\n  resource_spec = [\n    {\n      cpu       = 2\n      memory_gb = 8\n    }\n  ]\n}\n\nvariable \"namespace\" {\n  default = \"tf-hcl-vvp-ns-doc-managed\"\n}\n\nvariable \"name\" {\n  default = \"tf-hcl-vvp-ws-doc-managed\"\n}\n\nvariable \"zone_id\" {\n  default = \"cn-beijing-f\"\n}\n\nresource \"alicloud_vpc\" \"default\" {\n  vpc_name   = var.name\n  cidr_block = \"172.16.0.0/12\"\n}\n\nresource \"alicloud_vswitch\" \"default\" {\n  vpc_id       = alicloud_vpc.default.id\n  cidr_block   = \"172.16.0.0/21\"\n  zone_id      = var.zone_id\n  vswitch_name = var.name\n}\n\nresource \"alicloud_oss_bucket\" \"default\" {\n  bucket = \"${var.name}-${alicloud_vpc.default.id}\"\n}\n\nresource \"alicloud_realtime_compute_vvp_instance\" \"default\" {\n  storage {\n    oss {\n      bucket = alicloud_oss_bucket.default.bucket\n    }\n  }\n  vvp_instance_name = var.name\n  vpc_id            = alicloud_vpc.default.id\n  vswitch_ids       = [alicloud_vswitch.default.id]\n  payment_type      = \"PayAsYouGo\"\n\n  default_namespace_resource_spec {\n    cpu       = 1\n    memory_gb = 4\n  }\n\n  resource_spec {\n    cpu       = 4\n    memory_gb = 16\n  }\n}\n\ndata \"alicloud_realtime_compute_vvp_namespaces\" \"default\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  depends_on  = [alicloud_realtime_compute_vvp_namespace.default]\n}\n\noutput \"namespace_names\" {\n  value = data.alicloud_realtime_compute_vvp_namespaces.default.names\n}\n\ndata \"alicloud_realtime_compute_vvp_namespaces\" \"managed\" {\n  instance_id = alicloud_realtime_compute_vvp_instance.default.id\n  name_regex  = \"^${var.namespace}$\"\n  depends_on  = [alicloud_realtime_compute_vvp_namespace.default]\n}\n\ncheck \"namespace_filter_contract\" {\n  assert {\n    condition = (\n      length(data.alicloud_realtime_compute_vvp_namespaces.default.names) == 2 &&\n      contains(data.alicloud_realtime_compute_vvp_namespaces.default.names, \"${var.name}-default\") &&\n      contains(data.alicloud_realtime_compute_vvp_namespaces.default.names, var.namespace) &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.default.names) == length(data.alicloud_realtime_compute_vvp_namespaces.default.namespaces) &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.managed.names) == 1 &&\n      data.alicloud_realtime_compute_vvp_namespaces.managed.names[0] == var.namespace &&\n      length(data.alicloud_realtime_compute_vvp_namespaces.managed.namespaces) == 1 &&\n      data.alicloud_realtime_compute_vvp_namespaces.managed.namespaces[0].instance_id == alicloud_realtime_compute_vvp_instance.default.id &&\n      data.alicloud_realtime_compute_vvp_namespaces.managed.namespaces[0].namespace == var.namespace &&\n      data.alicloud_realtime_compute_vvp_namespaces.managed.namespaces[0].status == \"SUCCESS\"\n    )\n    error_message = \"The Namespace filter did not return exactly the created Namespace with matching identity and rows.\"\n  }\n}\n",
+      "ready": true,
+      "assertions": [
+        {
+          "id": "lifecycle",
+          "check": "lifecycle"
+        },
+        {
+          "id": "cleanup",
+          "check": "cleanup"
+        }
+      ]
+    }
+  ]
+}

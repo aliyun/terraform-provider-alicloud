@@ -109,7 +109,7 @@ If your services are deployed in China East 1 Finance, this parameter is require
 * `zone` - (Optional, Available since v1.120.0) The zone of the Internet Shared Bandwidth instance. This parameter is required if you create an Internet Shared Bandwidth instance for a cloud box.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
-* `name` - (Deprecated since v1.120.0). Field 'name' has been deprecated from provider version 1.120.0. New field 'bandwidth_package_name' instead.
+* `name` - (Deprecated since v1.120.0). Field `name` has been deprecated from provider version 1.120.0. New field `bandwidth_package_name` instead.
 
 ## Attributes Reference
 
@@ -122,7 +122,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 * `create` - (Defaults to 5 mins) Used when create the Common Bandwidth Package.
 * `delete` - (Defaults to 5 mins) Used when delete the Common Bandwidth Package.
 * `update` - (Defaults to 5 mins) Used when update the Common Bandwidth Package.

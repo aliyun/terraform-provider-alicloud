@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
 	"strconv"
 	"testing"
 
@@ -186,6 +187,7 @@ func TestAccAliCloudNatGatewayNatIp_basic0(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -247,6 +249,7 @@ func TestAccAliCloudNatGatewayNatIp_basic0_twin(t *testing.T) {
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudNatGatewayNatIpBasicDependence0)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
 			acctest.PreCheck(t)
 		},
 		ProviderFactories: acctest.SDKProviderFactories,
@@ -324,6 +327,419 @@ resource "alicloud_vpc_nat_ip_cidr" "default" {
   nat_ip_cidr_name        = var.name
 }
 `, name)
+}
+
+func TestAccAliCloudNatGatewayNatIp_ipv4Prefix(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_nat_ip.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpIpv4PrefixMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeNatGatewayNatIp")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccnatipipv4prefix%d", rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.0.0.0/8", "10.0.0.0/20", "10.0.1.0/24", `ipv4_prefix = "10.0.1.0/28"`),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"nat_gateway_id": acctest.CHECKSET,
+						"nat_ip_cidr":    acctest.CHECKSET,
+						"ipv4_prefix":    "10.0.1.0/28",
+						"nat_ip_id":      acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config:      AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.0.0.0/8", "10.0.0.0/20", "10.0.1.0/24", `ipv4_prefix = "10.0.1.0/27"`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`must be a /28 network segment`),
+			},
+			{
+				Config:   AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.0.0.0/8", "10.0.0.0/20", "10.0.1.0/24", `ipv4_prefix = "10.0.1.0/28"`),
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudNatGatewayNatIp_ipv4PrefixCount(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_vpc_nat_ip.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudNatGatewayNatIpIpv4PrefixCountMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeNatGatewayNatIp")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccnatipipv4prefixcount%d", rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, connectivity.VpcVSwitchCidrReservationSupportRegions)
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.16.0.0/12", "10.16.0.0/20", "10.16.10.0/24", `ipv4_prefix_count = 1`),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"nat_gateway_id":    acctest.CHECKSET,
+						"nat_ip_cidr":       acctest.CHECKSET,
+						"ipv4_prefix":       acctest.CHECKSET,
+						"ipv4_prefix_count": "1",
+						"nat_ip_id":         acctest.CHECKSET,
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run", "ipv4_prefix_count"},
+			},
+			{
+				Config:      AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.16.0.0/12", "10.16.0.0/20", "10.16.10.0/24", `ipv4_prefix_count = 2`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`ipv4_prefix_count`),
+			},
+			{
+				Config:   AliCloudNatGatewayNatIpIpv4PrefixConfig(name, "10.16.0.0/12", "10.16.0.0/20", "10.16.10.0/24", `ipv4_prefix_count = 1`),
+				PlanOnly: true,
+			},
+		},
+	})
+}
+
+func TestAccAliCloudNatGatewayNatIp_identity(t *testing.T) {
+	var v map[string]interface{}
+	targetId := "alicloud_vpc_nat_ip.target"
+	otherId := "alicloud_vpc_nat_ip.other"
+	ra := acctest.ResourceAttrInit(targetId, AliCloudNatGatewayNatIpMap0)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(targetId, &v, func() interface{} {
+		return natgateway.NewNATGatewayServiceV2(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeNatGatewayNatIp")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testaccnatipidentity%d", rand)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheckWithRegions(t, true, []connectivity.Region{"eu-central-1"})
+			acctest.PreCheck(t)
+		},
+		ProviderFactories: acctest.SDKProviderFactories,
+		CheckDestroy:      rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: AliCloudNatGatewayNatIpIdentityConfig(name, true),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"nat_ip":    "192.168.0.36",
+						"nat_ip_id": acctest.CHECKSET,
+					}),
+					resource.TestCheckResourceAttr(otherId, "nat_ip", "192.168.0.37"),
+					resource.TestCheckResourceAttrSet(otherId, "nat_ip_id"),
+				),
+			},
+			{
+				ResourceName:            targetId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"dry_run"},
+			},
+			{
+				Config: AliCloudNatGatewayNatIpIdentityConfig(name, false),
+				Check: resource.ComposeTestCheckFunc(
+					resource.TestCheckResourceAttr(otherId, "nat_ip", "192.168.0.37"),
+					resource.TestCheckResourceAttrSet(otherId, "nat_ip_id"),
+				),
+			},
+		},
+	})
+}
+
+func AliCloudNatGatewayNatIpIdentityConfig(name string, includeTarget bool) string {
+	target := ""
+	if includeTarget {
+		target = `
+resource "alicloud_vpc_nat_ip" "target" {
+  nat_gateway_id     = alicloud_nat_gateway.default.id
+  nat_ip_cidr        = alicloud_vpc_nat_ip_cidr.default.nat_ip_cidr
+  nat_ip             = "192.168.0.36"
+  nat_ip_description = "identity-test-target"
+  nat_ip_name        = "tf-natip-target"
+}
+`
+	}
+	return AliCloudNatGatewayNatIpBasicDependence0(name) + `
+resource "alicloud_vpc_nat_ip" "other" {
+  nat_gateway_id     = alicloud_nat_gateway.default.id
+  nat_ip_cidr        = alicloud_vpc_nat_ip_cidr.default.nat_ip_cidr
+  nat_ip             = "192.168.0.37"
+  nat_ip_description = "identity-test-other"
+  nat_ip_name        = "tf-natip-other"
+}
+` + target
+}
+
+var AliCloudNatGatewayNatIpIpv4PrefixMap = map[string]string{
+	"nat_ip_id": acctest.CHECKSET,
+	"status":    acctest.CHECKSET,
+}
+
+var AliCloudNatGatewayNatIpIpv4PrefixCountMap = map[string]string{
+	"nat_ip_id": acctest.CHECKSET,
+	"status":    acctest.CHECKSET,
+}
+
+func AliCloudNatGatewayNatIpIpv4PrefixConfig(name, vpcCidr, vswitchCidr, reservationCidr, natIpAttribute string) string {
+	return fmt.Sprintf(`
+variable "name" {
+  default = "%s"
+}
+
+data "alicloud_zones" "default" {
+  available_resource_creation = "VSwitch"
+}
+
+resource "alicloud_vpc" "default" {
+  vpc_name   = var.name
+  cidr_block = "%s"
+}
+
+resource "alicloud_vswitch" "default" {
+  vpc_id       = alicloud_vpc.default.id
+  cidr_block   = "%s"
+  zone_id      = data.alicloud_zones.default.zones.0.id
+  vswitch_name = var.name
+}
+
+resource "alicloud_vpc_vswitch_cidr_reservation" "default" {
+  ip_version                    = "IPv4"
+  vswitch_id                    = alicloud_vswitch.default.id
+  cidr_reservation_cidr         = "%s"
+  cidr_reservation_type         = "Prefix"
+  cidr_reservation_description  = var.name
+  vswitch_cidr_reservation_name = var.name
+}
+
+resource "alicloud_nat_gateway" "default" {
+  vpc_id           = alicloud_vpc.default.id
+  nat_gateway_name = var.name
+  nat_type         = "Enhanced"
+  vswitch_id       = alicloud_vswitch.default.id
+  network_type     = "intranet"
+}
+
+resource "alicloud_vpc_nat_ip" "default" {
+  nat_gateway_id = alicloud_nat_gateway.default.id
+  nat_ip_cidr    = alicloud_vswitch.default.cidr_block
+  %s
+  depends_on = [alicloud_vpc_vswitch_cidr_reservation.default]
+}
+`, name, vpcCidr, vswitchCidr, reservationCidr, natIpAttribute)
+}
+
+func TestUnitAliCloudNatGatewayNatIpMissingCreateId(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	tests := []struct {
+		name              string
+		response          map[string]interface{}
+		ipv4Prefix        string
+		recoveryResponse  map[string]interface{}
+		wantListCalls     int
+		wantResponseCount string
+	}{
+		{
+			name:              "missing NatIps",
+			response:          map[string]interface{}{"RequestId": "req-missing"},
+			wantResponseCount: "not-returned",
+		},
+		{
+			name:              "empty NatIps",
+			response:          map[string]interface{}{"RequestId": "req-empty", "NatIps": []interface{}{}},
+			wantResponseCount: "0",
+		},
+		{
+			name: "mixed empty NatIps",
+			response: map[string]interface{}{"RequestId": "req-mixed", "NatIps": []interface{}{
+				nil,
+				"not-an-object",
+				map[string]interface{}{"NatIpId": ""},
+				map[string]interface{}{"NatIpId": 123},
+			}},
+			wantResponseCount: "4",
+		},
+		{
+			name:       "prefix recovery has no matching identity",
+			response:   map[string]interface{}{"RequestId": "req-recovery", "NatIps": []interface{}{}},
+			ipv4Prefix: "192.168.0.0/28",
+			recoveryResponse: map[string]interface{}{"NatIps": []interface{}{
+				map[string]interface{}{"NatGatewayId": "OtherGateway", "Ipv4Prefix": "192.168.0.0/28", "NatIpId": "WrongGateway"},
+				map[string]interface{}{"NatGatewayId": "MockNatGatewayId", "Ipv4Prefix": "192.168.0.16/28", "NatIpId": "WrongPrefix"},
+			}},
+			wantListCalls:     1,
+			wantResponseCount: "0",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)
+			d.MarkNewResource()
+			assert.Nil(t, d.Set("nat_gateway_id", "MockNatGatewayId"))
+			assert.Nil(t, d.Set("nat_ip_cidr", "192.168.0.0/16"))
+			assert.Nil(t, d.Set("ipv4_prefix_count", 1))
+			if tc.ipv4Prefix != "" {
+				assert.Nil(t, d.Set("ipv4_prefix", tc.ipv4Prefix))
+			}
+			rawClient := &connectivity.AliyunClient{}
+			actions := make([]string, 0, 2)
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+				actions = append(actions, action)
+				if action == "CreateNatIp" {
+					return tc.response, nil
+				}
+				if action != "ListNatIps" || tc.recoveryResponse == nil || len(actions) > 1+tc.wantListCalls {
+					t.Fatalf("unexpected API call %s after %d calls", action, len(actions))
+				}
+				assert.False(t, autoRetry)
+				assert.Equal(t, "MockNatGatewayId", request["NatGatewayId"])
+				assert.Equal(t, tc.ipv4Prefix, request["Ipv4Prefix"])
+				assert.Equal(t, "100", request["MaxResults"])
+				assert.NotContains(t, request, "NatIpIds.1")
+				return tc.recoveryResponse, nil
+			})
+			err := p["alicloud_vpc_nat_ip"].Create(d, rawClient)
+			patches.Reset()
+			if !assert.Error(t, err) {
+				return
+			}
+			assert.Empty(t, d.Id())
+			assert.Len(t, actions, 1+tc.wantListCalls)
+			assert.NotContains(t, err.Error(), "%!")
+			assert.Contains(t, err.Error(), "[Provider ERROR]")
+			assert.Contains(t, err.Error(), "NatGatewayId=MockNatGatewayId")
+			assert.Contains(t, err.Error(), "Ipv4PrefixCount=1")
+			assert.Contains(t, err.Error(), "responseNatIpCount="+tc.wantResponseCount)
+			assert.Contains(t, err.Error(), fmt.Sprintf("RequestId=%q", tc.response["RequestId"]))
+			assert.Contains(t, err.Error(), "manually release untracked resources")
+			if tc.ipv4Prefix != "" {
+				assert.Contains(t, err.Error(), "ListNatIps returned no NAT IP ID matching")
+				assert.Contains(t, err.Error(), "Ipv4Prefix="+tc.ipv4Prefix)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudNatGatewayNatIpCreateIdentitySelection(t *testing.T) {
+	p := acctest.Provider.ResourcesMap
+	tests := []struct {
+		name             string
+		response         map[string]interface{}
+		ipv4Prefix       string
+		recoveryResponse map[string]interface{}
+		wantId           string
+		wantListCalls    int
+	}{
+		{
+			name: "top-level ID takes precedence",
+			response: map[string]interface{}{
+				"NatIpId": "TopLevelId",
+				"NatIps":  []interface{}{map[string]interface{}{"NatIpId": "ArrayId"}},
+			},
+			wantId:        "TopLevelId",
+			wantListCalls: 2,
+		},
+		{
+			name: "first non-empty array ID",
+			response: map[string]interface{}{"NatIps": []interface{}{
+				map[string]interface{}{"NatIpId": ""},
+				map[string]interface{}{"NatIpId": "FirstId"},
+				map[string]interface{}{"NatIpId": "SecondId"},
+			}},
+			wantId:        "FirstId",
+			wantListCalls: 2,
+		},
+		{
+			name:       "recover by exact gateway and prefix",
+			response:   map[string]interface{}{"RequestId": "req-recover"},
+			ipv4Prefix: "192.168.0.0/28",
+			recoveryResponse: map[string]interface{}{"NatIps": []interface{}{
+				map[string]interface{}{"NatGatewayId": "OtherGateway", "Ipv4Prefix": "192.168.0.0/28", "NatIpId": "WrongGateway"},
+				map[string]interface{}{"NatGatewayId": "MockNatGatewayId", "Ipv4Prefix": "192.168.0.16/28", "NatIpId": "WrongPrefix"},
+				map[string]interface{}{"NatGatewayId": "MockNatGatewayId", "Ipv4Prefix": "192.168.0.0/28", "NatIpId": "RecoveredId", "NatIpStatus": "Available"},
+			}},
+			wantId:        "RecoveredId",
+			wantListCalls: 3,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			d, _ := schema.InternalMap(p["alicloud_vpc_nat_ip"].Schema).Data(nil, nil)
+			d.MarkNewResource()
+			assert.Nil(t, d.Set("nat_gateway_id", "MockNatGatewayId"))
+			assert.Nil(t, d.Set("nat_ip_cidr", "192.168.0.0/16"))
+			if tc.ipv4Prefix != "" {
+				assert.Nil(t, d.Set("ipv4_prefix", tc.ipv4Prefix))
+			}
+			readObject := func(id string) map[string]interface{} {
+				return map[string]interface{}{
+					"NatGatewayId": "MockNatGatewayId",
+					"NatIpId":      id,
+					"NatIpCidr":    "192.168.0.0/16",
+					"NatIpStatus":  "Available",
+					"Ipv4Prefix":   tc.ipv4Prefix,
+				}
+			}
+			rawClient := &connectivity.AliyunClient{}
+			listCalls := 0
+			patches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost", func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, request map[string]interface{}, autoRetry bool) (map[string]interface{}, error) {
+				if action == "CreateNatIp" {
+					return tc.response, nil
+				}
+				if action != "ListNatIps" {
+					t.Fatalf("unexpected API action %s", action)
+				}
+				listCalls++
+				if id, ok := request["NatIpIds.1"].(string); ok {
+					assert.Equal(t, tc.wantId, id)
+					return map[string]interface{}{"NatIps": []interface{}{readObject(id)}}, nil
+				}
+				assert.False(t, autoRetry)
+				assert.Equal(t, "MockNatGatewayId", request["NatGatewayId"])
+				assert.Equal(t, tc.ipv4Prefix, request["Ipv4Prefix"])
+				assert.Equal(t, "100", request["MaxResults"])
+				if tc.recoveryResponse == nil {
+					t.Fatal("unexpected prefix recovery query")
+				}
+				return tc.recoveryResponse, nil
+			})
+			err := p["alicloud_vpc_nat_ip"].Create(d, rawClient)
+			patches.Reset()
+			assert.NoError(t, err)
+			assert.Equal(t, "MockNatGatewayId:"+tc.wantId, d.Id())
+			assert.Equal(t, tc.wantId, d.Get("nat_ip_id"))
+			assert.Equal(t, tc.wantListCalls, listCalls)
+		})
+	}
 }
 
 // lintignore: R001

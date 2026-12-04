@@ -72,7 +72,7 @@ The following arguments are supported:
 
 * `plan_code` - (Required) Plan code of the Cloud DBAudit to produce. (alpha.professional, alpha.basic, alpha.premium)
 * `description` - (Required) Description of the instance. This name can have a string of 1 to 63 characters.
-* `period` - (Required) Duration for initially producing the instance. Valid values: [1~9], 12, 24, 36. At present, the provider does not support modify "period".
+* `period` - (Required) Duration for initially producing the instance. Valid values: `1~9`, 12, 24, 36. At present, the provider does not support modify "period".
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 * `vswitch_id` - (Required, ForceNew) vSwtich ID configured to audit
@@ -83,7 +83,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The ID of the instance resource of Yundun_dbaudit.
+* `id` - The ID of the instance resource of `yundun_dbaudit`.
 
 ## Import
 

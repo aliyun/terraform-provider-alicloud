@@ -89,6 +89,8 @@ The following arguments are supported:
 * `status` - (Optional) The status of the event rule. Valid values: `ENABLE`, `DISABLE`.
 * `targets` - (Required, Set) The targets of rule. See [`targets`](#targets) below.
 
+---
+
 ### `targets`
 
 The targets supports the following:
@@ -104,11 +106,15 @@ The targets supports the following:
 * `dead_letter_queue` - (Optional, Set, Available since v1.184.0) The dead letter queue. Events that are not processed or exceed the number of retries will be written to the dead letter. Support message service MNS and message queue RocketMQ. See [`dead_letter_queue`](#targets-dead_letter_queue) below.
 * `param_list` - (Required, Set) The parameters that are configured for the event target. See [`param_list`](#targets-param_list) below.
 
+---
+
 ### `targets-dead_letter_queue`
 
 The dead_letter_queue supports the following:
 
 * `arn` - (Optional) The Alibaba Cloud Resource Name (ARN) of the dead letter queue. Events that are not processed or whose maximum retries are exceeded are written to the dead-letter queue. The ARN feature is supported by the following queue types: MNS and Message Queue for Apache RocketMQ.
+
+---
 
 ### `targets-param_list`
 
@@ -141,7 +147,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when create the Rule.
 * `update` - (Defaults to 10 mins) Used when update the Rule.

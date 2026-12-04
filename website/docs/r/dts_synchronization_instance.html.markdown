@@ -78,8 +78,10 @@ The following attributes are exported:
 
 ## Import
 
-DTS Synchronization Instance can be imported using the id, e.g.
+DTS Synchronization Instance can be imported using its canonical `DtsInstanceID`, e.g.
 
 ```shell
-$ terraform import alicloud_dts_synchronization_instance.example <id>
+$ terraform import alicloud_dts_synchronization_instance.example <DtsInstanceID>
 ```
+
+The import ID must be the `DtsInstanceID` of the synchronization instance: the value returned as `InstanceId` when the instance is created, and accepted as `DtsInstanceID` by `DescribeDtsJobDetail`. It is not the `DtsJobId` of the job that runs on the instance — that is a separate identity, owned by `alicloud_dts_synchronization_job`, which imports and verifies its own `DtsJobId`.

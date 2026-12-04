@@ -25,6 +25,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 variable "name" {
   default = "terraform-example"
 }
@@ -63,7 +71,7 @@ resource "alicloud_oss_bucket_policy" "default" {
 The following arguments are supported:
 
 * `bucket` - (Required, ForceNew) The name of the Bucket.
-* `policy` - (Required) Json-formatted authorization policies for buckets.
+* `policy` - (Required, String) The bucket authorization policy as a JSON string. Use `jsonencode` to encode a Terraform object or provide a JSON heredoc.
 
 ## Attributes Reference
 
@@ -73,7 +81,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Bucket Policy.
 * `delete` - (Defaults to 5 mins) Used when delete the Bucket Policy.

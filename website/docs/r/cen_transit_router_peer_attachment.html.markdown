@@ -110,7 +110,7 @@ The following arguments are supported:
 
 * `cen_id` - (Optional, ForceNew) The ID of the Cloud Enterprise Network (CEN) instance.
 * `default_link_type` - (Optional, Available since v1.223.1) The default line type.
-Valid values: Platinum and Gold.
+Valid values: `Platinum` and `Gold`.
 Platinum is supported only when BandwidthType is set to DataTransfer.
 * `dry_run` - (Optional) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
   - `false` (default): A normal request is sent, and a cross-region connection is created after the check is passed.
@@ -127,7 +127,7 @@ The name can be empty or 1 to 128 characters in length, and cannot start with ht
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `transit_router_attachment_name` - (Deprecated since v1.247.0). Field 'transit_router_attachment_name' has been deprecated from provider version 1.247.0. New field 'transit_router_peer_attachment_name' instead.
+* `transit_router_attachment_name` - (Deprecated since v1.247.0). Field `transit_router_attachment_name` has been deprecated from provider version 1.247.0. New field `transit_router_peer_attachment_name` instead.
 * `route_table_association_enabled` - (Deprecated since v1.230.0) Field `route_table_association_enabled` has been deprecated from provider version 1.230.0.
 * `route_table_propagation_enabled` - (Deprecated since v1.230.0) Field `route_table_propagation_enabled` has been deprecated from provider version 1.230.0.
 
@@ -143,7 +143,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Transit Router Peer Attachment.
 * `delete` - (Defaults to 5 mins) Used when delete the Transit Router Peer Attachment.

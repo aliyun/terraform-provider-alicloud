@@ -90,7 +90,7 @@ Two IPv6 addresses must be in the same subnet.
 The two IP addresses must be in the same subnet.
 * `physical_connection_id` - (Required, ForceNew) The ID of the leased line instance.
 * `vbr_id` - (Required, ForceNew) The ID of the VBR instance.
-* `vlan_id` - (Required, ForceNew) VLAN ID of the VBR. Valid values: **0 to 2999**.
+* `vlan_id` - (Required, ForceNew) VLAN ID of the VBR. Valid values: `0` to `2999`.
 
   -> **NOTE:**  only the owner of the physical connection can specify this parameter. The VLAN ID of two VBRs under the same physical connection cannot be the same.
 
@@ -100,11 +100,11 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<vbr_id>:<physical_connection_id>`.
 * `status` - The status of the resource
-* `circuit_code` - (Optional, ForceNew, Computed) The circuit code provided by the operator for the physical connection.
+* `circuit_code` - (Computed) The circuit code provided by the operator for the physical connection.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Vbr Pconn Association.
 * `delete` - (Defaults to 5 mins) Used when delete the Vbr Pconn Association.

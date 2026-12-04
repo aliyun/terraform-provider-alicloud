@@ -114,7 +114,7 @@ For more information about how to obtain the rule ID, see [ListAggregateConfigRu
   - MANUAL_EXECUTION: Execute manually.
   - NOT_CONFIG: Not set.
 * `remediation_origin_params` - (Required) Correct the parameters of the settings.
-For more information about how to obtain the parameters of remediation settings, see the parameter 'Template definition' in [ListRemediationTemplates](~~ 416781 ~~) '.
+For more information about how to obtain the parameters of remediation settings, see the `Template definition` parameter in [ListRemediationTemplates](~~ 416781 ~~).
 * `remediation_source_type` - (Optional, ForceNew) The source of the template to perform the correction. Value:
   - ALIYUN (default): Official website template.
   - CUSTOM: CUSTOM template.
@@ -133,7 +133,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Aggregate Remediation.
 * `delete` - (Defaults to 5 mins) Used when delete the Aggregate Remediation.

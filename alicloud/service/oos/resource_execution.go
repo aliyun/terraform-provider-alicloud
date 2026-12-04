@@ -92,6 +92,7 @@ func ResourceExecution() *schema.Resource {
 			"safety_check": {
 				Type:     schema.TypeString,
 				Optional: true,
+				Computed: true,
 				ForceNew: true,
 			},
 			"start_date": {
@@ -202,12 +203,64 @@ func resourceAlicloudOosExecutionCreate(d *schema.ResourceData, meta interface{}
 	responseExecution := response["Execution"].(map[string]interface{})
 	d.SetId(fmt.Sprint(responseExecution["ExecutionId"]))
 	oosService := OosService{client}
-	stateConf := helper.BuildStateConf([]string{}, []string{"Success", "Failed", "Cancelled"}, d.Timeout(schema.TimeoutCreate), 3*time.Second, oosService.OosExecutionStateRefreshFunc(d.Id(), "Status", []string{}))
-	if _, err := stateConf.WaitForState(); err != nil {
+	// The execution is not always visible in ListExecutions immediately after
+	// StartExecution, so poll until it can be read back to determine its type.
+	// This visibility check uses a short bounded window derived from the create
+	// timeout, so a user-configured budget below the cap is never exceeded by
+	// the pre-poll alone.
+	visibilityWindow := 2 * time.Minute
+	if createTimeout := d.Timeout(schema.TimeoutCreate); createTimeout < visibilityWindow {
+		visibilityWindow = createTimeout
+	}
+	var execution map[string]interface{}
+	err = retry.Retry(visibilityWindow, func() *retry.RetryError {
+		execution, err = oosService.DescribeOosExecution(d.Id())
+		if err != nil {
+			// DescribeOosExecution wraps RPC errors with WrapErrorf, and
+			// helper.NeedRetry does not unwrap them, so classify throttling
+			// and server-side errors by code here: the execution already
+			// exists at this point and failing the poll would taint it.
+			if errs.NotFoundError(err) || errs.IsExpectedErrors(err, []string{"Throttling", "Throttling.User", "ServiceUnavailable", "InternalError"}) {
+				wait()
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		return nil
+	})
+	if err != nil {
 		return errs.WrapErrorf(err, errs.IdMsg, d.Id())
+	}
+	// Timer/event/alarm trigger executions stay in Waiting until the schedule
+	// ends and only reach a terminal state at the end date, so treat
+	// Waiting/Running as creation-complete instead of waiting for the fixed
+	// terminal states, which would always time out.
+	pendingStates := []string{"Started", "Queued", "Running", "Waiting"}
+	targetStates := []string{"Success", "Failed", "Cancelled"}
+	if oosIsTriggerExecutionCategory(fmt.Sprint(execution["Category"])) {
+		pendingStates = []string{"Started", "Queued"}
+		targetStates = []string{"Waiting", "Running", "Success", "Failed", "Cancelled"}
+	}
+	stateConf := helper.BuildStateConf(pendingStates, targetStates, d.Timeout(schema.TimeoutCreate), 3*time.Second, oosService.OosExecutionStateRefreshFunc(d.Id(), "Status", []string{}))
+	if _, waitErr := stateConf.WaitForState(); waitErr != nil {
+		// The wait error already reports the last observed status; add the
+		// category that selected this state policy so an execution read back
+		// without a trigger category is visible when diagnosing timeouts.
+		return errs.WrapErrorf(fmt.Errorf("%w (execution category: %s)", waitErr, fmt.Sprint(execution["Category"])), errs.IdMsg, d.Id())
 	}
 
 	return resourceAlicloudOosExecutionRead(d, meta)
+}
+
+// oosIsTriggerExecutionCategory reports whether the execution is launched by a
+// trigger (timer/event/alarm), whose parent execution cycles between Waiting
+// and Running until the trigger end date.
+func oosIsTriggerExecutionCategory(category string) bool {
+	switch category {
+	case "TimerTrigger", "EventTrigger", "AlarmTrigger":
+		return true
+	}
+	return false
 }
 func resourceAlicloudOosExecutionRead(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
@@ -221,7 +274,21 @@ func resourceAlicloudOosExecutionRead(d *schema.ResourceData, meta interface{}) 
 		}
 		return errs.WrapError(err)
 	}
-	d.Set("counters", object["Counters"])
+	// ListExecutions returns Counters as an object, while the schema exposes it
+	// as a JSON string like parameters; convert instead of panicking in d.Set.
+	// A conversion failure is logged instead of swallowed so a malformed value
+	// is diagnosable, and counters is left unset rather than failing Read on a
+	// cosmetic computed field.
+	if v, ok := object["Counters"].(map[string]interface{}); ok {
+		counters, err := convert.ConvertMapFloat64ToJsonString(v)
+		if err != nil {
+			log.Printf("[WARN] Resource alicloud_oos_execution convert Counters to JSON string failed: %s", err)
+		} else {
+			d.Set("counters", counters)
+		}
+	} else {
+		d.Set("counters", object["Counters"])
+	}
 	d.Set("create_date", object["CreateDate"])
 	d.Set("description", object["Description"])
 	d.Set("end_date", object["EndDate"])
@@ -255,15 +322,34 @@ func resourceAlicloudOosExecutionRead(d *schema.ResourceData, meta interface{}) 
 func resourceAlicloudOosExecutionDelete(d *schema.ResourceData, meta interface{}) error {
 	client := meta.(*connectivity.AliyunClient)
 	action := "DeleteExecutions"
-	var response map[string]interface{}
-	var err error
 	request := map[string]interface{}{
 		"ExecutionIds": convert.ConvertListToJsonString(convert.ConvertListStringToListInterface([]string{d.Id()})),
 	}
 
 	request["RegionId"] = client.RegionId
+	err := oosDeleteExecutions(client, request, d.Timeout(schema.TimeoutDelete))
+	if err == nil {
+		return nil
+	}
+	// DeleteExecutions refuses executions that have not reached a terminal
+	// state, e.g. trigger executions waiting for their schedule, with
+	// Execution.DeleteFailed; retry with Force so they can be destroyed.
+	if !errs.IsExpectedErrors(err, []string{"Execution.DeleteFailed"}) {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	request["Force"] = true
+	if err := oosDeleteExecutions(client, request, d.Timeout(schema.TimeoutDelete)); err != nil {
+		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
+	}
+	return nil
+}
+
+func oosDeleteExecutions(client *connectivity.AliyunClient, request map[string]interface{}, timeout time.Duration) error {
+	var response map[string]interface{}
+	var err error
+	action := "DeleteExecutions"
 	wait := helper.IncrementalWait(3*time.Second, 3*time.Second)
-	err = retry.Retry(d.Timeout(schema.TimeoutDelete), func() *retry.RetryError {
+	err = retry.Retry(timeout, func() *retry.RetryError {
 		response, err = client.RpcPost("oos", "2019-06-01", action, nil, request, false)
 		if err != nil {
 			if helper.NeedRetry(err) {
@@ -275,8 +361,5 @@ func resourceAlicloudOosExecutionDelete(d *schema.ResourceData, meta interface{}
 		logs.AddDebug(action, response, request)
 		return nil
 	})
-	if err != nil {
-		return errs.WrapErrorf(err, errs.DefaultErrorMsg, d.Id(), action, errs.AlibabaCloudSdkGoERROR)
-	}
-	return nil
+	return err
 }

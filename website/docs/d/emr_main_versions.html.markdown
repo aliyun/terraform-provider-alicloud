@@ -45,7 +45,14 @@ Possible values may be any one or combination of these: ["HADOOP", "DRUID", "KAF
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of emr instance types IDs.
-* `main_versions` - A list of versions of the emr cluster instance. Each element contains the following attributes:
-  * `emr_version` - The version of the emr cluster instance.
-  * `image_id` - The image id of the emr cluster instance.
-  * `cluster_types` - A list of cluster types the emr cluster supported. Possible values: `HADOOP`, `ZOOKEEPER`, `KAFKA`, `DRUID`.
+* `main_versions` - A list of versions of the emr cluster instance.
+
+---
+
+### `main_versions`
+
+The main_versions supports the following attributes:
+
+* `emr_version` - The version of the emr cluster instance.
+* `image_id` - The image id of the emr cluster instance.
+* `cluster_types` - A list of cluster types the emr cluster supported. Possible values: `HADOOP`, `ZOOKEEPER`, `KAFKA`, `DRUID`.

@@ -91,6 +91,8 @@ The following arguments are supported:
 * `lba_strategy` - (Required)The load balancing policy of the address pool. Valid values:`ALL_RR` or `RATIO`. `ALL_RR`: returns all addresses. `RATIO`: returns addresses by weight.
 * `type` - (Required, ForceNew) The type of the address pool. Valid values: `IPV4`, `IPV6`, `DOMAIN`.
 
+---
+
 ### `address`
 
 The address supports the following:

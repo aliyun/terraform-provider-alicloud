@@ -133,18 +133,18 @@ The following arguments are supported:
 * `port` - (Required, ForceNew) The port will be used for Alb Server Group backend server.
 * `weight` - (Required, ForceNew) The weight of an ECS instance attached to the Alb Server Group.
 * `force_attach` - (Optional) If instances of scaling group are attached/removed from slb backend server when attach/detach alb
-  server group from scaling group. Default to false.
+  server group from scaling group. Default to `false`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `id` - (Required, ForceNew) The ESS alb server group attachment resource ID，in the follwing format: scaling_group_id:
+* `id` - (Required, ForceNew) The ESS alb server group attachment resource ID，in the follwing format: `scaling_group_id`:
   alb_server_group_id:port.
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 20 mins) Used when create the Attachment.
 * `delete` - (Defaults to 20 mins) Used when delete the Attachment.
@@ -154,5 +154,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 ESS alb server groups can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_ess_alb_server_group_attachment.example asg-xxx:sgp-xxx:5000 
+$ terraform import alicloud_ess_alb_server_group_attachment.example asg-xxx:sgp-xxx:5000
 ```

@@ -11,7 +11,7 @@ description: |-
 
 Provides an RDS account resource and used to manage databases.
 
--> **DEPRECATED:**  This resource  has been deprecated from version `1.120.0`. Please use new resource [alicloud_rds_account](https://www.terraform.io/docs/providers/alicloud/r/rds_account).
+-> **DEPRECATED:**  This resource  has been deprecated from version `1.120.0`. Please use new resource [alicloud_rds_account](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/rds_account).
 
 ## Example Usage
 
@@ -78,8 +78,8 @@ The following arguments are supported:
   - Normal: Common privilege.
   - Super: High privilege.
 
-    Default to Normal. The attribute has been deprecated from 1.120.0 and using `account_type` instead.
-* `account_type` - (Optional, ForceNew) The account type. Valid values: Normal/Super/Sysadmin.
+    Default to `Normal`. The attribute has been deprecated from 1.120.0 and using `account_type` instead.
+* `account_type` - (Optional, ForceNew) The account type. Valid values: `Normal`/`Super`/`Sysadmin`.
 * `reset_permission_flag` - (Optional, Available in v1.198.0+) Resets permissions flag of the privileged account. Default to `false`. Set it to `true` can resets permissions of the privileged account.
 * `check_policy` - (Optional, Available since v1.266.0) Whether to apply password policy.
 * `status` - (Optional, Computed) The status of the resource. Valid values: `Available`, `Unavailable`.

@@ -73,7 +73,7 @@ resource "alicloud_vpc_flow_log" "example" {
 
 The following arguments are supported:
 
-* `aggregation_interval` - (Optional, Computed, Available since v1.205.0) The sampling interval of the flow log. Unit: seconds. Valid values: 1, 5, and 10 (default).
+* `aggregation_interval` - (Optional, Computed, Available since v1.205.0) The sampling interval of the flow log. Unit: seconds. Valid values: `1`, `5`, and `10` (default).
 * `description` - (Optional) The Description of the VPC Flow Log.
 * `flow_log_name` - (Optional) The Name of the VPC Flow Log.
 * `ip_version` - (Optional, Computed, Available since v1.243.0) The IP address type of the collected traffic.
@@ -107,7 +107,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when create the Flow Log.
 * `delete` - (Defaults to 10 mins) Used when delete the Flow Log.

@@ -136,7 +136,7 @@ func TestUnitChangedRunnerUsesExactPackageAndNoAcc(t *testing.T) {
 	root, _ := os.Getwd()
 	t.Setenv("PATH", filepath.Join(root, "bin")+":"+os.Getenv("PATH"))
 	t.Setenv("TF_ACC", "1")
-	cases := []unitCase{{"./p", "TestUnitFixture", "MISSING"}}
+	cases := []unitCase{{Package: "./p", Name: "TestUnitFixture", Result: "MISSING"}}
 	if err := runCases(cases); err != nil || cases[0].Result != "PASS" {
 		t.Fatalf("%+v %v", cases, err)
 	}
@@ -155,7 +155,7 @@ func TestUnitChangedRunnerPreservesFailureSkipAndMissing(t *testing.T) {
 			os.Chmod("bin/go", 0755)
 			root, _ := os.Getwd()
 			t.Setenv("PATH", filepath.Join(root, "bin")+":"+os.Getenv("PATH"))
-			cases := []unitCase{{"./p", "TestUnitFixture", "MISSING"}}
+			cases := []unitCase{{Package: "./p", Name: "TestUnitFixture", Result: "MISSING"}}
 			err := runCases(cases)
 			want := map[string]string{"fail": "FAIL", "skip": "SKIP", "": "MISSING", "subtest-skip": "SKIP"}[action]
 			if cases[0].Result != want || (action == "fail" && err == nil) {

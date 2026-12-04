@@ -180,7 +180,10 @@ for fileName in ${changeFiles[@]}; do
     resourceName=${fileName%%.html.markdown}
     docsDir="${docsPathKey}/${resourceName}.html.markdown"
     # there should skip docs checking for some special resource types
-    if [ "${resourceName}" == "vpc_peer_connection_accepter" ]; then
+    # (accepters act on a share invitation from another account, so their
+    # examples need two accounts and cannot run with the single test account)
+    if [ "${resourceName}" == "vpc_peer_connection_accepter" ] ||
+       [ "${resourceName}" == "resource_manager_resource_share_accepter" ]; then
       continue
     fi
     #run example

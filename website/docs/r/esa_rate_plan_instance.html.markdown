@@ -74,7 +74,7 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `plan_name` - (Optional) Package name.  
+* `plan_name` - (Optional) Package name.
 
 For China site accounts:
 
@@ -106,7 +106,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Rate Plan Instance.
 * `delete` - (Defaults to 5 mins) Used when delete the Rate Plan Instance.

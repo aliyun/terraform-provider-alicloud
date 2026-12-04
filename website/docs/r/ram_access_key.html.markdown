@@ -14,7 +14,7 @@ For information about RAM Access Key and how to use it, see [What is Access Key]
 
 -> **NOTE:** Available since v1.0.0.
 
--> **NOTE:**  You should set the `secret_file` if you want to get the access key.  
+-> **NOTE:**  You should set the `secret_file` if you want to get the access key.
 
 -> **NOTE:**  From version 1.98.0, if not set `pgp_key`, the resource will output the access key secret to field `secret` and please protect your backend state file judiciously
 
@@ -139,7 +139,7 @@ at the cost of preventing the use of the secret key in automation.
 
 -> **NOTE:** Available since v1.246.0.
 
-The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/syntax#operation-timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Access Key.
 * `delete` - (Defaults to 5 mins) Used when delete the Access Key.
