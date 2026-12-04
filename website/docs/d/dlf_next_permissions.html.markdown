@@ -13,7 +13,7 @@ This data source provides the DLF Next Permissions of the current Alicloud accou
 
 For information about DLF Next and how to use it, see [What is DLF Next](https://www.alibabacloud.com/help/en/dlf/).
 
--> **NOTE:** Available since v2.5.0.
+-> **NOTE:** Available since v2.6.0.
 
 -> **NOTE:** `catalog_id` is the catalog ID (`clg-...`) returned by DLF, not the catalog name. `resource_type` must be set: the ListPermissions API requires this filter server-side. All other filters (`principal`, `access`, `database`, `table`, `function`, `view`, `ids`) are applied by the Provider on the returned list; an empty filter value means no filtering on that field.
 
