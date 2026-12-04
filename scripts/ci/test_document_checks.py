@@ -729,6 +729,11 @@ class AvailableSinceVersionCheckTest(unittest.TestCase):
             subprocess.run(['git', 'tag', 'v2.6.0-beta1'], cwd=root, check=True)
             subprocess.run(['git', 'tag', 'bench-holdout-cr-999'], cwd=root, check=True)
 
+            (root / 'CHANGELOG-v2.md').write_text('## 2.5.0 (December 4, 2026)\n')
+            self.assertEqual(checks.detect_release_versions(root, base='HEAD'),
+                             ((2, 4, 0), (2, 5, 0)))
+            (root / 'CHANGELOG-v2.md').unlink()
+
             released, next_ver = checks.detect_release_versions(root)
             self.assertEqual(released, (2, 4, 0))
             self.assertEqual(next_ver, (2, 5, 0))
