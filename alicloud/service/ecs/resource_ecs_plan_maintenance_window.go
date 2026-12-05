@@ -247,7 +247,7 @@ func (r *planMaintenanceWindowResource) Schema(ctx context.Context, req resource
 			"min_maintenance_interval": schema.Int64Attribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "The minimum interval between planned maintenance actions on the same instance, in hours. Valid values: `1` to `48`; the default is `1`. It is only supported when `support_maintenance_action` is `Reboot` or `Redeploy`, not `PerformanceImpact`.",
+				Description: "The minimum lead time, in hours, from publication of a matching planned-maintenance event to its planned execution on instances matched by the window. Valid values: `1` to `48`; the default is `1`. It is only supported when `support_maintenance_action` is `Reboot` or `Redeploy`, not `PerformanceImpact`.",
 				Validators: []validator.Int64{
 					int64validator.Between(1, 48),
 				},

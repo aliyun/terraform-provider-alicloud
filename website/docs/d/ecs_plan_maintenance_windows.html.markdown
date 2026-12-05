@@ -92,7 +92,7 @@ The `windows` block supports the following attributes:
 * `plan_window_name` - (String) The name of the plan maintenance window.
 * `enable` - (Bool) Whether the plan maintenance window is enabled.
 * `support_maintenance_action` - (String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
-* `min_maintenance_interval` - (Int) The minimum interval between planned maintenance actions on the same instance, in hours. Defaults to `1` when not configured; only `Reboot`/`Redeploy` windows can carry a non-default value.
+* `min_maintenance_interval` - (Int) The minimum lead time, in hours, from publication of a matching planned-maintenance event to its planned execution. Defaults to `1` when not configured; only `Reboot`/`Redeploy` windows can carry a non-default value.
 * `create_time` - (String) The creation time of the window, in ISO 8601 UTC format.
 * `modified_time` - (String) The last modification time of the window.
 * `time_period` - (Object) The period and time ranges of the window. See [`windows-time_period`](#windows-time_period) below.
