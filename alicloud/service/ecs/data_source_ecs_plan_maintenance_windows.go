@@ -140,7 +140,9 @@ func (d *planMaintenanceWindowsDataSource) Schema(ctx context.Context, req datas
 			},
 		},
 		Blocks: map[string]schema.Block{
-			"timeouts": dataSourceTimeouts.Block(ctx),
+			"timeouts": dataSourceTimeouts.BlockWithOpts(ctx, dataSourceTimeouts.Opts{
+				ReadDescription: "The retry budget for each DescribePlanMaintenanceWindows page request, as a Go duration string. Defaults to 1m when omitted.",
+			}),
 		},
 	}
 }
