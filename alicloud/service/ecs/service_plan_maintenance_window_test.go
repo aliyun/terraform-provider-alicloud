@@ -13,12 +13,10 @@ import (
 	"reflect"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
-	providerhelper "github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 )
 
@@ -49,14 +47,6 @@ func patchRpcPostPlanMaintenanceWindowsPages(pages map[string]map[string]interfa
 				return map[string]interface{}{"PlanMaintenanceWindowList": []interface{}{}}, nil
 			}
 			return response, nil
-		})
-}
-
-func capturePlanMaintenanceWindowRetryTimeouts(timeouts *[]time.Duration) *gomonkey.Patches {
-	return gomonkey.ApplyFunc(providerhelper.RetryWithPolicy[map[string]interface{}],
-		func(ctx context.Context, timeout time.Duration, _ providerhelper.RetryPolicy, call func() (map[string]interface{}, error)) (map[string]interface{}, error) {
-			*timeouts = append(*timeouts, timeout)
-			return call()
 		})
 }
 

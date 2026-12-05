@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
@@ -203,12 +202,13 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceResponseDecoding(t *test
 
 func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceTimeoutsReachRead(t *testing.T) {
 	tests := []struct {
-		name        string
-		readTimeout string
-		want        time.Duration
+		name         string
+		readTimeout  string
+		wantDeadline bool
+		wantCalls    int
 	}{
-		{name: "default", want: time.Minute},
-		{name: "configured", readTimeout: "2m", want: 2 * time.Minute},
+		{name: "default", wantCalls: 1},
+		{name: "configured", readTimeout: "1ns", wantDeadline: true, wantCalls: 0},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -248,9 +248,6 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceTimeoutsReachRead(t *tes
 				"": {"PlanMaintenanceWindowList": []interface{}{}, "NextToken": ""},
 			}, &calls)
 			defer rpcPatches.Reset()
-			var retryTimeouts []time.Duration
-			timeoutPatches := capturePlanMaintenanceWindowRetryTimeouts(&retryTimeouts)
-			defer timeoutPatches.Reset()
 
 			response := &datasource.ReadResponse{State: tfsdk.State{
 				Schema: schemaResponse.Schema,
@@ -260,14 +257,15 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceTimeoutsReachRead(t *tes
 				Schema: schemaResponse.Schema,
 				Raw:    tftypes.NewValue(objectType, raw),
 			}}, response)
-			if response.Diagnostics.HasError() {
-				t.Fatalf("Read diagnostics: %+v", response.Diagnostics)
+			if tc.wantDeadline {
+				if !response.Diagnostics.HasError() || !strings.Contains(fmt.Sprint(response.Diagnostics), context.DeadlineExceeded.Error()) {
+					t.Fatalf("configured Read diagnostics = %+v, want deadline exceeded", response.Diagnostics)
+				}
+			} else if response.Diagnostics.HasError() {
+				t.Fatalf("default Read diagnostics: %+v", response.Diagnostics)
 			}
-			if calls != 1 {
-				t.Fatalf("Read made %d Describe calls, want 1", calls)
-			}
-			if len(retryTimeouts) != 1 || retryTimeouts[0] != tc.want {
-				t.Fatalf("Read retry timeouts = %v, want [%s]", retryTimeouts, tc.want)
+			if calls != tc.wantCalls {
+				t.Fatalf("Read made %d Describe calls, want %d", calls, tc.wantCalls)
 			}
 		})
 	}

@@ -9,7 +9,6 @@ import (
 	"regexp"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -773,10 +772,10 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 	planAttributes["scope"] = tftypes.NewValue(tftypes.String, "All")
 	timeoutsType := objectType.AttributeTypes["timeouts"].(tftypes.Object)
 	planAttributes["timeouts"] = tftypes.NewValue(timeoutsType, map[string]tftypes.Value{
-		"create": tftypes.NewValue(tftypes.String, "7m"),
-		"read":   tftypes.NewValue(tftypes.String, "2m"),
-		"update": tftypes.NewValue(tftypes.String, "3m"),
-		"delete": tftypes.NewValue(tftypes.String, "4m"),
+		"create": tftypes.NewValue(tftypes.String, "1ns"),
+		"read":   tftypes.NewValue(tftypes.String, "1ns"),
+		"update": tftypes.NewValue(tftypes.String, "1ns"),
+		"delete": tftypes.NewValue(tftypes.String, "1ns"),
 	})
 	stateAttributes := make(map[string]tftypes.Value, len(planAttributes))
 	for name, value := range planAttributes {
@@ -797,8 +796,10 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 	responseItem["CreateTime"] = "2026-12-05T00:00:00Z"
 	responseItem["ModifiedTime"] = "2026-12-05T00:00:00Z"
 	deleted := false
+	rpcCalls := make(map[string]int)
 	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
 		func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			rpcCalls[action]++
 			switch action {
 			case "CreatePlanMaintenanceWindow":
 				return map[string]interface{}{"PlanWindowId": "pw-timeouts"}, nil
@@ -817,9 +818,6 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 			}
 		})
 	defer rpcPatches.Reset()
-	var retryTimeouts []time.Duration
-	timeoutPatches := capturePlanMaintenanceWindowRetryTimeouts(&retryTimeouts)
-	defer timeoutPatches.Reset()
 	nullState := tftypes.NewValue(objectType, nil)
 
 	createResponse := fwresource.CreateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
@@ -827,8 +825,8 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 		Schema: schemaResponse.Schema,
 		Raw:    tftypes.NewValue(objectType, planAttributes),
 	}}, &createResponse)
-	if createResponse.Diagnostics.HasError() {
-		t.Fatalf("Create diagnostics: %+v", createResponse.Diagnostics)
+	if !createResponse.Diagnostics.HasError() || !strings.Contains(fmt.Sprint(createResponse.Diagnostics), context.DeadlineExceeded.Error()) {
+		t.Fatalf("configured Create diagnostics = %+v, want deadline exceeded", createResponse.Diagnostics)
 	}
 
 	readResponse := fwresource.ReadResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, stateAttributes)}}
@@ -836,8 +834,8 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 		Schema: schemaResponse.Schema,
 		Raw:    tftypes.NewValue(objectType, stateAttributes),
 	}}, &readResponse)
-	if readResponse.Diagnostics.HasError() {
-		t.Fatalf("Read diagnostics: %+v", readResponse.Diagnostics)
+	if !readResponse.Diagnostics.HasError() || !strings.Contains(fmt.Sprint(readResponse.Diagnostics), context.DeadlineExceeded.Error()) {
+		t.Fatalf("configured Read diagnostics = %+v, want deadline exceeded", readResponse.Diagnostics)
 	}
 
 	updateResponse := fwresource.UpdateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
@@ -845,8 +843,8 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 		Plan:  tfsdk.Plan{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, planAttributes)},
 		State: tfsdk.State{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, stateAttributes)},
 	}, &updateResponse)
-	if updateResponse.Diagnostics.HasError() {
-		t.Fatalf("Update diagnostics: %+v", updateResponse.Diagnostics)
+	if !updateResponse.Diagnostics.HasError() || !strings.Contains(fmt.Sprint(updateResponse.Diagnostics), context.DeadlineExceeded.Error()) {
+		t.Fatalf("configured Update diagnostics = %+v, want deadline exceeded", updateResponse.Diagnostics)
 	}
 
 	deleteResponse := fwresource.DeleteResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
@@ -854,24 +852,19 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 		Schema: schemaResponse.Schema,
 		Raw:    tftypes.NewValue(objectType, stateAttributes),
 	}}, &deleteResponse)
-	if deleteResponse.Diagnostics.HasError() {
-		t.Fatalf("Delete diagnostics: %+v", deleteResponse.Diagnostics)
+	if !deleteResponse.Diagnostics.HasError() || !strings.Contains(fmt.Sprint(deleteResponse.Diagnostics), context.DeadlineExceeded.Error()) {
+		t.Fatalf("configured Delete diagnostics = %+v, want deadline exceeded", deleteResponse.Diagnostics)
 	}
 
-	want := []time.Duration{
-		7 * time.Minute,
-		time.Minute,
-		2 * time.Minute,
-		3 * time.Minute,
-		time.Minute,
-		4 * time.Minute,
-		time.Minute,
-	}
-	if !reflect.DeepEqual(retryTimeouts, want) {
-		t.Fatalf("operation retry timeouts = %v, want %v", retryTimeouts, want)
+	// A timed-out Delete write still performs its existing compensation Describe
+	// to distinguish an already-absent window from a real delete failure. The
+	// write itself and the other three operations must not issue any RPC.
+	wantConfiguredCalls := map[string]int{"DescribePlanMaintenanceWindows": 1}
+	if !reflect.DeepEqual(rpcCalls, wantConfiguredCalls) {
+		t.Fatalf("configured operation RPC calls = %v, want only one Delete compensation Describe", rpcCalls)
 	}
 
-	retryTimeouts = retryTimeouts[:0]
+	rpcCalls = make(map[string]int)
 	deleted = false
 	defaultPlanAttributes := make(map[string]tftypes.Value, len(planAttributes))
 	for name, value := range planAttributes {
@@ -916,17 +909,14 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 	if defaultDeleteResponse.Diagnostics.HasError() {
 		t.Fatalf("default Delete diagnostics: %+v", defaultDeleteResponse.Diagnostics)
 	}
-	wantDefaults := []time.Duration{
-		5 * time.Minute,
-		time.Minute,
-		time.Minute,
-		5 * time.Minute,
-		time.Minute,
-		5 * time.Minute,
-		time.Minute,
+	wantCalls := map[string]int{
+		"CreatePlanMaintenanceWindow":    1,
+		"ModifyPlanMaintenanceWindow":    1,
+		"DeletePlanMaintenanceWindow":    1,
+		"DescribePlanMaintenanceWindows": 4,
 	}
-	if !reflect.DeepEqual(retryTimeouts, wantDefaults) {
-		t.Fatalf("default operation retry timeouts = %v, want %v", retryTimeouts, wantDefaults)
+	if !reflect.DeepEqual(rpcCalls, wantCalls) {
+		t.Fatalf("default operation RPC calls = %v, want %v", rpcCalls, wantCalls)
 	}
 }
 
