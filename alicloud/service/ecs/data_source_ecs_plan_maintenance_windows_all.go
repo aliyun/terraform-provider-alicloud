@@ -1,5 +1,8 @@
 package ecs
 
+// This file uses an _all suffix because a final _windows.go filename would make
+// Go select this cross-platform data source only for Windows builds.
+
 import (
 	"context"
 	"fmt"
