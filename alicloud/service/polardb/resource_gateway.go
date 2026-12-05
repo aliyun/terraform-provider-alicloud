@@ -36,7 +36,7 @@ func ResourceGateway() *schema.Resource {
 				Description: "The zone ID of the PolarDB gateway.",
 			},
 			"db_cluster_class": {
-				Type: schema.TypeString, Optional: true, ForceNew: true,
+				Type: schema.TypeString, Optional: true, Computed: true, ForceNew: true,
 				Description: "The specifications of the PolarDB gateway.",
 			},
 			"pay_type": {
@@ -71,7 +71,7 @@ func ResourceGateway() *schema.Resource {
 				Description: "The ID of the security group.",
 			},
 			"db_type": {
-				Type: schema.TypeString, Optional: true, ForceNew: true,
+				Type: schema.TypeString, Optional: true, Computed: true, ForceNew: true,
 				ValidateFunc: validators.StringInSlice([]string{"MySQL", "PostgreSQL"}, false),
 				Description:  "The database engine. Valid values: `MySQL`, `PostgreSQL`.",
 			},
