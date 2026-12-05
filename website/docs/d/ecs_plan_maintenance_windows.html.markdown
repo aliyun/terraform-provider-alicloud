@@ -14,7 +14,7 @@ For information on the API and its fields, see [DescribePlanMaintenanceWindows](
 
 -> **NOTE:** Available since v2.6.0.
 
--> **NOTE:** The data source follows the whole `NextToken` pagination of `DescribePlanMaintenanceWindows` before applying `name_regex`, so the result is complete regardless of the number of windows in the region.
+-> **NOTE:** The data source follows the whole `NextToken` pagination of `DescribePlanMaintenanceWindows` before applying `name_regex`, so the result is complete regardless of the number of matching windows.
 
 -> **NOTE:** The default read budget is `1m` for each page request. See [Timeouts](#timeouts) for configuration.
 

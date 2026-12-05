@@ -8,19 +8,23 @@ description: |-
 
 # alicloud_ecs_plan_maintenance_window
 
-Provides an ECS Plan Maintenance Window resource. A plan maintenance window tells ECS when planned maintenance actions (Redeploy, PerformanceImpact, Reboot) may run on the instances matched by its target-resource filter.
+Provides an ECS Plan Maintenance Window resource. A plan maintenance window tells ECS when planned maintenance actions may run on the instances matched by its target-resource filter.
 
 For information about ECS Plan Maintenance Window and how to use it, see [What is PlanMaintenanceWindow](https://next.api.alibabacloud.com/document/Ecs/2014-05-26/CreatePlanMaintenanceWindow).
 
 -> **NOTE:** Available since v2.6.0.
 
+-> **NOTE:** The window applies to matching ECS instances across all regions in the account. The provider region only routes API requests; it does not limit the window's target resources.
+
+-> **NOTE:** `Redeploy` allows system maintenance to redeploy matched instances. On instances with local disks, redeployment erases all data on the local disks. Back up important data or migrate it to cloud disks before selecting `Redeploy`.
+
 -> **NOTE:** The `start_time` and `end_time` values of `time_period.0.range_list` are in UTC, and each range must span at least 2 hours. Hours range from `00` to `23`; minutes support only `00`.
 
--> **NOTE:** For `Weekly` windows, the time format is `Monday,01:00` (weekday is substitutable, Sunday included); for `Daily` windows, it is `01:00`.
+-> **NOTE:** For `Weekly` windows, the time format is `Monday,01:00` (weekday is substitutable, `Sunday` included); for `Daily` windows, it is `01:00`.
 
 -> **NOTE:** `min_maintenance_interval` accepts values from `1` to `48` hours and defaults to `1` hour. It is only supported when `support_maintenance_action` is `Reboot` or `Redeploy`; it cannot be set when `support_maintenance_action` is `PerformanceImpact`.
 
--> **NOTE:** The default operation budgets are `5m` for create, update and delete, and `1m` for read. See [Timeouts](#timeouts) for configuration.
+-> **NOTE:** The default operation budgets are `5m` for `create`, `update` and `delete`, and `1m` for `read`. See [Timeouts](#timeouts) for configuration.
 
 -> **NOTE:** Each window targets exactly one resource type through `scope`. `scope = "Tag"` requires `tags` and forbids `resource_group_id`; `scope = "ResourceGroup"` requires `resource_group_id` and forbids `tags`; `scope = "All"` forbids both.
 
@@ -103,7 +107,10 @@ The following arguments are supported:
 * `plan_window_name` - (Required, String) The name of the plan maintenance window. It must be 2 to 200 characters long and may contain Unicode letters and digits, plus the half-width colon (`:`), underscore (`_`), period (`.`) and hyphen (`-`).
 * `resource_group_id` - (Optional, String) The ID of the resource group that the window applies to. Required when `scope` is `ResourceGroup`; must not be set for any other `scope`.
 * `scope` - (Required, String) The scope of the target resources. Valid values: `All`, `Tag`, `ResourceGroup`. Exactly one target type is allowed: `Tag` requires `tags` and forbids `resource_group_id`; `ResourceGroup` requires `resource_group_id` and forbids `tags`; `All` forbids both.
-* `support_maintenance_action` - (Required, String) The maintenance action supported by the window. Valid values: `Redeploy`, `PerformanceImpact`, `Reboot`.
+* `support_maintenance_action` - (Required, String) The maintenance action that matching system-maintenance events may perform during the window. Valid values:
+  * `Reboot` - Restarts the instance for system maintenance.
+  * `Redeploy` - Redeploys the instance for system maintenance and can also cover system-maintenance reboot events. See the local-disk warning above.
+  * `PerformanceImpact` - Allows maintenance that may cause short-term performance degradation without restarting or redeploying the instance.
 * `tags` - (Optional, Set) The tag key-value pairs that the window applies to. Required when `scope` is `Tag`; must not be set for any other `scope`. See [`tags`](#tags) below.
 * `time_period` - (Required, List of Object) The period and time ranges of the plan maintenance window, given as a one-element list. Time values are in UTC. See [`time_period`](#time_period) below.
 
@@ -131,7 +138,7 @@ The `time_period` block supports the following attributes:
 
 The `range_list` block supports the following attributes:
 
-* `start_time` - (String) The start time of the window (UTC). `Weekly` format: `Monday,22:00` (weekday substitutable, Sunday included); `Daily` format: `22:00`. Hours: `00`-`23`; minutes: only `00` is supported.
+* `start_time` - (String) The start time of the window (UTC). `Weekly` format: `Monday,22:00` (weekday substitutable, `Sunday` included); `Daily` format: `22:00`. Hours: `00`-`23`; minutes: only `00` is supported.
 * `end_time` - (String) The end time of the window (UTC), in the same format as `start_time`. Each range must span at least 2 hours; 1-hour ranges are rejected.
 
 ## Attributes Reference
@@ -145,7 +152,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block supports `create`, `read`, `update` and `delete`. Each value uses Go duration format, such as `30s`, `5m` or `2h45m`. Defaults are `5m` for create, update and delete, and `1m` for read. The configured budget covers the corresponding API retries and convergence waits.
+The `timeouts` block supports `create`, `read`, `update` and `delete`. Each value uses Go duration format, such as `30s`, `5m` or `2h45m`. Defaults are `5m` for `create`, `update` and `delete`, and `1m` for `read`. The configured budget covers the corresponding API retries and convergence waits.
 
 ## Import
 
