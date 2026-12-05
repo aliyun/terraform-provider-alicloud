@@ -18,8 +18,12 @@ const planMaintenanceWindowReadTimeout = 1 * time.Minute
 // first page, so the whole cursor chain is walked and the item is matched by ID; a
 // window that is absent from every page is reported as NotFound.
 func (s *Service) DescribePlanMaintenanceWindow(ctx context.Context, id string) (object map[string]interface{}, err error) {
+	return s.DescribePlanMaintenanceWindowWithTimeout(ctx, id, planMaintenanceWindowReadTimeout)
+}
+
+func (s *Service) DescribePlanMaintenanceWindowWithTimeout(ctx context.Context, id string, timeout time.Duration) (object map[string]interface{}, err error) {
 	object = map[string]interface{}{}
-	items, err := s.listPlanMaintenanceWindows(ctx, map[string]interface{}{"PlanWindowId": id})
+	items, err := s.listPlanMaintenanceWindows(ctx, map[string]interface{}{"PlanWindowId": id}, timeout)
 	if err != nil {
 		return object, err
 	}
@@ -42,13 +46,17 @@ const planMaintenanceWindowMaxPages = 100
 // ListPlanMaintenanceWindows returns every plan maintenance window matching the
 // given filters.
 func (s *Service) ListPlanMaintenanceWindows(ctx context.Context, filters map[string]interface{}) (objects []map[string]interface{}, err error) {
-	return s.listPlanMaintenanceWindows(ctx, filters)
+	return s.ListPlanMaintenanceWindowsWithTimeout(ctx, filters, planMaintenanceWindowReadTimeout)
+}
+
+func (s *Service) ListPlanMaintenanceWindowsWithTimeout(ctx context.Context, filters map[string]interface{}, timeout time.Duration) (objects []map[string]interface{}, err error) {
+	return s.listPlanMaintenanceWindows(ctx, filters, timeout)
 }
 
 // listPlanMaintenanceWindows follows the whole NextToken cursor chain. Only an
 // empty token is a normal end; a repeated token or the page guard returns an
 // error so incomplete results cannot be mistaken for a complete collection.
-func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[string]interface{}) (objects []map[string]interface{}, err error) {
+func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[string]interface{}, timeout time.Duration) (objects []map[string]interface{}, err error) {
 	client := s.client
 	action := "DescribePlanMaintenanceWindows"
 	request := make(map[string]interface{})
@@ -68,7 +76,7 @@ func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[st
 			request["NextToken"] = nextToken
 		}
 		var response map[string]interface{}
-		response, err = helper.RetryWithPolicy(ctx, planMaintenanceWindowReadTimeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
+		response, err = helper.RetryWithPolicy(ctx, timeout, helper.DefaultReadPolicy(), func() (map[string]interface{}, error) {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
@@ -107,8 +115,8 @@ func (s *Service) listPlanMaintenanceWindows(ctx context.Context, filters map[st
 // WaitForPlanMaintenanceWindowDeletion polls DescribePlanMaintenanceWindows until
 // the deleted window is gone, since Describe can still list it briefly after
 // DeletePlanMaintenanceWindow succeeds.
-func (s *Service) WaitForPlanMaintenanceWindowDeletion(ctx context.Context, id string) error {
-	deadline := time.Now().Add(planMaintenanceWindowTimeout)
+func (s *Service) WaitForPlanMaintenanceWindowDeletion(ctx context.Context, id string, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for {
 		_, err := s.DescribePlanMaintenanceWindow(ctx, id)
@@ -135,8 +143,8 @@ func (s *Service) WaitForPlanMaintenanceWindowDeletion(ctx context.Context, id s
 // WaitForPlanMaintenanceWindowUpdate polls DescribePlanMaintenanceWindows until
 // the modified window reflects the requested values, since ModifyPlanMaintenanceWindow
 // can return before the change is visible to Describe.
-func (s *Service) WaitForPlanMaintenanceWindowUpdate(ctx context.Context, id string, matches func(map[string]interface{}) (bool, error)) (map[string]interface{}, error) {
-	deadline := time.Now().Add(planMaintenanceWindowTimeout)
+func (s *Service) WaitForPlanMaintenanceWindowUpdate(ctx context.Context, id string, matches func(map[string]interface{}) (bool, error), timeout time.Duration) (map[string]interface{}, error) {
+	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for {
 		object, err := s.DescribePlanMaintenanceWindow(ctx, id)
@@ -175,8 +183,8 @@ func (s *Service) WaitForPlanMaintenanceWindowUpdate(ctx context.Context, id str
 // WaitForPlanMaintenanceWindow polls DescribePlanMaintenanceWindows until the
 // just-created window is visible. CreatePlanMaintenanceWindow can return the ID
 // before the window is queryable, so an immediate Describe may report it absent.
-func (s *Service) WaitForPlanMaintenanceWindow(ctx context.Context, id string) (map[string]interface{}, error) {
-	deadline := time.Now().Add(planMaintenanceWindowTimeout)
+func (s *Service) WaitForPlanMaintenanceWindow(ctx context.Context, id string, timeout time.Duration) (map[string]interface{}, error) {
+	deadline := time.Now().Add(timeout)
 	var lastErr error
 	for {
 		object, err := s.DescribePlanMaintenanceWindow(ctx, id)

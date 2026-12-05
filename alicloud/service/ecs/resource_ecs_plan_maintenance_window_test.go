@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -189,12 +190,17 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete(t *testing.T) {
 						"value": "Platform",
 					}),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "min_maintenance_interval", "48"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "timeouts.create", "10m"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "timeouts.read", "2m"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "timeouts.update", "10m"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "timeouts.delete", "10m"),
 				),
 			},
 			{
-				ResourceName:      planMaintenanceWindowResourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            planMaintenanceWindowResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
 			},
 			{
 				Config: testAccPlanMaintenanceWindowConfigCompleteUpdated(name),
@@ -202,6 +208,8 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete(t *testing.T) {
 					checkPlanMaintenanceWindowIdStable(&windowId),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "plan_window_name", name+"-upd"),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "min_maintenance_interval", "12"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "timeouts.read", "2m"),
+					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "timeouts.update", "10m"),
 					resource.TestCheckResourceAttr(planMaintenanceWindowResourceId, "tags.#", "2"),
 					resource.TestCheckTypeSetElemNestedAttrs(planMaintenanceWindowResourceId, "tags.*", map[string]string{
 						"key":   "Team",
@@ -210,9 +218,10 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      planMaintenanceWindowResourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            planMaintenanceWindowResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
 			},
 			{
 				Config: testAccPlanMaintenanceWindowConfigCompleteActionPeriodDefaults(name),
@@ -231,9 +240,10 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      planMaintenanceWindowResourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            planMaintenanceWindowResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
 			},
 			{
 				Config: testAccPlanMaintenanceWindowConfigCompleteScopeAll(name),
@@ -245,9 +255,10 @@ func TestAccAliCloudECSPlanMaintenanceWindow_complete(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:      planMaintenanceWindowResourceId,
-				ImportState:       true,
-				ImportStateVerify: true,
+				ResourceName:            planMaintenanceWindowResourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"timeouts"},
 			},
 		},
 	})
@@ -375,6 +386,11 @@ func TestAccAliCloudECSPlanMaintenanceWindow_invalidTargets(t *testing.T) {
 				Config:      testAccPlanMaintenanceWindowConfigInvalidPerformanceInterval(name),
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`min_maintenance_interval is only supported when support_maintenance_action`),
+			},
+			{
+				Config:      testAccPlanMaintenanceWindowConfigInvalidTargetFields(name, "scope = \"All\"\n  timeouts {\n    create = \"not-a-duration\"\n  }"),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`Invalid Attribute Value Time Duration`),
 			},
 		},
 	})
@@ -710,6 +726,210 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowProtocolCreateReadFailurePreservesI
 	}
 }
 
+func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.T) {
+	client := newPlanMaintenanceWindowTestClient()
+	resourceImpl := ecs.NewPlanMaintenanceWindowResource()
+	configurable, ok := resourceImpl.(fwresource.ResourceWithConfigure)
+	if !ok {
+		t.Fatalf("resource does not support Configure")
+	}
+	var configureResponse fwresource.ConfigureResponse
+	configurable.Configure(context.Background(), fwresource.ConfigureRequest{ProviderData: client}, &configureResponse)
+	if configureResponse.Diagnostics.HasError() {
+		t.Fatalf("Configure diagnostics: %+v", configureResponse.Diagnostics)
+	}
+
+	var schemaResponse fwresource.SchemaResponse
+	resourceImpl.Schema(context.Background(), fwresource.SchemaRequest{}, &schemaResponse)
+	if schemaResponse.Diagnostics.HasError() {
+		t.Fatalf("Schema diagnostics: %+v", schemaResponse.Diagnostics)
+	}
+	objectType, ok := schemaResponse.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("unexpected resource schema type %T", schemaResponse.Schema.Type().TerraformType(context.Background()))
+	}
+
+	periodListType := objectType.AttributeTypes["time_period"].(tftypes.List)
+	periodObjectType := periodListType.ElementType.(tftypes.Object)
+	rangeListType := periodObjectType.AttributeTypes["range_list"].(tftypes.List)
+	rangeObjectType := rangeListType.ElementType.(tftypes.Object)
+	rangeValue := tftypes.NewValue(rangeObjectType, map[string]tftypes.Value{
+		"start_time": tftypes.NewValue(tftypes.String, "01:00"),
+		"end_time":   tftypes.NewValue(tftypes.String, "03:00"),
+	})
+	periodValue := tftypes.NewValue(periodObjectType, map[string]tftypes.Value{
+		"period_unit": tftypes.NewValue(tftypes.String, "Daily"),
+		"range_list":  tftypes.NewValue(rangeListType, []tftypes.Value{rangeValue}),
+	})
+
+	planAttributes := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attributeType := range objectType.AttributeTypes {
+		planAttributes[name] = tftypes.NewValue(attributeType, nil)
+	}
+	planAttributes["plan_window_name"] = tftypes.NewValue(tftypes.String, "tf-testAcc-timeouts")
+	planAttributes["enable"] = tftypes.NewValue(tftypes.Bool, true)
+	planAttributes["support_maintenance_action"] = tftypes.NewValue(tftypes.String, "Redeploy")
+	planAttributes["time_period"] = tftypes.NewValue(periodListType, []tftypes.Value{periodValue})
+	planAttributes["scope"] = tftypes.NewValue(tftypes.String, "All")
+	timeoutsType := objectType.AttributeTypes["timeouts"].(tftypes.Object)
+	planAttributes["timeouts"] = tftypes.NewValue(timeoutsType, map[string]tftypes.Value{
+		"create": tftypes.NewValue(tftypes.String, "7m"),
+		"read":   tftypes.NewValue(tftypes.String, "2m"),
+		"update": tftypes.NewValue(tftypes.String, "3m"),
+		"delete": tftypes.NewValue(tftypes.String, "4m"),
+	})
+	stateAttributes := make(map[string]tftypes.Value, len(planAttributes))
+	for name, value := range planAttributes {
+		stateAttributes[name] = value
+	}
+	stateAttributes["id"] = tftypes.NewValue(tftypes.String, "pw-timeouts")
+	stateAttributes["plan_window_id"] = tftypes.NewValue(tftypes.String, "pw-timeouts")
+
+	responseItem := planMaintenanceWindowItemFixture("pw-timeouts", "tf-testAcc-timeouts")
+	responseItem["Enable"] = true
+	responseItem["SupportMaintenanceAction"] = "Redeploy"
+	responseItem["MinMaintenanceInterval"] = 1
+	responseItem["TimePeriod"] = map[string]interface{}{
+		"PeriodUnit": "Daily",
+		"RangeList":  []interface{}{map[string]interface{}{"StartTime": "01:00", "EndTime": "03:00"}},
+	}
+	responseItem["TargetResource"] = map[string]interface{}{"Scope": "All"}
+	responseItem["CreateTime"] = "2026-12-05T00:00:00Z"
+	responseItem["ModifiedTime"] = "2026-12-05T00:00:00Z"
+	deleted := false
+	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
+		func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			switch action {
+			case "CreatePlanMaintenanceWindow":
+				return map[string]interface{}{"PlanWindowId": "pw-timeouts"}, nil
+			case "ModifyPlanMaintenanceWindow", "DeletePlanMaintenanceWindow":
+				if action == "DeletePlanMaintenanceWindow" {
+					deleted = true
+				}
+				return map[string]interface{}{}, nil
+			case "DescribePlanMaintenanceWindows":
+				if deleted {
+					return map[string]interface{}{"PlanMaintenanceWindowList": []interface{}{}, "NextToken": ""}, nil
+				}
+				return map[string]interface{}{"PlanMaintenanceWindowList": []interface{}{responseItem}, "NextToken": ""}, nil
+			default:
+				return nil, fmt.Errorf("unexpected action %s", action)
+			}
+		})
+	defer rpcPatches.Reset()
+	var retryTimeouts []time.Duration
+	timeoutPatches := capturePlanMaintenanceWindowRetryTimeouts(&retryTimeouts)
+	defer timeoutPatches.Reset()
+	nullState := tftypes.NewValue(objectType, nil)
+
+	createResponse := fwresource.CreateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+	resourceImpl.Create(context.Background(), fwresource.CreateRequest{Plan: tfsdk.Plan{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, planAttributes),
+	}}, &createResponse)
+	if createResponse.Diagnostics.HasError() {
+		t.Fatalf("Create diagnostics: %+v", createResponse.Diagnostics)
+	}
+
+	readResponse := fwresource.ReadResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, stateAttributes)}}
+	resourceImpl.Read(context.Background(), fwresource.ReadRequest{State: tfsdk.State{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, stateAttributes),
+	}}, &readResponse)
+	if readResponse.Diagnostics.HasError() {
+		t.Fatalf("Read diagnostics: %+v", readResponse.Diagnostics)
+	}
+
+	updateResponse := fwresource.UpdateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+	resourceImpl.Update(context.Background(), fwresource.UpdateRequest{
+		Plan:  tfsdk.Plan{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, planAttributes)},
+		State: tfsdk.State{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, stateAttributes)},
+	}, &updateResponse)
+	if updateResponse.Diagnostics.HasError() {
+		t.Fatalf("Update diagnostics: %+v", updateResponse.Diagnostics)
+	}
+
+	deleteResponse := fwresource.DeleteResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+	resourceImpl.Delete(context.Background(), fwresource.DeleteRequest{State: tfsdk.State{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, stateAttributes),
+	}}, &deleteResponse)
+	if deleteResponse.Diagnostics.HasError() {
+		t.Fatalf("Delete diagnostics: %+v", deleteResponse.Diagnostics)
+	}
+
+	want := []time.Duration{
+		7 * time.Minute,
+		time.Minute,
+		2 * time.Minute,
+		3 * time.Minute,
+		time.Minute,
+		4 * time.Minute,
+		time.Minute,
+	}
+	if !reflect.DeepEqual(retryTimeouts, want) {
+		t.Fatalf("operation retry timeouts = %v, want %v", retryTimeouts, want)
+	}
+
+	retryTimeouts = retryTimeouts[:0]
+	deleted = false
+	defaultPlanAttributes := make(map[string]tftypes.Value, len(planAttributes))
+	for name, value := range planAttributes {
+		defaultPlanAttributes[name] = value
+	}
+	defaultPlanAttributes["timeouts"] = tftypes.NewValue(timeoutsType, nil)
+	defaultStateAttributes := make(map[string]tftypes.Value, len(stateAttributes))
+	for name, value := range stateAttributes {
+		defaultStateAttributes[name] = value
+	}
+	defaultStateAttributes["timeouts"] = tftypes.NewValue(timeoutsType, nil)
+
+	defaultCreateResponse := fwresource.CreateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+	resourceImpl.Create(context.Background(), fwresource.CreateRequest{Plan: tfsdk.Plan{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, defaultPlanAttributes),
+	}}, &defaultCreateResponse)
+	if defaultCreateResponse.Diagnostics.HasError() {
+		t.Fatalf("default Create diagnostics: %+v", defaultCreateResponse.Diagnostics)
+	}
+	defaultReadResponse := fwresource.ReadResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, defaultStateAttributes)}}
+	resourceImpl.Read(context.Background(), fwresource.ReadRequest{State: tfsdk.State{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, defaultStateAttributes),
+	}}, &defaultReadResponse)
+	if defaultReadResponse.Diagnostics.HasError() {
+		t.Fatalf("default Read diagnostics: %+v", defaultReadResponse.Diagnostics)
+	}
+	defaultUpdateResponse := fwresource.UpdateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+	resourceImpl.Update(context.Background(), fwresource.UpdateRequest{
+		Plan:  tfsdk.Plan{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, defaultPlanAttributes)},
+		State: tfsdk.State{Schema: schemaResponse.Schema, Raw: tftypes.NewValue(objectType, defaultStateAttributes)},
+	}, &defaultUpdateResponse)
+	if defaultUpdateResponse.Diagnostics.HasError() {
+		t.Fatalf("default Update diagnostics: %+v", defaultUpdateResponse.Diagnostics)
+	}
+	defaultDeleteResponse := fwresource.DeleteResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+	resourceImpl.Delete(context.Background(), fwresource.DeleteRequest{State: tfsdk.State{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, defaultStateAttributes),
+	}}, &defaultDeleteResponse)
+	if defaultDeleteResponse.Diagnostics.HasError() {
+		t.Fatalf("default Delete diagnostics: %+v", defaultDeleteResponse.Diagnostics)
+	}
+	wantDefaults := []time.Duration{
+		5 * time.Minute,
+		time.Minute,
+		time.Minute,
+		5 * time.Minute,
+		time.Minute,
+		5 * time.Minute,
+		time.Minute,
+	}
+	if !reflect.DeepEqual(retryTimeouts, wantDefaults) {
+		t.Fatalf("default operation retry timeouts = %v, want %v", retryTimeouts, wantDefaults)
+	}
+}
+
 func TestUnitAliCloudEcsPlanMaintenanceWindowPreCancelledContextSkipsRpc(t *testing.T) {
 	client := newPlanMaintenanceWindowTestClient()
 	calls := 0
@@ -903,6 +1123,7 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   }]
 
   scope = "All"
+
 }
 `, name)
 }
@@ -927,6 +1148,7 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   }]
 
   scope = "All"
+
 }
 `, name)
 }
@@ -963,6 +1185,13 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   }]
 
   min_maintenance_interval = 48
+
+  timeouts {
+    create = "10m"
+    read   = "2m"
+    update = "10m"
+    delete = "10m"
+  }
 }
 `, name)
 }
@@ -999,6 +1228,13 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   }]
 
   min_maintenance_interval = 12
+
+  timeouts {
+    create = "10m"
+    read   = "2m"
+    update = "10m"
+    delete = "10m"
+  }
 }
 `, name)
 }
@@ -1030,6 +1266,13 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
     key   = "Team"
     value = "CoreInfra"
   }]
+
+  timeouts {
+    create = "10m"
+    read   = "2m"
+    update = "10m"
+    delete = "10m"
+  }
 }
 `, name)
 }
@@ -1054,6 +1297,13 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   }]
 
   scope = "All"
+
+  timeouts {
+    create = "10m"
+    read   = "2m"
+    update = "10m"
+    delete = "10m"
+  }
 }
 `, name)
 }

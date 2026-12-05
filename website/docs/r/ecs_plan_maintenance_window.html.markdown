@@ -20,6 +20,8 @@ For information about ECS Plan Maintenance Window and how to use it, see [What i
 
 -> **NOTE:** `min_maintenance_interval` accepts values from `1` to `48` hours and defaults to `1` hour. It is only supported when `support_maintenance_action` is `Reboot` or `Redeploy`; it cannot be set when `support_maintenance_action` is `PerformanceImpact`.
 
+-> **NOTE:** The default operation budgets are `5m` for create, update and delete, and `1m` for read. See [Timeouts](#timeouts) for configuration.
+
 -> **NOTE:** Each window targets exactly one resource type through `scope`. `scope = "Tag"` requires `tags` and forbids `resource_group_id`; `scope = "ResourceGroup"` requires `resource_group_id` and forbids `tags`; `scope = "All"` forbids both.
 
 ## Example Usage
@@ -55,6 +57,13 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
   scope = "All"
 
   min_maintenance_interval = 24
+
+  timeouts {
+    create = "10m"
+    read   = "2m"
+    update = "10m"
+    delete = "10m"
+  }
 }
 ```
 
@@ -133,6 +142,10 @@ The following attributes are exported:
 * `min_maintenance_interval` - (Optional, Int) The minimum interval between planned maintenance actions on the same instance, in hours. Defaults to `1`; only set for `Reboot`/`Redeploy` windows.
 * `create_time` - (Computed, String) The creation time of the plan maintenance window, in ISO 8601 UTC format `yyyy-MM-ddTHH:mm:ssZ`.
 * `modified_time` - (Computed, String) The last modification time of the plan maintenance window.
+
+## Timeouts
+
+The `timeouts` block supports `create`, `read`, `update` and `delete`. Each value uses Go duration format, such as `30s`, `5m` or `2h45m`. Defaults are `5m` for create, update and delete, and `1m` for read. The configured budget covers the corresponding API retries and convergence waits.
 
 ## Import
 

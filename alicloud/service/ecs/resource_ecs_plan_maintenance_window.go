@@ -12,6 +12,7 @@ import (
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	logs "github.com/aliyun/terraform-provider-alicloud/alicloud/logs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	resourceTimeouts "github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -27,9 +28,7 @@ import (
 
 const planMaintenanceWindowTypeName = "alicloud_ecs_plan_maintenance_window"
 
-// planMaintenanceWindowTimeout is the internal retry/wait budget for each write
-// call, matching the SDKv2 resource default of 5 minutes. It is not a
-// user-configurable terraform `timeouts` block.
+// planMaintenanceWindowTimeout is the default write and convergence-wait budget.
 const planMaintenanceWindowTimeout = 5 * time.Minute
 
 // The provider serves protocol 5 through the tf5muxserver, which cannot carry
@@ -74,18 +73,19 @@ type planMaintenanceWindowResource struct {
 }
 
 type planMaintenanceWindowResourceModel struct {
-	Id                       types.String `tfsdk:"id"`
-	PlanWindowId             types.String `tfsdk:"plan_window_id"`
-	PlanWindowName           types.String `tfsdk:"plan_window_name"`
-	Enable                   types.Bool   `tfsdk:"enable"`
-	SupportMaintenanceAction types.String `tfsdk:"support_maintenance_action"`
-	TimePeriod               types.List   `tfsdk:"time_period"`
-	Scope                    types.String `tfsdk:"scope"`
-	Tags                     types.Set    `tfsdk:"tags"`
-	ResourceGroupId          types.String `tfsdk:"resource_group_id"`
-	MinMaintenanceInterval   types.Int64  `tfsdk:"min_maintenance_interval"`
-	CreateTime               types.String `tfsdk:"create_time"`
-	ModifiedTime             types.String `tfsdk:"modified_time"`
+	Id                       types.String           `tfsdk:"id"`
+	PlanWindowId             types.String           `tfsdk:"plan_window_id"`
+	PlanWindowName           types.String           `tfsdk:"plan_window_name"`
+	Enable                   types.Bool             `tfsdk:"enable"`
+	SupportMaintenanceAction types.String           `tfsdk:"support_maintenance_action"`
+	TimePeriod               types.List             `tfsdk:"time_period"`
+	Scope                    types.String           `tfsdk:"scope"`
+	Tags                     types.Set              `tfsdk:"tags"`
+	ResourceGroupId          types.String           `tfsdk:"resource_group_id"`
+	MinMaintenanceInterval   types.Int64            `tfsdk:"min_maintenance_interval"`
+	CreateTime               types.String           `tfsdk:"create_time"`
+	ModifiedTime             types.String           `tfsdk:"modified_time"`
+	Timeouts                 resourceTimeouts.Value `tfsdk:"timeouts"`
 }
 
 func (r *planMaintenanceWindowResource) Metadata(ctx context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -261,12 +261,26 @@ func (r *planMaintenanceWindowResource) Schema(ctx context.Context, req resource
 				Description: "The last modification time of the plan maintenance window.",
 			},
 		},
+		Blocks: map[string]schema.Block{
+			"timeouts": resourceTimeouts.Block(ctx, resourceTimeouts.Opts{
+				Create: true,
+				Read:   true,
+				Update: true,
+				Delete: true,
+			}),
+		},
 	}
 }
 
 func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan planMaintenanceWindowResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	operationTimeout, timeoutDiagnostics := plan.Timeouts.Create(ctx, planMaintenanceWindowTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -282,7 +296,7 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 	}
 
 	var response map[string]interface{}
-	response, err = helper.RetryWithPolicy(ctx, planMaintenanceWindowTimeout, helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {
+	response, err = helper.RetryWithPolicy(ctx, operationTimeout, helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -323,7 +337,7 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 		return
 	}
 
-	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindow(ctx, windowId)
+	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindow(ctx, windowId, operationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling DescribePlanMaintenanceWindows", planMaintenanceWindowTypeName),
@@ -349,7 +363,13 @@ func (r *planMaintenanceWindowResource) Read(ctx context.Context, req resource.R
 		return
 	}
 
-	object, err := NewService(r.Meta()).DescribePlanMaintenanceWindow(ctx, state.Id.ValueString())
+	operationTimeout, timeoutDiagnostics := state.Timeouts.Read(ctx, planMaintenanceWindowReadTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	object, err := NewService(r.Meta()).DescribePlanMaintenanceWindowWithTimeout(ctx, state.Id.ValueString(), operationTimeout)
 	if err != nil {
 		if errs.NotFoundError(err) {
 			resp.State.RemoveResource(ctx)
@@ -372,6 +392,7 @@ func (r *planMaintenanceWindowResource) Read(ctx context.Context, req resource.R
 	// On import the prior state holds only the ID (plan_window_name is null), so
 	// every attribute is read from the API; for a managed refresh, keep Optional
 	// attributes that the configuration left unset to avoid server-default drift.
+	newState.Timeouts = state.Timeouts
 	if !state.PlanWindowName.IsNull() {
 		newState = planMaintenanceWindowPreserveOptional(newState, state)
 	}
@@ -382,6 +403,12 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 	var plan, state planMaintenanceWindowResourceModel
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	operationTimeout, timeoutDiagnostics := plan.Timeouts.Update(ctx, planMaintenanceWindowTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -398,7 +425,7 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 	request["PlanWindowId"] = state.Id.ValueString()
 
 	var response map[string]interface{}
-	response, err = helper.RetryWithPolicy(ctx, planMaintenanceWindowTimeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+	response, err = helper.RetryWithPolicy(ctx, operationTimeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -413,7 +440,7 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 		return
 	}
 
-	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindowUpdate(ctx, state.Id.ValueString(), planMaintenanceWindowUpdateMatcher(&plan))
+	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindowUpdate(ctx, state.Id.ValueString(), planMaintenanceWindowUpdateMatcher(&plan), operationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling DescribePlanMaintenanceWindows", planMaintenanceWindowTypeName),
@@ -439,13 +466,19 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 		return
 	}
 
+	operationTimeout, timeoutDiagnostics := state.Timeouts.Delete(ctx, planMaintenanceWindowTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	action := "DeletePlanMaintenanceWindow"
 	request := map[string]interface{}{
 		"PlanWindowId": state.Id.ValueString(),
 		"RegionId":     r.Meta().RegionId,
 	}
 
-	response, err := helper.RetryWithPolicy(ctx, planMaintenanceWindowTimeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+	response, err := helper.RetryWithPolicy(ctx, operationTimeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
@@ -469,7 +502,7 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 
 	// Confirm the window is gone so a following refresh or destroy does not
 	// still observe it; Describe can lag behind DeletePlanMaintenanceWindow.
-	if waitErr := NewService(r.Meta()).WaitForPlanMaintenanceWindowDeletion(ctx, state.Id.ValueString()); waitErr != nil {
+	if waitErr := NewService(r.Meta()).WaitForPlanMaintenanceWindowDeletion(ctx, state.Id.ValueString(), operationTimeout); waitErr != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: waiting for removal", planMaintenanceWindowTypeName),
 			errs.WrapErrorf(waitErr, "Deleting %s: waiting for removal", planMaintenanceWindowTypeName).Error(),
@@ -805,6 +838,7 @@ func planMaintenanceWindowUpdateMatcher(plan *planMaintenanceWindowResourceModel
 // attribute null when the configuration (or prior state) left it unset, so a
 // server-side default does not create persistent drift.
 func planMaintenanceWindowPreserveOptional(state planMaintenanceWindowResourceModel, preserve planMaintenanceWindowResourceModel) planMaintenanceWindowResourceModel {
+	state.Timeouts = preserve.Timeouts
 	if preserve.ResourceGroupId.IsNull() || preserve.ResourceGroupId.IsUnknown() {
 		state.ResourceGroupId = types.StringNull()
 	}

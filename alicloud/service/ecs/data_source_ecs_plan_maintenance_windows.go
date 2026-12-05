@@ -7,6 +7,7 @@ import (
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/provider/fwadapt"
+	dataSourceTimeouts "github.com/hashicorp/terraform-plugin-framework-timeouts/datasource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -70,12 +71,13 @@ type planMaintenanceWindowsDataSource struct {
 }
 
 type planMaintenanceWindowsModel struct {
-	Id         types.String `tfsdk:"id"`
-	NameRegex  types.String `tfsdk:"name_regex"`
-	Enable     types.Bool   `tfsdk:"enable"`
-	OutputFile types.String `tfsdk:"output_file"`
-	Ids        types.List   `tfsdk:"ids"`
-	Windows    types.List   `tfsdk:"windows"`
+	Id         types.String             `tfsdk:"id"`
+	NameRegex  types.String             `tfsdk:"name_regex"`
+	Enable     types.Bool               `tfsdk:"enable"`
+	OutputFile types.String             `tfsdk:"output_file"`
+	Ids        types.List               `tfsdk:"ids"`
+	Windows    types.List               `tfsdk:"windows"`
+	Timeouts   dataSourceTimeouts.Value `tfsdk:"timeouts"`
 }
 
 // planMaintenanceWindowsNameRegexValidator rejects a `name_regex` that cannot
@@ -137,6 +139,9 @@ func (d *planMaintenanceWindowsDataSource) Schema(ctx context.Context, req datas
 				Description: "A list of plan maintenance windows that match the filters. Each element contains the fields returned by DescribePlanMaintenanceWindows.",
 			},
 		},
+		Blocks: map[string]schema.Block{
+			"timeouts": dataSourceTimeouts.Block(ctx),
+		},
 	}
 }
 
@@ -160,13 +165,19 @@ func (d *planMaintenanceWindowsDataSource) Read(ctx context.Context, req datasou
 		nameRegex = compiled
 	}
 
+	operationTimeout, timeoutDiagnostics := config.Timeouts.Read(ctx, planMaintenanceWindowReadTimeout)
+	resp.Diagnostics.Append(timeoutDiagnostics...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	// DescribePlanMaintenanceWindows filters server-side through Enable; the
 	// whole NextToken cursor chain is walked by the service layer.
 	filters := map[string]interface{}{}
 	if !config.Enable.IsNull() && !config.Enable.IsUnknown() {
 		filters["Enable"] = config.Enable.ValueBool()
 	}
-	items, err := NewService(d.Meta()).ListPlanMaintenanceWindows(ctx, filters)
+	items, err := NewService(d.Meta()).ListPlanMaintenanceWindowsWithTimeout(ctx, filters, operationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling DescribePlanMaintenanceWindows", planMaintenanceWindowsTypeName),

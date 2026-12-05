@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
@@ -57,6 +58,7 @@ func TestAccAliCloudECSPlanMaintenanceWindowsDataSource(t *testing.T) {
 					resource.TestCheckResourceAttrSet(planMaintenanceWindowsDataSourceId, "windows.0.modified_time"),
 					resource.TestCheckResourceAttr(planMaintenanceWindowsDataSourceId, "windows.0.min_maintenance_interval", "24"),
 					resource.TestCheckResourceAttr(planMaintenanceWindowsDataSourceId, "output_file", outputFile),
+					resource.TestCheckResourceAttr(planMaintenanceWindowsDataSourceId, "timeouts.read", "2m"),
 					testAccCheckPlanMaintenanceWindowsOutputFile(outputFile, name),
 				),
 			},
@@ -199,6 +201,144 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceResponseDecoding(t *test
 	}
 }
 
+func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceTimeoutsReachRead(t *testing.T) {
+	tests := []struct {
+		name        string
+		readTimeout string
+		want        time.Duration
+	}{
+		{name: "default", want: time.Minute},
+		{name: "configured", readTimeout: "2m", want: 2 * time.Minute},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dataSource := ecs.NewPlanMaintenanceWindowsDataSource()
+			configurable, ok := dataSource.(datasource.DataSourceWithConfigure)
+			if !ok {
+				t.Fatalf("data source does not support Configure")
+			}
+			var configureResponse datasource.ConfigureResponse
+			configurable.Configure(context.Background(), datasource.ConfigureRequest{ProviderData: newPlanMaintenanceWindowTestClient()}, &configureResponse)
+			if configureResponse.Diagnostics.HasError() {
+				t.Fatalf("Configure diagnostics: %+v", configureResponse.Diagnostics)
+			}
+
+			var schemaResponse datasource.SchemaResponse
+			dataSource.Schema(context.Background(), datasource.SchemaRequest{}, &schemaResponse)
+			if schemaResponse.Diagnostics.HasError() {
+				t.Fatalf("Schema diagnostics: %+v", schemaResponse.Diagnostics)
+			}
+			objectType, ok := schemaResponse.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+			if !ok {
+				t.Fatalf("unexpected data source schema type %T", schemaResponse.Schema.Type().TerraformType(context.Background()))
+			}
+			raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+			for name, attributeType := range objectType.AttributeTypes {
+				raw[name] = tftypes.NewValue(attributeType, nil)
+			}
+			if tc.readTimeout != "" {
+				timeoutsType := objectType.AttributeTypes["timeouts"].(tftypes.Object)
+				raw["timeouts"] = tftypes.NewValue(timeoutsType, map[string]tftypes.Value{
+					"read": tftypes.NewValue(tftypes.String, tc.readTimeout),
+				})
+			}
+
+			calls := 0
+			rpcPatches := patchRpcPostPlanMaintenanceWindowsPages(map[string]map[string]interface{}{
+				"": {"PlanMaintenanceWindowList": []interface{}{}, "NextToken": ""},
+			}, &calls)
+			defer rpcPatches.Reset()
+			var retryTimeouts []time.Duration
+			timeoutPatches := capturePlanMaintenanceWindowRetryTimeouts(&retryTimeouts)
+			defer timeoutPatches.Reset()
+
+			response := &datasource.ReadResponse{State: tfsdk.State{
+				Schema: schemaResponse.Schema,
+				Raw:    tftypes.NewValue(objectType, nil),
+			}}
+			dataSource.Read(context.Background(), datasource.ReadRequest{Config: tfsdk.Config{
+				Schema: schemaResponse.Schema,
+				Raw:    tftypes.NewValue(objectType, raw),
+			}}, response)
+			if response.Diagnostics.HasError() {
+				t.Fatalf("Read diagnostics: %+v", response.Diagnostics)
+			}
+			if calls != 1 {
+				t.Fatalf("Read made %d Describe calls, want 1", calls)
+			}
+			if len(retryTimeouts) != 1 || retryTimeouts[0] != tc.want {
+				t.Fatalf("Read retry timeouts = %v, want [%s]", retryTimeouts, tc.want)
+			}
+		})
+	}
+}
+
+func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceRepeatedTokenReturnsError(t *testing.T) {
+	pages := map[string]map[string]interface{}{
+		"": {
+			"PlanMaintenanceWindowList": []interface{}{planMaintenanceWindowItemFixture("pw-a", "a")},
+			"NextToken":                 "stuck",
+		},
+		"stuck": {
+			"PlanMaintenanceWindowList": []interface{}{planMaintenanceWindowItemFixture("pw-b", "b")},
+			"NextToken":                 "stuck",
+		},
+	}
+	calls := 0
+	patches := patchRpcPostPlanMaintenanceWindowsPages(pages, &calls)
+	defer patches.Reset()
+
+	client := newPlanMaintenanceWindowTestClient()
+	dataSource := ecs.NewPlanMaintenanceWindowsDataSource()
+	configurable, ok := dataSource.(datasource.DataSourceWithConfigure)
+	if !ok {
+		t.Fatalf("data source does not support Configure")
+	}
+	var configureResponse datasource.ConfigureResponse
+	configurable.Configure(context.Background(), datasource.ConfigureRequest{ProviderData: client}, &configureResponse)
+	if configureResponse.Diagnostics.HasError() {
+		t.Fatalf("Configure diagnostics: %+v", configureResponse.Diagnostics)
+	}
+
+	var schemaResponse datasource.SchemaResponse
+	dataSource.Schema(context.Background(), datasource.SchemaRequest{}, &schemaResponse)
+	if schemaResponse.Diagnostics.HasError() {
+		t.Fatalf("Schema diagnostics: %+v", schemaResponse.Diagnostics)
+	}
+	objectType, ok := schemaResponse.Schema.Type().TerraformType(context.Background()).(tftypes.Object)
+	if !ok {
+		t.Fatalf("unexpected data source schema type %T", schemaResponse.Schema.Type().TerraformType(context.Background()))
+	}
+	raw := make(map[string]tftypes.Value, len(objectType.AttributeTypes))
+	for name, attributeType := range objectType.AttributeTypes {
+		raw[name] = tftypes.NewValue(attributeType, nil)
+	}
+
+	response := &datasource.ReadResponse{State: tfsdk.State{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, nil),
+	}}
+	dataSource.Read(context.Background(), datasource.ReadRequest{Config: tfsdk.Config{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, raw),
+	}}, response)
+	if !response.Diagnostics.HasError() {
+		t.Fatalf("expected the data source to propagate the repeated-cursor error")
+	}
+	foundPaginationError := false
+	for _, diagnostic := range response.Diagnostics.Errors() {
+		if strings.Contains(diagnostic.Detail(), "repeated NextToken") {
+			foundPaginationError = true
+		}
+	}
+	if !foundPaginationError {
+		t.Fatalf("expected a repeated NextToken diagnostic, got: %+v", response.Diagnostics)
+	}
+	if calls != 2 {
+		t.Fatalf("expected the data source read to stop after 2 calls, made %d", calls)
+	}
+}
+
 // testAccPlanMaintenanceWindowsDataSourceConfig builds a target window plus a data
 // source filtered by the given name regex and, when enable is non-empty, by
 // enablement.
@@ -238,6 +378,10 @@ data "alicloud_ecs_plan_maintenance_windows" "default" {
   name_regex  = "%s"%s
   output_file = %q
   depends_on  = [alicloud_ecs_plan_maintenance_window.default]
+
+  timeouts {
+    read = "2m"
+  }
 }
 `, windowName, nameRegex, enableLine, outputFile)
 }

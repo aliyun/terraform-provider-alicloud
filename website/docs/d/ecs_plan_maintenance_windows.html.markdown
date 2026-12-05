@@ -16,6 +16,8 @@ For information on the API and its fields, see [DescribePlanMaintenanceWindows](
 
 -> **NOTE:** The data source follows the whole `NextToken` pagination of `DescribePlanMaintenanceWindows` before applying `name_regex`, so the result is complete regardless of the number of windows in the region.
 
+-> **NOTE:** The default read budget is `1m` for each page request. See [Timeouts](#timeouts) for configuration.
+
 ## Example Usage
 
 Basic Usage
@@ -50,7 +52,11 @@ resource "alicloud_ecs_plan_maintenance_window" "default" {
 }
 
 data "alicloud_ecs_plan_maintenance_windows" "default" {
-  name_regex = "^${var.name}$"
+  name_regex = "^${alicloud_ecs_plan_maintenance_window.default.plan_window_name}$"
+
+  timeouts {
+    read = "2m"
+  }
 }
 ```
 
@@ -120,3 +126,7 @@ The `tags` block supports the following attributes:
 
 * `key` - (String) The key of the tag.
 * `value` - (String) The value of the tag.
+
+## Timeouts
+
+The `timeouts` block supports `read`. Its value uses Go duration format, such as `30s`, `1m` or `2h45m`, and defaults to `1m`. The configured budget applies to each `DescribePlanMaintenanceWindows` page request.
