@@ -7,7 +7,8 @@ import (
 // ServicePackage returns the registration declaration of the PolarDB service.
 func ServicePackage() conns.ServicePackage {
 	return conns.ServicePackage{
-		Name: "PolarDB",
+		Name:      "PolarDB",
+		Resources: []conns.Resource{{TypeName: "alicloud_polardb_network_channel", Factory: NewNetworkChannelResource}},
 		SDKDataSources: []conns.SDKDataSource{
 			{
 				TypeName: "alicloud_polardb_network_channels",
