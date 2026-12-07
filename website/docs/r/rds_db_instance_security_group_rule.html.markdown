@@ -50,21 +50,11 @@ data "alicloud_vpcs" "default" {
   is_default = true
 }
 
-data "alicloud_vswitches" "default" {
-  vpc_id  = data.alicloud_vpcs.default.ids.0
-  zone_id = data.alicloud_db_zones.default.zones.0.id
-}
-
 resource "alicloud_vswitch" "default" {
-  count        = length(data.alicloud_vswitches.default.ids) > 0 ? 0 : 1
   vpc_id       = data.alicloud_vpcs.default.ids.0
   cidr_block   = cidrsubnet(data.alicloud_vpcs.default.vpcs[0].cidr_block, 8, 8)
   zone_id      = data.alicloud_db_zones.default.ids.0
   vswitch_name = var.name
-}
-
-locals {
-  vswitch_id = length(data.alicloud_vswitches.default.ids) > 0 ? data.alicloud_vswitches.default.ids[0] : concat(alicloud_vswitch.default.*.id, [""])[0]
 }
 
 resource "alicloud_db_instance" "default" {
@@ -73,7 +63,7 @@ resource "alicloud_db_instance" "default" {
   db_instance_storage_type = "cloud_essd"
   instance_type            = "mssql.x4.medium.s2"
   instance_storage         = data.alicloud_db_instance_classes.default.instance_classes.0.storage_range.0.min
-  vswitch_id               = local.vswitch_id
+  vswitch_id               = alicloud_vswitch.default.id
   instance_name            = var.name
 }
 
