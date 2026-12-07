@@ -72,6 +72,9 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_ecs_image_pipeline_executions", Factory: NewImagePipelineExecutionsDataSource},
 			{TypeName: "alicloud_reserved_instances", Factory: NewReservedInstancesDataSource},
 		},
+		ListResources: []conns.ListResource{
+			{TypeName: "alicloud_ecs_key_pair", Factory: NewKeyPairListResource},
+		},
 		SDKDataSources: []conns.SDKDataSource{
 			{TypeName: "alicloud_disks", Factory: dataSourceAliCloudEcsDisks},
 			{TypeName: "alicloud_ecs_activations", Factory: dataSourceEcsActivations},
