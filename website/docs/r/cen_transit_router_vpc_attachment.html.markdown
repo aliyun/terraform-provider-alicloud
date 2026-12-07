@@ -117,10 +117,10 @@ The following arguments are supported:
 * `payment_type` - (Optional, ForceNew, Computed) The billing method. The default value is `PayAsYouGo`, which specifies the pay-as-you-go billing method.
 * `tags` - (Optional, Map) The tag of the resource
 * `transit_router_attachment_description` - (Optional) The description of the VPC connection.
-The description must be 2 to 256 characters in length. The description must start with a letter but cannot start with `http://` or `https://`.
+The description must be 1 to 256 characters in length. The description must start with a letter but cannot start with `http://` or `https://`.
 * `transit_router_id` - (Optional, ForceNew, Computed) The ID of the Enterprise Edition transit router.
 * `transit_router_vpc_attachment_name` - (Optional, Computed, Available since v1.230.1) The name of the VPC connection.
-The name must be 2 to 128 characters in length, and can contain letters, digits, underscores (\_), and hyphens (-). It must start with a letter.
+The name must be 1 to 128 characters in length, and can contain letters, digits, underscores (\_), and hyphens (-). It must start with a letter.
 * `transit_router_vpc_attachment_options` - (Optional, Computed, Map, Available since v1.230.1) TransitRouterVpcAttachmentOptions
 * `vpc_id` - (Required, ForceNew) The VPC ID.
 * `vpc_owner_id` - (Optional, ForceNew, Computed) VpcOwnerId
