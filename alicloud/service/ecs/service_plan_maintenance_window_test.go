@@ -13,6 +13,7 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -47,6 +48,23 @@ func patchRpcPostPlanMaintenanceWindowsPages(pages map[string]map[string]interfa
 				return map[string]interface{}{"PlanMaintenanceWindowList": []interface{}{}}, nil
 			}
 			return response, nil
+		})
+}
+
+func patchRpcPostPlanMaintenanceWindowsDelayedPages(firstDelay, secondDelay time.Duration, calls *int, done chan<- struct{}) *gomonkey.Patches {
+	return gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
+		func(_ *connectivity.AliyunClient, _ string, _ string, _ string, _ map[string]interface{}, body map[string]interface{}, _ bool) (map[string]interface{}, error) {
+			*calls = *calls + 1
+			token, _ := body["NextToken"].(string)
+			delay := firstDelay
+			nextToken := "page-2"
+			if token == "page-2" {
+				delay = secondDelay
+				nextToken = ""
+			}
+			time.Sleep(delay)
+			done <- struct{}{}
+			return map[string]interface{}{"PlanMaintenanceWindowList": []interface{}{}, "NextToken": nextToken}, nil
 		})
 }
 

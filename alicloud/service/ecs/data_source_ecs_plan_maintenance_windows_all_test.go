@@ -8,7 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/ecs"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -204,11 +206,13 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceTimeoutsReachRead(t *tes
 	tests := []struct {
 		name         string
 		readTimeout  string
+		delayedPages bool
 		wantDeadline bool
 		wantCalls    int
 	}{
 		{name: "default", wantCalls: 1},
 		{name: "configured", readTimeout: "1ns", wantDeadline: true, wantCalls: 0},
+		{name: "delayed_second_page_shares_read_deadline", readTimeout: "200ms", delayedPages: true, wantDeadline: true, wantCalls: 2},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -244,9 +248,16 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceTimeoutsReachRead(t *tes
 			}
 
 			calls := 0
-			rpcPatches := patchRpcPostPlanMaintenanceWindowsPages(map[string]map[string]interface{}{
-				"": {"PlanMaintenanceWindowList": []interface{}{}, "NextToken": ""},
-			}, &calls)
+			var delayedDone chan struct{}
+			var rpcPatches *gomonkey.Patches
+			if tc.delayedPages {
+				delayedDone = make(chan struct{}, 2)
+				rpcPatches = patchRpcPostPlanMaintenanceWindowsDelayedPages(120*time.Millisecond, 150*time.Millisecond, &calls, delayedDone)
+			} else {
+				rpcPatches = patchRpcPostPlanMaintenanceWindowsPages(map[string]map[string]interface{}{
+					"": {"PlanMaintenanceWindowList": []interface{}{}, "NextToken": ""},
+				}, &calls)
+			}
 			defer rpcPatches.Reset()
 
 			response := &datasource.ReadResponse{State: tfsdk.State{
@@ -257,6 +268,15 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowsDataSourceTimeoutsReachRead(t *tes
 				Schema: schemaResponse.Schema,
 				Raw:    tftypes.NewValue(objectType, raw),
 			}}, response)
+			if tc.delayedPages {
+				for range 2 {
+					select {
+					case <-delayedDone:
+					case <-time.After(time.Second):
+						t.Fatal("delayed Describe page did not finish")
+					}
+				}
+			}
 			if tc.wantDeadline {
 				if !response.Diagnostics.HasError() || !strings.Contains(fmt.Sprint(response.Diagnostics), context.DeadlineExceeded.Error()) {
 					t.Fatalf("configured Read diagnostics = %+v, want deadline exceeded", response.Diagnostics)

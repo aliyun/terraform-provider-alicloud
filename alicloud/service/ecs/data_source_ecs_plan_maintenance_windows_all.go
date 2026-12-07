@@ -144,7 +144,7 @@ func (d *planMaintenanceWindowsDataSource) Schema(ctx context.Context, req datas
 		},
 		Blocks: map[string]schema.Block{
 			"timeouts": dataSourceTimeouts.BlockWithOpts(ctx, dataSourceTimeouts.Opts{
-				ReadDescription: "The retry budget for each DescribePlanMaintenanceWindows page request, as a Go duration string. Defaults to 1m when omitted.",
+				ReadDescription: "The total Read operation budget, including retries and every DescribePlanMaintenanceWindows page, as a Go duration string. Defaults to 1m when omitted.",
 			}),
 		},
 	}
@@ -175,6 +175,8 @@ func (d *planMaintenanceWindowsDataSource) Read(ctx context.Context, req datasou
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	operationCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
 
 	// DescribePlanMaintenanceWindows filters server-side through Enable; the
 	// whole NextToken cursor chain is walked by the service layer.
@@ -182,7 +184,7 @@ func (d *planMaintenanceWindowsDataSource) Read(ctx context.Context, req datasou
 	if !config.Enable.IsNull() && !config.Enable.IsUnknown() {
 		filters["Enable"] = config.Enable.ValueBool()
 	}
-	items, err := NewService(d.Meta()).ListPlanMaintenanceWindowsWithTimeout(ctx, filters, operationTimeout)
+	items, err := NewService(d.Meta()).ListPlanMaintenanceWindowsWithTimeout(operationCtx, filters, operationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling DescribePlanMaintenanceWindows", planMaintenanceWindowsTypeName),

@@ -28,7 +28,7 @@ import (
 
 const planMaintenanceWindowTypeName = "alicloud_ecs_plan_maintenance_window"
 
-// planMaintenanceWindowTimeout is the default write and convergence-wait budget.
+// planMaintenanceWindowTimeout is the default Create, Update and Delete operation budget.
 const planMaintenanceWindowTimeout = 5 * time.Minute
 
 // The provider serves protocol 5 through the tf5muxserver, which cannot carry
@@ -284,6 +284,8 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	operationCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
 
 	action := "CreatePlanMaintenanceWindow"
 	request, err := planMaintenanceWindowWriteRequest(&plan, r.Meta().RegionId)
@@ -296,8 +298,8 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 	}
 
 	var response map[string]interface{}
-	response, err = helper.RetryWithPolicy(ctx, operationTimeout, helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {
-		if err := ctx.Err(); err != nil {
+	response, err = helper.RetryWithPolicy(operationCtx, planMaintenanceWindowRemainingTimeout(operationCtx, operationTimeout), helper.NonIdempotentWritePolicy(), func() (map[string]interface{}, error) {
+		if err := operationCtx.Err(); err != nil {
 			return nil, err
 		}
 		return r.Meta().RpcPost("Ecs", "2014-05-26", action, nil, request, false)
@@ -337,7 +339,7 @@ func (r *planMaintenanceWindowResource) Create(ctx context.Context, req resource
 		return
 	}
 
-	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindow(ctx, windowId, operationTimeout)
+	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindow(operationCtx, windowId, operationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling DescribePlanMaintenanceWindows", planMaintenanceWindowTypeName),
@@ -368,8 +370,10 @@ func (r *planMaintenanceWindowResource) Read(ctx context.Context, req resource.R
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	operationCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
 
-	object, err := NewService(r.Meta()).DescribePlanMaintenanceWindowWithTimeout(ctx, state.Id.ValueString(), operationTimeout)
+	object, err := NewService(r.Meta()).DescribePlanMaintenanceWindowWithTimeout(operationCtx, state.Id.ValueString(), operationTimeout)
 	if err != nil {
 		if errs.NotFoundError(err) {
 			resp.State.RemoveResource(ctx)
@@ -412,6 +416,8 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	operationCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
 
 	action := "ModifyPlanMaintenanceWindow"
 	request, err := planMaintenanceWindowWriteRequest(&plan, r.Meta().RegionId)
@@ -425,8 +431,8 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 	request["PlanWindowId"] = state.Id.ValueString()
 
 	var response map[string]interface{}
-	response, err = helper.RetryWithPolicy(ctx, operationTimeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
-		if err := ctx.Err(); err != nil {
+	response, err = helper.RetryWithPolicy(operationCtx, planMaintenanceWindowRemainingTimeout(operationCtx, operationTimeout), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if err := operationCtx.Err(); err != nil {
 			return nil, err
 		}
 		return r.Meta().RpcPost("Ecs", "2014-05-26", action, nil, request, false)
@@ -440,7 +446,7 @@ func (r *planMaintenanceWindowResource) Update(ctx context.Context, req resource
 		return
 	}
 
-	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindowUpdate(ctx, state.Id.ValueString(), planMaintenanceWindowUpdateMatcher(&plan), operationTimeout)
+	object, err := NewService(r.Meta()).WaitForPlanMaintenanceWindowUpdate(operationCtx, state.Id.ValueString(), planMaintenanceWindowUpdateMatcher(&plan), operationTimeout)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Reading %s: calling DescribePlanMaintenanceWindows", planMaintenanceWindowTypeName),
@@ -471,6 +477,8 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 	if resp.Diagnostics.HasError() {
 		return
 	}
+	operationCtx, cancel := context.WithTimeout(ctx, operationTimeout)
+	defer cancel()
 
 	action := "DeletePlanMaintenanceWindow"
 	request := map[string]interface{}{
@@ -478,8 +486,8 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 		"RegionId":     r.Meta().RegionId,
 	}
 
-	response, err := helper.RetryWithPolicy(ctx, operationTimeout, helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
-		if err := ctx.Err(); err != nil {
+	response, err := helper.RetryWithPolicy(operationCtx, planMaintenanceWindowRemainingTimeout(operationCtx, operationTimeout), helper.DefaultWritePolicy(), func() (map[string]interface{}, error) {
+		if err := operationCtx.Err(); err != nil {
 			return nil, err
 		}
 		return r.Meta().RpcPost("Ecs", "2014-05-26", action, nil, request, false)
@@ -490,7 +498,7 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 		// delete error as "already gone" only when Describe confirms absence;
 		// otherwise keep the error.
 		if !errs.NotFoundError(err) {
-			if _, descErr := NewService(r.Meta()).DescribePlanMaintenanceWindow(ctx, state.Id.ValueString()); descErr == nil || !errs.NotFoundError(descErr) {
+			if _, descErr := NewService(r.Meta()).DescribePlanMaintenanceWindowWithTimeout(operationCtx, state.Id.ValueString(), planMaintenanceWindowRemainingTimeout(operationCtx, operationTimeout)); descErr == nil || !errs.NotFoundError(descErr) {
 				resp.Diagnostics.AddError(
 					fmt.Sprintf("Deleting %s: calling DeletePlanMaintenanceWindow", planMaintenanceWindowTypeName),
 					errs.WrapErrorf(err, "Deleting %s: calling DeletePlanMaintenanceWindow", planMaintenanceWindowTypeName).Error(),
@@ -502,7 +510,7 @@ func (r *planMaintenanceWindowResource) Delete(ctx context.Context, req resource
 
 	// Confirm the window is gone so a following refresh or destroy does not
 	// still observe it; Describe can lag behind DeletePlanMaintenanceWindow.
-	if waitErr := NewService(r.Meta()).WaitForPlanMaintenanceWindowDeletion(ctx, state.Id.ValueString(), operationTimeout); waitErr != nil {
+	if waitErr := NewService(r.Meta()).WaitForPlanMaintenanceWindowDeletion(operationCtx, state.Id.ValueString(), operationTimeout); waitErr != nil {
 		resp.Diagnostics.AddError(
 			fmt.Sprintf("Deleting %s: waiting for removal", planMaintenanceWindowTypeName),
 			errs.WrapErrorf(waitErr, "Deleting %s: waiting for removal", planMaintenanceWindowTypeName).Error(),

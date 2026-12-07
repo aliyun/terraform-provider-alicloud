@@ -16,7 +16,7 @@ For information on the API and its fields, see [DescribePlanMaintenanceWindows](
 
 -> **NOTE:** The data source follows the whole `NextToken` pagination of `DescribePlanMaintenanceWindows` before applying `name_regex`, so the result is complete regardless of the number of matching windows.
 
--> **NOTE:** The default read budget is `1m` for each page request. See [Timeouts](#timeouts) for configuration.
+-> **NOTE:** The default budget for the complete read operation, including all pages, is `1m`. See [Timeouts](#timeouts) for configuration.
 
 ## Example Usage
 
@@ -129,4 +129,4 @@ The `tags` block supports the following attributes:
 
 ## Timeouts
 
-The `timeouts` block supports `read`. Its value uses Go duration format, such as `30s`, `1m` or `2h45m`, and defaults to `1m`. The configured budget applies to each `DescribePlanMaintenanceWindows` page request.
+The `timeouts` block supports `read`. Its value uses Go duration format, such as `30s`, `1m` or `2h45m`, and defaults to `1m`. The configured budget covers the entire read operation, including retries and every `DescribePlanMaintenanceWindows` page. Each page uses only the remaining budget rather than restarting it.

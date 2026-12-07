@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
@@ -796,6 +797,8 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 	responseItem["CreateTime"] = "2026-12-05T00:00:00Z"
 	responseItem["ModifiedTime"] = "2026-12-05T00:00:00Z"
 	deleted := false
+	var describeDelay time.Duration
+	var describeDone chan struct{}
 	rpcCalls := make(map[string]int)
 	rpcPatches := gomonkey.ApplyMethod(reflect.TypeOf(&connectivity.AliyunClient{}), "RpcPost",
 		func(_ *connectivity.AliyunClient, _ string, _ string, action string, _ map[string]interface{}, _ map[string]interface{}, _ bool) (map[string]interface{}, error) {
@@ -809,6 +812,10 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 				}
 				return map[string]interface{}{}, nil
 			case "DescribePlanMaintenanceWindows":
+				if describeDelay > 0 {
+					time.Sleep(describeDelay)
+					describeDone <- struct{}{}
+				}
 				if deleted {
 					return map[string]interface{}{"PlanMaintenanceWindowList": []interface{}{}, "NextToken": ""}, nil
 				}
@@ -856,12 +863,11 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 		t.Fatalf("configured Delete diagnostics = %+v, want deadline exceeded", deleteResponse.Diagnostics)
 	}
 
-	// A timed-out Delete write still performs its existing compensation Describe
-	// to distinguish an already-absent window from a real delete failure. The
-	// write itself and the other three operations must not issue any RPC.
-	wantConfiguredCalls := map[string]int{"DescribePlanMaintenanceWindows": 1}
+	// Once the operation deadline expires, Delete compensation must not start a
+	// fresh Describe budget; the writes and all four operations issue no RPC.
+	wantConfiguredCalls := map[string]int{}
 	if !reflect.DeepEqual(rpcCalls, wantConfiguredCalls) {
-		t.Fatalf("configured operation RPC calls = %v, want only one Delete compensation Describe", rpcCalls)
+		t.Fatalf("configured operation RPC calls = %v, want no RPC after the deadlines expire", rpcCalls)
 	}
 
 	rpcCalls = make(map[string]int)
@@ -917,6 +923,40 @@ func TestUnitAliCloudEcsPlanMaintenanceWindowTimeoutsReachOperations(t *testing.
 	}
 	if !reflect.DeepEqual(rpcCalls, wantCalls) {
 		t.Fatalf("default operation RPC calls = %v, want %v", rpcCalls, wantCalls)
+	}
+
+	// The write succeeds, but its delayed readback outlives the configured Create
+	// budget. A fresh wait/read timeout would incorrectly let this Create succeed.
+	delayedPlanAttributes := make(map[string]tftypes.Value, len(defaultPlanAttributes))
+	for name, value := range defaultPlanAttributes {
+		delayedPlanAttributes[name] = value
+	}
+	delayedPlanAttributes["timeouts"] = tftypes.NewValue(timeoutsType, map[string]tftypes.Value{
+		"create": tftypes.NewValue(tftypes.String, "100ms"),
+		"read":   tftypes.NewValue(tftypes.String, nil),
+		"update": tftypes.NewValue(tftypes.String, nil),
+		"delete": tftypes.NewValue(tftypes.String, nil),
+	})
+	rpcCalls = make(map[string]int)
+	deleted = false
+	describeDelay = 150 * time.Millisecond
+	describeDone = make(chan struct{}, 1)
+	delayedCreateResponse := fwresource.CreateResponse{State: tfsdk.State{Schema: schemaResponse.Schema, Raw: nullState}}
+	resourceImpl.Create(context.Background(), fwresource.CreateRequest{Plan: tfsdk.Plan{
+		Schema: schemaResponse.Schema,
+		Raw:    tftypes.NewValue(objectType, delayedPlanAttributes),
+	}}, &delayedCreateResponse)
+	select {
+	case <-describeDone:
+	case <-time.After(time.Second):
+		t.Fatal("delayed Describe did not finish")
+	}
+	if !delayedCreateResponse.Diagnostics.HasError() || !strings.Contains(fmt.Sprint(delayedCreateResponse.Diagnostics), context.DeadlineExceeded.Error()) {
+		t.Fatalf("delayed-readback Create diagnostics = %+v, want the original Create deadline", delayedCreateResponse.Diagnostics)
+	}
+	wantDelayedCalls := map[string]int{"CreatePlanMaintenanceWindow": 1, "DescribePlanMaintenanceWindows": 1}
+	if !reflect.DeepEqual(rpcCalls, wantDelayedCalls) {
+		t.Fatalf("delayed-readback Create RPC calls = %v, want %v", rpcCalls, wantDelayedCalls)
 	}
 }
 

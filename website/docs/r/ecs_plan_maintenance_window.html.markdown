@@ -152,7 +152,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block supports `create`, `read`, `update` and `delete`. Each value uses Go duration format, such as `30s`, `5m` or `2h45m`. Defaults are `5m` for `create`, `update` and `delete`, and `1m` for `read`. The configured budget covers the corresponding API retries and convergence waits.
+The `timeouts` block supports `create`, `read`, `update` and `delete`. Each value uses Go duration format, such as `30s`, `5m` or `2h45m`. Defaults are `5m` for `create`, `update` and `delete`, and `1m` for `read`. Each configured budget covers the entire corresponding operation, including the initial API request, retries, all readback pages, convergence waits and delete-confirmation reads; later stages use only the remaining budget rather than restarting it.
 
 ## Import
 
