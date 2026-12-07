@@ -150,6 +150,7 @@ The following arguments are supported:
 * `auto_create_eip` - (Optional, Bool, Available since v1.170.0) Specifies whether to automatically create an EIP and bind the EIP to the elastic container instance.
 * `eip_bandwidth` - (Optional, Int, Available since v1.170.0) The bandwidth of the EIP. Default value: `5`.
 * `eip_instance_id` - (Optional, Available since v1.170.0) The ID of the elastic IP address (EIP).
+* `private_ip_address` - (Optional, ForceNew, Available since v2.4.0) The private IPv4 address of the container group. It must be an unused address in the CIDR block of the vSwitch specified by `vswitch_id`; when `vswitch_id` lists multiple vSwitches, set it to the vSwitch that contains this address. If it is not set, an address is allocated automatically. Use it to keep the same address when the container group is replaced: the previous group releases the address asynchronously, so the provider retries the creation while the API returns `PrivateIpAddress.Already.InUse`, until the create timeout. The value is read back from the container group, so it is also populated on import.
 * `ephemeral_storage` - (Optional, ForceNew, Int, Available since v1.262.0) The size of the temporary storage space to add. Unit: GiB.
 * `containers` - (Required, Set) The list of containers. See [`containers`](#containers) below.
 * `init_containers` - (Optional, Set) The list of initContainers. See [`init_containers`](#init_containers) below.

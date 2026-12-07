@@ -805,6 +805,100 @@ variable "name" {
 `, name)
 }
 
+// TestAccAliCloudEciContainerGroup_privateIpAddress covers private_ip_address: the group is created
+// with the configured address, the address is read back (refresh and import), replacing the group
+// while keeping the address succeeds (the previous group releases it asynchronously, so the create is
+// retried on PrivateIpAddress.Already.InUse), and changing the address replaces the group.
+func TestAccAliCloudEciContainerGroup_privateIpAddress(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_eci_container_group.default"
+	ra := acctest.ResourceAttrInit(resourceId, AliCloudEciContainerGroupMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return eci.NewService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeEciContainerGroup")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	name := fmt.Sprintf("tf-testacceci-privateip-%d", rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudEciContainerGroupBasicDependence3)
+	// The vswitch in EcsInstanceCommonTestCase is 172.16.0.0/24.
+	config := func(groupName, privateIp string) map[string]interface{} {
+		return map[string]interface{}{
+			"container_group_name": groupName,
+			"security_group_id":    "${alicloud_security_group.default.id}",
+			"vswitch_id":           "${alicloud_vswitch.default.id}",
+			"private_ip_address":   privateIp,
+			"cpu":                  "1",
+			"memory":               "2",
+			"containers": []map[string]interface{}{
+				{
+					"name":              "private-ip",
+					"image":             fmt.Sprintf("registry-vpc.%s.aliyuncs.com/eci_open/nginx:alpine", acctest.DefaultRegionToTest),
+					"image_pull_policy": "IfNotPresent",
+					"commands":          []string{"/bin/sh"},
+					"args":              []string{"-c", "sleep 9999"},
+				},
+			},
+		}
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(config(strings.ToLower(name), "172.16.0.100")),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"container_group_name": strings.ToLower(name),
+						"private_ip_address":   "172.16.0.100",
+						"intranet_ip":          "172.16.0.100",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"image_registry_credential", "eip_bandwidth", "auto_create_eip", "termination_grace_period_seconds", "containers.0.lifecycle_pre_stop_handler_exec", "auto_match_image_cache", "containers.0.security_context.0.privileged"},
+			},
+			{
+				// container_group_name is ForceNew: the group is replaced and gets the same address back.
+				Config: testAccConfig(config(strings.ToLower(name)+"-replaced", "172.16.0.100")),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"container_group_name": strings.ToLower(name) + "-replaced",
+						"private_ip_address":   "172.16.0.100",
+						"intranet_ip":          "172.16.0.100",
+					}),
+				),
+			},
+			{
+				// private_ip_address is ForceNew.
+				Config: testAccConfig(config(strings.ToLower(name)+"-replaced", "172.16.0.101")),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(resourceId, plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"private_ip_address": "172.16.0.101",
+						"intranet_ip":        "172.16.0.101",
+					}),
+				),
+			},
+		},
+	})
+}
+
 func TestAccAliCloudEciContainerGroup_basic5(t *testing.T) {
 	var v map[string]interface{}
 	resourceId := "alicloud_eci_container_group.default"
