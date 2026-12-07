@@ -41,8 +41,8 @@ resource "alicloud_polardb_gateway" "default" {
 
 The following arguments are supported:
 
-* `zone_id` - (Optional, ForceNew, Available since v1.290.0) The zone ID of the PolarDB gateway.
-* `db_cluster_class` - (Optional, ForceNew, Available since v1.290.0) The specifications of the PolarDB gateway.
+* `zone_id` - (Optional, ForceNew, Available since v1.290.0) The zone ID of the PolarDB gateway. If not specified, it is inferred from the zone of the specified `vswitch_id`.
+* `db_cluster_class` - (Optional, Computed, ForceNew, Available since v1.290.0) The specifications of the PolarDB gateway. If not specified, the value returned by the gateway attribute API is used, so omitting it does not force replacement.
 * `pay_type` - (Required, ForceNew, Available since v1.290.0) The billing method. Valid values: `Postpaid`, `Prepaid`.
 * `auto_renew` - (Optional, ForceNew, Available since v1.290.0) Whether to enable automatic renewal for a subscription gateway. Default value: `false`.
 * `period` - (Optional, ForceNew, Available since v1.290.0) The unit of the subscription duration. Valid values: `Month`, `Year`. This argument is required when `pay_type` is `Prepaid`.
@@ -50,7 +50,7 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew, Available since v1.290.0) The ID of the VPC.
 * `vswitch_id` - (Required, ForceNew, Available since v1.290.0) The ID of the vSwitch.
 * `security_group_id` - (Optional, ForceNew, Available since v1.290.0) The ID of the security group.
-* `db_type` - (Optional, ForceNew, Available since v1.290.0) The database engine. Valid values: `MySQL`, `PostgreSQL`.
+* `db_type` - (Optional, Computed, ForceNew, Available since v1.290.0) The database engine. Valid values: `MySQL`, `PostgreSQL`. If not specified, the value returned by the gateway attribute API is used, so omitting it does not force replacement.
 
 ## Attributes Reference
 
@@ -107,3 +107,5 @@ PolarDB Gateway can be imported using the ID, e.g.
 ```shell
 $ terraform import alicloud_polardb_gateway.example gw-abc12345678
 ```
+
+-> **NOTE:** `pay_type`, `vpc_id`, `vswitch_id`, `db_type` and `db_cluster_class` are read back from the gateway attribute API after import. `db_type` and `db_cluster_class` are also `Computed`: when they are omitted in the configuration, the read-back values are kept without forcing replacement. The API does not return `zone_id`, `security_group_id`, `auto_renew`, `period` or `used_time`, so these arguments stay empty in the imported state; setting any of them in the configuration after import will show a difference and force replacement, since they are all `ForceNew`. When `zone_id` is omitted in the configuration, it is inferred from `vswitch_id` at creation time, which keeps the imported state consistent with the configuration.
