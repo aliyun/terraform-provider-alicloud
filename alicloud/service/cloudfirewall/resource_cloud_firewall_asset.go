@@ -363,13 +363,13 @@ func (r *assetResource) Create(ctx context.Context, req resource.CreateRequest, 
 		return
 	}
 	var writeOutcomeUnknown atomic.Bool
-	response, err := helper.RetryRpcPost(opCtx, assetEnableAction, func() (map[string]interface{}, error) {
+	response, err := helper.RetryWithPolicy(opCtx, writeTimeout, helper.DefaultWritePolicy().WithExtraRetryable(assetWriteRetryableDomain), func() (map[string]interface{}, error) {
 		response, err := r.Meta().RpcPostWithContext(opCtx, assetProduct, assetAPIVersion, assetEnableAction, nil, request)
 		if assetWriteOutcomeUnknown(err) {
 			writeOutcomeUnknown.Store(true)
 		}
 		return response, err
-	}, writeTimeout, assetWriteRetryable)
+	})
 	logs.AddDebug(assetEnableAction, response, request)
 	persistUnknownIdentity := func() {
 		stateValue, stateErr := r.assetStateFromObject(map[string]interface{}{"InternetAddress": address}, plan)
@@ -582,9 +582,9 @@ func (r *assetResource) Delete(ctx context.Context, req resource.DeleteRequest, 
 		)
 		return
 	}
-	response, err := helper.RetryRpcPost(opCtx, assetDisableAction, func() (map[string]interface{}, error) {
+	response, err := helper.RetryWithPolicy(opCtx, writeTimeout, helper.DefaultWritePolicy().WithExtraRetryable(assetWriteRetryableDomain), func() (map[string]interface{}, error) {
 		return r.Meta().RpcPostWithContext(opCtx, assetProduct, assetAPIVersion, assetDisableAction, nil, request)
-	}, writeTimeout, assetWriteRetryable)
+	})
 	logs.AddDebug(assetDisableAction, response, request)
 	if err != nil {
 		budget := time.Until(deadline)
@@ -638,17 +638,20 @@ func assetWriteRequest(action, address, ipVersion string, memberUid int64) map[s
 	return request
 }
 
-// assetWriteRetryable covers the transient codes of the two write APIs (error
-// tables read from the published definition on 2026-11-18) plus the provider
-// wide 5xx, throttling and network classification.
-func assetWriteRetryable(err error) bool {
+// assetWriteRetryableDomain adds the write APIs' transient business codes to
+// the shared transport, throttling and 5xx policy.
+func assetWriteRetryableDomain(err error) bool {
 	return errs.IsExpectedErrors(err, []string{
 		"IdempotentToken.Processing",
 		"ErrorDBTxError",
 		"ErrorDBSelect",
 		"ErrorRecordLog",
 		"ErrorBandwidthPenalty",
-	}) || helper.NeedRetry(err)
+	})
+}
+
+func assetWriteRetryable(err error) bool {
+	return helper.ClassifyRetryError(err, assetWriteRetryableDomain) != helper.RetryClassNonRetryable
 }
 
 // assetWriteOutcomeUnknown classifies one attempt; Create retains identity if any attempt is unknown.
@@ -703,9 +706,6 @@ func assetErrorCause(err error) error {
 // error that clears by itself, so a single failure must not abort a read or a
 // wait that still has budget left.
 func assetReadRetryable(err error) bool {
-	if helper.NeedRetry(err) {
-		return true
-	}
 	if errs.IsExpectedErrors(err, []string{"ErrorDBSelect"}) {
 		return true
 	}
@@ -797,9 +797,9 @@ func (r *assetResource) describeAssetPages(ctx context.Context, id string, membe
 		if memberUid > 0 {
 			request["MemberUid"] = memberUid
 		}
-		response, err := helper.RetryRpcPost(ctx, assetListAction, func() (map[string]interface{}, error) {
+		response, err := helper.RetryWithPolicy(ctx, remaining, helper.DefaultReadPolicy().WithExtraRetryable(assetReadRetryable), func() (map[string]interface{}, error) {
 			return r.Meta().RpcPostWithContextUseNumber(ctx, assetProduct, assetAPIVersion, assetListAction, nil, request)
-		}, remaining, assetReadRetryable)
+		})
 		logs.AddDebug(assetListAction, response, request)
 		if err != nil {
 			return nil, lastResponse, errs.WrapErrorf(err, errs.DefaultErrorMsg, id, assetListAction, errs.AlibabaCloudSdkGoERROR)

@@ -14,7 +14,7 @@ Manages the Cloud Firewall protection switch of a public IP asset. Creating the 
 
 For information about Cloud Firewall Asset and how to use it, see [What is Asset](https://next.api.aliyun.com/document/Cloudfw/2017-12-07/DescribeAssetList).
 
--> **NOTE:** Available since v2.4.0.
+-> **NOTE:** Available since v2.6.0.
 
 -> **NOTE:** The protection of an asset is an account-wide switch: destroying this resource switches the protection of `internet_address` off. Do not manage the same public IP address with `alicloud_cloud_firewall_asset` and `alicloud_cloud_firewall_fw_switch` at the same time.
 
