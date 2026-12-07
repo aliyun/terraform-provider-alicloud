@@ -76,7 +76,28 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 
 ## Import
 
-ECS Key Pair can be imported using the id, e.g.
+In Terraform v1.12.0 and later, the [`import` block](https://developer.hashicorp.com/terraform/language/import) can be used with the `identity` attribute. For example:
+
+```terraform
+import {
+  to = alicloud_ecs_key_pair.example
+  identity = {
+    key_pair_name = "key_pair_name"
+  }
+}
+
+resource "alicloud_ecs_key_pair" "example" {
+  key_pair_name = "key_pair_name"
+}
+```
+
+### Identity Schema
+
+#### Required
+
+* `key_pair_name` (String) The name of the key pair.
+
+ECS Key Pair can be imported using the `id`, e.g.
 
 ```shell
 $ terraform import alicloud_ecs_key_pair.example <id>

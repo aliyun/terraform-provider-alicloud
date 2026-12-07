@@ -147,6 +147,39 @@ func TestUnitDocumentCheckAcceptsValidResourcePage(t *testing.T) {
 	}
 }
 
+func TestUnitDocumentCheckAcceptsIdentityImport(t *testing.T) {
+	document := validResourceDocument()
+	for i, line := range document {
+		if line != "## Import" {
+			continue
+		}
+		document = append(document[:i+1], "",
+			"```terraform",
+			"import {",
+			"  to = alicloud_demo.example",
+			"  identity = {",
+			"    name = \"example\"",
+			"  }",
+			"}",
+			"```",
+			"",
+			"### Identity Schema",
+			"",
+			"#### Required",
+			"",
+			"* `name` (String) The name.",
+			"",
+			"```shell",
+			"terraform import alicloud_demo.example <id>",
+			"```",
+		)
+		break
+	}
+	if code := checkDocument(writeDocument(t, "website/docs/r/demo.html.markdown", document)); code != 0 {
+		t.Fatalf("resource page with identity import rejected with exit code %d", code)
+	}
+}
+
 func TestUnitDocumentCheckAcceptsValidDataSourcePage(t *testing.T) {
 	if code := checkDocument(writeDocument(t, "website/docs/d/demo.html.markdown", validResourceDocument())); code != 0 {
 		t.Fatalf("valid data source page rejected with exit code %d", code)

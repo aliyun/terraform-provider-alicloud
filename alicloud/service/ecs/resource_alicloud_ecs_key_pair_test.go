@@ -35,16 +35,19 @@ func TestAccAliCloudECSKeyPair_basic9172(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
+					"key_file":          "${path.module}/private_key.pem",
+					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.0}",
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
+						"key_file":          CHECKSET,
 						"resource_group_id": CHECKSET,
 					}),
 				),
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"resource_group_id": "${data.alicloud_resource_manager_resource_groups.default.ids.1}",
 					"tags": map[string]string{
 						"Created": "TF",
 						"For":     "Test",
@@ -89,7 +92,7 @@ func TestAccAliCloudECSKeyPair_basic9172(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"public_key"},
+				ImportStateVerifyIgnore: []string{"key_file", "public_key"},
 			},
 		},
 	})

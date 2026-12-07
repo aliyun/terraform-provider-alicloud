@@ -1,5 +1,5 @@
-// Package fwadapt adapts the interceptor chain to Framework resources and data
-// sources, and injects the provider meta into them (see meta.go).
+// Package fwadapt adapts the interceptor chain to Framework resources, data
+// sources and list resources, and injects the provider meta into them (see meta.go).
 //
 // The Framework detects optional capabilities by type-asserting the registered
 // resource, so the wrapper's method set decides which capabilities the resource

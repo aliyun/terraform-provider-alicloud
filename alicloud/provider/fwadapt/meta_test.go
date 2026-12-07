@@ -8,7 +8,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/ephemeral"
-	"github.com/hashicorp/terraform-plugin-framework/list"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
@@ -121,8 +120,8 @@ func TestRemainingBasesConfigure(t *testing.T) {
 			name: "list resource",
 			configure: func(providerData interface{}) (*connectivity.AliyunClient, diag.Diagnostics) {
 				l := &stubListEmbeddingBase{}
-				var resp list.ConfigureResponse
-				l.Configure(context.Background(), list.ConfigureRequest{ProviderData: providerData}, &resp)
+				var resp resource.ConfigureResponse
+				l.Configure(context.Background(), resource.ConfigureRequest{ProviderData: providerData}, &resp)
 				return l.Meta(), resp.Diagnostics
 			},
 		},
