@@ -64,10 +64,6 @@ func NewAssetResource() resource.Resource {
 	return &assetResource{readTimeout: assetReadTimeout}
 }
 
-func NewAssetResourceWithReadTimeout(readTimeout time.Duration) resource.Resource {
-	return &assetResource{readTimeout: readTimeout}
-}
-
 type assetResource struct {
 	fwadapt.ResourceBase
 	readTimeout time.Duration

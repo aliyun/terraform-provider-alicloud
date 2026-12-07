@@ -817,12 +817,9 @@ func cloudFirewallAssetTestClientWithRequest(t *testing.T, handler func(action s
 	return client, recorder
 }
 
-func newCloudFirewallAssetUnitResource(t *testing.T, apiClient *connectivity.AliyunClient, readTimeout ...time.Duration) fwresource.Resource {
+func newCloudFirewallAssetUnitResource(t *testing.T, apiClient *connectivity.AliyunClient) fwresource.Resource {
 	t.Helper()
 	r := cloudfirewall.NewAssetResource()
-	if len(readTimeout) > 0 {
-		r = cloudfirewall.NewAssetResourceWithReadTimeout(readTimeout[0])
-	}
 	configurable, ok := r.(fwresource.ResourceWithConfigure)
 	if !ok {
 		t.Fatalf("%T does not implement resource.ResourceWithConfigure", r)
@@ -1036,23 +1033,25 @@ func TestUnitAliCloudCloudFirewallAssetReadCancelsRequestAtDeadline(t *testing.T
 					return http.StatusOK, cloudFirewallAssetPage(1, cloudFirewallAssetAsset(address, "open"))
 				}
 			})
-			r := newCloudFirewallAssetUnitResource(t, apiClient, 20*time.Millisecond)
+			r := newCloudFirewallAssetUnitResource(t, apiClient)
 			resourceSchema, objType := cloudFirewallAssetSchemaAndType(t, r)
 			stateValue := cloudFirewallAssetValue(objType, map[string]tftypes.Value{
 				"id":               tftypes.NewValue(tftypes.String, address),
 				"internet_address": tftypes.NewValue(tftypes.String, address),
 				"ip_version":       tftypes.NewValue(tftypes.String, "4"),
 			})
+			ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
+			defer cancel()
 			started := time.Now()
 			if operation == "read" {
 				resp := &fwresource.ReadResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
-				r.Read(context.Background(), fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}, resp)
+				r.Read(ctx, fwresource.ReadRequest{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}, resp)
 				if !resp.Diagnostics.HasError() {
 					t.Fatal("the read must fail at the actual HTTP deadline")
 				}
 			} else {
 				resp := &fwresource.UpdateResponse{State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}
-				r.Update(context.Background(), fwresource.UpdateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: stateValue}, State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}, resp)
+				r.Update(ctx, fwresource.UpdateRequest{Plan: tfsdk.Plan{Schema: resourceSchema, Raw: stateValue}, State: tfsdk.State{Schema: resourceSchema, Raw: stateValue}}, resp)
 				if !resp.Diagnostics.HasError() {
 					t.Fatal("the update must fail at the actual HTTP deadline")
 				}
