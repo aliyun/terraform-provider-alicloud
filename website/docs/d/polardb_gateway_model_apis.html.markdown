@@ -17,7 +17,7 @@ Provides a list of PolarDB AI Gateway model APIs.
 
 ```terraform
 data "alicloud_polardb_gateway_model_apis" "example" {
-  gateway_id = "pg-abc"
+  gateway_id = alicloud_polardb_gateway.example.id
   status     = "Enable"
 }
 ```

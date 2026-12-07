@@ -17,8 +17,8 @@ Provides a list of PolarDB AI Gateway cost rules.
 
 ```terraform
 data "alicloud_polardb_gateway_cost_rules" "example" {
-  gateway_id       = "pg-abc"
-  model_service_id = "ms-abc"
+  gateway_id       = alicloud_polardb_gateway.example.id
+  model_service_id = alicloud_polardb_gateway_model_service.example.model_service_id
 }
 ```
 
