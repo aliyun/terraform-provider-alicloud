@@ -2002,36 +2002,38 @@ func resourceAliCloudElasticsearchInstanceUpdate(d *schema.ResourceData, meta in
 	query = make(map[string]*string)
 	body = make(map[string]interface{})
 
-	if !d.IsNewResource() && d.HasChange("kms_encrypted_password") {
-		update = true
-	}
-	if !d.IsNewResource() && d.HasChange("password") {
-		update = true
-	}
-	if !d.IsNewResource() && d.HasChange("password_wo_version") {
-		update = true
-	}
 	password := d.Get("password").(string)
 	if woValue, err := helper.GetWriteOnlyValue(d, cty.GetAttrPath("password_wo"), cty.String); err != nil {
 		return errs.WrapError(err)
-	} else if !woValue.IsNull() {
+	} else if !woValue.IsNull() && woValue.AsString() != "" {
 		password = woValue.AsString()
 	}
 	kmsPassword := d.Get("kms_encrypted_password").(string)
-	if password == "" && kmsPassword == "" {
-		return errs.WrapError(errs.Error("One of the 'password' and 'kms_encrypted_password' should be set."))
-	}
-	if password != "" {
-		request["esAdminPassword"] = password
-	} else {
-		decryptResp, err := kmsDecrypt(client, kmsPassword, d.Get("kms_encryption_context").(map[string]interface{}))
-		if err != nil {
-			return errs.WrapError(err)
+	if !d.IsNewResource() {
+		if d.HasChange("password") && d.Get("password").(string) != "" {
+			update = true
 		}
-		request["esAdminPassword"] = decryptResp
+		if d.HasChange("kms_encrypted_password") && kmsPassword != "" {
+			update = true
+		}
+		if d.HasChange("password_wo_version") && d.Get("password_wo_version").(int) != 0 {
+			update = true
+		}
 	}
-	body = request
 	if update {
+		if password == "" && kmsPassword == "" {
+			return errs.WrapError(errs.Error("One of the 'password' and 'kms_encrypted_password' should be set."))
+		}
+		if password != "" {
+			request["esAdminPassword"] = password
+		} else {
+			decryptResp, err := kmsDecrypt(client, kmsPassword, d.Get("kms_encryption_context").(map[string]interface{}))
+			if err != nil {
+				return errs.WrapError(err)
+			}
+			request["esAdminPassword"] = decryptResp
+		}
+		body = request
 		wait := helper.IncrementalWait(3*time.Second, 5*time.Second)
 		err = retry.Retry(d.Timeout(schema.TimeoutUpdate), func() *retry.RetryError {
 			response, err = client.RoaPost("elasticsearch", "2017-06-13", action, query, header, body, true)
