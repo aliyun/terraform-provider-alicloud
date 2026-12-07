@@ -251,6 +251,9 @@ func (r *dbInstanceSecurityGroupRuleResource) Create(ctx context.Context, req re
 	// retried here.
 	policy := helper.NonIdempotentWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRulePreExecutionRetryableErrorCodes...)
 	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
+		if err := opCtx.Err(); err != nil {
+			return nil, err
+		}
 		return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleCreateAction, nil, request, false)
 	})
 	logs.AddDebug(dbInstanceSecurityGroupRuleCreateAction, response, request)
@@ -378,6 +381,9 @@ func (r *dbInstanceSecurityGroupRuleResource) Update(ctx context.Context, req re
 
 	policy := helper.DefaultWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
 	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
+		if err := opCtx.Err(); err != nil {
+			return nil, err
+		}
 		return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleModifyAction, nil, request, false)
 	})
 	logs.AddDebug(dbInstanceSecurityGroupRuleModifyAction, response, request)
@@ -456,6 +462,9 @@ func (r *dbInstanceSecurityGroupRuleResource) Delete(ctx context.Context, req re
 
 	policy := helper.DefaultWritePolicy().WithExtraCodes(dbInstanceSecurityGroupRuleRetryableErrorCodes...)
 	response, err := helper.RetryWithPolicy(opCtx, operationTimeout, policy, func() (map[string]interface{}, error) {
+		if err := opCtx.Err(); err != nil {
+			return nil, err
+		}
 		return client.RpcPost("Rds", "2014-08-15", dbInstanceSecurityGroupRuleDeleteAction, nil, request, false)
 	})
 	if dbInstanceSecurityGroupRuleIsNotFound(err) {
