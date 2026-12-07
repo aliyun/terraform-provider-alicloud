@@ -2778,6 +2778,12 @@ func (client *AliyunClient) RpcPostWithContext(ctx context.Context, apiProductCo
 	return client.rpcRequestWithContext(ctx, "POST", apiProductCode, apiVersion, apiName, query, body)
 }
 
+// RpcPostWithContextUseNumber preserves JSON numbers as json.Number instead of
+// converting them to float64. Callers must handle json.Number explicitly.
+func (client *AliyunClient) RpcPostWithContextUseNumber(ctx context.Context, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequestWithContextNumber(ctx, "POST", apiProductCode, apiVersion, apiName, query, body, true)
+}
+
 // contextHTTPClient is the tea HttpClient used by RpcPostWithContext. tea builds
 // the request without a context, so the lifecycle context is attached here and
 // the whole round trip is bounded by the remaining budget.
@@ -3114,6 +3120,10 @@ func decodeRpcResponse(response *tea.Response) (map[string]interface{}, error) {
 }
 
 func decodeRpcResponseWithEmptyBody(response *tea.Response, allowEmpty bool) (map[string]interface{}, error) {
+	return decodeRpcResponseWithNumberAndEmptyBody(response, false, allowEmpty)
+}
+
+func decodeRpcResponseWithNumberAndEmptyBody(response *tea.Response, useNumber bool, allowEmpty bool) (map[string]interface{}, error) {
 	if response == nil || response.Body == nil {
 		return nil, fmt.Errorf("%w: empty response", ErrUnreadableResponse)
 	}
@@ -3130,7 +3140,16 @@ func decodeRpcResponseWithEmptyBody(response *tea.Response, allowEmpty bool) (ma
 		return nil, undecodableRpcResponseError(response, fmt.Errorf("empty body"))
 	}
 	var decoded interface{}
-	if err := json.Unmarshal(body, &decoded); err != nil {
+	if useNumber {
+		decoder := json.NewDecoder(bytes.NewReader(body))
+		decoder.UseNumber()
+		if err := decoder.Decode(&decoded); err != nil {
+			return nil, undecodableRpcResponseError(response, err)
+		}
+		if trailing := bytes.TrimSpace(body[decoder.InputOffset():]); len(trailing) > 0 {
+			return nil, undecodableRpcResponseError(response, fmt.Errorf("unexpected trailing JSON payload"))
+		}
+	} else if err := json.Unmarshal(body, &decoded); err != nil {
 		return nil, undecodableRpcResponseError(response, err)
 	}
 	if decoded == nil && allowEmpty && status >= 200 && status < 300 {
@@ -3230,6 +3249,10 @@ func undecodableRpcResponseError(response *tea.Response, cause error) error {
 // flattening, signing and error decoding) but executes the request through a
 // context aware HTTP client.
 func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}) (map[string]interface{}, error) {
+	return client.rpcRequestWithContextNumber(ctx, method, apiProductCode, apiVersion, apiName, query, body, false)
+}
+
+func (client *AliyunClient) rpcRequestWithContextNumber(ctx context.Context, method string, apiProductCode string, apiVersion string, apiName string, query map[string]interface{}, body map[string]interface{}, useNumber bool) (map[string]interface{}, error) {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -3269,7 +3292,7 @@ func (client *AliyunClient) rpcRequestWithContext(ctx context.Context, method st
 	if err != nil {
 		return nil, sanitizeRpcError(err)
 	}
-	result, err := decodeRpcResponseWithEmptyBody(response, endpointProduct == "foasconsole")
+	result, err := decodeRpcResponseWithNumberAndEmptyBody(response, useNumber, endpointProduct == "foasconsole")
 	if err != nil {
 		return nil, sanitizeRpcError(err)
 	}
