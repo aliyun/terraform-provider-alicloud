@@ -53,15 +53,15 @@ resource "alicloud_eflo_node_group_attachment" "default" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Optional, ForceNew, Computed) Cluster ID
+* `cluster_id` - (Optional, ForceNew, Computed, String) Cluster ID
 * `data_disk` - (Optional, List) The data disk of the cloud disk to be attached to the node. See [`data_disk`](#data_disk) below.
-* `hostname` - (Required, ForceNew) Node hostname
-* `login_password` - (Optional) Node login password
-* `node_group_id` - (Optional, ForceNew, Computed) Node group ID
-* `node_id` - (Optional, ForceNew, Computed) Node ID
-* `user_data` - (Optional) User-defined data
-* `vswitch_id` - (Required, ForceNew) vswitch id
-* `vpc_id` - (Required, ForceNew) Vpc id
+* `hostname` - (Required, ForceNew, String) Node hostname
+* `login_password` - (Optional, String) Node login password
+* `node_group_id` - (Optional, ForceNew, Computed, String) Node group ID
+* `node_id` - (Optional, ForceNew, Computed, String) Node ID
+* `user_data` - (Optional, String) User-defined data
+* `vswitch_id` - (Required, ForceNew, String) vswitch id
+* `vpc_id` - (Required, ForceNew, String) Vpc id
 
 ---
 
@@ -69,9 +69,9 @@ The following arguments are supported:
 
 The data_disk supports the following:
 
-* `category` - (Optional) Type
-* `delete_with_node` - (Optional) Indicate whether the data disk is released with the node. true indicates that the data disk will be released together when the node unsubscribes.
-* `performance_level` - (Optional) Performance level
+* `category` - (Optional, String) Type
+* `delete_with_node` - (Optional, Bool) Indicate whether the data disk is released with the node. true indicates that the data disk will be released together when the node unsubscribes.
+* `performance_level` - (Optional, String) Performance level
 * `size` - (Optional, Int) Data disk size
 
 ## Attributes Reference

@@ -92,7 +92,7 @@ resource "alicloud_cen_transit_router_peer_attachment" "example" {
 
 The following arguments are supported:
 
-* `auto_publish_route_enabled` - (Optional) Specifies whether to enable the local Enterprise Edition transit router to automatically advertise the routes of the inter-region connection to the peer transit router. Valid values:
+* `auto_publish_route_enabled` - (Optional, Bool) Specifies whether to enable the local Enterprise Edition transit router to automatically advertise the routes of the inter-region connection to the peer transit router. Valid values:
 
   - `false` (default): no
   - `true`: yes
@@ -100,46 +100,46 @@ The following arguments are supported:
 
   - This parameter specifies the maximum bandwidth value for the inter-region connection if you set `BandwidthType` to `BandwidthPackage`.
   - This parameter specifies the bandwidth throttling threshold for the inter-region connection if you set `BandwidthType` to `DataTransfer`.
-* `bandwidth_type` - (Optional, Computed, Available since v1.157.0) The method that is used to allocate bandwidth to the inter-region connection. Valid values:
+* `bandwidth_type` - (Optional, Computed, String, Available since v1.157.0) The method that is used to allocate bandwidth to the inter-region connection. Valid values:
 
   - `BandwidthPackage`: allocates bandwidth from a bandwidth plan.
   - `DataTransfer`: bandwidth is billed based on the pay-by-data-transfer metering method.
-* `cen_bandwidth_package_id` - (Optional) The ID of the bandwidth plan that is used to allocate bandwidth to the inter-region connection.
+* `cen_bandwidth_package_id` - (Optional, String) The ID of the bandwidth plan that is used to allocate bandwidth to the inter-region connection.
 
   -> **NOTE:**   If you set `BandwidthType` to `DataTransfer`, you do not need to set this parameter.
 
-* `cen_id` - (Optional, ForceNew) The ID of the Cloud Enterprise Network (CEN) instance.
-* `default_link_type` - (Optional, Computed, Available since v1.223.1) The default line type.
+* `cen_id` - (Optional, ForceNew, String) The ID of the Cloud Enterprise Network (CEN) instance.
+* `default_link_type` - (Optional, Computed, String, Available since v1.223.1) The default line type.
 Valid values: `Platinum` and `Gold`.
 Platinum is supported only when BandwidthType is set to DataTransfer.
-* `dry_run` - (Optional) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
+* `dry_run` - (Optional, Bool) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
   - `false` (default): A normal request is sent, and a cross-region connection is created after the check is passed.
   - `true`: The check request is sent only for verification, and no cross-region connection is created. Check items include whether required parameters and request format are filled in. If the check does not pass, the corresponding error is returned. If the check is passed, the corresponding request ID is returned.
-* `peer_transit_router_id` - (Required, ForceNew) The ID of the peer transit router.
-* `peer_transit_router_region_id` - (Optional, ForceNew) The ID of the region where the peer transit router is deployed.
+* `peer_transit_router_id` - (Required, ForceNew, String) The ID of the peer transit router.
+* `peer_transit_router_region_id` - (Optional, ForceNew, String) The ID of the region where the peer transit router is deployed.
 * `tags` - (Optional, Map, Available since v1.247.0) The tag of the resource
-* `transit_router_attachment_description` - (Optional) The new description of the inter-region connection.
+* `transit_router_attachment_description` - (Optional, String) The new description of the inter-region connection.
 This parameter is optional. If you enter a description, it must be 1 to 256 characters in length, and cannot start with http:// or https://.
-* `transit_router_id` - (Optional, ForceNew) The ID of the local Enterprise Edition transit router.
-* `transit_router_peer_attachment_name` - (Optional, Computed, Available since v1.247.0) The new name of the inter-region connection.
+* `transit_router_id` - (Optional, ForceNew, String) The ID of the local Enterprise Edition transit router.
+* `transit_router_peer_attachment_name` - (Optional, Computed, String, Available since v1.247.0) The new name of the inter-region connection.
 The name can be empty or 1 to 128 characters in length, and cannot start with http:// or https://.
-* `resource_type` - (Optional, ForceNew) The resource type to attachment. Only support `VR` and default value is `VR`.
+* `resource_type` - (Optional, ForceNew, String) The resource type to attachment. Only support `VR` and default value is `VR`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `transit_router_attachment_name` - (Deprecated since v1.247.0). Field `transit_router_attachment_name` has been deprecated from provider version 1.247.0. New field `transit_router_peer_attachment_name` instead.
-* `route_table_association_enabled` - (Deprecated since v1.230.0) Field `route_table_association_enabled` has been deprecated from provider version 1.230.0.
-* `route_table_propagation_enabled` - (Deprecated since v1.230.0) Field `route_table_propagation_enabled` has been deprecated from provider version 1.230.0.
+* `transit_router_attachment_name` - (Deprecated since v1.247.0, String). Field `transit_router_attachment_name` has been deprecated from provider version 1.247.0. New field `transit_router_peer_attachment_name` instead.
+* `route_table_association_enabled` - (Deprecated since v1.230.0, Bool) Field `route_table_association_enabled` has been deprecated from provider version 1.230.0.
+* `route_table_propagation_enabled` - (Deprecated since v1.230.0, Bool) Field `route_table_propagation_enabled` has been deprecated from provider version 1.230.0.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - The ID of the region where the local Enterprise Edition transit router is deployed.
-* `status` - The status of the resource
-* `transit_router_attachment_id` - The ID of the inter-region connection.
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) The ID of the region where the local Enterprise Edition transit router is deployed.
+* `status` - (String) The status of the resource
+* `transit_router_attachment_id` - (String) The ID of the inter-region connection.
 
 ## Timeouts
 

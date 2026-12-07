@@ -66,11 +66,11 @@ resource "alicloud_simple_application_server_custom_image" "default" {
 
 The following arguments are supported:
 
-* `custom_image_name` - (Required, ForceNew) The name of the resource. The name must be `2` to `128` characters in length. It must start with a letter or a number. It can contain letters, digits, colons (:), underscores (_) and hyphens (-).
-* `description` - (Optional, ForceNew) The description of the Custom Image.
-* `instance_id` - (Required) The ID of the instance.
-* `system_snapshot_id` - (Required) The ID of the system snapshot.
-* `status` - (Optional) The Shared status of the Custom Image. Valid values: `Share`, `UnShare`.
+* `custom_image_name` - (Required, ForceNew, String) The name of the resource. The name must be `2` to `128` characters in length. It must start with a letter or a number. It can contain letters, digits, colons (:), underscores (_) and hyphens (-).
+* `description` - (Optional, ForceNew, String) The description of the Custom Image.
+* `instance_id` - (Required, String) The ID of the instance.
+* `system_snapshot_id` - (Required, String) The ID of the system snapshot.
+* `status` - (Optional, String) The Shared status of the Custom Image. Valid values: `Share`, `UnShare`.
 
   -> **NOTE:** The `status` will be automatically change to `UnShare` when the resource is deleted, please operate with caution.
 

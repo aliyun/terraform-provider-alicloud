@@ -91,13 +91,13 @@ EOF
 
 The following arguments are supported:
 
-* `project_name` - (Required, ForceNew) The name of the log project. It is the only in one Alicloud account.
-* `dashboard_name` - (Required, ForceNew) The name of the Log Dashboard.
-* `char_list` - (Required) Configuration of charts in the dashboard.
+* `project_name` - (Required, ForceNew, String) The name of the log project. It is the only in one Alicloud account.
+* `dashboard_name` - (Required, ForceNew, String) The name of the Log Dashboard.
+* `char_list` - (Required, String) Configuration of charts in the dashboard.
 
   -> **NOTE:** From version 1.164.0, `char_list` can set parameter "action".
-* `display_name` - (Optional) Dashboard alias.
-* `attribute` - (Optional, Computed, Available since v1.183.0) Dashboard attribute.
+* `display_name` - (Optional, String) Dashboard alias.
+* `attribute` - (Optional, Computed, String, Available since v1.183.0) Dashboard attribute.
 
 ## Attributes Reference
 

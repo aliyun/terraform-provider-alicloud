@@ -276,11 +276,11 @@ You can use to the existing [fc module](https://registry.terraform.io/modules/te
 
 The following arguments are supported:
 
-* `name` - (Optional, ForceNew, Computed) The Function Compute Service name. It is the only in one Alicloud account and is conflict with `name_prefix`.
-* `name_prefix` - (Optional, ForceNew) Setting a prefix to get a only name. It is conflict with `name`.
-* `description` - (Optional) The Function Compute Service description.
-* `internet_access` - (Optional) Whether to allow the Service to access Internet. Default to `true`.
-* `role` - (Optional) RAM role arn attached to the Function Compute Service. This governs both who / what can invoke your Function, as well as what resources our Function has access to. See [User Permissions](https://www.alibabacloud.com/help/doc-detail/52885.htm) for more details.
+* `name` - (Optional, ForceNew, Computed, String) The Function Compute Service name. It is the only in one Alicloud account and is conflict with `name_prefix`.
+* `name_prefix` - (Optional, ForceNew, String) Setting a prefix to get a only name. It is conflict with `name`.
+* `description` - (Optional, String) The Function Compute Service description.
+* `internet_access` - (Optional, Bool) Whether to allow the Service to access Internet. Default to `true`.
+* `role` - (Optional, String) RAM role arn attached to the Function Compute Service. This governs both who / what can invoke your Function, as well as what resources our Function has access to. See [User Permissions](https://www.alibabacloud.com/help/doc-detail/52885.htm) for more details.
 * `log_config` - (Optional) Provide this to store your Function Compute Service logs. Fields documented below. See [Create a Service](https://www.alibabacloud.com/help/doc-detail/51924.htm). `log_config` requires the following: (
 
   -> **NOTE:** If both `project` and `logstore` are empty, log_config is considered to be empty or unset.). See [`log_config`](#log_config) below.
@@ -291,8 +291,8 @@ The following arguments are supported:
 * `tracing_config` - (Optional, available in 1.183.0+) Provide this to allow your Function Compute to report tracing information. Fields documented below. See [Function Compute Tracing Config](https://help.aliyun.com/document_detail/189805.html). `tracing_config` requires the following: (
 
   -> **NOTE:** If both `type` and `params` are empty, tracing_config is considered to be empty or unset.). See [`tracing_config`](#tracing_config) below.
-* `publish` - (Optional, available in 1.101.0+) Whether to publish creation/change as new Function Compute Service Version. Defaults to `false`.
-* `tags` - (Optional, available in 1.212.0+) Map for tagging resources.
+* `publish` - (Optional, available in 1.101.0+, Bool) Whether to publish creation/change as new Function Compute Service Version. Defaults to `false`.
+* `tags` - (Optional, available in 1.212.0+, Map) Map for tagging resources.
 
 ---
 
@@ -300,10 +300,10 @@ The following arguments are supported:
 
 The log_config supports the following:
 
-* `project` - (Required) The project name of the Alicloud Simple Log Service.
-* `logstore` - (Required) The log store name of Alicloud Simple Log Service.
-* `enable_request_metrics` - (Optional, available in 1.183.0+) Enable request level metrics.
-* `enable_instance_metrics` - (Optional, available in 1.183.0+) Enable instance level metrics.
+* `project` - (Required, String) The project name of the Alicloud Simple Log Service.
+* `logstore` - (Required, String) The log store name of Alicloud Simple Log Service.
+* `enable_request_metrics` - (Optional, available in 1.183.0+, Bool) Enable request level metrics.
+* `enable_instance_metrics` - (Optional, available in 1.183.0+, Bool) Enable instance level metrics.
 
 ---
 
@@ -311,9 +311,9 @@ The log_config supports the following:
 
 The vpc_config supports the following:
 
-* `vpc_id` - (Computed) A vpc ID associated with the Function Compute Service.
-* `vswitch_ids` - (Required) A list of vswitch IDs associated with the Function Compute Service.
-* `security_group_id` - (Required) A security group ID associated with the Function Compute Service.
+* `vpc_id` - (Computed, String) A vpc ID associated with the Function Compute Service.
+* `vswitch_ids` - (Required, Set) A list of vswitch IDs associated with the Function Compute Service.
+* `security_group_id` - (Required, String) A security group ID associated with the Function Compute Service.
 
 ---
 
@@ -321,8 +321,8 @@ The vpc_config supports the following:
 
 The nas_config supports the following:
 
-* `user_id` - (Required) The user id of your NAS file system.
-* `group_id` - (Required) The group id of your NAS file system.
+* `user_id` - (Required, Int) The user id of your NAS file system.
+* `group_id` - (Required, Int) The group id of your NAS file system.
 * `mount_points` - (Required) Config the NAS mount points.See [`mount_points`](#nas_config-mount_points) below.
 
 ---
@@ -331,8 +331,8 @@ The nas_config supports the following:
 
 The nas_config-mount_points supports the following:
 
-* `server_addr` - (Required) The address of the remote NAS directory.
-* `mount_dir` - (Required) The local address where to mount your remote NAS directory.
+* `server_addr` - (Required, String) The address of the remote NAS directory.
+* `mount_dir` - (Required, String) The local address where to mount your remote NAS directory.
 
 ---
 
@@ -340,17 +340,17 @@ The nas_config-mount_points supports the following:
 
 The tracing_config supports the following:
 
-* `type` - (Required) Tracing protocol type. Currently, only Jaeger is supported.
-* `params` - (Required) Tracing parameters, which type is map[string]string. When the protocol type is Jaeger, the key is "endpoint" and the value is your tracing intranet endpoint. For example endpoint: `http://tracing-analysis-dc-hz.aliyuncs.com/adapt_xxx/api/traces`.
+* `type` - (Required, String) Tracing protocol type. Currently, only Jaeger is supported.
+* `params` - (Required, Map) Tracing parameters, which type is map[string]string. When the protocol type is Jaeger, the key is "endpoint" and the value is your tracing intranet endpoint. For example endpoint: `http://tracing-analysis-dc-hz.aliyuncs.com/adapt_xxx/api/traces`.
 
 ## Attributes Reference
 
 The following arguments are exported:
 
 * `id` - The ID of the FC Service. The value is the same as name.
-* `service_id` - The Function Compute Service ID.
-* `last_modified` - The date this resource was last modified.
-* `version` - The latest published version of your Function Compute Service.
+* `service_id` - (String) The Function Compute Service ID.
+* `last_modified` - (String) The date this resource was last modified.
+* `version` - (String) The latest published version of your Function Compute Service.
 
 ## Import
 

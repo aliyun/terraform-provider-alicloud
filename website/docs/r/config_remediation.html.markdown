@@ -79,12 +79,12 @@ resource "alicloud_config_remediation" "default" {
 
 The following arguments are supported:
 
-* `config_rule_id` - (Required, ForceNew) Rule ID.
-* `invoke_type` - (Required) Execution type, valid values: `NON_EXECUTION`, `AUTO_EXECUTION`, `MANUAL_EXECUTION`, `NOT_CONFIG`.
+* `config_rule_id` - (Required, ForceNew, String) Rule ID.
+* `invoke_type` - (Required, String) Execution type, valid values: `NON_EXECUTION`, `AUTO_EXECUTION`, `MANUAL_EXECUTION`, `NOT_CONFIG`.
 * `params` - (Required, String) Remediation parameter.
-* `remediation_source_type` - (Optional, ForceNew, Computed) Remediation resource type, valid values: `ALIYUN`, `CUSTOM`.
-* `remediation_template_id` - (Required) Remediation template ID.
-* `remediation_type` - (Required, ForceNew) Remediation type, valid values: `OOS`, `FC`.
+* `remediation_source_type` - (Optional, ForceNew, Computed, String) Remediation resource type, valid values: `ALIYUN`, `CUSTOM`.
+* `remediation_template_id` - (Required, String) Remediation template ID.
+* `remediation_type` - (Required, ForceNew, String) Remediation type, valid values: `OOS`, `FC`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
@@ -93,7 +93,7 @@ The following arguments will be discarded. Please use new fields as soon as poss
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `remediation_id` - Remediation ID.
+* `remediation_id` - (String) Remediation ID.
 
 ## Timeouts
 

@@ -106,16 +106,16 @@ resource "alicloud_alb_load_balancer_access_log_config_attachment" "default" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required, ForceNew) The ID of the load balancing instance.
-* `log_project` - (Required, ForceNew) The log items shipped by the access log.
-* `log_store` - (Required, ForceNew) Logstore for log delivery.
+* `load_balancer_id` - (Required, ForceNew, String) The ID of the load balancing instance.
+* `log_project` - (Required, ForceNew, String) The log items shipped by the access log.
+* `log_store` - (Required, ForceNew, String) Logstore for log delivery.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
+* `create_time` - (String) The creation time of the resource
 
 ## Timeouts
 

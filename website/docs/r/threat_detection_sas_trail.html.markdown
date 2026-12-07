@@ -49,7 +49,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as ``.
-* `create_time` - The service trace creation timestamp, in milliseconds.
+* `create_time` - (Int) The service trace creation timestamp, in milliseconds.
 * `service_trail` - Service trace configuration information.
   - **on:** Open
   - **off:** off.
@@ -60,8 +60,8 @@ The following attributes are exported:
 
 The service_trail supports the following attributes:
 
-* `config` - Service tracking on status. The value is:
-* `update_time` - The timestamp of the last service update. Unit: milliseconds.
+* `config` - (String) Service tracking on status. The value is:
+* `update_time` - (Int) The timestamp of the last service update. Unit: milliseconds.
 
 ## Timeouts
 

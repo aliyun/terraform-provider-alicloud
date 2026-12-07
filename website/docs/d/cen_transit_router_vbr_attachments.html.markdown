@@ -29,17 +29,17 @@ output "first_transit_router_vbr_attachments_vbr_id" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required) ID of the CEN instance.
-* `ids` - (Optional, Computed) A list of resource id. The element value is same as `transit_router_id`.
-* `status` - (Optional) The status of the resource. Valid values `Attached`, `Attaching` and `Detaching`.
-* `transit_router_id` - (Optional) ID of the transit router.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `cen_id` - (Required, String) ID of the CEN instance.
+* `ids` - (Optional, Computed, List) A list of resource id. The element value is same as `transit_router_id`.
+* `status` - (Optional, String) The status of the resource. Valid values `Attached`, `Attaching` and `Detaching`.
+* `transit_router_id` - (Optional, String) ID of the transit router.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of CEN Transit Router VBR attachment IDs.
+* `ids` - (List) A list of CEN Transit Router VBR attachment IDs.
 * `attachments` - A list of CEN Transit Router VBR Attachments.
 
 ---
@@ -48,12 +48,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The attachments supports the following attributes:
 
-* `id` - The ID of the CEN Transit Router VBR Attachment.
-* `transit_router_attachment_id` - ID of the transit router attachment.
-* `transit_router_attachment_name` - Name of the transit router attachment.
-* `transit_router_attachment_description` - The description of the transit router attachment.
-* `resource_type` - Type of the resource.
-* `status` - The status of the transit router attachment.
-* `vbr_id` - ID of the VBR.
-* `vbr_owner_id` - The Owner ID of the VBR.
-* `auto_publish_route_enabled` - Auto publish route enabled.
+* `id` - (String) The ID of the CEN Transit Router VBR Attachment.
+* `transit_router_attachment_id` - (String) ID of the transit router attachment.
+* `transit_router_attachment_name` - (String) Name of the transit router attachment.
+* `transit_router_attachment_description` - (String) The description of the transit router attachment.
+* `resource_type` - (String) Type of the resource.
+* `status` - (String) The status of the transit router attachment.
+* `vbr_id` - (String) ID of the VBR.
+* `vbr_owner_id` - (String) The Owner ID of the VBR.
+* `auto_publish_route_enabled` - (Bool) Auto publish route enabled.

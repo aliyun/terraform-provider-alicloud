@@ -54,19 +54,19 @@ output "esa_network_optimizations_id_0" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Network Optimization IDs. It formats as `<site_id>:<config_id>`.
-* `name_regex` - (Optional) A regex string to filter results by Network Optimization name.
-* `site_id` - (Required) The ID of the Site.
-* `config_id` - (Optional) The ID of the Configuration.
-* `config_type` - (Optional) The type of the Configuration. Valid values: `global`, `rule`.
-* `rule_name` - (Optional) The name of the rule.
-* `site_version` - (Optional) The version of the site.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by Network Optimization name.
+* `site_id` - (Required, String) The ID of the Site.
+* `config_id` - (Optional, String) The ID of the Configuration.
+* `config_type` - (Optional, String) The type of the Configuration. Valid values: `global`, `rule`.
+* `rule_name` - (Optional, String) The name of the rule.
+* `site_version` - (Optional, Int) The version of the site.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Network Optimization names.
+* `names` - (List) A list of Network Optimization names.
 * `optimizations` - A list of Network Optimizations.
 
 ---
@@ -75,16 +75,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The optimizations supports the following attributes:
 
-* `id` - The ID of the Network Optimization.
-* `config_id` - The ID of the Configuration.
-* `config_type` - The type of the Configuration.
-* `site_version` - The version of the site.
-* `rule_enable` - Rule switch.
-* `rule_name` - Rule name.
-* `rule` - Rule content.
-* `sequence` - The rule execution order prioritizes lower numerical values.
-* `smart_routing` - Whether to enable smart routing service.
-* `grpc` - Whether to enable GRPC.
-* `http2_origin` - Whether to enable HTTP2 origin.
-* `websocket` - Whether to enable Websocket.
-* `upload_max_filesize` - Maximum upload file size.
+* `id` - (String) The ID of the Network Optimization.
+* `config_id` - (String) The ID of the Configuration.
+* `config_type` - (String) The type of the Configuration.
+* `site_version` - (Int) The version of the site.
+* `rule_enable` - (String) Rule switch.
+* `rule_name` - (String) Rule name.
+* `rule` - (String) Rule content.
+* `sequence` - (Int) The rule execution order prioritizes lower numerical values.
+* `smart_routing` - (String) Whether to enable smart routing service.
+* `grpc` - (String) Whether to enable GRPC.
+* `http2_origin` - (String) Whether to enable HTTP2 origin.
+* `websocket` - (String) Whether to enable Websocket.
+* `upload_max_filesize` - (String) Maximum upload file size.

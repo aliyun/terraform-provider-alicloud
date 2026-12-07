@@ -49,32 +49,32 @@ resource "alicloud_cloud_firewall_control_policy" "default" {
 
 The following arguments are supported:
 
-* `direction` - (Required, ForceNew) The direction of the traffic to which the access control policy applies. Valid values: `in`, `out`.
-* `description` - (Required) The description of the access control policy.
-* `acl_action` - (Required) The action that Cloud Firewall performs on the traffic. Valid values: `accept`, `drop`, `log`.
-* `source` - (Required) The source address in the access control policy.
-* `source_type` - (Required) The type of the source address in the access control policy. Valid values: `net`, `group`, `location`.
-* `destination` - (Required) The destination address in the access control policy.
-* `destination_type` - (Required) The type of the destination address in the access control policy. Valid values: `net`, `group`, `domain`, `location`.
-* `proto` - (Required) The protocol type supported by the access control policy. Valid values: `ANY`, `TCP`, `UDP`, `ICMP`.
-* `application_name` - (Optional) The application type supported by the access control policy. Valid values: `ANY`, `HTTP`, `HTTPS`, `MQTT`, `Memcache`, `MongoDB`, `MySQL`, `RDP`, `Redis`, `SMTP`, `SMTPS`, `SSH`, `SSL`, `VNC`.
+* `direction` - (Required, ForceNew, String) The direction of the traffic to which the access control policy applies. Valid values: `in`, `out`.
+* `description` - (Required, String) The description of the access control policy.
+* `acl_action` - (Required, String) The action that Cloud Firewall performs on the traffic. Valid values: `accept`, `drop`, `log`.
+* `source` - (Required, String) The source address in the access control policy.
+* `source_type` - (Required, String) The type of the source address in the access control policy. Valid values: `net`, `group`, `location`.
+* `destination` - (Required, String) The destination address in the access control policy.
+* `destination_type` - (Required, String) The type of the destination address in the access control policy. Valid values: `net`, `group`, `domain`, `location`.
+* `proto` - (Required, String) The protocol type supported by the access control policy. Valid values: `ANY`, `TCP`, `UDP`, `ICMP`.
+* `application_name` - (Optional, String) The application type supported by the access control policy. Valid values: `ANY`, `HTTP`, `HTTPS`, `MQTT`, `Memcache`, `MongoDB`, `MySQL`, `RDP`, `Redis`, `SMTP`, `SMTPS`, `SSH`, `SSL`, `VNC`.
 
   -> **NOTE:** If `proto` is set to `TCP`, you can set `application_name` to any valid value. If `proto` is set to `UDP`, `ICMP`, or `ANY`, you can only set `application_name` to `ANY`.
-* `dest_port` - (Optional, Computed) The destination port in the access control policy.
+* `dest_port` - (Optional, Computed, String) The destination port in the access control policy.
 
   -> **NOTE:** If `dest_port_type` is set to `port`, you must specify `dest_port`.
-* `dest_port_group` - (Optional) The name of the destination port address book in the access control policy.
+* `dest_port_group` - (Optional, String) The name of the destination port address book in the access control policy.
 
   -> **NOTE:** If `dest_port_type` is set to `group`, you must specify `dest_port_group`.
-* `dest_port_type` - (Optional, Computed) The type of the destination port in the access control policy. Valid values: `port`, `group`.
-* `ip_version` - (Optional, ForceNew, Computed) The IP version supported by the access control policy. Default value: `4`. Valid values:
+* `dest_port_type` - (Optional, Computed, String) The type of the destination port in the access control policy. Valid values: `port`, `group`.
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP version supported by the access control policy. Default value: `4`. Valid values:
   - `4`: IPv4.
   - `6`: IPv6.
-* `domain_resolve_type` - (Optional, Available since v1.232.0) The domain name resolution method of the access control policy. Valid values:
+* `domain_resolve_type` - (Optional, String, Available since v1.232.0) The domain name resolution method of the access control policy. Valid values:
   - `FQDN`: Fully qualified domain name (FQDN)-based resolution.
   - `DNS`: DNS-based dynamic resolution.
   - `FQDN_AND_DNS`: FQDN and DNS-based dynamic resolution.
-* `repeat_type` - (Optional, Computed, Available since v1.232.0) The recurrence type for the access control policy to take effect. Default value: `Permanent`. Valid values:
+* `repeat_type` - (Optional, Computed, String, Available since v1.232.0) The recurrence type for the access control policy to take effect. Default value: `Permanent`. Valid values:
   - `Permanent`: The policy always takes effect.
   - `None`: The policy takes effect for only once.
   - `Daily`: The policy takes effect on a daily basis.
@@ -84,8 +84,8 @@ The following arguments are supported:
 * `end_time` - (Optional, Int, Available since v1.232.0) The time when the access control policy stops taking effect. The value is a UNIX timestamp. Unit: seconds. The value must be on the hour or on the half hour, and at least 30 minutes later than the start time.
 
   -> **NOTE:** If `repeat_type` is set to `None`, `Daily`, `Weekly`, or `Monthly`, `start_time` and `end_time` must be set.
-* `repeat_start_time` - (Optional, Available since v1.232.0) The point in time when the recurrence starts. Example: `08:00`. The start time must be on the hour or on the half hour, and at least 30 minutes earlier than the end time.
-* `repeat_end_time` - (Optional, Available since v1.232.0) The point in time when the recurrence ends. Example: `23:30`. The end time must be on the hour or on the half hour, and at least 30 minutes later than the start time.
+* `repeat_start_time` - (Optional, String, Available since v1.232.0) The point in time when the recurrence starts. Example: `08:00`. The start time must be on the hour or on the half hour, and at least 30 minutes earlier than the end time.
+* `repeat_end_time` - (Optional, String, Available since v1.232.0) The point in time when the recurrence ends. Example: `23:30`. The end time must be on the hour or on the half hour, and at least 30 minutes later than the start time.
 
   -> **NOTE:** If `repeat_type` is set to `Daily`, `Weekly`, or `Monthly`, `repeat_start_time` and `repeat_end_time` must be set.
 * `repeat_days` - (Optional, List, Available since v1.232.0) The days of a week or of a month on which the access control policy takes effect. Valid values:
@@ -96,17 +96,17 @@ The following arguments are supported:
 * `application_name_list` - (Optional, List, Available since v1.232.0) The application types supported by the access control policy.
 
   -> **NOTE:** If `proto` is set to `TCP`, you can set `application_name_list` to any valid value. If `proto` is set to `UDP`, `ICMP`, or `ANY`, you can only set `application_name_list` to `["ANY"]`. From version 1.232.0, You must specify at least one of the `application_name_list` and `application_name`. If you specify both `application_name_list` and `application_name`, only the `application_name_list` takes effect.
-* `release` - (Optional, Computed) The status of the access control policy. Valid values: `true`, `false`.
-* `source_ip` - (Optional) The source IP address of the request.
-* `lang` - (Optional) The language of the content within the request and response. Valid values: `zh`, `en`.
+* `release` - (Optional, Computed, String) The status of the access control policy. Valid values: `true`, `false`.
+* `source_ip` - (Optional, String) The source IP address of the request.
+* `lang` - (Optional, String) The language of the content within the request and response. Valid values: `zh`, `en`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Control Policy. It formats as `<acl_uuid>:<direction>`.
-* `acl_uuid` - (Available since v1.148.0) The unique ID of the access control policy.
-* `create_time` - (Available since v1.232.0) The time when the access control policy was created.
+* `acl_uuid` - (String, Available since v1.148.0) The unique ID of the access control policy.
+* `create_time` - (String, Available since v1.232.0) The time when the access control policy was created.
 
 ## Timeouts
 

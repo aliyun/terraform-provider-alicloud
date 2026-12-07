@@ -90,22 +90,22 @@ to create a security group and add several rules one-click.
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the security group. The description must be `2` to `256` characters in length. It cannot start with `http://` or `https://`.
+* `description` - (Optional, String) The description of the security group. The description must be `2` to `256` characters in length. It cannot start with `http://` or `https://`.
 * `inner_access_policy` - (Optional, Computed, String, Available since v1.55.3) The connectivity policy between instances in the security group. It conflicts with the deprecated `inner_access` argument. When creating a basic (`normal`) security group with neither argument set, the service uses `Accept`. If omitted for an existing group, the current value is read from the service. Valid values:
   - `Accept`: The internal interconnectivity policy.
   - `Drop`: The internal isolation policy.
 
   -> **NOTE:** This setting can be changed only for a basic (`normal`) security group. Advanced (`enterprise`) security groups use internal isolation and do not allow this policy to be changed.
-* `resource_group_id` - (Optional, Computed, Available since v1.58.0) The ID of the resource group to which the security group belongs.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.58.0) The ID of the resource group to which the security group belongs.
 
   -> **NOTE:** From version 1.115.0, `resource_group_id` can be modified.
-* `security_group_name` - (Optional, Computed, Available since v1.239.0) The name of the security group. The name must be `2` to `128` characters in length. The name must start with a letter or a Chinese character and cannot start with `http://` or `https://`. The name can contain Unicode characters under the Decimal Number category and the categories whose names contain Letter. The name can also contain colons (:), underscores (\_), periods (.), and hyphens (-).
-* `security_group_type` - (Optional, ForceNew, Computed, Available since v1.58.0) The type of the security group. Default value: `normal`. Valid values:
+* `security_group_name` - (Optional, Computed, String, Available since v1.239.0) The name of the security group. The name must be `2` to `128` characters in length. The name must start with a letter or a Chinese character and cannot start with `http://` or `https://`. The name can contain Unicode characters under the Decimal Number category and the categories whose names contain Letter. The name can also contain colons (:), underscores (\_), periods (.), and hyphens (-).
+* `security_group_type` - (Optional, ForceNew, Computed, String, Available since v1.58.0) The type of the security group. Default value: `normal`. Valid values:
   - `normal`: Basic security group.
   - `enterprise`: Advanced security group For more information, see [Advanced security groups](https://www.alibabacloud.com/help/en/ecs/advanced-security-groups).
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
-* `vpc_id` - (Optional, ForceNew, Computed) The ID of the VPC in which you want to create the security group.
-* `name` - (Optional, Deprecated since v1.239.0) Field `name` has been deprecated from provider version 1.239.0. New field `security_group_name` instead.
+* `vpc_id` - (Optional, ForceNew, Computed, String) The ID of the VPC in which you want to create the security group.
+* `name` - (Optional, Deprecated since v1.239.0, String) Field `name` has been deprecated from provider version 1.239.0. New field `security_group_name` instead.
 * `inner_access` - (Optional, Bool, Deprecated since v1.55.3) Field `inner_access` has been deprecated from provider version 1.55.3. New field `inner_access_policy` instead.
 
 ## Attributes Reference
@@ -113,7 +113,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Security Group.
-* `create_time` - (Available since v1.239.0) The time when the security group was created.
+* `create_time` - (String, Available since v1.239.0) The time when the security group was created.
 
 ## Timeouts
 

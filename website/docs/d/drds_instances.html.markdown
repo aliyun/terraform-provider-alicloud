@@ -30,17 +30,17 @@ output "first_db_instance_id" {
 
 The following arguments are supported:
 
-* `name_regex` - (Optional, Deprecated) A regex string to filter results by instance description. It is deprecated since v1.91.0 and will be removed in a future release, please use `description_regex` instead.
-* `description_regex` - (Optional, Available in 1.91.0+) A regex string to filter results by instance description.
-* `ids` - (Optional, Computed) A list of DRDS instance IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, Deprecated, String) A regex string to filter results by instance description. It is deprecated since v1.91.0 and will be removed in a future release, please use `description_regex` instead.
+* `description_regex` - (Optional, String, Available in 1.91.0+) A regex string to filter results by instance description.
+* `ids` - (Optional, Computed, List) A list of DRDS instance IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of DRDS instance IDs.
-* `descriptions` - A list of DRDS descriptions.
+* `ids` - (List) A list of DRDS instance IDs.
+* `descriptions` - (List) A list of DRDS descriptions.
 * `instances` - A list of DRDS instances.
 
 ---
@@ -49,13 +49,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `id` - The ID of the DRDS instance.
-* `description` - The DRDS instance description.
-* `status` - Status of the instance.
-* `type` - The DRDS Instance type.
-* `create_time` - Creation time of the instance.
-* `network_type` - `Classic` for public classic network or `VPC` for private network.
-* `zone_id` - Zone ID the instance belongs to.
-* `version` - The DRDS Instance version.
-* `connection_string` - (Available in 1.196.0+) The connection string of the DRDS instance.
-* `port` - (Available in 1.196.0+) The connection port of the DRDS instance.
+* `id` - (String) The ID of the DRDS instance.
+* `description` - (String) The DRDS instance description.
+* `status` - (String) Status of the instance.
+* `type` - (String) The DRDS Instance type.
+* `create_time` - (Int) Creation time of the instance.
+* `network_type` - (String) `Classic` for public classic network or `VPC` for private network.
+* `zone_id` - (String) Zone ID the instance belongs to.
+* `version` - (Int) The DRDS Instance version.
+* `connection_string` - (String, Available in 1.196.0+) The connection string of the DRDS instance.
+* `port` - (String, Available in 1.196.0+) The connection port of the DRDS instance.

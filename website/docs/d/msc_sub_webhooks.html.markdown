@@ -38,15 +38,15 @@ output "msc_sub_webhook_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Webhook IDs.
-* `name_regex` - (Optional) A regex string to filter results by Webhook name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Webhook IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Webhook name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Webhook names.
+* `names` - (List) A list of Webhook names.
 * `webhooks` - A list of Msc Sub Webhooks.
 
 ---
@@ -55,9 +55,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The webhooks supports the following attributes:
 
-* `id` - The ID of the Webhook.
-* `server_url` - The serverUrl of the Subscription.
-* `webhook_id` - The first ID of the resource.
-* `webhook_name` - The name of the Webhook.
+* `id` - (String) The ID of the Webhook.
+* `server_url` - (String) The serverUrl of the Subscription.
+* `webhook_id` - (String) The first ID of the resource.
+* `webhook_name` - (String) The name of the Webhook.
 
   -> **NOTE:** The name must be `2` to `12` characters in length, and can contain uppercase and lowercase letters.

@@ -56,22 +56,22 @@ resource "alicloud_cms_prometheus_instance" "default" {
 The following arguments are supported:
 
 * `archive_duration` - (Optional, Int) The number of days that data is automatically archived after the storage duration expires. Valid values: `60` to `3650`.
-* `auth_free_read_policy` - (Optional) The policy for password-free read access.
-* `auth_free_write_policy` - (Optional) The policy for password-free write access.
+* `auth_free_read_policy` - (Optional, String) The policy for password-free read access.
+* `auth_free_write_policy` - (Optional, String) The policy for password-free write access.
 * `enable_auth_free_read` - (Optional, Bool) Specifies whether to enable password-free read access. Valid values: `true`, `false`.
 * `enable_auth_free_write` - (Optional, Bool) Specifies whether to enable password-free write access. Valid values: `true`, `false`.
-* `prometheus_instance_name` - (Required) The name of the instance.
+* `prometheus_instance_name` - (Required, String) The name of the instance.
 * `storage_duration` - (Optional, Computed, Int) The storage duration of the instance in days.
-* `workspace` - (Required, ForceNew) The workspace to which the instance belongs.
+* `workspace` - (Required, ForceNew, String) The workspace to which the instance belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Instance creation time, using UTC +0 time, in the format of yyyy-MM-ddTHH:mmZ.
-* `payment_type` - Payment Type.
-* `region_id` - The region ID of the resource.
+* `create_time` - (String) Instance creation time, using UTC +0 time, in the format of yyyy-MM-ddTHH:mmZ.
+* `payment_type` - (String) Payment Type.
+* `region_id` - (String) The region ID of the resource.
 
 ## Timeouts
 

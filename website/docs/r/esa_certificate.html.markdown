@@ -45,27 +45,27 @@ resource "alicloud_esa_certificate" "default" {
 
 The following arguments are supported:
 
-* `cas_id` - (Optional) Cloud certificate ID.
-* `cert_id` - (Optional, ForceNew, Computed) The certificate Id.
-* `cert_name` - (Optional, Computed) The certificate name.
-* `certificate` - (Optional, Computed) Certificate content.
-* `created_type` - (Required) The certificate type.
+* `cas_id` - (Optional, String) Cloud certificate ID.
+* `cert_id` - (Optional, ForceNew, Computed, String) The certificate Id.
+* `cert_name` - (Optional, Computed, String) The certificate name.
+* `certificate` - (Optional, Computed, String) Certificate content.
+* `created_type` - (Required, String) The certificate type.
   - `cas` (Certificate Center Certificate)
   - `upload` (custom upload certificate)
   - `free`( Free certificate).
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `domains` - (Optional, ForceNew) A list of domain names. Multiple domain names are separated by commas.
-* `private_key` - (Optional) The certificate private key.
+* `domains` - (Optional, ForceNew, String) A list of domain names. Multiple domain names are separated by commas.
+* `private_key` - (Optional, String) The certificate private key.
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `region` - (Optional, Computed) Region. This parameter is required if the type is CAS.
+* `region` - (Optional, Computed, String) Region. This parameter is required if the type is CAS.
 For accounts on the Chinese site, this parameter value is: cn-hangzhou
 For accounts on the international site, this parameter value is: ap-southeast-1
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the ListSites interface.
-* `type` - (Optional, ForceNew, Computed) The certificate type. Valid values:
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites interface.
+* `type` - (Optional, ForceNew, Computed, String) The certificate type. Valid values:
   - `lets_encrypt`: Let's Encrypt.
   - `digicert_single`: (Available since v1.294.0) DigiCert single-domain.
   - `digicert_wildcard`: (Available since v1.294.0) DigiCert wildcard.
@@ -75,8 +75,8 @@ For accounts on the international site, this parameter value is: ap-southeast-1
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<cert_id>`.
-* `create_time` - Creation time.
-* `status` - Certificate status.(within 30 days).- issued.- applying.- application failed.- canceled.
+* `create_time` - (String) Creation time.
+* `status` - (String) Certificate status.(within 30 days).- issued.- applying.- application failed.- canceled.
 
 ## Timeouts
 

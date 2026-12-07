@@ -91,42 +91,42 @@ resource "alicloud_ess_eci_scaling_configuration" "default" {
 
 The following arguments are supported:
 
-* `active` - (Optional) Whether active current eci scaling configuration in the specified scaling group. Note that only
+* `active` - (Optional, Bool) Whether active current eci scaling configuration in the specified scaling group. Note that only
   one configuration can be active. Default to `false`.
-* `force_delete` - (Optional) The eci scaling configuration will be deleted forcibly with deleting its scaling group.
+* `force_delete` - (Optional, Bool) The eci scaling configuration will be deleted forcibly with deleting its scaling group.
   Default to `false`.
-* `scaling_group_id` - (Required, ForceNew) ID of the scaling group of a eci scaling configuration.
-* `scaling_configuration_name` - (Optional, Computed) Name shown for the scheduled task. which must contain 2-64 characters (
+* `scaling_group_id` - (Required, ForceNew, String) ID of the scaling group of a eci scaling configuration.
+* `scaling_configuration_name` - (Optional, Computed, String) Name shown for the scheduled task. which must contain 2-64 characters (
   English or Chinese), starting with numbers, English letters or Chinese characters, and can contain number,
   underscores `_`, hypens `-`, and decimal point `.`. If this parameter value is not specified, the default value is
   EciScalingConfigurationId.
-* `description` - (Optional) The description of data disk N. Valid values of N: 1 to 16. The description must be 2 to
+* `description` - (Optional, String) The description of data disk N. Valid values of N: 1 to 16. The description must be 2 to
   256 characters in length and cannot start with http:// or https://.
-* `security_group_id` - (Optional) ID of the security group used to create new instance. It is conflict
+* `security_group_id` - (Optional, String) ID of the security group used to create new instance. It is conflict
   with `security_group_ids`.
-* `container_group_name` - (Optional) The name series of the elastic container instances created from the scaling configuration. If you want to use an ordered instance name, specify the value for this parameter in the following format: `name_prefix`\(AUTO_INCREMENT\)[`begin_number`,bits]`name_suffix`.
+* `container_group_name` - (Optional, String) The name series of the elastic container instances created from the scaling configuration. If you want to use an ordered instance name, specify the value for this parameter in the following format: `name_prefix`\(AUTO_INCREMENT\)[`begin_number`,bits]`name_suffix`.
   name_prefix: the prefix of the hostname.
   (AUTO_INCREMENT): the sort method. This is a static field.
   begin_number: the start value of the sequential values. Valid values: `0` to `999999`.
   bits: the number of digits in sequential values. Valid values: `1` to `6`. If the number of digits in the specified begin_number value is greater than the value of the bits field, the bits field is automatically set to 6.
   name_suffix: the suffix of the hostname. This field is optional.
-* `restart_policy` - (Optional) The restart policy of the container group. Default to `Always`.
-* `cpu` - (Optional) The amount of CPU resources allocated to the container group.
-* `memory` - (Optional) The amount of memory resources allocated to the container group.
-* `resource_group_id` - (Optional) ID of resource group.
-* `dns_policy` - (Optional) dns policy of contain group.
-* `override` - (Optional, Available since v1.268.0) Specifies whether to overwrite the data. Valid values: `true`, `false`.
-* `enable_sls` - (Optional) Enable sls log service.
-* `ram_role_name` - (Optional) The RAM role that the container group assumes. ECI and ECS share the same RAM role.
-* `spot_strategy` - (Optional) The spot strategy for a Pay-As-You-Go instance. Valid values: `NoSpot`, `SpotAsPriceGo`
+* `restart_policy` - (Optional, String) The restart policy of the container group. Default to `Always`.
+* `cpu` - (Optional, Float) The amount of CPU resources allocated to the container group.
+* `memory` - (Optional, Float) The amount of memory resources allocated to the container group.
+* `resource_group_id` - (Optional, String) ID of resource group.
+* `dns_policy` - (Optional, String) dns policy of contain group.
+* `override` - (Optional, Bool, Available since v1.268.0) Specifies whether to overwrite the data. Valid values: `true`, `false`.
+* `enable_sls` - (Optional, Bool) Enable sls log service.
+* `ram_role_name` - (Optional, String) The RAM role that the container group assumes. ECI and ECS share the same RAM role.
+* `spot_strategy` - (Optional, String) The spot strategy for a Pay-As-You-Go instance. Valid values: `NoSpot`, `SpotAsPriceGo`
   , `SpotWithPriceLimit`.
-* `spot_price_limit` - (Optional) The maximum price hourly for spot instance.
-* `auto_create_eip` - (Optional) Whether create eip automatically.
-* `eip_bandwidth` - (Optional) Eip bandwidth.
-* `ingress_bandwidth` - (Optional) Ingress bandwidth.
-* `egress_bandwidth` - (Optional) egress bandwidth.
-* `host_name` - (Optional) Hostname of an ECI instance.
-* `tags` - (Optional) A mapping of tags to assign to the resource. It will be applied for ECI instances finally.
+* `spot_price_limit` - (Optional, Float) The maximum price hourly for spot instance.
+* `auto_create_eip` - (Optional, Bool) Whether create eip automatically.
+* `eip_bandwidth` - (Optional, Int) Eip bandwidth.
+* `ingress_bandwidth` - (Optional, Int) Ingress bandwidth.
+* `egress_bandwidth` - (Optional, Int) egress bandwidth.
+* `host_name` - (Optional, String) Hostname of an ECI instance.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource. It will be applied for ECI instances finally.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "http://", or "https://". It cannot
       be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "http://", or "https://" It can be
@@ -142,18 +142,18 @@ The following arguments are supported:
 * `volumes` - (Optional) The list of volumes. See [`volumes`](#volumes) below for details.
 * `host_aliases` - (Optional) HostAliases. See [`host_aliases`](#host_aliases) below.
 * `acr_registry_infos` - (Optional, Available in 1.193.1+) Information about the Container Registry Enterprise Edition instance. See [`acr_registry_infos`](#acr_registry_infos) below for details.
-* `image_snapshot_id` - (Optional) The ID of image cache.
-* `termination_grace_period_seconds` - (Optional) The program's buffering time before closing.
-* `auto_match_image_cache` - (Optional) Whether to automatically match the image cache.
-* `ipv6_address_count` - (Optional) Number of IPv6 addresses.
-* `cpu_options_core` - (Optional, Available since v1.227.0) The number of physical CPU cores. You can specify this parameter for only specific instance types.
-* `cpu_options_threads_per_core` - (Optional, Available since v1.227.0) The number of threads per core. You can specify this parameter for only specific instance types. If you set this parameter to 1, Hyper-Threading is disabled.
-* `active_deadline_seconds` - (Optional) The duration in seconds relative to the startTime that the job may be active before the system tries to terminate it.
-* `ephemeral_storage` - (Optional) The size of ephemeral storage.
-* `load_balancer_weight` - (Optional) The weight of an ECI instance attached to the Server Group.
-* `instance_types` - (Optional, Available since v1.223.0) The specified ECS instance types. You can specify up to five ECS instance types.
-* `cost_optimization` - (Optional, Available since v1.232.0) Indicates whether the Cost Optimization feature is enabled. Valid values: `true`,`false`.
-* `instance_family_level` - (Optional, Available since v1.232.0) The level of the instance family, which is used to filter instance types that meet the specified criteria. This parameter takes effect only if you set CostOptimization to true. Valid values: `EntryLevel`, `EnterpriseLevel`, `CreditEntryLevel`.
+* `image_snapshot_id` - (Optional, String) The ID of image cache.
+* `termination_grace_period_seconds` - (Optional, Int) The program's buffering time before closing.
+* `auto_match_image_cache` - (Optional, Bool) Whether to automatically match the image cache.
+* `ipv6_address_count` - (Optional, Int) Number of IPv6 addresses.
+* `cpu_options_core` - (Optional, Int, Available since v1.227.0) The number of physical CPU cores. You can specify this parameter for only specific instance types.
+* `cpu_options_threads_per_core` - (Optional, Int, Available since v1.227.0) The number of threads per core. You can specify this parameter for only specific instance types. If you set this parameter to 1, Hyper-Threading is disabled.
+* `active_deadline_seconds` - (Optional, Int) The duration in seconds relative to the startTime that the job may be active before the system tries to terminate it.
+* `ephemeral_storage` - (Optional, Int) The size of ephemeral storage.
+* `load_balancer_weight` - (Optional, Int) The weight of an ECI instance attached to the Server Group.
+* `instance_types` - (Optional, List, Available since v1.223.0) The specified ECS instance types. You can specify up to five ECS instance types.
+* `cost_optimization` - (Optional, Bool, Available since v1.232.0) Indicates whether the Cost Optimization feature is enabled. Valid values: `true`,`false`.
+* `instance_family_level` - (Optional, String, Available since v1.232.0) The level of the instance family, which is used to filter instance types that meet the specified criteria. This parameter takes effect only if you set CostOptimization to true. Valid values: `EntryLevel`, `EnterpriseLevel`, `CreditEntryLevel`.
 
 ---
 
@@ -161,26 +161,26 @@ The following arguments are supported:
 
 The volume supports the following:
 
-* `name` - (Optional) The name of the volume.
-* `host_path_volume_type` - (Optional, Available since v1.232.0) The type of the host path. Examples: File, Directory, and Socket.
-* `host_path_volume_path` - (Optional, Available since v1.232.0) The absolute path on the host.
-* `config_file_volume_default_mode` - (Optional, Available since v1.232.0) The default permissions on the ConfigFileVolume.
-* `empty_dir_volume_medium` - (Optional, Computed, Available since v1.232.0) The storage medium of the EmptyDirVolume. If you leave this parameter empty, the file system of the node is used as the storage medium. If you set this parameter to memory, the memory is used as the storage medium.
-* `empty_dir_volume_size_limit` - (Optional, Available since v1.232.0) The storage size of the EmptyDirVolume. Unit: GiB or MiB.
-* `type` - (Optional) The type of the volume.
+* `name` - (Optional, String) The name of the volume.
+* `host_path_volume_type` - (Optional, String, Available since v1.232.0) The type of the host path. Examples: File, Directory, and Socket.
+* `host_path_volume_path` - (Optional, String, Available since v1.232.0) The absolute path on the host.
+* `config_file_volume_default_mode` - (Optional, Int, Available since v1.232.0) The default permissions on the ConfigFileVolume.
+* `empty_dir_volume_medium` - (Optional, Computed, String, Available since v1.232.0) The storage medium of the EmptyDirVolume. If you leave this parameter empty, the file system of the node is used as the storage medium. If you set this parameter to memory, the memory is used as the storage medium.
+* `empty_dir_volume_size_limit` - (Optional, String, Available since v1.232.0) The storage size of the EmptyDirVolume. Unit: GiB or MiB.
+* `type` - (Optional, String) The type of the volume.
 * `config_file_volume_config_file_to_paths` - (Optional) ConfigFileVolumeConfigFileToPaths.
   See [`config_file_volume_config_file_to_paths`](#volumes-config_file_volume_config_file_to_paths) below for details.
-* `disk_volume_disk_id` - (Optional) The ID of DiskVolume.
-* `disk_volume_fs_type` - (Optional) The system type of DiskVolume.
-* `disk_volume_disk_size` - (Optional) The disk size of DiskVolume.
-* `flex_volume_driver` - (Optional) The name of the FlexVolume driver.
-* `flex_volume_fs_type` - (Optional) The type of the mounted file system. The default value is determined by the script
+* `disk_volume_disk_id` - (Optional, String) The ID of DiskVolume.
+* `disk_volume_fs_type` - (Optional, String) The system type of DiskVolume.
+* `disk_volume_disk_size` - (Optional, Int) The disk size of DiskVolume.
+* `flex_volume_driver` - (Optional, String) The name of the FlexVolume driver.
+* `flex_volume_fs_type` - (Optional, String) The type of the mounted file system. The default value is determined by the script
   of FlexVolume.
-* `flex_volume_options` - (Optional) The list of FlexVolume objects. Each object is a key-value pair contained in a JSON
+* `flex_volume_options` - (Optional, String) The list of FlexVolume objects. Each object is a key-value pair contained in a JSON
   string.
-* `nfs_volume_path` - (Optional) The path to the NFS volume.
-* `nfs_volume_read_only` - (Optional) The nfs volume read only. Default to `false`.
-* `nfs_volume_server` - (Optional) The address of the NFS server.
+* `nfs_volume_path` - (Optional, String) The path to the NFS volume.
+* `nfs_volume_read_only` - (Optional, Bool) The nfs volume read only. Default to `false`.
+* `nfs_volume_server` - (Optional, String) The address of the NFS server.
 
   -> **NOTE:** Every volume mounted must have a name and type attributes.
 
@@ -190,9 +190,9 @@ The volume supports the following:
 
 The config_file_volume_config_file_to_path supports the following:
 
-* `content` - (Optional) The content of the configuration file. Maximum size: 32 KB.
-* `path` - (Optional) The relative file path.
-* `mode` - (Optional, Available since v1.232.0) The permissions on the ConfigFileVolume directory.
+* `content` - (Optional, String) The content of the configuration file. Maximum size: 32 KB.
+* `path` - (Optional, String) The relative file path.
+* `mode` - (Optional, Int, Available since v1.232.0) The permissions on the ConfigFileVolume directory.
 
 ---
 
@@ -200,24 +200,24 @@ The config_file_volume_config_file_to_path supports the following:
 
 The init_container supports the following:
 
-* `args` - (Optional) The arguments passed to the commands.
-* `commands` - (Optional) The commands run by the init container.
-* `cpu` - (Optional) The amount of CPU resources allocated to the container.
+* `args` - (Optional, List) The arguments passed to the commands.
+* `commands` - (Optional, List) The commands run by the init container.
+* `cpu` - (Optional, Float) The amount of CPU resources allocated to the container.
 * `environment_vars` - (Optional) The structure of environmentVars.
   See [`environment_vars`](#init_containers-environment_vars) below for details.
-* `gpu` - (Optional) The number GPUs.
-* `image` - (Optional) The image of the container.
-* `image_pull_policy` - (Optional) The restart policy of the image.
-* `memory` - (Optional) The amount of memory resources allocated to the container.
-* `name` - (Optional) The name of the init container.
+* `gpu` - (Optional, Int) The number GPUs.
+* `image` - (Optional, String) The image of the container.
+* `image_pull_policy` - (Optional, String) The restart policy of the image.
+* `memory` - (Optional, Float) The amount of memory resources allocated to the container.
+* `name` - (Optional, String) The name of the init container.
 * `ports` - (Optional) The structure of port. See [`ports`](#init_containers-ports) below for details.
 * `volume_mounts` - (Optional) The structure of volumeMounts. See [`volume_mounts`](#init_containers-volume_mounts) below for details.
-* `working_dir` - (Optional) The working directory of the container.
-* `security_context_capability_adds` - (Optional, Available since 1.215.0) Grant certain permissions to processes within container. Optional values:
+* `working_dir` - (Optional, String) The working directory of the container.
+* `security_context_capability_adds` - (Optional, List, Available since 1.215.0) Grant certain permissions to processes within container. Optional values:
   - NET_ADMIN: Allow network management tasks to be performed.
   - NET_RAW: Allow raw sockets.
-* `security_context_read_only_root_file_system` - (Optional, Available since 1.215.0) Mounts the container's root filesystem as read-only.
-* `security_context_run_as_user` - (Optional, Available since 1.215.0) Specifies user ID  under which all processes run.
+* `security_context_read_only_root_file_system` - (Optional, Bool, Available since 1.215.0) Mounts the container's root filesystem as read-only.
+* `security_context_run_as_user` - (Optional, Int, Available since 1.215.0) Specifies user ID  under which all processes run.
 
 ---
 
@@ -225,10 +225,10 @@ The init_container supports the following:
 
 The environment_var supports the following:
 
-* `key` - (Optional) The name of the variable. The name can be 1 to 128 characters in length and can contain letters,
+* `key` - (Optional, String) The name of the variable. The name can be 1 to 128 characters in length and can contain letters,
   digits, and underscores (_). It cannot start with a digit.
-* `value` - (Optional) The value of the variable. The value can be 0 to 256 characters in length.
-* `field_ref_field_path` - (Optional, Available since 1.215.0) Environment variable value reference. Optional values:
+* `value` - (Optional, String) The value of the variable. The value can be 0 to 256 characters in length.
+* `field_ref_field_path` - (Optional, String, Available since 1.215.0) Environment variable value reference. Optional values:
   - status.podIP: IP of pod.
 
 ---
@@ -237,8 +237,8 @@ The environment_var supports the following:
 
 The port supports the following:
 
-* `port` - (Optional) The port number. Valid values: `1` to `65535`.
-* `protocol` - (Optional) Valid values: `TCP` and `UDP`.
+* `port` - (Optional, Int) The port number. Valid values: `1` to `65535`.
+* `protocol` - (Optional, String) Valid values: `TCP` and `UDP`.
 
 ---
 
@@ -246,12 +246,12 @@ The port supports the following:
 
 The volume_mount supports the following:
 
-* `mount_path` - (Optional) The directory of the mounted volume. Data under this directory will be overwritten by the
+* `mount_path` - (Optional, String) The directory of the mounted volume. Data under this directory will be overwritten by the
   data in the volume.
-* `name` - (Optional) The name of the mounted volume.
-* `read_only` - (Optional) Default to `false`.
-* `sub_path` - (Optional, Available since 1.232.0) The subdirectory of volume N.
-* `mount_propagation` - (Optional, Computed, Available since 1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
+* `name` - (Optional, String) The name of the mounted volume.
+* `read_only` - (Optional, Bool) Default to `false`.
+* `sub_path` - (Optional, String, Available since 1.232.0) The subdirectory of volume N.
+* `mount_propagation` - (Optional, Computed, String, Available since 1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
 
 ---
 
@@ -259,11 +259,11 @@ The volume_mount supports the following:
 
 The image_registry_credential supports the following:
 
-* `password` - (Optional) The password used to log on to the image repository. It is required
+* `password` - (Optional, String) The password used to log on to the image repository. It is required
   when `image_registry_credential` is configured.
-* `server` - (Optional) The address of the image repository. It is required when `image_registry_credential` is
+* `server` - (Optional, String) The address of the image repository. It is required when `image_registry_credential` is
   configured.
-* `username` - (Optional) The username used to log on to the image repository. It is required
+* `username` - (Optional, String) The username used to log on to the image repository. It is required
   when `image_registry_credential` is configured.
 
 ---
@@ -272,8 +272,8 @@ The image_registry_credential supports the following:
 
 The security_context_sysctl supports the following:
 
-* `name` - (Optional, Available since v1.232.0) The system name of the security context in which the elastic container instance is run.
-* `value` - (Optional, Available since v1.232.0) The system value of the security context in which the elastic container instance is run.
+* `name` - (Optional, String, Available since v1.232.0) The system name of the security context in which the elastic container instance is run.
+* `value` - (Optional, String, Available since v1.232.0) The system value of the security context in which the elastic container instance is run.
 
 ---
 
@@ -281,8 +281,8 @@ The security_context_sysctl supports the following:
 
 The dns_config_option supports the following:
 
-* `name` - (Optional, Available since v1.232.0) The option name.
-* `value` - (Optional, Available since v1.232.0) The option value.
+* `name` - (Optional, String, Available since v1.232.0) The option name.
+* `value` - (Optional, String, Available since v1.232.0) The option value.
 
 ---
 
@@ -290,8 +290,8 @@ The dns_config_option supports the following:
 
 The host_aliases supports the following:
 
-* `hostnames` - (Optional) Adds a host name.
-* `ip` - (Optional) Adds an IP address.
+* `hostnames` - (Optional, List) Adds a host name.
+* `ip` - (Optional, String) Adds an IP address.
 
 ---
 
@@ -299,48 +299,48 @@ The host_aliases supports the following:
 
 The container supports the following:
 
-* `args` - (Optional) The arguments passed to the commands.
-* `commands` - (Optional) The commands run by the init container.
-* `cpu` - (Optional) The amount of CPU resources allocated to the container.
+* `args` - (Optional, List) The arguments passed to the commands.
+* `commands` - (Optional, List) The commands run by the init container.
+* `cpu` - (Optional, Float) The amount of CPU resources allocated to the container.
 * `environment_vars` - (Optional) The structure of environmentVars.
   See [`environment_vars`](#containers-environment_vars) below for details.
-* `gpu` - (Optional) The number GPUs.
-* `image` - (Optional) The image of the container.
-* `image_pull_policy` - (Optional) The restart policy of the image.
-* `memory` - (Optional) The amount of memory resources allocated to the container.
-* `name` - (Optional) The name of the init container.
+* `gpu` - (Optional, Int) The number GPUs.
+* `image` - (Optional, String) The image of the container.
+* `image_pull_policy` - (Optional, String) The restart policy of the image.
+* `memory` - (Optional, Float) The amount of memory resources allocated to the container.
+* `name` - (Optional, String) The name of the init container.
 * `ports` - (Optional) The structure of port. See [`ports`](#containers-ports) below for details.
 * `volume_mounts` - (Optional) The structure of volumeMounts.
    See [`volume_mounts`](#containers-volume_mounts) below for details.
-* `working_dir` - (Optional) The working directory of the container.
-* `liveness_probe_exec_commands` - (Optional, Available in 1.193.1+) Commands that you want to run in containers when you use the CLI to perform liveness probes.
-* `liveness_probe_period_seconds` - (Optional, Available in 1.193.1+) The interval at which the liveness probe is performed. Unit: seconds. Default value: `10`. Minimum value: 1.
-* `liveness_probe_http_get_path` - (Optional, Available in 1.193.1+) The path to which HTTP GET requests are sent when you use HTTP requests to perform liveness probes.
-* `liveness_probe_failure_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive failures for the liveness probe to be considered failed after having been successful. Default value: `3`.
-* `liveness_probe_initial_delay_seconds` - (Optional, Available in 1.193.1+) The number of seconds after container has started before liveness probes are initiated.
-* `liveness_probe_http_get_port` - (Optional, Available in 1.193.1+) The port to which HTTP GET requests are sent when you use HTTP requests to perform liveness probes.
-* `liveness_probe_http_get_scheme` - (Optional, Available in 1.193.1+) The protocol type of HTTP GET requests when you use HTTP requests for liveness probes. Valid values: `HTTP` and `HTTPS`.
-* `liveness_probe_tcp_socket_port` - (Optional, Available in 1.193.1+) The port detected by TCP sockets when you use TCP sockets to perform liveness probes.
-* `liveness_probe_success_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive successes for the liveness probe to be considered successful after having failed. Default value: `1`. Set the value to 1.
-* `liveness_probe_timeout_seconds` - (Optional, Available in 1.193.1+) The timeout period for the liveness probe. Unit: seconds. Default value: `1`. Minimum value: 1.
-* `readiness_probe_exec_commands` - (Optional, Available in 1.193.1+) Commands that you want to run in containers when you use the CLI to perform readiness probes.
-* `readiness_probe_period_seconds` - (Optional, Available in 1.193.1+) The interval at which the readiness probe is performed. Unit: seconds. Default value: `10`. Minimum value: 1.
-* `readiness_probe_http_get_path` - (Optional, Available in 1.193.1+) The path to which HTTP GET requests are sent when you use HTTP requests to perform readiness probes.
-* `readiness_probe_failure_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive failures for the readiness probe to be considered failed after having been successful. Default value: `3`.
-* `readiness_probe_initial_delay_seconds` - (Optional, Available in 1.193.1+) The number of seconds after container N has started before readiness probes are initiated.
-* `readiness_probe_http_get_port` - (Optional, Available in 1.193.1+) The port to which HTTP GET requests are sent when you use HTTP requests to perform readiness probes.
-* `readiness_probe_http_get_scheme` - (Optional, Available in 1.193.1+) The protocol type of HTTP GET requests when you use HTTP requests for readiness probes. Valid values: `HTTP` and `HTTPS`.
-* `readiness_probe_tcp_socket_port` - (Optional, Available in 1.193.1+) The port detected by Transmission Control Protocol (TCP) sockets when you use TCP sockets to perform readiness probes.
-* `readiness_probe_success_threshold` - (Optional, Available in 1.193.1+) The minimum number of consecutive successes for the readiness probe to be considered successful after having failed. Default value: `1`. Set the value to 1.
-* `readiness_probe_timeout_seconds` - (Optional, Available in 1.193.1+) The timeout period for the readiness probe. Unit: seconds. Default value: `1`. Minimum value: 1.
-* `security_context_capability_adds` - (Optional, Available since 1.215.0) Grant certain permissions to processes within container. Optional values:
+* `working_dir` - (Optional, String) The working directory of the container.
+* `liveness_probe_exec_commands` - (Optional, List, Available in 1.193.1+) Commands that you want to run in containers when you use the CLI to perform liveness probes.
+* `liveness_probe_period_seconds` - (Optional, Int, Available in 1.193.1+) The interval at which the liveness probe is performed. Unit: seconds. Default value: `10`. Minimum value: 1.
+* `liveness_probe_http_get_path` - (Optional, String, Available in 1.193.1+) The path to which HTTP GET requests are sent when you use HTTP requests to perform liveness probes.
+* `liveness_probe_failure_threshold` - (Optional, Int, Available in 1.193.1+) The minimum number of consecutive failures for the liveness probe to be considered failed after having been successful. Default value: `3`.
+* `liveness_probe_initial_delay_seconds` - (Optional, Int, Available in 1.193.1+) The number of seconds after container has started before liveness probes are initiated.
+* `liveness_probe_http_get_port` - (Optional, Int, Available in 1.193.1+) The port to which HTTP GET requests are sent when you use HTTP requests to perform liveness probes.
+* `liveness_probe_http_get_scheme` - (Optional, String, Available in 1.193.1+) The protocol type of HTTP GET requests when you use HTTP requests for liveness probes. Valid values: `HTTP` and `HTTPS`.
+* `liveness_probe_tcp_socket_port` - (Optional, Int, Available in 1.193.1+) The port detected by TCP sockets when you use TCP sockets to perform liveness probes.
+* `liveness_probe_success_threshold` - (Optional, Int, Available in 1.193.1+) The minimum number of consecutive successes for the liveness probe to be considered successful after having failed. Default value: `1`. Set the value to 1.
+* `liveness_probe_timeout_seconds` - (Optional, Int, Available in 1.193.1+) The timeout period for the liveness probe. Unit: seconds. Default value: `1`. Minimum value: 1.
+* `readiness_probe_exec_commands` - (Optional, List, Available in 1.193.1+) Commands that you want to run in containers when you use the CLI to perform readiness probes.
+* `readiness_probe_period_seconds` - (Optional, Int, Available in 1.193.1+) The interval at which the readiness probe is performed. Unit: seconds. Default value: `10`. Minimum value: 1.
+* `readiness_probe_http_get_path` - (Optional, String, Available in 1.193.1+) The path to which HTTP GET requests are sent when you use HTTP requests to perform readiness probes.
+* `readiness_probe_failure_threshold` - (Optional, Int, Available in 1.193.1+) The minimum number of consecutive failures for the readiness probe to be considered failed after having been successful. Default value: `3`.
+* `readiness_probe_initial_delay_seconds` - (Optional, Int, Available in 1.193.1+) The number of seconds after container N has started before readiness probes are initiated.
+* `readiness_probe_http_get_port` - (Optional, Int, Available in 1.193.1+) The port to which HTTP GET requests are sent when you use HTTP requests to perform readiness probes.
+* `readiness_probe_http_get_scheme` - (Optional, String, Available in 1.193.1+) The protocol type of HTTP GET requests when you use HTTP requests for readiness probes. Valid values: `HTTP` and `HTTPS`.
+* `readiness_probe_tcp_socket_port` - (Optional, Int, Available in 1.193.1+) The port detected by Transmission Control Protocol (TCP) sockets when you use TCP sockets to perform readiness probes.
+* `readiness_probe_success_threshold` - (Optional, Int, Available in 1.193.1+) The minimum number of consecutive successes for the readiness probe to be considered successful after having failed. Default value: `1`. Set the value to 1.
+* `readiness_probe_timeout_seconds` - (Optional, Int, Available in 1.193.1+) The timeout period for the readiness probe. Unit: seconds. Default value: `1`. Minimum value: 1.
+* `security_context_capability_adds` - (Optional, List, Available since 1.215.0) Grant certain permissions to processes within container. Optional values:
   - NET_ADMIN: Allow network management tasks to be performed.
   - NET_RAW: Allow raw sockets.
-* `lifecycle_pre_stop_handler_execs` - (Optional, Available since 1.216.0) The commands to be executed in containers when you use the CLI to specify the preStop callback function.
-* `security_context_read_only_root_file_system` - (Optional, Available since 1.215.0) Mounts the container's root filesystem as read-only.
-* `security_context_run_as_user` - (Optional, Available since 1.215.0) Specifies user ID  under which all processes run.
-* `tty` - (Optional, Available since v1.232.0) Specifies whether to enable the Interaction feature. Valid values: `true`, `false`.
-* `stdin` - (Optional, Available since v1.232.0) Specifies whether container N allocates buffer resources to standard input streams during its active runtime. If you do not specify this parameter, an end-of-file (EOF) error occurs.
+* `lifecycle_pre_stop_handler_execs` - (Optional, List, Available since 1.216.0) The commands to be executed in containers when you use the CLI to specify the preStop callback function.
+* `security_context_read_only_root_file_system` - (Optional, Bool, Available since 1.215.0) Mounts the container's root filesystem as read-only.
+* `security_context_run_as_user` - (Optional, Int, Available since 1.215.0) Specifies user ID  under which all processes run.
+* `tty` - (Optional, Bool, Available since v1.232.0) Specifies whether to enable the Interaction feature. Valid values: `true`, `false`.
+* `stdin` - (Optional, Bool, Available since v1.232.0) Specifies whether container N allocates buffer resources to standard input streams during its active runtime. If you do not specify this parameter, an end-of-file (EOF) error occurs.
 
 ---
 
@@ -348,10 +348,10 @@ The container supports the following:
 
 The environment_var supports the following:
 
-* `key` - (Optional) The name of the variable. The name can be 1 to 128 characters in length and can contain letters,
+* `key` - (Optional, String) The name of the variable. The name can be 1 to 128 characters in length and can contain letters,
   digits, and underscores (_). It cannot start with a digit.
-* `value` - (Optional) The value of the variable. The value can be 0 to 256 characters in length.
-* `field_ref_field_path` - (Optional, Available since 1.215.0) Environment variable value reference. Optional values:
+* `value` - (Optional, String) The value of the variable. The value can be 0 to 256 characters in length.
+* `field_ref_field_path` - (Optional, String, Available since 1.215.0) Environment variable value reference. Optional values:
   - status.podIP: IP of pod.
 
 ---
@@ -360,8 +360,8 @@ The environment_var supports the following:
 
 The port supports the following:
 
-* `port` - (Optional) The port number. Valid values: `1` to `65535`.
-* `protocol` - (Optional) Valid values: `TCP` and `UDP`.
+* `port` - (Optional, Int) The port number. Valid values: `1` to `65535`.
+* `protocol` - (Optional, String) Valid values: `TCP` and `UDP`.
 
 ---
 
@@ -369,12 +369,12 @@ The port supports the following:
 
 The volume_mount supports the following:
 
-* `mount_path` - (Optional) The directory of the mounted volume. Data under this directory will be overwritten by the
+* `mount_path` - (Optional, String) The directory of the mounted volume. Data under this directory will be overwritten by the
   data in the volume.
-* `name` - (Optional) The name of the mounted volume.
-* `read_only` - (Optional) Default to `false`.
-* `sub_path` - (Optional, Available since v1.232.0) The subdirectory of volume N.
-* `mount_propagation` - (Optional, Computed, Available since v1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
+* `name` - (Optional, String) The name of the mounted volume.
+* `read_only` - (Optional, Bool) Default to `false`.
+* `sub_path` - (Optional, String, Available since v1.232.0) The subdirectory of volume N.
+* `mount_propagation` - (Optional, Computed, String, Available since v1.232.0) The mount propagation settings of volume N. Mount propagation enables volumes mounted on one container to be shared among other containers within the same pod or across distinct pods residing on the same node. Valid values: `None`, `HostToCotainer`, `Bidirectional`.
 
 ---
 
@@ -382,13 +382,13 @@ The volume_mount supports the following:
 
 The acr_registry_info supports the following:
 
-* `domains` - (Optional) Endpoint of Container Registry Enterprise Edition instance. By default, all endpoints of the Container Registry Enterprise Edition instance are displayed. It is required
+* `domains` - (Optional, Set) Endpoint of Container Registry Enterprise Edition instance. By default, all endpoints of the Container Registry Enterprise Edition instance are displayed. It is required
   when `acr_registry_info` is configured.
-* `instance_name` - (Optional) The name of Container Registry Enterprise Edition instance. It is required when `acr_registry_info` is
+* `instance_name` - (Optional, String) The name of Container Registry Enterprise Edition instance. It is required when `acr_registry_info` is
   configured.
-* `instance_id` - (Optional) The ID of Container Registry Enterprise Edition instance. It is required
+* `instance_id` - (Optional, String) The ID of Container Registry Enterprise Edition instance. It is required
   when `acr_registry_info` is configured.
-* `region_id` - (Optional) The region ID of Container Registry Enterprise Edition instance. It is required
+* `region_id` - (Optional, String) The region ID of Container Registry Enterprise Edition instance. It is required
   when `acr_registry_info` is configured.
 
 ## Attributes Reference

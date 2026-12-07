@@ -61,16 +61,16 @@ resource "alicloud_dfs_vsc_mount_point" "DefaultFsForRMCVscMp" {
 
 The following arguments are supported:
 
-* `alias_prefix` - (Optional) Mount point alias prefix, which is used as the prefix for generating VSC mount point aliases.
-* `description` - (Optional) The description of the Mount point.  The length is 0 to 100 characters.
-* `file_system_id` - (Required, ForceNew) The ID of the HDFS file system resource associated with the VSC mount point.
+* `alias_prefix` - (Optional, String) Mount point alias prefix, which is used as the prefix for generating VSC mount point aliases.
+* `description` - (Optional, String) The description of the Mount point.  The length is 0 to 100 characters.
+* `file_system_id` - (Required, ForceNew, String) The ID of the HDFS file system resource associated with the VSC mount point.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<file_system_id>:<mount_point_id>`.
-* `mount_point_id` - VSC mount point ID, which is the unique identifier of the vsc mount point and is used to access the associated HDFS file system.
+* `mount_point_id` - (String) VSC mount point ID, which is the unique identifier of the vsc mount point and is used to access the associated HDFS file system.
 * `instances` - The collection of ECS instances on which the HDFS file system is mounted. **The current property is not available**.
 
 ---
@@ -79,8 +79,8 @@ The following attributes are exported:
 
 The instances supports the following attributes:
 
-* `status` - The status of the ECS instance on which the HDFS file system is mounted.
-* `instance_id` -The ID of the ECS instance to which the HDFS file system is mounted.
+* `status` - (String) The status of the ECS instance on which the HDFS file system is mounted.
+* `instance_id` -(String) The ID of the ECS instance to which the HDFS file system is mounted.
 * `vscs` - The VSC list of mounted HDFS file systems.
 
 ---
@@ -89,9 +89,9 @@ The instances supports the following attributes:
 
 The vscs supports the following attributes:
 
-* `vsc_id` - VSC Channel primary key representation, used to retrieve the specified VSC Channel.
-* `vsc_status` - VSC Mount status.
-* `vsc_type` - The VSC type.
+* `vsc_id` - (String) VSC Channel primary key representation, used to retrieve the specified VSC Channel.
+* `vsc_status` - (String) VSC Mount status.
+* `vsc_type` - (String) The VSC type.
 
 ## Timeouts
 

@@ -75,17 +75,17 @@ resource "alicloud_ram_policy" "policy" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the policy. It can be 1 to 1024 characters in length.
+* `description` - (Optional, String) The description of the policy. It can be 1 to 1024 characters in length.
 * `policy_document` - (Optional, Computed, String, Available since v1.114.0) The policy as a JSON string, up to 6144 bytes. Use `jsonencode` or a JSON heredoc. Supply this argument unless using the deprecated `document` or `statement` form; it conflicts with `document`, `version`, and `statement`.
-* `policy_name` - (Optional, ForceNew, Computed) The policy name. It can be 1 to 128 characters in length and can contain English letters, digits, and dashes (-).
-* `rotate_strategy` - (Optional, Available since v1.114.0) The automatic rotation mechanism of policy versions can delete historical policy versions. The default value is None. Valid values:
+* `policy_name` - (Optional, ForceNew, Computed, String) The policy name. It can be 1 to 128 characters in length and can contain English letters, digits, and dashes (-).
+* `rotate_strategy` - (Optional, String, Available since v1.114.0) The automatic rotation mechanism of policy versions can delete historical policy versions. The default value is None. Valid values:
   - `None`: Turn off the rotation mechanism.
   - `DeleteOldestNonDefaultVersionWhenLimitExceeded`: When the number of permission policy versions exceeds the limit, the oldest and inactive version is deleted.
 * `tags` - (Optional, Map, Available since v1.246.0) The list of tags on the policy.
 * `force` - (Optional, Bool) Set to `true` to detach the policy from users, groups, and roles and delete its non-default versions before deletion. Defaults to `false`.
-* `name` - (Optional, ForceNew, Deprecated since v1.114.0) Field `name` has been deprecated from provider version 1.114.0. New field `policy_name` instead.
-* `document` - (Optional, Deprecated since v1.114.0) Field `document` has been deprecated from provider version 1.114.0. New field `policy_document` instead.
-* `version` - (Optional, Deprecated since v1.49.0) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead.
+* `name` - (Optional, ForceNew, Deprecated since v1.114.0, String) Field `name` has been deprecated from provider version 1.114.0. New field `policy_name` instead.
+* `document` - (Optional, Deprecated since v1.114.0, String) Field `document` has been deprecated from provider version 1.114.0. New field `policy_document` instead.
+* `version` - (Optional, Deprecated since v1.49.0, String) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead.
 * `statement` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `statement` has been deprecated from provider version 1.49.0. New field `document` instead. See [`statement`](#statement) below.
 
 ---
@@ -94,20 +94,20 @@ The following arguments are supported:
 
 The statement support the following:
 
-* `resource` - (Required, Type: list) List of specific objects which will be authorized. The format of each item in this list is `acs:${service}:${region}:${account_id}:${relative_id}`, such as `acs:ecs:*:*:instance/inst-002` and `acs:oss:*:1234567890000:mybucket`. The `${service}` can be `ecs`, `oss`, `ots` and so on, the `${region}` is the region info which can use `*` replace when it is not supplied, the `${account_id}` refers to someone's Alicloud account id or you can use `*` to replace, the `${relative_id}` is the resource description section which related to the `${service}`.
-* `action` - (Required, Type: list) List of operations for the `resource`. The format of each item in this list is `${service}:${action_name}`, such as `oss:ListBuckets` and `ecs:Describe*`. The `${service}` can be `ecs`, `oss`, `ots` and so on, the `${action_name}` refers to the name of an api interface which related to the `${service}`.
-* `effect` - (Required) This parameter indicates whether or not the `action` is allowed. Valid values are `Allow` and `Deny`.
+* `resource` - (Required, Type: list, List) List of specific objects which will be authorized. The format of each item in this list is `acs:${service}:${region}:${account_id}:${relative_id}`, such as `acs:ecs:*:*:instance/inst-002` and `acs:oss:*:1234567890000:mybucket`. The `${service}` can be `ecs`, `oss`, `ots` and so on, the `${region}` is the region info which can use `*` replace when it is not supplied, the `${account_id}` refers to someone's Alicloud account id or you can use `*` to replace, the `${relative_id}` is the resource description section which related to the `${service}`.
+* `action` - (Required, Type: list, List) List of operations for the `resource`. The format of each item in this list is `${service}:${action_name}`, such as `oss:ListBuckets` and `ecs:Describe*`. The `${service}` can be `ecs`, `oss`, `ots` and so on, the `${action_name}` refers to the name of an api interface which related to the `${service}`.
+* `effect` - (Required, String) This parameter indicates whether or not the `action` is allowed. Valid values are `Allow` and `Deny`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `attachment_count` - Number of attachments of the policy.
-* `create_time` - (Available since v1.246.0) The create time of the policy.
-* `type` - The type of the policy.
-* `version_id` - The ID of the default policy version.
-* `default_version` - The default version ID of the policy.
+* `attachment_count` - (Int) Number of attachments of the policy.
+* `create_time` - (String, Available since v1.246.0) The create time of the policy.
+* `type` - (String) The type of the policy.
+* `version_id` - (String) The ID of the default policy version.
+* `default_version` - (String) The default version ID of the policy.
 
 ## Timeouts
 

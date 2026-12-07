@@ -67,13 +67,13 @@ resource "alicloud_esa_waf_rule" "default" {
 The following arguments are supported:
 
 * `config` - (Optional, List) The specific configuration of the WAF rule. See [`config`](#config) below.
-* `phase` - (Required, ForceNew) The phase in which the WAF processes this rule.
+* `phase` - (Required, ForceNew, String) The phase in which the WAF processes this rule.
 * `ruleset_id` - (Optional, ForceNew, Int) The ID of the WAF ruleset, which can be obtained by calling the [ListWafRulesets](https://www.alibabacloud.com/help/en/doc-detail/2850233.html) operation.
 * `shared` - (Optional, List) Shared configuration attributes used across multiple rules. See [`shared`](#shared) below.
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `site_id` - (Required, ForceNew) The unique identifier of the website, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
+* `site_id` - (Required, ForceNew, String) The unique identifier of the website, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
 * `site_version` - (Optional, Int) The website ID, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
 
   -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
@@ -84,15 +84,15 @@ The following arguments are supported:
 
 The config supports the following:
 
-* `action` - (Optional, Computed) The action to perform when a request matches this rule.
+* `action` - (Optional, Computed, String) The action to perform when a request matches this rule.
 * `actions` - (Optional, Computed, List) Extended action configurations, including custom responses and bypass settings. See [`actions`](#config-actions) below.
 * `app_package` - (Optional, Computed, List) Security mechanism to prevent apps from being repackaged. See [`app_package`](#config-app_package) below.
 * `app_sdk` - (Optional, List) Mobile app SDK-related configurations. See [`app_sdk`](#config-app_sdk) below.
-* `expression` - (Optional) The match expression used to evaluate incoming requests.
-* `managed_list` - (Optional) The name of the managed list applied to this rule.
+* `expression` - (Optional, String) The match expression used to evaluate incoming requests.
+* `managed_list` - (Optional, String) The name of the managed list applied to this rule.
 * `managed_rulesets` - (Optional, Set) The managed rulesets referenced by this rule and their configurations. See [`managed_rulesets`](#config-managed_rulesets) below.
-* `name` - (Optional, Computed) The display name of the WAF rule.
-* `notes` - (Optional) Additional notes about this rule.
+* `name` - (Optional, Computed, String) The display name of the WAF rule.
+* `notes` - (Optional, String) Additional notes about this rule.
 * `rate_limit` - (Optional, List) Configuration of the rate limiting rule. See [`rate_limit`](#config-rate_limit) below.
 * `security_level` - (Optional, List) The overall security protection level of WAF.
 Valid values:
@@ -103,10 +103,10 @@ Valid values:
   - high
   - under_attack See [`security_level`](#config-security_level) below.
 * `sigchl` - (Optional, Set) Configuration items for token verification mechanisms.
-* `status` - (Optional, Computed) The status of the WAF rule: whether it is enabled or disabled.
+* `status` - (Optional, Computed, String) The status of the WAF rule: whether it is enabled or disabled.
 * `timer` - (Optional, List) Configuration for the time schedule when the rule takes effect. See [`timer`](#config-timer) below.
-* `type` - (Optional, ForceNew, Computed) The type category of the WAF rule.
-* `value` - (Optional) The IP address allowed or denied in IP access control.
+* `type` - (Optional, ForceNew, Computed, String) The type category of the WAF rule.
+* `value` - (Optional, String) The IP address allowed or denied in IP access control.
 
 ---
 
@@ -132,7 +132,7 @@ The config-app_package supports the following:
 The config-app_sdk supports the following:
 
 * `custom_sign` - (Optional, List) Custom fields used for mobile app signature validation. See [`custom_sign`](#config-app_sdk-custom_sign) below.
-* `custom_sign_status` - (Optional) Indicates whether the custom signature field validation is enabled.
+* `custom_sign_status` - (Optional, String) Indicates whether the custom signature field validation is enabled.
 * `feature_abnormal` - (Optional, Set) Detected abnormal behaviors of the application.
 
 ---
@@ -141,7 +141,7 @@ The config-app_sdk supports the following:
 
 The config-managed_rulesets supports the following:
 
-* `action` - (Optional) The default action applied to all rules in this ruleset.
+* `action` - (Optional, String) The default action applied to all rules in this ruleset.
 * `attack_type` - (Optional, Int) The primary attack type targeted by this ruleset.
 * `managed_rules` - (Optional, Set) The individual managed rules included in this ruleset. See [`managed_rules`](#config-managed_rulesets-managed_rules) below.
 * `protection_level` - (Optional, Int) The protection strength level assigned to this ruleset.
@@ -154,7 +154,7 @@ The config-rate_limit supports the following:
 
 * `characteristics` - (Optional, List) The statistical dimensions to which the rate limiting rule applies. See [`characteristics`](#config-rate_limit-characteristics) below.
 * `interval` - (Optional, Int) The statistical interval.
-* `on_hit` - (Optional) Indicates whether the rule applies to requests that hit the cache.
+* `on_hit` - (Optional, Bool) Indicates whether the rule applies to requests that hit the cache.
 * `threshold` - (Optional, List) Threshold settings for the rate limiting rule. See [`threshold`](#config-rate_limit-threshold) below.
 * `ttl` - (Optional, Int) The timeout period for creating the stack used in rate limiting.
 
@@ -164,7 +164,7 @@ The config-rate_limit supports the following:
 
 The config-security_level supports the following:
 
-* `value` - (Optional) The security protection level of WAF.
+* `value` - (Optional, String) The security protection level of WAF.
 Valid values:
   - off
   - essentially_off
@@ -180,7 +180,7 @@ Valid values:
 The config-timer supports the following:
 
 * `periods` - (Optional, Set) One-time effective time intervals. See [`periods`](#config-timer-periods) below.
-* `scopes` - (Optional) Timing type:
+* `scopes` - (Optional, String) Timing type:
   - `permanent`: Always active
   - `periods`: Active in specified periods
   - `weekly`: Recurring weekly schedule
@@ -193,8 +193,8 @@ The config-timer supports the following:
 
 The config-timer-periods supports the following:
 
-* `end` - (Optional) End time, value is UTC time in RFC3339 format.
-* `start` - (Optional) Start time, value is UTC time in RFC3339 format.
+* `end` - (Optional, String) End time, value is UTC time in RFC3339 format.
+* `start` - (Optional, String) Start time, value is UTC time in RFC3339 format.
 
 ---
 
@@ -203,7 +203,7 @@ The config-timer-periods supports the following:
 The config-timer-weekly_periods supports the following:
 
 * `daily_periods` - (Optional, Set) Daily effective time periods within a weekly schedule. See [`daily_periods`](#config-timer-weekly_periods-daily_periods) below.
-* `days` - (Optional) Cycle, multiple use comma separated, 1-7 respectively represent Monday-Sunday.  Example: Monday, Wednesday value is "1,3"
+* `days` - (Optional, String) Cycle, multiple use comma separated, 1-7 respectively represent Monday-Sunday.  Example: Monday, Wednesday value is "1,3"
 
 ---
 
@@ -211,8 +211,8 @@ The config-timer-weekly_periods supports the following:
 
 The config-timer-weekly_periods-daily_periods supports the following:
 
-* `end` - (Optional) End time in HH:mm:ss format
-* `start` - (Optional) Start time in HH:mm:ss format
+* `end` - (Optional, String) End time in HH:mm:ss format
+* `start` - (Optional, String) Start time in HH:mm:ss format
 
 ---
 
@@ -221,7 +221,7 @@ The config-timer-weekly_periods-daily_periods supports the following:
 The config-rate_limit-characteristics supports the following:
 
 * `criteria` - (Optional, Set) The details of logical databases. See [`criteria`](#config-rate_limit-characteristics-criteria) below.
-* `logic` - (Optional) Logical relationship, the current value of ogic is only and, format reference above.
+* `logic` - (Optional, String) Logical relationship, the current value of ogic is only and, format reference above.
 
 ---
 
@@ -233,7 +233,7 @@ The config-rate_limit-threshold supports the following:
 * `managed_rules_blocked` - (Optional, Int) The maximum number of times that managed rules can be triggered.
 * `request` - (Optional, Int) The maximum number of allowed requests within a time interval.
 * `response_status` - (Optional, List) Limits on the frequency of returning specific HTTP status codes. See [`response_status`](#config-rate_limit-threshold-response_status) below.
-* `traffic` - (Optional) The maximum allowed traffic within a time interval (deprecated).
+* `traffic` - (Optional, String) The maximum allowed traffic within a time interval (deprecated).
 
 ---
 
@@ -252,8 +252,8 @@ The config-rate_limit-threshold-response_status supports the following:
 The config-rate_limit-characteristics-criteria supports the following:
 
 * `criteria` - (Optional, Set) Nested collection of matching criteria. See [`criteria`](#config-rate_limit-characteristics-criteria-criteria) below.
-* `logic` - (Optional) Logical relationship between multiple matching conditions.
-* `match_type` - (Optional) The request field targeted by the match condition.
+* `logic` - (Optional, String) Logical relationship between multiple matching conditions.
+* `match_type` - (Optional, String) The request field targeted by the match condition.
 
 ---
 
@@ -262,8 +262,8 @@ The config-rate_limit-characteristics-criteria supports the following:
 The config-rate_limit-characteristics-criteria-criteria supports the following:
 
 * `criteria` - (Optional, Set) Nested collection of matching criteria. See [`criteria`](#config-rate_limit-characteristics-criteria-criteria-criteria) below.
-* `logic` - (Optional) Logical relationship between multiple matching conditions.
-* `match_type` - (Optional) The request field targeted by the match condition.
+* `logic` - (Optional, String) Logical relationship between multiple matching conditions.
+* `match_type` - (Optional, String) The request field targeted by the match condition.
 
 ---
 
@@ -271,7 +271,7 @@ The config-rate_limit-characteristics-criteria-criteria supports the following:
 
 The config-rate_limit-characteristics-criteria-criteria-criteria supports the following:
 
-* `match_type` - (Optional) The request field targeted by the match condition.
+* `match_type` - (Optional, String) The request field targeted by the match condition.
 
 ---
 
@@ -279,9 +279,9 @@ The config-rate_limit-characteristics-criteria-criteria-criteria supports the fo
 
 The config-managed_rulesets-managed_rules supports the following:
 
-* `action` - (Optional) The action performed on requests that match the managed rule.
+* `action` - (Optional, String) The action performed on requests that match the managed rule.
 * `id` - (Optional, Int) The unique identifier of a managed rule.
-* `status` - (Optional) The status of the managed rule: whether it is enabled or disabled.
+* `status` - (Optional, String) The status of the managed rule: whether it is enabled or disabled.
 
 ---
 
@@ -289,8 +289,8 @@ The config-managed_rulesets-managed_rules supports the following:
 
 The config-app_sdk-custom_sign supports the following:
 
-* `key` - (Optional) The name of the custom signature field used for validation.
-* `value` - (Optional) The value of the custom signature field used for validation.
+* `key` - (Optional, String) The name of the custom signature field used for validation.
+* `value` - (Optional, String) The value of the custom signature field used for validation.
 
 ---
 
@@ -298,8 +298,8 @@ The config-app_sdk-custom_sign supports the following:
 
 The config-app_package-package_signs supports the following:
 
-* `name` - (Optional) The package name of an authorized application.
-* `sign` - (Optional) The digital signature of a legitimate app package.
+* `name` - (Optional, String) The package name of an authorized application.
+* `sign` - (Optional, String) The digital signature of a legitimate app package.
 
 ---
 
@@ -310,7 +310,7 @@ The config-actions-bypass supports the following:
 * `custom_rules` - (Optional, Set) The IDs of custom rules to skip.
 * `regular_rules` - (Optional, Set) The IDs of specific managed rules to skip.
 * `regular_types` - (Optional, Set) The types of managed rules to skip.
-* `skip` - (Optional) The scope that is skipped when requests match conditions defined in the whitelist rule.
+* `skip` - (Optional, String) The scope that is skipped when requests match conditions defined in the whitelist rule.
 * `tags` - (Optional, Set) The rule categories that are skipped when requests match conditions defined in the whitelist rule.
 
 ---
@@ -328,16 +328,16 @@ The config-actions-response supports the following:
 
 The shared supports the following:
 
-* `action` - (Optional) The default action executed under shared configuration.
+* `action` - (Optional, String) The default action executed under shared configuration.
 * `actions` - (Optional, List) Extended action configurations under shared settings. See [`actions`](#shared-actions) below.
 * `cross_site_id` - (Optional, Int) Specify the cross-domain site ID.
-* `expression` - (Optional) The match expression used in shared configuration.
+* `expression` - (Optional, String) The match expression used in shared configuration.
 * `match` - (Optional, List) Configuration of the request matching logic engine. See [`match`](#shared-match) below.
-* `mode` - (Optional) The integration mode of the Web SDK:
+* `mode` - (Optional, String) The integration mode of the Web SDK:
   - `automatic`: Automatically integrated
   - `manual`: Manually integrated
-* `name` - (Optional) The display name of the ruleset.
-* `target` - (Optional) The target type protected by this rule: web or app.
+* `name` - (Optional, String) The display name of the ruleset.
+* `target` - (Optional, String) The target type protected by this rule: web or app.
 
 ---
 
@@ -354,8 +354,8 @@ The shared-actions supports the following:
 The shared-match supports the following:
 
 * `criteria` - (Optional, List) A collection of matching criteria. See [`criteria`](#shared-match-criteria) below.
-* `logic` - (Optional) Logical relationship between multiple matching conditions.
-* `match_type` - (Optional) The request field targeted by the match condition.
+* `logic` - (Optional, String) Logical relationship between multiple matching conditions.
+* `match_type` - (Optional, String) The request field targeted by the match condition.
 
 ---
 
@@ -364,8 +364,8 @@ The shared-match supports the following:
 The shared-match-criteria supports the following:
 
 * `criteria` - (Optional, List) A collection of matching criteria. See [`criteria`](#shared-match-criteria-criteria) below.
-* `logic` - (Optional) Logical relationship between multiple matching conditions.
-* `match_type` - (Optional) The request field targeted by the match condition.
+* `logic` - (Optional, String) Logical relationship between multiple matching conditions.
+* `match_type` - (Optional, String) The request field targeted by the match condition.
 
 ---
 
@@ -374,8 +374,8 @@ The shared-match-criteria supports the following:
 The shared-match-criteria-criteria supports the following:
 
 * `criteria` - (Optional, List) A collection of matching criteria. See [`criteria`](#shared-match-criteria-criteria-criteria) below.
-* `logic` - (Optional) Logical relationship between multiple matching conditions.
-* `match_type` - (Optional) The request field targeted by the match condition.
+* `logic` - (Optional, String) Logical relationship between multiple matching conditions.
+* `match_type` - (Optional, String) The request field targeted by the match condition.
 
 ---
 
@@ -383,7 +383,7 @@ The shared-match-criteria-criteria supports the following:
 
 The shared-match-criteria-criteria-criteria supports the following:
 
-* `match_type` - (Optional) The request field targeted by the match condition.
+* `match_type` - (Optional, String) The request field targeted by the match condition.
 
 ---
 
@@ -399,7 +399,7 @@ The shared-actions-response supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<waf_rule_id>`.
-* `waf_rule_id` - The unique identifier of the WAF rule.
+* `waf_rule_id` - (Int) The unique identifier of the WAF rule.
 * `config` - The specific configuration of the WAF rule.
 
 ---
@@ -408,8 +408,8 @@ The following attributes are exported:
 
 The config supports the following attributes:
 
-* `id` - The internal unique ID of the WAF rule.
-* `managed_group_id` - The ID of the managed rule group (deprecated).
+* `id` - (Int) The internal unique ID of the WAF rule.
+* `managed_group_id` - (Int) The ID of the managed rule group (deprecated).
 * `managed_rulesets` - The managed rulesets referenced by this rule and their configurations.
 
 ---
@@ -418,8 +418,8 @@ The config supports the following attributes:
 
 The managed_rulesets supports the following attributes:
 
-* `number_enabled` - Number of rules currently enabled.
-* `number_total` - Total number of rules in this ruleset.
+* `number_enabled` - (Int) Number of rules currently enabled.
+* `number_total` - (Int) Total number of rules in this ruleset.
 
 ## Timeouts
 

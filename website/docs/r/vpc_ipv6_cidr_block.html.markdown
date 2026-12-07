@@ -69,7 +69,7 @@ resource "alicloud_vpc_ipv6_cidr_block" "default" {
 
 The following arguments are supported:
 
-* `ipv6_cidr_block` - (Optional, ForceNew, Computed) The additional IPv6 CIDR block. Both `ipv6_cidr_block` and `ipv6_cidr_mask` are optional and can be left empty. If neither is specified, the system automatically allocates a `/56` IPv6 CIDR block to the VPC from the Alibaba Cloud GUA address pool.
+* `ipv6_cidr_block` - (Optional, ForceNew, Computed, String) The additional IPv6 CIDR block. Both `ipv6_cidr_block` and `ipv6_cidr_mask` are optional and can be left empty. If neither is specified, the system automatically allocates a `/56` IPv6 CIDR block to the VPC from the Alibaba Cloud GUA address pool.
 
   -> **NOTE:**  If you specify `ipv6_cidr_block`, the CIDR block must be reserved beforehand by calling the AllocateVpcIpv6Cidr operation, or you can specify `ipv6_ipam_pool_id` instead. If you specify `ipv6_cidr_mask`, you must also specify `ipv6_ipam_pool_id`.
 
@@ -79,11 +79,11 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `ipv6_ipam_pool_id` - (Optional) The ID of the IPAM IPv6 address pool instance.
+* `ipv6_ipam_pool_id` - (Optional, String) The ID of the IPAM IPv6 address pool instance.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `vpc_id` - (Required, ForceNew) The ID of the VPC.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC.
 You can specify up to 20 VPC IDs, separated by commas (,).
 
 ## Attributes Reference

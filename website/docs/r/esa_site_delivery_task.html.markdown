@@ -80,15 +80,15 @@ resource "alicloud_esa_site_delivery_task" "default" {
 
 The following arguments are supported:
 
-* `business_type` - (Required) Real-time log type. The service does not apply in-place changes to this field. To change it, destroy and recreate the task; the provider rejects an in-place update instead of leaving the remote value unchanged. Valid values:
+* `business_type` - (Required, String) Real-time log type. The service does not apply in-place changes to this field. To change it, destroy and recreate the task; the provider rejects an in-place update instead of leaving the remote value unchanged. Valid values:
   - `dcdn_log_access_l1 (default)`: access log.
   - `dcdn_log_er`: edge function log.
   - `dcdn_log_waf`: security protection log.
   - `dcdn_log_ipa`: 4 layer acceleration log.
-* `data_center` - (Required, ForceNew) Data Center. Values:
+* `data_center` - (Required, ForceNew, String) Data Center. Values:
   - `cn`: Mainland China.
   - `sg`: Global (excluding Mainland China).
-* `delivery_type` - (Required, ForceNew) Delivery Type:
+* `delivery_type` - (Required, ForceNew, String) Delivery Type:
   - `sls`: Alibaba Cloud Log Service.
   - `http`: Http service.
   - `aws3`: Amazon s3 service.
@@ -96,7 +96,7 @@ The following arguments are supported:
   - `kafka`: Kafka service.
   - `aws3cmpt`: Amazon s3 Compatible Service.
 * `discard_rate` - (Optional, Float) If the discard rate is not filled, the default value is 0.
-* `field_name` - (Required) The list of delivery fields to be modified, separated by commas.
+* `field_name` - (Required, String) The list of delivery fields to be modified, separated by commas.
 * `http_delivery` - (Optional, List) HTTP delivery configuration parameters. See [`http_delivery`](#http_delivery) below.
 
   -> **NOTE:** This block is immutable after resource creation. To change it, destroy and recreate the task; the provider rejects an in-place update instead of reporting success without applying the new configuration.
@@ -113,15 +113,15 @@ The following arguments are supported:
 
   -> **NOTE:** This block is immutable after resource creation. To change it, destroy and recreate the task; the provider rejects an in-place update instead of reporting success without applying the new configuration.
 
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the [ListSites](https://help.aliyun.com/document_detail/2850189.html) interface.
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the [ListSites](https://help.aliyun.com/document_detail/2850189.html) interface.
 * `sls_delivery` - (Optional, List) SLS delivery configuration. See [`sls_delivery`](#sls_delivery) below.
 
   -> **NOTE:** This block is immutable after resource creation. To change it, destroy and recreate the task; the provider rejects an in-place update instead of reporting success without applying the new configuration.
 
-* `status` - (Optional, Computed) Task status, value:
+* `status` - (Optional, Computed, String) Task status, value:
   - `online`: push in.
   - `offline`: deactivated.
-* `task_name` - (Required, ForceNew) The task name.
+* `task_name` - (Required, ForceNew, String) The task name.
 
 ---
 
@@ -129,16 +129,16 @@ The following arguments are supported:
 
 The http_delivery supports the following:
 
-* `compress` - (Optional)
-* `dest_url` - (Optional)
+* `compress` - (Optional, String)
+* `dest_url` - (Optional, String)
 * `header_param` - (Optional, Map)
-* `log_body_prefix` - (Optional)
-* `log_body_suffix` - (Optional)
+* `log_body_prefix` - (Optional, String)
+* `log_body_suffix` - (Optional, String)
 * `max_batch_mb` - (Optional, Int)
 * `max_batch_size` - (Optional, Int)
 * `max_retry` - (Optional, Int)
 * `query_param` - (Optional, Map)
-* `standard_auth_on` - (Optional)
+* `standard_auth_on` - (Optional, Bool)
 * `standard_auth_param` - (Optional, List)  See [`standard_auth_param`](#http_delivery-standard_auth_param) below.
 * `transform_timeout` - (Optional, Int)
 
@@ -149,8 +149,8 @@ The http_delivery supports the following:
 The http_delivery-standard_auth_param supports the following:
 
 * `expired_time` - (Optional, Int)
-* `private_key` - (Optional, Sensitive)
-* `url_path` - (Optional)
+* `private_key` - (Optional, Sensitive, String)
+* `url_path` - (Optional, String)
 
 ---
 
@@ -158,14 +158,14 @@ The http_delivery-standard_auth_param supports the following:
 
 The kafka_delivery supports the following:
 
-* `balancer` - (Optional)
+* `balancer` - (Optional, String)
 * `brokers` - (Optional, List)
-* `compress` - (Optional) The compression method. By default, data is not compressed.
-* `machanism_type` - (Optional)
-* `password` - (Optional, Sensitive)
-* `topic` - (Optional)
-* `user_auth` - (Optional)
-* `user_name` - (Optional)
+* `compress` - (Optional, String) The compression method. By default, data is not compressed.
+* `machanism_type` - (Optional, String)
+* `password` - (Optional, Sensitive, String)
+* `topic` - (Optional, String)
+* `user_auth` - (Optional, Bool)
+* `user_name` - (Optional, String)
 
 ---
 
@@ -173,10 +173,10 @@ The kafka_delivery supports the following:
 
 The oss_delivery supports the following:
 
-* `aliuid` - (Optional)
-* `bucket_name` - (Optional)
-* `prefix_path` - (Optional)
-* `region` - (Optional) The region ID of the service.
+* `aliuid` - (Optional, String)
+* `bucket_name` - (Optional, String)
+* `prefix_path` - (Optional, String)
+* `region` - (Optional, String) The region ID of the service.
 
 ---
 
@@ -184,15 +184,15 @@ The oss_delivery supports the following:
 
 The s3_delivery supports the following:
 
-* `access_key` - (Optional, Sensitive)
-* `bucket_path` - (Optional)
-* `endpoint` - (Optional)
-* `prefix_path` - (Optional)
-* `region` - (Optional)
-* `s3_cmpt` - (Optional)
-* `secret_key` - (Optional, Sensitive)
-* `server_side_encryption` - (Optional) Server-side encryption
-* `vertify_type` - (Optional) Authentication Type
+* `access_key` - (Optional, Sensitive, String)
+* `bucket_path` - (Optional, String)
+* `endpoint` - (Optional, String)
+* `prefix_path` - (Optional, String)
+* `region` - (Optional, String)
+* `s3_cmpt` - (Optional, Bool)
+* `secret_key` - (Optional, Sensitive, String)
+* `server_side_encryption` - (Optional, Bool) Server-side encryption
+* `vertify_type` - (Optional, String) Authentication Type
 
 ---
 
@@ -200,9 +200,9 @@ The s3_delivery supports the following:
 
 The sls_delivery supports the following:
 
-* `sls_log_store` - (Optional)
-* `sls_project` - (Optional)
-* `sls_region` - (Optional)
+* `sls_log_store` - (Optional, String)
+* `sls_project` - (Optional, String)
+* `sls_region` - (Optional, String)
 
 ## Attributes Reference
 

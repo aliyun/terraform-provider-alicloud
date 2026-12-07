@@ -29,13 +29,13 @@ output "cddc_zones_id_1" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Cddc Zone IDs.
+* `ids` - (List) A list of Cddc Zone IDs.
 * `zones` - A list of Cddc Zones.
 
 ---
@@ -44,6 +44,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `region_id` - The ID of the region.
-* `zone_id` - The ID of the zone.
-* `id` - The ID of the zone.
+* `region_id` - (String) The ID of the region.
+* `zone_id` - (String) The ID of the zone.
+* `id` - (String) The ID of the zone.

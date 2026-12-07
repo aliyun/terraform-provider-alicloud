@@ -106,38 +106,38 @@ resource "alicloud_ecs_snapshot" "default" {
 
 The following arguments are supported:
 
-* `category` - (Optional, ForceNew, Computed) The category of the snapshot. Valid values:
+* `category` - (Optional, ForceNew, Computed, String) The category of the snapshot. Valid values:
   - `standard`: Normal snapshot.
   - `flash`: Local snapshot.
-* `description` - (Optional) The description of the snapshot.
-* `disk_id` - (Required, ForceNew) The ID of the disk.
+* `description` - (Optional, String) The description of the snapshot.
+* `disk_id` - (Required, ForceNew, String) The ID of the disk.
 * `force` - (Optional, Bool) Specifies whether to force delete the snapshot that has been used to create disks. Valid values:
   - `true`: Force deletes the snapshot. After the snapshot is force deleted, the disks created from the snapshot cannot be re-initialized.
   - `false`: Does not force delete the snapshot.
-* `instant_access` - (Optional, Deprecated since v1.231.0) Field `instant_access` has been deprecated from provider version 1.231.0.
-* `instant_access_retention_days` - (Optional, Deprecated since v1.231.0) Field `instant_access_retention_days` has been deprecated from provider version 1.231.0.
-* `resource_group_id` - (Optional) The ID of the resource group.
+* `instant_access` - (Optional, Deprecated since v1.231.0, Bool) Field `instant_access` has been deprecated from provider version 1.231.0.
+* `instant_access_retention_days` - (Optional, Deprecated since v1.231.0, Int) Field `instant_access_retention_days` has been deprecated from provider version 1.231.0.
+* `resource_group_id` - (Optional, String) The ID of the resource group.
 
   -> **NOTE:** From version 1.239.0, `resource_group_id` can be modified.
 * `retention_days` - (Optional, Int) The retention period of the snapshot. Valid values: `1` to `65536`.
 
   -> **NOTE:** From version 1.231.0, `retention_days` can be modified.
-* `snapshot_name` - (Optional, Computed) The name of the snapshot.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
-* `wait_until` - (Optional, Available since v1.293.0) Local waiting policy for creation only. Valid values: `accomplished`, `available`. When omitted, creation still waits for `Status=accomplished`, but no default waiting policy is inserted into state, avoiding a new `wait_until` default-value diff for existing configurations. This argument is not sent to ECS or read from ECS. Changing only `wait_until` neither recreates nor modifies the snapshot and is not a readiness barrier; it affects subsequent creation only. Metadata updates (`snapshot_name`, `name`, `description`) do not wait for background upload after ECS accepts the update; Read preserves the actual status. Resource-group and tag updates are also unaffected.
+* `snapshot_name` - (Optional, Computed, String) The name of the snapshot.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
+* `wait_until` - (Optional, String, Available since v1.293.0) Local waiting policy for creation only. Valid values: `accomplished`, `available`. When omitted, creation still waits for `Status=accomplished`, but no default waiting policy is inserted into state, avoiding a new `wait_until` default-value diff for existing configurations. This argument is not sent to ECS or read from ECS. Changing only `wait_until` neither recreates nor modifies the snapshot and is not a readiness barrier; it affects subsequent creation only. Metadata updates (`snapshot_name`, `name`, `description`) do not wait for background upload after ECS accepts the update; Read preserves the actual status. Resource-group and tag updates are also unaffected.
 
   -> **NOTE:** Independently of this policy, `retention_days` changes, including mixed attribute updates, must wait for `Status=accomplished` before sending the update, with no additional wait afterward.
-* `name` - (Optional, Deprecated since v1.120.0) Field `name` has been deprecated from provider version 1.120.0. New field `snapshot_name` instead.
+* `name` - (Optional, Deprecated since v1.120.0, String) Field `name` has been deprecated from provider version 1.120.0. New field `snapshot_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Snapshot.
-* `available` - Whether ECS reports the snapshot as available. This read-only value can be `true` while `status` is still `progressing`, allowing the operations described in the availability note above. It reflects the most recent refresh, not the configured `wait_until` policy.
-* `create_time` - (Available since v1.239.0) The time when the snapshot was created.
-* `region_id` - (Available since v1.239.0) The region ID of the snapshot.
-* `status` - The status of the Snapshot.
+* `available` - (Bool) Whether ECS reports the snapshot as available. This read-only value can be `true` while `status` is still `progressing`, allowing the operations described in the availability note above. It reflects the most recent refresh, not the configured `wait_until` policy.
+* `create_time` - (String, Available since v1.239.0) The time when the snapshot was created.
+* `region_id` - (String, Available since v1.239.0) The region ID of the snapshot.
+* `status` - (String) The status of the Snapshot.
 
 ## Timeouts
 

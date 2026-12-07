@@ -51,13 +51,13 @@ resource "alicloud_polardb_parameter_group" "example" {
 
 The following arguments are supported:
 
-* `db_type` - (Required, ForceNew) The type of the database engine. Only `MySQL` is supported.
-* `db_version` - (Required, ForceNew) The version of the database engine. Valid values:
+* `db_type` - (Required, ForceNew, String) The type of the database engine. Only `MySQL` is supported.
+* `db_version` - (Required, ForceNew, String) The version of the database engine. Valid values:
   - **5.6**
   - **5.7**
   - **8.0**
-* `description` - (Optional, ForceNew) The description of the parameter template.
-* `parameter_group_name` - (Optional, ForceNew, Computed, Available since v1.263.0) The name of the parameter template. The name must meet the following requirements:
+* `description` - (Optional, ForceNew, String) The description of the parameter template.
+* `parameter_group_name` - (Optional, ForceNew, Computed, String, Available since v1.263.0) The name of the parameter template. The name must meet the following requirements:
 
   - It must start with a letter and can contain letters, digits, and underscores (_). It cannot contain Chinese characters or end with an underscore (_).
 
@@ -70,7 +70,7 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.263.0). Field `name` has been deprecated from provider version 1.263.0. New field `parameter_group_name` instead.
+* `name` - (Deprecated since v1.263.0, String). Field `name` has been deprecated from provider version 1.263.0. New field `parameter_group_name` instead.
 
 ---
 
@@ -78,15 +78,15 @@ The following arguments will be discarded. Please use new fields as soon as poss
 
 The parameters supports the following, you can view all parameter details for the target database engine version database cluster through the [DescribeParameterTemplates](https://next.api.alibabacloud.com/document/polardb/2017-08-01/DescribeParameterTemplates), including parameter name, value.
 
-* `param_value` - (Optional, ForceNew) The value of the parameter.
-* `param_name` - (Optional, ForceNew) The name of the parameter.
+* `param_value` - (Optional, ForceNew, String) The value of the parameter.
+* `param_name` - (Optional, ForceNew, String) The name of the parameter.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the parameter template was created. The time is in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
+* `create_time` - (String) The time when the parameter template was created. The time is in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
 
 ## Timeouts
 

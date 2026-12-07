@@ -78,13 +78,13 @@ The following arguments are supported:
 * `eip_affinity` - (Optional, Int, Available since v1.241.0) Specifies whether to enable EIP affinity. Default value: `0`. Valid values:
   - `0`: Disable.
   - `1`: Enable.
-* `snat_entry_name` - (Optional, Available since v1.71.2) The name of the SNAT entry. The name must be `2` to `128` characters in length. It must start with a letter but cannot start with `http://` or `https://`.
-* `snat_ip` - (Required) The IP of a SNAT entry. Separate multiple EIP or NAT IP addresses with commas (,).
+* `snat_entry_name` - (Optional, String, Available since v1.71.2) The name of the SNAT entry. The name must be `2` to `128` characters in length. It must start with a letter but cannot start with `http://` or `https://`.
+* `snat_ip` - (Required, String) The IP of a SNAT entry. Separate multiple EIP or NAT IP addresses with commas (,).
 
   -> **NOTE:** From version 1.241.0, `snat_ip` can be modified.
-* `snat_table_id` - (Required, ForceNew) The ID of the SNAT table.
-* `source_cidr` - (Optional, ForceNew, Computed, Available since v1.71.1) The source CIDR block specified in the SNAT entry. It conflicts with `source_vswitch_id`.
-* `source_vswitch_id` - (Optional, ForceNew, Computed) The ID of the vSwitch. It conflicts with `source_cidr`.
+* `snat_table_id` - (Required, ForceNew, String) The ID of the SNAT table.
+* `source_cidr` - (Optional, ForceNew, Computed, String, Available since v1.71.1) The source CIDR block specified in the SNAT entry. It conflicts with `source_vswitch_id`.
+* `source_vswitch_id` - (Optional, ForceNew, Computed, String) The ID of the vSwitch. It conflicts with `source_cidr`.
 
 ## Attributes Reference
 
@@ -93,8 +93,8 @@ The following attributes are exported:
 * `id` - The resource ID in terraform of Snat Entry. It formats as `<snat_table_id>:<snat_entry_id>`.
 
   -> **NOTE:** Before provider version 1.37.0, it formats as `<snat_entry_id>`
-* `snat_entry_id` - The id of the snat entry on the server.
-* `status` - (Available since v1.119.1) The ID of the SNAT entry.
+* `snat_entry_id` - (String) The id of the snat entry on the server.
+* `status` - (String, Available since v1.119.1) The ID of the SNAT entry.
 
 ## Timeouts
 

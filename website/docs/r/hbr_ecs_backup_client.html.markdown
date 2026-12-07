@@ -88,19 +88,19 @@ resource "alicloud_hbr_ecs_backup_client" "example" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of ECS instance.
-* `use_https` - (Optional, Computed) Indicates whether to use the HTTPS protocol. Valid values: `true`, `false`.
-* `status` - (Optional, Computed) Status of client. Valid values: `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `REGISTERED`, `STOPPED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `UNKNOWN`, `UPGRADE_FAILED`, `UPGRADING`. You can start or stop the client by specifying the status.
-* `data_network_type` - (Optional, Computed) The data plane access point type. Valid values: `CLASSIC`, `PUBLIC`, `VPC`.
+* `instance_id` - (Required, ForceNew, String) The ID of ECS instance.
+* `use_https` - (Optional, Computed, Bool) Indicates whether to use the HTTPS protocol. Valid values: `true`, `false`.
+* `status` - (Optional, Computed, String) Status of client. Valid values: `ACTIVATED`, `DEACTIVATED`, `INSTALLING`, `INSTALL_FAILED`, `NOT_INSTALLED`, `REGISTERED`, `STOPPED`, `UNINSTALLING`, `UNINSTALL_FAILED`, `UNKNOWN`, `UPGRADE_FAILED`, `UPGRADING`. You can start or stop the client by specifying the status.
+* `data_network_type` - (Optional, Computed, String) The data plane access point type. Valid values: `CLASSIC`, `PUBLIC`, `VPC`.
 
   -> **NOTE:** The value of `CLASSIC` has been deprecated in v1.161.0+.
-* `data_proxy_setting` - (Optional, Computed) The data plane proxy settings. Valid values: `CUSTOM`, `DISABLE`, `USE_CONTROL_PROXY`.
-* `max_cpu_core` - (Optional, Computed) The number of CPU cores used by a single backup task, 0 means no restrictions.
-* `max_worker` - (Optional, Computed) The number of concurrent jobs for a single backup task, 0 means no restrictions.
-* `proxy_host` - (Optional, Computed) Custom data plane proxy server host address.
-* `proxy_port` - (Optional, Computed) Custom data plane proxy server host port.
-* `proxy_user` - (Optional, Computed) The username of custom data plane proxy server.
-* `proxy_password` - (Optional, Computed) The password of custom data plane proxy server.
+* `data_proxy_setting` - (Optional, Computed, String) The data plane proxy settings. Valid values: `CUSTOM`, `DISABLE`, `USE_CONTROL_PROXY`.
+* `max_cpu_core` - (Optional, Computed, String) The number of CPU cores used by a single backup task, 0 means no restrictions.
+* `max_worker` - (Optional, Computed, String) The number of concurrent jobs for a single backup task, 0 means no restrictions.
+* `proxy_host` - (Optional, Computed, String) Custom data plane proxy server host address.
+* `proxy_port` - (Optional, Computed, String) Custom data plane proxy server host port.
+* `proxy_user` - (Optional, Computed, String) The username of custom data plane proxy server.
+* `proxy_password` - (Optional, Computed, String) The password of custom data plane proxy server.
 
 ## Attributes Reference
 

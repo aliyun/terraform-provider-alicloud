@@ -29,17 +29,17 @@ output "alicloud_cen_child_instance_route_entry_to_attachment_example_id" {
 ## Argument Reference
 
 The following arguments are supported:
-* `ids` - (Optional, Computed) Limit search to a list of specific IDs.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
-* `child_instance_route_table_id` - (Required) The first ID of the resource
-* `service_type` - (Optional) ServiceType
-* `cen_id` - (Optional) The ID of the CEN instance.
-* `transit_router_attachment_id` - (Required) TransitRouterAttachmentId
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) Limit search to a list of specific IDs.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
+* `child_instance_route_table_id` - (Required, String) The first ID of the resource
+* `service_type` - (Optional, String) ServiceType
+* `cen_id` - (Optional, String) The ID of the CEN instance.
+* `transit_router_attachment_id` - (Required, String) TransitRouterAttachmentId
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
-* `ids` - Limit search to a list of specific IDs.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
+* `ids` - (List) Limit search to a list of specific IDs.The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
 * `attachments` - A list of Child Instance Route Entry To Attachment Entries.
 
 ---
@@ -48,10 +48,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The attachments supports the following attributes:
 
-* `id` - The ID of the resource. The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
-* `cen_id` - The ID of the CEN instance.
-* `child_instance_route_table_id` - The first ID of the resource
-* `destination_cidr_block` - DestinationCidrBlock
-* `service_type` - ServiceType
-* `status` - The status of the resource
-* `transit_router_attachment_id` - TransitRouterAttachmentId
+* `id` - (String) The ID of the resource. The value is formulated as `<cen_id>:<child_instance_route_table_id>:<transit_router_attachment_id>:<destination_cidr_block>`.
+* `cen_id` - (String) The ID of the CEN instance.
+* `child_instance_route_table_id` - (String) The first ID of the resource
+* `destination_cidr_block` - (String) DestinationCidrBlock
+* `service_type` - (String) ServiceType
+* `status` - (String) The status of the resource
+* `transit_router_attachment_id` - (String) TransitRouterAttachmentId

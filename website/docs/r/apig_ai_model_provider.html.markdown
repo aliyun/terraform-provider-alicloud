@@ -55,11 +55,11 @@ resource "alicloud_apig_ai_model_provider" "default" {
 
 The following arguments are supported:
 
-* `display_name` - (Required) Model supplier presentation name. Required, no more than 128 characters in length.
+* `display_name` - (Required, String) Model supplier presentation name. Required, no more than 128 characters in length.
 
-* `gateway_id` - (Required, ForceNew) The ID of the AI gateway instance. The target instance must exist, belong to the current account, and be of the AI gateway type.
+* `gateway_id` - (Required, ForceNew, String) The ID of the AI gateway instance. The target instance must exist, belong to the current account, and be of the AI gateway type.
 
-* `model_provider` - (Required, ForceNew) Stable model vendor ID, no more than 128 characters in length.
+* `model_provider` - (Required, ForceNew, String) Stable model vendor ID, no more than 128 characters in length.
 
 * `service_ids` - (Optional, List) The full collection of AI service IDs to bind to the model vendor. If not passed, existing bindings are retained; if empty array, all bindings are cleared.
 
@@ -68,9 +68,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `model_count` - The number of model cards currently associated with the model supplier.
-* `source` - Model supplier source.
-* `update_time` - The last update time of the model vendor, in the format of yyyy-MM-dd HH:mm:ss.
+* `model_count` - (Int) The number of model cards currently associated with the model supplier.
+* `source` - (String) Model supplier source.
+* `update_time` - (String) The last update time of the model vendor, in the format of yyyy-MM-dd HH:mm:ss.
 
 ## Timeouts
 

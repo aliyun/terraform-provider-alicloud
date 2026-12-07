@@ -118,18 +118,18 @@ resource "alicloud_sddp_data_limit" "default" {
 
 The following arguments are supported:
 
-* `audit_status` - (Optional, Computed)  Whether to enable the log auditing feature. Valid values: `0`, `1`.
-* `engine_type` - (Optional, ForceNew) The type of the database. Valid values: `MySQL`, `SQLServer`.
-* `lang` - (Optional) The lang.
-* `log_store_day` - (Optional, ForceNew) The retention period of raw logs after you enable the log auditing feature. Unit: day. Valid values: `180`, `30`, `365`, `90`.
+* `audit_status` - (Optional, Computed, Int)  Whether to enable the log auditing feature. Valid values: `0`, `1`.
+* `engine_type` - (Optional, ForceNew, String) The type of the database. Valid values: `MySQL`, `SQLServer`.
+* `lang` - (Optional, String) The lang.
+* `log_store_day` - (Optional, ForceNew, Int) The retention period of raw logs after you enable the log auditing feature. Unit: day. Valid values: `180`, `30`, `365`, `90`.
 
   -> **NOTE:** The`log_store_day` is valid when the `audit_status` is `1`.
-* `parent_id` - (Optional, ForceNew) The ID of the data asset.
-* `password` - (Optional, ForceNew) The password that is used to connect to the database.
-* `port` - (Optional, ForceNew) The port that is used to connect to the database.
-* `resource_type` - (Required, ForceNew) The type of the service to which the data asset belongs. Valid values: `MaxCompute`, `OSS`, `RDS`.
-* `service_region_id` - (Optional, ForceNew) The region ID of the data asset.
-* `user_name` - (Optional, ForceNew) The name of the service to which the data asset belongs.
+* `parent_id` - (Optional, ForceNew, String) The ID of the data asset.
+* `password` - (Optional, ForceNew, String) The password that is used to connect to the database.
+* `port` - (Optional, ForceNew, Int) The port that is used to connect to the database.
+* `resource_type` - (Required, ForceNew, String) The type of the service to which the data asset belongs. Valid values: `MaxCompute`, `OSS`, `RDS`.
+* `service_region_id` - (Optional, ForceNew, String) The region ID of the data asset.
+* `user_name` - (Optional, ForceNew, String) The name of the service to which the data asset belongs.
 
 ## Attributes Reference
 

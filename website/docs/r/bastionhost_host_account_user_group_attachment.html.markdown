@@ -92,9 +92,9 @@ resource "alicloud_bastionhost_host_account_user_group_attachment" "default" {
 
 The following arguments are supported:
 
-* `user_group_id` - (Required, ForceNew) The ID of the user group that you want to authorize to manage the specified hosts and host accounts.
-* `host_id` - (Required, ForceNew) The ID of the host.
-* `instance_id` - (Required, ForceNew) The ID of the Bastionhost instance where you want to authorize the user group to manage the specified hosts and host accounts.
+* `user_group_id` - (Required, ForceNew, String) The ID of the user group that you want to authorize to manage the specified hosts and host accounts.
+* `host_id` - (Required, ForceNew, String) The ID of the host.
+* `instance_id` - (Required, ForceNew, String) The ID of the Bastionhost instance where you want to authorize the user group to manage the specified hosts and host accounts.
 * `host_account_ids` - (Required, Set) A list IDs of the host account.
 
 ## Attributes Reference

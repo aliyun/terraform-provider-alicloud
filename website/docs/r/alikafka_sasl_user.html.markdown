@@ -85,19 +85,19 @@ resource "alicloud_alikafka_sasl_user" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The instance ID.
-* `mechanism` - (Optional, ForceNew, Computed, Available since v1.266.0) The encryption method. Valid values:
+* `instance_id` - (Required, ForceNew, String) The instance ID.
+* `mechanism` - (Optional, ForceNew, Computed, String, Available since v1.266.0) The encryption method. Valid values:
   - SCRAM-SHA-512. This is the default value.
   - SCRAM-SHA-256
 
   -> **NOTE:**   This parameter is available only for serverless ApsaraMQ for Kafka instances.
-* `username` - (Required, ForceNew) The name of the SASL user. The length should between `1` to `64` characters. The characters can only contain `a`-`z`, `A`-`Z`, `0`-`9`, `_` and `-`.
-* `type` - (Optional, ForceNew, Computed, Available since v1.159.0) The authentication mechanism. Default value: `plain`. Valid values:
+* `username` - (Required, ForceNew, String) The name of the SASL user. The length should between `1` to `64` characters. The characters can only contain `a`-`z`, `A`-`Z`, `0`-`9`, `_` and `-`.
+* `type` - (Optional, ForceNew, Computed, String, Available since v1.159.0) The authentication mechanism. Default value: `plain`. Valid values:
   - `plain`: A simple user name and password verification mechanism. Kafka optimizes the PLAIN mechanism and supports the dynamic addition of SASL users without restarting the instance.
   - `scram`: A user name and password verification mechanism with higher security than PLAIN. Message Queue for Kafka uses SCRAM-SHA-256.
   - `LDAP`: This user type is displayed only for Confluent instances.
-* `password` - (Optional, Computed, Sensitive) The password of the SASL user. It may consist of letters, digits, or underlines, with a length of 1 to 64 characters. You have to specify one of `password` and `kms_encrypted_password` fields.
-* `kms_encrypted_password` - (Optional) An KMS encrypts password used to a db account. You have to specify one of `password` and `kms_encrypted_password` fields.
+* `password` - (Optional, Computed, Sensitive, String) The password of the SASL user. It may consist of letters, digits, or underlines, with a length of 1 to 64 characters. You have to specify one of `password` and `kms_encrypted_password` fields.
+* `kms_encrypted_password` - (Optional, String) An KMS encrypts password used to a db account. You have to specify one of `password` and `kms_encrypted_password` fields.
 * `kms_encryption_context` - (Optional, MapString) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a user with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
 
 ## Attributes Reference

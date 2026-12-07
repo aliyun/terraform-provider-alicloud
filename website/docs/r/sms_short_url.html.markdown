@@ -39,16 +39,16 @@ resource "alicloud_sms_short_url" "example" {
 
 The following arguments are supported:
 
-* `effective_days` - (Required, ForceNew) Short chain service use validity period. Valid values: `30`, `60`, `90`. The unit is days, and the maximum validity period is 90 days.
-* `short_url_name` - (Required, ForceNew) The name of the resource.
-* `source_url` - (Required, ForceNew) The original link address.
+* `effective_days` - (Required, ForceNew, Int) Short chain service use validity period. Valid values: `30`, `60`, `90`. The unit is days, and the maximum validity period is 90 days.
+* `short_url_name` - (Required, ForceNew, String) The name of the resource.
+* `source_url` - (Required, ForceNew, String) The original link address.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Short Url.
-* `status` - Short chain status.
+* `status` - (String) Short chain status.
 
 ## Timeouts
 

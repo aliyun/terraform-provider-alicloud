@@ -32,14 +32,14 @@ output "cen_transit_router_multicast_domain_id_0" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Transit Router Multicast Domain Association IDs.
-* `transit_router_multicast_domain_id` - (Required) The ID of the multicast domain.
-* `transit_router_attachment_id` - (Optional) The ID of the network instance connection.
-* `vswitch_id` - (Optional) The ID of the vSwitch.
-* `resource_id` - (Optional) The ID of the resource associated with the multicast domain.
-* `resource_type` - (Optional) The type of resource associated with the multicast domain. Valid Value: `VPC`.
-* `status` - (Optional) The status of the associated resource. Valid Value: `Associated`, `Associating`, `Dissociating`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Transit Router Multicast Domain Association IDs.
+* `transit_router_multicast_domain_id` - (Required, String) The ID of the multicast domain.
+* `transit_router_attachment_id` - (Optional, String) The ID of the network instance connection.
+* `vswitch_id` - (Optional, String) The ID of the vSwitch.
+* `resource_id` - (Optional, String) The ID of the resource associated with the multicast domain.
+* `resource_type` - (Optional, String) The type of resource associated with the multicast domain. Valid Value: `VPC`.
+* `status` - (Optional, String) The status of the associated resource. Valid Value: `Associated`, `Associating`, `Dissociating`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -53,11 +53,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The associations supports the following attributes:
 
-* `id` - The ID of the Transit Router Multicast Domain Association. It formats as `<transit_router_multicast_domain_id>:<transit_router_attachment_id>:<vswitch_id>`.
-* `transit_router_multicast_domain_id` - The ID of the multicast domain.
-* `transit_router_attachment_id` - The ID of the network instance connection.
-* `vswitch_id` - The ID of the vSwitch.
-* `resource_id` - The ID of the resource associated with the multicast domain.
-* `resource_owner_id` - The ID of the Alibaba Cloud account to which the resource associated with the multicast domain belongs.
-* `resource_type` - The type of resource associated with the multicast domain.
-* `status` - The status of the associated resource.
+* `id` - (String) The ID of the Transit Router Multicast Domain Association. It formats as `<transit_router_multicast_domain_id>:<transit_router_attachment_id>:<vswitch_id>`.
+* `transit_router_multicast_domain_id` - (String) The ID of the multicast domain.
+* `transit_router_attachment_id` - (String) The ID of the network instance connection.
+* `vswitch_id` - (String) The ID of the vSwitch.
+* `resource_id` - (String) The ID of the resource associated with the multicast domain.
+* `resource_owner_id` - (Int) The ID of the Alibaba Cloud account to which the resource associated with the multicast domain belongs.
+* `resource_type` - (String) The type of resource associated with the multicast domain.
+* `status` - (String) The status of the associated resource.

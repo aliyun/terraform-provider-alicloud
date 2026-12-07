@@ -132,10 +132,10 @@ The following arguments are supported:
 * `annotations` - (Optional, Computed, Map) Annotations.
 * `arms_integration_config` - (Optional, Computed, Set) ARMS integration configuration. See [`arms_integration_config`](#arms_integration_config) below.
 * `condition_config` - (Optional, Computed, Set) Unified alert condition configuration. See [`condition_config`](#condition_config) below.
-* `content_template` - (Optional, Computed) The alert content template.
+* `content_template` - (Optional, Computed, String) The alert content template.
 * `datasource_config` - (Optional, ForceNew, Computed, Set) Unified data source configuration. See [`datasource_config`](#datasource_config) below.
-* `display_name` - (Optional, Computed) The display name of the alert rule.
-* `enabled` - (Optional, Computed) Specifies whether the alert rule is enabled.
+* `display_name` - (Optional, Computed, String) The display name of the alert rule.
+* `enabled` - (Optional, Computed, Bool) Specifies whether the alert rule is enabled.
 * `labels` - (Optional, Computed, Map) Labels.
 * `notify_config` - (Optional, Computed, Set) Unified notification configuration. See [`notify_config`](#notify_config) below.
 * `observe_resource_config` - (Optional, ForceNew, Computed, List, Available since 待发布) Observable resource configuration. See [`observe_resource_config`](#observe_resource_config) below.
@@ -151,7 +151,7 @@ The following arguments are supported:
 The action_integration_config supports the following:
 
 * `actions` - (Optional, ForceNew, Computed, List) List of actions
-* `enabled` - (Optional, ForceNew, Computed) Indicates whether action integration is enabled
+* `enabled` - (Optional, ForceNew, Computed, Bool) Indicates whether action integration is enabled
 
 ---
 
@@ -159,7 +159,7 @@ The action_integration_config supports the following:
 
 The arms_integration_config supports the following:
 
-* `enabled` - (Optional, ForceNew, Computed) Specifies whether to enable ARMS integration.
+* `enabled` - (Optional, ForceNew, Computed, Bool) Specifies whether to enable ARMS integration.
 
 ---
 
@@ -210,10 +210,10 @@ The condition_config supports the following:
 
 The condition_config-compare_list supports the following:
 
-* `aggregate` - (Optional, ForceNew, Computed) Aggregation Function
-* `operator` - (Optional, ForceNew, Computed) Comparison Operator
+* `aggregate` - (Optional, ForceNew, Computed, String) Aggregation Function
+* `operator` - (Optional, ForceNew, Computed, String) Comparison Operator
 * `threshold` - (Optional, ForceNew, Computed, Float) Threshold
-* `yoy_time_unit` - (Optional, ForceNew, Computed) Year-over-year time unit. This parameter takes effect only when operator=YOY_UP or YOY_DOWN.
+* `yoy_time_unit` - (Optional, ForceNew, Computed, String) Year-over-year time unit. This parameter takes effect only when operator=YOY_UP or YOY_DOWN.
 * `yoy_time_value` - (Optional, ForceNew, Computed, Int) Year-over-year time value. This parameter takes effect only when operator=YOY_UP or YOY_DOWN.
 
 ---
@@ -339,8 +339,8 @@ The condition_config-composite_escalation-escalations supports the following:
 The datasource_config supports the following:
 
 * `instance_id` - (Optional, ForceNew, Computed, String) The Prometheus instance ID. Required when `type` is `PROMETHEUS` or `VIRTUAL_PROMETHEUS`.
-* `legacy_raw` - (Computed) The original V1 datasource JSON string returned when type=UNKNOWN and parsing fails. The frontend displays this string in read-only mode.
-* `legacy_type` - (Computed) Returned when type=UNKNOWN, indicating that this rule cannot be edited by using the new API.
+* `legacy_raw` - (Computed, String) The original V1 datasource JSON string returned when type=UNKNOWN and parsing fails. The frontend displays this string in read-only mode.
+* `legacy_type` - (Computed, String) Returned when type=UNKNOWN, indicating that this rule cannot be edited by using the new API.
 * `product_category` - (Optional, Computed, String) The cloud service category. Used by Cloud Monitoring data sources.
 * `project` - (Optional, ForceNew, Computed, String, Available since 待发布) SLS project name. Required when `type = "SLS"`; all stores share this project.
 * `stores` - (Optional, ForceNew, Computed, List, Available since 待发布) Ordered SLS store list. At least one entry is required for SLS, and each entry requires `store` and `store_type`. See [`stores`](#datasource_config-stores) below.
@@ -363,13 +363,13 @@ The datasource_config-stores supports the following:
 The notify_config supports the following:
 
 * `active_days` - (Optional, ForceNew, Computed, List) The days of the week on which notifications are sent, 1-7 (type=DIRECT_NOTIFY). Default: `1`, `2`, `3`, `4`, `5`, `6`, `7`
-* `active_end_time` - (Optional, ForceNew, Computed) The daily end time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `23:59`
-* `active_start_time` - (Optional, ForceNew, Computed) The daily start time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `00:00`
+* `active_end_time` - (Optional, ForceNew, Computed, String) The daily end time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `23:59`
+* `active_start_time` - (Optional, ForceNew, Computed, String) The daily start time of the effective notification period (HH:mm, type=DIRECT_NOTIFY). Default: `00:00`
 * `channels` - (Optional, ForceNew, Computed, List) The list of notification channels (type=DIRECT_NOTIFY) See [`channels`](#notify_config-channels) below.
 * `notify_strategies` - (Optional, ForceNew, Computed, List) List of notification policy IDs (type=NOTIFY_POLICY, up to 1 for the current business)
 * `silence_time_secs` - (Optional, ForceNew, Computed, Int) The channel silence period in seconds (type=DIRECT_NOTIFY). Default: `86400`
 * `type` - (Required, ForceNew, String) Notification configuration type. Valid values: `DIRECT_NOTIFY` and `NOTIFY_POLICY`
-* `utc_offset` - (Optional, ForceNew, Computed) UTC time zone offset (type=DIRECT_NOTIFY). Default: `+08:00`
+* `utc_offset` - (Optional, ForceNew, Computed, String) UTC time zone offset (type=DIRECT_NOTIFY). Default: `+08:00`
 
 ---
 
@@ -378,7 +378,7 @@ The notify_config supports the following:
 The notify_config-channels supports the following:
 
 * `identifiers` - (Optional, ForceNew, Computed, List) List of channel identifiers
-* `type` - (Optional, ForceNew, Computed) Notification Channel Type
+* `type` - (Optional, ForceNew, Computed, String) Notification Channel Type
 
 ---
 
@@ -402,15 +402,15 @@ The current service returns `ParameterInvalid` when `aggregate`, `window_secs`, 
 * `group_field_list` - (Optional, ForceNew, Computed, List, Available since 待发布) Ordered SLS custom grouping field names. Use only with `group_type = "custom"`; for example, `["hostName"]`.
 * `joinings` - (Optional, ForceNew, Computed, List, Available since 待发布) Ordered SLS query joins. See [`joinings`](#query_config-joinings) below.
 * `label_filters` - (Optional, ForceNew, Computed, List) List of label filter conditions for UModel metric-set and log-set queries. See [`label_filters`](#query_config-label_filters) below.
-* `legacy_raw` - (Computed) The raw V1 query JSON string returned when type=UNKNOWN_QUERY and parsing fails. The frontend displays this field as read-only only.
-* `legacy_type` - (Computed) Returned when type=UNKNOWN_QUERY, indicating that this rule cannot be edited through the new API.
+* `legacy_raw` - (Computed, String) The raw V1 query JSON string returned when type=UNKNOWN_QUERY and parsing fails. The frontend displays this field as read-only only.
+* `legacy_type` - (Computed, String) Returned when type=UNKNOWN_QUERY, indicating that this rule cannot be edited through the new API.
 * `log_set` - (Optional, ForceNew, Computed, String, Available since 待发布) UModel log-set name. Required for `UMODEL_LOGSET_QUERY`.
 * `measure_list` - (Optional, ForceNew, Computed, List) APM measure configuration list (type=APM_MULTI_QUERY) See [`measure_list`](#query_config-measure_list) below.
 * `metric` - (Optional, ForceNew, Computed, String) Metric name for UModel metric-set and Cloud Monitoring queries.
 * `metric_set` - (Optional, ForceNew, Computed, String) Metric set name (type=UMODEL_METRICSET_QUERY)
 * `namespace` - (Optional, Computed, String) Cloud Monitor namespace (cloud service name, type=CLOUD_MONITORING_QUERY)
 * `offset_secs` - (Optional, ForceNew, Computed, Int, Available since 待发布) Query window offset in seconds for UModel metric-set and log-set queries. Valid range: `0` to `86400`.
-* `prom_ql` - (Computed) [Deprecated] Legacy PromQL field. Use Expr instead. The backend automatically normalizes this field to Expr.
+* `prom_ql` - (Computed, String) [Deprecated] Legacy PromQL field. Use Expr instead. The backend automatically normalizes this field to Expr.
 * `queries` - (Optional, ForceNew, Computed, List, Available since 待发布) Named or positional subqueries. At least one entry is required for `SLS_MULTI_QUERY`, `PROMETHEUS_MULTI_QUERY`, and `UMODEL_METRICSET_MULTI_QUERY`. Multi-condition `query_name` references must match a query `name`. See [`queries`](#query_config-queries) below.
 * `relation_type` - (Optional, Computed, String) Resource association type (type=CLOUD_MONITORING_QUERY). Valid values: `INSTANCE`, `GROUP`, and `USER`.
 * `service_id_list` - (Optional, ForceNew, Computed, List) Application Service ID List (type=APM_MULTI_QUERY)
@@ -475,8 +475,8 @@ The query_config-joinings-conditions supports the following:
 
 The query_config-entity_fields supports the following:
 
-* `field` - (Optional, ForceNew, Computed) Entity Field Name
-* `value` - (Optional, ForceNew, Computed) Entity Field Value
+* `field` - (Optional, ForceNew, Computed, String) Entity Field Name
+* `value` - (Optional, ForceNew, Computed, String) Entity Field Value
 
 ---
 
@@ -484,9 +484,9 @@ The query_config-entity_fields supports the following:
 
 The query_config-entity_filters supports the following:
 
-* `field` - (Optional, ForceNew, Computed) The entity filter field name.
+* `field` - (Optional, ForceNew, Computed, String) The entity filter field name.
 * `operator` - (Optional, ForceNew, Computed, String) The entity filter operator. Valid values: `=` and `!=`.
-* `value` - (Optional, ForceNew, Computed) The entity filter value.
+* `value` - (Optional, ForceNew, Computed, String) The entity filter value.
 
 ---
 
@@ -494,9 +494,9 @@ The query_config-entity_filters supports the following:
 
 The query_config-filter_list supports the following:
 
-* `key` - (Optional, ForceNew, Computed) APM filter dimension key
+* `key` - (Optional, ForceNew, Computed, String) APM filter dimension key
 * `type` - (Optional, ForceNew, Computed, String) The APM filter type. Valid values: `ALL`, `EQ`, `NE`, `CONTAIN`, `NOT_CONTAIN`, `REGEX_MATCH`, `REGEX_NOT_MATCH`, and `DISABLED`.
-* `value` - (Optional, ForceNew, Computed) APM filter value (can be empty when type=ALL/DISABLED)
+* `value` - (Optional, ForceNew, Computed, String) APM filter value (can be empty when type=ALL/DISABLED)
 
 ---
 
@@ -504,9 +504,9 @@ The query_config-filter_list supports the following:
 
 The query_config-label_filters supports the following:
 
-* `name` - (Optional, ForceNew, Computed) Label name
+* `name` - (Optional, ForceNew, Computed, String) Label name
 * `operator` - (Optional, ForceNew, Computed, String) Label filter operator. Valid values: `=` (equal), `!=` (not equal), `=~` (regular-expression match), and `!~` (regular-expression mismatch).
-* `value` - (Optional, ForceNew, Computed) Label value
+* `value` - (Optional, ForceNew, Computed, String) Label value
 
 ---
 
@@ -515,7 +515,7 @@ The query_config-label_filters supports the following:
 The query_config-measure_list supports the following:
 
 * `group_by` - (Optional, ForceNew, Computed, List) Grouping dimension list
-* `measure_code` - (Optional, ForceNew, Computed) APM metric code
+* `measure_code` - (Optional, ForceNew, Computed, String) APM metric code
 * `window_secs` - (Optional, ForceNew, Computed, Int) Query Time Window (Seconds)
 
 ---
@@ -554,16 +554,16 @@ The rca_config supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `created_at` - Creation time (read-only), in ISO 8601 format.
-* `datasource_type` - Data source type (read-only, derived).
-* `notify_strategy_id` - Notification policy ID (read-only, derived).
-* `observe_resource_global_scope` - Indicates whether the rule applies to all resources of this resource type (read-only, derived).
-* `observe_resource_type` - Observable resource type (read-only, derived).
-* `partition_key` - The partition key.
-* `severity_levels` - The severity levels covered by this rule, separated by commas (read-only derived).
-* `status` - Alert status (read-only).
-* `updated_at` - The update time (read-only), in ISO 8601 format.
-* `alert_rule_v2_id` - (Computed) The unique identifier of the alert rule, mapped to a UUID (system-generated).
+* `created_at` - (String) Creation time (read-only), in ISO 8601 format.
+* `datasource_type` - (String) Data source type (read-only, derived).
+* `notify_strategy_id` - (String) Notification policy ID (read-only, derived).
+* `observe_resource_global_scope` - (Bool) Indicates whether the rule applies to all resources of this resource type (read-only, derived).
+* `observe_resource_type` - (String) Observable resource type (read-only, derived).
+* `partition_key` - (String) The partition key.
+* `severity_levels` - (String) The severity levels covered by this rule, separated by commas (read-only derived).
+* `status` - (String) Alert status (read-only).
+* `updated_at` - (String) The update time (read-only), in ISO 8601 format.
+* `alert_rule_v2_id` - (Computed, String) The unique identifier of the alert rule, mapped to a UUID (system-generated).
 
 ## Timeouts
 

@@ -51,8 +51,8 @@ resource "alicloud_dcdn_er" "default" {
 
 The following arguments are supported:
 
-* `er_name` - (Required, ForceNew) The name of the routine. The name must be unique among the routines that belong to the same Alibaba Cloud account.
-* `description` - (Optional) Routine The description of the routine.
+* `er_name` - (Required, ForceNew, String) The name of the routine. The name must be unique among the routines that belong to the same Alibaba Cloud account.
+* `description` - (Optional, String) Routine The description of the routine.
 * `env_conf` - (Optional, Computed) The configurations of the specified environment. See [`env_conf`](#env_conf) below.
 
 ---
@@ -105,9 +105,9 @@ The env_conf supports the following:
 
 The staging supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -115,9 +115,9 @@ The staging supports the following:
 
 The production supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -125,9 +125,9 @@ The production supports the following:
 
 The preset_canary_anhui supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -135,9 +135,9 @@ The preset_canary_anhui supports the following:
 
 The preset_canary_beijing supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -145,9 +145,9 @@ The preset_canary_beijing supports the following:
 
 The preset_canary_chongqing supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -155,9 +155,9 @@ The preset_canary_chongqing supports the following:
 
 The preset_canary_fujian supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -165,9 +165,9 @@ The preset_canary_fujian supports the following:
 
 The preset_canary_gansu supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -175,9 +175,9 @@ The preset_canary_gansu supports the following:
 
 The preset_canary_guangdong supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -185,9 +185,9 @@ The preset_canary_guangdong supports the following:
 
 The preset_canary_guangxi supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -195,9 +195,9 @@ The preset_canary_guangxi supports the following:
 
 The preset_canary_guizhou supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -205,9 +205,9 @@ The preset_canary_guizhou supports the following:
 
 The preset_canary_hainan supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -215,9 +215,9 @@ The preset_canary_hainan supports the following:
 
 The preset_canary_hebei supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -225,9 +225,9 @@ The preset_canary_hebei supports the following:
 
 The preset_canary_heilongjiang supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -235,9 +235,9 @@ The preset_canary_heilongjiang supports the following:
 
 The preset_canary_henan supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -245,9 +245,9 @@ The preset_canary_henan supports the following:
 
 The preset_canary_hong_kong supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -255,9 +255,9 @@ The preset_canary_hong_kong supports the following:
 
 The preset_canary_hubei supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -265,9 +265,9 @@ The preset_canary_hubei supports the following:
 
 The preset_canary_hunan supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -275,9 +275,9 @@ The preset_canary_hunan supports the following:
 
 The preset_canary_jiangsu supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -285,9 +285,9 @@ The preset_canary_jiangsu supports the following:
 
 The preset_canary_jiangxi supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -295,9 +295,9 @@ The preset_canary_jiangxi supports the following:
 
 The preset_canary_jilin supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -305,9 +305,9 @@ The preset_canary_jilin supports the following:
 
 The preset_canary_liaoning supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -315,9 +315,9 @@ The preset_canary_liaoning supports the following:
 
 The preset_canary_macau supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -325,9 +325,9 @@ The preset_canary_macau supports the following:
 
 The preset_canary_neimenggu supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -335,9 +335,9 @@ The preset_canary_neimenggu supports the following:
 
 The preset_canary_ningxia supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -345,9 +345,9 @@ The preset_canary_ningxia supports the following:
 
 The preset_canary_qinghai supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -355,9 +355,9 @@ The preset_canary_qinghai supports the following:
 
 The preset_canary_shaanxi supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -365,9 +365,9 @@ The preset_canary_shaanxi supports the following:
 
 The preset_canary_shandong supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -375,9 +375,9 @@ The preset_canary_shandong supports the following:
 
 The preset_canary_shanghai supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -385,9 +385,9 @@ The preset_canary_shanghai supports the following:
 
 The preset_canary_shanxi supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -395,9 +395,9 @@ The preset_canary_shanxi supports the following:
 
 The preset_canary_sichuan supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -405,9 +405,9 @@ The preset_canary_sichuan supports the following:
 
 The preset_canary_taiwan supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -415,9 +415,9 @@ The preset_canary_taiwan supports the following:
 
 The preset_canary_tianjin supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -425,9 +425,9 @@ The preset_canary_tianjin supports the following:
 
 The preset_canary_xinjiang supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -435,9 +435,9 @@ The preset_canary_xinjiang supports the following:
 
 The preset_canary_xizang supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -445,9 +445,9 @@ The preset_canary_xizang supports the following:
 
 The preset_canary_yunnan supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -455,9 +455,9 @@ The preset_canary_yunnan supports the following:
 
 The preset_canary_zhejiang supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ---
 
@@ -465,9 +465,9 @@ The preset_canary_zhejiang supports the following:
 
 The preset_canary_overseas supports the following:
 
-* `spec_name` - (Optional, Computed) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
-* `code_rev` - (Optional) The version number of the code.
-* `allowed_hosts` - (Optional, Computed) Allowed DCDN domain names.
+* `spec_name` - (Optional, Computed, String) The specification of the CPU time slice. Valid values: `5ms`, `50ms`, `100ms`.
+* `code_rev` - (Optional, String) The version number of the code.
+* `allowed_hosts` - (Optional, Computed, List) Allowed DCDN domain names.
 
 ## Attributes Reference
 

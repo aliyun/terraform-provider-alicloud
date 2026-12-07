@@ -63,7 +63,7 @@ The following arguments are supported:
 * `cti_rules` - (Optional, Int) Threat intelligence. Value:
   - 1: Open.
   - 0: Closed (Default).
-* `lang` - (Optional) Language
+* `lang` - (Optional, String) Language
 * `max_sdl` - (Optional, Int) Sensitive data detection Daily detection traffic limit. Defaults to `0`.
 * `patch_rules` - (Optional, Int) Virtual patch switch. Value:
   - 1: Open.

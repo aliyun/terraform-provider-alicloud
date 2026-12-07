@@ -61,10 +61,10 @@ Terraform cannot destroy resource `alicloud_message_service_account_logging`. Te
 
 The following arguments are supported:
 
-* `log_enabled` - (Required) Whether to enable delivering the account operation logs to Simple Log Service (SLS).
-* `log_store_name` - (Optional, Computed) The name of the SLS Logstore that receives the logs. Required when `log_enabled` is `true`.
-* `project_name` - (Optional, Computed) The name of the SLS Project that the Logstore belongs to. Required when `log_enabled` is `true`.
-* `message_trace_enabled` - (Optional, Computed) Whether to enable the message trace feature.
+* `log_enabled` - (Required, Bool) Whether to enable delivering the account operation logs to Simple Log Service (SLS).
+* `log_store_name` - (Optional, Computed, String) The name of the SLS Logstore that receives the logs. Required when `log_enabled` is `true`.
+* `project_name` - (Optional, Computed, String) The name of the SLS Project that the Logstore belongs to. Required when `log_enabled` is `true`.
+* `message_trace_enabled` - (Optional, Computed, Bool) Whether to enable the message trace feature.
 
 ## Attributes Reference
 

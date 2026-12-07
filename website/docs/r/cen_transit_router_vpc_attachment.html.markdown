@@ -89,47 +89,47 @@ resource "alicloud_cen_transit_router_vpc_attachment" "example" {
 
 The following arguments are supported:
 
-* `auto_publish_route_enabled` - (Optional) Specifies whether to enable the Enterprise Edition transit router to automatically advertise routes to VPCs. Valid values:
+* `auto_publish_route_enabled` - (Optional, Bool) Specifies whether to enable the Enterprise Edition transit router to automatically advertise routes to VPCs. Valid values:
 
   - **false:** (default)
   - `true`
-* `cen_id` - (Optional) The ID of the Cloud Enterprise Network (CEN) instance.
+* `cen_id` - (Optional, String) The ID of the Cloud Enterprise Network (CEN) instance.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and deletion. Modifying it in isolation will not trigger any action.
 
-* `dry_run` - (Optional) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
+* `dry_run` - (Optional, Bool) Whether to perform PreCheck on this request, including permissions and instance status verification. Value:
   - `false` (default): A normal request is sent, and a VPC connection is directly created after the check is passed.
   - `true`: The check request is sent, only verification is performed, and no VPC connection is created. Check items include whether required parameters and request format are filled in. If the check does not pass, the corresponding error is returned. If the check passes, the error code `DryRunOperation` is returned.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `force_delete` - (Optional, Available since v1.230.1) Whether to forcibly delete the VPC connection. The value is:
+* `force_delete` - (Optional, Bool, Available since v1.230.1) Whether to forcibly delete the VPC connection. The value is:
   - `false` (default): before deleting the VPC connection, check whether there are related resource dependencies, such as Association forwarding and route learning. If related dependencies exist, deletion is not allowed and the corresponding error is returned.
   - `true`: When you delete a VPC connection, all related dependencies are deleted by default.
 
   -> **NOTE:** This parameter configures deletion behavior and is only evaluated when Terraform attempts to destroy the resource. Changes to this parameter during updates are stored but have no immediate effect.
 
 * `options` - (Optional, Computed, List, Available since v1.279.0) A collection of feature attributes. See [`options`](#options) below.
-* `order_type` - (Optional, Computed, Available since v1.276.0) The entity that pays the fees of the network instance. Valid values:
+* `order_type` - (Optional, Computed, String, Available since v1.276.0) The entity that pays the fees of the network instance. Valid values:
 
   - `PayByCenOwner`: the Alibaba Cloud account that owns the CEN instance.
   - `PayByResourceOwner`: the Alibaba Cloud account that owns the network instance.
-* `payment_type` - (Optional, ForceNew, Computed) The billing method. The default value is `PayAsYouGo`, which specifies the pay-as-you-go billing method.
+* `payment_type` - (Optional, ForceNew, Computed, String) The billing method. The default value is `PayAsYouGo`, which specifies the pay-as-you-go billing method.
 * `tags` - (Optional, Map) The tag of the resource
-* `transit_router_attachment_description` - (Optional) The description of the VPC connection.
+* `transit_router_attachment_description` - (Optional, String) The description of the VPC connection.
 The description must be 1 to 256 characters in length. The description must start with a letter but cannot start with `http://` or `https://`.
-* `transit_router_id` - (Optional, ForceNew, Computed) The ID of the Enterprise Edition transit router.
-* `transit_router_vpc_attachment_name` - (Optional, Computed, Available since v1.230.1) The name of the VPC connection.
+* `transit_router_id` - (Optional, ForceNew, Computed, String) The ID of the Enterprise Edition transit router.
+* `transit_router_vpc_attachment_name` - (Optional, Computed, String, Available since v1.230.1) The name of the VPC connection.
 The name must be 1 to 128 characters in length, and can contain letters, digits, underscores (\_), and hyphens (-). It must start with a letter.
 * `transit_router_vpc_attachment_options` - (Optional, Computed, Map, Available since v1.230.1) TransitRouterVpcAttachmentOptions
-* `vpc_id` - (Required, ForceNew) The VPC ID.
-* `vpc_owner_id` - (Optional, ForceNew, Computed) VpcOwnerId
+* `vpc_id` - (Required, ForceNew, String) The VPC ID.
+* `vpc_owner_id` - (Optional, ForceNew, Computed, String) VpcOwnerId
 * `zone_mappings` - (Required, List) ZoneMappingss See [`zone_mappings`](#zone_mappings) below.
-* `resource_type` - (Optional, ForceNew, Computed) The resource type of the transit router vpc attachment. Default value: `VPC`. Valid values: `VPC`.
+* `resource_type` - (Optional, ForceNew, Computed, String) The resource type of the transit router vpc attachment. Default value: `VPC`. Valid values: `VPC`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `transit_router_attachment_name` - (Deprecated since v1.230.1) Field `transit_router_attachment_name` has been deprecated from provider version 1.230.1. New field `transit_router_vpc_attachment_name` instead.
+* `transit_router_attachment_name` - (Deprecated since v1.230.1, String) Field `transit_router_attachment_name` has been deprecated from provider version 1.230.1. New field `transit_router_vpc_attachment_name` instead.
 * `route_table_association_enabled` - (Optional, Bool, Deprecated since v1.192.0) Whether to enabled route table association.
 
   -> **NOTE:** "Field `route_table_association_enabled` has been deprecated from provider version 1.192.0. Please use the resource `alicloud_cen_transit_router_route_table_association` instead, [how to use alicloud_cen_transit_router_route_table_association](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cen_transit_router_route_table_association)."
@@ -143,8 +143,8 @@ The following arguments will be discarded. Please use new fields as soon as poss
 
 The options supports the following:
 
-* `appliance_mode_support` - (Optional, Computed, Available since v1.279.0) Indicates whether appliance mode is enabled.
-* `ipv6_support` - (Optional, Computed, Available since v1.279.0) Indicates whether IPv6 is supported.
+* `appliance_mode_support` - (Optional, Computed, String, Available since v1.279.0) Indicates whether appliance mode is enabled.
+* `ipv6_support` - (Optional, Computed, String, Available since v1.279.0) Indicates whether IPv6 is supported.
 
 ---
 
@@ -152,14 +152,14 @@ The options supports the following:
 
 The zone_mappings supports the following:
 
-* `vswitch_id` - (Required) The ID of the vSwitch that you want to add to the VPC connection.
+* `vswitch_id` - (Required, String) The ID of the vSwitch that you want to add to the VPC connection.
 
 You can specify at most 10 vSwitches in each call.
 
 - If the VPC connection belongs to the current Alibaba Cloud account, you can call the [DescribeVSwitches](https://www.alibabacloud.com/help/en/doc-detail/35748.html) operation to query the IDs of the vSwitches and zones of the VPC.
 - If the VPC connection belongs to another Alibaba Cloud account, you can call the [ListGrantVSwitchesToCen](https://www.alibabacloud.com/help/en/doc-detail/427599.html) operation to query the IDs of the vSwitches and zones of the VPC.
 
-* `zone_id` - (Required) The ID of the zone that supports Enterprise Edition transit routers.
+* `zone_id` - (Required, String) The ID of the zone that supports Enterprise Edition transit routers.
 You can call the [DescribeZones](https://www.alibabacloud.com/help/en/doc-detail/36064.html) operation to query the most recent zone list.
 You can specify at most 10 zones in each call.
 
@@ -168,10 +168,10 @@ You can specify at most 10 zones in each call.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `region_id` - The ID of the region where the VPC is deployed.
-* `status` - Status.
-* `transit_router_attachment_id` - The ID of the VPC connection.
+* `create_time` - (String) The creation time of the resource.
+* `region_id` - (String) The ID of the region where the VPC is deployed.
+* `status` - (String) Status.
+* `transit_router_attachment_id` - (String) The ID of the VPC connection.
 
 ## Timeouts
 

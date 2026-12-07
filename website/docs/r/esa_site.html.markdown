@@ -66,91 +66,91 @@ resource "alicloud_esa_site" "default" {
 
 The following arguments are supported:
 
-* `access_type` - (Required, ForceNew) The DNS setup. Valid values:
+* `access_type` - (Required, ForceNew, String) The DNS setup. Valid values:
   - `NS`
   - `CNAME`
-* `add_client_geolocation_header` - (Optional, Available since v1.244.0) Add visitor geolocation header. Value range:
+* `add_client_geolocation_header` - (Optional, String, Available since v1.244.0) Add visitor geolocation header. Value range:
   - `on`: Enable.
   - `off`: Disable.
-* `add_real_client_ip_header` - (Optional, Available since v1.244.0) Add the "ali-real-client-ip" header containing the real client IP. Value range:
+* `add_real_client_ip_header` - (Optional, String, Available since v1.244.0) Add the "ali-real-client-ip" header containing the real client IP. Value range:
   - `on`: Enable.
   - `off`: Disable.
-* `ai_mode` - (Optional, Computed, Available since v1.272.1) HTTP DDoS Intelligent Protection Mode. Valid values:
+* `ai_mode` - (Optional, Computed, String, Available since v1.272.1) HTTP DDoS Intelligent Protection Mode. Valid values:
   - `observe`: Observe.
   - `defense`: Block.
-* `ai_template` - (Optional, Computed, Available since v1.272.1) HTTP DDoS Intelligent Protection Level. Values:
+* `ai_template` - (Optional, Computed, String, Available since v1.272.1) HTTP DDoS Intelligent Protection Level. Values:
   - `level0`: Very Loose.
   - `level30`: Loose.
   - `level60`: Normal.
   - `level90`: Strict.
-* `automatic_frequency_control_action_type` - (Optional, Computed, Available since v1.276.0) AutomaticFrequencyControl Disposal action.Valid values:
+* `automatic_frequency_control_action_type` - (Optional, Computed, String, Available since v1.276.0) AutomaticFrequencyControl Disposal action.Valid values:
   - `observe`: Observe.
   - `deny`: Block.
   - `js`: Js verification.
-* `automatic_frequency_control_enable` - (Optional, Computed, Available since v1.276.0) AutomaticFrequencyControl Switch.Valid values:
+* `automatic_frequency_control_enable` - (Optional, Computed, String, Available since v1.276.0) AutomaticFrequencyControl Switch.Valid values:
   - `on`: on.
   - `off`: off.
-* `automatic_frequency_control_level` - (Optional, Computed, Available since v1.276.0) AutomaticFrequencyControl Protection Level.Valid values:
+* `automatic_frequency_control_level` - (Optional, Computed, String, Available since v1.276.0) AutomaticFrequencyControl Protection Level.Valid values:
   - `loose`: Loose.
   - `normal`: Normal.
   - `strict`: Strict.
-* `cache_architecture_mode` - (Optional, Computed, Available since v1.244.0) Multi-level cache architecture mode. Possible values:
+* `cache_architecture_mode` - (Optional, Computed, String, Available since v1.244.0) Multi-level cache architecture mode. Possible values:
   - `edge`: Edge cache layer.
   - `edge_smart`: Edge cache layer + intelligent cache layer.
   - `edge_regional`: Edge cache layer + regional cache layer.
   - `edge_regional_smart`: Edge cache layer + regional cache layer + intelligent cache layer.
-* `cache_reserve_enable` - (Optional, Available since v1.251.0) Site cache hold switch. Value:
+* `cache_reserve_enable` - (Optional, String, Available since v1.251.0) Site cache hold switch. Value:
   - `on`
   - `off`
-* `cache_reserve_instance_id` - (Optional, Available since v1.251.0) The ID of the cache instance.
-* `case_insensitive` - (Optional, Available since v1.251.0) Whether the custom CacheTag name ignores case. Value range:
+* `cache_reserve_instance_id` - (Optional, String, Available since v1.251.0) The ID of the cache instance.
+* `case_insensitive` - (Optional, String, Available since v1.251.0) Whether the custom CacheTag name ignores case. Value range:
   - `on`:  Enabled, ignores case.
   - `off`: Disabled, does not ignore case.
-* `coverage` - (Optional) The service location. Valid values:
+* `coverage` - (Optional, String) The service location. Valid values:
   - `domestic`: the Chinese mainland
   - `global`: global
   - `overseas`: outside the Chinese mainland
-* `cross_border_optimization` - (Optional, Available since v1.251.0) Whether to enable mainland China network access optimization, the default is off. Value range:
+* `cross_border_optimization` - (Optional, String, Available since v1.251.0) Whether to enable mainland China network access optimization, the default is off. Value range:
   - `on`
   - `off`
-* `development_mode` - (Optional, Available since v1.251.0) Development mode configuration function switch. Value range:
+* `development_mode` - (Optional, String, Available since v1.251.0) Development mode configuration function switch. Value range:
   - `on`
   - `off`
-* `flatten_mode` - (Optional, Available since v1.251.0) CNAME flattening mode. Possible values:
+* `flatten_mode` - (Optional, String, Available since v1.251.0) CNAME flattening mode. Possible values:
   - `flatten_all`: Flatten all.
   - `flatten_at_root`: Flatten only the root domain. The default is to flatten the root domain.
-* `global_mode` - (Optional, Computed, Available since v1.272.1) HTTP DDoS Attack Protection Policy Modes. Valid values:
+* `global_mode` - (Optional, Computed, String, Available since v1.272.1) HTTP DDoS Attack Protection Policy Modes. Valid values:
   - `very weak`: indicates a very permissive setting.
   - `weak`: indicates a permissive setting.
   - `default`: indicates a normal setting.
   - `hard`: indicates a strict setting.
-* `instance_id` - (Required, ForceNew) The ID of the associated package instance.
-* `ipv6_enable` - (Optional, Computed, Available since v1.244.0) Specifies whether to enable IPv6. Valid values:
+* `instance_id` - (Required, ForceNew, String) The ID of the associated package instance.
+* `ipv6_enable` - (Optional, Computed, String, Available since v1.244.0) Specifies whether to enable IPv6. Valid values:
   - `on`
   - `off`
-* `ipv6_region` - (Optional, Computed, Available since v1.251.0) The region in which Ipv6 is enabled. The default value is x.x:
+* `ipv6_region` - (Optional, Computed, String, Available since v1.251.0) The region in which Ipv6 is enabled. The default value is x.x:
   - `x.x`: Global.
   - 'Cn.cn ': Mainland China.
-* `paused` - (Optional, Available since v1.266.0) Specifies whether to temporarily pause ESA on the website. If you set this parameter to true, all requests to the domains in your DNS records go directly to your origin server. Valid values:
+* `paused` - (Optional, Bool, Available since v1.266.0) Specifies whether to temporarily pause ESA on the website. If you set this parameter to true, all requests to the domains in your DNS records go directly to your origin server. Valid values:
   - `true`
   - `false`
-* `performance_data_collection_enable` - (Optional, Available since v1.276.0) Whether to enable the quality data collection switch.Valid values:
+* `performance_data_collection_enable` - (Optional, String, Available since v1.276.0) Whether to enable the quality data collection switch.Valid values:
   - `on`: on.
   - `off`: off.
-* `real_client_ip_header_name` - (Optional, Available since v1.276.0) Real client IP header name.
-* `resource_group_id` - (Optional, ForceNew, Computed) The ID of the resource group
-* `seo_bypass` - (Optional, Available since v1.251.0) Release the search engine crawler configuration. Value:
+* `real_client_ip_header_name` - (Optional, String, Available since v1.276.0) Real client IP header name.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group
+* `seo_bypass` - (Optional, String, Available since v1.251.0) Release the search engine crawler configuration. Value:
   - `on`
   - `off`
-* `site_name` - (Required, ForceNew) The website name.
-* `site_name_exclusive` - (Optional, Available since v1.251.0) Specifies whether to enable site hold.After you enable site hold, other accounts cannot add your website domain or its subdomains to ESA. Valid values:
+* `site_name` - (Required, ForceNew, String) The website name.
+* `site_name_exclusive` - (Optional, String, Available since v1.251.0) Specifies whether to enable site hold.After you enable site hold, other accounts cannot add your website domain or its subdomains to ESA. Valid values:
   - `on`
   - `off`
 * `site_version` - (Optional, Int, Available since v1.244.0) The version number of the site. For sites with version management enabled, you can use this parameter to specify the site version for which the configuration will take effect, defaulting to version 0.
 * `site_waf_settings` - (Optional, Computed, Set, Available since v1.276.0) Site WAF Configuration Details. See [`site_waf_settings`](#site_waf_settings) below.
-* `tag_name` - (Optional, Available since v1.251.0) Custom CacheTag name.
+* `tag_name` - (Optional, String, Available since v1.251.0) Custom CacheTag name.
 * `tags` - (Optional, Map) Resource tags
-* `version_management` - (Optional) Version management enabled. When true, version management is turned on for the table site.
+* `version_management` - (Optional, Bool) Version management enabled. When true, version management is turned on for the table site.
 
 ---
 
@@ -171,7 +171,7 @@ The site_waf_settings supports the following:
 
 The site_waf_settings-add_bot_protection_headers supports the following:
 
-* `enable` - (Optional, Available since v1.276.0) Switch.
+* `enable` - (Optional, Bool, Available since v1.276.0) Switch.
 
 ---
 
@@ -179,7 +179,7 @@ The site_waf_settings-add_bot_protection_headers supports the following:
 
 The site_waf_settings-add_security_headers supports the following:
 
-* `enable` - (Optional, Available since v1.276.0) Switch.
+* `enable` - (Optional, Bool, Available since v1.276.0) Switch.
 
 ---
 
@@ -187,11 +187,11 @@ The site_waf_settings-add_security_headers supports the following:
 
 The site_waf_settings-bandwidth_abuse_protection supports the following:
 
-* `action` - (Optional, Available since v1.276.0) Anti-theft brush Rule Action.Valid values:
+* `action` - (Optional, String, Available since v1.276.0) Anti-theft brush Rule Action.Valid values:
   - `deny`: Deny.
   - `monitor`: Monitor.
   - `captcha`: Captcha.
-* `status` - (Optional, Available since v1.276.0) Anti-theft brush Rule Status.
+* `status` - (Optional, String, Available since v1.276.0) Anti-theft brush Rule Status.
 
 ---
 
@@ -212,7 +212,7 @@ The site_waf_settings-bot_management supports the following:
 The site_waf_settings-client_ip_identifier supports the following:
 
 * `headers` - (Optional, List, Available since v1.276.0) Specify Headers.
-* `mode` - (Optional, Available since v1.276.0) Identification Mode.Valid values:
+* `mode` - (Optional, String, Available since v1.276.0) Identification Mode.Valid values:
   - `headers`: Specify headers.
   - `connection_ip`: Connection IP.
 
@@ -222,7 +222,7 @@ The site_waf_settings-client_ip_identifier supports the following:
 
 The site_waf_settings-security_level supports the following:
 
-* `value` - (Optional, Computed, Available since v1.276.0) Security level value. Valid values:
+* `value` - (Optional, Computed, String, Available since v1.276.0) Security level value. Valid values:
   - `high`: High.
   - `low`: Low.
   - `under_attack`: I'm under attack.
@@ -236,7 +236,7 @@ The site_waf_settings-security_level supports the following:
 
 The site_waf_settings-bot_management-definite_bots supports the following:
 
-* `action` - (Optional, Available since v1.276.0) Action.Valid values:
+* `action` - (Optional, String, Available since v1.276.0) Action.Valid values:
   - `allow`: Allow.
   - `deny`: Deny.
   - `monitor`: Monitor.
@@ -248,7 +248,7 @@ The site_waf_settings-bot_management-definite_bots supports the following:
 
 The site_waf_settings-bot_management-effect_on_static supports the following:
 
-* `enable` - (Optional, Available since v1.276.0) Switch.
+* `enable` - (Optional, Bool, Available since v1.276.0) Switch.
 
 ---
 
@@ -256,7 +256,7 @@ The site_waf_settings-bot_management-effect_on_static supports the following:
 
 The site_waf_settings-bot_management-js_detection supports the following:
 
-* `enable` - (Optional, Available since v1.276.0) Switch.
+* `enable` - (Optional, Bool, Available since v1.276.0) Switch.
 
 ---
 
@@ -264,7 +264,7 @@ The site_waf_settings-bot_management-js_detection supports the following:
 
 The site_waf_settings-bot_management-likely_bots supports the following:
 
-* `action` - (Optional, Available since v1.276.0) Action.Valid values:
+* `action` - (Optional, String, Available since v1.276.0) Action.Valid values:
   - `allow`: Allow.
   - `deny`: Deny.
   - `monitor`: Monitor.
@@ -276,7 +276,7 @@ The site_waf_settings-bot_management-likely_bots supports the following:
 
 The site_waf_settings-bot_management-verified_bots supports the following:
 
-* `action` - (Optional, Available since v1.276.0) Action.Valid values:
+* `action` - (Optional, String, Available since v1.276.0) Action.Valid values:
   - `allow`: Allow.
   - `deny`: Deny.
   - `monitor`: Monitor.
@@ -287,9 +287,9 @@ The site_waf_settings-bot_management-verified_bots supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the website was added. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
+* `create_time` - (String) The time when the website was added. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
 * `site_waf_settings` - Site WAF Configuration Details.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ---
 
@@ -306,7 +306,7 @@ The site_waf_settings supports the following attributes:
 
 The bandwidth_abuse_protection supports the following attributes:
 
-* `id` - Anti-theft brush Rule ID.
+* `id` - (Int) Anti-theft brush Rule ID.
 
 ---
 
@@ -324,7 +324,7 @@ The bot_management supports the following attributes:
 
 The definite_bots supports the following attributes:
 
-* `id` - Rule ID.
+* `id` - (Int) Rule ID.
 
 ---
 
@@ -332,7 +332,7 @@ The definite_bots supports the following attributes:
 
 The likely_bots supports the following attributes:
 
-* `id` - Rule ID.
+* `id` - (Int) Rule ID.
 
 ---
 
@@ -340,7 +340,7 @@ The likely_bots supports the following attributes:
 
 The verified_bots supports the following attributes:
 
-* `id` - Rule ID.
+* `id` - (Int) Rule ID.
 
 ## Timeouts
 

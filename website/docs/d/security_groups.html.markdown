@@ -40,13 +40,13 @@ output "first_group_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed, Available 1.52.0+) A list of Security Group IDs.
-* `name_regex` - (Optional) A regex string to filter the resulting security groups by their names.
-* `vpc_id` - (Optional) Used to retrieve security groups that belong to the specified VPC ID.
-* `resource_group_id` - (Optional, Available since v1.58.0) The Id of resource group which the `security_group` belongs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Default to `true`. Set it to false to only output `id` in the `groups` block.
-* `tags` - (Optional) A map of tags assigned to the ECS instances. It must be in the format:
+* `ids` - (Optional, Computed, List, Available 1.52.0+) A list of Security Group IDs.
+* `name_regex` - (Optional, String) A regex string to filter the resulting security groups by their names.
+* `vpc_id` - (Optional, String) Used to retrieve security groups that belong to the specified VPC ID.
+* `resource_group_id` - (Optional, String, Available since v1.58.0) The Id of resource group which the `security_group` belongs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `true`. Set it to false to only output `id` in the `groups` block.
+* `tags` - (Optional, Map) A map of tags assigned to the ECS instances. It must be in the format:
 
   ```terraform
   data "alicloud_security_groups" "taggedSecurityGroups" {
@@ -61,8 +61,8 @@ The following arguments are supported:
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Security Group IDs.
-* `names` - A list of Security Group names.
+* `ids` - (List) A list of Security Group IDs.
+* `names` - (List) A list of Security Group names.
 * `groups` - A list of Security Groups.
 
 ---
@@ -71,12 +71,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `id` - The ID of the security group.
-* `name` - The name of the security group.
-* `description` - The description of the security group.
-* `vpc_id` - The ID of the VPC that owns the security group.
-* `resource_group_id` - The Id of resource group which the `security_group` belongs.
-* `security_group_type` - The type of the security group.
-* `inner_access` - Whether to allow inner network access.
-* `creation_time` - Creation time of the security group.
-* `tags` - (Optional) A map of tags assigned to the ECS instance.
+* `id` - (String) The ID of the security group.
+* `name` - (String) The name of the security group.
+* `description` - (String) The description of the security group.
+* `vpc_id` - (String) The ID of the VPC that owns the security group.
+* `resource_group_id` - (String) The Id of resource group which the `security_group` belongs.
+* `security_group_type` - (String) The type of the security group.
+* `inner_access` - (Bool) Whether to allow inner network access.
+* `creation_time` - (String) Creation time of the security group.
+* `tags` - (Optional, Map) A map of tags assigned to the ECS instance.

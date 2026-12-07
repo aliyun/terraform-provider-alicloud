@@ -81,16 +81,16 @@ resource "alicloud_config_aggregate_compliance_pack" "default" {
 
 The following arguments are supported:
 
-* `aggregator_id` - (Required, ForceNew) The ID of aggregator.
-* `aggregate_compliance_pack_name` - (Required) The name of compliance package name.
+* `aggregator_id` - (Required, ForceNew, String) The ID of aggregator.
+* `aggregate_compliance_pack_name` - (Required, String) The name of compliance package name.
 
   -> **NOTE:** From version 1.145.0, `aggregate_compliance_pack_name` can be modified.
-* `description` - (Required) The description of compliance package.
+* `description` - (Required, String) The description of compliance package.
 * `risk_level` - (Required, Int) The Risk Level. Valid values:
   - `1`: critical.
   - `2`: warning.
   - `3`: info.
-* `compliance_pack_template_id` - (Optional, ForceNew, Available since v1.141.0) The Template ID of compliance package.
+* `compliance_pack_template_id` - (Optional, ForceNew, String, Available since v1.141.0) The Template ID of compliance package.
 * `config_rule_ids` - (Optional, Set, Available since v1.141.0) A list of Config Rule IDs. See [`config_rule_ids`](#config_rule_ids) below.
 * `config_rules` - (Optional, Set, Deprecated since v1.141.0) A list of Config Rules. See [`config_rules`](#config_rules) below. Use `config_rule_ids` instead.
 
@@ -100,7 +100,7 @@ The following arguments are supported:
 
 The config_rule_ids supports the following:
 
-* `config_rule_id` - (Optional) The rule ID of Aggregate Config Rule.
+* `config_rule_id` - (Optional, String) The rule ID of Aggregate Config Rule.
 
 ---
 
@@ -108,7 +108,7 @@ The config_rule_ids supports the following:
 
 The config_rules supports the following:
 
-* `managed_rule_identifier` - (Required) The Managed Rule Identifier.
+* `managed_rule_identifier` - (Required, String) The Managed Rule Identifier.
 * `config_rule_parameters` - (Optional, Set) A list of parameter rules. See [`config_rule_parameters`](#config_rules-config_rule_parameters) below.
 
 ---
@@ -117,16 +117,16 @@ The config_rules supports the following:
 
 The config_rule_parameters supports the following:
 
-* `parameter_name` - (Optional) The Parameter Name.
-* `parameter_value` - (Optional) The Parameter Value.
+* `parameter_name` - (Optional, String) The Parameter Name.
+* `parameter_value` - (Optional, String) The Parameter Value.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Aggregate Compliance Pack. It formats as `<aggregator_id>:<aggregator_compliance_pack_id>`.
-* `aggregator_compliance_pack_id` - The ID of the compliance package.
-* `status` - The status of the Aggregate Compliance Pack.
+* `aggregator_compliance_pack_id` - (String) The ID of the compliance package.
+* `status` - (String) The status of the Aggregate Compliance Pack.
 
 ## Timeouts
 

@@ -59,20 +59,20 @@ resource "alicloud_fnf_schedule" "example" {
 
 The following arguments are supported:
 
-* `cron_expression` - (Required) The CRON expression of the time-based schedule to be created.
-* `description` - (Optional) The description of the time-based schedule to be created.
-* `enable` - (Optional) Specifies whether to enable the time-based schedule you want to create. Valid values: `false`, `true`.
-* `flow_name` - (Required, ForceNew) The name of the flow bound to the time-based schedule you want to create.
-* `payload` - (Optional) The trigger message of the time-based schedule to be created. It must be in JSON object format.
-* `schedule_name` - (Required, ForceNew) The name of the time-based schedule to be created.
+* `cron_expression` - (Required, String) The CRON expression of the time-based schedule to be created.
+* `description` - (Optional, String) The description of the time-based schedule to be created.
+* `enable` - (Optional, Bool) Specifies whether to enable the time-based schedule you want to create. Valid values: `false`, `true`.
+* `flow_name` - (Required, ForceNew, String) The name of the flow bound to the time-based schedule you want to create.
+* `payload` - (Optional, String) The trigger message of the time-based schedule to be created. It must be in JSON object format.
+* `schedule_name` - (Required, ForceNew, String) The name of the time-based schedule to be created.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Schedule. The value is formatted `<schedule_name>:<flow_name>`.
-* `last_modified_time` - The time when the time-based schedule was last updated.
-* `schedule_id` - The ID of the time-based schedule.
+* `last_modified_time` - (String) The time when the time-based schedule was last updated.
+* `schedule_id` - (String) The ID of the time-based schedule.
 
 ## Timeouts
 

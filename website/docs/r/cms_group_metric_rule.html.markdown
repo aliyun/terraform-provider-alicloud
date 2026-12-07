@@ -86,21 +86,21 @@ Use `DescribeMetricMetaList` to look up the `namespace`, `metric_name`, and supp
 
 The following arguments are supported:
 
-* `rule_id` - (Required, ForceNew) The ID of the alert rule.
-* `group_id` - (Required) The ID of the application group.
-* `group_metric_rule_name` - (Required) The name of the alert rule.
-* `metric_name` - (Required) The name of the metric.
-* `namespace` - (Required, ForceNew) The namespace of the service.
-* `category` - (Optional) The abbreviation of the service name.
+* `rule_id` - (Required, ForceNew, String) The ID of the alert rule.
+* `group_id` - (Required, String) The ID of the application group.
+* `group_metric_rule_name` - (Required, String) The name of the alert rule.
+* `metric_name` - (Required, String) The name of the metric.
+* `namespace` - (Required, ForceNew, String) The namespace of the service.
+* `category` - (Optional, String) The abbreviation of the service name.
 * `contact_groups` - (Optional, Computed, String) The alarm contact group for this rule, as a string. When referencing a contact group, use its name directly, for example `contact_groups = alicloud_cms_alarm_contact_group.default.id`. The `contact_groups` argument on `alicloud_cms_monitor_group` takes a list of names instead.
-* `dimensions` - (Optional, Computed) The dimensions that specify the resources to be associated with the alert rule.
-* `email_subject` - (Optional, Computed) The subject of the alert notification email.
-* `effective_interval` - (Optional) The time window when the rule is active, for example `05:31-23:59`.
-* `no_effective_interval` - (Optional) The time window when the rule is inactive, for example `00:00-05:30`.
+* `dimensions` - (Optional, Computed, String) The dimensions that specify the resources to be associated with the alert rule.
+* `email_subject` - (Optional, Computed, String) The subject of the alert notification email.
+* `effective_interval` - (Optional, String) The time window when the rule is active, for example `05:31-23:59`.
+* `no_effective_interval` - (Optional, String) The time window when the rule is inactive, for example `00:00-05:30`.
 * `interval` - (Optional, Computed, String) The alert detection interval in seconds, for example `"60"`. Cloud Monitor recommends matching `period` so each check has a new data point. A shorter detection interval can leave too few data points to trigger an alert. The [PutGroupMetricRule API](https://www.alibabacloud.com/help/en/cms/cloudmonitor-1-0/developer-reference/api-cms-2019-01-01-putgroupmetricrule) does not specify a separate numeric range for this parameter. Updating it does not recreate the rule. Omitting it retains the value returned by Cloud Monitor during refresh or import.
 * `period` - (Optional, Computed, Int) The metric reporting interval in seconds. Select a positive multiple of `60` supported by the metric. When omitted on creation, Cloud Monitor defaults to `300`.
 * `silence_time` - (Optional, Computed, Int) The mute period during which new alerts are not reported even if the alert trigger conditions are met. Unit: seconds. Default value: `86400`, which is equivalent to one day.
-* `webhook` - (Optional) A publicly reachable callback URL that accepts HTTP `POST` notifications.
+* `webhook` - (Optional, String) A publicly reachable callback URL that accepts HTTP `POST` notifications.
 * `targets` - (Optional, Computed, Set, Available since v1.189.0) The information about the resource for which alerts are triggered. See [`targets`](#targets) below.
 * `escalations` - (Required, Set) Alarm level. See [`escalations`](#escalations) below.
 
@@ -110,10 +110,10 @@ The following arguments are supported:
 
 The targets supports the following:
 
-* `id` - (Optional) The ID of the resource for which alerts are triggered.
-* `json_params` - (Optional) The parameters of the alert callback. The parameters are in the JSON format.
-* `level` - (Optional) The level of the alert. Valid values: `Critical`, `Warn`, `Info`.
-* `arn` - (Optional) The Alibaba Cloud Resource Name (ARN) of the resource.
+* `id` - (Optional, String) The ID of the resource for which alerts are triggered.
+* `json_params` - (Optional, String) The parameters of the alert callback. The parameters are in the JSON format.
+* `level` - (Optional, String) The level of the alert. Valid values: `Critical`, `Warn`, `Info`.
+* `arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of the resource.
 
   -> **NOTE:** Currently, the Alibaba Cloud Resource Name (ARN) of the resource. To use, please [submit an application](https://www.alibabacloud.com/help/en/cloudmonitor/latest/describemetricruletargets).
 
@@ -135,9 +135,9 @@ For each severity, choose `statistics` from the selected metric's metadata. For 
 
 The critical supports the following:
 
-* `comparison_operator` - (Optional) The comparison operator of the threshold for critical-level alerts.
-* `statistics` - (Optional) The statistical aggregation method for critical-level alerts.
-* `threshold` - (Optional) The threshold for critical-level alerts.
+* `comparison_operator` - (Optional, String) The comparison operator of the threshold for critical-level alerts.
+* `statistics` - (Optional, String) The statistical aggregation method for critical-level alerts.
+* `threshold` - (Optional, String) The threshold for critical-level alerts.
 * `times` - (Optional, Int) The consecutive number of times for which the metric value is measured before a critical-level alert is triggered.
 
 ---
@@ -146,9 +146,9 @@ The critical supports the following:
 
 The info supports the following:
 
-* `comparison_operator` - (Optional) The comparison operator of the threshold for info-level alerts.
-* `statistics` - (Optional) The statistical aggregation method for info-level alerts.
-* `threshold` - (Optional) The threshold for info-level alerts.
+* `comparison_operator` - (Optional, String) The comparison operator of the threshold for info-level alerts.
+* `statistics` - (Optional, String) The statistical aggregation method for info-level alerts.
+* `threshold` - (Optional, String) The threshold for info-level alerts.
 * `times` - (Optional, Int) The consecutive number of times for which the metric value is measured before a info-level alert is triggered.
 
 ---
@@ -157,9 +157,9 @@ The info supports the following:
 
 The warn supports the following:
 
-* `comparison_operator` - (Optional) The comparison operator of the threshold for warn-level alerts.
-* `statistics` - (Optional) The statistical aggregation method for warn-level alerts.
-* `threshold` - (Optional) The threshold for warn-level alerts.
+* `comparison_operator` - (Optional, String) The comparison operator of the threshold for warn-level alerts.
+* `statistics` - (Optional, String) The statistical aggregation method for warn-level alerts.
+* `threshold` - (Optional, String) The threshold for warn-level alerts.
 * `times` - (Optional, Int) The consecutive number of times for which the metric value is measured before a warn-level alert is triggered.
 
 ## Attributes Reference
@@ -167,7 +167,7 @@ The warn supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Group Metric Rule. Its value is same as `rule_id`.
-* `status` - The status of Group Metric Rule.
+* `status` - (String) The status of Group Metric Rule.
 
 ## Timeouts
 

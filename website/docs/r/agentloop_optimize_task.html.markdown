@@ -105,20 +105,20 @@ resource "alicloud_agentloop_optimize_task" "default" {
 
 The following arguments are supported:
 
-* `agent_space` - (Required, ForceNew) The name of the Agent Space to which the Optimize Task belongs.
+* `agent_space` - (Required, ForceNew, String) The name of the Agent Space to which the Optimize Task belongs.
 * `config` - (Optional, String) The JSON configuration of the Optimize Task. It can be updated in place. For `EfficiencyAnalysis`, the `trajectory` and `featureEvents` inputs and the `analysis` and `suggestions` outputs are required. The suggestions Dataset schema must match `mining.candidate/v1`.
-* `optimize_task_name` - (Required, ForceNew) The name of the Optimize Task.
-* `status` - (Required) The status of the Optimize Task. Valid values: `Enabled`, `Disabled`. It can be updated in place.
-* `type` - (Required, ForceNew) The type of the Optimize Task.
+* `optimize_task_name` - (Required, ForceNew, String) The name of the Optimize Task.
+* `status` - (Required, String) The status of the Optimize Task. Valid values: `Enabled`, `Disabled`. It can be updated in place.
+* `type` - (Required, ForceNew, String) The type of the Optimize Task.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Optimize Task. It formats as `<agent_space>:<optimize_task_name>`.
-* `create_time` - The creation time of the Optimize Task, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
-* `region_id` - The region ID of the Optimize Task.
-* `update_time` - The last update time of the Optimize Task, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `create_time` - (String) The creation time of the Optimize Task, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
+* `region_id` - (String) The region ID of the Optimize Task.
+* `update_time` - (String) The last update time of the Optimize Task, in ISO 8601 UTC format (`yyyy-MM-ddTHH:mm:ssZ`).
 
 ## Timeouts
 

@@ -97,11 +97,11 @@ resource "alicloud_ecs_key_pair_attachment" "default" {
 The following arguments are supported:
 
 * `instance_ids` - (Required, ForceNew, Set) The IDs of instances to which you want to bind the SSH key pair.
-* `key_pair_name` - (Optional, ForceNew, Computed) The name of the SSH key pair.
+* `key_pair_name` - (Optional, ForceNew, Computed, String) The name of the SSH key pair.
 * `force` - (Optional, ForceNew, Bool) Specifies whether to make the key pair effective immediately. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `key_name` - (Optional, ForceNew, Deprecated since v1.121.0) Field `key_name` has been deprecated from provider version 1.121.0. New field `key_pair_name` instead.
+* `key_name` - (Optional, ForceNew, Deprecated since v1.121.0, String) Field `key_name` has been deprecated from provider version 1.121.0. New field `key_pair_name` instead.
 
   -> **WARNING:** If `force` is set to `true`, it will reboot instances attached with the key pair to make the key pair effective immediately.
 

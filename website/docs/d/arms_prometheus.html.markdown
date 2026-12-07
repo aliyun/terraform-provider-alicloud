@@ -61,17 +61,17 @@ output "arms_prometheus_id" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Prometheus IDs.
-* `name_regex` - (Optional) A regex string to filter results by Prometheus name.
-* `resource_group_id` - (Optional) The ID of the resource group.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
+* `name_regex` - (Optional, String) A regex string to filter results by Prometheus name.
+* `resource_group_id` - (Optional, String) The ID of the resource group.
+* `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
 * `enable_details` - (Optional, Bool, Available since v1.214.0) Whether to query the detailed list of resource attributes. Default value: `false`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Prometheus names.
+* `names` - (List) A list of Prometheus names.
 * `prometheis` - A list of Prometheus.
 
 ---
@@ -80,41 +80,41 @@ The following attributes are exported in addition to the arguments listed above:
 
 The prometheis supports the following attributes:
 
-* `id` - The ID of the Prometheus.
-* `cluster_id` - The ID of the cluster.
-* `cluster_type` - The type of the cluster.
-* `cluster_name` - The name of the cluster.
-* `vpc_id` - The ID of the VPC.
-* `vswitch_id` - The ID of the VSwitch.
-* `security_group_id` - The ID of the security group.
-* `sub_clusters_json` - The child instance json string of the globalView instance.
-* `grafana_instance_id` - The ID of the Grafana workspace.
-* `resource_group_id` - The ID of the resource group.
-* `remote_read_intra_url` - (Available since v1.214.0) The internal URL for remote read.
+* `id` - (String) The ID of the Prometheus.
+* `cluster_id` - (String) The ID of the cluster.
+* `cluster_type` - (String) The type of the cluster.
+* `cluster_name` - (String) The name of the cluster.
+* `vpc_id` - (String) The ID of the VPC.
+* `vswitch_id` - (String) The ID of the VSwitch.
+* `security_group_id` - (String) The ID of the security group.
+* `sub_clusters_json` - (String) The child instance json string of the globalView instance.
+* `grafana_instance_id` - (String) The ID of the Grafana workspace.
+* `resource_group_id` - (String) The ID of the resource group.
+* `remote_read_intra_url` - (String, Available since v1.214.0) The internal URL for remote read.
 
   -> **NOTE:** `remote_read_intra_url` takes effect only if `enable_details` is set to `true`.
-* `remote_read_inter_url` - (Available since v1.214.0) The public URL for remote read.
+* `remote_read_inter_url` - (String, Available since v1.214.0) The public URL for remote read.
 
   -> **NOTE:** `remote_read_inter_url` takes effect only if `enable_details` is set to `true`.
-* `remote_write_intra_url` - (Available since v1.214.0) The internal URL for remote write.
+* `remote_write_intra_url` - (String, Available since v1.214.0) The internal URL for remote write.
 
   -> **NOTE:** `remote_write_intra_url` takes effect only if `enable_details` is set to `true`.
-* `remote_write_inter_url` - (Available since v1.214.0) The public URL for remote write.
+* `remote_write_inter_url` - (String, Available since v1.214.0) The public URL for remote write.
 
   -> **NOTE:** `remote_write_inter_url` takes effect only if `enable_details` is set to `true`.
-* `push_gate_way_intra_url` - (Available since v1.214.0) The internal URL for Pushgateway.
+* `push_gate_way_intra_url` - (String, Available since v1.214.0) The internal URL for Pushgateway.
 
   -> **NOTE:** `push_gate_way_intra_url` takes effect only if `enable_details` is set to `true`.
-* `push_gate_way_inter_url` - (Available since v1.214.0) The public URL for Pushgateway.
+* `push_gate_way_inter_url` - (String, Available since v1.214.0) The public URL for Pushgateway.
 
   -> **NOTE:** `push_gate_way_inter_url` takes effect only if `enable_details` is set to `true`.
-* `http_api_intra_url` - (Available since v1.214.0) The internal URL for the HTTP API.
+* `http_api_intra_url` - (String, Available since v1.214.0) The internal URL for the HTTP API.
 
   -> **NOTE:** `http_api_intra_url` takes effect only if `enable_details` is set to `true`.
-* `http_api_inter_url` - (Available since v1.214.0) The public URL for the HTTP API.
+* `http_api_inter_url` - (String, Available since v1.214.0) The public URL for the HTTP API.
 
   -> **NOTE:** `http_api_inter_url` takes effect only if `enable_details` is set to `true`.
-* `auth_token` - (Available since v1.214.0) The authorization token.
+* `auth_token` - (String, Available since v1.214.0) The authorization token.
 
   -> **NOTE:** `auth_token` takes effect only if `enable_details` is set to `true`.
-* `tags` - The tag of the Prometheus.
+* `tags` - (Map) The tag of the Prometheus.

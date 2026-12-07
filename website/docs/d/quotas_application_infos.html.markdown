@@ -48,14 +48,14 @@ data "alicloud_quotas_application_infos" "default" {
 The following arguments are supported:
 
 * `dimensions` - (Optional) The quota dimensions. See [`dimensions`](#dimensions) below.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed) A list of Application Info IDs.
-* `key_word` - (Optional) The key word.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `product_code` - (Required) The product code.
-* `quota_action_code` - (Optional) The ID of quota action.
-* `quota_category` - (Optional) The quota category. Valid values: `CommonQuota`, `FlowControl`, `WhiteListLabel`.
-* `status` - (Optional) The status of the quota application. Valid Values: `Agree`, `Disagree` and `Process`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List) A list of Application Info IDs.
+* `key_word` - (Optional, String) The key word.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `product_code` - (Required, String) The product code.
+* `quota_action_code` - (Optional, String) The ID of quota action.
+* `quota_category` - (Optional, String) The quota category. Valid values: `CommonQuota`, `FlowControl`, `WhiteListLabel`.
+* `status` - (Optional, String) The status of the quota application. Valid Values: `Agree`, `Disagree` and `Process`.
 
 ---
 
@@ -63,8 +63,8 @@ The following arguments are supported:
 
 The dimensions supports the following:
 
-* `key` - (Optional) The key of dimensions.
-* `value` - (Optional) The value of dimensions.
+* `key` - (Optional, String) The key of dimensions.
+* `value` - (Optional, String) The value of dimensions.
 
 ## Attributes Reference
 
@@ -78,22 +78,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 The applications supports the following attributes:
 
-* `application_id` - The first ID of the resource.
-* `approve_value` - The approve value.
-* `audit_reason` - The audit reason.
-* `desire_value` - The desire value of the quota application.
+* `application_id` - (String) The first ID of the resource.
+* `approve_value` - (String) The approve value.
+* `audit_reason` - (String) The audit reason.
+* `desire_value` - (Float) The desire value of the quota application.
 * `dimensions` - The quota dimensions. See [`dimensions`](#applications-dimensions) below.
-* `effective_time` - The effective time.
-* `expire_time` - The expire time.
-* `id` - The ID of the Application Info.
-* `notice_type` - The notice type.
-* `product_code` - The product code.
-* `quota_action_code` - The ID of quota action.
-* `quota_description` - The description of the quota.
-* `quota_name` - The name of the quota.
-* `quota_unit` - The quota unit.
-* `reason` - The reason of the quota application.
-* `status` - The status of the quota application.
+* `effective_time` - (String) The effective time.
+* `expire_time` - (String) The expire time.
+* `id` - (String) The ID of the Application Info.
+* `notice_type` - (Int) The notice type.
+* `product_code` - (String) The product code.
+* `quota_action_code` - (String) The ID of quota action.
+* `quota_description` - (String) The description of the quota.
+* `quota_name` - (String) The name of the quota.
+* `quota_unit` - (String) The quota unit.
+* `reason` - (String) The reason of the quota application.
+* `status` - (String) The status of the quota application.
 
 ---
 
@@ -101,5 +101,5 @@ The applications supports the following attributes:
 
 The dimensions supports the following:
 
-* `key` - The key of dimensions.
-* `value` - The value of dimensions.
+* `key` - (String) The key of dimensions.
+* `value` - (String) The value of dimensions.

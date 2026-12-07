@@ -121,15 +121,15 @@ output "alicloud_kms_instance_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Instance IDs.
-* `instance_name` - (Optional, Available since v1.266.0) The name of the resource.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Instance IDs.
+* `instance_name` - (Optional, String, Available since v1.266.0) The name of the resource.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Instance IDs.
+* `ids` - (List) A list of Instance IDs.
 * `instances` - A list of Instance Entries.
 
 ---
@@ -138,4 +138,4 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `instance_id` - The first ID of the resource
+* `instance_id` - (String) The first ID of the resource

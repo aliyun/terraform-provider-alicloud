@@ -74,11 +74,11 @@ output "alicloud_hbr_backup_jobs_example_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Backup Job IDs.
-* `source_type` - (Required) The type of data source. Valid values: `ECS_FILE`, `NAS`, `OSS`, `OTS`, `UDM_ECS`, `UDM_ECS_DISK`.
-* `status` - (Optional) The status of backup job. Valid values: `COMPLETE`, `PARTIAL_COMPLETE`, `FAILED`, `UNAVAILABLE`.
-* `sort_direction` - (Optional) The sort direction, sort results by ascending or descending order based on the value jobs id. Valid values: `ASCEND`, `DESCEND`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Backup Job IDs.
+* `source_type` - (Required, String) The type of data source. Valid values: `ECS_FILE`, `NAS`, `OSS`, `OTS`, `UDM_ECS`, `UDM_ECS_DISK`.
+* `status` - (Optional, String) The status of backup job. Valid values: `COMPLETE`, `PARTIAL_COMPLETE`, `FAILED`, `UNAVAILABLE`.
+* `sort_direction` - (Optional, String) The sort direction, sort results by ascending or descending order based on the value jobs id. Valid values: `ASCEND`, `DESCEND`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 * `filter` - (Optional) More complex filters can be expressed using one or more `filter` sub-blocks, which take the following arguments. See [`filter`](#filter) below.
 
@@ -88,9 +88,9 @@ The following arguments are supported:
 
 The filter supports the following:
 
-* `key` - (Optional) The key of the field to filter. Valid values: `PlanId`, `VaultId`, `InstanceId`, `Bucket`, `FileSystemId`, `CompleteTime`.
-* `operator` - (Optional) The operator of the field to filter. Valid values: `EQUAL`, `NOT_EQUAL`, `GREATER_THAN`, `GREATER_THAN_OR_EQUAL`, `LESS_THAN`, `LESS_THAN_OR_EQUAL`, `BETWEEN`, `IN`.
-* `values` - (Optional) Set of values that are accepted for the given field.
+* `key` - (Optional, String) The key of the field to filter. Valid values: `PlanId`, `VaultId`, `InstanceId`, `Bucket`, `FileSystemId`, `CompleteTime`.
+* `operator` - (Optional, String) The operator of the field to filter. Valid values: `EQUAL`, `NOT_EQUAL`, `GREATER_THAN`, `GREATER_THAN_OR_EQUAL`, `LESS_THAN`, `LESS_THAN_OR_EQUAL`, `BETWEEN`, `IN`.
+* `values` - (Optional, List) Set of values that are accepted for the given field.
 
   -> **NOTE:** Numeric types such as `CompleteTime` do not support `IN` operations for the time being.
 
@@ -106,37 +106,37 @@ The following attributes are exported in addition to the arguments listed above:
 
 The jobs supports the following attributes:
 
-* `id` - The ID of the backup job.
-* `backup_job_id` - The ID of the backup job.
-* `source_type` - The type of data source. Valid Values: `ECS_FILE`, `OSS`, `NAS`, `UDM_DISK`.
-* `back_job_name` - The name of backup job.
-* `plan_id` - The ID of a backup plan.
-* `vault_id` - The ID of backup vault.
-* `actual_bytes` - The actual data volume of the backup task (After deduplication) . Unit byte.
-* `actual_items` - The actual number of items in the backup task. (Currently only file backup is available).
-* `backup_type` - Backup type. Valid values: `COMPLETE`(full backup).
-* `bucket` - The name of target OSS bucket.
-* `bytes_done` - The amount of backup data (Incremental). Unit byte.
-* `bytes_total` - The total amount of data sources. Unit byte.
-* `create_time` - The creation time of backup job. UNIX time seconds.
-* `start_time` - The scheduled backup start time. UNIX time seconds.
-* `complete_time` -  The completion time of backup job. UNIX time seconds.
-* `updated_time` - The update time of backup job. UNIX time seconds.
-* `file_system_id` - The ID of destination file system.
-* `nas_create_time` - File system creation time. UNIX time in seconds.
-* `instance_id` - The ID of target ECS instance.
-* `items_done` - The number of items restore job recovered.
-* `items_total` - The total number of items restore job recovered.
-* `paths` - List of backup path. e.g. `["/home", "/var"]`.
-* `prefix` - The prefix of Oss bucket files.
-* `include` - Include path. String of Json list. Up to 255 characters. e.g. `"[\"/var\"]"`
-* `exclude` - Exclude path. String of Json list. Up to 255 characters. e.g. `"[\"/home/work\"]"`
-* `status` - The status of restore job. Valid values: `COMPLETE` , `PARTIAL_COMPLETE`, `FAILED`.
-* `progress` - Backup progress. The value is 100%*100.
-* `error_message` - Error message.
-* `cross_account_type` - (Available in v1.190.0+) The type of the cross account backup. It is valid only when `source_type` is `ECS_FILE`, `NAS`, `OSS` or `OTS`.
-* `cross_account_user_id` - (Available in v1.190.0+) The original account ID of the cross account backup managed by the current account. It is valid only when `source_type` is `ECS_FILE`, `NAS`, `OSS` or `OTS`.
-* `cross_account_role_name` - (Available in v1.190.0+) The role name created in the original account RAM backup by the cross account managed by the current account. It is valid only when `source_type` is `ECS_FILE`, `NAS`, `OSS` or `OTS`.
+* `id` - (String) The ID of the backup job.
+* `backup_job_id` - (String) The ID of the backup job.
+* `source_type` - (String) The type of data source. Valid Values: `ECS_FILE`, `OSS`, `NAS`, `UDM_DISK`.
+* `back_job_name` - (String) The name of backup job.
+* `plan_id` - (String) The ID of a backup plan.
+* `vault_id` - (String) The ID of backup vault.
+* `actual_bytes` - (String) The actual data volume of the backup task (After deduplication) . Unit byte.
+* `actual_items` - (String) The actual number of items in the backup task. (Currently only file backup is available).
+* `backup_type` - (String) Backup type. Valid values: `COMPLETE`(full backup).
+* `bucket` - (String) The name of target OSS bucket.
+* `bytes_done` - (String) The amount of backup data (Incremental). Unit byte.
+* `bytes_total` - (String) The total amount of data sources. Unit byte.
+* `create_time` - (String) The creation time of backup job. UNIX time seconds.
+* `start_time` - (String) The scheduled backup start time. UNIX time seconds.
+* `complete_time` -  (String) The completion time of backup job. UNIX time seconds.
+* `updated_time` - (String) The update time of backup job. UNIX time seconds.
+* `file_system_id` - (String) The ID of destination file system.
+* `nas_create_time` - (String) File system creation time. UNIX time in seconds.
+* `instance_id` - (String) The ID of target ECS instance.
+* `items_done` - (String) The number of items restore job recovered.
+* `items_total` - (String) The total number of items restore job recovered.
+* `paths` - (List) List of backup path. e.g. `["/home", "/var"]`.
+* `prefix` - (String) The prefix of Oss bucket files.
+* `include` - (String) Include path. String of Json list. Up to 255 characters. e.g. `"[\"/var\"]"`
+* `exclude` - (String) Exclude path. String of Json list. Up to 255 characters. e.g. `"[\"/home/work\"]"`
+* `status` - (String) The status of restore job. Valid values: `COMPLETE` , `PARTIAL_COMPLETE`, `FAILED`.
+* `progress` - (String) Backup progress. The value is 100%*100.
+* `error_message` - (String) Error message.
+* `cross_account_type` - (String, Available in v1.190.0+) The type of the cross account backup. It is valid only when `source_type` is `ECS_FILE`, `NAS`, `OSS` or `OTS`.
+* `cross_account_user_id` - (Int, Available in v1.190.0+) The original account ID of the cross account backup managed by the current account. It is valid only when `source_type` is `ECS_FILE`, `NAS`, `OSS` or `OTS`.
+* `cross_account_role_name` - (String, Available in v1.190.0+) The role name created in the original account RAM backup by the cross account managed by the current account. It is valid only when `source_type` is `ECS_FILE`, `NAS`, `OSS` or `OTS`.
 * `ots_detail` - The details about the Table store instance.
 
 ---
@@ -145,4 +145,4 @@ The jobs supports the following attributes:
 
 The ots_detail supports the following attributes:
 
-* `table_names` - The names of the destination tables in the Tablestore instance.
+* `table_names` - (List) The names of the destination tables in the Tablestore instance.

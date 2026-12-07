@@ -151,14 +151,14 @@ resource "alicloud_ga_additional_certificate" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the GA instance.
-* `listener_id` - (Required, ForceNew) The ID of the listener.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the GA instance.
+* `listener_id` - (Required, ForceNew, String) The ID of the listener.
 
   -> **NOTE:** Only HTTPS listeners support this parameter.
-* `domain` - (Required, ForceNew) The domain name specified by the certificate.
+* `domain` - (Required, ForceNew, String) The domain name specified by the certificate.
 
   -> **NOTE:** You can associate each domain name with only one additional certificate.
-* `certificate_id` - (Required) The Certificate ID.
+* `certificate_id` - (Required, String) The Certificate ID.
 
   -> **NOTE:** From version 1.209.1, `certificate_id` can be modified.
 

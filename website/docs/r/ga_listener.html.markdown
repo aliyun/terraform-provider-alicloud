@@ -61,12 +61,12 @@ resource "alicloud_ga_listener" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The accelerator id.
-* `protocol` - (Optional) Type of network transport protocol monitored. Default value: `TCP`. Valid values: `TCP`, `UDP`, `HTTP`, `HTTPS`.
+* `accelerator_id` - (Required, ForceNew, String) The accelerator id.
+* `protocol` - (Optional, String) Type of network transport protocol monitored. Default value: `TCP`. Valid values: `TCP`, `UDP`, `HTTP`, `HTTPS`.
 * `proxy_protocol` - (Optional, Bool) The proxy protocol of the listener. Default value: `false`. Valid values:
   - `true`: Turn on the keep client source IP function. After it is turned on, the back-end service is supported to view the original IP address of the client.
   - `false`: Keep client source IP function is not turned on.
-* `security_policy_id` - (Optional, Computed, Available since v1.183.0) The ID of the security policy.
+* `security_policy_id` - (Optional, Computed, String, Available since v1.183.0) The ID of the security policy.
 
   -> **NOTE:** Only `HTTPS` listeners support this parameter. Valid values:
 
@@ -85,10 +85,10 @@ The following arguments are supported:
   - `tls_cipher_policy_1_2_strict_with_1_3`:
     - Supported TLS versions: TLS 1.2 and TLS 1.3.
     - Supported cipher suites: TLS_AES_128_GCM_SHA256, TLS_AES_256_GCM_SHA384, TLS_CHACHA20_POLY1305_SHA256, TLS_AES_128_CCM_SHA256, TLS_AES_128_CCM_8_SHA256, ECDHE-ECDSA-AES128-GCM-SHA256, ECDHE-ECDSA-AES256-GCM-SHA384, ECDHE-ECDSA-AES128-SHA256, ECDHE-ECDSA-AES256-SHA384, ECDHE-RSA-AES128-GCM-SHA256, ECDHE-RSA-AES256-GCM-SHA384, ECDHE-RSA-AES128-SHA256, ECDHE-RSA-AES256-SHA384, ECDHE-ECDSA-AES128-SHA, ECDHE-ECDSA-AES256-SHA, ECDHE-RSA-AES128-SHA, and ECDHE-RSA-AES256-SHA.
-* `listener_type` - (Optional, ForceNew, Available since v1.196.0) The routing type of the listener. Default Value: `Standard`. Valid values:
+* `listener_type` - (Optional, ForceNew, String, Available since v1.196.0) The routing type of the listener. Default Value: `Standard`. Valid values:
   - `Standard`: intelligent routing.
   - `CustomRouting`: custom routing.
-* `http_version` - (Optional, Computed, Available since v1.220.0) The maximum version of the HTTP protocol. Default Value: `http2`. Valid values: `http1.1`, `http2`, `http3`.
+* `http_version` - (Optional, Computed, String, Available since v1.220.0) The maximum version of the HTTP protocol. Default Value: `http2`. Valid values: `http1.1`, `http2`, `http3`.
 
   -> **NOTE:** `http_version` is only valid when `protocol` is `HTTPS`.
 * `idle_timeout` - (Optional, Computed, Int, Available since v1.227.0) The timeout period of idle connections. Unit: seconds. Valid values:
@@ -98,11 +98,11 @@ The following arguments are supported:
 * `request_timeout` - (Optional, Computed, Int, Available since v1.227.0) The timeout period for HTTP or HTTPS requests. Unit: seconds. Default Value: `60`. Valid values: `1` to `180`.
 
   -> **NOTE:** `request_timeout` is only valid when `protocol` is `HTTP` or `HTTPS`.
-* `client_affinity` - (Optional) The clientAffinity of the listener. Default value: `NONE`. Valid values:
+* `client_affinity` - (Optional, String) The clientAffinity of the listener. Default value: `NONE`. Valid values:
   - `NONE`: client affinity is not maintained, that is, connection requests from the same client cannot always be directed to the same terminal node.
   - `SOURCE_IP`: maintain client affinity. When a client accesses a stateful application, all requests from the same client can be directed to the same terminal node, regardless of the source port and protocol.
-* `name` - (Optional) The name of the listener. The length of the name is 2-128 characters. It starts with uppercase and lowercase letters or Chinese characters. It can contain numbers and underscores and dashes.
-* `description` - (Optional) The description of the listener.
+* `name` - (Optional, String) The name of the listener. The length of the name is 2-128 characters. It starts with uppercase and lowercase letters or Chinese characters. It can contain numbers and underscores and dashes.
+* `description` - (Optional, String) The description of the listener.
 * `certificates` - (Optional, Set) The certificates of the listener. See [`certificates`](#certificates) below.
 
   -> **NOTE:** This parameter needs to be configured only for monitoring of the `HTTPS` protocol.
@@ -117,7 +117,7 @@ The following arguments are supported:
 
 The certificates supports the following:
 
-* `id` - (Optional) The id of the certificate.
+* `id` - (Optional, String) The id of the certificate.
 
 ---
 
@@ -157,7 +157,7 @@ The forwarded_for_config supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Listener.
-* `status` - The status of the listener.
+* `status` - (String) The status of the listener.
 
 ## Timeouts
 

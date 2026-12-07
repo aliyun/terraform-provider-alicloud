@@ -37,8 +37,8 @@ resource "alicloud_ecs_session_manager_status" "default" {
 
 The following arguments are supported:
 
-* `session_manager_status_name` - (Required, ForceNew) The name of the Session Manager Status. Valid values: `sessionManagerStatus`.
-* `status` - (Required) The status of the Session Manager Status. Valid values: `Enabled`, `Disabled`.
+* `session_manager_status_name` - (Required, ForceNew, String) The name of the Session Manager Status. Valid values: `sessionManagerStatus`.
+* `status` - (Required, String) The status of the Session Manager Status. Valid values: `Enabled`, `Disabled`.
 
 ## Attributes Reference
 

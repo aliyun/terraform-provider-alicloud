@@ -64,20 +64,20 @@ output "instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of MSE Cluster ids. It is formatted to `<instance_id>`
-* `name_regex` - (Optional) A regex string to filter the results by the cluster alias name.
-* `cluster_alias_name` - (Optional) The alias name of MSE Cluster.
-* `status` - (Optional) The status of MSE Cluster. Valid: `DESTROY_FAILED`, `DESTROY_ING`, `DESTROY_SUCCESS`, `INIT_FAILED`, `INIT_ING`, `INIT_SUCCESS`, `INIT_TIME_OUT`, `RESTART_FAILED`, `RESTART_ING`, `RESTART_SUCCESS`, `SCALE_FAILED`, `SCALE_ING`, `SCALE_SUCCESS`
-* `request_pars` - (Optional) The extended request parameters. The JSON format is supported.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of MSE Cluster ids. It is formatted to `<instance_id>`
+* `name_regex` - (Optional, String) A regex string to filter the results by the cluster alias name.
+* `cluster_alias_name` - (Optional, String) The alias name of MSE Cluster.
+* `status` - (Optional, String) The status of MSE Cluster. Valid: `DESTROY_FAILED`, `DESTROY_ING`, `DESTROY_SUCCESS`, `INIT_FAILED`, `INIT_ING`, `INIT_SUCCESS`, `INIT_TIME_OUT`, `RESTART_FAILED`, `RESTART_ING`, `RESTART_SUCCESS`, `SCALE_FAILED`, `SCALE_ING`, `SCALE_SUCCESS`
+* `request_pars` - (Optional, String) The extended request parameters. The JSON format is supported.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` -  A list of MSE Cluster ids.
-* `names` -  A list of MSE Cluster names.
+* `ids` -  (List) A list of MSE Cluster ids.
+* `names` -  (List) A list of MSE Cluster names.
 * `clusters` - A list of MSE Clusters.
 
 ---
@@ -86,28 +86,28 @@ The following attributes are exported in addition to the arguments listed above:
 
 The clusters supports the following attributes:
 
-* `id` - ID of the MSE Cluster.
-* `app_version` - The version of app.
-* `cluster_id` - ID of the MSE Cluster.
-* `cluster_name` - ID of the OOS Executions.
-* `cluster_type` - The type of MSE Cluster.
-* `instance_id` - ID of the MSE Cluster.
-* `internet_address` - The address of public network.
-* `internet_domain` - The domain of public network.
-* `intranet_address` - The address of private network.
-* `intranet_domain` - The domain of private network.
+* `id` - (String) ID of the MSE Cluster.
+* `app_version` - (String) The version of app.
+* `cluster_id` - (String) ID of the MSE Cluster.
+* `cluster_name` - (String) ID of the OOS Executions.
+* `cluster_type` - (String) The type of MSE Cluster.
+* `instance_id` - (String) ID of the MSE Cluster.
+* `internet_address` - (String) The address of public network.
+* `internet_domain` - (String) The domain of public network.
+* `intranet_address` - (String) The address of private network.
+* `intranet_domain` - (String) The domain of private network.
 * `instance_models` - The list of instance nodes.
-* `status` - The status of MSE Cluster.
-* `acl_id` - The id of acl.
-* `cpu` - The num of cpu.
-* `health_status` - The health status of MSE Cluster.
-* `init_cost_time` - Time-consuming to create.
-* `instance_count` - The count of instance.
-* `internet_port` - The port of public network.
-* `intranet_port` - The port of private network.
-* `memory_capacity` - The memory size.
-* `pay_info` - The type of payment.
-* `pub_network_flow` - The public network bandwidth.
+* `status` - (String) The status of MSE Cluster.
+* `acl_id` - (String) The id of acl.
+* `cpu` - (Int) The num of cpu.
+* `health_status` - (String) The health status of MSE Cluster.
+* `init_cost_time` - (Int) Time-consuming to create.
+* `instance_count` - (Int) The count of instance.
+* `internet_port` - (String) The port of public network.
+* `intranet_port` - (String) The port of private network.
+* `memory_capacity` - (Int) The memory size.
+* `pay_info` - (String) The type of payment.
+* `pub_network_flow` - (String) The public network bandwidth.
 
 ---
 
@@ -115,11 +115,11 @@ The clusters supports the following attributes:
 
 The instance_models supports the following attributes:
 
-* `health_status` - The health status of the instance.
-* `vip` - The virtual IP address of the instance node.
-* `internet_ip` - The public IP address.
-* `single_tunnel_vip` - The single-thread IP address.
-* `pod_name` - The name of the pod.
-* `role` - The role.
-* `ip` - The IP address of the instance.
-* `instance_type` - The type of the instance node.
+* `health_status` - (String) The health status of the instance.
+* `vip` - (String) The virtual IP address of the instance node.
+* `internet_ip` - (String) The public IP address.
+* `single_tunnel_vip` - (String) The single-thread IP address.
+* `pod_name` - (String) The name of the pod.
+* `role` - (String) The role.
+* `ip` - (String) The IP address of the instance.
+* `instance_type` - (String) The type of the instance node.

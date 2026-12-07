@@ -79,8 +79,8 @@ Terraform cannot destroy resource `alicloud_ecs_image_pipeline_execution`. Terra
 
 The following arguments are supported:
 
-* `image_pipeline_id` - (Required, ForceNew) The ID of the image template.
-* `status` - (Optional, Computed) The status of the image build task. Valid values:
+* `image_pipeline_id` - (Required, ForceNew, String) The ID of the image template.
+* `status` - (Optional, Computed, String) The status of the image build task. Valid values:
   - CANCELLED: canceled. The build process has been canceled.
 
 ## Attributes Reference
@@ -88,7 +88,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the image build task was created.
+* `create_time` - (String) The time when the image build task was created.
 
 ## Timeouts
 

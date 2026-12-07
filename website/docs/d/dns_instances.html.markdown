@@ -30,17 +30,17 @@ output "first_instance_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of instance IDs.
-* `domain_type` - (Optional) The type of the domain name.
-* `lang` - (Optional) The language of the user.
-* `user_client_ip` - (Optional) The IP address of the user client.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of instance IDs.
+* `domain_type` - (Optional, String) The type of the domain name.
+* `lang` - (Optional, String) The language of the user.
+* `user_client_ip` - (Optional, String) The IP address of the user client.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of instance IDs.
+* `ids` - (List) A list of instance IDs.
 * `instances` - A list of instances.
 
 ---
@@ -49,11 +49,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `id` - Id of the instance.
-* `domain_numbers` - Number of domain names bound.
-* `dns_security` - DNS security level.
-* `domain` - The domain name bound to the instance.
-* `instance_id` - Id of the instance resource.
-* `payment_type` - The billing method of the instance.
-* `version_code` - Paid package version.
-* `version_name` - Paid package version name.
+* `id` - (String) Id of the instance.
+* `domain_numbers` - (String) Number of domain names bound.
+* `dns_security` - (String) DNS security level.
+* `domain` - (String) The domain name bound to the instance.
+* `instance_id` - (String) Id of the instance resource.
+* `payment_type` - (String) The billing method of the instance.
+* `version_code` - (String) Paid package version.
+* `version_name` - (String) Paid package version name.

@@ -63,11 +63,11 @@ resource "alicloud_eflo_experiment_plan_template" "default" {
 
 The following arguments are supported:
 
-* `privacy_level` - (Required, ForceNew) Used to indicate the privacy level of the content or information. It can have the following optional parameters:
+* `privacy_level` - (Required, ForceNew, String) Used to indicate the privacy level of the content or information. It can have the following optional parameters:
   - private: Indicates that the content is private and restricted to specific users or permission groups. Private content is usually not publicly displayed, and only authorized users can view or edit it.
   - public: Indicates that the content is public and can be accessed by anyone. Public content is usually viewable by all users and is suitable for sharing information or resources
-* `template_description` - (Optional, ForceNew) Describe the purpose of this template.
-* `template_name` - (Required, ForceNew) Help users identify and select specific templates.
+* `template_description` - (Optional, ForceNew, String) Describe the purpose of this template.
+* `template_name` - (Required, ForceNew, String) Help users identify and select specific templates.
 * `template_pipeline` - (Required, Set) Representative Template Pipeline. See [`template_pipeline`](#template_pipeline) below.
 
 ---
@@ -78,11 +78,11 @@ The template_pipeline supports the following:
 
 * `env_params` - (Required, Set) Contains a series of parameters related to the environment. See [`env_params`](#template_pipeline-env_params) below.
 * `pipeline_order` - (Required, Int) Indicates the sequence number of the pipeline node.
-* `scene` - (Required) The use of the template scenario. It can have the following optional parameters:
+* `scene` - (Required, String) The use of the template scenario. It can have the following optional parameters:
   - baseline: benchmark evaluation
 * `setting_params` - (Optional, Computed, Map) Represents additional parameters for the run.
 * `workload_id` - (Required, Int) Used to uniquely identify a specific payload.
-* `workload_name` - (Required) The name used to represent a specific payload.
+* `workload_name` - (Required, String) The name used to represent a specific payload.
 
 ---
 
@@ -91,12 +91,12 @@ The template_pipeline supports the following:
 The template_pipeline-env_params supports the following:
 
 * `cpu_per_worker` - (Required, Int) Number of central processing units (CPUs) allocated. This parameter affects the processing power of the computation, especially in tasks that require a large amount of parallel processing.
-* `cuda_version` - (Optional) The version of CUDA(Compute Unified Device Architecture) used. CUDA is a parallel computing platform and programming model provided by NVIDIA. A specific version may affect the available GPU functions and performance optimization.
-* `gpu_driver_version` - (Optional) The version of the GPU driver used. Driver version may affect GPU performance and compatibility, so it is important to ensure that the correct version is used
+* `cuda_version` - (Optional, String) The version of CUDA(Compute Unified Device Architecture) used. CUDA is a parallel computing platform and programming model provided by NVIDIA. A specific version may affect the available GPU functions and performance optimization.
+* `gpu_driver_version` - (Optional, String) The version of the GPU driver used. Driver version may affect GPU performance and compatibility, so it is important to ensure that the correct version is used
 * `gpu_per_worker` - (Required, Int) Number of graphics processing units (GPUs). GPUs are a key component in deep learning and large-scale data processing, so this parameter is very important for tasks that require graphics-accelerated computing.
 * `memory_per_worker` - (Required, Int) The amount of memory available. Memory size has an important impact on the performance and stability of the program, especially when dealing with large data sets or high-dimensional data.
-* `nccl_version` - (Optional) The NVIDIA Collective Communications Library(NCCL) version used. NCCL is a library for multi-GPU and multi-node communication. This parameter is particularly important for optimizing data transmission in distributed computing.
-* `py_torch_version` - (Optional) The version of the PyTorch framework used. PyTorch is a widely used deep learning library, and differences between versions may affect the performance and functional support of model training and inference.
+* `nccl_version` - (Optional, String) The NVIDIA Collective Communications Library(NCCL) version used. NCCL is a library for multi-GPU and multi-node communication. This parameter is particularly important for optimizing data transmission in distributed computing.
+* `py_torch_version` - (Optional, String) The version of the PyTorch framework used. PyTorch is a widely used deep learning library, and differences between versions may affect the performance and functional support of model training and inference.
 * `share_memory` - (Required, Int) Shared memory GB allocation
 * `worker_num` - (Required, Int) The total number of nodes. This parameter directly affects the parallelism and computing speed of the task, and a higher number of working nodes usually accelerates the completion of the task.
 
@@ -105,8 +105,8 @@ The template_pipeline-env_params supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `template_id` - The ID of the template.
+* `create_time` - (String) The creation time of the resource.
+* `template_id` - (String) The ID of the template.
 
 ## Timeouts
 

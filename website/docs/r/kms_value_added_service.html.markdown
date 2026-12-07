@@ -53,7 +53,7 @@ resource "alicloud_kms_value_added_service" "default" {
 
 The following arguments are supported:
 
-* `payment_type` - (Required, ForceNew) The payment type of the resource
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource
 * `period` - (Optional, Int) Prepaid cycle. Unit for year
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
@@ -62,12 +62,12 @@ The following arguments are supported:
 
   -> **NOTE:**  When setting `RenewalStatus` to `AutoRenewal`, it must be set.
 
-* `renew_status` - (Optional) The renewal status of the specified instance. Valid values:
+* `renew_status` - (Optional, String) The renewal status of the specified instance. Valid values:
 
   - AutoRenewal: The instance is automatically renewed.
   - ManualRenewal: The instance is manually renewed.
   - NotRenewal: The instance is not renewed.
-* `value_added_service` - (Optional) The value added service type. Valid values:
+* `value_added_service` - (Optional, String) The value added service type. Valid values:
   - `2`: Default key rotation.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
@@ -77,9 +77,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - The region ID of the resource
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) The region ID of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

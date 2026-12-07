@@ -76,26 +76,26 @@ Terraform cannot destroy resource `alicloud_mongodb_account`. Terraform will rem
 
 The following arguments are supported:
 
-* `account_description` - (Optional) Set the comment information of the account.
+* `account_description` - (Optional, String) Set the comment information of the account.
   - Cannot start with http:// or https.
   - Start with Chinese and English letters.
   - Can contain Chinese characters, English characters, underscores (_), dashes (-), and numbers, and can be 2 to 256 characters in length.
-* `account_name` - (Required, ForceNew) Account Name
-* `account_password` - (Required, Sensitive) Account Password
-* `character_type` - (Optional, ForceNew, Computed, Available since v1.241.0) The account Comment Information type. Value:
+* `account_name` - (Required, ForceNew, String) Account Name
+* `account_password` - (Required, Sensitive, String) Account Password
+* `character_type` - (Optional, ForceNew, Computed, String, Available since v1.241.0) The account Comment Information type. Value:
   - `db`: shard account.
   - `normal`: The replica set account. (The default value).
 
   -> **NOTE:** When setting the account type to normal, the AccountName must be root. This selection does not create a new account; instead, Terraform will update the password for the existing root account.
 
-* `instance_id` - (Required, ForceNew) Instance Id
+* `instance_id` - (Required, ForceNew, String) Instance Id
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<account_name>`.
-* `status` - Account Status
+* `status` - (String) Account Status
 
 ## Timeouts
 

@@ -75,21 +75,21 @@ resource "alicloud_vpc_bgp_peer" "example" {
 
 The following arguments are supported:
 
-* `bfd_multi_hop` - (Optional) The BFD hop count. Valid values: `1` to `255`.
+* `bfd_multi_hop` - (Optional, Int) The BFD hop count. Valid values: `1` to `255`.
 
   -> **NOTE:** The attribute is valid when the attribute `enable_bfd` is `true`. The parameter specifies the maximum number of network devices that a packet can traverse from the source to the destination. You can set a proper value based on the factors that affect the physical connection.
-* `bgp_group_id` - (Required, ForceNew) The ID of the BGP group.
-* `enable_bfd` - (Optional) Specifies whether to enable the Bidirectional Forwarding Detection (BFD) feature.
-* `ip_version` - (Optional, ForceNew, Computed) The IP version.
-* `peer_ip_address` - (Optional, Computed) The IP address of the BGP peer.
+* `bgp_group_id` - (Required, ForceNew, String) The ID of the BGP group.
+* `enable_bfd` - (Optional, Bool) Specifies whether to enable the Bidirectional Forwarding Detection (BFD) feature.
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP version.
+* `peer_ip_address` - (Optional, Computed, String) The IP address of the BGP peer.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `bgp_peer_name` - The name of the BGP neighbor.
-* `status` - Status of BGP neighbors.
+* `bgp_peer_name` - (String) The name of the BGP neighbor.
+* `status` - (String) Status of BGP neighbors.
 
 ## Timeouts
 

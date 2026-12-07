@@ -41,32 +41,32 @@ resource "alicloud_polardb_gateway" "default" {
 
 The following arguments are supported:
 
-* `zone_id` - (Optional, ForceNew, Available since v1.290.0) The zone ID of the PolarDB gateway. If not specified, it is inferred from the zone of the specified `vswitch_id`.
-* `db_cluster_class` - (Optional, Computed, ForceNew, Available since v1.290.0) The specifications of the PolarDB gateway. If not specified, the value returned by the gateway attribute API is used, so omitting it does not force replacement.
-* `pay_type` - (Required, ForceNew, Available since v1.290.0) The billing method. Valid values: `Postpaid`, `Prepaid`.
-* `auto_renew` - (Optional, ForceNew, Available since v1.290.0) Whether to enable automatic renewal for a subscription gateway. Default value: `false`.
-* `period` - (Optional, ForceNew, Available since v1.290.0) The unit of the subscription duration. Valid values: `Month`, `Year`. This argument is required when `pay_type` is `Prepaid`.
-* `used_time` - (Optional, ForceNew, Available since v1.290.0) The subscription duration. Valid values are `1` to `9` when `period` is `Month`, and `1` to `3` when `period` is `Year`. This argument is required when `pay_type` is `Prepaid`.
-* `vpc_id` - (Required, ForceNew, Available since v1.290.0) The ID of the VPC.
-* `vswitch_id` - (Required, ForceNew, Available since v1.290.0) The ID of the vSwitch.
-* `security_group_id` - (Optional, ForceNew, Available since v1.290.0) The ID of the security group.
-* `db_type` - (Optional, Computed, ForceNew, Available since v1.290.0) The database engine. Valid values: `MySQL`, `PostgreSQL`. If not specified, the value returned by the gateway attribute API is used, so omitting it does not force replacement.
+* `zone_id` - (Optional, ForceNew, String, Available since v1.290.0) The zone ID of the PolarDB gateway. If not specified, it is inferred from the zone of the specified `vswitch_id`.
+* `db_cluster_class` - (Optional, Computed, ForceNew, String, Available since v1.290.0) The specifications of the PolarDB gateway. If not specified, the value returned by the gateway attribute API is used, so omitting it does not force replacement.
+* `pay_type` - (Required, ForceNew, String, Available since v1.290.0) The billing method. Valid values: `Postpaid`, `Prepaid`.
+* `auto_renew` - (Optional, ForceNew, Bool, Available since v1.290.0) Whether to enable automatic renewal for a subscription gateway. Default value: `false`.
+* `period` - (Optional, ForceNew, String, Available since v1.290.0) The unit of the subscription duration. Valid values: `Month`, `Year`. This argument is required when `pay_type` is `Prepaid`.
+* `used_time` - (Optional, ForceNew, Int, Available since v1.290.0) The subscription duration. Valid values are `1` to `9` when `period` is `Month`, and `1` to `3` when `period` is `Year`. This argument is required when `pay_type` is `Prepaid`.
+* `vpc_id` - (Required, ForceNew, String, Available since v1.290.0) The ID of the VPC.
+* `vswitch_id` - (Required, ForceNew, String, Available since v1.290.0) The ID of the vSwitch.
+* `security_group_id` - (Optional, ForceNew, String, Available since v1.290.0) The ID of the security group.
+* `db_type` - (Optional, Computed, ForceNew, String, Available since v1.290.0) The database engine. Valid values: `MySQL`, `PostgreSQL`. If not specified, the value returned by the gateway attribute API is used, so omitting it does not force replacement.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
 * `id` - The ID of the PolarDB gateway.
-* `region_id` - (Available since v1.290.0) The region ID of the PolarDB gateway.
-* `status` - (Available since v1.290.0) The status of the PolarDB gateway.
-* `description` - (Available since v1.290.0) The description of the PolarDB gateway.
-* `create_time` - (Available since v1.290.0) The time when the PolarDB gateway was created.
-* `modify_time` - (Available since v1.290.0) The time when the PolarDB gateway was last modified.
-* `expire_time` - (Available since v1.290.0) The expiration time of the PolarDB gateway.
-* `expired` - (Available since v1.290.0) Indicates whether the PolarDB gateway has expired.
-* `latest_version` - (Available since v1.290.0) The latest available gateway version.
-* `current_version` - (Available since v1.290.0) The current gateway version.
-* `running_version` - (Available since v1.290.0) The running gateway version.
+* `region_id` - (String, Available since v1.290.0) The region ID of the PolarDB gateway.
+* `status` - (String, Available since v1.290.0) The status of the PolarDB gateway.
+* `description` - (String, Available since v1.290.0) The description of the PolarDB gateway.
+* `create_time` - (String, Available since v1.290.0) The time when the PolarDB gateway was created.
+* `modify_time` - (String, Available since v1.290.0) The time when the PolarDB gateway was last modified.
+* `expire_time` - (String, Available since v1.290.0) The expiration time of the PolarDB gateway.
+* `expired` - (Bool, Available since v1.290.0) Indicates whether the PolarDB gateway has expired.
+* `latest_version` - (String, Available since v1.290.0) The latest available gateway version.
+* `current_version` - (String, Available since v1.290.0) The current gateway version.
+* `running_version` - (String, Available since v1.290.0) The running gateway version.
 * `endpoints` - (Available since v1.290.0) The endpoints of the PolarDB gateway.
 * `security_ip_arrays` - (Available since v1.290.0) The IP whitelist groups of the PolarDB gateway.
 
@@ -76,13 +76,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The endpoints supports the following attributes:
 
-* `address` - The endpoint address.
-* `endpoint_id` - The endpoint ID.
-* `gateway_id` - The gateway ID.
-* `port` - The endpoint port.
-* `tunnel_id` - The tunnel ID.
-* `vpc_id` - The VPC ID.
-* `network_type` - The network type. Valid values: `Private`, `Public`.
+* `address` - (String) The endpoint address.
+* `endpoint_id` - (String) The endpoint ID.
+* `gateway_id` - (String) The gateway ID.
+* `port` - (Int) The endpoint port.
+* `tunnel_id` - (String) The tunnel ID.
+* `vpc_id` - (String) The VPC ID.
+* `network_type` - (String) The network type. Valid values: `Private`, `Public`.
 
 ---
 
@@ -90,8 +90,8 @@ The endpoints supports the following attributes:
 
 The security_ip_arrays supports the following attributes:
 
-* `name` - The whitelist group name.
-* `ip_list` - The IP addresses in the whitelist group.
+* `name` - (String) The whitelist group name.
+* `ip_list` - (String) The IP addresses in the whitelist group.
 
 ## Timeouts
 

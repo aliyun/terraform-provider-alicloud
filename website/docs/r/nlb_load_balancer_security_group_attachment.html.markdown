@@ -87,12 +87,12 @@ resource "alicloud_nlb_load_balancer_security_group_attachment" "default" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional) Specifies whether to perform a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform a dry run, without performing the actual request. Valid values:
 
   - `true`: checks the request without performing the operation. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error message is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
   - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
-* `load_balancer_id` - (Required, ForceNew) The ID of the NLB instance to be associated with the security group.
-* `security_group_id` - (Required, ForceNew) The ID of the security group to be disassociated.
+* `load_balancer_id` - (Required, ForceNew, String) The ID of the NLB instance to be associated with the security group.
+* `security_group_id` - (Required, ForceNew, String) The ID of the security group to be disassociated.
 
 ## Attributes Reference
 

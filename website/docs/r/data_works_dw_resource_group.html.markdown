@@ -73,15 +73,15 @@ resource "alicloud_data_works_dw_resource_group" "default" {
 
 The following arguments are supported:
 
-* `auto_renew` - (Optional) Whether to automatically renew. The default value is false.
-* `default_vpc_id` - (Required, ForceNew) The VPC ID of the default network resource.
-* `default_vswitch_id` - (Required, ForceNew) The ID of the vswitch bound to the network resource by default.
+* `auto_renew` - (Optional, Bool) Whether to automatically renew. The default value is false.
+* `default_vpc_id` - (Required, ForceNew, String) The VPC ID of the default network resource.
+* `default_vswitch_id` - (Required, ForceNew, String) The ID of the vswitch bound to the network resource by default.
 * `payment_duration` - (Optional, Int) When the payment method is Prepaid, the unit is PaymentDurationUnit.
-* `payment_duration_unit` - (Optional) When the payment method is Prepaid, the payment duration unit, Month is Month, Year is Year, and there is no other optional value.
-* `payment_type` - (Optional, ForceNew, Computed) The billing type of the resource group. PrePaid is Subscription, and PostPaid is Pay-As-You-Go.
-* `remark` - (Required) Resource Group Comments
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
-* `resource_group_name` - (Optional) Resource group name
+* `payment_duration_unit` - (Optional, String) When the payment method is Prepaid, the payment duration unit, Month is Month, Year is Year, and there is no other optional value.
+* `payment_type` - (Optional, ForceNew, Computed, String) The billing type of the resource group. PrePaid is Subscription, and PostPaid is Pay-As-You-Go.
+* `remark` - (Required, String) Resource Group Comments
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
+* `resource_group_name` - (Optional, String) Resource group name
 * `specification` - (Optional, Int) Package year and package month resource group specifications, unit CU
 * `tags` - (Optional, Map) The tag of the resource
 
@@ -90,8 +90,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Resource group creation time
-* `status` - Resource group status:
+* `create_time` - (Int) Resource group creation time
+* `status` - (String) Resource group status:
 
   Normal: Normal (in operation/service);
 

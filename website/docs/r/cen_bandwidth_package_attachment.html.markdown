@@ -49,8 +49,8 @@ resource "alicloud_cen_bandwidth_package_attachment" "example" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the CEN.
-* `bandwidth_package_id` - (Required, ForceNew) The ID of the bandwidth package.
+* `instance_id` - (Required, ForceNew, String) The ID of the CEN.
+* `bandwidth_package_id` - (Required, ForceNew, String) The ID of the bandwidth package.
 
 ## Attributes Reference
 

@@ -108,19 +108,19 @@ resource "alicloud_cen_inter_region_traffic_qos_queue" "default" {
 
 The following arguments are supported:
 
-* `bandwidth` - (Optional, Available since v1.246.0) The guaranteed bandwidth value. If guaranteed by bandwidth is selected for TrafficQosPolicy, this value is valid.
+* `bandwidth` - (Optional, String, Available since v1.246.0) The guaranteed bandwidth value. If guaranteed by bandwidth is selected for TrafficQosPolicy, this value is valid.
 * `dscps` - (Required, List) The DSCP value of the traffic packet to be matched in the current queue, ranging from 0 to 63.
-* `inter_region_traffic_qos_queue_description` - (Optional) The description information of the traffic scheduling policy.
-* `inter_region_traffic_qos_queue_name` - (Optional) The name of the traffic scheduling policy.
+* `inter_region_traffic_qos_queue_description` - (Optional, String) The description information of the traffic scheduling policy.
+* `inter_region_traffic_qos_queue_name` - (Optional, String) The name of the traffic scheduling policy.
 * `remain_bandwidth_percent` - (Optional, Int) The percentage of cross-region bandwidth that the current queue can use.
-* `traffic_qos_policy_id` - (Required, ForceNew) The ID of the traffic scheduling policy.
+* `traffic_qos_policy_id` - (Required, ForceNew, String) The ID of the traffic scheduling policy.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - The status of the traffic scheduling policy.
+* `status` - (String) The status of the traffic scheduling policy.
 
 ## Timeouts
 

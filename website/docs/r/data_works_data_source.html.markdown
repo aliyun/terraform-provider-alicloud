@@ -68,23 +68,23 @@ resource "alicloud_data_works_data_source" "default" {
 The following arguments are supported:
 
 * `connection_properties` - (Required, Sensitive, String) Data source connection configuration information, including the connection address, access identity, and environment information. The data source environment EnvType information is a member property of this object, including DEV (Development Environment) and PROD (production environment). The value of EnvType is not case-sensitive.
-* `connection_properties_mode` - (Required) The configuration mode of the data source. Different types of data sources have different configuration modes. For example, MySQL data sources support UrlMode and InstanceMode.
-* `data_source_name` - (Required, ForceNew) The data source name. The name of a data source in a specific environment (development environment or production environment) is unique in a project.
-* `description` - (Optional) Description of the data source
+* `connection_properties_mode` - (Required, String) The configuration mode of the data source. Different types of data sources have different configuration modes. For example, MySQL data sources support UrlMode and InstanceMode.
+* `data_source_name` - (Required, ForceNew, String) The data source name. The name of a data source in a specific environment (development environment or production environment) is unique in a project.
+* `description` - (Optional, String) Description of the data source
 * `project_id` - (Required, ForceNew, Int) The ID of the project to which the data source belongs.
-* `type` - (Required, ForceNew) The type of data source. For a list of data source types, see the values listed in the API documentation.
+* `type` - (Required, ForceNew, String) The type of data source. For a list of data source types, see the values listed in the API documentation.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<project_id>:<data_source_id>`.
-* `create_time` - The creation time of the resource
-* `create_user` - Creator of the data source
-* `data_source_id` - The first ID of the resource
-* `modify_time` - Modification time
-* `modify_user` - Modifier of the data source
-* `qualified_name` - Business Unique Key of Data Source
+* `create_time` - (Int) The creation time of the resource
+* `create_user` - (String) Creator of the data source
+* `data_source_id` - (Int) The first ID of the resource
+* `modify_time` - (Int) Modification time
+* `modify_user` - (String) Modifier of the data source
+* `qualified_name` - (String) Business Unique Key of Data Source
 
 ## Timeouts
 

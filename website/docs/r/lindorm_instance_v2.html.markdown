@@ -91,9 +91,9 @@ resource "alicloud_lindorm_instance_v2" "default" {
 
 The following arguments are supported:
 
-* `arbiter_vswitch_id` - (Optional, ForceNew) Coordination Zone VswitchId
-* `arbiter_zone_id` - (Optional, ForceNew) Coordination Zone ZoneId
-* `arch_version` - (Required) Deployment Scenario
+* `arbiter_vswitch_id` - (Optional, ForceNew, String) Coordination Zone VswitchId
+* `arbiter_zone_id` - (Optional, ForceNew, String) Coordination Zone ZoneId
+* `arch_version` - (Required, String) Deployment Scenario
 
 Enumeration value:
 
@@ -103,7 +103,7 @@ Enumeration value:
 
 -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `auto_renew_duration` - (Optional, Available since v1.262.0) Automatic renewal duration. Unit: Month.
+* `auto_renew_duration` - (Optional, String, Available since v1.262.0) Automatic renewal duration. Unit: Month.
 
 Value range: `1` to `12`.
 
@@ -111,7 +111,7 @@ Value range: `1` to `12`.
 
 -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `auto_renewal` - (Optional) Whether the instance is automatically renewed. Enumerated values:
+* `auto_renewal` - (Optional, Bool) Whether the instance is automatically renewed. Enumerated values:
   - `true`: Automatic renewal.
   - `false`: does not renew automatically.
 
@@ -125,7 +125,7 @@ The default value is false
 
   -> **NOTE:**  Cloud storage capacity in GB
 
-* `cloud_storage_type` - (Optional, ForceNew) Cloud storage type, the sales page storage type supports cloud storage and local sites. If you select cloud storage, this parameter is required.
+* `cloud_storage_type` - (Optional, ForceNew, String) Cloud storage type, the sales page storage type supports cloud storage and local sites. If you select cloud storage, this parameter is required.
 
 Enumeration value:
 
@@ -133,32 +133,32 @@ Enumeration value:
 - **Performance storage**: Performance-based cloud storage
 - **Capacity Storage**: Capacity-based cloud storage
 
-* `deletion_protection` - (Optional, Computed) Whether to enable deletion protection
+* `deletion_protection` - (Optional, Computed, String) Whether to enable deletion protection
 * `duration` - (Optional, Int, Available since v1.262.0) The specified duration when the resource is purchased. Only the subscription instances are valid.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `engine_list` - (Required, Set) Engine List See [`engine_list`](#engine_list) below.
-* `instance_alias` - (Required) Instance name
-* `payment_type` - (Required) Resource attribute fields representing payment types
+* `instance_alias` - (Required, String) Instance name
+* `payment_type` - (Required, String) Resource attribute fields representing payment types
 
 Enumeration value:
 
 - `PREPAY`: Prepaid mode
 - `POSTPAY`: Postpay mode
 
-* `pricing_cycle` - (Optional, Available since v1.262.0) Purchase duration unit: Month, Year
+* `pricing_cycle` - (Optional, String, Available since v1.262.0) Purchase duration unit: Month, Year
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `primary_vswitch_id` - (Optional, ForceNew) Primary zone VswitchId
-* `primary_zone_id` - (Optional, ForceNew) Primary zone ZoneID
-* `standby_vswitch_id` - (Optional, ForceNew) Standby zone VswitchId
-* `standby_zone_id` - (Optional, ForceNew) Standby zone ZoneID
-* `vpc_id` - (Required, ForceNew) VpcId
-* `vswitch_id` - (Required, ForceNew) VswitchId
+* `primary_vswitch_id` - (Optional, ForceNew, String) Primary zone VswitchId
+* `primary_zone_id` - (Optional, ForceNew, String) Primary zone ZoneID
+* `standby_vswitch_id` - (Optional, ForceNew, String) Standby zone VswitchId
+* `standby_zone_id` - (Optional, ForceNew, String) Standby zone ZoneID
+* `vpc_id` - (Required, ForceNew, String) VpcId
+* `vswitch_id` - (Required, ForceNew, String) VswitchId
 * `white_ip_list` - (Optional, Computed, List, Available since v1.266.0) Instance whitelist list See [`white_ip_list`](#white_ip_list) below.
-* `zone_id` - (Required, ForceNew) The zone ID  of the resource
+* `zone_id` - (Required, ForceNew, String) The zone ID  of the resource
 
 ---
 
@@ -166,7 +166,7 @@ Enumeration value:
 
 The engine_list supports the following:
 
-* `engine_type` - (Required) Engine
+* `engine_type` - (Required, String) Engine
 
 Enumeration value:
 
@@ -192,8 +192,8 @@ The engine_list-node_group supports the following:
 
 * `node_count` - (Required, Int) Number of nodes
 * `node_disk_size` - (Optional, Int) Local cloud disk storage capacity
-* `node_disk_type` - (Optional) Node Disk Type
-* `node_spec` - (Required) Node Specifications
+* `node_disk_type` - (Optional, String) Node Disk Type
+* `node_spec` - (Required, String) Node Specifications
   - Valid values when selecting cloud storage:
   - **lindorm.c.2xlarge**, 8 cores 16GB
   - **lindorm.g.2xlarge**, 8 cores 32GB
@@ -230,7 +230,7 @@ The engine_list-node_group supports the following:
   - **lindorm.i2.4xlarge**, 16 cores 128GB(I2)
   - **lindorm.i2.8xlarge**, 32 cores 256GB(I2)
 
-* `resource_group_name` - (Required) Resource group name
+* `resource_group_name` - (Required, String) Resource group name
 
 ---
 
@@ -238,8 +238,8 @@ The engine_list-node_group supports the following:
 
 The white_ip_list supports the following:
 
-* `group_name` - (Required, Available since v1.266.0) Group Name
-* `ip_list` - (Required, Available since v1.266.0) Whitelist information
+* `group_name` - (Required, String, Available since v1.266.0) Group Name
+* `ip_list` - (Required, String, Available since v1.266.0) Whitelist information
 
 ## Attributes Reference
 
@@ -247,7 +247,7 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
 * `engine_list` - Engine List
-* `region_id` - The region ID of the resource
+* `region_id` - (String) The region ID of the resource
 
 ---
 
@@ -256,10 +256,10 @@ The following attributes are exported:
 The engine_list supports the following attributes:
 
 * `connect_address_list` - Connect Address List
-* `is_last_version` - Whether it is the latest version
-* `latest_version` - Latest Version
+* `is_last_version` - (Bool) Whether it is the latest version
+* `latest_version` - (String) Latest Version
 * `node_group` - Node Group List
-* `version` - Engine Version
+* `version` - (String) Engine Version
 
 ---
 
@@ -267,9 +267,9 @@ The engine_list supports the following attributes:
 
 The connect_address_list supports the following attributes:
 
-* `address` - Connect Address
-* `port` - Connect Port
-* `type` - Connect Type:
+* `address` - (String) Connect Address
+* `port` - (String) Connect Port
+* `type` - (String) Connect Type:
 
 ---
 
@@ -277,12 +277,12 @@ The connect_address_list supports the following attributes:
 
 The node_group supports the following attributes:
 
-* `category` - Node Type
-* `cpu_core_count` - Number of CPU cores
-* `enable_attach_local_disk` - Whether to mount  local cloud disks
-* `memory_size_gi_b` - Node memory size
-* `spec_id` - Spec Id
-* `status` - Node Status
+* `category` - (String) Node Type
+* `cpu_core_count` - (Int) Number of CPU cores
+* `enable_attach_local_disk` - (Bool) Whether to mount  local cloud disks
+* `memory_size_gi_b` - (Int) Node memory size
+* `spec_id` - (String) Spec Id
+* `status` - (String) Node Status
 
 ## Timeouts
 

@@ -49,11 +49,11 @@ output "cloud_monitor_service_hybrid_double_writes_id_1" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Hybrid Double Write IDs.
-* `source_namespace` - (Optional) Source Namespace.
-* `source_user_id` - (Optional) Source UserId.
-* `namespace` - (Optional) Target Namespace.
-* `user_id` - (Optional) Target UserId.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `source_namespace` - (Optional, String) Source Namespace.
+* `source_user_id` - (Optional, String) Source UserId.
+* `namespace` - (Optional, String) Target Namespace.
+* `user_id` - (Optional, String) Target UserId.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -67,8 +67,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The hybrid_double_writes supports the following attributes:
 
-* `id` - The ID of the Hybrid Double Write. It formats as `<source_namespace>:<source_user_id>`.
-* `source_namespace` - Source Namespace.
-* `source_user_id` - Source UserId.
-* `namespace` - Target Namespace.
-* `user_id` - Target UserId.
+* `id` - (String) The ID of the Hybrid Double Write. It formats as `<source_namespace>:<source_user_id>`.
+* `source_namespace` - (String) Source Namespace.
+* `source_user_id` - (String) Source UserId.
+* `namespace` - (String) Target Namespace.
+* `user_id` - (String) Target UserId.

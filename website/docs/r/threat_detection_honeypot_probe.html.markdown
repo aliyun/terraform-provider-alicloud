@@ -49,19 +49,19 @@ resource "alicloud_threat_detection_honeypot_probe" "default" {
 
 The following arguments are supported:
 
-* `arp` - (Optional) ARP spoofing detection.**true**: Enable **false**: Disabled
-* `control_node_id` - (Required, ForceNew) The ID of the management node.
-* `display_name` - (Required) Probe display name.
+* `arp` - (Optional, Bool) ARP spoofing detection.**true**: Enable **false**: Disabled
+* `control_node_id` - (Required, ForceNew, String) The ID of the management node.
+* `display_name` - (Required, String) Probe display name.
 * `honeypot_bind_list` - (ForceNew, Optional) Configure the service.See the following [`honeypot_bind_list`](#honeypot_bind_list) below.
-* `ping` - (Optional) Ping scan detection. Value: **true**: Enable **false**: Disabled
-* `probe_type` - (Required, ForceNew) Probe type, support `host_probe` and `vpc_black_hole_probe`.
+* `ping` - (Optional, Bool) Ping scan detection. Value: **true**: Enable **false**: Disabled
+* `probe_type` - (Required, ForceNew, String) Probe type, support `host_probe` and `vpc_black_hole_probe`.
   * `host_probe`: host probe
   * `vpc_black_hole_probe`: virtual private cloud (VPC) probe
-* `proxy_ip` - (ForceNew, Optional) The IP address of the proxy.
-* `probe_version` - (ForceNew, Optional, Computed) The version of the probe.
-* `service_ip_list` - (Computed, Optional) Listen to the IP address list.
-* `uuid` - (ForceNew, Optional) Machine uuid, `probe_type` is `host_probe`. This value cannot be empty. It conflicts with `vpc_id`.
-* `vpc_id` - (ForceNew, Optional) The ID of the VPC. `probe_type` is `vpc_black_hole_probe`. This value cannot be empty. It conflicts with `uuid`.
+* `proxy_ip` - (ForceNew, Optional, String) The IP address of the proxy.
+* `probe_version` - (ForceNew, Optional, Computed, String) The version of the probe.
+* `service_ip_list` - (Computed, Optional, List) Listen to the IP address list.
+* `uuid` - (ForceNew, Optional, String) Machine uuid, `probe_type` is `host_probe`. This value cannot be empty. It conflicts with `vpc_id`.
+* `vpc_id` - (ForceNew, Optional, String) The ID of the VPC. `probe_type` is `vpc_black_hole_probe`. This value cannot be empty. It conflicts with `uuid`.
 
 ---
 
@@ -70,7 +70,7 @@ The following arguments are supported:
 The HoneypotBindList supports the following:
 
 * `bind_port_list` - (Optional) List of listening ports.See the following [`bind_port_list`](#honeypot_bind_list-bind_port_list) below.
-* `honeypot_id` - (Optional) Honeypot ID.
+* `honeypot_id` - (Optional, String) Honeypot ID.
 
 ---
 
@@ -78,19 +78,19 @@ The HoneypotBindList supports the following:
 
 The BindPortList supports the following:
 
-* `bind_port` - (Optional, Computed) Whether to bind the port.
-* `end_port` - (Optional, Computed) End port.
-* `fixed` - (Optional, Computed) Whether the port is fixed.
-* `start_port` - (Optional, Computed) Start port.
-* `target_port` - (Optional, Computed) Destination port.
+* `bind_port` - (Optional, Computed, Bool) Whether to bind the port.
+* `end_port` - (Optional, Computed, Int) End port.
+* `fixed` - (Optional, Computed, Bool) Whether the port is fixed.
+* `start_port` - (Optional, Computed, Int) Start port.
+* `target_port` - (Optional, Computed, Int) Destination port.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above.
-* `honeypot_probe_id` - The first ID of the resource
-* `status` - The status of the resource
+* `honeypot_probe_id` - (String) The first ID of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

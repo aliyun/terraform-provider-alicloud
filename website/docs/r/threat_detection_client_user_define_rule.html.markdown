@@ -55,26 +55,26 @@ resource "alicloud_threat_detection_client_user_define_rule" "default" {
 
 The following arguments are supported:
 
-* `action_type` - (Required) The operation type. Value:
+* `action_type` - (Required, Int) The operation type. Value:
   - **0**: plus White
   - **1**: Plus Black.
-* `client_user_define_rule_name` - (Required) The custom rule name.
-* `cmdline` - (Optional) Command line. When the value of the Type attribute is 2, 3, 4, 5, 6, or 7, the command line field is required.
-* `file_path` - (Optional) The file path. When the value of the Type attribute is 4 or 6, 7, the FilePath field is required.
-* `hash` - (Optional) Process hash list. When the value of the Type attribute is 1, the Hash attribute is required.
-* `ip` - (Optional) IP address. When the value of the Type attribute is 3, the Ip attribute is required.
-* `new_file_path` - (Optional) The new file path to rename the file. When the value of the Type attribute is 7, the NewFilePath attribute is required.
-* `parent_cmdline` - (Optional) The parent command line.
-* `parent_proc_path` - (Optional) Parent process path.
-* `platform` - (Required) The operating system type. Value:
+* `client_user_define_rule_name` - (Required, String) The custom rule name.
+* `cmdline` - (Optional, String) Command line. When the value of the Type attribute is 2, 3, 4, 5, 6, or 7, the command line field is required.
+* `file_path` - (Optional, String) The file path. When the value of the Type attribute is 4 or 6, 7, the FilePath field is required.
+* `hash` - (Optional, String) Process hash list. When the value of the Type attribute is 1, the Hash attribute is required.
+* `ip` - (Optional, String) IP address. When the value of the Type attribute is 3, the Ip attribute is required.
+* `new_file_path` - (Optional, String) The new file path to rename the file. When the value of the Type attribute is 7, the NewFilePath attribute is required.
+* `parent_cmdline` - (Optional, String) The parent command line.
+* `parent_proc_path` - (Optional, String) Parent process path.
+* `platform` - (Required, String) The operating system type. Value:
   - **windows**:widows
   - **linux**:linux
   - **all**: all.
-* `port_str` - (Optional, Computed) The port number. When the value of the Type attribute is 3, the PortStr attribute is required. Value range: **1-65535**.
-* `proc_path` - (Optional) The process path. When the Type attribute is set to 2, 3, 4, 5, 6, or 7, the ProcPath attribute is required.
-* `registry_content` - (Optional) The registry value. When the value of the Type attribute is 5, the RegistryKey attribute is required.
-* `registry_key` - (Optional) The registry key. When the value of the Type attribute is 5, the RegistryKey attribute is required.
-* `type` - (Required, ForceNew) The rule type. Value:
+* `port_str` - (Optional, Computed, String) The port number. When the value of the Type attribute is 3, the PortStr attribute is required. Value range: **1-65535**.
+* `proc_path` - (Optional, String) The process path. When the Type attribute is set to 2, 3, 4, 5, 6, or 7, the ProcPath attribute is required.
+* `registry_content` - (Optional, String) The registry value. When the value of the Type attribute is 5, the RegistryKey attribute is required.
+* `registry_key` - (Optional, String) The registry key. When the value of the Type attribute is 5, the RegistryKey attribute is required.
+* `type` - (Required, ForceNew, Int) The rule type. Value:
   - **1**: Process hash
   - **2**: command line
   - **3**: Process network
@@ -88,7 +88,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
+* `create_time` - (Int) The creation time of the resource.
 
 ## Timeouts
 

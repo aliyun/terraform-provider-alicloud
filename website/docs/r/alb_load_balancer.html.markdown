@@ -89,24 +89,24 @@ resource "alicloud_alb_load_balancer" "default" {
 
 The following arguments are supported:
 
-* `address_allocated_mode` - (Optional, ForceNew) The method in which IP addresses are assigned. Valid values:  `Dynamic`, `Fixed`. Dynamic (default): An IP address is dynamically assigned to each zone of the ALB instance.
-* `address_ip_version` - (Optional, ForceNew, Computed) The protocol version. Value:
+* `address_allocated_mode` - (Optional, ForceNew, String) The method in which IP addresses are assigned. Valid values:  `Dynamic`, `Fixed`. Dynamic (default): An IP address is dynamically assigned to each zone of the ALB instance.
+* `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Value:
   - `IPv4`:IPv4 type.
   - `DualStack`: the dual-stack type.
-* `address_type` - (Required) The type of IP address that the SLB instance uses to provide services.
-* `bandwidth_package_id` - (Optional, ForceNew, Available since v1.211.2) The ID of the EIP bandwidth plan which is associated with an ALB instance that uses a public IP address.
+* `address_type` - (Required, String) The type of IP address that the SLB instance uses to provide services.
+* `bandwidth_package_id` - (Optional, ForceNew, String, Available since v1.211.2) The ID of the EIP bandwidth plan which is associated with an ALB instance that uses a public IP address.
 * `deletion_protection_config` - (Optional, Computed, List, Available since v1.242.0) The Protection Configuration See [`deletion_protection_config`](#deletion_protection_config) below.
-* `dry_run` - (Optional) Whether to PreCheck only this request, value:
+* `dry_run` - (Optional, Bool) Whether to PreCheck only this request, value:
   - `true`: sends a check request and does not create a resource. Check items include whether required parameters are filled in, request format, and business restrictions. If the check fails, the corresponding error is returned. If the check passes, the error code DryRunOperation is returned.
   - `false` (default): Sends a normal request, returns the HTTP_2xx status code after the check, and directly performs the operation.
-* `ipv6_address_type` - (Optional, Computed, Available since v1.211.2) The address type of Ipv6
+* `ipv6_address_type` - (Optional, Computed, String, Available since v1.211.2) The address type of Ipv6
 * `load_balancer_billing_config` - (Required, ForceNew, List) The configuration of the billing method. See [`load_balancer_billing_config`](#load_balancer_billing_config) below.
-* `load_balancer_edition` - (Required) The edition of the ALB instance.
-* `load_balancer_name` - (Optional) The name of the resource
+* `load_balancer_edition` - (Required, String) The edition of the ALB instance.
+* `load_balancer_name` - (Optional, String) The name of the resource
 * `modification_protection_config` - (Optional, Computed, List) Modify the Protection Configuration See [`modification_protection_config`](#modification_protection_config) below.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `tags` - (Optional, Map) The tag of the resource
-* `vpc_id` - (Required, ForceNew) The ID of the virtual private cloud (VPC) where the SLB instance is deployed.
+* `vpc_id` - (Required, ForceNew, String) The ID of the virtual private cloud (VPC) where the SLB instance is deployed.
 * `zone_mappings` - (Required, Set) The zones and vSwitches. You must specify at least two zones. See [`zone_mappings`](#zone_mappings) below.
 * `access_log_config` - (Optional, Set) The configuration of the access log. See [`access_log_config`](#access_log_config) below.
 * `deletion_protection_enabled` - (Optional, Computed, Bool) Specifies whether to enable deletion protection. Default value: `false`. Valid values:
@@ -119,8 +119,8 @@ The following arguments are supported:
 
 The access_log_config supports the following:
 
-* `log_project` - (Optional, Computed) The project to which the access log is shipped.
-* `log_store` - (Optional, Computed) The Logstore to which the access log is shipped.
+* `log_project` - (Optional, Computed, String) The project to which the access log is shipped.
+* `log_store` - (Optional, Computed, String) The Logstore to which the access log is shipped.
 
 ---
 
@@ -128,7 +128,7 @@ The access_log_config supports the following:
 
 The deletion_protection_config supports the following:
 
-* `enabled` - (Optional) Remove the Protection Status
+* `enabled` - (Optional, Bool) Remove the Protection Status
 
 ---
 
@@ -136,7 +136,7 @@ The deletion_protection_config supports the following:
 
 The load_balancer_billing_config supports the following:
 
-* `pay_type` - (Required, ForceNew) Pay Type
+* `pay_type` - (Required, ForceNew, String) Pay Type
 
 ---
 
@@ -144,8 +144,8 @@ The load_balancer_billing_config supports the following:
 
 The modification_protection_config supports the following:
 
-* `reason` - (Optional) Managed Instance
-* `status` - (Optional) Load Balancing Modify the Protection Status
+* `reason` - (Optional, String) Managed Instance
+* `status` - (Optional, String) Load Balancing Modify the Protection Status
 
 ---
 
@@ -153,22 +153,22 @@ The modification_protection_config supports the following:
 
 The zone_mappings supports the following:
 
-* `allocation_id` - (Optional, Computed, Available since v1.243.0) The ID of the EIP instance.
-* `eip_type` - (Optional, Computed, Available since v1.243.0) The type of the EIP instance.
-* `intranet_address` - (Optional, Computed, Available since v1.243.0) IPv4 private network address.
-* `vswitch_id` - (Required) The ID of the vSwitch that corresponds to the zone. Each zone can use only one vSwitch and subnet.
-* `zone_id` - (Required) The ID of the zone to which the SLB instance belongs.
+* `allocation_id` - (Optional, Computed, String, Available since v1.243.0) The ID of the EIP instance.
+* `eip_type` - (Optional, Computed, String, Available since v1.243.0) The type of the EIP instance.
+* `intranet_address` - (Optional, Computed, String, Available since v1.243.0) IPv4 private network address.
+* `vswitch_id` - (Required, String) The ID of the vSwitch that corresponds to the zone. Each zone can use only one vSwitch and subnet.
+* `zone_id` - (Required, String) The ID of the zone to which the SLB instance belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
+* `create_time` - (String) The creation time of the resource
 * `deletion_protection_config` - Remove the Protection Configuration
-* `dns_name` - DNS Domain Name
-* `region_id` - The region ID of the resource
-* `status` - Server Load Balancer Instance Status:, indicating that the instance listener will no longer forward traffic.(default).
+* `dns_name` - (String) DNS Domain Name
+* `region_id` - (String) The region ID of the resource
+* `status` - (String) Server Load Balancer Instance Status:, indicating that the instance listener will no longer forward traffic.(default).
 * `zone_mappings` - The zones and vSwitches. You must specify at least two zones.
 
 ---
@@ -177,7 +177,7 @@ The following attributes are exported:
 
 The deletion_protection_config supports the following attributes:
 
-* `enabled_time` - Deletion Protection Turn-on Time Use Greenwich Mean Time, in the Format of Yyyy-MM-ddTHH: mm: SSZ
+* `enabled_time` - (String) Deletion Protection Turn-on Time Use Greenwich Mean Time, in the Format of Yyyy-MM-ddTHH: mm: SSZ
 
 ---
 
@@ -185,8 +185,8 @@ The deletion_protection_config supports the following attributes:
 
 The zone_mappings supports the following attributes:
 
-* `address` - IP Address. The Public IP Address, and Private IP Address from the Address Type
-* `ipv6_address` - Ipv6 address
+* `address` - (String) IP Address. The Public IP Address, and Private IP Address from the Address Type
+* `ipv6_address` - (String) Ipv6 address
 * `load_balancer_addresses` - The instance address.
 
 ---
@@ -195,15 +195,15 @@ The zone_mappings supports the following attributes:
 
 The load_balancer_addresses supports the following attributes:
 
-* `address` - An IP address of the IPv4 type.
-* `allocation_id` - The elastic IP identifier.
-* `eip_type` - The type of the public EIP. Value:
-* `intranet_address` - IPv4 private network address.
-* `intranet_address_hc_status` - The private network IPv4 address detection status of the application-oriented load balancing instance.
-* `ipv4_local_addresses` - IPv4 Local address list. The list of addresses used by ALB to interact with the backend service.
-* `ipv6_address` - An IP address of the IPv6 type.
-* `ipv6_address_hc_status` - The IPv6 address detection status of the application-based load balancing instance.
-* `ipv6_local_addresses` - IPv6 Local address list. The list of addresses used by ALB to interact with the backend service.
+* `address` - (String) An IP address of the IPv4 type.
+* `allocation_id` - (String) The elastic IP identifier.
+* `eip_type` - (String) The type of the public EIP. Value:
+* `intranet_address` - (String) IPv4 private network address.
+* `intranet_address_hc_status` - (String) The private network IPv4 address detection status of the application-oriented load balancing instance.
+* `ipv4_local_addresses` - (List) IPv4 Local address list. The list of addresses used by ALB to interact with the backend service.
+* `ipv6_address` - (String) An IP address of the IPv6 type.
+* `ipv6_address_hc_status` - (String) The IPv6 address detection status of the application-based load balancing instance.
+* `ipv6_local_addresses` - (List) IPv6 Local address list. The list of addresses used by ALB to interact with the backend service.
 
 ## Timeouts
 

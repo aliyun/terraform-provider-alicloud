@@ -61,20 +61,20 @@ resource "alicloud_ssl_certificates_service_instance" "default" {
 
 The following arguments are supported:
 
-* `auto_reissue` - (Optional, Computed) Specifies whether to enable managed renewal.
+* `auto_reissue` - (Optional, Computed, String) Specifies whether to enable managed renewal.
 enable: Enabled
 disable: Disabled
 
 ~> **NOTE:** When managed renewal is enabled, the certificate authority issues a **new certificate** for the instance instead of extending the existing one. The renewed certificate has a different certificate ID and certificate identifier, so any value read from this instance or referenced by downstream resources changes after a renewal. Make sure the resources that consume the certificate take their value from the certificate attributes rather than from a hardcoded ID.
 
-* `company_id` - (Optional, Computed) The company information ID. Required for OV and EV certificates — without it the certificate application cannot be submitted for this instance.
+* `company_id` - (Optional, Computed, String) The company information ID. Required for OV and EV certificates — without it the certificate application cannot be submitted for this instance.
 
   ~> **NOTE:** The address recorded on the instance — `city` and `province` — comes from the company referenced by `company_id`, and from a server-side default when no company is referenced. Certificate authorities reject non-standard addresses, so the address is taken from the company record rather than accepted per instance; set it on `alicloud_ssl_certificates_service_company` instead. Both attributes are read-only here.
 
 * `contact_id_list` - (Optional, Set) The list of contact IDs. At least one contact ID is required, otherwise the certificate application cannot be submitted for this instance.
-* `country_code` - (Optional, Computed) The code of the country or region where the certificate organization is located. For example, CN indicates China and US indicates the United States. This field is required when a Certificate Signing Request (CSR) is generated for a DV certificate. The default value is CN.
-* `csr` - (Optional, Computed) The CSR content. You can generate a CSR by using OpenSSL or Keytool. For more information, see [How to create a CSR file](https://help.aliyun.com/document_detail/42218.html).
-* `domain` - (Optional, Computed) The domain names to be bound to the certificate. Specific requirements are as follows:
+* `country_code` - (Optional, Computed, String) The code of the country or region where the certificate organization is located. For example, CN indicates China and US indicates the United States. This field is required when a Certificate Signing Request (CSR) is generated for a DV certificate. The default value is CN.
+* `csr` - (Optional, Computed, String) The CSR content. You can generate a CSR by using OpenSSL or Keytool. For more information, see [How to create a CSR file](https://help.aliyun.com/document_detail/42218.html).
+* `domain` - (Optional, Computed, String) The domain names to be bound to the certificate. Specific requirements are as follows:
   - You can specify a single domain name or a wildcard domain name (such as `*.aliyundoc.com`).
   - You can specify multiple domain names. Separate multiple domain names with commas (,). Whether free domain names are provided is determined based on the first domain name.
 
@@ -87,11 +87,11 @@ disable: Disabled
 | `online` | The system generates the CSR and `domain` is used as you set it. Leave `csr` unset; the generated value is read back into state. |
 | `upload` | The domain is taken from the `CN` field of the CSR you upload, so leave `domain` unset and let it be read back from the certificate. Setting it to a value that disagrees with the CSR is rejected by the API. |
 
-* `generate_csr_method` - (Optional, Computed) The method used to generate the Certificate Signing Request (CSR). Default value: `online`.
+* `generate_csr_method` - (Optional, Computed, String) The method used to generate the Certificate Signing Request (CSR). Default value: `online`.
 online: The system generates the CSR. In this case, the Csr parameter is ignored.
 upload: You upload the CSR. In this case, the Csr parameter is required.
-* `instance_name` - (Optional, Computed) The name of the instance. When a certificate is issued, this value is used as the default name of the certificate.
-* `key_algorithm` - (Optional, Computed) The certificate algorithm. Default value: `RSA_2048`.
+* `instance_name` - (Optional, Computed, String) The name of the instance. When a certificate is issued, this value is used as the default name of the certificate.
+* `key_algorithm` - (Optional, Computed, String) The certificate algorithm. Default value: `RSA_2048`.
   - `RSA_2048`
   - `RSA_3072`
   - `RSA_4096`
@@ -116,13 +116,13 @@ This parameter applies only to specific product types (ProductType is ddos_origi
 
 -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `product_type` - (Optional, ForceNew, Computed) The product type. Valid values: `cas` (China site) and `cas_intl` (international site). Defaults to `cas_intl` for international accounts and `cas` otherwise.
+* `product_type` - (Optional, ForceNew, Computed, String) The product type. Valid values: `cas` (China site) and `cas_intl` (international site). Defaults to `cas_intl` for international accounts and `cas` otherwise.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `resource_group_id` - (Optional, ForceNew, Computed) The ID of the resource group.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the resource group.
 * `tags` - (Optional, Map) The list of tags.
-* `validation_method` - (Optional, Computed) The verification method for the certificate application.
+* `validation_method` - (Optional, Computed, String) The verification method for the certificate application.
 DNS: DNS verification, using TXT or CNAME records.
 HTTP: File verification.
 
@@ -132,8 +132,8 @@ HTTP: File verification.
 
 The parameter supports the following:
 
-* `code` - (Required) The module code. Common values are `fullSpec` (certificate brand and grade for a single-domain certificate), `wildcardSpec` (the same for a wildcard certificate), `fullDomainCount` (number of single domain names) and `wildcardDomainCount` (number of wildcard domain names).
-* `value` - (Required) The value of the module identified by `code`. For the domain-count modules this is an integer from 1 to 150. For `fullSpec` and `wildcardSpec` this is a specification code such as `ws.dv.f`.
+* `code` - (Required, String) The module code. Common values are `fullSpec` (certificate brand and grade for a single-domain certificate), `wildcardSpec` (the same for a wildcard certificate), `fullDomainCount` (number of single domain names) and `wildcardDomainCount` (number of wildcard domain names).
+* `value` - (Required, String) The value of the module identified by `code`. For the domain-count modules this is an integer from 1 to 150. For `fullSpec` and `wildcardSpec` this is a specification code such as `ws.dv.f`.
 
 Specification codes accepted by `fullSpec` follow a `brand.grade.type` pattern, for example:
 
@@ -154,21 +154,21 @@ Specification codes accepted by `fullSpec` follow a `brand.grade.type` pattern, 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `city` - The city of the address recorded on the instance.
-* `province` - The province or region of the address recorded on the instance.
-* `average_waiting_time` - Average waiting time for issuing a certificate of this specification, in seconds.
-* `brand` - The certificate brand.
-* `certificate_type` - The type of the certificate.
-* `full_domain_count` - The number of single domain names included in the instance.
-* `instance_end_time` - Instance expiration time, a UNIX timestamp in seconds.
-* `instance_start_time` - Instance start time, a UNIX timestamp in seconds.
-* `instance_type` - The instance type.
-* `order_end_time` - Order end time, a UNIX timestamp in seconds.
-* `order_start_time` - Order start time, a UNIX timestamp in seconds.
-* `spec` - The specification of the purchased instance.
-* `status` - The instance status.
-* `upgrade_status` - The upgrade status of the instance.
-* `wildcard_domain_count` - The number of wildcard domain names included in the instance.
+* `city` - (String) The city of the address recorded on the instance.
+* `province` - (String) The province or region of the address recorded on the instance.
+* `average_waiting_time` - (String) Average waiting time for issuing a certificate of this specification, in seconds.
+* `brand` - (String) The certificate brand.
+* `certificate_type` - (String) The type of the certificate.
+* `full_domain_count` - (Int) The number of single domain names included in the instance.
+* `instance_end_time` - (Int) Instance expiration time, a UNIX timestamp in seconds.
+* `instance_start_time` - (Int) Instance start time, a UNIX timestamp in seconds.
+* `instance_type` - (String) The instance type.
+* `order_end_time` - (Int) Order end time, a UNIX timestamp in seconds.
+* `order_start_time` - (Int) Order start time, a UNIX timestamp in seconds.
+* `spec` - (String) The specification of the purchased instance.
+* `status` - (String) The instance status.
+* `upgrade_status` - (String) The upgrade status of the instance.
+* `wildcard_domain_count` - (Int) The number of wildcard domain names included in the instance.
 
 ## Timeouts
 

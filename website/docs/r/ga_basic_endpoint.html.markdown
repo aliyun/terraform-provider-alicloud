@@ -109,22 +109,22 @@ resource "alicloud_ga_basic_endpoint" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the Basic GA instance.
-* `endpoint_group_id` - (Required, ForceNew) The ID of the Basic Endpoint Group.
-* `endpoint_type` - (Required, ForceNew) The type of the Basic Endpoint. Valid values: `ENI`, `SLB`, `ECS` and `NLB`.
-* `endpoint_address` - (Required, ForceNew) The address of the Basic Endpoint.
-* `endpoint_sub_address_type` - (Optional, ForceNew) The sub address type of the Basic Endpoint. Valid values: `primary`, `secondary`.
-* `endpoint_sub_address` - (Optional, ForceNew) The sub address of the Basic Endpoint.
-* `endpoint_zone_id` - (Optional, ForceNew) The zone id of the Basic Endpoint.
-* `basic_endpoint_name` - (Optional) The name of the Basic Endpoint.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the Basic GA instance.
+* `endpoint_group_id` - (Required, ForceNew, String) The ID of the Basic Endpoint Group.
+* `endpoint_type` - (Required, ForceNew, String) The type of the Basic Endpoint. Valid values: `ENI`, `SLB`, `ECS` and `NLB`.
+* `endpoint_address` - (Required, ForceNew, String) The address of the Basic Endpoint.
+* `endpoint_sub_address_type` - (Optional, ForceNew, String) The sub address type of the Basic Endpoint. Valid values: `primary`, `secondary`.
+* `endpoint_sub_address` - (Optional, ForceNew, String) The sub address of the Basic Endpoint.
+* `endpoint_zone_id` - (Optional, ForceNew, String) The zone id of the Basic Endpoint.
+* `basic_endpoint_name` - (Optional, String) The name of the Basic Endpoint.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Basic Endpoint. It formats as `<endpoint_group_id>:<endpoint_id>`.
-* `endpoint_id` - The ID of the Basic Endpoint.
-* `status` - The status of the Basic Endpoint.
+* `endpoint_id` - (String) The ID of the Basic Endpoint.
+* `status` - (String) The status of the Basic Endpoint.
 
 ## Timeouts
 

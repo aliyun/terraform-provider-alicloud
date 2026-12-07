@@ -32,16 +32,16 @@ output "first_fnf_flow_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Flow IDs.
-* `limit` - (Optional, Available in v1.110.0+) The number of resource queries.
-* `name_regex` - (Optional) A regex string to filter results by Flow name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Flow IDs.
+* `limit` - (Optional, Int, Available in v1.110.0+) The number of resource queries.
+* `name_regex` - (Optional, String) A regex string to filter results by Flow name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Flow names.
+* `names` - (List) A list of Flow names.
 * `flows` - A list of Fnf Flows.
 
 ---
@@ -50,11 +50,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The flows supports the following attributes:
 
-* `definition` - The definition of the flow. It must comply with the Flow Definition Language (FDL) syntax.
-* `description` - The description of the flow.
-* `flow_id` - The unique ID of the flow.
-* `id` - The ID of the Flow.
-* `last_modified_time` - The time when the flow was last modified.
-* `name` - The name of the flow. The name must be unique in an Alibaba Cloud account.
-* `role_arn` - The ARN of the specified RAM role that Serverless Workflow uses to assume the role when Serverless Workflow executes a flow.
-* `type` - The type of the flow. Set the value to `FDL`.
+* `definition` - (String) The definition of the flow. It must comply with the Flow Definition Language (FDL) syntax.
+* `description` - (String) The description of the flow.
+* `flow_id` - (String) The unique ID of the flow.
+* `id` - (String) The ID of the Flow.
+* `last_modified_time` - (String) The time when the flow was last modified.
+* `name` - (String) The name of the flow. The name must be unique in an Alibaba Cloud account.
+* `role_arn` - (String) The ARN of the specified RAM role that Serverless Workflow uses to assume the role when Serverless Workflow executes a flow.
+* `type` - (String) The type of the flow. Set the value to `FDL`.

@@ -50,17 +50,17 @@ resource "alicloud_service_catalog_product" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the product
-* `product_name` - (Required) The name of the product
-* `product_type` - (Required, ForceNew) The type of the product
-* `provider_name` - (Required) The provider name of the product
+* `description` - (Optional, String) The description of the product
+* `product_name` - (Required, String) The name of the product
+* `product_type` - (Required, ForceNew, String) The type of the product
+* `provider_name` - (Required, String) The provider name of the product
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the product
+* `create_time` - (String) The creation time of the product
 
 ## Timeouts
 

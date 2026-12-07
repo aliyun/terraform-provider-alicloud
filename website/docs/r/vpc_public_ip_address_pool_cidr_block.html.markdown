@@ -55,19 +55,19 @@ resource "alicloud_vpc_public_ip_address_pool_cidr_block" "default" {
 
 The following arguments are supported:
 
-* `cidr_block` - (Optional, ForceNew, Computed) The CIDR block.
-* `cidr_mask` - (Optional, Available since v1.219.0) IP address and network segment mask. After you enter the mask, the system automatically allocates the IP address network segment. Value range: **24** to **28**.
+* `cidr_block` - (Optional, ForceNew, Computed, String) The CIDR block.
+* `cidr_mask` - (Optional, Int, Available since v1.219.0) IP address and network segment mask. After you enter the mask, the system automatically allocates the IP address network segment. Value range: **24** to **28**.
 
   -> **NOTE:**  **CidrBlock** and **CidrMask** cannot be configured at the same time. Select one of them to configure.
-* `public_ip_address_pool_id` - (Required, ForceNew) The ID of the VPC Public IP address pool.
+* `public_ip_address_pool_id` - (Required, ForceNew, String) The ID of the VPC Public IP address pool.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<public_ip_address_pool_id>:<cidr_block>`.
-* `create_time` - The creation time of the resource.
-* `status` - The status of the VPC Public Ip Address Pool Cidr Block.
+* `create_time` - (String) The creation time of the resource.
+* `status` - (String) The status of the VPC Public Ip Address Pool Cidr Block.
 
 ## Timeouts
 

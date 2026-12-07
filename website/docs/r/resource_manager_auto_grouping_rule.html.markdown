@@ -80,18 +80,18 @@ resource "alicloud_resource_manager_auto_grouping_rule" "default" {
 
 The following arguments are supported:
 
-* `exclude_region_ids_scope` - (Optional) The IDs of regions to be excluded. Separate multiple IDs with commas (,).
-* `exclude_resource_group_ids_scope` - (Optional) The IDs of resource groups to be excluded. Separate multiple IDs with commas (,).
-* `exclude_resource_ids_scope` - (Optional) The IDs of resources to be excluded. Separate multiple IDs with commas (,).
-* `exclude_resource_types_scope` - (Optional) The resource types to be excluded. Separate multiple resource types with commas (,).
-* `region_ids_scope` - (Optional) The IDs of regions. Separate multiple IDs with commas (,).
-* `resource_group_ids_scope` - (Optional) The IDs of resource groups. Separate multiple IDs with commas (,).
-* `resource_ids_scope` - (Optional) The IDs of resources. Separate multiple IDs with commas (,).
-* `resource_types_scope` - (Optional) The resource types. Separate multiple resource types with commas (,).
+* `exclude_region_ids_scope` - (Optional, String) The IDs of regions to be excluded. Separate multiple IDs with commas (,).
+* `exclude_resource_group_ids_scope` - (Optional, String) The IDs of resource groups to be excluded. Separate multiple IDs with commas (,).
+* `exclude_resource_ids_scope` - (Optional, String) The IDs of resources to be excluded. Separate multiple IDs with commas (,).
+* `exclude_resource_types_scope` - (Optional, String) The resource types to be excluded. Separate multiple resource types with commas (,).
+* `region_ids_scope` - (Optional, String) The IDs of regions. Separate multiple IDs with commas (,).
+* `resource_group_ids_scope` - (Optional, String) The IDs of resource groups. Separate multiple IDs with commas (,).
+* `resource_ids_scope` - (Optional, String) The IDs of resources. Separate multiple IDs with commas (,).
+* `resource_types_scope` - (Optional, String) The resource types. Separate multiple resource types with commas (,).
 * `rule_contents` - (Required, Set) The content records of the rule. See [`rule_contents`](#rule_contents) below.
-* `rule_desc` - (Optional) The description of the rule.
-* `rule_name` - (Required) The name of the rule.
-* `rule_type` - (Required, ForceNew) The type of the rule. Valid values:
+* `rule_desc` - (Optional, String) The description of the rule.
+* `rule_name` - (Required, String) The name of the rule.
+* `rule_type` - (Required, ForceNew, String) The type of the rule. Valid values:
   - `custom_condition`: Custom transfer rule.
   - `associated_transfer`: Transfer rule for associated resources.
 
@@ -101,8 +101,8 @@ The following arguments are supported:
 
 The rule_contents supports the following:
 
-* `auto_grouping_scope_condition` - (Optional, Computed) The condition for the range of resources to be automatically transferred.
-* `target_resource_group_condition` - (Required) The condition for the destination resource group.
+* `auto_grouping_scope_condition` - (Optional, Computed, String) The condition for the range of resources to be automatically transferred.
+* `target_resource_group_condition` - (Required, String) The condition for the destination resource group.
 
 ## Attributes Reference
 

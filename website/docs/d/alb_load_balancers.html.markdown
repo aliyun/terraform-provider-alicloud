@@ -108,27 +108,27 @@ output "alb_load_balancers_id_0" {
 
 The following arguments are supported:
 
-* `address_type` - (Optional) The type of IP address that the ALB instance uses to provide services. Valid values: `Intranet`, `Internet`.
+* `address_type` - (Optional, String) The type of IP address that the ALB instance uses to provide services. Valid values: `Intranet`, `Internet`.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
 * `ids` - (Optional, Computed, List)  A list of Load Balancer IDs.
-* `load_balancer_business_status` - (Optional, Available since v1.142.0) Load Balancing of the Service Status. Valid Values: `Abnormal`and `Normal`.
-* `load_balancer_ids` - (Optional) The load balancer ids.
-* `load_balancer_name` - (Optional) The name of the resource.
-* `status` - (Optional) The load balancer status. Valid values: `Active`, `Configuring`, `CreateFailed`, `Inactive` and `Provisioning`.
-* `name_regex` - (Optional) A regex string to filter results by Load Balancer name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional) The ID of the resource group.
-* `vpc_id` - (Optional) The ID of the virtual private cloud (VPC) where the ALB instance is deployed.
-* `vpc_ids` - (Optional) The vpc ids.
-* `zone_id` - (Optional) The zone ID of the resource.
-* `load_balancer_bussiness_status` - (Deprecated since v1.142.0) Field `load_balancer_bussiness_status` has been deprecated from provider version 1.142.0. New field `load_balancer_business_status` instead.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
+* `load_balancer_business_status` - (Optional, String, Available since v1.142.0) Load Balancing of the Service Status. Valid Values: `Abnormal`and `Normal`.
+* `load_balancer_ids` - (Optional, List) The load balancer ids.
+* `load_balancer_name` - (Optional, String) The name of the resource.
+* `status` - (Optional, String) The load balancer status. Valid values: `Active`, `Configuring`, `CreateFailed`, `Inactive` and `Provisioning`.
+* `name_regex` - (Optional, String) A regex string to filter results by Load Balancer name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional, String) The ID of the resource group.
+* `vpc_id` - (Optional, String) The ID of the virtual private cloud (VPC) where the ALB instance is deployed.
+* `vpc_ids` - (Optional, List) The vpc ids.
+* `zone_id` - (Optional, String) The zone ID of the resource.
+* `load_balancer_bussiness_status` - (Deprecated since v1.142.0, String) Field `load_balancer_bussiness_status` has been deprecated from provider version 1.142.0. New field `load_balancer_business_status` instead.
+* `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Load Balancer names.
+* `names` - (List) A list of Load Balancer names.
 * `balancers` - A list of Alb Load Balancers.
 
 ---
@@ -138,28 +138,28 @@ The following attributes are exported in addition to the arguments listed above:
 The balancers supports the following attributes:
 
 * `access_log_config` - The Access Logging Configuration Structure.
-* `address_allocated_mode` - The method in which IP addresses are assigned.
-* `address_type` - The type of IP address that the ALB instance uses to provide services.
-* `bandwidth_package_id` - The ID of the EIP bandwidth plan which is associated with an ALB instance that uses a
+* `address_allocated_mode` - (String) The method in which IP addresses are assigned.
+* `address_type` - (String) The type of IP address that the ALB instance uses to provide services.
+* `bandwidth_package_id` - (String) The ID of the EIP bandwidth plan which is associated with an ALB instance that uses a
   public IP address.
-* `create_time` - The creation time of the resource.
+* `create_time` - (String) The creation time of the resource.
 * `deletion_protection_config` - Remove the Protection Configuration.
-* `dns_name` - DNS Domain Name.
-* `id` - The ID of the Load Balancer.
+* `dns_name` - (String) DNS Domain Name.
+* `id` - (String) The ID of the Load Balancer.
 * `load_balancer_billing_config` - The configuration of the billing method.
-* `load_balancer_bussiness_status` - (Deprecated since v1.142.0) Load Balancing of the Service Status.
+* `load_balancer_bussiness_status` - (Deprecated since v1.142.0, String) Load Balancing of the Service Status.
 
   -> **NOTE:** Field `load_balancer_bussiness_status` has been deprecated from provider version 1.142.0. New field `load_balancer_business_status` instead.
-* `load_balancer_business_status` - (Available since v1.142.0) Load Balancing of the Service Status.
-* `load_balancer_edition` - The edition of the ALB instance.
-* `load_balancer_id` - The first ID of the resource.
-* `load_balancer_name` - The name of the resource.
+* `load_balancer_business_status` - (String, Available since v1.142.0) Load Balancing of the Service Status.
+* `load_balancer_edition` - (String) The edition of the ALB instance.
+* `load_balancer_id` - (String) The first ID of the resource.
+* `load_balancer_name` - (String) The name of the resource.
 * `load_balancer_operation_locks` - The Load Balancing Operations Lock Configuration.
 * `modification_protection_config` - Modify the Protection Configuration.
-* `resource_group_id` - The ID of the resource group.
-* `status` - The The load balancer status.
-* `tags` - The tag of the resource.
-* `vpc_id` - The ID of the virtual private cloud (VPC) where the ALB instance is deployed.
+* `resource_group_id` - (String) The ID of the resource group.
+* `status` - (String) The The load balancer status.
+* `tags` - (Map) The tag of the resource.
+* `vpc_id` - (String) The ID of the virtual private cloud (VPC) where the ALB instance is deployed.
 * `zone_mappings` - The zones and vSwitches.
 
 ---
@@ -168,8 +168,8 @@ The balancers supports the following attributes:
 
 The access_log_config supports the following attributes:
 
-* `log_project` -  The log service that access logs are shipped to.
-* `log_store` - The logstore that access logs are shipped to.
+* `log_project` -  (String) The log service that access logs are shipped to.
+* `log_store` - (String) The logstore that access logs are shipped to.
 
 ---
 
@@ -177,8 +177,8 @@ The access_log_config supports the following attributes:
 
 The deletion_protection_config supports the following attributes:
 
-* `enabled` - Remove the Protection Status.
-* `enabled_time` - Deletion Protection Turn-on Time Use Greenwich Mean Time, in the Format of Yyyy-MM-ddTHH: mm:SSZ.
+* `enabled` - (Bool) Remove the Protection Status.
+* `enabled_time` - (String) Deletion Protection Turn-on Time Use Greenwich Mean Time, in the Format of Yyyy-MM-ddTHH: mm:SSZ.
 
 ---
 
@@ -186,7 +186,7 @@ The deletion_protection_config supports the following attributes:
 
 The load_balancer_billing_config supports the following attributes:
 
-* `pay_type` - The billing method of the ALB instance.
+* `pay_type` - (String) The billing method of the ALB instance.
 
 ---
 
@@ -194,8 +194,8 @@ The load_balancer_billing_config supports the following attributes:
 
 The load_balancer_operation_locks supports the following attributes:
 
-* `lock_reason` - The Locking of the Reasons.
-* `lock_type` - The Locking of the Type.
+* `lock_reason` - (String) The Locking of the Reasons.
+* `lock_type` - (String) The Locking of the Type.
 
 ---
 
@@ -203,8 +203,8 @@ The load_balancer_operation_locks supports the following attributes:
 
 The modification_protection_config supports the following attributes:
 
-* `status` - Specifies whether to enable the configuration read-only mode for the ALB instance.
-* `reason` - The reason for modification protection.
+* `status` - (String) Specifies whether to enable the configuration read-only mode for the ALB instance.
+* `reason` - (String) The reason for modification protection.
 
 ---
 
@@ -212,9 +212,9 @@ The modification_protection_config supports the following attributes:
 
 The zone_mappings supports the following attributes:
 
-* `vswitch_id` - The ID of the vSwitch that corresponds to the zone.
-* `zone_id` - The ID of the zone to which the ALB instance belongs.
-* `status` - (Available since v1.250.0) The zone status.
+* `vswitch_id` - (String) The ID of the vSwitch that corresponds to the zone.
+* `zone_id` - (String) The ID of the zone to which the ALB instance belongs.
+* `status` - (String, Available since v1.250.0) The zone status.
 * `load_balancer_addresses` - (Available since v1.250.0) The address of the ALB instance.
 
 ---
@@ -223,12 +223,12 @@ The zone_mappings supports the following attributes:
 
 The load_balancer_addresses supports the following attributes:
 
-* `allocation_id` - The elastic IP address (EIP).
-* `eip_type` - The type of EIP.
-* `address` - IPv4 address.
-* `intranet_address` - The private IPv4 address.
-* `intranet_address_hc_status` - The health status of the private IPv4 address of the ALB instance.
-* `ipv6_address` - IPv6 address.
-* `ipv6_address_hc_status` - The health status of the private IPv6 address of the ALB instance.
-* `ipv4_local_addresses` - The IPv4 link-local addresses.
-* `ipv6_local_addresses` - The IPv6 link-local addresses.
+* `allocation_id` - (String) The elastic IP address (EIP).
+* `eip_type` - (String) The type of EIP.
+* `address` - (String) IPv4 address.
+* `intranet_address` - (String) The private IPv4 address.
+* `intranet_address_hc_status` - (String) The health status of the private IPv4 address of the ALB instance.
+* `ipv6_address` - (String) IPv6 address.
+* `ipv6_address_hc_status` - (String) The health status of the private IPv6 address of the ALB instance.
+* `ipv4_local_addresses` - (List) The IPv4 link-local addresses.
+* `ipv6_local_addresses` - (List) The IPv6 link-local addresses.

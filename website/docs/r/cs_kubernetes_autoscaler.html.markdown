@@ -105,12 +105,12 @@ resource "alicloud_cs_kubernetes_autoscaler" "default" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required) The id of kubernetes cluster.
+* `cluster_id` - (Required, String) The id of kubernetes cluster.
 * `nodepools` - (Optional) The list of the node pools. See [`nodepools`](#nodepools) below.
-* `utilization` - (Required) The utilization option of cluster-autoscaler.
-* `cool_down_duration` - (Required) The `cool_down_duration` option of cluster-autoscaler.
-* `defer_scale_in_duration` - (Required) The `defer_scale_in_duration` option of cluster-autoscaler.
-* `use_ecs_ram_role_token` - (Optional, Available since v1.88.0) Enable autoscaler access to alibabacloud service by ecs ramrole token. default: `false`
+* `utilization` - (Required, String) The utilization option of cluster-autoscaler.
+* `cool_down_duration` - (Required, String) The `cool_down_duration` option of cluster-autoscaler.
+* `defer_scale_in_duration` - (Required, String) The `defer_scale_in_duration` option of cluster-autoscaler.
+* `use_ecs_ram_role_token` - (Optional, Bool, Available since v1.88.0) Enable autoscaler access to alibabacloud service by ecs ramrole token. default: `false`
 
 ---
 
@@ -118,9 +118,9 @@ The following arguments are supported:
 
 The nodepools mapping supports the following:
 
-* `id` - (Optional) The scaling group id of the groups configured for cluster-autoscaler.
-* `taints` - (Optional) The taints for the nodes in scaling group.
-* `labels` - (Optional) The labels for the nodes in scaling group.
+* `id` - (Optional, String) The scaling group id of the groups configured for cluster-autoscaler.
+* `taints` - (Optional, String) The taints for the nodes in scaling group.
+* `labels` - (Optional, String) The labels for the nodes in scaling group.
 
 ## Ignoring Changes to tags and user_data
 

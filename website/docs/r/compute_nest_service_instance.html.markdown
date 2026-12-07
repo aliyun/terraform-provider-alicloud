@@ -110,23 +110,23 @@ resource "alicloud_compute_nest_service_instance" "default" {
 
 The following arguments are supported:
 
-* `service_id` - (Required, ForceNew) The ID of the service.
-* `service_version` - (Required, ForceNew) The version of the service.
-* `service_instance_name` - (Optional, ForceNew, Computed) The name of the Service Instance.
-* `parameters` - (Optional) The parameters entered by the deployment service instance.
-* `enable_instance_ops` - (Optional, ForceNew, Computed) Whether the service instance has the O&M function. Default value: `false`. Valid values:
+* `service_id` - (Required, ForceNew, String) The ID of the service.
+* `service_version` - (Required, ForceNew, String) The version of the service.
+* `service_instance_name` - (Optional, ForceNew, Computed, String) The name of the Service Instance.
+* `parameters` - (Optional, String) The parameters entered by the deployment service instance.
+* `enable_instance_ops` - (Optional, ForceNew, Computed, Bool) Whether the service instance has the O&M function. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `template_name` - (Optional, ForceNew, Computed) The name of the template.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `specification_name` - (Optional, ForceNew) The name of the specification.
-* `payment_type` - (Optional, ForceNew, Computed) The type of payment. Valid values: `Permanent`, `Subscription`, `PayAsYouGo`, `CustomFixTime`.
-* `enable_user_prometheus` - (Optional, ForceNew, Computed) Whether Prometheus monitoring is enabled. Default value: `false`. Valid values:
+* `template_name` - (Optional, ForceNew, Computed, String) The name of the template.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `specification_name` - (Optional, ForceNew, String) The name of the specification.
+* `payment_type` - (Optional, ForceNew, Computed, String) The type of payment. Valid values: `Permanent`, `Subscription`, `PayAsYouGo`, `CustomFixTime`.
+* `enable_user_prometheus` - (Optional, ForceNew, Computed, Bool) Whether Prometheus monitoring is enabled. Default value: `false`. Valid values:
   - `true`: Enable.
   - `false`: Disable.
 * `operation_metadata` - (Optional, ForceNew, Computed) The configuration of O&M. See [`operation_metadata`](#operation_metadata) below.
 * `commodity` - (Optional) The order information of cloud market. See [`commodity`](#commodity) below.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ---
 
@@ -134,10 +134,10 @@ The following arguments are supported:
 
 The operation_metadata supports the following:
 
-* `operation_start_time` - (Optional, ForceNew) The start time of O&M.
-* `operation_end_time` - (Optional, ForceNew) The end time of O&M.
-* `resources` - (Optional, ForceNew, Computed) The list of imported resources.
-* `operated_service_instance_id` - (Optional, ForceNew) The ID of the imported service instance.
+* `operation_start_time` - (Optional, ForceNew, String) The start time of O&M.
+* `operation_end_time` - (Optional, ForceNew, String) The end time of O&M.
+* `resources` - (Optional, ForceNew, Computed, String) The list of imported resources.
+* `operated_service_instance_id` - (Optional, ForceNew, String) The ID of the imported service instance.
 
 ---
 
@@ -145,15 +145,15 @@ The operation_metadata supports the following:
 
 The commodity supports the following:
 
-* `pay_period` - (Optional) Length of purchase.
-* `pay_period_unit` - (Optional) Duration unit. Valid values: `Year`, `Month`, `Day`.
+* `pay_period` - (Optional, Int) Length of purchase.
+* `pay_period_unit` - (Optional, String) Duration unit. Valid values: `Year`, `Month`, `Day`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Service Instance.
-* `status` - The status of the Service Instance.
+* `status` - (String) The status of the Service Instance.
 
 ## Timeouts
 

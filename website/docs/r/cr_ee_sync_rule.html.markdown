@@ -107,36 +107,36 @@ resource "alicloud_cr_ee_sync_rule" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the Container Registry source instance.
-* `namespace_name` - (Required, ForceNew) The namespace name of the source instance.
-* `repo_name` - (Optional, ForceNew) The image repository name of the source instance.
-* `sync_rule_name` - (Optional, ForceNew, Computed, Available since v1.240.0) The name of the sync rule.
-* `sync_scope` - (Optional, ForceNew, Computed) The synchronization scope. Valid values:
+* `instance_id` - (Required, ForceNew, String) The ID of the Container Registry source instance.
+* `namespace_name` - (Required, ForceNew, String) The namespace name of the source instance.
+* `repo_name` - (Optional, ForceNew, String) The image repository name of the source instance.
+* `sync_rule_name` - (Optional, ForceNew, Computed, String, Available since v1.240.0) The name of the sync rule.
+* `sync_scope` - (Optional, ForceNew, Computed, String) The synchronization scope. Valid values:
   - `REPO`: Encrypts or decrypts data.
   - `NAMESPACE`: Generates or verifies a digital signature.
 
   -> **NOTE:** From version 1.240.0, `sync_scope` can be set.
-* `sync_trigger` - (Optional, ForceNew, Computed, Available since v1.240.0) The policy configured to trigger the synchronization rule. Default value: `PASSIVE`. Valid values:
+* `sync_trigger` - (Optional, ForceNew, Computed, String, Available since v1.240.0) The policy configured to trigger the synchronization rule. Default value: `PASSIVE`. Valid values:
   - `INITIATIVE`: Manually triggers the synchronization rule.
   - `PASSIVE`: Automatically triggers the synchronization rule.
-* `tag_filter` - (Required, ForceNew) The regular expression used to filter image tags.
-* `target_instance_id` - (Required, ForceNew) The ID of the destination instance.
-* `target_namespace_name` - (Required, ForceNew) The namespace name of the destination instance.
-* `target_region_id` - (Required, ForceNew) The region ID of the destination instance.
-* `target_repo_name` - (Optional, ForceNew) The image repository name of the destination instance.
-* `target_user_id` - (Optional, Available since v1.240.0) The UID of the account to which the target instance belongs.
-* `name` - (Optional, ForceNew, Deprecated since v1.240.0) Field `name` has been deprecated from provider version 1.240.0. New field `sync_rule_name` instead.
+* `tag_filter` - (Required, ForceNew, String) The regular expression used to filter image tags.
+* `target_instance_id` - (Required, ForceNew, String) The ID of the destination instance.
+* `target_namespace_name` - (Required, ForceNew, String) The namespace name of the destination instance.
+* `target_region_id` - (Required, ForceNew, String) The region ID of the destination instance.
+* `target_repo_name` - (Optional, ForceNew, String) The image repository name of the destination instance.
+* `target_user_id` - (Optional, String, Available since v1.240.0) The UID of the account to which the target instance belongs.
+* `name` - (Optional, ForceNew, Deprecated since v1.240.0, String) Field `name` has been deprecated from provider version 1.240.0. New field `sync_rule_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Sync Rule. It formats as `<instance_id>:<namespace_name>:<repo_sync_rule_id>`.
-* `repo_sync_rule_id` - (Available since v1.240.0) The ID of the synchronization rule.
-* `sync_direction` - The synchronization direction.
-* `create_time` - (Available since v1.240.0) The time when the synchronization rule was created.
-* `region_id` - (Available since v1.240.0) The region ID of the source instance.
-* `rule_id` - (Deprecated since v1.240.0) Field `rule_id` has been deprecated from provider version 1.240.0. New field `repo_sync_rule_id` instead.
+* `repo_sync_rule_id` - (String, Available since v1.240.0) The ID of the synchronization rule.
+* `sync_direction` - (String) The synchronization direction.
+* `create_time` - (String, Available since v1.240.0) The time when the synchronization rule was created.
+* `region_id` - (String, Available since v1.240.0) The region ID of the source instance.
+* `rule_id` - (Deprecated since v1.240.0, String) Field `rule_id` has been deprecated from provider version 1.240.0. New field `repo_sync_rule_id` instead.
 
 ## Timeouts
 

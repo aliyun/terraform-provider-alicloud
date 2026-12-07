@@ -820,29 +820,29 @@ The following arguments are supported:
 * `auto_mode` - (Optional, ForceNew, Computed, Set, Available since v1.266.0) Whether to enable auto mode. When enabled, the system will automatically manage the node pool with optimized default configurations.
 
   -> **NOTE:** When `auto_mode` is enabled, many parameters will be automatically set to default values and cannot be modified. See `auto_mode.enable` below for details. See [`auto_mode`](#auto_mode) below.
-* `auto_renew` - (Optional) Whether to enable automatic renewal for nodes in the node pool takes effect only when `instance_charge_type` is set to `PrePaid`. Default value: `false`. Valid values:
+* `auto_renew` - (Optional, Bool) Whether to enable automatic renewal for nodes in the node pool takes effect only when `instance_charge_type` is set to `PrePaid`. Default value: `false`. Valid values:
   - `true`: Automatic renewal.
   - `false`: Do not renew automatically.
 * `auto_renew_period` - (Optional, Int) The automatic renewal period of nodes in the node pool takes effect only when you select Prepaid and Automatic Renewal, and is a required value. When `PeriodUnit = Month`, the value range is {1, 2, 3, 6, 12}. Default value: `1`.
-* `cis_enabled` - (Optional, ForceNew, Deprecated since v1.223.1) Whether enable worker node to support cis security reinforcement, its valid value `true` or `false`. Default to `false` and apply to AliyunLinux series. Use `security_hardening_os` instead.
-* `cluster_id` - (Required, ForceNew) The id of kubernetes cluster.
-* `compensate_with_on_demand` - (Optional) Specifies whether to automatically create pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created due to reasons such as cost or insufficient inventory. This parameter takes effect when you set `multi_az_policy` to `COST_OPTIMIZED`. Valid values: `true`: automatically creates pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created. `false`: does not create pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created.
-* `cpu_policy` - (Optional, Computed) Node CPU management policies. Default value: `none`. When the cluster version is 1.12.6 or later, the following two policies are supported:
+* `cis_enabled` - (Optional, ForceNew, Deprecated since v1.223.1, Bool) Whether enable worker node to support cis security reinforcement, its valid value `true` or `false`. Default to `false` and apply to AliyunLinux series. Use `security_hardening_os` instead.
+* `cluster_id` - (Required, ForceNew, String) The id of kubernetes cluster.
+* `compensate_with_on_demand` - (Optional, Bool) Specifies whether to automatically create pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created due to reasons such as cost or insufficient inventory. This parameter takes effect when you set `multi_az_policy` to `COST_OPTIMIZED`. Valid values: `true`: automatically creates pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created. `false`: does not create pay-as-you-go instances to meet the required number of ECS instances if preemptible instances cannot be created.
+* `cpu_policy` - (Optional, Computed, String) Node CPU management policies. Default value: `none`. When the cluster version is 1.12.6 or later, the following two policies are supported:
   - `static`: allows pods with certain resource characteristics on the node to enhance its CPU affinity and exclusivity.
   - `none`: Enables the existing default CPU affinity scheme.
 * `data_disks` - (Optional, List) Configure the data disk of the node in the node pool. See [`data_disks`](#data_disks) below.
-* `deployment_set_id` - (Optional, ForceNew) The deployment set of node pool. Specify the deploymentSet to ensure that the nodes in the node pool can be distributed on different physical machines.
-* `desired_size` - (Optional) Number of expected nodes in the node pool.
+* `deployment_set_id` - (Optional, ForceNew, String) The deployment set of node pool. Specify the deploymentSet to ensure that the nodes in the node pool can be distributed on different physical machines.
+* `desired_size` - (Optional, String) Number of expected nodes in the node pool.
 * `eflo_node_group` - (Optional, Set, Available since v1.252.0) Lingjun node pool configuration. See [`eflo_node_group`](#eflo_node_group) below.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `force_delete` - (Optional) Whether to force deletion.
+* `force_delete` - (Optional, Bool) Whether to force deletion.
 
   -> **NOTE:** This parameter only takes effect when deletion is triggered.
 
-* `image_id` - (Optional, Computed) The custom image ID. The system-provided image is used by default.
-* `image_type` - (Optional, Computed, Available since v1.236.0) The operating system image type and the `platform` parameter can be selected from the following values:
+* `image_id` - (Optional, Computed, String) The custom image ID. The system-provided image is used by default.
+* `image_type` - (Optional, Computed, String, Available since v1.236.0) The operating system image type and the `platform` parameter can be selected from the following values:
   - `AliyunLinux` : Alinux2 image.
   - `AliyunLinux3` : Alinux3 image.
   - `AliyunLinux3Arm64` : Alinux3 image ARM version.
@@ -860,89 +860,89 @@ The following arguments are supported:
   - `AliyunLinux4Arm64`: Alinux4 image ARM version.
   - `AliyunLinux4Security`: Alinux4 security-hardened image.
   - `AliyunLinux4ContainerOptimizedArm64`: Alinux4 container-optimized image ARM version.
-* `install_cloud_monitor` - (Optional) Whether to install cloud monitoring on the ECS node. After installation, you can view the monitoring information of the created ECS instance in the cloud monitoring console and recommend enable it. Default value: `true`. Valid values:
+* `install_cloud_monitor` - (Optional, Bool) Whether to install cloud monitoring on the ECS node. After installation, you can view the monitoring information of the created ECS instance in the cloud monitoring console and recommend enable it. Default value: `true`. Valid values:
   - `true` : install cloud monitoring on the ECS node.
   - `false` : does not install cloud monitoring on the ECS node.
-* `instance_charge_type` - (Optional, Computed) Node payment type. Valid values: `PostPaid`, `PrePaid`, default is `PostPaid`. If value is `PrePaid`, the arguments `period`, `period_unit`, `auto_renew` and `auto_renew_period` are required.
+* `instance_charge_type` - (Optional, Computed, String) Node payment type. Valid values: `PostPaid`, `PrePaid`, default is `PostPaid`. If value is `PrePaid`, the arguments `period`, `period_unit`, `auto_renew` and `auto_renew_period` are required.
 
   -> **NOTE:** Deleting a node pool, scaling in a node pool, or removing nodes in a node pool does not automatically release the subscription (`PrePaid`) nodes. To release the subscription nodes, first convert them to pay-as-you-go nodes by following the instructions in [Switch from subscription to pay-as-you-go](https://help.aliyun.com/en/ecs/change-the-billing-method-of-an-instance-from-subscription-to-pay-as-you-go-1), and then release the instances in the ECS console.
 * `instance_metadata_options` - (Optional, ForceNew, Computed, Set, Available since v1.266.0) ECS instance metadata access configuration. See [`instance_metadata_options`](#instance_metadata_options) below.
 * `instance_patterns` - (Optional, List, Available since v1.266.0) Instance property configuration. See [`instance_patterns`](#instance_patterns) below.
 * `instance_types` - (Optional, List) In the node instance specification list, you can select multiple instance specifications as alternatives. When each node is created, it will try to purchase from the first specification until it is created successfully. The final purchased instance specifications may vary with inventory changes.
-* `internet_charge_type` - (Optional) The billing method for network usage. Valid values `PayByBandwidth` and `PayByTraffic`. Conflict with `eip_internet_charge_type`, EIP and public network IP can only choose one.
+* `internet_charge_type` - (Optional, String) The billing method for network usage. Valid values `PayByBandwidth` and `PayByTraffic`. Conflict with `eip_internet_charge_type`, EIP and public network IP can only choose one.
 * `internet_max_bandwidth_out` - (Optional, Int) The maximum bandwidth of the public IP address of the node. The unit is Mbps(Mega bit per second). The value range is:\[1,100\]
-* `key_name` - (Optional) The name of the key pair. When the node pool is a managed node pool, only `key_name` is supported.
+* `key_name` - (Optional, String) The name of the key pair. When the node pool is a managed node pool, only `key_name` is supported.
 * `kubelet_configuration` - (Optional, Set) Kubelet configuration parameters for worker nodes. See [`kubelet_configuration`](#kubelet_configuration) below. More information in [Kubelet Configuration](https://kubernetes.io/docs/reference/config-api/kubelet-config.v1beta1/). See [`kubelet_configuration`](#kubelet_configuration) below.
 * `containerd_config` - (Optional, Set, Available since v1.288.0) Containerd configuration parameters for worker nodes.
 
   -> **NOTE:** Setting `containerd_config` at creation time takes effect through an extra node_config update call issued after the node pool has been created. Removing the whole `containerd_config` block clears all custom containerd configuration on the cloud side (the API uses full-replacement semantics); an empty block is equivalent to omitting the parameter. See [`containerd_config`](#containerd_config) below.
 * `labels` - (Optional, List) A List of Kubernetes labels to assign to the nodes . Only labels that are applied with the ACK API are managed by this argument. Detailed below. More information in [Labels](https://kubernetes.io/docs/concepts/overview/working-with-objects/labels/). See [`labels`](#labels) below.
-* `login_as_non_root` - (Optional, ForceNew) Whether the ECS instance is logged on as a ecs-user user. Valid value: `true` and `false`.
+* `login_as_non_root` - (Optional, ForceNew, Bool) Whether the ECS instance is logged on as a ecs-user user. Valid value: `true` and `false`.
 * `management` - (Optional, Computed, Set) Managed node pool configuration. See [`management`](#management) below.
-* `multi_az_policy` - (Optional, Computed) The scaling policy for ECS instances in a multi-zone scaling group. Valid value: `PRIORITY`, `COST_OPTIMIZED` and `BALANCE`. `PRIORITY`: scales the capacity according to the virtual switches you define (VSwitchIds.N). When an ECS instance cannot be created in the zone where the higher-priority vSwitch is located, the next-priority vSwitch is automatically used to create an ECS instance. `COST_OPTIMIZED`: try to create by vCPU unit price from low to high. When the scaling configuration is configured with multiple instances of preemptible billing, preemptible instances are created first. You can continue to use the `CompensateWithOnDemand` parameter to specify whether to automatically try to create a preemptible instance by paying for it. It takes effect only when the scaling configuration has multi-instance specifications or preemptible instances. `BALANCE`: distributes ECS instances evenly among the multi-zone specified by the scaling group. If the zones become unbalanced due to insufficient inventory, you can use the API [RebalanceInstances](~~ 71516 ~~) to balance resources.
-* `node_name_mode` - (Optional, ForceNew, Computed) Each node name consists of a prefix, its private network IP, and a suffix, separated by commas. The input format is `customized,,ip,`.
+* `multi_az_policy` - (Optional, Computed, String) The scaling policy for ECS instances in a multi-zone scaling group. Valid value: `PRIORITY`, `COST_OPTIMIZED` and `BALANCE`. `PRIORITY`: scales the capacity according to the virtual switches you define (VSwitchIds.N). When an ECS instance cannot be created in the zone where the higher-priority vSwitch is located, the next-priority vSwitch is automatically used to create an ECS instance. `COST_OPTIMIZED`: try to create by vCPU unit price from low to high. When the scaling configuration is configured with multiple instances of preemptible billing, preemptible instances are created first. You can continue to use the `CompensateWithOnDemand` parameter to specify whether to automatically try to create a preemptible instance by paying for it. It takes effect only when the scaling configuration has multi-instance specifications or preemptible instances. `BALANCE`: distributes ECS instances evenly among the multi-zone specified by the scaling group. If the zones become unbalanced due to insufficient inventory, you can use the API [RebalanceInstances](~~ 71516 ~~) to balance resources.
+* `node_name_mode` - (Optional, ForceNew, Computed, String) Each node name consists of a prefix, its private network IP, and a suffix, separated by commas. The input format is `customized,,ip,`.
   - The prefix and suffix can be composed of one or more parts separated by '.', each part can use lowercase letters, numbers and '-', and the beginning and end of the node name must be lowercase letters and numbers.
   - The node IP address is the complete private IP address of the node.
   - For example, if the string `customized,aliyun,ip,com` is passed in (where `customized` and `ip` are fixed strings, `aliyun` is the prefix, and `com` is the suffix), the name of the node is `aliyun192.168.xxx.xxxcom`.
-* `node_pool_name` - (Optional, Computed) The name of node pool.
-* `on_demand_base_capacity` - (Optional) The minimum number of pay-as-you-go instances that must be kept in the scaling group. Valid values: `0` to `1000`. If the number of pay-as-you-go instances is less than the value of this parameter, Auto Scaling preferably creates pay-as-you-go instances.
-* `on_demand_percentage_above_base_capacity` - (Optional) The percentage of pay-as-you-go instances among the extra instances that exceed the number specified by `on_demand_base_capacity`. Valid values: `0` to `100`.
-* `password` - (Optional, Sensitive) The password of ssh login. You have to specify one of `password` and `key_name` fields. The password rule is 8 to 30 characters and contains at least three items (upper and lower case letters, numbers, and special symbols).
+* `node_pool_name` - (Optional, Computed, String) The name of node pool.
+* `on_demand_base_capacity` - (Optional, String) The minimum number of pay-as-you-go instances that must be kept in the scaling group. Valid values: `0` to `1000`. If the number of pay-as-you-go instances is less than the value of this parameter, Auto Scaling preferably creates pay-as-you-go instances.
+* `on_demand_percentage_above_base_capacity` - (Optional, String) The percentage of pay-as-you-go instances among the extra instances that exceed the number specified by `on_demand_base_capacity`. Valid values: `0` to `100`.
+* `password` - (Optional, Sensitive, String) The password of ssh login. You have to specify one of `password` and `key_name` fields. The password rule is 8 to 30 characters and contains at least three items (upper and lower case letters, numbers, and special symbols).
 * `period` - (Optional, Int) Node payment period. Its valid value is one of {1, 2, 3, 6, 12}.
-* `period_unit` - (Optional) Node payment period unit, valid value: `Month`. Default is `Month`.
-* `platform` - (Optional, Computed, Deprecated since v1.145.0) Operating system release, using `image_type` instead.
-* `pre_user_data` - (Optional, Available since v1.232.0) Node pre custom data, base64-encoded, the script executed before the node is initialized.
+* `period_unit` - (Optional, String) Node payment period unit, valid value: `Month`. Default is `Month`.
+* `platform` - (Optional, Computed, Deprecated since v1.145.0, String) Operating system release, using `image_type` instead.
+* `pre_user_data` - (Optional, String, Available since v1.232.0) Node pre custom data, base64-encoded, the script executed before the node is initialized.
 * `private_pool_options` - (Optional, Set) Private node pool configuration. See [`private_pool_options`](#private_pool_options) below.
 * `resource_pool_options` - (Optional, List, Available since v1.292.0) The resource pool and resource pool strategy used when launching instances. See [`resource_pool_options`](#resource_pool_options) below. It conflicts with `private_pool_options`.
 
   -> **NOTE:** `resource_pool_options` only takes effect when creating PostPaid (pay-as-you-go) instances, and it cannot be set together with `private_pool_options.private_pool_options_match_criteria` and `private_pool_options.private_pool_options_id`.
-* `ram_role_name` - (Optional, ForceNew, Computed, Available since v1.242.0) The name of the Worker RAM role.
+* `ram_role_name` - (Optional, ForceNew, Computed, String, Available since v1.242.0) The name of the Worker RAM role.
 * If it is empty, the default Worker RAM role created in the cluster will be used.
 * If the specified RAM role is not empty, the specified RAM role must be a **Common Service role**, and its **trusted service** configuration must be **cloud server**. For more information, see [Create a common service role](https://help.aliyun.com/document_detail/116800.html). If the specified RAM role is not the default Worker RAM role created in the cluster, the role name cannot start with `KubernetesMasterRole-` or `KubernetesWorkerRole-`.
 
   -> **NOTE:**  This parameter is only supported for ACK-managed clusters of 1.22 or later versions.
 
 * `rds_instances` - (Optional, List) The list of RDS instances.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `rolling_policy` - (Optional, Set) Rotary configuration. See [`rolling_policy`](#rolling_policy) below.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `runtime_name` - (Optional, Computed) The runtime name of containers. If not set, the cluster runtime will be used as the node pool runtime. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm).
-* `runtime_version` - (Optional, Computed) The runtime version of containers. If not set, the cluster runtime will be used as the node pool runtime.
+* `runtime_name` - (Optional, Computed, String) The runtime name of containers. If not set, the cluster runtime will be used as the node pool runtime. If you select another container runtime, see [Comparison of Docker, containerd, and Sandboxed-Container](https://www.alibabacloud.com/help/doc-detail/160313.htm).
+* `runtime_version` - (Optional, Computed, String) The runtime version of containers. If not set, the cluster runtime will be used as the node pool runtime.
 * `scaling_config` - (Optional, Computed, Set) Automatic scaling configuration. See [`scaling_config`](#scaling_config) below.
-* `scaling_policy` - (Optional, Computed) Scaling group mode, default value: `release`. Valid values:
+* `scaling_policy` - (Optional, Computed, String) Scaling group mode, default value: `release`. Valid values:
   - `release`: in the standard mode, scaling is performed by creating and releasing ECS instances based on the usage of the application resource value.
   - `recycle`: in the speed mode, scaling is performed through creation, shutdown, and startup to increase the speed of scaling again (computing resources are not charged during shutdown, only storage fees are charged, except for local disk models).
-* `security_group_id` - (Optional, ForceNew, Computed, Deprecated since v1.145.0) The security group ID of the node pool. This field has been replaced by `security_group_ids`, please use the `security_group_ids` field instead.
+* `security_group_id` - (Optional, ForceNew, Computed, Deprecated since v1.145.0, String) The security group ID of the node pool. This field has been replaced by `security_group_ids`, please use the `security_group_ids` field instead.
 * `security_group_ids` - (Optional, ForceNew, Computed, Set) Multiple security groups can be configured for a node pool. If both `security_group_ids` and `security_group_id` are configured, `security_group_ids` takes effect. This field cannot be modified.
-* `security_hardening_os` - (Optional, ForceNew) Alibaba Cloud OS security reinforcement. Default value: `false`. Value:
+* `security_hardening_os` - (Optional, ForceNew, Bool) Alibaba Cloud OS security reinforcement. Default value: `false`. Value:
   -`true`: enable Alibaba Cloud OS security reinforcement.
   -`false`: does not enable Alibaba Cloud OS security reinforcement.
-* `soc_enabled` - (Optional, ForceNew) Whether enable worker node to support soc security reinforcement, its valid value `true` or `false`. Default to `false` and apply to AliyunLinux series. See [SOC Reinforcement](https://help.aliyun.com/document_detail/196148.html).
+* `soc_enabled` - (Optional, ForceNew, Bool) Whether enable worker node to support soc security reinforcement, its valid value `true` or `false`. Default to `false` and apply to AliyunLinux series. See [SOC Reinforcement](https://help.aliyun.com/document_detail/196148.html).
 
   -> **NOTE:**  It is forbidden to set both `security_hardening_os` and `soc_enabled` to `true` at the same time.
 
 * `spot_instance_pools` - (Optional, Int) The number of instance types that are available. Auto Scaling creates preemptible instances of multiple instance types that are available at the lowest cost. Valid values: `1` to `10`.
-* `spot_instance_remedy` - (Optional) Specifies whether to supplement preemptible instances when the number of preemptible instances drops below the specified minimum number. If you set the value to true, Auto Scaling attempts to create a new preemptible instance when the system notifies that an existing preemptible instance is about to be reclaimed. Valid values: `true`: enables the supplementation of preemptible instances. `false`: disables the supplementation of preemptible instances.
+* `spot_instance_remedy` - (Optional, Bool) Specifies whether to supplement preemptible instances when the number of preemptible instances drops below the specified minimum number. If you set the value to true, Auto Scaling attempts to create a new preemptible instance when the system notifies that an existing preemptible instance is about to be reclaimed. Valid values: `true`: enables the supplementation of preemptible instances. `false`: disables the supplementation of preemptible instances.
 * `spot_price_limit` - (Optional, List) The current single preemptible instance type market price range configuration. See [`spot_price_limit`](#spot_price_limit) below.
-* `spot_strategy` - (Optional, Computed) The preemptible instance type. Value:
+* `spot_strategy` - (Optional, Computed, String) The preemptible instance type. Value:
   - `NoSpot` : Non-preemptible instance.
   - `SpotWithPriceLimit` : Set the upper limit of the preemptible instance price.
   - `SpotAsPriceGo` : The system automatically bids, following the actual price of the current market.
-* `system_disk_bursting_enabled` - (Optional) Specifies whether to enable the burst feature for system disks. Valid values:`true`: enables the burst feature. `false`: disables the burst feature. This parameter is supported only when `system_disk_category` is set to `cloud_auto`.
+* `system_disk_bursting_enabled` - (Optional, Bool) Specifies whether to enable the burst feature for system disks. Valid values:`true`: enables the burst feature. `false`: disables the burst feature. This parameter is supported only when `system_disk_category` is set to `cloud_auto`.
 * `system_disk_categories` - (Optional, Computed, List) The multi-disk categories of the system disk. When a high-priority disk type cannot be used, Auto Scaling automatically tries to create a system disk with the next priority disk category. Valid values see `system_disk_category`.
-* `system_disk_category` - (Optional, Computed) The category of the system disk for nodes. Default value: `cloud_efficiency`. Valid values:
+* `system_disk_category` - (Optional, Computed, String) The category of the system disk for nodes. Default value: `cloud_efficiency`. Valid values:
   - `cloud`: basic disk.
   - `cloud_efficiency`: ultra disk.
   - `cloud_ssd`: standard SSD.
   - `cloud_essd`: ESSD.
   - `cloud_auto`: ESSD AutoPL disk.
   - `cloud_essd_entry`: ESSD Entry disk.
-* `system_disk_encrypt_algorithm` - (Optional) The encryption algorithm used by the system disk. Value range: aes-256.
-* `system_disk_encrypted` - (Optional) Whether to encrypt the system disk. Value range: `true`: encryption. `false`: Do not encrypt.
-* `system_disk_kms_key` - (Optional) The ID of the KMS key used by the system disk.
-* `system_disk_performance_level` - (Optional) The system disk performance of the node takes effect only for the ESSD disk.
+* `system_disk_encrypt_algorithm` - (Optional, String) The encryption algorithm used by the system disk. Value range: aes-256.
+* `system_disk_encrypted` - (Optional, Bool) Whether to encrypt the system disk. Value range: `true`: encryption. `false`: Do not encrypt.
+* `system_disk_kms_key` - (Optional, String) The ID of the KMS key used by the system disk.
+* `system_disk_performance_level` - (Optional, String) The system disk performance of the node takes effect only for the ESSD disk.
   - `PL0`: maximum random read/write IOPS 10000 for a single disk.
   - `PL1`: maximum random read/write IOPS 50000 for a single disk.
   - `PL2`: highest random read/write IOPS 100000 for a single disk.
@@ -953,15 +953,15 @@ The following arguments are supported:
   - ESSD (cloud_essd): The valid values vary based on the performance level of the ESSD. PL0 ESSD: 1 to 2048. PL1 ESSD: 20 to 2048. PL2 ESSD: 461 to 2048. PL3 ESSD: 1261 to 2048.
   - ESSD AutoPL disk (cloud_auto): 1 to 2048.
   - Other disk categories: 20 to 2048.
-* `system_disk_snapshot_policy_id` - (Optional) The ID of the automatic snapshot policy used by the system disk.
+* `system_disk_snapshot_policy_id` - (Optional, String) The ID of the automatic snapshot policy used by the system disk.
 * `tags` - (Optional, Map) Add tags only for ECS instances. The maximum length of the tag key is 128 characters. The tag key and value cannot start with aliyun or acs:, or contain https:// or http://.
 * `taints` - (Optional, List) A List of Kubernetes taints to assign to the nodes. Detailed below. More information in [Taints and Toleration](https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/). See [`taints`](#taints) below.
 * `tee_config` - (Optional, ForceNew, Computed, Set) The configuration about confidential computing for the cluster. See [`tee_config`](#tee_config) below.
-* `type` - (Optional, ForceNew, Computed, Available since v1.252.0) Node pool type, value range:
+* `type` - (Optional, ForceNew, Computed, String, Available since v1.252.0) Node pool type, value range:
   -`ess`: common node pool (including hosting function and auto scaling function).
   -`lingjun`: Lingjun node pool.
-* `unschedulable` - (Optional) Whether the node after expansion can be scheduled.
-* `update_nodes` - (Optional) Synchronously update node labels and taints.
+* `unschedulable` - (Optional, Bool) Whether the node after expansion can be scheduled.
+* `update_nodes` - (Optional, Bool) Synchronously update node labels and taints.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
@@ -969,19 +969,19 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter only applies during resource update.
 
-* `user_data` - (Optional) Node custom data, base64-encoded.
+* `user_data` - (Optional, String) Node custom data, base64-encoded.
 * `vswitch_ids` - (Optional, List) The vswitches used by node pool workers.
 
-* `kms_encrypted_password` - (Optional, Sensitive, Available since v1.177.0) An KMS encrypts password used to a cs kubernetes. You have to specify one of `password` `key_name` `kms_encrypted_password` fields.
-* `kms_encryption_context` - (Optional, Available since v1.177.0) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a cs kubernetes with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
-* `format_disk` - (Optional, Computed, Available since v1.127.0) After you select this check box, if data disks have been attached to the specified ECS instances and the file system of the last data disk is uninitialized, the system automatically formats the last data disk to ext4 and mounts the data disk to /var/lib/docker and /var/lib/kubelet. The original data on the disk will be cleared. Make sure that you back up data in advance. If no data disk is mounted on the ECS instance, no new data disk will be purchased. Default is `false`.
-* `instances` - (Optional, Available since v1.127.0) The instance list. Add existing nodes under the same cluster VPC to the node pool.
-* `node_count` - (Optional, Deprecated) The worker node number of the node pool. From version 1.111.0, `node_count` is not required.
-* `keep_instance_name` - (Optional, Computed, Available since v1.127.0) Add an existing instance to the node pool, whether to keep the original instance name. It is recommended to set to `true`.
+* `kms_encrypted_password` - (Optional, Sensitive, String, Available since v1.177.0) An KMS encrypts password used to a cs kubernetes. You have to specify one of `password` `key_name` `kms_encrypted_password` fields.
+* `kms_encryption_context` - (Optional, Map, Available since v1.177.0) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a cs kubernetes with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
+* `format_disk` - (Optional, Computed, Bool, Available since v1.127.0) After you select this check box, if data disks have been attached to the specified ECS instances and the file system of the last data disk is uninitialized, the system automatically formats the last data disk to ext4 and mounts the data disk to /var/lib/docker and /var/lib/kubelet. The original data on the disk will be cleared. Make sure that you back up data in advance. If no data disk is mounted on the ECS instance, no new data disk will be purchased. Default is `false`.
+* `instances` - (Optional, List, Available since v1.127.0) The instance list. Add existing nodes under the same cluster VPC to the node pool.
+* `node_count` - (Optional, Deprecated, Int) The worker node number of the node pool. From version 1.111.0, `node_count` is not required.
+* `keep_instance_name` - (Optional, Computed, Bool, Available since v1.127.0) Add an existing instance to the node pool, whether to keep the original instance name. It is recommended to set to `true`.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.219.0). Field `name` has been deprecated from provider version 1.219.0. New field `node_pool_name` instead.
+* `name` - (Deprecated since v1.219.0, String). Field `name` has been deprecated from provider version 1.219.0. New field `node_pool_name` instead.
 
 ---
 
@@ -989,7 +989,7 @@ The following arguments will be discarded. Please use new fields as soon as poss
 
 The auto_mode supports the following:
 
-* `enabled` - (Optional, ForceNew) Whether to enable auto mode. Valid values:
+* `enabled` - (Optional, ForceNew, Bool) Whether to enable auto mode. Valid values:
   - `true`: enables Smart Managed Configuration.
   - `false`: disables Smart Managed Configuration.
 
@@ -1022,10 +1022,10 @@ All other parameters (including but not limited to `management`, `scaling_config
 
 The data_disks supports the following:
 
-* `auto_format` - (Optional, Available since v1.229.0) Whether to automatically mount the data disk. Valid values: `true` and `false`.
-* `auto_snapshot_policy_id` - (Optional) The ID of the automatic snapshot policy that you want to apply to the system disk.
-* `bursting_enabled` - (Optional) Whether the data disk is enabled with Burst (performance Burst). This is configured when the disk type is `cloud_auto`.
-* `category` - (Optional) The type of data disk. Default value: `cloud_efficiency`. Valid values:
+* `auto_format` - (Optional, String, Available since v1.229.0) Whether to automatically mount the data disk. Valid values: `true` and `false`.
+* `auto_snapshot_policy_id` - (Optional, String) The ID of the automatic snapshot policy that you want to apply to the system disk.
+* `bursting_enabled` - (Optional, Bool) Whether the data disk is enabled with Burst (performance Burst). This is configured when the disk type is `cloud_auto`.
+* `category` - (Optional, String) The type of data disk. Default value: `cloud_efficiency`. Valid values:
   - `cloud`: basic disk.
   - `cloud_efficiency`: ultra disk.
   - `cloud_ssd`: standard SSD.
@@ -1034,16 +1034,16 @@ The data_disks supports the following:
   - `cloud_essd_entry`: ESSD Entry disk.
   - `elastic_ephemeral_disk_premium`: premium elastic ephemeral disk.
   - `elastic_ephemeral_disk_standard`: standard elastic ephemeral disk.
-* `device` - (Optional) The mount target of data disk N. Valid values of N: 1 to 16. If you do not specify this parameter, the system automatically assigns a mount target when Auto Scaling creates ECS instances. The name of the mount target ranges from /dev/xvdb to /dev/xvdz.
-* `encrypted` - (Optional) Specifies whether to encrypt data disks. Valid values: `true` and `false`. Default to `false`.
-* `file_system` - (Optional, Available since v1.229.0) The type of the mounted file system. Works when `auto_format` is true. Optional value: `ext4`, `xfs`.
-* `kms_key_id` - (Optional) The kms key id used to encrypt the data disk. It takes effect when `encrypted` is true.
-* `mount_target` - (Optional, Available since v1.229.0) The Mount path. Works when `auto_format` is true.
-* `name` - (Optional, Computed) The length is 2~128 English or Chinese characters. It must start with an uppercase or lowr letter or a Chinese character and cannot start with http:// or https. Can contain numbers, colons (:), underscores (_), or dashes (-). It will be overwritten if `auto_format` is set.
-* `performance_level` - (Optional) Worker node data disk performance level, when `category` values `cloud_essd`, the optional values are `PL0`, `PL1`, `PL2` or `PL3`, but the specific performance level is related to the disk capacity. For more information, see [Enhanced SSDs](https://www.alibabacloud.com/help/doc-detail/122389.htm). Default is `PL1`.
+* `device` - (Optional, String) The mount target of data disk N. Valid values of N: 1 to 16. If you do not specify this parameter, the system automatically assigns a mount target when Auto Scaling creates ECS instances. The name of the mount target ranges from /dev/xvdb to /dev/xvdz.
+* `encrypted` - (Optional, String) Specifies whether to encrypt data disks. Valid values: `true` and `false`. Default to `false`.
+* `file_system` - (Optional, String, Available since v1.229.0) The type of the mounted file system. Works when `auto_format` is true. Optional value: `ext4`, `xfs`.
+* `kms_key_id` - (Optional, String) The kms key id used to encrypt the data disk. It takes effect when `encrypted` is true.
+* `mount_target` - (Optional, String, Available since v1.229.0) The Mount path. Works when `auto_format` is true.
+* `name` - (Optional, Computed, String) The length is 2~128 English or Chinese characters. It must start with an uppercase or lowr letter or a Chinese character and cannot start with http:// or https. Can contain numbers, colons (:), underscores (_), or dashes (-). It will be overwritten if `auto_format` is set.
+* `performance_level` - (Optional, String) Worker node data disk performance level, when `category` values `cloud_essd`, the optional values are `PL0`, `PL1`, `PL2` or `PL3`, but the specific performance level is related to the disk capacity. For more information, see [Enhanced SSDs](https://www.alibabacloud.com/help/doc-detail/122389.htm). Default is `PL1`.
 * `provisioned_iops` - (Optional, Int) The read/write IOPS preconfigured for the data disk, which is configured when the disk type is `cloud_auto`.
 * `size` - (Optional, Int) The size of a data disk, Its valid value range [40~32768] in GB. Default to `40`.
-* `snapshot_id` - (Optional) The ID of the snapshot that you want to use to create data disk N. Valid values of N: 1 to 16. If you specify this parameter, DataDisk.N.Size is ignored. The size of the disk is the same as the size of the specified snapshot. If you specify a snapshot that is created on or before July 15, 2013, the operation fails and InvalidSnapshot.TooOld is returned.
+* `snapshot_id` - (Optional, String) The ID of the snapshot that you want to use to create data disk N. Valid values of N: 1 to 16. If you specify this parameter, DataDisk.N.Size is ignored. The size of the disk is the same as the size of the specified snapshot. If you specify a snapshot that is created on or before July 15, 2013, the operation fails and InvalidSnapshot.TooOld is returned.
 
 ---
 
@@ -1051,8 +1051,8 @@ The data_disks supports the following:
 
 The eflo_node_group supports the following:
 
-* `cluster_id` - (Optional, Available since v1.252.0) The ID of the associated Lingjun cluster is required when creating a Lingjun node pool.
-* `group_id` - (Optional) When creating a Lingjun node pool, you need the Lingjun group ID of the associated Lingjun cluster.
+* `cluster_id` - (Optional, String, Available since v1.252.0) The ID of the associated Lingjun cluster is required when creating a Lingjun node pool.
+* `group_id` - (Optional, String) When creating a Lingjun node pool, you need the Lingjun group ID of the associated Lingjun cluster.
 
 ---
 
@@ -1060,7 +1060,7 @@ The eflo_node_group supports the following:
 
 The instance_metadata_options supports the following:
 
-* `http_tokens` - (Optional, ForceNew, Available since v1.266.0) ECS instance metadata access mode configuration. Value range:
+* `http_tokens` - (Optional, ForceNew, String, Available since v1.266.0) ECS instance metadata access mode configuration. Value range:
 
   - `optional`: Compatible with both normal mode and reinforced mode.
   - `required`: Enables only hardening mode (IMDSv2). When enabled, applications in the node cannot access the ECS instance metadata in normal mode. Ensure that the component and operating system versions in the cluster meet the minimum version requirements. For more information, see [accessing ECS instance metadata in hardened mode only](https://www.alibabacloud.com/help/ack/ack-managed-and-ack-dedicated/security-and-compliance/secure-access-to-ecs-instance-metadata).
@@ -1093,7 +1093,7 @@ The instance_patterns supports the following:
   - Shared: Shared.
   - ECS Bare Metal: elastic Bare Metal server.
   - High Performance Compute: High Performance Compute.
-* `instance_family_level` - (Required, Available since v1.266.0) Instance specification family level, value range:
+* `instance_family_level` - (Required, String, Available since v1.266.0) Instance specification family level, value range:
   - EntryLevel: entry-level, that is, shared instance specifications. The cost is lower, but the stability of instance computing performance cannot be guaranteed. Applicable to business scenarios with low CPU usage. For more information, see Shared.
   - EnterpriseLevel: Enterprise level. Stable performance and exclusive resources, suitable for business scenarios that require high stability. For more information, see Instance Specification Family.
 * `instance_type_families` - (Optional, List, Available since v1.266.0) Specifies the instance type family. Example values:["ecs.g8i","ecs.c8i"]
@@ -1111,35 +1111,35 @@ The kubelet_configuration supports the following:
 
 * `allowed_unsafe_sysctls` - (Optional, List) Allowed sysctl mode whitelist.
 * `cluster_dns` - (Optional, List, Available since v1.242.0) The list of IP addresses of the cluster DNS servers.
-* `container_log_max_files` - (Optional) The maximum number of log files that can exist in each container.
-* `container_log_max_size` - (Optional) The maximum size that can be reached before a log file is rotated.
-* `container_log_max_workers` - (Optional, Available since v1.242.0) Specifies the maximum number of concurrent workers required to perform log rotation operations.
-* `container_log_monitor_interval` - (Optional, Available since v1.242.0) Specifies the duration for which container logs are monitored for log rotation.
-* `cpu_cfs_quota` - (Optional, Available since v1.242.0) CPU CFS quota constraint switch.
-* `cpu_cfs_quota_period` - (Optional, Available since v1.242.0) CPU CFS quota period value.
-* `cpu_manager_policy` - (Optional) Same as cpuManagerPolicy. The name of the policy to use. Requires the CPUManager feature gate to be enabled. Valid value is `none` or `static`.
-* `event_burst` - (Optional) Same as eventBurst. The maximum size of a burst of event creations, temporarily allows event creations to burst to this number, while still not exceeding `event_record_qps`. It is only used when `event_record_qps` is greater than 0. Valid value is `[0-100]`.
-* `event_record_qps` - (Optional) Same as eventRecordQPS. The maximum event creations per second. If 0, there is no limit enforced. Valid value is `[0-50]`.
+* `container_log_max_files` - (Optional, String) The maximum number of log files that can exist in each container.
+* `container_log_max_size` - (Optional, String) The maximum size that can be reached before a log file is rotated.
+* `container_log_max_workers` - (Optional, String, Available since v1.242.0) Specifies the maximum number of concurrent workers required to perform log rotation operations.
+* `container_log_monitor_interval` - (Optional, String, Available since v1.242.0) Specifies the duration for which container logs are monitored for log rotation.
+* `cpu_cfs_quota` - (Optional, String, Available since v1.242.0) CPU CFS quota constraint switch.
+* `cpu_cfs_quota_period` - (Optional, String, Available since v1.242.0) CPU CFS quota period value.
+* `cpu_manager_policy` - (Optional, String) Same as cpuManagerPolicy. The name of the policy to use. Requires the CPUManager feature gate to be enabled. Valid value is `none` or `static`.
+* `event_burst` - (Optional, String) Same as eventBurst. The maximum size of a burst of event creations, temporarily allows event creations to burst to this number, while still not exceeding `event_record_qps`. It is only used when `event_record_qps` is greater than 0. Valid value is `[0-100]`.
+* `event_record_qps` - (Optional, String) Same as eventRecordQPS. The maximum event creations per second. If 0, there is no limit enforced. Valid value is `[0-50]`.
 * `eviction_hard` - (Optional, Map) Same as evictionHard. The map of signal names to quantities that defines hard eviction thresholds. For example: `{"memory.available" = "300Mi"}`.
 * `eviction_soft` - (Optional, Map) Same as evictionSoft. The map of signal names to quantities that defines soft eviction thresholds. For example: `{"memory.available" = "300Mi"}`.
 * `eviction_soft_grace_period` - (Optional, Map) Same as evictionSoftGracePeriod. The map of signal names to quantities that defines grace periods for each soft eviction signal. For example: `{"memory.available" = "30s"}`.
 * `feature_gates` - (Optional, Map) Feature switch to enable configuration of experimental features.
-* `image_gc_high_threshold_percent` - (Optional, Available since v1.242.0) If the image usage exceeds this threshold, image garbage collection will continue.
-* `image_gc_low_threshold_percent` - (Optional, Available since v1.242.0) Image garbage collection is not performed when the image usage is below this threshold.
-* `kube_api_burst` - (Optional) Same as kubeAPIBurst. The burst to allow while talking with kubernetes api-server. Valid value is `[0-100]`.
-* `kube_api_qps` - (Optional) Same as kubeAPIQPS. The QPS to use while talking with kubernetes api-server. Valid value is `[0-50]`.
+* `image_gc_high_threshold_percent` - (Optional, String, Available since v1.242.0) If the image usage exceeds this threshold, image garbage collection will continue.
+* `image_gc_low_threshold_percent` - (Optional, String, Available since v1.242.0) Image garbage collection is not performed when the image usage is below this threshold.
+* `kube_api_burst` - (Optional, String) Same as kubeAPIBurst. The burst to allow while talking with kubernetes api-server. Valid value is `[0-100]`.
+* `kube_api_qps` - (Optional, String) Same as kubeAPIQPS. The QPS to use while talking with kubernetes api-server. Valid value is `[0-50]`.
 * `kube_reserved` - (Optional, Map) Same as kubeReserved. The set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs that describe resources reserved for kubernetes system components. Currently, cpu, memory and local storage for root file system are supported. See [compute resources](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) for more details.
-* `max_pods` - (Optional) The maximum number of running pods.
-* `memory_manager_policy` - (Optional, Available since v1.242.0) The policy to be used by the memory manager.
-* `pod_pids_limit` - (Optional, Available since v1.242.0) The maximum number of PIDs that can be used in a Pod.
-* `read_only_port` - (Optional) Read-only port number.
-* `registry_burst` - (Optional) Same as registryBurst. The maximum size of burst pulls, temporarily allows pulls to burst to this number, while still not exceeding `registry_pull_qps`. Only used if `registry_pull_qps` is greater than 0. Valid value is `[0-100]`.
-* `registry_pull_qps` - (Optional) Same as registryPullQPS. The limit of registry pulls per second. Setting it to `0` means no limit. Valid value is `[0-50]`.
+* `max_pods` - (Optional, String) The maximum number of running pods.
+* `memory_manager_policy` - (Optional, String, Available since v1.242.0) The policy to be used by the memory manager.
+* `pod_pids_limit` - (Optional, String, Available since v1.242.0) The maximum number of PIDs that can be used in a Pod.
+* `read_only_port` - (Optional, String) Read-only port number.
+* `registry_burst` - (Optional, String) Same as registryBurst. The maximum size of burst pulls, temporarily allows pulls to burst to this number, while still not exceeding `registry_pull_qps`. Only used if `registry_pull_qps` is greater than 0. Valid value is `[0-100]`.
+* `registry_pull_qps` - (Optional, String) Same as registryPullQPS. The limit of registry pulls per second. Setting it to `0` means no limit. Valid value is `[0-50]`.
 * `reserved_memory` - (Optional, List, Available since v1.242.0) Reserve memory for NUMA nodes. See [`reserved_memory`](#kubelet_configuration-reserved_memory) below.
-* `serialize_image_pulls` - (Optional) Same as serializeImagePulls. When enabled, it tells the Kubelet to pull images one at a time. We recommend not changing the default value on nodes that run docker daemon with version < 1.9 or an Aufs storage backend. Valid value is `true` or `false`.
-* `server_tls_bootstrap` - (Optional, Available since v1.266.0) Used to enable the kubelet server certificate signing and rotation via CSR.
+* `serialize_image_pulls` - (Optional, String) Same as serializeImagePulls. When enabled, it tells the Kubelet to pull images one at a time. We recommend not changing the default value on nodes that run docker daemon with version < 1.9 or an Aufs storage backend. Valid value is `true` or `false`.
+* `server_tls_bootstrap` - (Optional, Bool, Available since v1.266.0) Used to enable the kubelet server certificate signing and rotation via CSR.
 * `system_reserved` - (Optional, Map) Same as systemReserved. The set of ResourceName=ResourceQuantity (e.g. cpu=200m,memory=150G) pairs that describe resources reserved for non-kubernetes components. Currently, only cpu and memory are supported. See [compute resources](https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/) for more details.
-* `topology_manager_policy` - (Optional, Available since v1.242.0) Name of the Topology Manager policy used.
+* `topology_manager_policy` - (Optional, String, Available since v1.242.0) Name of the Topology Manager policy used.
 * `tracing` - (Optional, Set) OpenTelemetry tracks the configuration information for client settings versioning. See [`tracing`](#kubelet_configuration-tracing) below.
 
 ---
@@ -1157,8 +1157,8 @@ The kubelet_configuration-reserved_memory supports the following:
 
 The kubelet_configuration-tracing supports the following:
 
-* `endpoint` - (Optional, Available since v1.242.0) The endpoint of the collector.
-* `sampling_rate_per_million` - (Optional) Number of samples to be collected per million span.
+* `endpoint` - (Optional, String, Available since v1.242.0) The endpoint of the collector.
+* `sampling_rate_per_million` - (Optional, String) Number of samples to be collected per million span.
 
 ---
 
@@ -1184,8 +1184,8 @@ The containerd_config supports the following:
 
 The labels supports the following:
 
-* `key` - (Required) The label key.
-* `value` - (Optional) The label value.
+* `key` - (Required, String) The label key.
+* `value` - (Optional, String) The label value.
 
 ---
 
@@ -1193,13 +1193,13 @@ The labels supports the following:
 
 The management supports the following:
 
-* `auto_repair` - (Optional, Computed) Whether to enable automatic repair. Valid values: `true`: Automatic repair. `false`: not automatically repaired. Setting it to `false` suspends automatic repair without clearing the bound policy: `auto_repair_policy.auto_repair_policy_id` is retained, the policy just stops taking effect, and the policy no longer reports this node pool in `resource_ids` when it is queried. Turning `auto_repair` back on makes the retained policy take effect again. When `auto_repair` is `true`, this feature requires the `node-lifecycle-controller` add-on at version `v2.3.13-b581b592` or later and the `ack-node-problem-detector` add-on at version `1.2.41` or later; the service validates the installed versions and the error message contains the required minimum when an add-on is missing or too old. See [`cs_kubernetes_addon`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_kubernetes_addon) for installation.
+* `auto_repair` - (Optional, Computed, Bool) Whether to enable automatic repair. Valid values: `true`: Automatic repair. `false`: not automatically repaired. Setting it to `false` suspends automatic repair without clearing the bound policy: `auto_repair_policy.auto_repair_policy_id` is retained, the policy just stops taking effect, and the policy no longer reports this node pool in `resource_ids` when it is queried. Turning `auto_repair` back on makes the retained policy take effect again. When `auto_repair` is `true`, this feature requires the `node-lifecycle-controller` add-on at version `v2.3.13-b581b592` or later and the `ack-node-problem-detector` add-on at version `1.2.41` or later; the service validates the installed versions and the error message contains the required minimum when an add-on is missing or too old. See [`cs_kubernetes_addon`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_kubernetes_addon) for installation.
 * `auto_repair_policy` - (Optional, Computed, Set) Automatic repair node policy. See [`auto_repair_policy`](#management-auto_repair_policy) below.
-* `auto_upgrade` - (Optional, Computed) Specifies whether to enable auto update. Valid values: `true`: enables auto update. `false`: disables auto update.
+* `auto_upgrade` - (Optional, Computed, Bool) Specifies whether to enable auto update. Valid values: `true`: enables auto update. `false`: disables auto update.
 * `auto_upgrade_policy` - (Optional, Computed, Set) The auto update policy. See [`auto_upgrade_policy`](#management-auto_upgrade_policy) below.
-* `auto_vul_fix` - (Optional, Computed) Specifies whether to automatically patch CVE vulnerabilities. Valid values: `true`, `false`.
+* `auto_vul_fix` - (Optional, Computed, Bool) Specifies whether to automatically patch CVE vulnerabilities. Valid values: `true`, `false`.
 * `auto_vul_fix_policy` - (Optional, Computed, Set) The auto CVE patching policy. See [`auto_vul_fix_policy`](#management-auto_vul_fix_policy) below.
-* `enable` - (Optional) Specifies whether to enable the managed node pool feature. Valid values: `true`: enables the managed node pool feature. `false`: disables the managed node pool feature. Other parameters in this section take effect only when you specify enable=true.
+* `enable` - (Optional, Bool) Specifies whether to enable the managed node pool feature. Valid values: `true`: enables the managed node pool feature. `false`: disables the managed node pool feature. Other parameters in this section take effect only when you specify enable=true.
 * `max_unavailable` - (Optional, Int) Maximum number of unavailable nodes. Default value: `1`. Value range:\[1,1000\].
 * `surge` - (Optional, Int, Deprecated since v1.219.0) Number of additional nodes. You have to specify one of surge, `surge_percentage`.
 * `surge_percentage` - (Optional, Int, Deprecated since v1.219.0) Proportion of additional nodes. You have to specify one of surge, `surge_percentage`.
@@ -1210,10 +1210,10 @@ The management supports the following:
 
 The management-auto_repair_policy supports the following:
 
-* `auto_repair_policy_id` - (Optional, Computed, Available since v2.3.0) The ID of the auto repair policy bound to the node pool. It takes precedence over `restart_node`. The value is only sent when it is non-empty: Terraform treats an empty attribute value as unset, so to suspend automatic repair set `auto_repair` to `false` instead of clearing this field. The binding is retained while auto repair is off and takes effect again when `auto_repair` is turned back on. Once a policy ID has been bound explicitly, removing the argument from the configuration does not unbind the policy. You can use `alicloud_cs_auto_repair_policy` to create a custom policy, or reference a builtin policy returned by the `alicloud_cs_auto_repair_policies` data source. The builtin policies are `r-repair-sys-comp-failure` (repair, restarting the node when needed) and `r-repair-sys-comp-failure-without-reboots` (repair without restarting the node). They replace the deprecated `restart_node` switch: `r-repair-sys-comp-failure` is equivalent to `restart_node = true` and `r-repair-sys-comp-failure-without-reboots` to `restart_node = false`. The policy subtype must match the node pool type (`ess` or `lingjun`).
-* `restart_node` - (Optional, Computed, Deprecated since v2.3.0) The legacy switch that selects a builtin policy when `auto_repair_policy_id` is not set. It takes effect only when the managed node pool is enabled and auto repair is on: `true` binds `r-repair-sys-comp-failure`, `false` binds `r-repair-sys-comp-failure-without-reboots`. Use `auto_repair_policy_id = "r-repair-sys-comp-failure"` instead of `restart_node = true`, and `auto_repair_policy_id = "r-repair-sys-comp-failure-without-reboots"` instead of `restart_node = false`. When both are configured, `auto_repair_policy_id` wins and `restart_node` is ignored; the provider reports a warning in that case.
-* `max_parallel_repairing_nodes` - (Optional, Computed, Available since v2.3.0) The maximum number of nodes that can be repaired simultaneously. Valid values are integers in the range of `1` to `100000`, or a percentage in the range of `(0%, 100%]` (decimals such as `2.5%` are accepted). Defaults to `1`. An empty value is treated as unset by Terraform and is not sent.
-* `max_unhealthy_nodes_threshold` - (Optional, Computed, Available since v2.3.0) The circuit breaker threshold for auto repair. When the number of unhealthy nodes in the node pool reaches this threshold, the node pool stops starting new repair actions. Valid values are integers in the range of `1` to `100000`, or a percentage in the range of `(0%, 100%]`. It must be greater than or equal to `max_parallel_repairing_nodes` when both are given in the same form (both a count or both a percentage). Defaults to `100%`. An empty value is treated as unset by Terraform and is not sent.
+* `auto_repair_policy_id` - (Optional, Computed, String, Available since v2.3.0) The ID of the auto repair policy bound to the node pool. It takes precedence over `restart_node`. The value is only sent when it is non-empty: Terraform treats an empty attribute value as unset, so to suspend automatic repair set `auto_repair` to `false` instead of clearing this field. The binding is retained while auto repair is off and takes effect again when `auto_repair` is turned back on. Once a policy ID has been bound explicitly, removing the argument from the configuration does not unbind the policy. You can use `alicloud_cs_auto_repair_policy` to create a custom policy, or reference a builtin policy returned by the `alicloud_cs_auto_repair_policies` data source. The builtin policies are `r-repair-sys-comp-failure` (repair, restarting the node when needed) and `r-repair-sys-comp-failure-without-reboots` (repair without restarting the node). They replace the deprecated `restart_node` switch: `r-repair-sys-comp-failure` is equivalent to `restart_node = true` and `r-repair-sys-comp-failure-without-reboots` to `restart_node = false`. The policy subtype must match the node pool type (`ess` or `lingjun`).
+* `restart_node` - (Optional, Computed, Deprecated since v2.3.0, Bool) The legacy switch that selects a builtin policy when `auto_repair_policy_id` is not set. It takes effect only when the managed node pool is enabled and auto repair is on: `true` binds `r-repair-sys-comp-failure`, `false` binds `r-repair-sys-comp-failure-without-reboots`. Use `auto_repair_policy_id = "r-repair-sys-comp-failure"` instead of `restart_node = true`, and `auto_repair_policy_id = "r-repair-sys-comp-failure-without-reboots"` instead of `restart_node = false`. When both are configured, `auto_repair_policy_id` wins and `restart_node` is ignored; the provider reports a warning in that case.
+* `max_parallel_repairing_nodes` - (Optional, Computed, String, Available since v2.3.0) The maximum number of nodes that can be repaired simultaneously. Valid values are integers in the range of `1` to `100000`, or a percentage in the range of `(0%, 100%]` (decimals such as `2.5%` are accepted). Defaults to `1`. An empty value is treated as unset by Terraform and is not sent.
+* `max_unhealthy_nodes_threshold` - (Optional, Computed, String, Available since v2.3.0) The circuit breaker threshold for auto repair. When the number of unhealthy nodes in the node pool reaches this threshold, the node pool stops starting new repair actions. Valid values are integers in the range of `1` to `100000`, or a percentage in the range of `(0%, 100%]`. It must be greater than or equal to `max_parallel_repairing_nodes` when both are given in the same form (both a count or both a percentage). Defaults to `100%`. An empty value is treated as unset by Terraform and is not sent.
 
   -> **NOTE:** An auto repair policy can only be bound to a managed node pool of an ACK Pro cluster, and Auto mode node pools do not support auto repair policies. Binding a policy requires the `node-lifecycle-controller` add-on at version `v2.3.13-b581b592` or later; automatic fault diagnosis additionally requires `ack-node-problem-detector` at version `1.2.41` or later. The service validates the installed versions on every request and rejects requests whose add-on version is below the minimum, so install or upgrade the add-ons with [cs_kubernetes_addon](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/cs_kubernetes_addon) before enabling these features.
 
@@ -1223,7 +1223,7 @@ The management-auto_repair_policy supports the following:
 
 The management-auto_upgrade_policy supports the following:
 
-* `auto_upgrade_kubelet` - (Optional, Computed) Specifies whether  to automatically update the kubelet. Valid values: `true`: yes; `false`: no.
+* `auto_upgrade_kubelet` - (Optional, Computed, Bool) Specifies whether  to automatically update the kubelet. Valid values: `true`: yes; `false`: no.
 
 ---
 
@@ -1231,8 +1231,8 @@ The management-auto_upgrade_policy supports the following:
 
 The management-auto_vul_fix_policy supports the following:
 
-* `restart_node` - (Optional, Computed) Specifies whether to automatically restart nodes after patching CVE vulnerabilities. Valid values: `true`, `false`.
-* `vul_level` - (Optional, Computed) The severity levels of vulnerabilities that is allowed to automatically patch. Multiple severity levels are separated by commas (,).
+* `restart_node` - (Optional, Computed, Bool) Specifies whether to automatically restart nodes after patching CVE vulnerabilities. Valid values: `true`, `false`.
+* `vul_level` - (Optional, Computed, String) The severity levels of vulnerabilities that is allowed to automatically patch. Multiple severity levels are separated by commas (,).
 
 ---
 
@@ -1240,8 +1240,8 @@ The management-auto_vul_fix_policy supports the following:
 
 The private_pool_options supports the following:
 
-* `private_pool_options_id` - (Optional) The ID of the private node pool.
-* `private_pool_options_match_criteria` - (Optional) The type of private node pool. This parameter specifies the type of the private pool that you want to use to create instances. A private node pool is generated when an elasticity assurance or a capacity reservation service takes effect. The system selects a private node pool to launch instances. Valid values: `Open`: specifies an open private node pool. The system selects an open private node pool to launch instances. If no matching open private node pool is available, the resources in the public node pool are used. `Target`: specifies a private node pool. The system uses the resources of the specified private node pool to launch instances. If the specified private node pool is unavailable, instances cannot be started. `None`: no private node pool is used. The resources of private node pools are not used to launch the instances.
+* `private_pool_options_id` - (Optional, String) The ID of the private node pool.
+* `private_pool_options_match_criteria` - (Optional, String) The type of private node pool. This parameter specifies the type of the private pool that you want to use to create instances. A private node pool is generated when an elasticity assurance or a capacity reservation service takes effect. The system selects a private node pool to launch instances. Valid values: `Open`: specifies an open private node pool. The system selects an open private node pool to launch instances. If no matching open private node pool is available, the resources in the public node pool are used. `Target`: specifies a private node pool. The system uses the resources of the specified private node pool to launch instances. If the specified private node pool is unavailable, instances cannot be started. `None`: no private node pool is used. The resources of private node pools are not used to launch the instances.
 
 ---
 
@@ -1253,7 +1253,7 @@ The resource pool and resource pool strategy used when launching instances. A re
 
 The resource_pool_options supports the following:
 
-* `strategy` - (Optional) The resource pool strategy used when launching instances. Default value: `None`. Valid values:
+* `strategy` - (Optional, String) The resource pool strategy used when launching instances. Default value: `None`. Valid values:
   * `PrivatePoolFirst`: Private pool first. When this strategy is selected and `resource_pool_options.private_pool_ids` is specified, the specified private pools are used first. If no private pool is specified or the specified private pool does not have enough capacity, an Open type private pool is automatically matched. If no eligible private pool is available, the public pool is used to launch instances.
   * `PrivatePoolOnly`: Private pool only. When this strategy is selected, `resource_pool_options.private_pool_ids` must be specified. If the specified private pool does not have enough capacity, the instances fail to start.
   * `None`: Do not use the resource pool strategy.
@@ -1268,7 +1268,7 @@ The rolling_policy supports the following:
 * `batch_interval` - (Optional, String, Available since v1.269.0) The upgrade interval time between batches, in minutes. This parameter only takes effect when `pause_policy` is set to `NotPause`.
 * `max_parallelism` - (Optional, Int) The maximum number of nodes that can be upgraded in parallel per batch when updating nodes in the node pool.
 * `node_names` - (Optional, List, Available since v1.269.0) Specify the list of nodes to be upgraded.
-* `pause_policy` - (Optional, Available since v1.269.0) The auto-pause policy during node upgrade. Valid values:
+* `pause_policy` - (Optional, String, Available since v1.269.0) The auto-pause policy during node upgrade. Valid values:
   - `FirstBatch`: Pause after the first batch is completed.
   - `EveryBatch`: Pause after each batch is completed.
   - `NotPause`: Do not pause during the upgrade process.
@@ -1280,14 +1280,14 @@ The rolling_policy supports the following:
 The scaling_config supports the following:
 
 * `eip_bandwidth` - (Optional, Int) Peak EIP bandwidth. Its valid value range [1~500] in Mbps. It works if `is_bond_eip=true`. Default to `5`.
-* `eip_internet_charge_type` - (Optional) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Default: `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one.
-* `enable` - (Optional) Whether to enable automatic scaling. Value:
+* `eip_internet_charge_type` - (Optional, String) EIP billing type. `PayByBandwidth`: Charged at fixed bandwidth. `PayByTraffic`: Billed as used traffic. Default: `PayByBandwidth`. It works if `is_bond_eip=true`, conflict with `internet_charge_type`. EIP and public network IP can only choose one.
+* `enable` - (Optional, Bool) Whether to enable automatic scaling. Value:
   - `true`: enables the node pool auto-scaling function.
   - `false`: Auto scaling is not enabled. When the value is false, other `auto_scaling` configuration parameters do not take effect.
-* `is_bond_eip` - (Optional) Whether to bind EIP for an instance. Default: `false`.
+* `is_bond_eip` - (Optional, Bool) Whether to bind EIP for an instance. Default: `false`.
 * `max_size` - (Optional, Int) Max number of instances in a auto scaling group, its valid value range [0~1000]. `max_size` has to be greater than `min_size`.
 * `min_size` - (Optional, Int) Min number of instances in a auto scaling group, its valid value range [0~1000].
-* `type` - (Optional) Instance classification, not required. Vaild value: `cpu`, `gpu`, `gpushare` and `spot`. Default: `cpu`. The actual instance type is determined by `instance_types`.
+* `type` - (Optional, String) Instance classification, not required. Vaild value: `cpu`, `gpu`, `gpushare` and `spot`. Default: `cpu`. The actual instance type is determined by `instance_types`.
 
 ---
 
@@ -1295,8 +1295,8 @@ The scaling_config supports the following:
 
 The spot_price_limit supports the following:
 
-* `instance_type` - (Optional) The type of the preemptible instance.
-* `price_limit` - (Optional) The maximum price of a single instance.
+* `instance_type` - (Optional, String) The type of the preemptible instance.
+* `price_limit` - (Optional, String) The maximum price of a single instance.
 
 ---
 
@@ -1304,9 +1304,9 @@ The spot_price_limit supports the following:
 
 The taints supports the following:
 
-* `effect` - (Optional) The scheduling policy.
-* `key` - (Required) The key of a taint.
-* `value` - (Optional) The value of a taint.
+* `effect` - (Optional, String) The scheduling policy.
+* `key` - (Required, String) The key of a taint.
+* `value` - (Optional, String) The value of a taint.
 
 ---
 
@@ -1314,7 +1314,7 @@ The taints supports the following:
 
 The tee_config supports the following:
 
-* `tee_enable` - (Optional, ForceNew) Specifies whether to enable confidential computing for the cluster.
+* `tee_enable` - (Optional, ForceNew, Bool) Specifies whether to enable confidential computing for the cluster.
 
 ---
 
@@ -1322,11 +1322,11 @@ The tee_config supports the following:
 
 The upgrade_policy supports the following:
 
-* `image_id` - (Optional, Available since v1.269.0) Node system Image ID
-* `kubernetes_version` - (Optional, Available since v1.269.0) Node Kubernetes version
-* `runtime` - (Optional, Available since v1.269.0) Node runtime type
-* `runtime_version` - (Optional, Available since v1.269.0) Node Runtime Version
-* `use_replace` - (Optional, Available since v1.269.0) Whether to use replacement disk upgrade. Valid values:
+* `image_id` - (Optional, String, Available since v1.269.0) Node system Image ID
+* `kubernetes_version` - (Optional, String, Available since v1.269.0) Node Kubernetes version
+* `runtime` - (Optional, String, Available since v1.269.0) Node runtime type
+* `runtime_version` - (Optional, String, Available since v1.269.0) Node Runtime Version
+* `use_replace` - (Optional, Bool, Available since v1.269.0) Whether to use replacement disk upgrade. Valid values:
   - `true`: Use replacement disk upgrade. Nodes in the node pool will be upgraded by replacing the system disk, and ACK will reinitialize the nodes according to the current node pool configuration (such as node login method, labels, taints, OS image, and runtime version).
   - `false`: Do not use replacement disk upgrade.
 
@@ -1335,8 +1335,8 @@ The upgrade_policy supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<cluster_id>:<node_pool_id>`.
-* `node_pool_id` - The first ID of the resource.
-* `scaling_group_id` - The ID of the scaling group.
+* `node_pool_id` - (String) The first ID of the resource.
+* `scaling_group_id` - (String) The ID of the scaling group.
 
 ## Timeouts
 

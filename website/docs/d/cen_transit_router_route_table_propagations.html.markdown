@@ -90,10 +90,10 @@ output "cen_transit_router_route_table_propagation_id_0" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Transit Router Route Table Propagation IDs.
-* `transit_router_route_table_id` - (Required) The ID of the route table of the Enterprise Edition transit router.
-* `transit_router_attachment_id` - (Optional) The ID of the network instance connection.
-* `status` - (Optional) The status of the route learning correlation. Valid values: `Active`, `Enabling`, `Disabling`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `transit_router_route_table_id` - (Required, String) The ID of the route table of the Enterprise Edition transit router.
+* `transit_router_attachment_id` - (Optional, String) The ID of the network instance connection.
+* `status` - (Optional, String) The status of the route learning correlation. Valid values: `Active`, `Enabling`, `Disabling`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -107,9 +107,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The propagations supports the following attributes:
 
-* `id` - The ID of the network instance connection.
-* `transit_router_attachment_id` - The ID of the network instance connection.
-* `transit_router_route_table_id` - The ID of the route table of the Enterprise Edition transit router.
-* `resource_id` - The ID of the network instance.
-* `resource_type` - The type of the network instance.
-* `status` - The status of the route learning correlation.
+* `id` - (String) The ID of the network instance connection.
+* `transit_router_attachment_id` - (String) The ID of the network instance connection.
+* `transit_router_route_table_id` - (String) The ID of the route table of the Enterprise Edition transit router.
+* `resource_id` - (String) The ID of the network instance.
+* `resource_type` - (String) The type of the network instance.
+* `status` - (String) The status of the route learning correlation.

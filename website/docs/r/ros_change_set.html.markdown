@@ -46,24 +46,24 @@ resource "alicloud_ros_change_set" "example" {
 
 The following arguments are supported:
 
-* `change_set_name` - (Required, ForceNew) The name of the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
-* `change_set_type` - (Optional, ForceNew) The type of the change set. Valid values:  `CREATE`: creates a change set for a new stack. UPDATE: creates a change set for an existing stack. IMPORT: creates a change set for a new stack or an existing stack to import non-ROS-managed resources. If you create a change set for a new stack, ROS creates a stack that has a unique stack ID. The stack is in the REVIEW_IN_PROGRESS state until you execute the change set.  You cannot use the UPDATE type to create a change set for a new stack or the CREATE type to create a change set for an existing stack.
-* `description` - (Optional, ForceNew) The description of the change set. The description can be up to 1,024 bytes in length.
-* `disable_rollback` - (Optional, ForceNew) Specifies whether to disable rollback on stack creation failure. Default value: `false`.  Valid values:  `true`: disables rollback on stack creation failure. false: enables rollback on stack creation failure. Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
-* `notification_urls` - (Optional, ForceNew) The notification urls.
+* `change_set_name` - (Required, ForceNew, String) The name of the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.
+* `change_set_type` - (Optional, ForceNew, String) The type of the change set. Valid values:  `CREATE`: creates a change set for a new stack. UPDATE: creates a change set for an existing stack. IMPORT: creates a change set for a new stack or an existing stack to import non-ROS-managed resources. If you create a change set for a new stack, ROS creates a stack that has a unique stack ID. The stack is in the REVIEW_IN_PROGRESS state until you execute the change set.  You cannot use the UPDATE type to create a change set for a new stack or the CREATE type to create a change set for an existing stack.
+* `description` - (Optional, ForceNew, String) The description of the change set. The description can be up to 1,024 bytes in length.
+* `disable_rollback` - (Optional, ForceNew, Bool) Specifies whether to disable rollback on stack creation failure. Default value: `false`.  Valid values:  `true`: disables rollback on stack creation failure. false: enables rollback on stack creation failure. Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
+* `notification_urls` - (Optional, ForceNew, Set) The notification urls.
 * `parameters` - (Optional, ForceNew, Computed) Parameters. See [`parameters`](#parameters) below.
-* `ram_role_name` - (Optional, ForceNew) The ram role name.
-* `replacement_option` - (Optional, ForceNew) The replacement option.
-* `stack_id` - (Optional, ForceNew, Computed) The ID of the stack for which you want to create the change set. ROS generates the change set by comparing the stack information with the information that you submit, such as a modified template or different inputs.
-* `stack_name` - (Optional, ForceNew) The name of the stack for which you want to create the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.  Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
-* `stack_policy_body` - (Optional, ForceNew) The stack policy body.
-* `stack_policy_during_update_body` - (Optional, ForceNew) The stack policy during update body.
-* `stack_policy_during_update_url` - (Optional, ForceNew) The stack policy during update url.
-* `stack_policy_url` - (Optional, ForceNew) The stack policy url.
-* `template_body` - (Optional, ForceNew) The structure that contains the template body. The template body must be 1 to 524,288 bytes in length.  If the length of the template body is longer than required, we recommend that you add parameters to the HTTP POST request body to avoid request failures due to excessive length of URLs.  You can specify one of TemplateBody or TemplateURL parameters, but you cannot specify both of them.
-* `template_url` - (Optional, ForceNew) The template url.
-* `timeout_in_minutes` - (Optional, ForceNew, Computed) Timeout In Minutes.
-* `use_previous_parameters` - (Optional, ForceNew) The use previous parameters.
+* `ram_role_name` - (Optional, ForceNew, String) The ram role name.
+* `replacement_option` - (Optional, ForceNew, String) The replacement option.
+* `stack_id` - (Optional, ForceNew, Computed, String) The ID of the stack for which you want to create the change set. ROS generates the change set by comparing the stack information with the information that you submit, such as a modified template or different inputs.
+* `stack_name` - (Optional, ForceNew, String) The name of the stack for which you want to create the change set.  The name can be up to 255 characters in length and can contain digits, letters, hyphens (-), and underscores (_). It must start with a digit or letter.  Note This parameter takes effect only when ChangeSetType is set to CREATE or IMPORT.
+* `stack_policy_body` - (Optional, ForceNew, String) The stack policy body.
+* `stack_policy_during_update_body` - (Optional, ForceNew, String) The stack policy during update body.
+* `stack_policy_during_update_url` - (Optional, ForceNew, String) The stack policy during update url.
+* `stack_policy_url` - (Optional, ForceNew, String) The stack policy url.
+* `template_body` - (Optional, ForceNew, String) The structure that contains the template body. The template body must be 1 to 524,288 bytes in length.  If the length of the template body is longer than required, we recommend that you add parameters to the HTTP POST request body to avoid request failures due to excessive length of URLs.  You can specify one of TemplateBody or TemplateURL parameters, but you cannot specify both of them.
+* `template_url` - (Optional, ForceNew, String) The template url.
+* `timeout_in_minutes` - (Optional, ForceNew, Computed, Int) Timeout In Minutes.
+* `use_previous_parameters` - (Optional, ForceNew, Bool) The use previous parameters.
 
 ---
 
@@ -71,15 +71,15 @@ The following arguments are supported:
 
 The parameters supports the following:
 
-* `parameter_key` - (Required) The parameter key.
-* `parameter_value` - (Required) The parameter value.
+* `parameter_key` - (Required, String) The parameter key.
+* `parameter_value` - (Required, String) The parameter value.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Change Set. Value as `change_set_id`.
-* `status` - The status of the change set.
+* `status` - (String) The status of the change set.
 
 ## Timeouts
 

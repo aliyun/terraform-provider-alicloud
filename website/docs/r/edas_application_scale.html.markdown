@@ -112,17 +112,17 @@ resource "alicloud_edas_application_scale" "default" {
 
 The following arguments are supported:
 
-* `app_id` - (Required, ForceNew) The ID of the application that you want to deploy.
-* `deploy_group` - (Required, ForceNew) The ID of the instance group to which you want to add ECS instances to scale out the application.
-* `ecu_info` - (Required, ForceNew) The IDs of the Elastic Compute Unit (ECU) where you want to deploy the application. Type: List.
-* `force_status` - (Optional) This parameter specifies whether to forcibly remove an ECS instance where the application is deployed. It is set as true only after the ECS instance expires. In normal cases, this parameter do not need to be specified.
+* `app_id` - (Required, ForceNew, String) The ID of the application that you want to deploy.
+* `deploy_group` - (Required, ForceNew, String) The ID of the instance group to which you want to add ECS instances to scale out the application.
+* `ecu_info` - (Required, ForceNew, List) The IDs of the Elastic Compute Unit (ECU) where you want to deploy the application. Type: List.
+* `force_status` - (Optional, Bool) This parameter specifies whether to forcibly remove an ECS instance where the application is deployed. It is set as true only after the ECS instance expires. In normal cases, this parameter do not need to be specified.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. The value is formulated as `<app_id>:<ecu1,ecu2>`.
-* `ecc_info` - The ecc information of the resource supplied above. The value is formulated as `<ecc1,ecc2>`.
+* `ecc_info` - (String) The ecc information of the resource supplied above. The value is formulated as `<ecc1,ecc2>`.
 
 ## Import
 

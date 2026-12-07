@@ -117,9 +117,9 @@ resource "alicloud_ecs_ram_role_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `policy` - (Optional) The additional policy. When you attach an instance RAM role to instances, you can specify an additional policy to further limit the permissions of the role.
-* `ram_role_name` - (Required, ForceNew) The name of the instance RAM role.
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `policy` - (Optional, String) The additional policy. When you attach an instance RAM role to instances, you can specify an additional policy to further limit the permissions of the role.
+* `ram_role_name` - (Required, ForceNew, String) The name of the instance RAM role.
 
 ## Attributes Reference
 

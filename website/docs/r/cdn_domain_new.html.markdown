@@ -52,13 +52,13 @@ resource "alicloud_cdn_domain_new" "default" {
 
 The following arguments are supported:
 
-* `cdn_type` - (Required, ForceNew) Cdn type of the accelerated domain. Valid values are `web`, `download`, `video`.
+* `cdn_type` - (Required, ForceNew, String) Cdn type of the accelerated domain. Valid values are `web`, `download`, `video`.
 * `certificate_config` - (Optional, Computed, List) Certificate configuration See [`certificate_config`](#certificate_config) below.
-* `check_url` - (Optional, Available since v1.206.0) Health test URL.
-* `domain_name` - (Required, ForceNew) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
-* `env` - (Optional, Available since v1.236.0) Whether to issue a certificate in grayscale. Value: staging: issued certificate in grayscale. Not passing or passing any other value is a formal certificate.
-* `resource_group_id` - (Optional, Computed, Available since v1.67.0) The ID of the resource group.
-* `scope` - (Optional, Computed) Scope of the accelerated domain. Valid values are `domestic`, `overseas`, `global`. Default value is `domestic`. This parameter's setting is valid Only for the international users and domestic L3 and above users. Value:
+* `check_url` - (Optional, String, Available since v1.206.0) Health test URL.
+* `domain_name` - (Required, ForceNew, String) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
+* `env` - (Optional, String, Available since v1.236.0) Whether to issue a certificate in grayscale. Value: staging: issued certificate in grayscale. Not passing or passing any other value is a formal certificate.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.67.0) The ID of the resource group.
+* `scope` - (Optional, Computed, String) Scope of the accelerated domain. Valid values are `domestic`, `overseas`, `global`. Default value is `domestic`. This parameter's setting is valid Only for the international users and domestic L3 and above users. Value:
   - `domestic`: Mainland China only.
   - `overseas`: Global (excluding Mainland China).
   - `global`: global.
@@ -66,7 +66,7 @@ The following arguments are supported:
 
   -> **NOTE:** From version 1.236.0, `scope` can be modified.
 * `sources` - (Required, Set) The source address list of the accelerated domain. Defaults to `null`. See [`sources`](#sources) below.
-* `status` - (Optional, Computed) The status of the resource, valid values: `online`, `offline`.
+* `status` - (Optional, Computed, String) The status of the resource, valid values: `online`, `offline`.
 * `tags` - (Optional, Map, Available since v1.55.2) The tag of the resource
 
 ---
@@ -75,17 +75,17 @@ The following arguments are supported:
 
 The certificate_config supports the following:
 
-* `cert_id` - (Optional, Computed, Available since v1.206.0) The ID of the certificate. It takes effect only when CertType = cas.
-* `cert_name` - (Optional, Computed) Certificate name, only flyer names are supported.
-* `cert_region` - (Optional, Computed, Available since v1.206.0) The certificate region, which takes effect only when CertType = cas, supports cn-hangzhou (domestic) and ap-southeast-1 (International), and is cn-hangzhou by default.
-* `cert_type` - (Optional, Computed) Certificate type. Value:
+* `cert_id` - (Optional, Computed, String, Available since v1.206.0) The ID of the certificate. It takes effect only when CertType = cas.
+* `cert_name` - (Optional, Computed, String) Certificate name, only flyer names are supported.
+* `cert_region` - (Optional, Computed, String, Available since v1.206.0) The certificate region, which takes effect only when CertType = cas, supports cn-hangzhou (domestic) and ap-southeast-1 (International), and is cn-hangzhou by default.
+* `cert_type` - (Optional, Computed, String) Certificate type. Value:
   - **upload**: upload certificate.
   - **cas**: Cloud Shield certificate.
   - **free**: free certificate.
   > If the certificate type is **cas**, **PrivateKey** does not need to pass parameters.
-* `private_key` - (Optional, Sensitive) The content of the private key. If the certificate is not enabled, you do not need to enter the content of the private key. To configure the certificate, enter the content of the private key.
-* `server_certificate` - (Optional, Computed, Sensitive) The content of the security certificate. If the certificate is not enabled, you do not need to enter the content of the security certificate. Please enter the content of the certificate to configure the certificate.
-* `server_certificate_status` - (Optional) Whether the HTTPS certificate is enabled. Value:
+* `private_key` - (Optional, Sensitive, String) The content of the private key. If the certificate is not enabled, you do not need to enter the content of the private key. To configure the certificate, enter the content of the private key.
+* `server_certificate` - (Optional, Computed, Sensitive, String) The content of the security certificate. If the certificate is not enabled, you do not need to enter the content of the security certificate. Please enter the content of the certificate to configure the certificate.
+* `server_certificate_status` - (Optional, String) Whether the HTTPS certificate is enabled. Value:
   - **on**(default): enabled.
   - **off** : not enabled.
 
@@ -95,10 +95,10 @@ The certificate_config supports the following:
 
 The sources supports the following:
 
-* `content` - (Optional) The address of source. Valid values can be ip or doaminName. Each item's `content` can not be repeated.
+* `content` - (Optional, String) The address of source. Valid values can be ip or doaminName. Each item's `content` can not be repeated.
 * `port` - (Optional, Int) The port of source. Valid values are `443` and `80`. Default value is `80`.
 * `priority` - (Optional, Int) Priority of the source. Valid values are `0` and `100`. Default value is `20`.
-* `type` - (Optional) The type of the source. Valid values are `common`, `domain`, `ipaddr`, `oss`.
+* `type` - (Optional, String) The type of the source. Valid values are `common`, `domain`, `ipaddr`, `oss`.
 * `weight` - (Optional, Int) Weight of the source. Valid values are from `0` to `100`. Default value is `10`, but if type is `ipaddr`, the value can only be `10`.
 
 ## Attributes Reference
@@ -106,7 +106,7 @@ The sources supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. It is the same as the `domain_name`.
-* `cname` - The CNAME domain name corresponding to the accelerated domain name.
+* `cname` - (String) The CNAME domain name corresponding to the accelerated domain name.
 
 ## Timeouts
 

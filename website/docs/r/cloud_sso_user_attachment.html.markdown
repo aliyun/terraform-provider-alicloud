@@ -76,9 +76,9 @@ locals {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew) The ID of the directory.
-* `group_id` - (Required, ForceNew) The ID of the group.
-* `user_id` - (Required, ForceNew) The ID of the user.
+* `directory_id` - (Required, ForceNew, String) The ID of the directory.
+* `group_id` - (Required, ForceNew, String) The ID of the group.
+* `user_id` - (Required, ForceNew, String) The ID of the user.
 
 ## Attributes Reference
 

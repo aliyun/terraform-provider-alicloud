@@ -29,16 +29,16 @@ output "first_fc_custom_domain_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of functions ids.
-* `name_regex` - (Optional) A regex string to filter results by Function Compute custom domain name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of functions ids.
+* `name_regex` - (Optional, String) A regex string to filter results by Function Compute custom domain name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of custom domain ids.
-* `names` - A list of custom domain names.
+* `ids` - (List) A list of custom domain ids.
+* `names` - (List) A list of custom domain names.
 * `domains` - A list of custom domains.
 
 ---
@@ -47,13 +47,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The domains supports the following attributes:
 
-* `id` - The custom domain id, same as domain name.
-* `domain_name` - The custom domain name.
-* `protocol` - The custom domain protocol.
-* `account_id` - The account id.
-* `api_version` - The API version of the Function Compute service.
-* `created_time` - The created time of the custom domain.
-* `last_modified_time` - The last modified time of the custom domain.
+* `id` - (String) The custom domain id, same as domain name.
+* `domain_name` - (String) The custom domain name.
+* `protocol` - (String) The custom domain protocol.
+* `account_id` - (String) The account id.
+* `api_version` - (String) The API version of the Function Compute service.
+* `created_time` - (String) The created time of the custom domain.
+* `last_modified_time` - (String) The last modified time of the custom domain.
 * `route_config` - The configuration of domain route, mapping the path and Function Compute function.
 * `cert_config` - The configuration of HTTPS certificate.
 
@@ -63,11 +63,11 @@ The domains supports the following attributes:
 
 The route_config supports the following attributes:
 
-* `path` - The path that requests are routed from.
-* `service_name` - The name of the Function Compute service that requests are routed to.
-* `function_name` - The name of the Function Compute function that requests are routed to.
-* `qualifier` - The version or alias of the Function Compute service that requests are routed to. For example, qualifier v1 indicates that the requests are routed to the version 1 Function Compute service.
-* `methods` - The requests of the specified HTTP methos are routed from. Valid method: GET, POST, DELETE, HEAD, PUT and PATCH. For example, "GET, HEAD" methods indicate that only requests from GET and HEAD methods are routed.
+* `path` - (String) The path that requests are routed from.
+* `service_name` - (String) The name of the Function Compute service that requests are routed to.
+* `function_name` - (String) The name of the Function Compute function that requests are routed to.
+* `qualifier` - (String) The version or alias of the Function Compute service that requests are routed to. For example, qualifier v1 indicates that the requests are routed to the version 1 Function Compute service.
+* `methods` - (List) The requests of the specified HTTP methos are routed from. Valid method: GET, POST, DELETE, HEAD, PUT and PATCH. For example, "GET, HEAD" methods indicate that only requests from GET and HEAD methods are routed.
 
 ---
 
@@ -75,5 +75,5 @@ The route_config supports the following attributes:
 
 The cert_config supports the following attributes:
 
-* `cert_name` - The name of the certificate.
-* `certificate` - Certificate data of the HTTPS certificates, follow the `pem`.
+* `cert_name` - (String) The name of the certificate.
+* `certificate` - (String) Certificate data of the HTTPS certificates, follow the `pem`.

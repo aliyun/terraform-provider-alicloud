@@ -48,7 +48,7 @@ resource "alicloud_ecs_image_component" "example" {
 
 The following arguments are supported:
 
-* `component_type` - (Optional, ForceNew, Computed) The component type. Supports mirrored build components and test components.
+* `component_type` - (Optional, ForceNew, Computed, String) The component type. Supports mirrored build components and test components.
 
   Value range:
   - Build
@@ -58,17 +58,17 @@ The following arguments are supported:
 
   -> **NOTE:**  Build components can only be used in build templates and test components can only be used in test templates.
 
-* `component_version` - (Optional, ForceNew, Computed, Available since v1.235.0) The component version number, which is used in conjunction with the component name, is in the format of major.minor.patch and is a non-negative integer.
+* `component_version` - (Optional, ForceNew, Computed, String, Available since v1.235.0) The component version number, which is used in conjunction with the component name, is in the format of major.minor.patch and is a non-negative integer.
 
   The default value is `(x+1).0.0`, where x is the maximum major version of the current component.
-* `content` - (Required, ForceNew) Component content. Consists of multiple commands. The maximum number of commands cannot exceed 127. Details of supported commands and command formats,
-* `description` - (Optional, ForceNew) Description information. It must be 2 to 256 characters in length and cannot start with http:// or https.
-* `image_component_name` - (Optional, ForceNew, Computed) The component name. It must be 2 to 128 characters in length and start with an uppercase letter or a Chinese character. It cannot start with http:// or https. Can contain Chinese, English, numbers, half-length colons (:), underscores (_), half-length periods (.), or dashes (-).
+* `content` - (Required, ForceNew, String) Component content. Consists of multiple commands. The maximum number of commands cannot exceed 127. Details of supported commands and command formats,
+* `description` - (Optional, ForceNew, String) Description information. It must be 2 to 256 characters in length and cannot start with http:// or https.
+* `image_component_name` - (Optional, ForceNew, Computed, String) The component name. It must be 2 to 128 characters in length and start with an uppercase letter or a Chinese character. It cannot start with http:// or https. Can contain Chinese, English, numbers, half-length colons (:), underscores (_), half-length periods (.), or dashes (-).
 
   -> **NOTE:**  When `Name` is not set, the `ImageComponentId` return value is used by default.
 
-* `resource_group_id` - (Optional, Computed) The ID of the enterprise resource group to which the created image component belongs.
-* `system_type` - (Optional, ForceNew, Computed) The operating system supported by the component.
+* `resource_group_id` - (Optional, Computed, String) The ID of the enterprise resource group to which the created image component belongs.
+* `system_type` - (Optional, ForceNew, Computed, String) The operating system supported by the component.
 
   Value range:
   - Linux
@@ -82,7 +82,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - Component creation time.
+* `create_time` - (String) Component creation time.
 
 ## Timeouts
 

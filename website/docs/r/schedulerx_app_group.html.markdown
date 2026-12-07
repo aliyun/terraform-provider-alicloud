@@ -62,31 +62,31 @@ resource "alicloud_schedulerx_app_group" "default" {
 
 The following arguments are supported:
 
-* `app_name` - (Required, ForceNew) Application Name
+* `app_name` - (Required, ForceNew, String) Application Name
 * `app_type` - (Optional, Int) Application type.
   - 1, general application.
   - 2, k8s application.
-* `app_version` - (Optional, Computed) Application Version, 1: Basic Edition, 2: Professional Edition
-* `delete_jobs` - (Optional) Whether to delete the task in the application Group. The values are as follows:
+* `app_version` - (Optional, Computed, String) Application Version, 1: Basic Edition, 2: Professional Edition
+* `delete_jobs` - (Optional, Bool) Whether to delete the task in the application Group. The values are as follows:
   - `true`: Delete.
   - `false`: Do not delete.
-* `description` - (Optional) Application Description
-* `enable_log` - (Optional) Whether to enable the log.
+* `description` - (Optional, String) Application Description
+* `enable_log` - (Optional, Bool) Whether to enable the log.
   - true: On
   - false: Close
-* `group_id` - (Required, ForceNew) Application ID
+* `group_id` - (Required, ForceNew, String) Application ID
 * `max_concurrency` - (Optional, Int) The maximum number of instances running at the same time. The default value is 1, that is, the last trigger is not completed, and the next trigger will not be performed even at the running time.
 * `max_jobs` - (Optional, ForceNew, Computed, Int) Application Grouping Configurable Maximum Number of Tasks
-* `monitor_config_json` - (Optional) Alarm configuration JSON field. Supported keys include `sendChannel` (alarm channels, e.g. `"sms,ding"`), `alarmType` (alarm type, e.g. `"Contacts"` or `"CustomContacts"`), and `webhookIsAtAll` (whether webhook @all).
+* `monitor_config_json` - (Optional, String) Alarm configuration JSON field. Supported keys include `sendChannel` (alarm channels, e.g. `"sms,ding"`), `alarmType` (alarm type, e.g. `"Contacts"` or `"CustomContacts"`), and `webhookIsAtAll` (whether webhook @all).
 
   -> **NOTE:** When `monitor_contacts_json` is specified, `alarmType` must be explicitly included in `monitor_config_json` (typically `"CustomContacts"` for custom contacts or `"Contacts"` for contact groups); otherwise the API will automatically append `alarmType` which causes configuration drift on subsequent plans.
-* `monitor_contacts_json` - (Optional) Alarm contact JSON format.
+* `monitor_contacts_json` - (Optional, String) Alarm contact JSON format.
 
   -> **NOTE:** This field only takes effect when `monitor_config_json` contains an `alarmType` value (e.g. `"CustomContacts"` or `"Contacts"`). The format depends on `alarmType`: for `"CustomContacts"`, use `[{"userName":"name","userPhone":"phone","ding":"webhook_url"}]`; for `"Contacts"`, use `[{"name":"contact_group_name"}]`.
-* `namespace` - (Required, ForceNew) The namespace ID, which is obtained on the namespace page of the console.
-* `namespace_name` - (Required) The namespace name.
-* `namespace_source` - (Optional) Not supported for the time being, no need to fill in.
-* `schedule_busy_workers` - (Optional) Whether to schedule a busy machine.
+* `namespace` - (Required, ForceNew, String) The namespace ID, which is obtained on the namespace page of the console.
+* `namespace_name` - (Required, String) The namespace name.
+* `namespace_source` - (Optional, String) Not supported for the time being, no need to fill in.
+* `schedule_busy_workers` - (Optional, Bool) Whether to schedule a busy machine.
 
 ## Attributes Reference
 

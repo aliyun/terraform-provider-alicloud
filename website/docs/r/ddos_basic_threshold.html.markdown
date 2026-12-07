@@ -91,19 +91,19 @@ resource "alicloud_ddos_basic_threshold" "example" {
 
 The following arguments are supported:
 
-* `instance_type` - (Required, ForceNew) The type of the Instance. Valid values: `ecs`,`slb`,`eip`.
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `internet_ip` - (Required, ForceNew) The IP address of the public IP address asset.
-* `bps` - (Required) Specifies the traffic scrubbing threshold. Unit: Mbit/s. The traffic scrubbing threshold cannot exceed the peak inbound or outbound Internet traffic, whichever is larger, of the asset.
-* `pps` - (Required) The current message number cleaning threshold. Unit: pps.
+* `instance_type` - (Required, ForceNew, String) The type of the Instance. Valid values: `ecs`,`slb`,`eip`.
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `internet_ip` - (Required, ForceNew, String) The IP address of the public IP address asset.
+* `bps` - (Required, Int) Specifies the traffic scrubbing threshold. Unit: Mbit/s. The traffic scrubbing threshold cannot exceed the peak inbound or outbound Internet traffic, whichever is larger, of the asset.
+* `pps` - (Required, Int) The current message number cleaning threshold. Unit: pps.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Threshold. It formats as `<instance_type>:<instance_id>:<internet_ip>`.
-* `max_bps` - Maximum flow cleaning threshold. Unit: Mbps.
-* `max_pps` - The maximum number of messages cleaning threshold. Unit: pps.
+* `max_bps` - (Int) Maximum flow cleaning threshold. Unit: Mbps.
+* `max_pps` - (Int) The maximum number of messages cleaning threshold. Unit: pps.
 
 ## Timeouts
 

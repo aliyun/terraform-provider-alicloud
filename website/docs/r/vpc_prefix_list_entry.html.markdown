@@ -77,9 +77,9 @@ resource "alicloud_vpc_prefix_list_entry" "default" {
 
 The following arguments are supported:
 
-* `prefix_list_id` - (Required, ForceNew) The ID of the prefix list that holds the entry. The prefix list must be a user-created, non-shared prefix list in the current region.
-* `cidr` - (Required, ForceNew) The CIDR block of the entry. Its address family must match the `ip_version` of the prefix list. The API requires the canonical spelling of a CIDR, so non-canonical IPv6 forms (for example `2408:4004:0000::/48`) are sent in canonical form (`2408:4004::/48`); the configured spelling is preserved in the state and the ID, and reads match the cloud entry by network equality.
-* `description` - (Optional) The description of the CIDR entry. It must be 1 to 128 characters in length, cannot start with `http://` or `https://`, and cannot contain line terminators or characters outside the Unicode Basic Multilingual Plane; plan-time validation rejects those spellings that the backend would reject with `IllegalParam.CidrName`. Changing the description updates the entry in place without replacing it. An entry can also be created without a description. However, clearing the description of an entry that already has one is not supported and is rejected at plan time: the API has no native way to clear a description, and emulating it by removing and re-adding the entry is not atomic.
+* `prefix_list_id` - (Required, ForceNew, String) The ID of the prefix list that holds the entry. The prefix list must be a user-created, non-shared prefix list in the current region.
+* `cidr` - (Required, ForceNew, String) The CIDR block of the entry. Its address family must match the `ip_version` of the prefix list. The API requires the canonical spelling of a CIDR, so non-canonical IPv6 forms (for example `2408:4004:0000::/48`) are sent in canonical form (`2408:4004::/48`); the configured spelling is preserved in the state and the ID, and reads match the cloud entry by network equality.
+* `description` - (Optional, String) The description of the CIDR entry. It must be 1 to 128 characters in length, cannot start with `http://` or `https://`, and cannot contain line terminators or characters outside the Unicode Basic Multilingual Plane; plan-time validation rejects those spellings that the backend would reject with `IllegalParam.CidrName`. Changing the description updates the entry in place without replacing it. An entry can also be created without a description. However, clearing the description of an entry that already has one is not supported and is rejected at plan time: the API has no native way to clear a description, and emulating it by removing and re-adding the entry is not atomic.
 
   ~> **WARNING:** Do not remove `description` from the configuration of an entry that already has one. Terraform rejects the change with an error and sends nothing to the cloud, so the entry keeps its description. This rejection is deliberate: the API has no non-destructive way to clear a description. If you truly need an entry without a description, the only option is to delete the entry and create it again yourself (remove the resource, apply, then re-add it without `description`). That is a **destructive manual operation, not a workaround Terraform performs automatically**: the CIDR temporarily disappears from the prefix list while route tables and network ACLs associated with the list still reference it, and the delete and re-add are not atomic — if the re-add fails, the entry stays missing until you retry. Never script it as a routine description update.
 
@@ -88,8 +88,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in format `<prefix_list_id>#<cidr>`, for example `pl-4gw8vnh0q2b7xxxxxxxx#10.0.0.0/8`.
-* `region_id` - The region ID of the prefix list the entry belongs to.
-* `status` - The status of the parent prefix list (`Created`, `Modifying`, or `Deleted`). Entries have no status of their own; the parent list's status is the only convergence signal.
+* `region_id` - (String) The region ID of the prefix list the entry belongs to.
+* `status` - (String) The status of the parent prefix list (`Created`, `Modifying`, or `Deleted`). Entries have no status of their own; the parent list's status is the only convergence signal.
 
 ## Timeouts
 

@@ -106,10 +106,10 @@ resource "alicloud_amqp_open_source_account" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Description
-* `instance_id` - (Required, ForceNew) Instance ID
-* `password` - (Required, Sensitive) User password
-* `user_name` - (Required, ForceNew) User name
+* `description` - (Optional, String) Description
+* `instance_id` - (Required, ForceNew, String) Instance ID
+* `password` - (Required, Sensitive, String) User password
+* `user_name` - (Required, ForceNew, String) User name
 
 ## Attributes Reference
 

@@ -32,17 +32,17 @@ resource "alicloud_dns" "dns" {
 
 The following arguments are supported:
 
-* `name` - (Required, ForceNew) Name of the domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
-* `group_id` - (Optional) Id of the group in which the domain will add. If not supplied, then use default group.
-* `resource_group_id` - (Optional, ForceNew, Available in 1.59.0+) The Id of resource group which the dns belongs.
+* `name` - (Required, ForceNew, String) Name of the domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
+* `group_id` - (Optional, String) Id of the group in which the domain will add. If not supplied, then use default group.
+* `resource_group_id` - (Optional, ForceNew, String, Available in 1.59.0+) The Id of resource group which the dns belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - This ID of this resource. The value is set to `domain_name`.
-* `domain_id` - The domain ID.
-* `dns_server` - A list of the dns server name.
+* `domain_id` - (String) The domain ID.
+* `dns_server` - (Set) A list of the dns server name.
 
 ## Import
 

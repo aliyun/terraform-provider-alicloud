@@ -55,25 +55,25 @@ Terraform cannot destroy resource `alicloud_ddosbgp_instance`. Terraform will re
 The following arguments are supported:
 
 * `bandwidth` - (Required, ForceNew, Int) The bandwidth of the package configuration.
-* `base_bandwidth` - (Optional, ForceNew) The basic protection bandwidth of the Anti-DDoS Origin Enterprise instance. Default value: `20`. Valid values: `20`.
-* `instance_name` - (Optional, Computed, Available since v1.259.0) The name of the instance.
+* `base_bandwidth` - (Optional, ForceNew, Int) The basic protection bandwidth of the Anti-DDoS Origin Enterprise instance. Default value: `20`. Valid values: `20`.
+* `instance_name` - (Optional, Computed, String, Available since v1.259.0) The name of the instance.
 * `ip_count` - (Required, ForceNew, Int) The number of IP addresses that can be protected by the Anti-DDoS Origin Enterprise instance.
-* `ip_type` - (Required, ForceNew) The protection IP address type of the protection package. Valid values:
+* `ip_type` - (Required, ForceNew, String) The protection IP address type of the protection package. Valid values:
   - `IPv4`
   - `IPv6`
 * `normal_bandwidth` - (Required, ForceNew, Int) The normal clean bandwidth. Unit: Mbit/s.
-* `period` - (Optional) The duration that you will buy Ddosbgp instance (in month). Valid values: `1~9`, 12, 24, 36. Default to `12`. At present, the provider does not support modify "period".
-* `resource_group_id` - (Optional, Computed, Available since v1.259.0) Resource Group ID
+* `period` - (Optional, Int) The duration that you will buy Ddosbgp instance (in month). Valid values: `1~9`, 12, 24, 36. Default to `12`. At present, the provider does not support modify "period".
+* `resource_group_id` - (Optional, Computed, String, Available since v1.259.0) Resource Group ID
 * `tags` - (Optional, Map, Available since v1.259.0) The key of the tag that is added to the Anti-DDoS Origin instance.
-* `type` - (Optional, ForceNew, Computed) The protection package type of the DDoS native protection instance. Default value: `Enterprise`. Valid values: `Enterprise`, `Professional`.
-* `name` - (Optional, Deprecated since v1.259.0) Field `name` has been deprecated from provider version 1.259.0. New field `instance_name` instead.
+* `type` - (Optional, ForceNew, Computed, String) The protection package type of the DDoS native protection instance. Default value: `Enterprise`. Valid values: `Enterprise`, `Professional`.
+* `name` - (Optional, Deprecated since v1.259.0, String) Field `name` has been deprecated from provider version 1.259.0. New field `instance_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - (Available since v1.259.0) The status of the Instance.
+* `status` - (String, Available since v1.259.0) The status of the Instance.
 
 ## Timeouts
 

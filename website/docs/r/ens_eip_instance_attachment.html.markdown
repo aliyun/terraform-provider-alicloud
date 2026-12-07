@@ -82,14 +82,14 @@ resource "alicloud_ens_eip_instance_attachment" "default" {
 
 The following arguments are supported:
 
-* `allocation_id` - (Required, ForceNew) The first ID of the resource
-* `instance_id` - (Required, ForceNew) Instance ID
-* `instance_type` - (Optional, ForceNew, Computed) The type of the EIP instance. Value:
+* `allocation_id` - (Required, ForceNew, String) The first ID of the resource
+* `instance_id` - (Required, ForceNew, String) Instance ID
+* `instance_type` - (Optional, ForceNew, Computed, String) The type of the EIP instance. Value:
   - `Nat`:NAT gateway.
   - `SlbInstance`: Server Load Balancer (ELB).
   - `NetworkInterface`: Secondary ENI.
   - `EnsInstance` (default): The ENS instance.
-* `standby` - (Optional, ForceNew) Indicates whether the EIP is a backup EIP. Value:
+* `standby` - (Optional, ForceNew, Bool) Indicates whether the EIP is a backup EIP. Value:
   - true: Spare.
   - false: not standby.
 
@@ -98,7 +98,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<allocation_id>:<instance_id>:<instance_type>`.
-* `status` - The status of the EIP.
+* `status` - (String) The status of the EIP.
 
 ## Timeouts
 

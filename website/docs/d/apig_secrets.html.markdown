@@ -90,17 +90,17 @@ output "apig_secrets_id_0" {
 The following attributes are exported:
 
 * `ids` - (Optional, Computed, List) A list of Secret IDs.
-* `name_regex` - (Optional) A regex string to filter results by Secret name.
-* `gateway_type` - (Optional) The gateway type associated with the secret. Valid values: `AI`, `API`.
-* `name_like` - (Optional) The secret name. Fuzzy match is supported.
-* `status` - (Optional) The current status of the secret. Valid values: `ENABLE`, `DISABLE`, `DELETED`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by Secret name.
+* `gateway_type` - (Optional, String) The gateway type associated with the secret. Valid values: `AI`, `API`.
+* `name_like` - (Optional, String) The secret name. Fuzzy match is supported.
+* `status` - (Optional, String) The current status of the secret. Valid values: `ENABLE`, `DISABLE`, `DELETED`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Secret names.
+* `names` - (List) A list of Secret names.
 * `secrets` - A list of Secrets.
 
 ---
@@ -109,16 +109,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The secrets supports the following attributes:
 
-* `id` - The ID of the resource supplied above.
-* `secret_id` - The secret ID.
-* `gateway_type` - The gateway type.
-* `name` - The secret name.
-* `description` - The secret description.
-* `secret_source` - The secret source.
-* `reference_count` - The reference count of the secret.
-* `status` - The status of the secret.
-* `create_timestamp` - The creation timestamp of the secret.
-* `update_timestamp` - The update timestamp of the secret.
+* `id` - (String) The ID of the resource supplied above.
+* `secret_id` - (String) The secret ID.
+* `gateway_type` - (String) The gateway type.
+* `name` - (String) The secret name.
+* `description` - (String) The secret description.
+* `secret_source` - (String) The secret source.
+* `reference_count` - (Int) The reference count of the secret.
+* `status` - (String) The status of the secret.
+* `create_timestamp` - (String) The creation timestamp of the secret.
+* `update_timestamp` - (String) The update timestamp of the secret.
 * `kms_config` - The KMS config of the secret.
 
 ---
@@ -127,7 +127,7 @@ The secrets supports the following attributes:
 
 The kms_config supports the following attributes:
 
-* `kms_instance_id` - The KMS instance ID.
-* `kms_key_id` - The KMS key ID.
-* `kms_secret_arn` - The KMS secret arn.
-* `version_id` - The version ID.
+* `kms_instance_id` - (String) The KMS instance ID.
+* `kms_key_id` - (String) The KMS key ID.
+* `kms_secret_arn` - (String) The KMS secret arn.
+* `version_id` - (String) The version ID.

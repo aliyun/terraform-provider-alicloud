@@ -76,17 +76,17 @@ resource "alicloud_ecs_network_interface_permission" "example" {
 
 The following arguments are supported:
 
-* `account_id` - (Required, ForceNew) Alibaba Cloud Partner (Certified ISV) account ID or individual user ID.
-* `network_interface_id` - (Required, ForceNew) The ID of the network interface.
-* `permission` - (Required, ForceNew) The permissions of the Network Interface. Valid values: `InstanceAttach`. `InstanceAttach`: Allows authorized users to mount your ENI to the other ECS instance. The ECS instance must be in the same zone as the ENI.
-* `force` - (Optional, ForceNew) Whether to force deletion of Network Interface Permission. Default value: `true`.
+* `account_id` - (Required, ForceNew, String) Alibaba Cloud Partner (Certified ISV) account ID or individual user ID.
+* `network_interface_id` - (Required, ForceNew, String) The ID of the network interface.
+* `permission` - (Required, ForceNew, String) The permissions of the Network Interface. Valid values: `InstanceAttach`. `InstanceAttach`: Allows authorized users to mount your ENI to the other ECS instance. The ECS instance must be in the same zone as the ENI.
+* `force` - (Optional, ForceNew, Bool) Whether to force deletion of Network Interface Permission. Default value: `true`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Network Interface Permission.
-* `status` - The Status of the Network Interface Permissions. Valid values: `Pending`, `Granted`, `Revoking`, `Revoked`.
+* `status` - (String) The Status of the Network Interface Permissions. Valid values: `Pending`, `Granted`, `Revoking`, `Revoked`.
 
 ## Timeouts
 

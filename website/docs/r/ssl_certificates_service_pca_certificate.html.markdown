@@ -47,7 +47,7 @@ resource "alicloud_ssl_certificates_service_pca_certificate" "default" {
 
 The following arguments are supported:
 
-* `algorithm` - (Optional, ForceNew, Computed) The key algorithm type of the root CA certificate. The key algorithm is expressed in the format `_`. Valid values:
+* `algorithm` - (Optional, ForceNew, Computed, String) The key algorithm type of the root CA certificate. The key algorithm is expressed in the format `_`. Valid values:
   - `RSA_1024`: Corresponds to the signature algorithm Sha256WithRSA.
   - `RSA_2048`: Corresponds to the signature algorithm Sha256WithRSA.
   - `RSA_4096`: Corresponds to the signature algorithm Sha256WithRSA.
@@ -60,15 +60,15 @@ The encryption algorithm of the root CA certificate must match the **certificate
 
 -> **NOTE:** If `certificate_type` is set to `SUB_ROOT`, `algorithm` is required.
 
-* `alias_name` - (Optional, Available since v1.266.0) A custom alias for the certificate, used to define a user-friendly name.
+* `alias_name` - (Optional, String, Available since v1.266.0) A custom alias for the certificate, used to define a user-friendly name.
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `common_name` - (Required, ForceNew) The common name or short name of the organization. Chinese characters, English letters, and other characters are supported.
-* `country_code` - (Optional, ForceNew) The two-letter uppercase alphabetic code representing the country or region where the organization is located. For example, `CN` represents China and `US` represents the United States.
+* `common_name` - (Required, ForceNew, String) The common name or short name of the organization. Chinese characters, English letters, and other characters are supported.
+* `country_code` - (Optional, ForceNew, String) The two-letter uppercase alphabetic code representing the country or region where the organization is located. For example, `CN` represents China and `US` represents the United States.
 For country codes, see the **International Codes** section in [Managing Company Information](https://help.aliyun.com/document_detail/198289.html).
 * `crl_day` - (Optional, ForceNew, Computed, Int, Available since v1.269.0) The interval (in days) for updating the Certificate Revocation List (CRL).
-* `enable_crl` - (Optional, Available since v1.269.0) Specifies whether to enable CRL.
+* `enable_crl` - (Optional, Bool, Available since v1.269.0) Specifies whether to enable CRL.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
@@ -76,22 +76,22 @@ For country codes, see the **International Codes** section in [Managing Company 
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `locality` - (Required, ForceNew) The name of the city where the organization is located.
-* `organization` - (Required, ForceNew) The name of the organization associated with the CA certificate.
-* `organization_unit` - (Required, ForceNew) The name of the department or branch within the organization
-* `parent_identifier` - (Optional, ForceNew, Available since v1.269.0) Parent node identifier.
+* `locality` - (Required, ForceNew, String) The name of the city where the organization is located.
+* `organization` - (Required, ForceNew, String) The name of the organization associated with the CA certificate.
+* `organization_unit` - (Required, ForceNew, String) The name of the department or branch within the organization
+* `parent_identifier` - (Optional, ForceNew, String, Available since v1.269.0) Parent node identifier.
 * `path_len_constraint` - (Optional, Int, Available since v1.269.0) The maximum depth of subordinate CA levels allowed under this CA.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `resource_group_id` - (Optional, Computed, Available since v1.266.0) A resource property field representing the resource group.
-* `state` - (Required, ForceNew) The name of the province, municipality directly under the central government, or autonomous region where the organization is located
+* `resource_group_id` - (Optional, Computed, String, Available since v1.266.0) A resource property field representing the resource group.
+* `state` - (Required, ForceNew, String) The name of the province, municipality directly under the central government, or autonomous region where the organization is located
 * `tags` - (Optional, Map, Available since v1.266.0) Tags
 * `years` - (Required, ForceNew, Int) The validity period of the root CA certificate, in years.
 
   -> **NOTE:**  We recommend setting it to 5–10 years.
 
-* `certificate_type` - (Optional, ForceNew, Computed, Available since v1.269.0) The type of the CA certificate. Default value: `ROOT`. Valid values:
+* `certificate_type` - (Optional, ForceNew, Computed, String, Available since v1.269.0) The type of the CA certificate. Default value: `ROOT`. Valid values:
   - `ROOT`: A root CA certificate.
   - `SUB_ROOT`: A subordinate CA certificate.
 
@@ -100,7 +100,7 @@ For country codes, see the **International Codes** section in [Managing Company 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - The current CA status.
+* `status` - (String) The current CA status.
 
 ## Timeouts
 

@@ -115,25 +115,25 @@ output "encrypted_secret" {
 
 The following arguments are supported:
 
-* `status` - (Optional, Computed) The status of the AccessKey. Value:
+* `status` - (Optional, Computed, String) The status of the AccessKey. Value:
   - Active: Activated.
   - Inactive: Disabled.
-* `user_name` - (Optional, ForceNew) The RAM user name.
-* `secret_file` - (Optional, ForceNew) The name of file that can save access key id and access key secret. Strongly suggest you to specified it when you creating access key, otherwise, you wouldn't get its secret ever.
-* `pgp_key` - (Optional, ForceNew, Available since v1.47.0) Either a base-64 encoded PGP public key, or a keybase username in the form `keybase:some_person_that_exists`
+* `user_name` - (Optional, ForceNew, String) The RAM user name.
+* `secret_file` - (Optional, ForceNew, String) The name of file that can save access key id and access key secret. Strongly suggest you to specified it when you creating access key, otherwise, you wouldn't get its secret ever.
+* `pgp_key` - (Optional, ForceNew, String, Available since v1.47.0) Either a base-64 encoded PGP public key, or a keybase username in the form `keybase:some_person_that_exists`
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - (Available since v1.246.0) The create time of the AccessKey.
-* `secret` - (Sensitive, Available since v1.98.0) The secret access key. Note that this will be written to the state file.
+* `create_time` - (String, Available since v1.246.0) The create time of the AccessKey.
+* `secret` - (Sensitive, String, Available since v1.98.0) The secret access key. Note that this will be written to the state file.
 If you use this, please protect your backend state file judiciously.
 Alternatively, you may supply a `pgp_key` instead, which will prevent the secret from being stored in plaintext,
 at the cost of preventing the use of the secret key in automation.
-* `key_fingerprint` - (Available since v1.47.0) The fingerprint of the PGP key used to encrypt the secret
-* `encrypted_secret` - (Available since v1.47.0) The encrypted secret, base64 encoded. ~> NOTE: The encrypted secret may be decrypted using the command line, for example: `terraform output encrypted_secret | base64 --decode | keybase pgp decrypt`.
+* `key_fingerprint` - (String, Available since v1.47.0) The fingerprint of the PGP key used to encrypt the secret
+* `encrypted_secret` - (String, Available since v1.47.0) The encrypted secret, base64 encoded. ~> NOTE: The encrypted secret may be decrypted using the command line, for example: `terraform output encrypted_secret | base64 --decode | keybase pgp decrypt`.
 
 ## Timeouts
 

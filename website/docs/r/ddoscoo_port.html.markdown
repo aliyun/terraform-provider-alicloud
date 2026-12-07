@@ -58,17 +58,17 @@ resource "alicloud_ddoscoo_port" "default" {
 
 The following arguments are supported:
 
-* `backend_port` - (Optional, ForceNew) The port of the origin server. Valid values: `0` to `65535`.
+* `backend_port` - (Optional, ForceNew, String) The port of the origin server. Valid values: `0` to `65535`.
 
 * `config` - (Optional, Computed, List, Available since v1.230.0) Session persistence settings for port forwarding rules. Use a string representation in JSON format. The specific structure is described as follows.
   - `PersistenceTimeout`: is of Integer type and is required. The timeout period of the session. Value range: `30` to `3600`, in seconds. The default value is `0`, which is closed. See [`config`](#config) below.
 * `frontend_port` - (Required, ForceNew, String) The forwarding port to query. Valid values: `0` to `65535`.
 
-* `frontend_protocol` - (Required, ForceNew) The type of the forwarding protocol to query. Valid values:
+* `frontend_protocol` - (Required, ForceNew, String) The type of the forwarding protocol to query. Valid values:
   - `tcp`
   - `udp`
 
-* `instance_id` - (Required, ForceNew) The ID of the Anti-DDoS Pro or Anti-DDoS Premium instance to which the port forwarding rule belongs.
+* `instance_id` - (Required, ForceNew, String) The ID of the Anti-DDoS Pro or Anti-DDoS Premium instance to which the port forwarding rule belongs.
 
   -> **NOTE:**  You can call the [DescribeInstanceIds](https://www.alibabacloud.com/help/en/doc-detail/157459.html) operation to query the IDs of all instances.
 

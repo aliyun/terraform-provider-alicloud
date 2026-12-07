@@ -50,16 +50,16 @@ resource "alicloud_kms_key" "default" {
 
 The following arguments are supported:
 
-* `automatic_rotation` - (Optional, Computed) Specifies whether to enable automatic key rotation. Default value: `Disabled`. Valid values: `Enabled`, `Disabled`.
-* `deletion_protection` - (Optional, Computed, Available since v1.240.0) Specifies whether to enable deletion protection. Default value: `Disabled`. Valid values: `Enabled`, `Disabled`.
-* `deletion_protection_description` - (Optional, Available since v1.240.0) The description of deletion protection.
+* `automatic_rotation` - (Optional, Computed, String) Specifies whether to enable automatic key rotation. Default value: `Disabled`. Valid values: `Enabled`, `Disabled`.
+* `deletion_protection` - (Optional, Computed, String, Available since v1.240.0) Specifies whether to enable deletion protection. Default value: `Disabled`. Valid values: `Enabled`, `Disabled`.
+* `deletion_protection_description` - (Optional, String, Available since v1.240.0) The description of deletion protection.
 
   -> **NOTE:** `deletion_protection_description` takes effect only if `deletion_protection` is set to `Enabled`.
-* `description` - (Optional) The description of the key.
-* `dkms_instance_id` - (Optional, ForceNew, Computed, Available since v1.183.0) The ID of the KMS instance. If specified, the key is created in the specified KMS instance; if omitted, a default key (master key) is created in the current region.
+* `description` - (Optional, String) The description of the key.
+* `dkms_instance_id` - (Optional, ForceNew, Computed, String, Available since v1.183.0) The ID of the KMS instance. If specified, the key is created in the specified KMS instance; if omitted, a default key (master key) is created in the current region.
 
   -> **NOTE:** The two types of keys differ in capability: only keys in KMS instances support key policies (`policy`), and the valid values of `key_spec` and `rotation_interval` are determined by the key management type. For more information, see [CreateKey](https://www.alibabacloud.com/help/en/kms/developer-reference/api-createkey).
-* `key_spec` - (Optional, ForceNew, Computed) The specification of the key. Default value: `Aliyun_AES_256`. Valid values: `Aliyun_AES_256`, `Aliyun_AES_128`, `Aliyun_AES_192`, `Aliyun_SM4`, `RSA_2048`, `RSA_3072`, `EC_P256`, `EC_P256K`, `EC_SM2`.
+* `key_spec` - (Optional, ForceNew, Computed, String) The specification of the key. Default value: `Aliyun_AES_256`. Valid values: `Aliyun_AES_256`, `Aliyun_AES_128`, `Aliyun_AES_192`, `Aliyun_SM4`, `RSA_2048`, `RSA_3072`, `EC_P256`, `EC_P256K`, `EC_SM2`.
 
   -> **NOTE:** The valid values vary based on the key management type. For keys in KMS instances, the supported specifications are determined by the instance type.
 * `key_usage` - (Optional, Computed, ForceNew, String) The usage of the key. If omitted, KMS selects the default based on `key_spec`: `SIGN/VERIFY` for specifications that support signing, and `ENCRYPT/DECRYPT` otherwise. Valid values:
@@ -69,13 +69,13 @@ The following arguments are supported:
 * `pending_window_in_days` - (Optional, Int) The waiting period before permanent key deletion, in days. Valid values: `7` to `366`. Configure this argument or the deprecated `deletion_window_in_days` before destroying or replacing the key; they conflict with each other and have no Provider default. This is a local deletion setting and is not recovered by import. During the waiting period, the key is in `PendingDeletion` and deletion can be cancelled through KMS. After permanent deletion, the key cannot be recovered.
 
   -> **NOTE:** From version 1.184.0, `pending_window_in_days` can be set to `366`.
-* `policy` - (Optional, Computed, Available since v1.224.0) The content of the key policy. The value is in the JSON format. The value can be up to 32,768 bytes in length. For more information, see [How to use it](https://www.alibabacloud.com/help/en/kms/developer-reference/api-setkeypolicy).
+* `policy` - (Optional, Computed, String, Available since v1.224.0) The content of the key policy. The value is in the JSON format. The value can be up to 32,768 bytes in length. For more information, see [How to use it](https://www.alibabacloud.com/help/en/kms/developer-reference/api-setkeypolicy).
 
   -> **NOTE:** This parameter takes effect only on keys in KMS instances (`dkms_instance_id` specified). Default keys do not support key policies, and this parameter does not take effect on them.
-* `protection_level` - (Optional, ForceNew) The protection level of the key. Default value: `SOFTWARE`. Valid values: `SOFTWARE`, `HSM`.
+* `protection_level` - (Optional, ForceNew, String) The protection level of the key. Default value: `SOFTWARE`. Valid values: `SOFTWARE`, `HSM`.
 
   -> **NOTE:** The default value does not take effect when `dkms_instance_id` is specified. In this case, this parameter is ignored and the instance type determines the protection level: keys in a software key management instance are `SOFTWARE`, and keys in a hardware key management instance are `HSM`. For keys whose actual protection level is `HSM` (such as hardware instance keys), explicitly set `protection_level` to `HSM`. Otherwise, the configuration (default `SOFTWARE`) never matches the actual level and Terraform forces key recreation on every apply.
-* `rotation_interval` - (Optional) The period of automatic key rotation. The following units are supported: d (day), h (hour), m (minute), and s (second). For example, you can use either 7d or 604800s to specify a seven-day interval.
+* `rotation_interval` - (Optional, String) The period of automatic key rotation. The following units are supported: d (day), h (hour), m (minute), and s (second). For example, you can use either 7d or 604800s to specify a seven-day interval.
 
   -> **NOTE:** This parameter is required if `automatic_rotation` is set to `Enabled`, and takes effect only when the key management type supports automatic rotation: default keys support only a fixed period of 365 days, software-protected keys support 7 to 365 days, and hardware-protected keys do not support automatic rotation.
 * `status` - (Optional, Computed, String, Available since v1.123.1) The key status. Use `Enabled` or `Disabled` to enable or disable a key. If omitted, KMS determines the initial state: `Enabled` for KMS-generated key material, or `PendingImport` for `origin = "EXTERNAL"` until key material is imported.
@@ -83,7 +83,7 @@ The following arguments are supported:
   -> **NOTE:** Although the Provider accepts `PendingDeletion` as a configuration value, setting it does not schedule deletion. Use resource destruction with a configured deletion waiting period instead. The Provider treats a key already in `PendingDeletion` as absent. To manage it again, cancel deletion in KMS and re-import the key. `PendingImport` is a returned state, not a configurable `status` value; setting `Enabled` does not import key material.
 * `tags` - (Optional, Map, Available since v1.207.0) A mapping of tags to assign to the resource.
 * `deletion_window_in_days` - (Optional, Int, Deprecated since v1.85.0) Field `deletion_window_in_days` has been deprecated from provider version 1.85.0. Use `pending_window_in_days` instead. This argument conflicts with `pending_window_in_days`; one of them must be configured before destroying or replacing the key.
-* `key_state` - (Deprecated since v1.123.1) Field `key_state` has been deprecated from provider version 1.123.1. New field `status` instead.
+* `key_state` - (Deprecated since v1.123.1, String) Field `key_state` has been deprecated from provider version 1.123.1. New field `status` instead.
 * `is_enabled` - (Optional, Bool, Deprecated since v1.85.0) Field `is_enabled` has been deprecated from provider version 1.85.0. New field `status` instead.
 
   -> **NOTE:** If you set the origin parameter to EXTERNAL or the key_spec parameter to an asymmetric CMK type, automatic key rotation is unavailable.
@@ -95,14 +95,14 @@ The following arguments are supported:
 ## Attributes Reference
 
 * `id` - The resource ID in terraform of Key.
-* `arn` - The ARN of the key.
-* `primary_key_version` - The ID of the current primary key version of the symmetric CMK.
-* `last_rotation_date` - The time when the last rotation was performed.
-* `next_rotation_date` - The time when the next rotation will be performed.
-* `material_expire_time` - The time when the key material expires.
-* `creator` - The creator of the CMK.
-* `creation_date` - The time when the CMK was created.
-* `delete_date` - The time at which the CMK is scheduled for deletion.
+* `arn` - (String) The ARN of the key.
+* `primary_key_version` - (String) The ID of the current primary key version of the symmetric CMK.
+* `last_rotation_date` - (String) The time when the last rotation was performed.
+* `next_rotation_date` - (String) The time when the next rotation will be performed.
+* `material_expire_time` - (String) The time when the key material expires.
+* `creator` - (String) The creator of the CMK.
+* `creation_date` - (String) The time when the CMK was created.
+* `delete_date` - (String) The time at which the CMK is scheduled for deletion.
 
 ## Timeouts
 

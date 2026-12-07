@@ -104,8 +104,8 @@ resource "alicloud_ack_one_membership_attachment" "default" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The ID of the cluster to which the membership is being attached.
-* `sub_cluster_id` - (Required, ForceNew) The ID of the member being attached to the cluster.
+* `cluster_id` - (Required, ForceNew, String) The ID of the cluster to which the membership is being attached.
+* `sub_cluster_id` - (Required, ForceNew, String) The ID of the member being attached to the cluster.
 
 ## Attributes Reference
 

@@ -71,16 +71,16 @@ resource "alicloud_das_switch_das_pro" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the database instance.
-* `sql_retention` - (Optional, ForceNew, Computed) The storage duration of SQL Explorer data. Valid values: `30`, `180`, `365`, `1095`, `1825`. Unit: days. Default value: `30`.
-* `user_id` - (Optional, ForceNew, Computed) The ID of the Alibaba Cloud account that is used to create the database instance.
+* `instance_id` - (Required, ForceNew, String) The ID of the database instance.
+* `sql_retention` - (Optional, ForceNew, Computed, Int) The storage duration of SQL Explorer data. Valid values: `30`, `180`, `365`, `1095`, `1825`. Unit: days. Default value: `30`.
+* `user_id` - (Optional, ForceNew, Computed, String) The ID of the Alibaba Cloud account that is used to create the database instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Switch Das Pro. Its value is same as `instance_id`.
-* `status` - Whether the database instance has DAS professional.
+* `status` - (Bool) Whether the database instance has DAS professional.
 
 ## Timeouts
 

@@ -134,13 +134,13 @@ resource "alicloud_api_gateway_api" "example" {
 
 The following arguments are supported:
 
-* `name` - (Required) The name of the api gateway api. Defaults to `null`.
-* `group_id` - (Required, ForceNew) The api gateway that the api belongs to. Defaults to `null`.
-* `description` - (Required) The description of the api. Defaults to `null`.
-* `auth_type` - (Required) The authorization Type including APP and ANONYMOUS. Defaults to `null`.
-* `app_code_auth_type` - (Optional, Computed, Available since v1.292.0) The App Code authentication type, only valid when `auth_type` is `APP`. Valid values: `DISABLE`, `HEADER` and `HEADER_QUERY`. If not set, the default value `DEFAULT` is used.
+* `name` - (Required, String) The name of the api gateway api. Defaults to `null`.
+* `group_id` - (Required, ForceNew, String) The api gateway that the api belongs to. Defaults to `null`.
+* `description` - (Required, String) The description of the api. Defaults to `null`.
+* `auth_type` - (Required, String) The authorization Type including APP and ANONYMOUS. Defaults to `null`.
+* `app_code_auth_type` - (Optional, Computed, String, Available since v1.292.0) The App Code authentication type, only valid when `auth_type` is `APP`. Valid values: `DISABLE`, `HEADER` and `HEADER_QUERY`. If not set, the default value `DEFAULT` is used.
 * `request_config` - (Required, List) The `request_config` block defines how users can send requests to your API. See [`request_config`](#request_config) below.
-* `service_type` - (Required) The type of backend service. Type including HTTP, VPC, FunctionCompute and MOCK. Defaults to `null`.
+* `service_type` - (Required, String) The type of backend service. Type including HTTP, VPC, FunctionCompute and MOCK. Defaults to `null`.
 * `http_service_config` - (Optional, List) `http_service_config` defines the config when `service_type` selected `HTTP`. See [`http_service_config`](#http_service_config) below.
 * `http_vpc_service_config` - (Optional, List) `http_vpc_service_config` defines the config when `service_type` selected `HTTP-VPC`. See [`http_vpc_service_config`](#http_vpc_service_config) below.
 * `fc_service_config` - (Optional, List) `fc_service_config` defines the config when `service_type` selected `FunctionCompute`. See [`fc_service_config`](#fc_service_config) below.
@@ -148,10 +148,10 @@ The following arguments are supported:
 * `request_parameters` - (Optional, List) `request_parameters` defines the request parameters of the api. See [`request_parameters`](#request_parameters) below.
 * `constant_parameters` - (Optional, List) `constant_parameters` defines the constant parameters of the api. See [`constant_parameters`](#constant_parameters) below.
 * `system_parameters` - (Optional, List) `system_parameters` defines the system parameters of the api. See [`system_parameters`](#system_parameters) below.
-* `stage_names` - (Optional, Type: list) Stages that the api need to be deployed. Valid values: `RELEASE`, `PRE`, `TEST`, or any custom stage name created via `alicloud_api_gateway_stage_model`.
-* `force_nonce_check` - (Optional, Computed, Type: bool, Available in v1.140+) Whether to prevent API replay attack. Default value: `false`.
-* `backend_id` - (Optional, Available since v1.279.0) The ID of the API Gateway Backend. When specified, the API references an existing backend created by `alicloud_api_gateway_backend`.
-* `backend_enabled` - (Optional, Available since v1.279.0) Specifies whether to enable the backend service. When set to `true`, the `backend_id` will be sent to the API.
+* `stage_names` - (Optional, Type: list, Set) Stages that the api need to be deployed. Valid values: `RELEASE`, `PRE`, `TEST`, or any custom stage name created via `alicloud_api_gateway_stage_model`.
+* `force_nonce_check` - (Optional, Computed, Type: bool, Bool, Available in v1.140+) Whether to prevent API replay attack. Default value: `false`.
+* `backend_id` - (Optional, String, Available since v1.279.0) The ID of the API Gateway Backend. When specified, the API references an existing backend created by `alicloud_api_gateway_backend`.
+* `backend_enabled` - (Optional, Bool, Available since v1.279.0) Specifies whether to enable the backend service. When set to `true`, the `backend_id` will be sent to the API.
 
 ---
 
@@ -159,11 +159,11 @@ The following arguments are supported:
 
 The request_config mapping supports the following:
 
-* `protocol` - (Required) The protocol of api which supports values of `HTTP`,`HTTPS` or 'HTTP,HTTPS'.
-* `method` - (Required) The method of the api, including `GET`,`POST`,`PUT` etc.
-* `path` - (Required) The request path of the api.
-* `mode` - (Required) The mode of the parameters between request parameters and service parameters, which support the values of `MAPPING` and `PASSTHROUGH`.
-* `body_format` - (Optional) The body format of the api, which support the values of `STREAM` and `FORM`.
+* `protocol` - (Required, String) The protocol of api which supports values of `HTTP`,`HTTPS` or 'HTTP,HTTPS'.
+* `method` - (Required, String) The method of the api, including `GET`,`POST`,`PUT` etc.
+* `path` - (Required, String) The request path of the api.
+* `mode` - (Required, String) The mode of the parameters between request parameters and service parameters, which support the values of `MAPPING` and `PASSTHROUGH`.
+* `body_format` - (Optional, String) The body format of the api, which support the values of `STREAM` and `FORM`.
 
 ---
 
@@ -171,13 +171,13 @@ The request_config mapping supports the following:
 
 The http_service_config mapping supports the following:
 
-* `address` - (Required) The address of backend service.
-* `path` - (Required) The path of backend service.
-* `method` - (Required) The http method of backend service.
-* `timeout` - (Required) Backend service time-out time; unit: millisecond.
-* `aone_name` - (Optional) The name of aone.
-* `content_type_category` - (Optional, Computed, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
-* `content_type_value` - (Optional, Computed, Available since v1.228.0) The content type value of backend service.
+* `address` - (Required, String) The address of backend service.
+* `path` - (Required, String) The path of backend service.
+* `method` - (Required, String) The http method of backend service.
+* `timeout` - (Required, Int) Backend service time-out time; unit: millisecond.
+* `aone_name` - (Optional, String) The name of aone.
+* `content_type_category` - (Optional, Computed, String, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
+* `content_type_value` - (Optional, Computed, String, Available since v1.228.0) The content type value of backend service.
 
 ---
 
@@ -185,14 +185,14 @@ The http_service_config mapping supports the following:
 
 The http_vpc_service_config mapping supports the following:
 
-* `name` - (Required) The name of vpc instance.
-* `path` - (Required) The path of backend service.
-* `method` - (Required) The http method of backend service.
-* `timeout` - (Required) Backend service time-out time. Unit: millisecond.
-* `aone_name` - (Optional) The name of aone.
-* `vpc_scheme` - (Optional, Available since v1.228.0) The vpc scheme of backend service which supports values of `HTTP` and `HTTPS`.
-* `content_type_category` - (Optional, Computed, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
-* `content_type_value` - (Optional, Computed, Available since v1.228.0) The content type value of backend service.
+* `name` - (Required, String) The name of vpc instance.
+* `path` - (Required, String) The path of backend service.
+* `method` - (Required, String) The http method of backend service.
+* `timeout` - (Required, Int) Backend service time-out time. Unit: millisecond.
+* `aone_name` - (Optional, String) The name of aone.
+* `vpc_scheme` - (Optional, String, Available since v1.228.0) The vpc scheme of backend service which supports values of `HTTP` and `HTTPS`.
+* `content_type_category` - (Optional, Computed, String, Available since v1.228.0) The content type category of backend service which supports values of `DEFAULT`,`CUSTOM` and `CLIENT`.
+* `content_type_value` - (Optional, Computed, String, Available since v1.228.0) The content type value of backend service.
 
 ---
 
@@ -200,23 +200,23 @@ The http_vpc_service_config mapping supports the following:
 
 The fc_service_config mapping supports the following:
 
-* `function_version` - (Optional) The function compute version of function compute service. Supports values of `2.0`, `3.0`. Default value: `2.0`.
-* `function_type` - (Optional, Available in v1.219.0) The type of function compute service. Supports values of `FCEvent`,`HttpTrigger`. Default value: `FCEvent`.
-* `region` - (Required) The region that the function compute service belongs to.
-* `function_name` - (Optional) The function name of function compute service. Required if `function_type` is `FCEvent`.
-* `service_name` - (Optional) The service name of function compute service. Required if `function_type` is `FCEvent` and `function_version` is `2.0`.
-* `qualifier` - (Optional, Available in v1.219.0) The qualifier of function name of compute service.
-* `function_base_url` - (Optional, Available in v1.219.0) The base url of function compute service. Required if `function_type` is `HttpTrigger`.
-* `path` - (Optional, Available in v1.219.0) The path of function compute service. Required if `function_type` is `HttpTrigger`.
-* `method` - (Optional, Computed, Available in v1.219.0) The http method of function compute service. Required if `function_type` is `HttpTrigger`.
-* `only_business_path` - (Optional, Available in v1.219.0) Whether to filter path in `function_base_url`. Optional if `function_type` is `HttpTrigger`.
-* `arn_role` - (Required) RAM role arn attached to the Function Compute service. This governs both who / what can invoke your Function, as well as what resources our Function has access to. See [User Permissions](https://www.alibabacloud.com/help/doc-detail/52885.htm) for more details.
-* `timeout` - (Required) Backend service time-out time; unit: millisecond.
-* `content_type_category` - (Optional, Computed, Available since v1.281.0) The strategy for setting the Content-Type header when calling an HTTP backend service. Valid values:
+* `function_version` - (Optional, String) The function compute version of function compute service. Supports values of `2.0`, `3.0`. Default value: `2.0`.
+* `function_type` - (Optional, String, Available in v1.219.0) The type of function compute service. Supports values of `FCEvent`,`HttpTrigger`. Default value: `FCEvent`.
+* `region` - (Required, String) The region that the function compute service belongs to.
+* `function_name` - (Optional, String) The function name of function compute service. Required if `function_type` is `FCEvent`.
+* `service_name` - (Optional, String) The service name of function compute service. Required if `function_type` is `FCEvent` and `function_version` is `2.0`.
+* `qualifier` - (Optional, String, Available in v1.219.0) The qualifier of function name of compute service.
+* `function_base_url` - (Optional, String, Available in v1.219.0) The base url of function compute service. Required if `function_type` is `HttpTrigger`.
+* `path` - (Optional, String, Available in v1.219.0) The path of function compute service. Required if `function_type` is `HttpTrigger`.
+* `method` - (Optional, Computed, String, Available in v1.219.0) The http method of function compute service. Required if `function_type` is `HttpTrigger`.
+* `only_business_path` - (Optional, Bool, Available in v1.219.0) Whether to filter path in `function_base_url`. Optional if `function_type` is `HttpTrigger`.
+* `arn_role` - (Required, String) RAM role arn attached to the Function Compute service. This governs both who / what can invoke your Function, as well as what resources our Function has access to. See [User Permissions](https://www.alibabacloud.com/help/doc-detail/52885.htm) for more details.
+* `timeout` - (Required, Int) Backend service time-out time; unit: millisecond.
+* `content_type_category` - (Optional, Computed, String, Available since v1.281.0) The strategy for setting the Content-Type header when calling an HTTP backend service. Valid values:
   * `DEFAULT`: Use the default value provided by API Gateway.
   * `CUSTOM`: Use a custom value.
   * `CLIENT`: Use the Content-Type header from the client request.
-* `content_type_value` - (Optional, Computed, Available since v1.281.0) The value of the Content-Type header when `content_type_category` is `DEFAULT` or `CUSTOM`. This field is ignored when `content_type_category` is set to `CLIENT`.
+* `content_type_value` - (Optional, Computed, String, Available since v1.281.0) The value of the Content-Type header when `content_type_category` is `DEFAULT` or `CUSTOM`. This field is ignored when `content_type_category` is set to `CLIENT`.
 
 ---
 
@@ -224,8 +224,8 @@ The fc_service_config mapping supports the following:
 
 The mock_service_config mapping supports the following:
 
-* `result` - (Required) The result of the mock service.
-* `aone_name` - (Optional) The name of aone.
+* `result` - (Required, String) The result of the mock service.
+* `aone_name` - (Optional, String) The name of aone.
 
 ---
 
@@ -233,14 +233,14 @@ The mock_service_config mapping supports the following:
 
 The request_parameters mapping supports the following:
 
-* `name` - (Required) Request's parameter name.
-* `type` - (Required) Parameter type which supports values of `STRING`,`INT`,`BOOLEAN`,`LONG`,"FLOAT" and "DOUBLE".
-* `required` - (Required) Parameter required or not; values: REQUIRED and OPTIONAL.
-* `in` - (Required) Request's parameter location; values: BODY, HEAD, QUERY, and PATH.
-* `in_service` - (Required) Backend service's parameter location; values: BODY, HEAD, QUERY, and PATH.
-* `name_service` - (Required) Backend service's parameter name.
-* `description` - (Optional) The description of parameter.
-* `default_value` - (Optional) The default value of the parameter.
+* `name` - (Required, String) Request's parameter name.
+* `type` - (Required, String) Parameter type which supports values of `STRING`,`INT`,`BOOLEAN`,`LONG`,"FLOAT" and "DOUBLE".
+* `required` - (Required, String) Parameter required or not; values: REQUIRED and OPTIONAL.
+* `in` - (Required, String) Request's parameter location; values: BODY, HEAD, QUERY, and PATH.
+* `in_service` - (Required, String) Backend service's parameter location; values: BODY, HEAD, QUERY, and PATH.
+* `name_service` - (Required, String) Backend service's parameter name.
+* `description` - (Optional, String) The description of parameter.
+* `default_value` - (Optional, String) The default value of the parameter.
 
 ---
 
@@ -248,10 +248,10 @@ The request_parameters mapping supports the following:
 
 The constant_parameters mapping supports the following:
 
-* `name` - (Required) Constant parameter name.
-* `in` - (Required) Constant parameter location; values: `HEAD` and `QUERY`.
-* `value` - (Required) Constant parameter value.
-* `description` - (Optional) The description of Constant parameter.
+* `name` - (Required, String) Constant parameter name.
+* `in` - (Required, String) Constant parameter location; values: `HEAD` and `QUERY`.
+* `value` - (Required, String) Constant parameter value.
+* `description` - (Optional, String) The description of Constant parameter.
 
 ---
 
@@ -259,16 +259,16 @@ The constant_parameters mapping supports the following:
 
 The system_parameters mapping supports the following:
 
-* `name` - (Required) System parameter name which supports values including in [system parameter list](https://www.alibabacloud.com/help/doc-detail/43677.html).
-* `in` - (Required) System parameter location; values: `HEAD` and `QUERY`.
-* `name_service` - (Required) Backend service's parameter name.
+* `name` - (Required, String) System parameter name which supports values including in [system parameter list](https://www.alibabacloud.com/help/doc-detail/43677.html).
+* `in` - (Required, String) System parameter location; values: `HEAD` and `QUERY`.
+* `name_service` - (Required, String) Backend service's parameter name.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the api resource of api gateway.
-* `api_id` - The ID of the api of api gateway.
+* `api_id` - (String) The ID of the api of api gateway.
 
 ## Import
 

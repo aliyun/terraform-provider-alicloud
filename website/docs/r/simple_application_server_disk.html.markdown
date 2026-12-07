@@ -65,17 +65,17 @@ Terraform cannot destroy resource `alicloud_simple_application_server_disk`. Ter
 The following arguments are supported:
 
 * `disk_size` - (Required, ForceNew, Int) disk size
-* `instance_id` - (Required, ForceNew) instance id
-* `remark` - (Optional) Note information.
+* `instance_id` - (Required, ForceNew, String) instance id
+* `remark` - (Optional, String) Note information.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `disk_name` - The name of the resource.
-* `region_id` - The region ID of the resource.
+* `create_time` - (String) The creation time of the resource.
+* `disk_name` - (String) The name of the resource.
+* `region_id` - (String) The region ID of the resource.
 
 ## Timeouts
 

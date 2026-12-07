@@ -43,11 +43,11 @@ output "db_cluster" {
 
 The following arguments are supported:
 
-* `db_cluster_description` - (Optional) The DBCluster description.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of DBCluster IDs.
-* `status` - (Optional) The status of the resource. Valid values: `Running`,`Creating`,`Deleting`,`Restarting`,`Preparing`,.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `db_cluster_description` - (Optional, String) The DBCluster description.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of DBCluster IDs.
+* `status` - (Optional, String) The status of the resource. Valid values: `Running`,`Creating`,`Deleting`,`Restarting`,`Preparing`,.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -59,56 +59,56 @@ The following attributes are exported in addition to the arguments listed above:
 
 ### `clusters`
 
-* `ali_uid` - Alibaba Cloud account Id.
-* `bid` - The ID of the business process flow.
-* `category` - Instance family values include: Basic: Basic edition; HighAvailability: high availability edition.
-* `commodity_code` - The Commodity Code of the DBCluster.
-* `connection_string` - Connection string.
-* `create_time` - The creation time of the resource.
-* `db_cluster_description` - The DBCluster description.
-* `id` - The DBCluster id.
-* `db_cluster_network_type` - The DBCluster network type.
-* `db_cluster_type` - The DBCluster type.
-* `db_node_class` - The node class of the DBCluster.
-* `db_node_count` - The node count of the DBCluster.
-* `db_node_storage` - The node storage of the DBCluster.
-* `encryption_key` - Key management service KMS key ID.
-* `encryption_type` - Currently only supports ECS disk encryption, with a value of CloudDisk, not encrypted when empty.
-* `engine` - The Engine of the DBCluster.
-* `engine_version` - The engine version of the DBCluster.
-* `expire_time` - The expiration time of the DBCluster.
-* `db_cluster_id` - The ID of the DBCluster.
-* `is_expired` - If the instance has expired.
-* `lock_mode` - The lock mode of the DBCluster.
-* `lock_reason` - Lock reason of the DBCluster.
-* `maintain_time` - Examples of the maintenance window, in the format of hh:mmZ-hh:mm Z.
-* `payment_type` - The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
-* `port` - Connection port.
-* `public_connection_string` - A public IP address for the connection.
-* `public_port` - Public network port.
+* `ali_uid` - (String) Alibaba Cloud account Id.
+* `bid` - (String) The ID of the business process flow.
+* `category` - (String) Instance family values include: Basic: Basic edition; HighAvailability: high availability edition.
+* `commodity_code` - (String) The Commodity Code of the DBCluster.
+* `connection_string` - (String) Connection string.
+* `create_time` - (String) The creation time of the resource.
+* `db_cluster_description` - (String) The DBCluster description.
+* `id` - (String) The DBCluster id.
+* `db_cluster_network_type` - (String) The DBCluster network type.
+* `db_cluster_type` - (String) The DBCluster type.
+* `db_node_class` - (String) The node class of the DBCluster.
+* `db_node_count` - (String) The node count of the DBCluster.
+* `db_node_storage` - (String) The node storage of the DBCluster.
+* `encryption_key` - (String) Key management service KMS key ID.
+* `encryption_type` - (String) Currently only supports ECS disk encryption, with a value of CloudDisk, not encrypted when empty.
+* `engine` - (String) The Engine of the DBCluster.
+* `engine_version` - (String) The engine version of the DBCluster.
+* `expire_time` - (String) The expiration time of the DBCluster.
+* `db_cluster_id` - (String) The ID of the DBCluster.
+* `is_expired` - (String) If the instance has expired.
+* `lock_mode` - (String) The lock mode of the DBCluster.
+* `lock_reason` - (String) Lock reason of the DBCluster.
+* `maintain_time` - (String) Examples of the maintenance window, in the format of hh:mmZ-hh:mm Z.
+* `payment_type` - (String) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
+* `port` - (Int) Connection port.
+* `public_connection_string` - (String) A public IP address for the connection.
+* `public_port` - (String) Public network port.
 * `scale_out_status` - Scale state.
-* `storage_type` - Storage type of DBCluster. Valid values: `cloud_essd`, `cloud_efficiency`, `cloud_essd_pl2`, `cloud_essd_pl3`.
-* `support_backup` - Support fallback scheme.
-* `support_https_port` - The system supports http port number.
-* `support_mysql_port` - Supports Mysql, and those of the ports.
-* `vpc_cloud_instance_id` - Virtual Private Cloud (VPC cloud instance ID.
-* `vpc_id` - The VPC ID of the DBCluster.
-* `vswitch_id` - The vswitch id of the DBCluster.
-* `zone_id` - The zone ID of the DBCluster.
-* `control_version` - The control version of the DBCluster.
-* `status` - The status of the DBCluster. Valid values: `Running`,`Creating`,`Deleting`,`Restarting`,`Preparing`.
+* `storage_type` - (String) Storage type of DBCluster. Valid values: `cloud_essd`, `cloud_efficiency`, `cloud_essd_pl2`, `cloud_essd_pl3`.
+* `support_backup` - (Int) Support fallback scheme.
+* `support_https_port` - (Bool) The system supports http port number.
+* `support_mysql_port` - (Bool) Supports Mysql, and those of the ports.
+* `vpc_cloud_instance_id` - (String) Virtual Private Cloud (VPC cloud instance ID.
+* `vpc_id` - (String) The VPC ID of the DBCluster.
+* `vswitch_id` - (String) The vswitch id of the DBCluster.
+* `zone_id` - (String) The zone ID of the DBCluster.
+* `control_version` - (String) The control version of the DBCluster.
+* `status` - (String) The status of the DBCluster. Valid values: `Running`,`Creating`,`Deleting`,`Restarting`,`Preparing`.
 * `db_cluster_access_white_list` - The db cluster access white list.
 
 ---
 
 ### `clusters-scale_out_status`
 
-* `progress` - Process.
-* `ratio` - Efficiency.
+* `progress` - (String) Process.
+* `ratio` - (String) Efficiency.
 
 ---
 
 ### `clusters-db_cluster_access_white_list`
 
-* `db_cluster_ip_array_name` - Whitelist group name.
-* `security_ip_list` - The IP address list under the whitelist group.
+* `db_cluster_ip_array_name` - (String) Whitelist group name.
+* `security_ip_list` - (String) The IP address list under the whitelist group.

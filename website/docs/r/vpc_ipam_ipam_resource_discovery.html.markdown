@@ -51,10 +51,10 @@ resource "alicloud_vpc_ipam_ipam_resource_discovery" "default" {
 
 The following arguments are supported:
 
-* `ipam_resource_discovery_description` - (Optional) The description of resource discovery.
-* `ipam_resource_discovery_name` - (Optional) The name of the resource
+* `ipam_resource_discovery_description` - (Optional, String) The description of resource discovery.
+* `ipam_resource_discovery_name` - (Optional, String) The name of the resource
 * `operating_region_list` - (Required, Set) The list of operating regions for resource discovery.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
 * `tags` - (Optional, Map) Label list information.
 
 ## Attributes Reference
@@ -62,9 +62,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the resource discovery was created.
-* `region_id` - The region ID of the resource
-* `status` - The status of the resource discovery instance. Value:
+* `create_time` - (String) The time when the resource discovery was created.
+* `region_id` - (String) The region ID of the resource
+* `status` - (String) The status of the resource discovery instance. Value:
 
 ## Timeouts
 

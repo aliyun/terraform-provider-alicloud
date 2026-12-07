@@ -598,15 +598,15 @@ to create several triggers quickly.
 
 The following arguments are supported:
 
-* `service` - (Required, ForceNew) The Function Compute service name.
-* `function` - (Required, ForceNew) The Function Compute function name.
-* `name` - (ForceNew, Optional, Computed) The Function Compute trigger name. It is the only in one service and is conflict with "`name_prefix`".
-* `name_prefix` - (ForceNew, Optional) Setting a prefix to get a only trigger name. It is conflict with "name".
-* `role` - (Optional) RAM role arn attached to the Function Compute trigger. Role used by the event source to call the function. The value format is "acs:ram::$account-id:role/$role-name". See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
-* `source_arn` - (Optional, ForceNew) Event source resource address. See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
-* `config` - (Optional) The config of Function Compute trigger.It is valid when `type` is not "`mns_topic`".See [Configure triggers and events](https://www.alibabacloud.com/help/doc-detail/70140.htm) for more details.
-* `config_mns` - (Optional, ForceNew, Available in 1.41.0) The config of Function Compute trigger when the type is "`mns_topic`".It is conflict with `config`.
-* `type` - (Required, ForceNew) The Type of the trigger. Valid values: `oss`, `log`, `timer`, `http`, `mns_topic`, `cdn_events`, `eventbridge`.
+* `service` - (Required, ForceNew, String) The Function Compute service name.
+* `function` - (Required, ForceNew, String) The Function Compute function name.
+* `name` - (ForceNew, Optional, Computed, String) The Function Compute trigger name. It is the only in one service and is conflict with "`name_prefix`".
+* `name_prefix` - (ForceNew, Optional, String) Setting a prefix to get a only trigger name. It is conflict with "name".
+* `role` - (Optional, String) RAM role arn attached to the Function Compute trigger. Role used by the event source to call the function. The value format is "acs:ram::$account-id:role/$role-name". See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
+* `source_arn` - (Optional, ForceNew, String) Event source resource address. See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
+* `config` - (Optional, String) The config of Function Compute trigger.It is valid when `type` is not "`mns_topic`".See [Configure triggers and events](https://www.alibabacloud.com/help/doc-detail/70140.htm) for more details.
+* `config_mns` - (Optional, ForceNew, String, Available in 1.41.0) The config of Function Compute trigger when the type is "`mns_topic`".It is conflict with `config`.
+* `type` - (Required, ForceNew, String) The Type of the trigger. Valid values: `oss`, `log`, `timer`, `http`, `mns_topic`, `cdn_events`, `eventbridge`.
 
   -> **NOTE:** Config does not support modification when type is mns_topic.
 
@@ -619,8 +619,8 @@ The following arguments are supported:
 The following arguments are exported:
 
 * `id` - The ID of the function. The value is formate as `<service>:<function>:<name>`.
-* `last_modified` - The date this resource was last modified.
-* `trigger_id` - The Function Compute trigger ID.
+* `last_modified` - (String) The date this resource was last modified.
+* `trigger_id` - (String) The Function Compute trigger ID.
 
 ## Import
 

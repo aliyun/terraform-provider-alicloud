@@ -88,16 +88,16 @@ resource "alicloud_ecd_image" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the image.
-* `desktop_id` - (Required) The desktop id of the desktop.
-* `image_name` - (Optional) The name of the image.
+* `description` - (Optional, String) The description of the image.
+* `desktop_id` - (Required, String) The desktop id of the desktop.
+* `image_name` - (Optional, String) The name of the image.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Image.
-* `status` - The status of the image. Valid values: `Creating`, `Available`, `CreateFailed`.
+* `status` - (String) The status of the image. Valid values: `Creating`, `Available`, `CreateFailed`.
 
 ## Timeouts
 

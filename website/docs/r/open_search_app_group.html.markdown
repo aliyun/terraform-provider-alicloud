@@ -50,15 +50,15 @@ resource "alicloud_open_search_app_group" "default" {
 
 The following arguments are supported:
 
-* `app_group_name` - (Required, ForceNew) Application Group Name.
-* `type` - (Required, ForceNew) Application type. Valid Values: `standard`, `enhanced`.
-* `payment_type` - (Required, ForceNew) The billing method of the resource. Valid values: `Subscription` and `PayAsYouGo`.
+* `app_group_name` - (Required, ForceNew, String) Application Group Name.
+* `type` - (Required, ForceNew, String) Application type. Valid Values: `standard`, `enhanced`.
+* `payment_type` - (Required, ForceNew, String) The billing method of the resource. Valid values: `Subscription` and `PayAsYouGo`.
 * `quota` - (Required, ForceNew) Quota information. See [`quota`](#quota) below.
 * `order` - (Optional, ForceNew) Order cycle information. See [`order`](#order) below.
-* `order_type` - (Optional, Computed) Order change type. Valid values: `UPGRADE` and `DOWNGRADE`.
-* `charge_way` - (Optional, Computed) Billing model. Valid values:`compute_resource` and `qps`.
-* `description` - (Optional) The description of the resource.
-* `current_version` - (Optional) The version of Application Group Name.
+* `order_type` - (Optional, Computed, String) Order change type. Valid values: `UPGRADE` and `DOWNGRADE`.
+* `charge_way` - (Optional, Computed, String) Billing model. Valid values:`compute_resource` and `qps`.
+* `description` - (Optional, String) The description of the resource.
+* `current_version` - (Optional, String) The version of Application Group Name.
 
 ---
 
@@ -66,10 +66,10 @@ The following arguments are supported:
 
 The quota supports the following:
 
-* `doc_size` - (Required) Storage Size. Unit: GB.
-* `compute_resource` - (Required) Computing resources. Unit: LCU.
-* `qps` - (Optional) Search request. Unit: times/second.
-* `spec` - (Required) Specification. Valid values: `opensearch.share.junior` (Entry-level), `opensearch.share.common` (Shared universal), `opensearch.share.compute` (Shared computing), `opensearch.share.storage` (Shared storage type), `opensearch.private.common` (Exclusive universal type), `opensearch.private.compute` (Exclusive computing type), `opensearch.private.storage` (Exclusive storage type).
+* `doc_size` - (Required, Int) Storage Size. Unit: GB.
+* `compute_resource` - (Required, Int) Computing resources. Unit: LCU.
+* `qps` - (Optional, Int) Search request. Unit: times/second.
+* `spec` - (Required, String) Specification. Valid values: `opensearch.share.junior` (Entry-level), `opensearch.share.common` (Shared universal), `opensearch.share.compute` (Shared computing), `opensearch.share.storage` (Shared storage type), `opensearch.private.common` (Exclusive universal type), `opensearch.private.compute` (Exclusive computing type), `opensearch.private.storage` (Exclusive storage type).
 
 ---
 
@@ -77,17 +77,17 @@ The quota supports the following:
 
 The order supports the following:
 
-* `duration` - (Optional) Order cycle. The minimum value is not less than 0.
-* `pricing_cycle` - (Optional) Order cycle unit. Valid values: `Year` and `Month`.
-* `auto_renew` - (Optional) Whether to renew automatically. It only takes effect when the parameter `payment_type` takes the value `Subscription`.
+* `duration` - (Optional, Int) Order cycle. The minimum value is not less than 0.
+* `pricing_cycle` - (Optional, String) Order cycle unit. Valid values: `Year` and `Month`.
+* `auto_renew` - (Optional, Bool) Whether to renew automatically. It only takes effect when the parameter `payment_type` takes the value `Subscription`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of App Group. It is the same as `app_group_name`.
-* `status` - The status of the resource. Valid values: `producing`,`review_pending`,`config_pending`,`normal`,`frozen`.
-* `instance_id` - The instance id.
+* `status` - (String) The status of the resource. Valid values: `producing`,`review_pending`,`config_pending`,`normal`,`frozen`.
+* `instance_id` - (String) The instance id.
 
 ## Import
 

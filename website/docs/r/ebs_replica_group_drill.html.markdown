@@ -44,15 +44,15 @@ resource "alicloud_ebs_replica_group_drill" "default" {
 
 The following arguments are supported:
 
-* `group_id` - (Required, ForceNew) The ID of the replication group. You can use the [describediskreplicaggroups](~~ 426614 ~~) interface to query the asynchronous replication group list to obtain the value of the replication group ID input parameter.
+* `group_id` - (Required, ForceNew, String) The ID of the replication group. You can use the [describediskreplicaggroups](~~ 426614 ~~) interface to query the asynchronous replication group list to obtain the value of the replication group ID input parameter.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<group_id>:<replica_group_drill_id>`.
-* `replica_group_drill_id` - The first ID of the resource.
-* `status` - Walkthrough status. _failed: Execution failed._failed: Cleanup failed.
+* `replica_group_drill_id` - (String) The first ID of the resource.
+* `status` - (String) Walkthrough status. _failed: Execution failed._failed: Cleanup failed.
 
 ## Timeouts
 

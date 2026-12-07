@@ -50,12 +50,12 @@ resource "alicloud_api_gateway_group" "default" {
 
 The following arguments are supported:
 
-* `name` - (Required) The name of the api gateway group. Defaults to `null`.
-* `description` - (Optional) The description of the api gateway group. Defaults to `null`.
-* `instance_id` - (Optional, ForceNew, Computed, Available in 1.179.0+) The id of the api gateway.
-* `base_path` - (Optional, Computed, Available since v1.228.0) The base path of the api gateway group. Defaults to `/`.
+* `name` - (Required, String) The name of the api gateway group. Defaults to `null`.
+* `description` - (Optional, String) The description of the api gateway group. Defaults to `null`.
+* `instance_id` - (Optional, ForceNew, Computed, String, Available in 1.179.0+) The id of the api gateway.
+* `base_path` - (Optional, Computed, String, Available since v1.228.0) The base path of the api gateway group. Defaults to `/`.
 * `user_log_config` - (Optional, Available since v1.246.0) `user_log_config` defines the config of user log of the group. See [`user_log_config`](#user_log_config) below.
-* `vpc_intranet_enable` - (Optional, Available since v1.247.0) Whether to enable `vpc_domain`. Defaults to `false`.
+* `vpc_intranet_enable` - (Optional, Bool, Available since v1.247.0) Whether to enable `vpc_domain`. Defaults to `false`.
 
 ---
 
@@ -63,20 +63,20 @@ The following arguments are supported:
 
 The user_log_config mapping supports the following:
 
-* `request_body` - (Optional, Type: bool) Whether to record the request body.
-* `response_body` - (Optional, Type: bool) Whether to record the response body.
-* `query_string` - (Optional) The query params to be record, support multi query params split by `,`. Set `*` to record all.
-* `request_headers` - (Optional) The request headers to be record, support multi request headers split by `,`. Set `*` to record all.
-* `response_headers` - (Optional) The response headers to be record, support multi response headers split by `,`. Set `*` to record all.
-* `jwt_claims` - (Optional) The jwt claims to be record, support multi jwt claims split by `,`. Set `*` to record all.
+* `request_body` - (Optional, Type: bool, Bool) Whether to record the request body.
+* `response_body` - (Optional, Type: bool, Bool) Whether to record the response body.
+* `query_string` - (Optional, String) The query params to be record, support multi query params split by `,`. Set `*` to record all.
+* `request_headers` - (Optional, String) The request headers to be record, support multi request headers split by `,`. Set `*` to record all.
+* `response_headers` - (Optional, String) The response headers to be record, support multi response headers split by `,`. Set `*` to record all.
+* `jwt_claims` - (Optional, String) The jwt claims to be record, support multi jwt claims split by `,`. Set `*` to record all.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the api group of api gateway.
-* `sub_domain` - (Available in 1.69.0+) Second-level domain name automatically assigned to the API group.
-* `vpc_domain` - (Available in 1.69.0+) Second-level VPC domain name automatically assigned to the API group.
+* `sub_domain` - (String, Available in 1.69.0+) Second-level domain name automatically assigned to the API group.
+* `vpc_domain` - (String, Available in 1.69.0+) Second-level VPC domain name automatically assigned to the API group.
 
 ## Import
 

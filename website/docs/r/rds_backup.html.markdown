@@ -73,12 +73,12 @@ resource "alicloud_rds_backup" "example" {
 
 The following arguments are supported:
 
-* `backup_method` - (Optional, ForceNew, Computed) The backup type. Valid values:
+* `backup_method` - (Optional, ForceNew, Computed, String) The backup type. Valid values:
 * `Logical`: logical backup (supported only for MySQL)
 * `Physical`: physical backup (supported for MySQL, SQL Server, and PostgreSQL)
 * `Snapshot`: snapshot backup (supported for all database engines)
 
-* `backup_method` - (Optional, ForceNew, Computed) The backup type. Valid values:
+* `backup_method` - (Optional, ForceNew, Computed, String) The backup type. Valid values:
 * `Logical`: logical backup (supported only for MySQL)
 * `Physical`: physical backup (supported for MySQL, SQL Server, and PostgreSQL)
 * `Snapshot`: snapshot backup (supported for all database engines)
@@ -93,7 +93,7 @@ Default value: `Physical`.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `backup_strategy` - (Optional) The backup strategy. Valid values:
+* `backup_strategy` - (Optional, String) The backup strategy. Valid values:
 * `db`: Single-database backup
 * `instance`: Instance-level backup
 
@@ -105,11 +105,11 @@ Default value: `Physical`.
 
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
-* `backup_type` - (Optional, ForceNew, Computed) The backup type. Valid values:
+* `backup_type` - (Optional, ForceNew, Computed, String) The backup type. Valid values:
   - FullBackup: full backup
   - IncrementalBackup: incremental backup
-* `db_instance_id` - (Required, ForceNew) The instance ID. You can call DescribeDBInstances to obtain it.
-* `db_name` - (Optional) A list of databases, separated by commas (,).
+* `db_instance_id` - (Required, ForceNew, String) The instance ID. You can call DescribeDBInstances to obtain it.
+* `db_name` - (Optional, String) A list of databases, separated by commas (,).
 
   -> **NOTE:**  This parameter takes effect only when the `BackupStrategy` parameter is specified and its value is `db`.
 
@@ -176,18 +176,18 @@ Default value: `Physical`.
   }
   ```
 
-* `remove_from_state` - (Optional) Remove form state when resource cannot be deleted. Valid values: `true` and `false`.
+* `remove_from_state` - (Optional, Bool) Remove form state when resource cannot be deleted. Valid values: `true` and `false`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `backup_id` - The backup set ID.
+* `backup_id` - (String) The backup set ID.
 * `backup_job_id` - (String, Available since v2.2.0) The backup job ID. This is a create-only attribute returned by the CreateBackup API. It cannot be recovered via Read or Import because DescribeBackups does not return this field.
 * `expect_expire_time` - (String, Available since v2.6.0) The expire time of the backup set, in UTC format. Only returned for SQL Server single-database backups with a retention period set.
-* `status` - The status of the resource.
-* `store_status` - Indicates whether the backup can be deleted.
+* `status` - (String) The status of the resource.
+* `store_status` - (String) Indicates whether the backup can be deleted.
 
 ## Timeouts
 

@@ -30,9 +30,9 @@ output "cms_hybrid_monitor_fc_task_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Hybrid Monitor Fc Task IDs.
-* `namespace` - (Optional) The name of the namespace.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Hybrid Monitor Fc Task IDs.
+* `namespace` - (Optional, String) The name of the namespace.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -46,9 +46,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The tasks supports the following attributes:
 
-* `create_time` - Create the timestamp of the monitoring task. Unit: milliseconds.
-* `hybrid_monitor_fc_task_id` - The ID of the monitoring task.
-* `id` - The ID of the Hybrid Monitor Fc Task. The value formats as `<hybrid_monitor_fc_task_id>:<namespace>`.
-* `namespace` - The index warehouse where the host belongs.
-* `target_user_id` - The ID of the member account.
-* `yarm_config` - The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.
+* `create_time` - (String) Create the timestamp of the monitoring task. Unit: milliseconds.
+* `hybrid_monitor_fc_task_id` - (String) The ID of the monitoring task.
+* `id` - (String) The ID of the Hybrid Monitor Fc Task. The value formats as `<hybrid_monitor_fc_task_id>:<namespace>`.
+* `namespace` - (String) The index warehouse where the host belongs.
+* `target_user_id` - (String) The ID of the member account.
+* `yarm_config` - (String) The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.

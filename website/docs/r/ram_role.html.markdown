@@ -71,14 +71,14 @@ EOF
 The following arguments are supported:
 
 * `assume_role_policy_document` - (Optional, Computed, String, Available since v1.252.0) The trust policy as a JSON string. Use `jsonencode` or a JSON heredoc to specify the accounts, services, or identity providers allowed to assume the role. On creation, this argument is required unless at least one of the deprecated `document`, `ram_users`, or `services` arguments is provided. Conflicts with the deprecated `document`, `version`, `ram_users`, and `services` arguments.
-* `description` - (Optional) The description of the RAM role. The description must be `1` to `1024` characters in length.
+* `description` - (Optional, String) The description of the RAM role. The description must be `1` to `1024` characters in length.
 * `max_session_duration` - (Optional, Computed, Int, Available since v1.105.0) The maximum session time of the RAM role. Default value: `3600`. Valid values: `3600` to `43200`.
 * `role_name` - (Optional, Computed, ForceNew, String, Available since v1.252.0) The role name, 1 to 64 characters long. Use letters, digits, periods (.), or hyphens (-). Conflicts with the deprecated `name` argument. Changing the name replaces the role.
 * `tags` - (Optional, Map, Available since v1.252.0) The list of tags for the role.
 * `force` - (Optional, Bool) Set to `true` to detach policies from the role before deletion. Defaults to `false`.
-* `name` - (Optional, ForceNew, Deprecated since v1.252.0) Field `name` has been deprecated from provider version 1.252.0. New field `role_name` instead.
-* `document` - (Optional, Deprecated since v1.252.0) Field `document` has been deprecated from provider version 1.252.0. New field `assume_role_policy_document` instead.
-* `version` - (Optional, Deprecated since v1.49.0) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead.
+* `name` - (Optional, ForceNew, Deprecated since v1.252.0, String) Field `name` has been deprecated from provider version 1.252.0. New field `role_name` instead.
+* `document` - (Optional, Deprecated since v1.252.0, String) Field `document` has been deprecated from provider version 1.252.0. New field `assume_role_policy_document` instead.
+* `version` - (Optional, Deprecated since v1.49.0, String) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead.
 * `ram_users` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `ram_users` has been deprecated from provider version 1.49.0. New field `document` instead.
 * `services` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `services` has been deprecated from provider version 1.49.0. New field `document` instead.
 
@@ -87,9 +87,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `arn` - The Alibaba Cloud Resource Name (ARN) of the RAM role.
-* `create_time` - (Available since v1.252.0) The time when the RAM role was created.
-* `role_id` - The ID of the RAM role.
+* `arn` - (String) The Alibaba Cloud Resource Name (ARN) of the RAM role.
+* `create_time` - (String, Available since v1.252.0) The time when the RAM role was created.
+* `role_id` - (String) The ID of the RAM role.
 
 ## Timeouts
 

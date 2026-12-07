@@ -31,16 +31,16 @@ output "first_log_project_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of project IDs.
-* `name_regex` - (Optional) A regex string to filter results by project name.
-* `status` - (Optional) The status of log project. Valid values `Normal` and `Disable`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of project IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by project name.
+* `status` - (Optional, String) The status of log project. Valid values `Normal` and `Disable`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of project names.
+* `names` - (List) A list of project names.
 * `projects` - A list of Log Project.
 
 ---
@@ -49,11 +49,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The projects supports the following attributes:
 
-* `description` - The description of the project.
-* `id` - The ID of the project.
-* `project_name` - The name of the project.
-* `last_modify_time` - The last modify time of project.
-* `owner` - The owner of project.
-* `region` - The region of project.
-* `status` - The status of project.
-* `policy` - (Available in 1.198.0+) The policy of project.
+* `description` - (String) The description of the project.
+* `id` - (String) The ID of the project.
+* `project_name` - (String) The name of the project.
+* `last_modify_time` - (String) The last modify time of project.
+* `owner` - (String) The owner of project.
+* `region` - (String) The region of project.
+* `status` - (String) The status of project.
+* `policy` - (String, Available in 1.198.0+) The policy of project.

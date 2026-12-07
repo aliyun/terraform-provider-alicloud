@@ -70,7 +70,7 @@ resource "alicloud_oss_bucket_policy" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the Bucket.
+* `bucket` - (Required, ForceNew, String) The name of the Bucket.
 * `policy` - (Required, String) The bucket authorization policy as a JSON string. Use `jsonencode` to encode a Terraform object or provide a JSON heredoc.
 
 ## Attributes Reference

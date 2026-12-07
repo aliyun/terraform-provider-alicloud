@@ -62,8 +62,8 @@ resource "alicloud_imm_project" "example" {
 
 The following arguments are supported:
 
-* `project` - (Required, ForceNew) The name of Project.
-* `service_role` - (Optional, Computed) The service role authorized to the Intelligent Media Management service to access other cloud resources. Default value: `AliyunIMMDefaultRole`. You can also create authorization  roles through the `alicloud_ram_role`.
+* `project` - (Required, ForceNew, String) The name of Project.
+* `service_role` - (Optional, Computed, String) The service role authorized to the Intelligent Media Management service to access other cloud resources. Default value: `AliyunIMMDefaultRole`. You can also create authorization  roles through the `alicloud_ram_role`.
 
 ## Attributes Reference
 

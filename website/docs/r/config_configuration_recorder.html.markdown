@@ -41,8 +41,8 @@ resource "alicloud_config_configuration_recorder" "example" {
 
 The following arguments are supported:
 
-* `enterprise_edition` - (Optional, ForceNew, Computed) Whether to use the enterprise version configuration audit. Valid values: `true` and `false`. Default value `false`. For enterprise accounts, We recommend you to use the resource [`alicloud_config_aggregator`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/config_aggregator).
-* `resource_types` - (Optional, Computed) A list of resource types to be monitored. [Resource types that support Cloud Config.](https://www.alibabacloud.com/help/en/doc-detail/127411.htm)
+* `enterprise_edition` - (Optional, ForceNew, Computed, Bool) Whether to use the enterprise version configuration audit. Valid values: `true` and `false`. Default value `false`. For enterprise accounts, We recommend you to use the resource [`alicloud_config_aggregator`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/config_aggregator).
+* `resource_types` - (Optional, Computed, Set) A list of resource types to be monitored. [Resource types that support Cloud Config.](https://www.alibabacloud.com/help/en/doc-detail/127411.htm)
   * If you use an ordinary account, the `resource_types` supports the update operation after the process of creation is completed.
   * If you use an enterprise account, the `resource_types` does not support updating.
 
@@ -51,9 +51,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - This ID of Config Configuration Recorder. Value as alicloud account ID.
-* `status` - Status of resource monitoring. Values: `REGISTRABLE`: Not registered, `BUILDING`: Under construction, `REGISTERED`: Registered and `REBUILDING`: Rebuilding.
-* `organization_enable_status` - Enterprise version configuration audit enabled status. Values: `REGISTRABLE`: Not enabled, `BUILDING`: Building and `REGISTERED`: Enabled.
-* `organization_master_id` - The ID of the Enterprise management account.
+* `status` - (String) Status of resource monitoring. Values: `REGISTRABLE`: Not registered, `BUILDING`: Under construction, `REGISTERED`: Registered and `REBUILDING`: Rebuilding.
+* `organization_enable_status` - (String) Enterprise version configuration audit enabled status. Values: `REGISTRABLE`: Not enabled, `BUILDING`: Building and `REGISTERED`: Enabled.
+* `organization_master_id` - (Int) The ID of the Enterprise management account.
 
 ## Timeouts
 

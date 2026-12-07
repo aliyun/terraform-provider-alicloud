@@ -41,14 +41,14 @@ resource "alicloud_imp_app_template" "example" {
 
 The following arguments are supported:
 
-* `app_template_name` - (Required) The name of the resource.
-* `component_list` - (Required, ForceNew) List of components. Its element valid values: `component.live`, `component.liveRecord`, `component.liveBeauty`, `component.rtc`, `component.rtcRecord`, `component.im`, `component.whiteboard`, `component.liveSecurity`, `component.chatSecurity`.
+* `app_template_name` - (Required, String) The name of the resource.
+* `component_list` - (Required, ForceNew, List) List of components. Its element valid values: `component.live`, `component.liveRecord`, `component.liveBeauty`, `component.rtc`, `component.rtcRecord`, `component.im`, `component.whiteboard`, `component.liveSecurity`, `component.chatSecurity`.
 * `config_list` - (Optional, Computed) Configuration list. It have several default configs after the resource is created. See [`config_list`](#config_list) below.
-* `integration_mode` - (Optional, ForceNew) Integration mode. Valid values:
+* `integration_mode` - (Optional, ForceNew, String) Integration mode. Valid values:
   * paasSDK: Integrated SDK.
   * standardRoom: Model Room.
 
-* `scene` - (Optional, ForceNew) Application Template scenario. Valid values: `business`, `classroom`.
+* `scene` - (Optional, ForceNew, String) Application Template scenario. Valid values: `business`, `classroom`.
 
 ---
 
@@ -56,8 +56,8 @@ The following arguments are supported:
 
 The config_list supports the following:
 
-* `key` - (Optional, Computed) Configuration item key. Valid values: `config.appCallbackAuthKey`, `config.appCallbackUrl`, `config.callbackClass.live`, `config.callbackClass.user`, `config.livePullDomain`, `config.livePushDomain`, `config.multipleClientsLogin`, `config.regionId`, `config.streamChangeCallbackUrl`.
-* `value` - (Optional, Computed) Configuration item content.
+* `key` - (Optional, Computed, String) Configuration item key. Valid values: `config.appCallbackAuthKey`, `config.appCallbackUrl`, `config.callbackClass.live`, `config.callbackClass.user`, `config.livePullDomain`, `config.livePushDomain`, `config.multipleClientsLogin`, `config.regionId`, `config.streamChangeCallbackUrl`.
+* `value` - (Optional, Computed, String) Configuration item content.
 
   -> **NOTE:**  By default, the attribute `config_list` will return all of nine keys with empty value. If you want to set one or more of the key's value, you had better also set other keys, otherwise, there will be a diff.
 
@@ -66,7 +66,7 @@ The config_list supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of App Template.
-* `status` - Application template usage status.
+* `status` - (String) Application template usage status.
 
 ## Import
 

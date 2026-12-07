@@ -56,7 +56,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_asset_bind`. Terraf
 The following arguments are supported:
 
 * `auth_version` - (Optional, Int) Bind version.
-* `uuid` - (Optional, ForceNew, Computed) The first ID of the resource
+* `uuid` - (Optional, ForceNew, Computed, String) The first ID of the resource
 
 ## Attributes Reference
 

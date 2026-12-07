@@ -49,21 +49,21 @@ resource "alicloud_esa_waf_ruleset" "default" {
 
 The following arguments are supported:
 
-* `name` - (Optional, ForceNew, Computed) The ruleset name.
-* `phase` - (Required, ForceNew) The WAF phase
-* `site_id` - (Required, ForceNew) The website ID, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
+* `name` - (Optional, ForceNew, Computed, String) The ruleset name.
+* `phase` - (Required, ForceNew, String) The WAF phase
+* `site_id` - (Required, ForceNew, String) The website ID, which can be obtained by calling the [ListSites](https://www.alibabacloud.com/help/en/doc-detail/2850189.html) operation.
 * `site_version` - (Optional, Int) The site version.
 
   -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `status` - (Optional, Computed) Rule Set Status
+* `status` - (Optional, Computed, String) Rule Set Status
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<ruleset_id>:<site_id>`.
-* `ruleset_id` - waf rule set id
+* `ruleset_id` - (Int) waf rule set id
 
 ## Timeouts
 

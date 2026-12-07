@@ -61,21 +61,21 @@ resource "alicloud_nas_access_rule" "default" {
 
 The following arguments are supported:
 
-* `access_group_name` - (Required, ForceNew) AccessGroupName.
-* `file_system_type` - (Optional, ForceNew, Computed) filesystem type. include standard, extreme.
-* `ipv6_source_cidr_ip` - (Optional, Available since v1.218.0) Ipv6SourceCidrIp.
-* `priority` - (Optional) Priority.
-* `rw_access_type` - (Optional, Computed) RWAccess.
-* `source_cidr_ip` - (Optional) SourceCidrIp.
-* `user_access_type` - (Optional, Computed) UserAccess.
+* `access_group_name` - (Required, ForceNew, String) AccessGroupName.
+* `file_system_type` - (Optional, ForceNew, Computed, String) filesystem type. include standard, extreme.
+* `ipv6_source_cidr_ip` - (Optional, String, Available since v1.218.0) Ipv6SourceCidrIp.
+* `priority` - (Optional, Int) Priority.
+* `rw_access_type` - (Optional, Computed, String) RWAccess.
+* `source_cidr_ip` - (Optional, String) SourceCidrIp.
+* `user_access_type` - (Optional, Computed, String) UserAccess.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<access_group_name>:<file_system_type>:<access_rule_id>`.
-* `access_rule_id` - The first ID of the resource.
-* `region_id` - (Available since v1.256.0) The region ID.
+* `access_rule_id` - (String) The first ID of the resource.
+* `region_id` - (String, Available since v1.256.0) The region ID.
 
 ## Timeouts
 

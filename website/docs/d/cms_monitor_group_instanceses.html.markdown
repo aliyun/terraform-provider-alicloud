@@ -37,9 +37,9 @@ output "first_cms_monitor_group_instances" {
 
 The following arguments are supported:
 
-* `ids` - (Required) A list of Monitor Group Instances IDs.
-* `keyword` - (Optional) The keyword.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Required, List) A list of Monitor Group Instances IDs.
+* `keyword` - (Optional, String) The keyword.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -61,7 +61,7 @@ The instances supports the following attributes:
 
 The instances supports the following attributes:
 
-* `category` - The category of instance.
-* `instance_id` - The id of instance.
-* `instance_name` - The name of instance.
-* `region_id` - The region id of instance.
+* `category` - (String) The category of instance.
+* `instance_id` - (String) The id of instance.
+* `instance_name` - (String) The name of instance.
+* `region_id` - (String) The region id of instance.

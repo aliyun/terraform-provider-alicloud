@@ -36,29 +36,29 @@ resource "alicloud_snapshot" "snapshot" {
 
 The following arguments are supported:
 
-* `disk_id` - (Required, ForceNew) The source disk ID.
-* `name` - (Optional, Deprecated) The name of the snapshot to be created. Deprecated, use `snapshot_name` instead. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with http:// or https://. It can contain letters, digits, colons (:), underscores (_), and hyphens (-).
+* `disk_id` - (Required, ForceNew, String) The source disk ID.
+* `name` - (Optional, Deprecated, String) The name of the snapshot to be created. Deprecated, use `snapshot_name` instead. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with http:// or https://. It can contain letters, digits, colons (:), underscores (_), and hyphens (-).
 It cannot start with auto, because snapshot names starting with auto are recognized as automatic snapshots.
-* `resource_group_id` - (Optional, Available since v1.94.0) The ID of the resource group.
-* `description` - (Optional) Description of the snapshot. This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Default value is null.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
-* `category` - (Optional, ForceNew, Computed) The category of the snapshot. Valid values: `standard`, `flash`.
-* `force` - (Optional) Whether to force delete the snapshot.
-* `instant_access` - (Optional, Deprecated) Deprecated.
-* `instant_access_retention_days` - (Optional, Deprecated) Deprecated.
-* `retention_days` - (Optional) The retention days of the snapshot.
-* `snapshot_name` - (Optional, Computed) The name of the snapshot.
-* `wait_until` - (Optional) Wait until the snapshot reaches the specified state. Valid values: `accomplished`, `available`.
+* `resource_group_id` - (Optional, String, Available since v1.94.0) The ID of the resource group.
+* `description` - (Optional, String) Description of the snapshot. This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Default value is null.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
+* `category` - (Optional, ForceNew, Computed, String) The category of the snapshot. Valid values: `standard`, `flash`.
+* `force` - (Optional, Bool) Whether to force delete the snapshot.
+* `instant_access` - (Optional, Deprecated, Bool) Deprecated.
+* `instant_access_retention_days` - (Optional, Deprecated, Int) Deprecated.
+* `retention_days` - (Optional, Int) The retention days of the snapshot.
+* `snapshot_name` - (Optional, Computed, String) The name of the snapshot.
+* `wait_until` - (Optional, String) Wait until the snapshot reaches the specified state. Valid values: `accomplished`, `available`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The snapshot ID.
-* `available` - Whether the snapshot is available.
-* `create_time` - The creation time of the snapshot.
-* `region_id` - The region ID of the snapshot.
-* `status` - The status of the snapshot.
+* `available` - (Bool) Whether the snapshot is available.
+* `create_time` - (String) The creation time of the snapshot.
+* `region_id` - (String) The region ID of the snapshot.
+* `status` - (String) The status of the snapshot.
 
 ## Timeouts
 

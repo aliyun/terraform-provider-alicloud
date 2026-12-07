@@ -78,18 +78,18 @@ resource "alicloud_ga_custom_routing_endpoint_group" "default" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the GA instance.
-* `listener_id` - (Required, ForceNew) The ID of the custom routing listener.
-* `endpoint_group_region` - (Required, ForceNew) The ID of the region in which to create the endpoint group.
-* `custom_routing_endpoint_group_name` - (Optional) The name of the endpoint group.
-* `description` - (Optional) The description of the endpoint group.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the GA instance.
+* `listener_id` - (Required, ForceNew, String) The ID of the custom routing listener.
+* `endpoint_group_region` - (Required, ForceNew, String) The ID of the region in which to create the endpoint group.
+* `custom_routing_endpoint_group_name` - (Optional, String) The name of the endpoint group.
+* `description` - (Optional, String) The description of the endpoint group.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Custom Routing Endpoint Group.
-* `status` - The status of the Custom Routing Endpoint Group.
+* `status` - (String) The status of the Custom Routing Endpoint Group.
 
 ## Timeouts
 

@@ -64,32 +64,32 @@ resource "alicloud_polardb_cluster_endpoint" "default" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The Id of cluster that can run database.
-* `read_write_mode` - (Optional, Computed) Read or write mode. Valid values are `ReadWrite`, `ReadOnly`. When creating a new custom endpoint, default to `ReadOnly`.
-* `nodes` - (Optional, Computed) Node id list for endpoint configuration. At least 2 nodes if specified, or if the cluster has more than 3 nodes, read-only endpoint is allowed to mount only one node. Default is all nodes.
-* `auto_add_new_nodes` - (Optional, Computed) Whether the new node automatically joins the default cluster address. Valid values are `Enable`, `Disable`. When creating a new custom endpoint, default to `Disable`.
-* `endpoint_config` - (Optional, Computed) The advanced settings of the endpoint of Apsara PolarDB clusters are in JSON format. Including the settings of consistency level, transaction splitting, connection pool, and offload reads from primary node. For more details, see the [description of EndpointConfig in the Request parameters table for details](https://www.alibabacloud.com/help/doc-detail/116593.htm).
-* `scc_mode` - (Optional, Computed, Available since v1.294.0) Specifies whether to enable global consistency (high-performance mode). Valid values are `on` and `off`. Before setting this argument to `on`, set `ConsistLevel` in `endpoint_config` to `0` (eventual consistency).
-* `ssl_enabled` - (Optional) Specifies how to modify the SSL encryption status. Valid values: `Disable`, `Enable`, `Update`.
-* `net_type` - (Optional) The network type of the endpoint address.
-* `ssl_auto_rotate` - (Optional) Specifies whether automatic rotation of SSL certificates is enabled. Valid values: `Enable`,`Disable`.
+* `db_cluster_id` - (Required, ForceNew, String) The Id of cluster that can run database.
+* `read_write_mode` - (Optional, Computed, String) Read or write mode. Valid values are `ReadWrite`, `ReadOnly`. When creating a new custom endpoint, default to `ReadOnly`.
+* `nodes` - (Optional, Computed, Set) Node id list for endpoint configuration. At least 2 nodes if specified, or if the cluster has more than 3 nodes, read-only endpoint is allowed to mount only one node. Default is all nodes.
+* `auto_add_new_nodes` - (Optional, Computed, String) Whether the new node automatically joins the default cluster address. Valid values are `Enable`, `Disable`. When creating a new custom endpoint, default to `Disable`.
+* `endpoint_config` - (Optional, Computed, Map) The advanced settings of the endpoint of Apsara PolarDB clusters are in JSON format. Including the settings of consistency level, transaction splitting, connection pool, and offload reads from primary node. For more details, see the [description of EndpointConfig in the Request parameters table for details](https://www.alibabacloud.com/help/doc-detail/116593.htm).
+* `scc_mode` - (Optional, Computed, String, Available since v1.294.0) Specifies whether to enable global consistency (high-performance mode). Valid values are `on` and `off`. Before setting this argument to `on`, set `ConsistLevel` in `endpoint_config` to `0` (eventual consistency).
+* `ssl_enabled` - (Optional, String) Specifies how to modify the SSL encryption status. Valid values: `Disable`, `Enable`, `Update`.
+* `net_type` - (Optional, String) The network type of the endpoint address.
+* `ssl_auto_rotate` - (Optional, String) Specifies whether automatic rotation of SSL certificates is enabled. Valid values: `Enable`,`Disable`.
 
   -> **NOTE:** For a PolarDB for MySQL cluster, this parameter is required, and only one connection string in each endpoint can enable the ssl, for other notes, see [Configure SSL encryption](https://www.alibabacloud.com/help/doc-detail/153182.htm).
   For a PolarDB for PostgreSQL cluster or a PolarDB-O cluster, this parameter is not required, by default, SSL encryption is enabled for all endpoints.
-* `db_endpoint_description` - (Optional) The name of the endpoint.
-* `connection_prefix` - (Optional, Computed) Prefix of the specified endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter.
-* `port` - (Optional, Computed) Port of the specified endpoint. Valid values: `3000` to `5999`.
+* `db_endpoint_description` - (Optional, String) The name of the endpoint.
+* `connection_prefix` - (Optional, Computed, String) Prefix of the specified endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter.
+* `port` - (Optional, Computed, String) Port of the specified endpoint. Valid values: `3000` to `5999`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The current instance connection resource ID. Composed of instance ID and connection string with format `<db_cluster_id>:<db_endpoint_id>`.
-* `endpoint_type` - Type of endpoint.
-* `ssl_connection_string` - The SSL connection string.
-* `ssl_expire_time` - The time when the SSL certificate expires. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
-* `db_endpoint_id` - The ID of the cluster endpoint.
-* `ssl_certificate_url` - The specifies SSL certificate download link.
+* `endpoint_type` - (String) Type of endpoint.
+* `ssl_connection_string` - (String) The SSL connection string.
+* `ssl_expire_time` - (String) The time when the SSL certificate expires. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
+* `db_endpoint_id` - (String) The ID of the cluster endpoint.
+* `ssl_certificate_url` - (String) The specifies SSL certificate download link.
 
 ## Import
 

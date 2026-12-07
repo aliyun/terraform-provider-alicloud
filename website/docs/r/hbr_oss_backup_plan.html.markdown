@@ -55,19 +55,19 @@ resource "alicloud_hbr_oss_backup_plan" "default" {
 
 The following arguments are supported:
 
-* `oss_backup_plan_name` - (Required) The name of the backup plan. 1~64 characters, the backup plan name of each data source type in a single warehouse required to be unique.
-* `vault_id` - (Required, ForceNew) The ID of backup vault.
-* `bucket` - (Required, ForceNew) The name of OSS bucket.
-* `retention` - (Required) Backup retention days, the minimum is 1.
-* `schedule` - (Required) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.
+* `oss_backup_plan_name` - (Required, String) The name of the backup plan. 1~64 characters, the backup plan name of each data source type in a single warehouse required to be unique.
+* `vault_id` - (Required, ForceNew, String) The ID of backup vault.
+* `bucket` - (Required, ForceNew, String) The name of OSS bucket.
+* `retention` - (Required, String) Backup retention days, the minimum is 1.
+* `schedule` - (Required, String) Backup strategy. Optional format: `I|{startTime}|{interval}`. It means to execute a backup task every `{interval}` starting from `{startTime}`. The backup task for the elapsed time will not be compensated. If the last backup task has not completed yet, the next backup task will not be triggered.
   * `startTime` Backup start time, UNIX time seconds.
   * `interval` ISO8601 time interval. E.g: `PT1H` means one hour apart. `P1D` means one day apart.
-* `backup_type` - (Required, ForceNew) Backup type. Valid values: `COMPLETE`.
-* `disabled` - (Optional, Computed) Whether to disable the backup task. Valid values: `true`, `false`.
-* `prefix` - (Optional) Backup prefix. Once specified, only objects with matching prefixes will be backed up.
-* `cross_account_type` - (Optional, ForceNew, Computed, Available since v1.189.0) The type of the cross account backup. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
-* `cross_account_user_id` - (Optional, ForceNew, Available since v1.189.0) The original account ID of the cross account backup managed by the current account.
-* `cross_account_role_name` - (Optional, ForceNew, Available since v1.189.0) The role name created in the original account RAM backup by the cross account managed by the current account.
+* `backup_type` - (Required, ForceNew, String) Backup type. Valid values: `COMPLETE`.
+* `disabled` - (Optional, Computed, Bool) Whether to disable the backup task. Valid values: `true`, `false`.
+* `prefix` - (Optional, String) Backup prefix. Once specified, only objects with matching prefixes will be backed up.
+* `cross_account_type` - (Optional, ForceNew, Computed, String, Available since v1.189.0) The type of the cross account backup. Valid values: `SELF_ACCOUNT`, `CROSS_ACCOUNT`.
+* `cross_account_user_id` - (Optional, ForceNew, Int, Available since v1.189.0) The original account ID of the cross account backup managed by the current account.
+* `cross_account_role_name` - (Optional, ForceNew, String, Available since v1.189.0) The role name created in the original account RAM backup by the cross account managed by the current account.
 
 ## Attributes Reference
 

@@ -88,13 +88,13 @@ resource "alicloud_cms_event_notify_policy" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the policy.
-* `enabled` - (Optional, Computed) Indicates whether the policy is enabled. The value is applied through the dedicated enable and disable operations rather than the creation payload.
-* `name` - (Optional) The name of the notification policy. The name must be unique within the workspace. Creating a policy whose name duplicates an existing one returns a `ConflictName` error.
+* `description` - (Optional, String) The description of the policy.
+* `enabled` - (Optional, Computed, Bool) Indicates whether the policy is enabled. The value is applied through the dedicated enable and disable operations rather than the creation payload.
+* `name` - (Optional, String) The name of the notification policy. The name must be unique within the workspace. Creating a policy whose name duplicates an existing one returns a `ConflictName` error.
 * `notify_strategy` - (Optional, Set) The notification strategy sub-entity, which includes grouping and merging settings, notification routing, channels, and custom templates. See [`notify_strategy`](#notify_strategy) below.
 * `response_plan` - (Optional, Set) Response plan sub-entities: escalation, repeated notification, automatic recovery, and action integration. See [`response_plan`](#response_plan) below.
 * `subscription` - (Optional, Set) Subscription sub-entities: event filtering, cross-workspace routing, and the switch for legacy product event subscription. See [`subscription`](#subscription) below.
-* `workspace` - (Required, ForceNew) The workspace ID, which is used to isolate notification policy resources for different business workspaces. Example: `default-cms-xxxx-cn-hangzhou`.
+* `workspace` - (Required, ForceNew, String) The workspace ID, which is used to isolate notification policy resources for different business workspaces. Example: `default-cms-xxxx-cn-hangzhou`.
 
 ---
 
@@ -103,9 +103,9 @@ The following arguments are supported:
 The notify_strategy supports the following:
 
 * `custom_template_entries` - (Optional, List) The list of custom notification templates. See [`custom_template_entries`](#notify_strategy-custom_template_entries) below.
-* `description` - (Optional) The description of the notification strategy.
+* `description` - (Optional, String) The description of the notification strategy.
 * `grouping_setting` - (Optional, Set) The grouping and merging settings. See [`grouping_setting`](#notify_strategy-grouping_setting) below.
-* `ignore_restored_notification` - (Optional) Indicates whether to ignore notifications for recovered events. `true` means no recovery notification is sent.
+* `ignore_restored_notification` - (Optional, Bool) Indicates whether to ignore notifications for recovered events. `true` means no recovery notification is sent.
 * `routes` - (Optional, List) The notification channel routing settings. See [`routes`](#notify_strategy-routes) below.
 
 ---
@@ -114,7 +114,7 @@ The notify_strategy supports the following:
 
 The notify_strategy-custom_template_entries supports the following:
 
-* `template_uuid` - (Optional) The UUID of the template.
+* `template_uuid` - (Optional, String) The UUID of the template.
 
 ---
 
@@ -134,9 +134,9 @@ The notify_strategy-grouping_setting supports the following:
 The notify_strategy-routes supports the following:
 
 * `channels` - (Optional, List) The notification channels. See [`channels`](#notify_strategy-routes-channels) below.
-* `digital_employee_name` - (Optional) The name of the digital employee. This parameter is required when enableRca is set to true.
+* `digital_employee_name` - (Optional, String) The name of the digital employee. This parameter is required when enableRca is set to true.
 * `effect_time_range` - (Optional, Set) The effective time range. See [`effect_time_range`](#notify_strategy-routes-effect_time_range) below.
-* `enable_rca` - (Optional) Specifies whether to enable Root Cause Analysis (RCA).
+* `enable_rca` - (Optional, Bool) Specifies whether to enable Root Cause Analysis (RCA).
 * `filter_setting` - (Optional, Set) Route-level event filtering. See [`filter_setting`](#notify_strategy-routes-filter_setting) below.
 
 ---
@@ -145,7 +145,7 @@ The notify_strategy-routes supports the following:
 
 The notify_strategy-routes-channels supports the following:
 
-* `channel_type` - (Optional) The channel type. Valid values: `DING`, `WEIXIN`, `FEISHU`, `SLACK`, `TEAMS`, `CONTACT`, `GROUP`, `DUTY`, `DING_COOL_APP`.
+* `channel_type` - (Optional, String) The channel type. Valid values: `DING`, `WEIXIN`, `FEISHU`, `SLACK`, `TEAMS`, `CONTACT`, `GROUP`, `DUTY`, `DING_COOL_APP`.
 * `enabled_sub_channels` - (Optional, Set) The enabled notification methods. It is required only when `channel_type` is `CONTACT`, `GROUP` or `DUTY`. Valid values: `EMAIL`, `SMS`, `VOICE`, `DING`, `WEIXIN`, `FEISHU`, `WEBHOOK`.
 * `receivers` - (Optional, List) The list of recipient identifiers for the channel. At least one item is required. For a webhook channel it is the webhook UUID, for a robot channel it is the robot UUID, and for `CONTACT` it is the contact ID.
 
@@ -158,7 +158,7 @@ The notify_strategy-routes-effect_time_range supports the following:
 * `day_in_week` - (Optional, List) The effective days of the week. Valid values: `0` to `6` (0 indicates Sunday and 6 indicates Saturday).
 * `end_time_in_minute` - (Optional, Int) The end time in minutes. Valid values: `0` to `1439`.
 * `start_time_in_minute` - (Optional, Int) The start time in minutes. Valid values: `0` to `1438`.
-* `time_zone` - (Optional) The time zone, such as Asia/Shanghai.
+* `time_zone` - (Optional, String) The time zone, such as Asia/Shanghai.
 
 ---
 
@@ -167,8 +167,8 @@ The notify_strategy-routes-effect_time_range supports the following:
 The notify_strategy-routes-filter_setting supports the following:
 
 * `conditions` - (Optional, List) Filter conditions. See [`conditions`](#notify_strategy-routes-filter_setting-conditions) below.
-* `expression` - (Optional) The relational expression.
-* `relation` - (Optional) The logical relationship between conditions.
+* `expression` - (Optional, String) The relational expression.
+* `relation` - (Optional, String) The logical relationship between conditions.
 
 ---
 
@@ -176,9 +176,9 @@ The notify_strategy-routes-filter_setting supports the following:
 
 The notify_strategy-routes-filter_setting-conditions supports the following:
 
-* `field` - (Optional) The filter field.
-* `op` - (Optional) The filter operator.
-* `value` - (Optional) The filter value.
+* `field` - (Optional, String) The filter field.
+* `op` - (Optional, String) The filter operator.
+* `value` - (Optional, String) The filter value.
 
 ---
 
@@ -206,7 +206,7 @@ The response_plan-pushing_setting supports the following:
 
 The response_plan-repeat_notify_setting supports the following:
 
-* `end_incident_state` - (Optional) The incident state at which repeated notifications stop. For example: `RECOVERED`.
+* `end_incident_state` - (Optional, String) The incident state at which repeated notifications stop. For example: `RECOVERED`.
 * `repeat_interval` - (Optional, Int) The interval between repeated notifications, in seconds.
 
 ---
@@ -216,7 +216,7 @@ The response_plan-repeat_notify_setting supports the following:
 The subscription supports the following:
 
 * `filter_setting` - (Optional, Set, Computed) Event content filtering. The server fills in defaults when it is not specified. See [`filter_setting`](#subscription-filter_setting) below.
-* `subscribe_legacy_event` - (Optional) Specifies whether to subscribe to legacy product events (events with an empty workspace, such as CMS 1.0, ARMS, or SLS events).
+* `subscribe_legacy_event` - (Optional, Bool) Specifies whether to subscribe to legacy product events (events with an empty workspace, such as CMS 1.0, ARMS, or SLS events).
 * `workspace_filter_setting` - (Optional, Set) Cross-workspace event routing (global subscription). See [`workspace_filter_setting`](#subscription-workspace_filter_setting) below.
 
 ---
@@ -226,8 +226,8 @@ The subscription supports the following:
 The subscription-filter_setting supports the following:
 
 * `conditions` - (Optional, List) Filter conditions. See [`conditions`](#subscription-filter_setting-conditions) below.
-* `expression` - (Optional, Computed) Relational expression.
-* `relation` - (Optional, Computed) Condition relationship.
+* `expression` - (Optional, Computed, String) Relational expression.
+* `relation` - (Optional, Computed, String) Condition relationship.
 
 ---
 
@@ -245,8 +245,8 @@ The subscription-workspace_filter_setting supports the following:
 The subscription-workspace_filter_setting-tag_selector supports the following:
 
 * `conditions` - (Optional, List) The filter conditions. See [`conditions`](#subscription-workspace_filter_setting-tag_selector-conditions) below.
-* `expression` - (Optional) The relational expression.
-* `relation` - (Optional) The condition relation.
+* `expression` - (Optional, String) The relational expression.
+* `relation` - (Optional, String) The condition relation.
 
 ---
 
@@ -254,9 +254,9 @@ The subscription-workspace_filter_setting-tag_selector supports the following:
 
 The subscription-workspace_filter_setting-tag_selector-conditions supports the following:
 
-* `field` - (Optional) The filter field.
-* `op` - (Optional) The filter operator.
-* `value` - (Optional) The filter value.
+* `field` - (Optional, String) The filter field.
+* `op` - (Optional, String) The filter operator.
+* `value` - (Optional, String) The filter value.
 
 ---
 
@@ -264,20 +264,20 @@ The subscription-workspace_filter_setting-tag_selector-conditions supports the f
 
 The subscription-filter_setting-conditions supports the following:
 
-* `field` - (Optional) Filter field.
-* `op` - (Optional) Filter operator.
-* `value` - (Optional) The filter value.
+* `field` - (Optional, String) Filter field.
+* `op` - (Optional, String) Filter operator.
+* `value` - (Optional, String) The filter value.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<uuid>:<workspace>`.
-* `uuid` - The unique identifier of the notification policy, which is generated by the server on creation.
-* `create_time` - The creation time.
-* `update_time` - The update time.
-* `user_id` - The user ID.
-* `version` - The optimistic lock version of the policy. It is maintained by the server and increases on every successful update.
+* `uuid` - (String) The unique identifier of the notification policy, which is generated by the server on creation.
+* `create_time` - (String) The creation time.
+* `update_time` - (String) The update time.
+* `user_id` - (String) The user ID.
+* `version` - (Int) The optimistic lock version of the policy. It is maintained by the server and increases on every successful update.
 
 ## Timeouts
 

@@ -31,18 +31,18 @@ output "first_fc_trigger_name" {
 
 The following arguments are supported:
 
-* `service_name` - (Required) FC service name.
-* `function_name` - (Required) FC function name.
-* `name_regex` - (Optional) A regex string to filter results by FC trigger name.
-* `ids` (Optional, Computed, Available in 1.53.0+) - A list of FC triggers ids.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `service_name` - (Required, String) FC service name.
+* `function_name` - (Required, String) FC function name.
+* `name_regex` - (Optional, String) A regex string to filter results by FC trigger name.
+* `ids` (Optional, Computed, List, Available in 1.53.0+) - A list of FC triggers ids.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of FC triggers ids.
-* `names` - A list of FC triggers names.
+* `ids` - (List) A list of FC triggers ids.
+* `names` - (List) A list of FC triggers names.
 * `triggers` - A list of FC triggers.
 
 ---
@@ -51,11 +51,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The triggers supports the following attributes:
 
-* `id` - FC trigger ID.
-* `name` - FC trigger name.
-* `source_arn` - Event source resource address. See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
-* `type` - Type of the trigger. Valid values: `oss`, `log`, `timer`, `http`, `mns_topic`, `cdn_events` and `eventbridge`.
-* `invocation_role` - RAM role arn attached to the Function Compute trigger. Role used by the event source to call the function. The value format is "acs:ram::$account-id:role/$role-name". See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
-* `config` - JSON-encoded trigger configuration. See [Configure triggers and events](https://www.alibabacloud.com/help/doc-detail/70140.htm) for more details.
-* `creation_time` - FC trigger creation time.
-* `last_modification_time` - FC trigger last modification time.
+* `id` - (String) FC trigger ID.
+* `name` - (String) FC trigger name.
+* `source_arn` - (String) Event source resource address. See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
+* `type` - (String) Type of the trigger. Valid values: `oss`, `log`, `timer`, `http`, `mns_topic`, `cdn_events` and `eventbridge`.
+* `invocation_role` - (String) RAM role arn attached to the Function Compute trigger. Role used by the event source to call the function. The value format is "acs:ram::$account-id:role/$role-name". See [Create a trigger](https://www.alibabacloud.com/help/doc-detail/53102.htm) for more details.
+* `config` - (String) JSON-encoded trigger configuration. See [Configure triggers and events](https://www.alibabacloud.com/help/doc-detail/70140.htm) for more details.
+* `creation_time` - (String) FC trigger creation time.
+* `last_modification_time` - (String) FC trigger last modification time.

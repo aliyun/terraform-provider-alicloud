@@ -48,7 +48,7 @@ The following arguments are supported:
 * `endpoint_enabled` - (Required, Bool) Specifies whether the endpoint is enabled. Valid values:
   - `true`: Enable.
   - `false`: Disable.
-* `endpoint_type` - (Required, ForceNew) Access point type. Value:
+* `endpoint_type` - (Required, ForceNew, String) Access point type. Value:
   - public: indicates a public access point. (Currently only public is supported)
 
 ## Attributes Reference

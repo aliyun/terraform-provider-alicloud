@@ -82,8 +82,8 @@ resource "alicloud_mongodb_sharding_network_public_address" "example" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The ID of the instance.
-* `node_id` - (Required, ForceNew) The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
+* `db_instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `node_id` - (Required, ForceNew, String) The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
 
 ## Attributes Reference
 
@@ -98,16 +98,16 @@ The following attributes are exported:
 
 The network_address supports the following attributes:
 
-* `network_type` - The network type.
-* `network_address` - The endpoint of the instance.
-* `node_type` - The type of the node.
-* `port` - The port number.
-* `role` - The role of the node.
-* `vpc_id` - The ID of the VPC.
-* `expired_time` - The remaining duration of the classic network address. Unit: `seconds`.
-* `ip_address` - The IP address of the instance.
-* `vswitch_id` - The vSwitch ID of the VPC.
-* `node_id` - The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
+* `network_type` - (String) The network type.
+* `network_address` - (String) The endpoint of the instance.
+* `node_type` - (String) The type of the node.
+* `port` - (String) The port number.
+* `role` - (String) The role of the node.
+* `vpc_id` - (String) The ID of the VPC.
+* `expired_time` - (String) The remaining duration of the classic network address. Unit: `seconds`.
+* `ip_address` - (String) The IP address of the instance.
+* `vswitch_id` - (String) The vSwitch ID of the VPC.
+* `node_id` - (String) The ID of the `mongos`, `shard`, or `Configserver` node in the sharded cluster instance.
 
 ## Timeouts
 

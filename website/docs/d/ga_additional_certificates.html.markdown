@@ -32,10 +32,10 @@ output "ga_additional_certificate_id_1" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required) The ID of the GA instance.
-* `ids` - (Optional, Computed)  A list of Additional Certificate IDs.
-* `listener_id` - (Required) The ID of the listener. Only HTTPS listeners support this parameter.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `accelerator_id` - (Required, String) The ID of the GA instance.
+* `ids` - (Optional, Computed, List)  A list of Additional Certificate IDs.
+* `listener_id` - (Required, String) The ID of the listener. Only HTTPS listeners support this parameter.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -49,8 +49,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The certificates supports the following attributes:
 
-* `accelerator_id` - The ID of the GA instance.
-* `certificate_id` - The Certificate ID.
-* `domain` - The domain name specified by the certificate.
-* `id` - The ID of the Additional Certificate. The value formats as `<accelerator_id>:<listener_id>:<domain>`.
-* `listener_id` - The ID of the listener. Only HTTPS listeners support this parameter.
+* `accelerator_id` - (String) The ID of the GA instance.
+* `certificate_id` - (String) The Certificate ID.
+* `domain` - (String) The domain name specified by the certificate.
+* `id` - (String) The ID of the Additional Certificate. The value formats as `<accelerator_id>:<listener_id>:<domain>`.
+* `listener_id` - (String) The ID of the listener. Only HTTPS listeners support this parameter.

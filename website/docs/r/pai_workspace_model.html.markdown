@@ -72,20 +72,20 @@ resource "alicloud_pai_workspace_model" "default" {
 
 The following arguments are supported:
 
-* `accessibility` - (Optional, Computed) The visibility of the model in the workspace. Default value: `PRIVATE`. Valid values:
+* `accessibility` - (Optional, Computed, String) The visibility of the model in the workspace. Default value: `PRIVATE`. Valid values:
   - `PRIVATE`: In this workspace, it is only visible to you and the administrator.
   - `PUBLIC`: In this workspace, it is visible to everyone.
-* `domain` - (Optional) The domain of the model. Describe the domain in which the model solves the problem. For example: nlp (natural language processing), cv (computer vision), etc.
+* `domain` - (Optional, String) The domain of the model. Describe the domain in which the model solves the problem. For example: nlp (natural language processing), cv (computer vision), etc.
 * `extra_info` - (Optional, Map) Other information about the model.
 * `labels` - (Optional, List) A list of tags. See [`labels`](#labels) below.
-* `model_description` - (Optional) The model description, used to distinguish different models.
-* `model_doc` - (Optional) The documentation of the model.
-* `model_name` - (Required) The name of the model. The name must be 1 to 127 characters in length.
-* `model_type` - (Optional) The model type. Example: Checkpoint or LoRA.
+* `model_description` - (Optional, String) The model description, used to distinguish different models.
+* `model_doc` - (Optional, String) The documentation of the model.
+* `model_name` - (Required, String) The name of the model. The name must be 1 to 127 characters in length.
+* `model_type` - (Optional, String) The model type. Example: Checkpoint or LoRA.
 * `order_number` - (Optional, Int) The sequence number of the model. Can be used for custom sorting.
-* `origin` - (Optional) The source of the model. The community or organization to which the source model belongs, such as ModelScope or HuggingFace.
-* `task` - (Optional) The task of the model. Describes the specific problem that the model solves. Example: text-classification.
-* `workspace_id` - (Optional, ForceNew, Computed) The ID of the workspace.
+* `origin` - (Optional, String) The source of the model. The community or organization to which the source model belongs, such as ModelScope or HuggingFace.
+* `task` - (Optional, String) The task of the model. Describes the specific problem that the model solves. Example: text-classification.
+* `workspace_id` - (Optional, ForceNew, Computed, String) The ID of the workspace.
 
 ---
 
@@ -93,8 +93,8 @@ The following arguments are supported:
 
 The labels supports the following:
 
-* `key` - (Optional) label key
-* `value` - (Optional) label value
+* `key` - (Optional, String) label key
+* `value` - (Optional, String) label value
 
 ## Attributes Reference
 

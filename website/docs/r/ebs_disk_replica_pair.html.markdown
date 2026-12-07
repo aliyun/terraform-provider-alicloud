@@ -98,46 +98,46 @@ The following arguments are supported:
 Default value: `10240`.
 This parameter cannot be specified when the ChargeType value is PayAsYouGo The system value is 0, which indicates that the disk is dynamically allocated according to data write changes during asynchronous replication.
 
-* `description` - (Optional) The description of the asynchronous replication relationship. 2 to 256 English or Chinese characters in length and cannot start with `http://` or `https`.
-* `destination_disk_id` - (Required, ForceNew) The ID of the standby disk.
-* `destination_region_id` - (Required, ForceNew) The ID of the region to which the disaster recovery site belongs.
-* `destination_zone_id` - (Required, ForceNew) The ID of the zone to which the disaster recovery site belongs.
-* `disk_id` - (Required, ForceNew) The ID of the primary disk.
-* `disk_replica_pair_name` - (Optional, Computed, Available since v1.245.0) The name of the asynchronous replication relationship. The length must be 2 to 128 characters in length and must start with a letter or Chinese name. It cannot start with `http://` or `https`. It can contain Chinese, English, numbers, half-width colons (:), underscores (_), half-width periods (.), or dashes (-).
-* `one_shot` - (Optional, Available since v1.245.0) Whether to synchronize immediately. Value range:
+* `description` - (Optional, String) The description of the asynchronous replication relationship. 2 to 256 English or Chinese characters in length and cannot start with `http://` or `https`.
+* `destination_disk_id` - (Required, ForceNew, String) The ID of the standby disk.
+* `destination_region_id` - (Required, ForceNew, String) The ID of the region to which the disaster recovery site belongs.
+* `destination_zone_id` - (Required, ForceNew, String) The ID of the zone to which the disaster recovery site belongs.
+* `disk_id` - (Required, ForceNew, String) The ID of the primary disk.
+* `disk_replica_pair_name` - (Optional, Computed, String, Available since v1.245.0) The name of the asynchronous replication relationship. The length must be 2 to 128 characters in length and must start with a letter or Chinese name. It cannot start with `http://` or `https`. It can contain Chinese, English, numbers, half-width colons (:), underscores (_), half-width periods (.), or dashes (-).
+* `one_shot` - (Optional, Bool, Available since v1.245.0) Whether to synchronize immediately. Value range:
   - true: Start data synchronization immediately.
   - false: Data Synchronization starts after the RPO time period.
 
 Default value: `false`.
 
-* `payment_type` - (Optional, ForceNew, Computed) The payment type of the resource
+* `payment_type` - (Optional, ForceNew, Computed, String) The payment type of the resource
 * `period` - (Optional, Int) The purchase duration of the asynchronous replication relationship. This parameter is required when 'ChargeType = PrePay. The duration unit is specified by'periodunit', and the value range is:
   - When 'PeriodUnit = Week', the value range of this parameter is 1, 2, 3, and 4.
   - When 'PeriodUnit = Month', the value range of this parameter is 1, 2, 3, 4, 5, 6, 7, 8, 9, 12, 24, 36, 48, 60.
-* `period_unit` - (Optional) The unit of the purchase time of the asynchronous replication relationship. Value range:
+* `period_unit` - (Optional, String) The unit of the purchase time of the asynchronous replication relationship. Value range:
   - Week: Week.
   - Month: Month.
 
 Default value: `Month`.
 
 * `rpo` - (Optional, ForceNew, Computed, Int) The RPO value set by the consistency group in seconds. Currently only 900 seconds are supported.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
-* `reverse_replicate` - (Optional, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Valid values: `true` and `false`. Default value: `true`.
-* `source_zone_id` - (Required, ForceNew) The ID of the zone to which the production site belongs.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
+* `reverse_replicate` - (Optional, Bool, Available since v1.245.0) Specifies whether to enable the reverse replication sub-feature. Valid values: `true` and `false`. Default value: `true`.
+* `source_zone_id` - (Required, ForceNew, String) The ID of the zone to which the production site belongs.
 * `tags` - (Optional, Map, Available since v1.245.0) The tag of the resource
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `pair_name` - (Deprecated since v1.245.0). Field `pair_name` has been deprecated from provider version 1.245.0. New field `disk_replica_pair_name` instead.
+* `pair_name` - (Deprecated since v1.245.0, String). Field `pair_name` has been deprecated from provider version 1.245.0. New field `disk_replica_pair_name` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - The region ID  of the resource
-* `status` - The status of the resource
+* `create_time` - (Int) The creation time of the resource
+* `region_id` - (String) The region ID  of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

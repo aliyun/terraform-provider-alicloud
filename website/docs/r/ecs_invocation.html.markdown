@@ -102,29 +102,29 @@ resource "alicloud_ecs_invocation" "default" {
 
 The following arguments are supported:
 
-* `command_id` - (Required, ForceNew) The ID of the command.
-* `instance_id` - (Required, ForceNew) The list of instances to execute the command. You can specify up to 50 instance IDs.
-* `repeat_mode` - (Optional, ForceNew, Computed) Specifies how to run the command. Valid values: `Once`, `Period`, `NextRebootOnly`, `EveryReboot`. The default value is `Once` when `frequency` is not specified. When `frequency` is specified, `Period` is used as the value of `repeat_mode` regardless of whether `repeat_mode` is specified.
-* `timed` - (Optional, ForceNew, Computed, Deprecated) Specifies whether to periodically run the command. Default value: `false`.
+* `command_id` - (Required, ForceNew, String) The ID of the command.
+* `instance_id` - (Required, ForceNew, List) The list of instances to execute the command. You can specify up to 50 instance IDs.
+* `repeat_mode` - (Optional, ForceNew, Computed, String) Specifies how to run the command. Valid values: `Once`, `Period`, `NextRebootOnly`, `EveryReboot`. The default value is `Once` when `frequency` is not specified. When `frequency` is specified, `Period` is used as the value of `repeat_mode` regardless of whether `repeat_mode` is specified.
+* `timed` - (Optional, ForceNew, Computed, Deprecated, Bool) Specifies whether to periodically run the command. Default value: `false`.
 
   -> **NOTE:** This parameter has been deprecated by the ECS API and no longer takes effect. To run a command periodically, set `repeat_mode` to `Period` and specify `frequency` instead. Existing configurations in which `timed` is set to `true` together with `frequency` are not affected because the command runs periodically as long as `frequency` is specified.
-* `frequency` - (Optional, ForceNew) The schedule on which the recurring execution of the command takes place. Take note of the following items:
+* `frequency` - (Optional, ForceNew, String) The schedule on which the recurring execution of the command takes place. Take note of the following items:
   * The interval between two consecutive executions must be 10 seconds or longer. The minimum interval cannot be less than the timeout period of the execution.
   * When you set `repeat_mode` to `Period`, you must specify `frequency`.
   * The value of the Frequency parameter is a cron expression. For more information, see [Cron expression](https://www.alibabacloud.com/help/en/elastic-compute-service/latest/cron-expression).
-* `parameters` - (Optional, ForceNew) The key-value pairs of custom parameters to be passed in when the custom parameter feature is enabled.  Number of custom parameters: 0 to 10.
-* `username` - (Optional, ForceNew, Computed) The username that is used to run the command on the ECS instance.
+* `parameters` - (Optional, ForceNew, Map) The key-value pairs of custom parameters to be passed in when the custom parameter feature is enabled.  Number of custom parameters: 0 to 10.
+* `username` - (Optional, ForceNew, Computed, String) The username that is used to run the command on the ECS instance.
   * For Linux instances, the root username is used.
   * For Windows instances, the System username is used.
   * You can also specify other usernames that already exist in the ECS instance to run the command. It is more secure to run Cloud Assistant commands as a regular user. For more information, see [Configure a regular user to run Cloud Assistant commands](https://www.alibabacloud.com/help/en/elastic-compute-service/latest/run-cloud-assistant-commands-as-a-regular-user).
-* `windows_password_name` - (Optional, ForceNew) The name of the password used to run the command on a Windows instance.
+* `windows_password_name` - (Optional, ForceNew, String) The name of the password used to run the command on a Windows instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Invocation.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

@@ -87,16 +87,16 @@ resource "alicloud_cen_transit_router_multicast_domain_association" "example" {
 
 The following arguments are supported:
 
-* `transit_router_multicast_domain_id` - (Required, ForceNew) The ID of the multicast domain.
-* `transit_router_attachment_id` - (Required, ForceNew) The ID of the VPC connection.
-* `vswitch_id` - (Required, ForceNew) The ID of the vSwitch.
+* `transit_router_multicast_domain_id` - (Required, ForceNew, String) The ID of the multicast domain.
+* `transit_router_attachment_id` - (Required, ForceNew, String) The ID of the VPC connection.
+* `vswitch_id` - (Required, ForceNew, String) The ID of the vSwitch.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Transit Router Multicast Domain Association. It formats as `<transit_router_multicast_domain_id>:<transit_router_attachment_id>:<vswitch_id>`.
-* `status` - The status of the Transit Router Multicast Domain Association.
+* `status` - (String) The status of the Transit Router Multicast Domain Association.
 
 ## Timeouts
 

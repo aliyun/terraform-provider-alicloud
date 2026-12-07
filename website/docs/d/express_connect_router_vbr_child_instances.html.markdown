@@ -68,12 +68,12 @@ output "express_connect_router_vbr_child_instances_id_0" {
 The following attributes are exported:
 
 * `ids` - (Optional, Computed, List) A list of Vbr Child Instance IDs.
-* `ecr_id` - (Required) The ID of the Express Connect Router instance.
-* `child_instance_id` - (Optional) The ID of the network instance to detach.
-* `child_instance_type` - (Optional) The type of the network instance. Valid values: `VBR`.
-* `child_instance_region_id` - (Optional) The region where the network instance is deployed.
-* `status` - (Optional) The deployment status of the associated instance. Valid values: `CREATING`, `ACTIVE`, `ASSOCIATING`, `DISSOCIATING`, `UPDATING`, `DELETING`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ecr_id` - (Required, String) The ID of the Express Connect Router instance.
+* `child_instance_id` - (Optional, String) The ID of the network instance to detach.
+* `child_instance_type` - (Optional, String) The type of the network instance. Valid values: `VBR`.
+* `child_instance_region_id` - (Optional, String) The region where the network instance is deployed.
+* `status` - (Optional, String) The deployment status of the associated instance. Valid values: `CREATING`, `ACTIVE`, `ASSOCIATING`, `DISSOCIATING`, `UPDATING`, `DELETING`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -87,13 +87,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `id` - The ID of the Vbr Child Instance.
-* `ecr_id` - The ID of the Express Connect Router instance.
-* `child_instance_id` - The ID of the virtual border router instance.
-* `child_instance_type` - The type of the child instance.
-* `child_instance_owner_id` - The Alibaba Cloud account ID of the child instance owner.
-* `child_instance_region_id` - The region of the child instance.
-* `description` - The description of the child instance.
-* `status` - The deployment status of the associated instance.
-* `create_time` - The time when the association was created.
-* `modify_time` - The time when the association was modified.
+* `id` - (String) The ID of the Vbr Child Instance.
+* `ecr_id` - (String) The ID of the Express Connect Router instance.
+* `child_instance_id` - (String) The ID of the virtual border router instance.
+* `child_instance_type` - (String) The type of the child instance.
+* `child_instance_owner_id` - (String) The Alibaba Cloud account ID of the child instance owner.
+* `child_instance_region_id` - (String) The region of the child instance.
+* `description` - (String) The description of the child instance.
+* `status` - (String) The deployment status of the associated instance.
+* `create_time` - (String) The time when the association was created.
+* `modify_time` - (String) The time when the association was modified.

@@ -58,5 +58,5 @@ The filter supports the following:
 
 The following attributes are exported:
 
-* `next_token_result` - The token that is used to retrieve the next page of results.
-* `inventories` - The inventory entities. Each element is the JSON representation of one entity. The keys of an entity are the component names, which vary with the queried component. In the aggregation mode, the `Content` of an entity contains the `Count`.
+* `next_token_result` - (String) The token that is used to retrieve the next page of results.
+* `inventories` - (List) The inventory entities. Each element is the JSON representation of one entity. The keys of an entity are the component names, which vary with the queried component. In the aggregation mode, the `Content` of an entity contains the `Count`.

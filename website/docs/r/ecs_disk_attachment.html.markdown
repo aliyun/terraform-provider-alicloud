@@ -104,19 +104,19 @@ resource "alicloud_ecs_disk_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) ID of the Instance to attach to.
-* `disk_id` - (Required, ForceNew) ID of the Disk to be attached.
-* `delete_with_instance` - (Optional) Indicates whether the disk is released together with the instance. Default to: `false`.
-* `bootable` - (Optional, ForceNew) Whether to mount as a system disk. Default to: `false`.
-* `key_pair_name` - (Optional, ForceNew) The name of key pair
-* `password` - (Optional, ForceNew) When mounting the system disk, setting the user name and password of the instance is only effective for the administrator and root user names, and other user names are not effective.
+* `instance_id` - (Required, ForceNew, String) ID of the Instance to attach to.
+* `disk_id` - (Required, ForceNew, String) ID of the Disk to be attached.
+* `delete_with_instance` - (Optional, Bool) Indicates whether the disk is released together with the instance. Default to: `false`.
+* `bootable` - (Optional, ForceNew, Bool) Whether to mount as a system disk. Default to: `false`.
+* `key_pair_name` - (Optional, ForceNew, String) The name of key pair
+* `password` - (Optional, ForceNew, String) When mounting the system disk, setting the user name and password of the instance is only effective for the administrator and root user names, and other user names are not effective.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The Disk Attachment ID and it formats as `<disk_id>:<instance_id>`.
-* `device` - The name of the cloud disk device.
+* `device` - (String) The name of the cloud disk device.
 
 ## Timeouts
 

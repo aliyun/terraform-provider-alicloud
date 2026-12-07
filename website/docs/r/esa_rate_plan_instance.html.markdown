@@ -51,30 +51,30 @@ resource "alicloud_esa_rate_plan_instance" "default" {
 
 The following arguments are supported:
 
-* `auto_pay` - (Optional) Specifies whether to enable auto payment.
+* `auto_pay` - (Optional, Bool) Specifies whether to enable auto payment.
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `auto_renew` - (Optional) Auto-renewal:
+* `auto_renew` - (Optional, Bool) Auto-renewal:
   - `true`: Enable auto-renewal.
   - `false`: Disable auto-renewal.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `coverage` - (Optional) The service locations for the websites that can be associated with the plan. Multiple values are separated by commas (,). Valid values:
+* `coverage` - (Optional, String) The service locations for the websites that can be associated with the plan. Multiple values are separated by commas (,). Valid values:
   - `domestic`: the Chinese mainland.
   - `overseas`: outside the Chinese mainland.
   - `global`: global.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_type` - (Optional, ForceNew, Computed) The billing method. Valid values:
+* `payment_type` - (Optional, ForceNew, Computed, String) The billing method. Valid values:
   - `Subscription`: subscription.
 * `period` - (Optional, Int) Subscription period (in months).
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `plan_name` - (Optional) Package name.
+* `plan_name` - (Optional, String) Package name.
 
 For China site accounts:
 
@@ -89,7 +89,7 @@ For International site accounts:
 - `basicplan_intl`: Pro version
 - `vipplan_intl`: Premium version
 
-* `type` - (Optional) The DNS setup option for the website. Valid values:
+* `type` - (Optional, String) The DNS setup option for the website. Valid values:
   - `NS`
   - `CNAME`
 
@@ -100,9 +100,9 @@ For International site accounts:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the plan was purchased.
-* `instance_status` - The instance status.
-* `status` - The plan status.
+* `create_time` - (String) The time when the plan was purchased.
+* `instance_status` - (String) The instance status.
+* `status` - (String) The plan status.
 
 ## Timeouts
 

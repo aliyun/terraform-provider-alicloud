@@ -62,7 +62,7 @@ resource "alicloud_ocean_base_instance" "default" {
 
 The following arguments are supported:
 
-* `auto_renew` - (Optional) Whether to automatically renew.
+* `auto_renew` - (Optional, Bool) Whether to automatically renew.
 
   It takes effect when the parameter ChargeType is PrePaid. Value range:
   - true: automatic renewal.
@@ -70,13 +70,13 @@ The following arguments are supported:
 * `auto_renew_period` - (Optional, Int) The duration of each auto-renewal. When the value of the AutoRenew parameter is True, this parameter is required.
   - PeriodUnit is Week, AutoRenewPeriod is {"1", "2", "3"}.
   - PeriodUnit is Month, AutoRenewPeriod is {"1", "2", "3", "6", "12"}.
-* `backup_retain_mode` - (Optional) The backup retention policy after the cluster is deleted. The values are as follows:
+* `backup_retain_mode` - (Optional, String) The backup retention policy after the cluster is deleted. The values are as follows:
   - receive_all: Keep all backup sets;
   - delete_all: delete all backup sets;
   - receive_last: Keep the last backup set.
 
   -> **NOTE:**   The default value is delete_all.
-* `cpu_arch` - (Optional, ForceNew, Computed, Available since v1.230.0) Cpu architecture, x86, arm. If no, the default value is x86
+* `cpu_arch` - (Optional, ForceNew, Computed, String, Available since v1.230.0) Cpu architecture, x86, arm. If no, the default value is x86
 
 * `disk_size` - (Required, Int) The size of the storage space, in GB.
 
@@ -87,12 +87,12 @@ The following arguments are supported:
   - 62C400G:800GB ~ 10000GB.
 
   The default value of each package is its minimum value.
-* `disk_type` - (Optional, ForceNew, Computed) The storage type of the cluster. Effective only in the standard cluster version (cloud disk).
+* `disk_type` - (Optional, ForceNew, Computed, String) The storage type of the cluster. Effective only in the standard cluster version (cloud disk).
 
   Two types are currently supported:
   - cloud_essd_pl1: cloud disk ESSD pl1.
   - cloud_essd_pl0: cloud disk ESSD pl0. The default value is cloud_essd_pl1.
-* `instance_class` - (Required) Cluster specification information. Note Please enter the shape as xCxxG, not xCxxGB
+* `instance_class` - (Required, String) Cluster specification information. Note Please enter the shape as xCxxG, not xCxxGB
 
   The x86 cluster architecture currently supports the following packages:
   - 4C16G:4 core 16GB
@@ -117,28 +117,28 @@ The following arguments are supported:
   - 8C32G:8 core 32GB
   - 16C70G:16 core 70GB
   - 32C180G:32 core 180GB
-* `instance_name` - (Optional, Computed) OceanBase cluster name.
+* `instance_name` - (Optional, Computed, String) OceanBase cluster name.
 
   The length is 1 to 20 English or Chinese characters.
 
   If this parameter is not specified, the default value is the InstanceId of the cluster.
-* `node_num` - (Optional, Computed) The number of nodes in the cluster. If the deployment mode is n-n-n, the number of nodes is n * 3
-* `ob_version` - (Optional, ForceNew, Computed) The OceanBase Server version number.
-* `payment_type` - (Required, ForceNew) The payment method of the instance. Value range:
+* `node_num` - (Optional, Computed, String) The number of nodes in the cluster. If the deployment mode is n-n-n, the number of nodes is n * 3
+* `ob_version` - (Optional, ForceNew, Computed, String) The OceanBase Server version number.
+* `payment_type` - (Required, ForceNew, String) The payment method of the instance. Value range:
   - Subscription: Package year and month. When you select this type of payment method, you must make sure that your account supports balance payment or credit payment. Otherwise, an InvalidPayMethod error message will be returned.
   - PayAsYouGo (default): Pay-as-you-go (default hourly billing).
 * `period` - (Optional, Int) The duration of the resource purchase. The unit is specified by the PeriodUnit. The parameter InstanceChargeType takes effect only when the value is PrePaid and is required. Once the DedicatedHostId is specified, the value cannot exceed the subscription duration of the dedicated host. When PeriodUnit = Week, Period values: {"1", "2", "3", "4"}. When PeriodUnit = Month, Period values: {"1", "2", "3", "4", "5", "6", "7", "8", "9", "12", "24", "36", "48", "60"}.
-* `period_unit` - (Optional) The duration of the purchase of resources.
+* `period_unit` - (Optional, String) The duration of the purchase of resources.
 
   Package year and Month value range: Month.
 
   Default value: `Month` of the package, which is billed by volume. The default period is Hour.
-* `primary_instance` - (Optional, ForceNew, Available since v1.230.0) The ID of the primary instance.
-* `primary_region` - (Optional, ForceNew, Available since v1.230.0) The primary instance Region.
-* `resource_group_id` - (Optional, ForceNew, Computed) The ID of the enterprise resource group to which the instance resides.
-* `series` - (Required, ForceNew) Series of OceanBase cluster instances-normal (default): Standard cluster version (cloud disk)-`normal_SSD`: Standard cluster version (local disk)-history: history Library cluster version.
+* `primary_instance` - (Optional, ForceNew, String, Available since v1.230.0) The ID of the primary instance.
+* `primary_region` - (Optional, ForceNew, String, Available since v1.230.0) The primary instance Region.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The ID of the enterprise resource group to which the instance resides.
+* `series` - (Required, ForceNew, String) Series of OceanBase cluster instances-normal (default): Standard cluster version (cloud disk)-`normal_SSD`: Standard cluster version (local disk)-history: history Library cluster version.
 * `zones` - (Required, ForceNew, Set) Information about the zone where the cluster is deployed.
-* `upgrade_spec_native` - (Optional, Available since v1.230.0) Valid values:
+* `upgrade_spec_native` - (Optional, Bool, Available since v1.230.0) Valid values:
   - false: migration and configuration change.
   - true: in-situ matching
 
@@ -147,9 +147,9 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `commodity_code` - The product code of the OceanBase cluster._oceanbasepre_public_cn: Domestic station cloud database package Year-to-month package._oceanbasepost_public_cn: The domestic station cloud database is paid by the hour._obpre_public_intl: International Station Cloud Database Package Monthly Package.
-* `create_time` - The creation time of the resource
-* `status` - The status of the resource
+* `commodity_code` - (String) The product code of the OceanBase cluster._oceanbasepre_public_cn: Domestic station cloud database package Year-to-month package._oceanbasepost_public_cn: The domestic station cloud database is paid by the hour._obpre_public_intl: International Station Cloud Database Package Monthly Package.
+* `create_time` - (String) The creation time of the resource
+* `status` - (String) The status of the resource
 * `cpu` - (Computed, Int, Available since v1.230.0) The number of CPU cores of the cluster.
 
 ## Timeouts

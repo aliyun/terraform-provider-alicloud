@@ -81,21 +81,21 @@ The following arguments are supported:
 
 * `data_count` - (Optional, Int) Data count.
 * `data_size` - (Optional, Int) Data size.
-* `data_source_type` - (Required, ForceNew) The data source type. The following values are supported:
+* `data_source_type` - (Required, ForceNew, String) The data source type. The following values are supported:
   - OSS: Alibaba Cloud Object Storage (OSS).
   - NAS: Alibaba cloud file storage (NAS).
-* `dataset_id` - (Required, ForceNew) The first ID of the resource
-* `description` - (Optional) Description of dataset version.
+* `dataset_id` - (Required, ForceNew, String) The first ID of the resource
+* `description` - (Optional, String) Description of dataset version.
 * `labels` - (Optional, ForceNew, List) The tag of the resource See [`labels`](#labels) below.
-* `options` - (Optional) The extended field, which is of the JsonString type.
+* `options` - (Optional, String) The extended field, which is of the JsonString type.
 
   When DLC uses a dataset, you can specify the default Mount path for the dataset by configuring the mountPath field.
-* `property` - (Required, ForceNew) The properties of the dataset. The following values are supported:
+* `property` - (Required, ForceNew, String) The properties of the dataset. The following values are supported:
   - FILE: FILE.
   - DIRECTORY: folder.
-* `source_id` - (Optional, ForceNew) The data source ID.
-* `source_type` - (Optional, ForceNew) The data source type. The default value is USER.
-* `uri` - (Required, ForceNew) The Uri configuration sample is as follows:
+* `source_id` - (Optional, ForceNew, String) The data source ID.
+* `source_type` - (Optional, ForceNew, String) The data source type. The default value is USER.
+* `uri` - (Required, ForceNew, String) The Uri configuration sample is as follows:
   - The data source type is OSS:'oss:// bucket.endpoint/object'
   - The data source type is NAS:
 
@@ -113,16 +113,16 @@ The following arguments are supported:
 
 The labels supports the following:
 
-* `key` - (Optional, ForceNew) The key of the tags
-* `value` - (Optional, ForceNew) The value of the tags
+* `key` - (Optional, ForceNew, String) The key of the tags
+* `value` - (Optional, ForceNew, String) The value of the tags
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<dataset_id>:<version_name>`.
-* `create_time` - Update time.
-* `version_name` - The name of the resource
+* `create_time` - (String) Update time.
+* `version_name` - (String) The name of the resource
 
 ## Timeouts
 

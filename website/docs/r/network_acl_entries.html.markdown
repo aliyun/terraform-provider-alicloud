@@ -84,7 +84,7 @@ resource "alicloud_network_acl_entries" "default" {
 
 The following arguments are supported:
 
-* `network_acl_id` - (Required, ForceNew) The id of the network acl, the field can't be changed.
+* `network_acl_id` - (Required, ForceNew, String) The id of the network acl, the field can't be changed.
 * `ingress` - (Optional) List of the ingress entries of the network acl. The order of the ingress entries determines the priority. See [`ingress`](#ingress) below.
 * `egress` - (Optional) List of the egress entries of the network acl. The order of the egress entries determines the priority. See [`egress`](#egress) below.
 
@@ -94,13 +94,13 @@ The following arguments are supported:
 
 The resources mapping supports the following:
 
-* `description` - (Optional, Computed) The description of the ingress entry.
-* `source_cidr_ip` - (Optional, Computed) The source ip of the ingress entry.
-* `entry_type` - (Optional, Computed) The entry type of the ingress entry. It must be `custom` or `system`. Default value is `custom`.
-* `name` - (Optional, Computed) The name of the ingress entry.
-* `policy` - (Optional, Computed) The policy of the ingress entry. It must be `accept` or `drop`.
-* `port` - (Optional, Computed) The port of the ingress entry.
-* `protocol` - (Optional, Computed) The protocol of the ingress entry.
+* `description` - (Optional, Computed, String) The description of the ingress entry.
+* `source_cidr_ip` - (Optional, Computed, String) The source ip of the ingress entry.
+* `entry_type` - (Optional, Computed, String) The entry type of the ingress entry. It must be `custom` or `system`. Default value is `custom`.
+* `name` - (Optional, Computed, String) The name of the ingress entry.
+* `policy` - (Optional, Computed, String) The policy of the ingress entry. It must be `accept` or `drop`.
+* `port` - (Optional, Computed, String) The port of the ingress entry.
+* `protocol` - (Optional, Computed, String) The protocol of the ingress entry.
 
 ---
 
@@ -108,13 +108,13 @@ The resources mapping supports the following:
 
 The resources mapping supports the following:
 
-* `description` - (Optional, Computed) The description of the egress entry.
-* `destination_cidr_ip` - (Optional, Computed) The destination ip of the egress entry.
-* `entry_type` - (Optional, Computed) The entry type of the egress entry. It must be `custom` or `system`. Default value is `custom`.
-* `name` - (Optional, Computed) The name of the egress entry.
-* `policy` - (Optional, Computed) The policy of the egress entry. It must be `accept` or `drop`.
-* `port` - (Optional, Computed) The port of the egress entry.
-* `protocol` - (Optional, Computed) The protocol of the egress entry.
+* `description` - (Optional, Computed, String) The description of the egress entry.
+* `destination_cidr_ip` - (Optional, Computed, String) The destination ip of the egress entry.
+* `entry_type` - (Optional, Computed, String) The entry type of the egress entry. It must be `custom` or `system`. Default value is `custom`.
+* `name` - (Optional, Computed, String) The name of the egress entry.
+* `policy` - (Optional, Computed, String) The policy of the egress entry. It must be `accept` or `drop`.
+* `port` - (Optional, Computed, String) The port of the egress entry.
+* `protocol` - (Optional, Computed, String) The protocol of the egress entry.
 
 ## Attributes Reference
 

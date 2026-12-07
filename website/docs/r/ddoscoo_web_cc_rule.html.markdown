@@ -103,11 +103,11 @@ resource "alicloud_ddoscoo_web_cc_rule" "default" {
 
 The following arguments are supported:
 
-* `domain` - (Required, ForceNew) The domain name of the website service.
+* `domain` - (Required, ForceNew, String) The domain name of the website service.
 
   -> **NOTE:**  The domain name must already have website service forwarding rules configured. You can call [DescribeDomains](https://help.aliyun.com/document_detail/91724.html) to query all domain names.
 
-* `name` - (Required, ForceNew) Rule name.
+* `name` - (Required, ForceNew, String) Rule name.
 * `rule_detail` - (Required, Set) Rule details.   See [`rule_detail`](#rule_detail) below.
 
 ---
@@ -116,7 +116,7 @@ The following arguments are supported:
 
 The rule_detail supports the following:
 
-* `action` - (Required) The action to take when a match occurs. Valid values:
+* `action` - (Required, String) The action to take when a match occurs. Valid values:
   - `accept`: Allow
   - `block`: Block
   - `challenge`: Challenge
@@ -132,13 +132,13 @@ The rule_detail supports the following:
 
 The rule_detail-condition supports the following:
 
-* `content` - (Required) Matching content.
-* `field` - (Required) Matching field.
-* `header_name` - (Optional) Custom HTTP header field name.
+* `content` - (Required, String) Matching content.
+* `field` - (Required, String) Matching field.
+* `header_name` - (Optional, String) Custom HTTP header field name.
 
   -> **NOTE:**  Valid only when `Field` is set to `header`.
 
-* `match_method` - (Required) Matching method.
+* `match_method` - (Required, String) Matching method.
 
 ---
 
@@ -147,8 +147,8 @@ The rule_detail-condition supports the following:
 The rule_detail-rate_limit supports the following:
 
 * `interval` - (Required, Int) Statistical interval. Unit: seconds.
-* `sub_key` - (Optional) Header field name (required only when the statistic source is `header`).
-* `target` - (Required) Statistic source. Valid values:
+* `sub_key` - (Optional, String) Header field name (required only when the statistic source is `header`).
+* `target` - (Required, String) Statistic source. Valid values:
   - `ip`: Statistics are collected by IP address.
   - `header`: Statistics are collected by header.
 * `threshold` - (Required, Int) The trigger threshold.
@@ -160,12 +160,12 @@ The rule_detail-rate_limit supports the following:
 
 The rule_detail-statistics supports the following:
 
-* `field` - (Required) The statistic source. Valid values:
+* `field` - (Required, String) The statistic source. Valid values:
   - `ip`: Count by IP address
   - `header`: Count by HTTP header
   - `uri`: Count by URI
-* `header_name` - (Optional) Set this parameter only when the statistic source is `header`.
-* `mode` - (Required) The deduplication mode. Valid values:
+* `header_name` - (Optional, String) Set this parameter only when the statistic source is `header`.
+* `mode` - (Required, String) The deduplication mode. Valid values:
   - `count`: No deduplication
   - `distinct`: Deduplicated count
 
@@ -177,11 +177,11 @@ The rule_detail-status_code supports the following:
 
 * `code` - (Required, Int) Status code. The value range is `100` to `599`:
 * `count_threshold` - (Optional, Int) When the ratio is not used, the enforcement action is triggered only when the corresponding status code reaches `CountThreshold`. The value range is `2` to `50000`.
-* `enabled` - (Required) Whether the rule is enabled. Valid values:
+* `enabled` - (Required, Bool) Whether the rule is enabled. Valid values:
   - `true`: Enabled.
   - `false`: Disabled.
 * `ratio_threshold` - (Optional, Int) When the ratio is used, the enforcement action is triggered only when the corresponding status code reaches `RatioThreshold`. The value range is `1` to `100`.
-* `use_ratio` - (Required) Whether to use a ratio:
+* `use_ratio` - (Required, Bool) Whether to use a ratio:
   - `true`: Use ratio.
   - `false`: Do not use ratio.
 

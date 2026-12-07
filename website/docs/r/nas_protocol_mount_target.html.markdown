@@ -93,9 +93,9 @@ resource "alicloud_nas_protocol_mount_target" "default" {
 
 The following arguments are supported:
 
-* `access_group_name` - (Optional, ForceNew, Computed) The permission group name.
+* `access_group_name` - (Optional, ForceNew, Computed, String) The permission group name.
 Default value: `DEFAULT_VPC_GROUP_NAME`
-* `description` - (Optional) Description of the protocol service mount target. Display as the export directory name in the console.
+* `description` - (Optional, String) Description of the protocol service mount target. Display as the export directory name in the console.
 
 Limitations:
 
@@ -103,12 +103,12 @@ Limitations:
 - It must start with an uppercase or lowercase letter or a Chinese character. It cannot start with http:// or https.
 - Can contain numbers, colons (:), underscores (_), or dashes (-).
 
-* `dry_run` - (Optional) DryRun
+* `dry_run` - (Optional, Bool) DryRun
 
   -> **NOTE:** This parameter only applies during resource creation, update or deletion. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `file_system_id` - (Required, ForceNew) The ID of the file system.
-* `fset_id` - (Optional, ForceNew) The ID of the Fileset to be mounted.
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system.
+* `fset_id` - (Optional, ForceNew, String) The ID of the Fileset to be mounted.
 
 Limitations:
 
@@ -116,7 +116,7 @@ Limitations:
 - A Fileset allows only one export directory to be created.
 - Fileset and Path can and must specify only one.
 
-* `path` - (Optional, ForceNew, Computed) The path of the CPFS directory to be mounted.
+* `path` - (Optional, ForceNew, Computed, String) The path of the CPFS directory to be mounted.
 
 Limitations:
 
@@ -130,20 +130,20 @@ Format:
 - Use UTF-8 encoding.
 - Must start and end with a forward slash (/) and root directory is/.
 
-* `protocol_service_id` - (Required, ForceNew) Protocol Service ID
-* `vswitch_id` - (Optional, ForceNew) The vSwitch ID of the protocol service mount target.
+* `protocol_service_id` - (Required, ForceNew, String) Protocol Service ID
+* `vswitch_id` - (Optional, ForceNew, String) The vSwitch ID of the protocol service mount target.
 * `vswitch_ids` - (Optional, ForceNew, List) The vSwitch IDs of the protocol service mount target.
 When the storage redundancy type of the file system is ZRS, if VpcId is set, the vSwitch ID of three different zones under the Vpc must be set in this field.
-* `vpc_id` - (Optional, ForceNew) The VPC ID of the protocol service mount point.
+* `vpc_id` - (Optional, ForceNew, String) The VPC ID of the protocol service mount point.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<file_system_id>:<protocol_service_id>:<export_id>`.
-* `create_time` - The creation time of the resource
-* `export_id` - Protocol Service Mount Target ID
-* `status` - Status
+* `create_time` - (String) The creation time of the resource
+* `export_id` - (String) Protocol Service Mount Target ID
+* `status` - (String) Status
 
 ## Timeouts
 

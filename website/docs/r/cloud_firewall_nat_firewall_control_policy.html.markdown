@@ -129,13 +129,13 @@ resource "alicloud_cloud_firewall_nat_firewall_control_policy" "default" {
 
 The following arguments are supported:
 
-* `acl_action` - (Required) The method (action) of access traffic passing through Cloud Firewall in the security access control policy. Valid values:
+* `acl_action` - (Required, String) The method (action) of access traffic passing through Cloud Firewall in the security access control policy. Valid values:
   - `accept`: Release
   - `drop`: Refused
   - `log`: Observation.
-* `application_name_list` - (Required) The list of application types supported by the access control policy.
-* `description` - (Required) The description of the access control policy.
-* `dest_port` - (Optional, Computed) The destination port of traffic access in the access control policy. Value:
+* `application_name_list` - (Required, List) The list of application types supported by the access control policy.
+* `description` - (Required, String) The description of the access control policy.
+* `dest_port` - (Optional, Computed, String) The destination port of traffic access in the access control policy. Value:
   - When the protocol type is set to ICMP, the value of DestPort is null.
 
   -> **NOTE:**  When the protocol type is ICMP, access control on the destination port is not supported.
@@ -146,69 +146,69 @@ The following arguments are supported:
 
   - When the protocol type is TCP, UDP, or ANY, and the destination port type (DestPortType) is port, the value of DestPort is the destination port number.
 
-* `dest_port_group` - (Optional) The address book name of the destination port of the access traffic in the access control policy.
+* `dest_port_group` - (Optional, String) The address book name of the destination port of the access traffic in the access control policy.
 
   -> **NOTE:**  When DestPortType is set to group, you need to set the destination port address book name.
 
-* `dest_port_type` - (Optional, Computed) The destination port type of the access traffic in the security access control policy.
+* `dest_port_type` - (Optional, Computed, String) The destination port type of the access traffic in the security access control policy.
   - `port`: The port.
   - `group`: THe port Address Book.
-* `destination` - (Required) The destination address segment in the access control policy. Valid values:
+* `destination` - (Required, String) The destination address segment in the access control policy. Valid values:
   - When DestinationType is net, Destination is the Destination CIDR. For example: 1.2.XX.XX/24
   - When DestinationType IS group, Destination is the name of the Destination address book. For example: db_group
   - When DestinationType is domain, Destination is the Destination domain name. For example: * .aliyuncs.com
   - When DestinationType is location, Destination is the Destination region. For example: \["BJ11", "ZB"\].
-* `destination_type` - (Required) The destination address type in the access control policy. Valid values:
+* `destination_type` - (Required, String) The destination address type in the access control policy. Valid values:
   - `net`: The destination Network segment (CIDR address)
   - `group`: The destination Address Book
   - `domain`: The destination domain name.
-* `direction` - (Required, ForceNew) The traffic direction of the access control policy. Valid values:
+* `direction` - (Required, ForceNew, String) The traffic direction of the access control policy. Valid values:
   - `out`: Internal and external traffic access control.
-* `domain_resolve_type` - (Optional) The domain name resolution method of the access control policy. The policy is enabled by default after it is created. Valid values:
+* `domain_resolve_type` - (Optional, Int) The domain name resolution method of the access control policy. The policy is enabled by default after it is created. Valid values:
   - `0`: Based on FQDN
   - `1`: DNS-based dynamic resolution
   - `2`: dynamic resolution based on FQDN and DNS.
-* `end_time` - (Optional) The end time of the policy validity period of the access control policy. Expresses using the second-level timestamp format. Must be full or half time and at least half an hour greater than the start time.
+* `end_time` - (Optional, Int) The end time of the policy validity period of the access control policy. Expresses using the second-level timestamp format. Must be full or half time and at least half an hour greater than the start time.
 
   -> **NOTE:**  When RepeatType is set to Permanent, EndTime is null. When the RepeatType is None, Daily, Weekly, or Monthly, EndTime must have a value and you need to set the end time.
 
-* `ip_version` - (Optional) Supported IP address version. Value:
+* `ip_version` - (Optional, String) Supported IP address version. Value:
   - `4` (default): indicates the IPv4 address.
-* `nat_gateway_id` - (Required, ForceNew) The ID of the NAT gateway instance.
-* `new_order` - (Optional, Computed, Available since v1.276.0) The priority for the access control policy to take effect. The priority number increases sequentially from 1, and the smaller the priority number, the higher the priority. If not set, default to `-1`.
-* `proto` - (Required) The security protocol type for traffic access in the access control policy. Valid values:
+* `nat_gateway_id` - (Required, ForceNew, String) The ID of the NAT gateway instance.
+* `new_order` - (Optional, Computed, String, Available since v1.276.0) The priority for the access control policy to take effect. The priority number increases sequentially from 1, and the smaller the priority number, the higher the priority. If not set, default to `-1`.
+* `proto` - (Required, String) The security protocol type for traffic access in the access control policy. Valid values:
   - `ANY` (Indicates that all protocol types are queried)
   - `TCP`
   - `UDP`
   - `ICMP`.
-* `release` - (Optional, Computed) The enabled status of the access control policy. The policy is enabled by default after it is created. Value:
+* `release` - (Optional, Computed, String) The enabled status of the access control policy. The policy is enabled by default after it is created. Value:
   - `true`: Enable access control policy
   - `false`: Do not enable access control policies.
-* `repeat_days` - (Optional) Collection of recurring dates for the policy validity period of the access control policy.
+* `repeat_days` - (Optional, List) Collection of recurring dates for the policy validity period of the access control policy.
   - When RepeatType is `Permanent`, `None`, `Daily`, RepeatDays is an empty collection. For example:`[]`
   - When RepeatType is Weekly, RepeatDays cannot be empty. For example:`["0", "6"]`. When the RepeatType is set to Weekly, RepeatDays cannot be repeated.
   - RepeatDays cannot be empty when RepeatType is `Monthly`. For example `[1, 31]`. When RepeatType is set to Monthly, RepeatDays cannot be repeated.
-* `repeat_end_time` - (Optional) The recurring end time of the policy validity period of the access control policy. For example: 23:30, it must be the whole point or half point time, and at least half an hour greater than the repeat start time.
+* `repeat_end_time` - (Optional, String) The recurring end time of the policy validity period of the access control policy. For example: 23:30, it must be the whole point or half point time, and at least half an hour greater than the repeat start time.
 
   -> **NOTE:**  When RepeatType is set to Permanent or None, RepeatEndTime is null. When the RepeatType is Daily, Weekly, or Monthly, the RepeatEndTime must have a value, and you need to set the repeat end time.
 
-* `repeat_start_time` - (Optional) The recurring start time of the policy validity period of the access control policy. For example: 08:00, it must be the whole point or half point time, and at least half an hour less than the repeat end time.
+* `repeat_start_time` - (Optional, String) The recurring start time of the policy validity period of the access control policy. For example: 08:00, it must be the whole point or half point time, and at least half an hour less than the repeat end time.
 
   -> **NOTE:**  When RepeatType is set to Permanent or None, RepeatStartTime is empty. When the RepeatType is Daily, Weekly, or Monthly, the RepeatStartTime must have a value and you need to set the repeat start time.
 
-* `repeat_type` - (Optional, Computed) The type of repetition for the policy validity period of the access control policy. Value:
+* `repeat_type` - (Optional, Computed, String) The type of repetition for the policy validity period of the access control policy. Value:
   - `Permanent` (default): Always
   - `None`: Specify a single time
   - `Daily`: Daily
   - `Weekly`: Weekly
   - `Monthly`: Monthly.
-* `source` - (Required) The source address in the access control policy. Valid values:
+* `source` - (Required, String) The source address in the access control policy. Valid values:
   - When `SourceType` is set to `net`, Source is the Source CIDR address. For example: `10.2.4.0/24`
   - When `SourceType` is set to `group`, Source is the name of the Source address book. For example: `db_group`.
-* `source_type` - (Required) The source address type in the access control policy. Valid values:
+* `source_type` - (Required, String) The source address type in the access control policy. Valid values:
   - `net`: The source network segment (CIDR address)
   - `group`: The source address book
-* `start_time` - (Optional) The start time of the policy validity period of the access control policy. Expresses using the second-level timestamp format. It must be a full or half hour and at least half an hour less than the end time.
+* `start_time` - (Optional, Int) The start time of the policy validity period of the access control policy. Expresses using the second-level timestamp format. It must be a full or half hour and at least half an hour less than the end time.
 
   -> **NOTE:**  When RepeatType is set to Permanent, StartTime is null. When the RepeatType is None, Daily, Weekly, or Monthly, StartTime must have a value and you need to set the start time.
 
@@ -217,11 +217,11 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<acl_uuid>:<nat_gateway_id>:<direction>`.
-* `acl_uuid` - The unique ID of the security access control policy.
+* `acl_uuid` - (String) The unique ID of the security access control policy.
 
   -> **NOTE:**  To modify a security access control policy, you need to provide the unique ID of the policy. You can call the DescribeNatFirewallControlPolicy interface to obtain the ID.
 
-* `create_time` - The time when the policy was created.
+* `create_time` - (Int) The time when the policy was created.
 
 ## Timeouts
 

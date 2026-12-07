@@ -79,13 +79,13 @@ resource "alicloud_pvtz_endpoint" "default" {
 
 The following arguments are supported:
 
-* `endpoint_name` - (Required) The name of the resource.
+* `endpoint_name` - (Required, String) The name of the resource.
 * `ip_configs` - (Required) The Ip Configs. See [`ip_configs`](#ip_configs) below.
 
   -> **NOTE:** In order to ensure high availability, add at least 2 and up to 6.
-* `security_group_id` - (Required, ForceNew) The ID of the Security Group.
-* `vpc_id` - (Required, ForceNew) The VPC ID.
-* `vpc_region_id` - (Required, ForceNew) The Region of the VPC.
+* `security_group_id` - (Required, ForceNew, String) The ID of the Security Group.
+* `vpc_id` - (Required, ForceNew, String) The VPC ID.
+* `vpc_region_id` - (Required, ForceNew, String) The Region of the VPC.
 
 ---
 
@@ -93,17 +93,17 @@ The following arguments are supported:
 
 The ip_configs supports the following:
 
-* `cidr_block` - (Required) The Subnet mask.
-* `ip` - (Optional, Computed) The IP address within the parameter range of the subnet mask.  It is recommended to use the IP address assigned by the system.
-* `vswitch_id` - (Required) The Vswitch id.
-* `zone_id` - (Required) The Zone ID.
+* `cidr_block` - (Required, String) The Subnet mask.
+* `ip` - (Optional, Computed, String) The IP address within the parameter range of the subnet mask.  It is recommended to use the IP address assigned by the system.
+* `vswitch_id` - (Required, String) The Vswitch id.
+* `zone_id` - (Required, String) The Zone ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Endpoint.
-* `status` - The status of the resource. Valid values: `CHANGE_FAILED`, `CHANGE_INIT`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
+* `status` - (String) The status of the resource. Valid values: `CHANGE_FAILED`, `CHANGE_INIT`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
 
 ## Timeouts
 

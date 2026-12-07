@@ -49,17 +49,17 @@ output "ecs_key_pair_id_0" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List)  A list of Key Pair IDs.
-* `name_regex` - (Optional) A regex string to filter results by Key Pair name.
-* `finger_print` - (Optional) The fingerprint of the key pair.
-* `resource_group_id` - (Optional) The ID of the resource group.
-* `tags` - (Optional, ForceNew) A mapping of tags to assign to the resource.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by Key Pair name.
+* `finger_print` - (Optional, String) The fingerprint of the key pair.
+* `resource_group_id` - (Optional, String) The ID of the resource group.
+* `tags` - (Optional, ForceNew, Map) A mapping of tags to assign to the resource.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Key Pair names.
+* `names` - (List) A list of Key Pair names.
 * `pairs` - A list of Ecs Key Pairs.
 * `key_pairs` - (Deprecated since v1.121.0) A list of Ecs Key Pairs.
 
@@ -69,12 +69,12 @@ The following attributes are exported in addition to the arguments listed above:
 
 The pairs supports the following attributes:
 
-* `id` - The ID of the Key Pair.
-* `key_pair_name` - The name of the Key Pair.
-* `key_name` - The name of the Key Pair.
-* `finger_print` - The fingerprint of the Key Pair.
-* `resource_group_id` - The ID of the resource group.
-* `tags` - The tags of the Key Pair.
+* `id` - (String) The ID of the Key Pair.
+* `key_pair_name` - (String) The name of the Key Pair.
+* `key_name` - (String) The name of the Key Pair.
+* `finger_print` - (String) The fingerprint of the Key Pair.
+* `resource_group_id` - (String) The ID of the resource group.
+* `tags` - (Map) The tags of the Key Pair.
 * `instances` - A list of ECS instances that has been bound this Key Pair.
 
 ---
@@ -83,18 +83,18 @@ The pairs supports the following attributes:
 
 The instances supports the following attributes:
 
-* `instance_id` - The ID of the ECS instance.
-* `instance_name` - The name of the ECS instance.
-* `description` - The description of the ECS instance.
-* `image_id` - The image ID of the instance.
-* `region_id` - The region ID of the instance.
-* `availability_zone` - The zone ID of the instance.
-* `instance_type` - The instance type of the instance.
-* `vswitch_id` - The ID of the vSwitch.
-* `public_ip` - The public IP address or EIP of the ECS instance.
-* `private_ip` - The private IP address of the ECS instance.
-* `key_name` - The name of the key pair.
-* `status` - The status of the instance.
+* `instance_id` - (String) The ID of the ECS instance.
+* `instance_name` - (String) The name of the ECS instance.
+* `description` - (String) The description of the ECS instance.
+* `image_id` - (String) The image ID of the instance.
+* `region_id` - (String) The region ID of the instance.
+* `availability_zone` - (String) The zone ID of the instance.
+* `instance_type` - (String) The instance type of the instance.
+* `vswitch_id` - (String) The ID of the vSwitch.
+* `public_ip` - (String) The public IP address or EIP of the ECS instance.
+* `private_ip` - (String) The private IP address of the ECS instance.
+* `key_name` - (String) The name of the key pair.
+* `status` - (String) The status of the instance.
 
 ---
 
@@ -102,12 +102,12 @@ The instances supports the following attributes:
 
 The key_pairs supports the following attributes:
 
-* `id` - The ID of the Key Pair.
-* `key_pair_name` - The name of the Key Pair.
-* `key_name` - The name of the Key Pair.
-* `finger_print` - The fingerprint of the Key Pair.
-* `resource_group_id` - The ID of the resource group.
-* `tags` - The tags of the Key Pair.
+* `id` - (String) The ID of the Key Pair.
+* `key_pair_name` - (String) The name of the Key Pair.
+* `key_name` - (String) The name of the Key Pair.
+* `finger_print` - (String) The fingerprint of the Key Pair.
+* `resource_group_id` - (String) The ID of the resource group.
+* `tags` - (Map) The tags of the Key Pair.
 * `instances` - A list of ECS instances that has been bound this Key Pair.
 
 ---
@@ -116,15 +116,15 @@ The key_pairs supports the following attributes:
 
 The instances supports the following attributes:
 
-* `instance_id` - The ID of the ECS instance.
-* `instance_name` - The name of the ECS instance.
-* `description` - The description of the ECS instance.
-* `image_id` - The image ID of the instance.
-* `region_id` - The region ID of the instance.
-* `availability_zone` - The zone ID of the instance.
-* `instance_type` - The instance type of the instance.
-* `vswitch_id` - The ID of the vSwitch.
-* `public_ip` - The public IP address or EIP of the ECS instance.
-* `private_ip` - The private IP address of the ECS instance.
-* `key_name` - The name of the key pair.
-* `status` - The status of the instance.
+* `instance_id` - (String) The ID of the ECS instance.
+* `instance_name` - (String) The name of the ECS instance.
+* `description` - (String) The description of the ECS instance.
+* `image_id` - (String) The image ID of the instance.
+* `region_id` - (String) The region ID of the instance.
+* `availability_zone` - (String) The zone ID of the instance.
+* `instance_type` - (String) The instance type of the instance.
+* `vswitch_id` - (String) The ID of the vSwitch.
+* `public_ip` - (String) The public IP address or EIP of the ECS instance.
+* `private_ip` - (String) The private IP address of the ECS instance.
+* `key_name` - (String) The name of the key pair.
+* `status` - (String) The status of the instance.

@@ -41,10 +41,10 @@ resource "alicloud_resource_manager_handshake" "example" {
 
 The following arguments are supported:
 
-* `note` - (Optional, ForceNew) The description of the invitation.
+* `note` - (Optional, ForceNew, String) The description of the invitation.
 The description can be up to 1,024 characters in length.
-* `target_entity` - (Required, ForceNew) The ID or logon email address of the account that you want to invite.
-* `target_type` - (Required, ForceNew) The type of the invited account. Valid values:
+* `target_entity` - (Required, ForceNew, String) The ID or logon email address of the account that you want to invite.
+* `target_type` - (Required, ForceNew, String) The type of the invited account. Valid values:
 
   - Account: indicates the ID of the account.
   - Email: indicates the logon email address of the account.
@@ -54,13 +54,13 @@ The description can be up to 1,024 characters in length.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the invitation was created. The time is displayed in UTC.
-* `expire_time` - The time when the invitation expires. The time is displayed in UTC.
-* `master_account_id` - The ID of the management account of the resource directory.
-* `master_account_name` - The name of the management account of the resource directory.
-* `modify_time` - The time when the invitation was modified. The time is displayed in UTC.
-* `resource_directory_id` - The ID of the resource directory.
-* `status` - The status of the invitation.
+* `create_time` - (String) The time when the invitation was created. The time is displayed in UTC.
+* `expire_time` - (String) The time when the invitation expires. The time is displayed in UTC.
+* `master_account_id` - (String) The ID of the management account of the resource directory.
+* `master_account_name` - (String) The name of the management account of the resource directory.
+* `modify_time` - (String) The time when the invitation was modified. The time is displayed in UTC.
+* `resource_directory_id` - (String) The ID of the resource directory.
+* `status` - (String) The status of the invitation.
 
 ## Timeouts
 

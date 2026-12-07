@@ -51,28 +51,28 @@ resource "alicloud_dfs_file_system" "default" {
 
 The following arguments are supported:
 
-* `data_redundancy_type` - (Optional) Redundancy mode of the file system. Value:
+* `data_redundancy_type` - (Optional, String) Redundancy mode of the file system. Value:
   - LRS (default): Local redundancy.
   - ZRS: Same-City redundancy. When ZRS is selected, zoneId is a string consisting of multiple zones that are expected to be redundant in the same city, for example,  'zoneId1,zoneId2 '.
-* `dedicated_cluster_id` - (Optional) Dedicated cluster id, which is used to support scenarios such as group cloud migration.
-* `description` - (Optional) The description of the file system resource. No more than 32 characters in length.
-* `file_system_name` - (Required) The file system name. The naming rules are as follows: The length is 6~64 characters. Globally unique and cannot be an empty string. English letters are supported and can contain numbers, underscores (_), and dashes (-).
-* `partition_number` - (Optional, Available since v1.218.0) Save set sequence number, the user selects the content of the specified sequence number in the Save set.
-* `protocol_type` - (Required, ForceNew) The protocol type. Value: `HDFS`, `PANGU`.
-* `provisioned_throughput_in_mi_bps` - (Optional) Provisioned throughput. This parameter is required when ThroughputMode is set to Provisioned. Unit: MB/s Value range: 1~5120.
-* `space_capacity` - (Required) File system capacity.  When the actual amount of data stored reaches the capacity of the file system, data cannot be written.  Unit: GiB.
-* `storage_set_name` - (Optional, Available since v1.218.0) Save set identity, used to select a user-specified save set.
-* `storage_type` - (Required, ForceNew) The storage media type. Value: STANDARD (default): STANDARD PERFORMANCE: PERFORMANCE type.
-* `throughput_mode` - (Optional, Computed) The throughput mode. Value: Standard (default): Standard throughput Provisioned: preset throughput.
-* `zone_id` - (Optional, ForceNew) Zone Id, which is used to create file system resources to the specified zone.
+* `dedicated_cluster_id` - (Optional, String) Dedicated cluster id, which is used to support scenarios such as group cloud migration.
+* `description` - (Optional, String) The description of the file system resource. No more than 32 characters in length.
+* `file_system_name` - (Required, String) The file system name. The naming rules are as follows: The length is 6~64 characters. Globally unique and cannot be an empty string. English letters are supported and can contain numbers, underscores (_), and dashes (-).
+* `partition_number` - (Optional, Int, Available since v1.218.0) Save set sequence number, the user selects the content of the specified sequence number in the Save set.
+* `protocol_type` - (Required, ForceNew, String) The protocol type. Value: `HDFS`, `PANGU`.
+* `provisioned_throughput_in_mi_bps` - (Optional, Int) Provisioned throughput. This parameter is required when ThroughputMode is set to Provisioned. Unit: MB/s Value range: 1~5120.
+* `space_capacity` - (Required, Int) File system capacity.  When the actual amount of data stored reaches the capacity of the file system, data cannot be written.  Unit: GiB.
+* `storage_set_name` - (Optional, String, Available since v1.218.0) Save set identity, used to select a user-specified save set.
+* `storage_type` - (Required, ForceNew, String) The storage media type. Value: STANDARD (default): STANDARD PERFORMANCE: PERFORMANCE type.
+* `throughput_mode` - (Optional, Computed, String) The throughput mode. Value: Standard (default): Standard throughput Provisioned: preset throughput.
+* `zone_id` - (Optional, ForceNew, String) Zone Id, which is used to create file system resources to the specified zone.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the file system instance.
-* `region_id` - (Available since v1.242.0) The region ID of the File System.
+* `create_time` - (String) The creation time of the file system instance.
+* `region_id` - (String, Available since v1.242.0) The region ID of the File System.
 
 ## Timeouts
 

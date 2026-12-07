@@ -63,21 +63,21 @@ resource "alicloud_ens_image" "default" {
 
 The following arguments are supported:
 
-* `delete_after_image_upload` - (Optional) Specifies whether to automatically release the instance after the image is packaged and uploaded. Only image builders are supported. Default value: `false`. Valid values:
+* `delete_after_image_upload` - (Optional, String) Specifies whether to automatically release the instance after the image is packaged and uploaded. Only image builders are supported. Default value: `false`. Valid values:
   - `true`: When the instance is released, the image is released together with the instance.
   - `false`: When the instance is released, the image is retained and is not released together with the instance.
   Empty means false by default.
-* `image_name` - (Required) The name of the image. The name must be 2 to 128 characters in length. The name can contain letters, digits, colons (:), underscores (_), and hyphens (-). It must start with a letter but cannot start with http:// or https://. The name can contain letters, digits, colons (:), underscores (_), and hyphens (-).
-* `instance_id` - (Optional, ForceNew) The ID of the instance.
-* `target_oss_region_id` - (Optional, ForceNew, Computed, Available since v1.247.0) The region of the target OSS where the image is to be stored.
+* `image_name` - (Required, String) The name of the image. The name must be 2 to 128 characters in length. The name can contain letters, digits, colons (:), underscores (_), and hyphens (-). It must start with a letter but cannot start with http:// or https://. The name can contain letters, digits, colons (:), underscores (_), and hyphens (-).
+* `instance_id` - (Optional, ForceNew, String) The ID of the instance.
+* `target_oss_region_id` - (Optional, ForceNew, Computed, String, Available since v1.247.0) The region of the target OSS where the image is to be stored.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Image.
-* `create_time` - The image creation time.
-* `status` - The state of the image.
+* `create_time` - (String) The image creation time.
+* `status` - (String) The state of the image.
 
 ## Timeouts
 

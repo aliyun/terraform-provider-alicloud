@@ -69,19 +69,19 @@ resource "alicloud_polardb_endpoint_address" "default" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required, ForceNew) The Id of cluster that can run database.
-* `db_endpoint_id` - (Required, ForceNew) The Id of endpoint that can run database.
-* `connection_prefix` - (Optional, Computed) Prefix of the specified endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter.
-* `net_type` - (Optional, ForceNew) Internet connection net type. Valid value: `Public`. Default to `Public`. Currently supported only `Public`.
-* `port` - (Optional, Computed, Available since v1.217.0) Port of the specified endpoint. Valid values: `3000` to `5999`.
+* `db_cluster_id` - (Required, ForceNew, String) The Id of cluster that can run database.
+* `db_endpoint_id` - (Required, ForceNew, String) The Id of endpoint that can run database.
+* `connection_prefix` - (Optional, Computed, String) Prefix of the specified endpoint. The prefix must be 6 to 30 characters in length, and can contain lowercase letters, digits, and hyphens (-), must start with a letter and end with a digit or letter.
+* `net_type` - (Optional, ForceNew, String) Internet connection net type. Valid value: `Public`. Default to `Public`. Currently supported only `Public`.
+* `port` - (Optional, Computed, String, Available since v1.217.0) Port of the specified endpoint. Valid values: `3000` to `5999`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The current instance connection resource ID. Composed of instance ID and connection string with format `<db_cluster_id>:<db_endpoint_id>`.
-* `connection_string` - Connection cluster or endpoint string.
-* `ip_address` - The ip address of connection string.
+* `connection_string` - (String) Connection cluster or endpoint string.
+* `ip_address` - (String) The ip address of connection string.
 
 ## Import
 

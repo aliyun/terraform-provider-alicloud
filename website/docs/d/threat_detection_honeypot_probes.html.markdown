@@ -52,19 +52,19 @@ output "alicloud_threat_detection_honeypot_probe_example_id" {
 
 The following arguments are supported:
 
-* `display_name` - (Optional) Probe name
-* `probe_type` - (Optional) Probe type
-* `probe_status` - (Optional) The status of the honeypot probe.
-* `ids` - (Optional, Computed) A list of Honeypot Probe IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `name_regex` - (Optional) A regex string to filter results by display name.
+* `display_name` - (Optional, String) Probe name
+* `probe_type` - (Optional, String) Probe type
+* `probe_status` - (Optional, String) The status of the honeypot probe.
+* `ids` - (Optional, Computed, List) A list of Honeypot Probe IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `name_regex` - (Optional, String) A regex string to filter results by display name.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Honeypot Probe IDs.
+* `ids` - (List) A list of Honeypot Probe IDs.
 * `probes` - A list of Honeypot Probe Entries.
 
 ---
@@ -73,17 +73,17 @@ The following attributes are exported in addition to the arguments listed above:
 
 The probes supports the following attributes:
 
-* `id` - The ID of the honeypot probe. Its value is the same as `honeypot_probe_id`.
-* `control_node_id` - The ID of the management node.
-* `display_name` - Probe name.
-* `honeypot_probe_id` - The first ID of the resource
-* `probe_type` - Probe type, support `host_probe` and `vpc_black_hole_probe`.
-* `status` - The status of the resource.
-* `uuid` - Machine uuid. Has a value when the type is `host_probe`.
-* `vpc_id` - The ID of the VPC. Has a value when the type is `vpc_black_hole_probe`.
-* `ping` - Ping scan detection. Value:**true**: Enable **false**: Disabled. Available when `enable_details` is on.
-* `arp` - ARP spoofing detection.-**true**: Enable-**false**: Disabled. Available when `enable_details` is on.
-* `service_ip_list` - Listen to the IP address list. Available when `enable_details` is on.
+* `id` - (String) The ID of the honeypot probe. Its value is the same as `honeypot_probe_id`.
+* `control_node_id` - (String) The ID of the management node.
+* `display_name` - (String) Probe name.
+* `honeypot_probe_id` - (String) The first ID of the resource
+* `probe_type` - (String) Probe type, support `host_probe` and `vpc_black_hole_probe`.
+* `status` - (String) The status of the resource.
+* `uuid` - (String) Machine uuid. Has a value when the type is `host_probe`.
+* `vpc_id` - (String) The ID of the VPC. Has a value when the type is `vpc_black_hole_probe`.
+* `ping` - (Bool) Ping scan detection. Value:**true**: Enable **false**: Disabled. Available when `enable_details` is on.
+* `arp` - (Bool) ARP spoofing detection.-**true**: Enable-**false**: Disabled. Available when `enable_details` is on.
+* `service_ip_list` - (List) Listen to the IP address list. Available when `enable_details` is on.
 * `honeypot_bind_list` - A list of honeypot bind. Available when `enable_details` is on.
 
 ---
@@ -93,7 +93,7 @@ The probes supports the following attributes:
 The honeypot_bind_list supports the following attributes:
 
 * `bind_port_list` - List of listening ports. Available when `enable_details` is on.
-* `honeypot_id` - Honeypot ID.
+* `honeypot_id` - (String) Honeypot ID.
 
 ---
 
@@ -101,8 +101,8 @@ The honeypot_bind_list supports the following attributes:
 
 The bind_port_list supports the following attributes:
 
-* `bind_port` - Whether to bind the port.
-* `end_port` - End port.
-* `fixed` - Whether the port is fixed.
-* `start_port` - Start port.
-* `target_port` - Destination port.
+* `bind_port` - (Bool) Whether to bind the port.
+* `end_port` - (Int) End port.
+* `fixed` - (Bool) Whether the port is fixed.
+* `start_port` - (Int) Start port.
+* `target_port` - (Int) Destination port.

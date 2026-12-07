@@ -73,27 +73,27 @@ resource "alicloud_cr_artifact_subscription_rule" "example" {
 
 The following arguments are supported:
 
-* `accelerate` - (Optional) Whether to enable acceleration
-* `instance_id` - (Required, ForceNew) Instance ID
-* `namespace_name` - (Required) Namespace name
-* `override` - (Optional) Whether to override existing tags
+* `accelerate` - (Optional, Bool) Whether to enable acceleration
+* `instance_id` - (Required, ForceNew, String) Instance ID
+* `namespace_name` - (Required, String) Namespace name
+* `override` - (Optional, Bool) Whether to override existing tags
 * `platform` - (Required, List) Subscription platform list
-* `repo_name` - (Required) Repository name
-* `source_namespace_name` - (Optional) Source namespace name
-* `source_provider` - (Required) Source image registry provider, e.g. DOCKER_HUB, GCR, QUAY
-* `source_repo_name` - (Required) Source repository name
+* `repo_name` - (Required, String) Repository name
+* `source_namespace_name` - (Optional, String) Source namespace name
+* `source_provider` - (Required, String) Source image registry provider, e.g. DOCKER_HUB, GCR, QUAY
+* `source_repo_name` - (Required, String) Source repository name
 * `tag_count` - (Required, Int) Number of tags to subscribe
-* `tag_regexp` - (Required) Regular expression for subscribing tags
+* `tag_regexp` - (Required, String) Regular expression for subscribing tags
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<instance_id>:<artifact_subscription_rule_id>`.
-* `artifact_subscription_rule_id` - The first ID of the resource.
-* `create_time` - Creation time.
-* `modified_time` - Modification time.
-* `source_domain` - Source domain.
+* `artifact_subscription_rule_id` - (String) The first ID of the resource.
+* `create_time` - (String) Creation time.
+* `modified_time` - (String) Modification time.
+* `source_domain` - (String) Source domain.
 
 ## Timeouts
 

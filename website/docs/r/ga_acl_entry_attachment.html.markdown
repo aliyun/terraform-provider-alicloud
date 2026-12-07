@@ -48,16 +48,16 @@ resource "alicloud_ga_acl_entry_attachment" "default" {
 
 The following arguments are supported:
 
-* `acl_id` - (Required, ForceNew) The ID of the Acl.
-* `entry` - (Required, ForceNew) The entry (IP address or CIDR block) that you want to add.
-* `entry_description` - (Optional, ForceNew) The description of the entry. The description must be 1 to 256 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), underscores (_), and Chinese characters.
+* `acl_id` - (Required, ForceNew, String) The ID of the Acl.
+* `entry` - (Required, ForceNew, String) The entry (IP address or CIDR block) that you want to add.
+* `entry_description` - (Optional, ForceNew, String) The description of the entry. The description must be 1 to 256 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), underscores (_), and Chinese characters.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Acl Entry Attachment. It formats as `<acl_id>:<entry>`.
-* `status` - The status of the Acl Entry Attachment.
+* `status` - (String) The status of the Acl Entry Attachment.
 
 ## Timeouts
 

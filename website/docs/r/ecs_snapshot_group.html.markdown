@@ -100,22 +100,22 @@ resource "alicloud_ecs_snapshot_group" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the snapshot-consistent group. The description must be 2 to 256 characters in length and cannot start with http:// or https://.
-* `instance_id` - (Optional, ForceNew) The ID of the instance.
-* `instant_access` - (Optional) Specifies whether to enable the instant access feature.
-* `disk_id` - (Optional) The ID of disk for which to create snapshots. You can specify multiple disk IDs across instances with the same zone. It conflicts with `exclude_disk_id`.
-* `exclude_disk_id` - (Optional) The ID of disk N for which you do not need to create snapshots. After this parameter is specified, the created snapshot-consistent group does not contain snapshots of the disk. It conflicts with `disk_id`.
-* `instant_access_retention_days` - (Optional) Specify the number of days for which the instant access feature is available. Unit: days. Valid values: `1` to `65535`.
-* `snapshot_group_name` - (Optional) The name of the snapshot-consistent group. The name must be `2` to `128` characters in length, and can contain letters, digits, periods (.), underscores (_), hyphens (-), and colons (:). It must start with a letter or a digit and cannot start with `http://` or `https://`.
-* `tags` - (Optional) A mapping of tags to assign to the snapshot group.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group to which the snapshot consistency group belongs.
+* `description` - (Optional, String) The description of the snapshot-consistent group. The description must be 2 to 256 characters in length and cannot start with http:// or https://.
+* `instance_id` - (Optional, ForceNew, String) The ID of the instance.
+* `instant_access` - (Optional, Bool) Specifies whether to enable the instant access feature.
+* `disk_id` - (Optional, List) The ID of disk for which to create snapshots. You can specify multiple disk IDs across instances with the same zone. It conflicts with `exclude_disk_id`.
+* `exclude_disk_id` - (Optional, List) The ID of disk N for which you do not need to create snapshots. After this parameter is specified, the created snapshot-consistent group does not contain snapshots of the disk. It conflicts with `disk_id`.
+* `instant_access_retention_days` - (Optional, Int) Specify the number of days for which the instant access feature is available. Unit: days. Valid values: `1` to `65535`.
+* `snapshot_group_name` - (Optional, String) The name of the snapshot-consistent group. The name must be `2` to `128` characters in length, and can contain letters, digits, periods (.), underscores (_), hyphens (-), and colons (:). It must start with a letter or a digit and cannot start with `http://` or `https://`.
+* `tags` - (Optional, Map) A mapping of tags to assign to the snapshot group.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the snapshot consistency group belongs.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Snapshot Group.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

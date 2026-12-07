@@ -72,28 +72,28 @@ resource "alicloud_oss_bucket_cname" "default" {
 ## Argument Reference
 
 The following arguments are supported:
-* `bucket` - (Required, ForceNew) The bucket to which the custom domain name belongs
+* `bucket` - (Required, ForceNew, String) The bucket to which the custom domain name belongs
 * `certificate` - (Optional, List) The container for the certificate configuration. See [`certificate`](#certificate) below.
-* `delete_certificate` - (Optional) Whether to delete the certificate.
-* `domain` - (Required, ForceNew) User-defined domain name
-* `force` - (Optional) Whether to force overwrite certificate.
-* `previous_cert_id` - (Optional) The current certificate ID. If the Force value is not true, the OSS Server checks whether the value matches the current certificate ID. If the value does not match, an error is reported.
+* `delete_certificate` - (Optional, Bool) Whether to delete the certificate.
+* `domain` - (Required, ForceNew, String) User-defined domain name
+* `force` - (Optional, Bool) Whether to force overwrite certificate.
+* `previous_cert_id` - (Optional, String) The current certificate ID. If the Force value is not true, the OSS Server checks whether the value matches the current certificate ID. If the value does not match, an error is reported.
 
 ---
 
 ### `certificate`
 
 The certificate supports the following:
-* `cert_id` - (Optional, Computed) Certificate Identifier
-* `certificate` - (Optional, Sensitive) The certificate public key.
-* `private_key` - (Optional, Sensitive) The certificate private key.
+* `cert_id` - (Optional, Computed, String) Certificate Identifier
+* `certificate` - (Optional, Sensitive, String) The certificate public key.
+* `private_key` - (Optional, Sensitive, String) The certificate private key.
 
 ## Attributes Reference
 
 The following attributes are exported:
 * `id` - The ID of the resource supplied above.The value is formulated as `<bucket>:<domain>`.
 * `certificate` - The container for the certificate configuration.
-* `status` - Cname status
+* `status` - (String) Cname status
 
 ---
 
@@ -101,12 +101,12 @@ The following attributes are exported:
 
 The certificate supports the following attributes:
 
-* `creation_date` - Certificate creation time
-* `fingerprint` - Certificate Fingerprint
-* `status` - Certificate Status
-* `type` - Certificate Type
-* `valid_end_date` - Certificate validity period end time
-* `valid_start_date` - Certificate validity period start time
+* `creation_date` - (String) Certificate creation time
+* `fingerprint` - (String) Certificate Fingerprint
+* `status` - (String) Certificate Status
+* `type` - (String) Certificate Type
+* `valid_end_date` - (String) Certificate validity period end time
+* `valid_start_date` - (String) Certificate validity period start time
 
 ## Timeouts
 

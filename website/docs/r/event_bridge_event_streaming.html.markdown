@@ -80,14 +80,14 @@ resource "alicloud_event_bridge_event_streaming" "default" {
 
 The following arguments are supported:
 
-* `event_streaming_name` - (Required, ForceNew) The name of the event streaming.
+* `event_streaming_name` - (Required, ForceNew, String) The name of the event streaming.
 * `source` - (Required, String) The event provider, which is also known as the event source. You must and can specify only one event source. The value is a JSON string, for example `{"SourceMNSParameters":{"QueueName":"example","RegionId":"cn-hangzhou","IsBase64Decode":true}}`.
 * `filter_pattern` - (Required, String) The rule that is used to filter events. If you leave this parameter empty, all events are matched. The value is a JSON string, for example `{}`.
 * `sink` - (Required, String) The event target. You must and can specify only one event target. The value is a JSON string, for example `{"SinkMNSParameters":{"QueueName":{"Value":"example","Form":"CONSTANT"}}}`.
 * `run_options` - (Optional, Computed, String) The parameters that are configured for the runtime environment. The value is a JSON string, for example `{"ErrorsTolerance":"ALL","MaximumTasks":1}`.
 * `transforms` - (Optional, Computed, String) The rules that are used to transform events. The value is a JSON array string, for example `[{"Arn":"acs:fc:cn-hangzhou:ACCOUNT_ID:functions/example"}]`.
-* `description` - (Optional) The description of the event streaming.
-* `status` - (Optional, Computed) The expected status of the event streaming. Valid values `PAUSED`, `RUNNING`. If you set this parameter to `RUNNING`, the event streaming is started. If you set this parameter to `PAUSED`, the event streaming is paused. If you do not set this parameter, the event streaming stays in the `READY` status after it is created. When read back from the service, possible values are `READY`, `STARTING`, `STARTING_FAILED`, `RUNNING`, `RUNNING_FAILED` and `PAUSED`.
+* `description` - (Optional, String) The description of the event streaming.
+* `status` - (Optional, Computed, String) The expected status of the event streaming. Valid values `PAUSED`, `RUNNING`. If you set this parameter to `RUNNING`, the event streaming is started. If you set this parameter to `PAUSED`, the event streaming is paused. If you do not set this parameter, the event streaming stays in the `READY` status after it is created. When read back from the service, possible values are `READY`, `STARTING`, `STARTING_FAILED`, `RUNNING`, `RUNNING_FAILED` and `PAUSED`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
@@ -95,7 +95,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Event Streaming. It formats as `<event_streaming_name>`.
-* `status` - The current status of the event streaming. Valid values: `PAUSED`, `RUNNING`.
+* `status` - (String) The current status of the event streaming. Valid values: `PAUSED`, `RUNNING`.
 
 ## Timeouts
 

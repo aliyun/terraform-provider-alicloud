@@ -45,24 +45,24 @@ output "route_table_ids" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Route Tables IDs.
-* `name_regex` - (Optional) A regex string to filter route tables by name.
-* `vpc_id` - (Optional) Vpc id of the route table.
-* `tags` - (Optional, Available in v1.55.3+) A mapping of tags to assign to the resource.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional, Available in 1.60.0+) The Id of resource group which route tables belongs.
-* `route_table_name` - (Optional, Available in 1.119.1+) The route table name.
-* `route_table_type` - (Optional, Available since v1.230.0) The route table type.
-* `router_id` - (Optional, Available in 1.119.1+) The router ID.
-* `router_type` - (Optional, Available in 1.119.1+) The route type of route table. Valid values: `VRouter` and `VBR`.
-* `status` - (Optional, Available in 1.119.1+) The status of resource. Valid values: `Available` and `Pending`.
+* `ids` - (Optional, Computed, List) A list of Route Tables IDs.
+* `name_regex` - (Optional, String) A regex string to filter route tables by name.
+* `vpc_id` - (Optional, String) Vpc id of the route table.
+* `tags` - (Optional, Map, Available in v1.55.3+) A mapping of tags to assign to the resource.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional, String, Available in 1.60.0+) The Id of resource group which route tables belongs.
+* `route_table_name` - (Optional, String, Available in 1.119.1+) The route table name.
+* `route_table_type` - (Optional, String, Available since v1.230.0) The route table type.
+* `router_id` - (Optional, String, Available in 1.119.1+) The router ID.
+* `router_type` - (Optional, String, Available in 1.119.1+) The route type of route table. Valid values: `VRouter` and `VBR`.
+* `status` - (Optional, String, Available in 1.119.1+) The status of resource. Valid values: `Available` and `Pending`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - (Optional) A list of Route Tables IDs.
-* `names` - A list of Route Tables names.
+* `ids` - (Optional, List) A list of Route Tables IDs.
+* `names` - (List) A list of Route Tables names.
 * `tables` - A list of Route Tables.
 
 ---
@@ -71,16 +71,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The tables supports the following attributes:
 
-* `id` - ID of the Route Table.
-* `router_id` - Router Id of the route table.
-* `route_table_type` - The type of route table.
-* `name` - Name of the route table.
-* `description` - The description of the route table instance.
-* `resource_group_id` - The Id of resource group which route tables belongs.
-* `route_table_id` - The route table id.
-* `route_table_name` - The route table name.
-* `router_type` - The route type.
-* `status` - The status of route table.
-* `vswitch_ids` - A list of vswitch id.
-* `vpc_id` - The VPC ID.
-* `tags` - A mapping of tags to assign to the resource.
+* `id` - (String) ID of the Route Table.
+* `router_id` - (String) Router Id of the route table.
+* `route_table_type` - (String) The type of route table.
+* `name` - (String) Name of the route table.
+* `description` - (String) The description of the route table instance.
+* `resource_group_id` - (String) The Id of resource group which route tables belongs.
+* `route_table_id` - (String) The route table id.
+* `route_table_name` - (String) The route table name.
+* `router_type` - (String) The route type.
+* `status` - (String) The status of route table.
+* `vswitch_ids` - (List) A list of vswitch id.
+* `vpc_id` - (String) The VPC ID.
+* `tags` - (Map) A mapping of tags to assign to the resource.

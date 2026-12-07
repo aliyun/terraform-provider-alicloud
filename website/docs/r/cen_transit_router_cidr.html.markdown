@@ -52,10 +52,10 @@ resource "alicloud_cen_transit_router_cidr" "example" {
 
 The following arguments are supported:
 
-* `cidr` - (Required) The new CIDR block of the transit router.
-* `description` - (Optional) The new description of the transit router CIDR block.
+* `cidr` - (Required, String) The new CIDR block of the transit router.
+* `description` - (Optional, String) The new description of the transit router CIDR block.
 The description must be 1 to 256 characters in length, and cannot start with http:// or https://. You can also leave this parameter empty.
-* `publish_cidr_route` - (Optional, Computed) Specifies whether to allow the system to automatically add a route that points to the CIDR block to the route table of the transit router.
+* `publish_cidr_route` - (Optional, Computed, Bool) Specifies whether to allow the system to automatically add a route that points to the CIDR block to the route table of the transit router.
 
   - `true` (default)
 
@@ -64,16 +64,16 @@ The description must be 1 to 256 characters in length, and cannot start with htt
     A blackhole route whose destination CIDR block is the transit router CIDR block, which refers to the CIDR block from which gateway IP addresses are allocated to the IPsec-VPN connection. The blackhole route is advertised only to the route tables of virtual border routers (VBRs) connected to the transit router.
 
   - `false`
-* `transit_router_cidr_name` - (Optional) The new name of the transit router CIDR block.
+* `transit_router_cidr_name` - (Optional, String) The new name of the transit router CIDR block.
 The name must be 1 to 128 characters in length, and cannot start with http:// or https://. You can also leave this parameter empty.
-* `transit_router_id` - (Required, ForceNew) The ID of the transit router.
+* `transit_router_id` - (Required, ForceNew, String) The ID of the transit router.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<transit_router_id>:<transit_router_cidr_id>`.
-* `transit_router_cidr_id` - The ID of the CIDR block.
+* `transit_router_cidr_id` - (String) The ID of the CIDR block.
 
 ## Timeouts
 

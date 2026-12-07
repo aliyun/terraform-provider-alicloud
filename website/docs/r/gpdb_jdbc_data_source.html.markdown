@@ -97,22 +97,22 @@ resource "alicloud_gpdb_jdbc_data_source" "default" {
 
 The following arguments are supported:
 
-* `data_source_description` - (Optional) Data Source Description
-* `data_source_name` - (Optional, ForceNew) Data Source Name
-* `data_source_type` - (Optional) Data Source Type
-* `db_instance_id` - (Required, ForceNew) The instance ID.
-* `jdbc_connection_string` - (Optional) The JDBC connection string.
-* `jdbc_password` - (Optional) The password of the database account.
-* `jdbc_user_name` - (Required) The name of the database account.
+* `data_source_description` - (Optional, String) Data Source Description
+* `data_source_name` - (Optional, ForceNew, String) Data Source Name
+* `data_source_type` - (Optional, String) Data Source Type
+* `db_instance_id` - (Required, ForceNew, String) The instance ID.
+* `jdbc_connection_string` - (Optional, String) The JDBC connection string.
+* `jdbc_password` - (Optional, String) The password of the database account.
+* `jdbc_user_name` - (Required, String) The name of the database account.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<db_instance_id>:<data_source_id>`.
-* `create_time` - The creation time of the resource
-* `data_source_id` - The data source ID.
-* `status` - Data Source Status
+* `create_time` - (String) The creation time of the resource
+* `data_source_id` - (String) The data source ID.
+* `status` - (String) Data Source Status
 
 ## Timeouts
 

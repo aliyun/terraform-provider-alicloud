@@ -60,21 +60,21 @@ resource "alicloud_copy_image" "default" {
 
 The following arguments are supported:
 
-* `source_image_id` - (Required, ForceNew) The source image ID.
-* `source_region_id` - (Required, ForceNew) The ID of the region to which the source custom image belongs. You can call [DescribeRegions](https://www.alibabacloud.com/help/doc-detail/25609.htm) to view the latest regions of Alibaba Cloud.
-* `image_name` - (Optional, Computed) The image name. It must be 2 to 128 characters in length, and must begin with a letter or Chinese character (beginning with http:// or https:// is not allowed). It can contain digits, colons (:), underscores (_), or hyphens (-). Default value: `null`.
-* `description` - (Optional) The description of the image. It must be 2 to 256 characters in length and must not start with http:// or https://. Default value: `null`.
-* `encrypted` - (Optional, ForceNew) Indicates whether to encrypt the image.
-* `kms_key_id` - (Optional, ForceNew) Key ID used to encrypt the image.
-* `tags` - (Optional) The tag value of an image. The value of N ranges from 1 to 20.
-* `force` - (Optional) Indicates whether to force delete the custom image, Default is `false`.
+* `source_image_id` - (Required, ForceNew, String) The source image ID.
+* `source_region_id` - (Required, ForceNew, String) The ID of the region to which the source custom image belongs. You can call [DescribeRegions](https://www.alibabacloud.com/help/doc-detail/25609.htm) to view the latest regions of Alibaba Cloud.
+* `image_name` - (Optional, Computed, String) The image name. It must be 2 to 128 characters in length, and must begin with a letter or Chinese character (beginning with http:// or https:// is not allowed). It can contain digits, colons (:), underscores (_), or hyphens (-). Default value: `null`.
+* `description` - (Optional, String) The description of the image. It must be 2 to 256 characters in length and must not start with http:// or https://. Default value: `null`.
+* `encrypted` - (Optional, ForceNew, Bool) Indicates whether to encrypt the image.
+* `kms_key_id` - (Optional, ForceNew, String) Key ID used to encrypt the image.
+* `tags` - (Optional, Map) The tag value of an image. The value of N ranges from 1 to 20.
+* `force` - (Optional, Bool) Indicates whether to force delete the custom image, Default is `false`.
   - true：Force deletes the custom image, regardless of whether the image is currently being used by other instances.
   - false：Verifies that the image is not currently in use by any other instances before deleting the image.
-* `delete_auto_snapshot` - (Optional) Not the public attribute and it used to automatically delete dependence snapshots while deleting the image.
+* `delete_auto_snapshot` - (Optional, Bool) Not the public attribute and it used to automatically delete dependence snapshots while deleting the image.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Optional, Deprecated) Attribute `name` has been deprecated, please use `image_name` instead.
+* `name` - (Optional, Deprecated, String) Attribute `name` has been deprecated, please use `image_name` instead.
 
 ## Timeouts
 

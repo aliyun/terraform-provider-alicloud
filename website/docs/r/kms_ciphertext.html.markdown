@@ -45,7 +45,7 @@ resource "alicloud_kms_ciphertext" "encrypted" {
 The following arguments are supported:
 
 * `plaintext` - (Optional, ForceNew, Sensitive, String) The plaintext to be encrypted which must be encoded in Base64. Exactly one of `plaintext` and `plaintext_wo` can be set.
-* `plaintext_wo` - (Optional, String, Available since v2.0.0-beta5) The write-only plaintext to be encrypted which must be encoded in Base64. It is only sent to the server when the resource is created and is never stored in the state or plan. It requires Terraform v1.11.0 or later and must be used together with `plaintext_wo_version`. Exactly one of `plaintext` and `plaintext_wo` can be set.
+* `plaintext_wo` - (Optional, WriteOnly, String, Available since v2.0.0-beta5) The write-only plaintext to be encrypted which must be encoded in Base64. It is only sent to the server when the resource is created and is never stored in the state or plan. It requires Terraform v1.11.0 or later and must be used together with `plaintext_wo_version`. Exactly one of `plaintext` and `plaintext_wo` can be set.
 * `plaintext_wo_version` - (Optional, ForceNew, Int, Available since v2.0.0-beta5) The version of the write-only plaintext. The write-only plaintext is re-sent to the server only when this argument changes, so changing it recreates the resource with the new `plaintext_wo` value.
 * `key_id` - (Required, ForceNew, String) The globally unique ID of the CMK.
 * `encryption_context` - (Optional, ForceNew, Map) The Encryption context. If you specify this parameter here, it is also required when you call the Decrypt API operation. For more information, see [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm).

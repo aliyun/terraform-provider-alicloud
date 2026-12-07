@@ -170,15 +170,15 @@ output "ehpc_users_id_0" {
 The following attributes are exported:
 
 * `ids` - (Optional, Computed, List) A list of User IDs.
-* `name_regex` - (Optional) A regex string to filter results by User name.
-* `cluster_id` - (Required) The cluster ID.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by User name.
+* `cluster_id` - (Required, String) The cluster ID.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of User names.
+* `names` - (List) A list of User names.
 * `users` - A list of Users.
 
 ---
@@ -187,9 +187,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The users supports the following attributes:
 
-* `id` - The ID of the User.
-* `cluster_id` - The cluster ID.
-* `user_name` - The username.
-* `user_id` - The user ID.
-* `group` - The name of the permission group.
-* `group_id` - The permission group ID.
+* `id` - (String) The ID of the User.
+* `cluster_id` - (String) The cluster ID.
+* `user_name` - (String) The username.
+* `user_id` - (String) The user ID.
+* `group` - (String) The name of the permission group.
+* `group_id` - (String) The permission group ID.

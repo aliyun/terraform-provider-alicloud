@@ -69,9 +69,9 @@ EOF
 
 The following arguments are supported:
 
-* `namespace` - (Required, ForceNew) The index warehouse where the host belongs.
-* `target_user_id` - (Optional, ForceNew, Computed) The ID of the member account. If you call API operations by using a management account, you can connect the Alibaba Cloud services that are activated for a member account in Resource Directory to Hybrid Cloud Monitoring. You can use Resource Directory to monitor Alibaba Cloud services across enterprise accounts.
-* `yarm_config` - (Required) The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.
+* `namespace` - (Required, ForceNew, String) The index warehouse where the host belongs.
+* `target_user_id` - (Optional, ForceNew, Computed, String) The ID of the member account. If you call API operations by using a management account, you can connect the Alibaba Cloud services that are activated for a member account in Resource Directory to Hybrid Cloud Monitoring. You can use Resource Directory to monitor Alibaba Cloud services across enterprise accounts.
+* `yarm_config` - (Required, String) The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.
   - `namespace`: the namespace of the Alibaba Cloud service.
   - `metric_list`: the metrics of the Alibaba Cloud service.
 
@@ -80,7 +80,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID of Hybrid Monitor Fc Task. The value formats as `<hybrid_monitor_fc_task_id>:<namespace>`.
-* `hybrid_monitor_fc_task_id` - The ID of the monitoring task.
+* `hybrid_monitor_fc_task_id` - (String) The ID of the monitoring task.
 
 ## Timeouts
 

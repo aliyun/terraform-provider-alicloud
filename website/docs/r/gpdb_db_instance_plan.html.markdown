@@ -96,14 +96,14 @@ resource "alicloud_gpdb_db_instance_plan" "default" {
 
 The following arguments are supported:
 
-* `db_instance_id` - (Required, ForceNew) The ID of the GPDB instance.
-* `db_instance_plan_name` - (Required) The name of the Plan.
-* `plan_type` - (Required, ForceNew) The type of the Plan. Valid values: `ModifySpec`, `PauseResume`, `Resize`.
-* `plan_schedule_type` - (Required, ForceNew) The execution mode of the plan. Valid values: `Postpone`, `Regular`.
-* `plan_start_date` - (Optional, Computed) The start time of the Plan.
-* `plan_end_date` - (Optional) The end time of the Plan.
-* `plan_desc` - (Optional) The description of the Plan.
-* `status` - (Optional, Computed) The Status of the Plan. Valid values: `active`, `cancel`.
+* `db_instance_id` - (Required, ForceNew, String) The ID of the GPDB instance.
+* `db_instance_plan_name` - (Required, String) The name of the Plan.
+* `plan_type` - (Required, ForceNew, String) The type of the Plan. Valid values: `ModifySpec`, `PauseResume`, `Resize`.
+* `plan_schedule_type` - (Required, ForceNew, String) The execution mode of the plan. Valid values: `Postpone`, `Regular`.
+* `plan_start_date` - (Optional, Computed, String) The start time of the Plan.
+* `plan_end_date` - (Optional, String) The end time of the Plan.
+* `plan_desc` - (Optional, String) The description of the Plan.
+* `status` - (Optional, Computed, String) The Status of the Plan. Valid values: `active`, `cancel`.
 * `plan_config` - (Required, Set) The execution information of the plan. See [`plan_config`](#plan_config) below.
 
 ---
@@ -125,8 +125,8 @@ The plan_config supports the following:
 
 The resume supports the following:
 
-* `execute_time` - (Optional, Computed) The executed time of the Plan.
-* `plan_cron_time` - (Optional) The Cron Time of the plan.
+* `execute_time` - (Optional, Computed, String) The executed time of the Plan.
+* `plan_cron_time` - (Optional, String) The Cron Time of the plan.
 
 ---
 
@@ -134,8 +134,8 @@ The resume supports the following:
 
 The pause supports the following:
 
-* `execute_time` - (Optional, Computed) The executed time of the Plan.
-* `plan_cron_time` - (Optional) The Cron Time of the plan.
+* `execute_time` - (Optional, Computed, String) The executed time of the Plan.
+* `plan_cron_time` - (Optional, String) The Cron Time of the plan.
 
 ---
 
@@ -143,9 +143,9 @@ The pause supports the following:
 
 The scale_in supports the following:
 
-* `segment_node_num` - (Optional) The segment Node Num of the Plan.
-* `execute_time` - (Optional, Computed) The executed time of the Plan.
-* `plan_cron_time` - (Optional) The Cron Time of the plan.
+* `segment_node_num` - (Optional, String) The segment Node Num of the Plan.
+* `execute_time` - (Optional, Computed, String) The executed time of the Plan.
+* `plan_cron_time` - (Optional, String) The Cron Time of the plan.
 
 ---
 
@@ -153,9 +153,9 @@ The scale_in supports the following:
 
 The scale_out supports the following:
 
-* `segment_node_num` - (Optional) The segment Node Num of the Plan.
-* `execute_time` - (Optional, Computed) The executed time of the Plan.
-* `plan_cron_time` - (Optional) The Cron Time of the plan.
+* `segment_node_num` - (Optional, String) The segment Node Num of the Plan.
+* `execute_time` - (Optional, Computed, String) The executed time of the Plan.
+* `plan_cron_time` - (Optional, String) The Cron Time of the plan.
 
 ---
 
@@ -163,9 +163,9 @@ The scale_out supports the following:
 
 The scale_up supports the following:
 
-* `instance_spec` - (Optional) The specification of segment nodes of the Plan.
-* `execute_time` - (Optional, Computed) The executed time of the Plan.
-* `plan_cron_time` - (Optional) The Cron Time of the plan.
+* `instance_spec` - (Optional, String) The specification of segment nodes of the Plan.
+* `execute_time` - (Optional, Computed, String) The executed time of the Plan.
+* `plan_cron_time` - (Optional, String) The Cron Time of the plan.
 
 ---
 
@@ -173,16 +173,16 @@ The scale_up supports the following:
 
 The scale_down supports the following:
 
-* `instance_spec` - (Optional) The specification of segment nodes of the Plan.
-* `execute_time` - (Optional, Computed) The executed time of the Plan.
-* `plan_cron_time` - (Optional) The Cron Time of the plan.
+* `instance_spec` - (Optional, String) The specification of segment nodes of the Plan.
+* `execute_time` - (Optional, Computed, String) The executed time of the Plan.
+* `plan_cron_time` - (Optional, String) The Cron Time of the plan.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of DB Instance Plan. It formats as `<db_instance_id>:<plan_id>`.
-* `plan_id` - The ID of the plan.
+* `plan_id` - (String) The ID of the plan.
 * `plan_config` - The execution information of the plan.
 
 ---
@@ -204,7 +204,7 @@ The plan_config supports the following attributes:
 
 The pause supports the following attributes:
 
-* `plan_task_status` - (Available since v1.231.0) The status of the plan task.
+* `plan_task_status` - (String, Available since v1.231.0) The status of the plan task.
 
 ---
 
@@ -212,7 +212,7 @@ The pause supports the following attributes:
 
 The resume supports the following attributes:
 
-* `plan_task_status` - (Available since v1.231.0) The status of the plan task.
+* `plan_task_status` - (String, Available since v1.231.0) The status of the plan task.
 
 ---
 
@@ -220,7 +220,7 @@ The resume supports the following attributes:
 
 The scale_out supports the following attributes:
 
-* `plan_task_status` - (Available since v1.231.0) The status of the plan task.
+* `plan_task_status` - (String, Available since v1.231.0) The status of the plan task.
 
 ---
 
@@ -228,7 +228,7 @@ The scale_out supports the following attributes:
 
 The scale_in supports the following attributes:
 
-* `plan_task_status` - (Available since v1.231.0) The status of the plan task.
+* `plan_task_status` - (String, Available since v1.231.0) The status of the plan task.
 
 ---
 
@@ -236,7 +236,7 @@ The scale_in supports the following attributes:
 
 The scale_up supports the following attributes:
 
-* `plan_task_status` - (Available since v1.231.0) The status of the plan task.
+* `plan_task_status` - (String, Available since v1.231.0) The status of the plan task.
 
 ---
 
@@ -244,7 +244,7 @@ The scale_up supports the following attributes:
 
 The scale_down supports the following attributes:
 
-* `plan_task_status` - (Available since v1.231.0) The status of the plan task.
+* `plan_task_status` - (String, Available since v1.231.0) The status of the plan task.
 
 ## Timeouts
 

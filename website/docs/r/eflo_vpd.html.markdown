@@ -47,23 +47,23 @@ resource "alicloud_eflo_vpd" "default" {
 
 The following arguments are supported:
 
-* `cidr` - (Required, ForceNew) The CIDR block of the VPD.
-* `resource_group_id` - (Optional, Computed) The Resource group ID.
+* `cidr` - (Required, ForceNew, String) The CIDR block of the VPD.
+* `resource_group_id` - (Optional, Computed, String) The Resource group ID.
 
   -> **NOTE:** From version 1.263.0, `resource_group_id` can be modified.
 * `secondary_cidr_blocks` - (Optional, List, Available since v1.263.0) The additional CIDR block.
 * `tags` - (Optional, Map, Available since v1.263.0) The tag of the resource.
-* `vpd_name` - (Required) The name of the VPD instance.
+* `vpd_name` - (Required, String) The name of the VPD instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the activation code was created.
-* `gmt_modified` - The time when the O&M task was modified.
-* `region_id` - (Available since v1.263.0) The region ID.
-* `status` - The current state of the instance.
+* `create_time` - (String) The time when the activation code was created.
+* `gmt_modified` - (String) The time when the O&M task was modified.
+* `region_id` - (String, Available since v1.263.0) The region ID.
+* `status` - (String) The current state of the instance.
 
 ## Timeouts
 

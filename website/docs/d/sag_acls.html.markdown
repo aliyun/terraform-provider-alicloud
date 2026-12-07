@@ -33,16 +33,16 @@ resource "alicloud_sag_acl" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Sag Acl IDs.
-* `name_regex` - (Optional) A regex string to filter Sag Acl instances by name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of Sag Acl IDs.
+* `name_regex` - (Optional, String) A regex string to filter Sag Acl instances by name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Sag Acl IDs.
-* `names` - A list of Sag Acls names.
+* `ids` - (List) A list of Sag Acl IDs.
+* `names` - (List) A list of Sag Acls names.
 * `acls` - A list of Sag Acls.
 
 ---
@@ -51,5 +51,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The acls supports the following attributes:
 
-* `id` - The ID of the ACL. For example "acl-xxx".
-* `name` - The name of the Acl.
+* `id` - (String) The ID of the ACL. For example "acl-xxx".
+* `name` - (String) The name of the Acl.

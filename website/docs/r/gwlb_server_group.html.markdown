@@ -124,28 +124,28 @@ resource "alicloud_gwlb_server_group" "default" {
 The following arguments are supported:
 
 * `connection_drain_config` - (Optional, Computed, List) Connected graceful interrupt configuration. See [`connection_drain_config`](#connection_drain_config) below.
-* `dry_run` - (Optional) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
+* `dry_run` - (Optional, Bool) Specifies whether to perform only a dry run, without performing the actual request. Valid values:
 
   - `true`: performs only a dry run. The system checks the request for potential issues, including missing parameter values, incorrect request syntax, and service limits. If the request fails the dry run, an error code is returned. If the request passes the dry run, the `DryRunOperation` error code is returned.
   - `false` (default): performs a dry run and performs the actual request. If the request passes the dry run, a 2xx HTTP status code is returned and the operation is performed.
 * `health_check_config` - (Optional, Computed, List) Health check configurations. See [`health_check_config`](#health_check_config) below.
-* `protocol` - (Optional, ForceNew, Computed) The backend protocol. Valid values:
+* `protocol` - (Optional, ForceNew, Computed, String) The backend protocol. Valid values:
 
   - `GENEVE`(default)
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `scheduler` - (Optional, Computed) The scheduling algorithm. Valid values:
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Valid values:
 
   - `5TCH` (default): specifies consistent hashing that is based on the following factors: source IP address, destination IP address, source port, protocol, and destination port. Requests that contain the same information based on the preceding factors are forwarded to the same backend server.
   - `3TCH`: specifies consistent hashing that is based on the following factors: source IP address, destination IP address, and protocol. Requests that contain the same information based on the preceding factors are forwarded to the same backend server.
   - `2TCH`: specifies consistent hashing that is based on the following factors: source IP address and destination IP address. Requests that contain the same information based on the preceding factors are forwarded to the same backend server.
-* `server_group_name` - (Optional) The server group name.
+* `server_group_name` - (Optional, String) The server group name.
 
   The name must be 2 to 128 characters in length, and can contain digits, periods (.), underscores (\_), and hyphens (-). It must start with a letter.
-* `server_group_type` - (Optional, ForceNew, Computed) The type of server group. Valid values:
+* `server_group_type` - (Optional, ForceNew, Computed, String) The type of server group. Valid values:
 
   - `Instance` (default): allows you to specify servers of the `Ecs`, `Eni`, or `Eci` type.
   - `Ip`: allows you to add servers of by specifying IP addresses.
-* `server_failover_mode` - (Optional, Computed) The failover policy for existing connections when a backend server becomes unhealthy. Valid values:
+* `server_failover_mode` - (Optional, Computed, String) The failover policy for existing connections when a backend server becomes unhealthy. Valid values:
 
   - `NoRebalance` (default): existing connections on the unhealthy backend server are not redistributed to other healthy backend servers.
   - `Rebalance`: existing connections on the unhealthy backend server are redistributed to other healthy backend servers.
@@ -157,7 +157,7 @@ The following arguments are supported:
 * `tags` - (Optional, Map) The tag keys.
 
   You can specify at most 20 tags in each call.
-* `vpc_id` - (Required, ForceNew) The VPC ID.
+* `vpc_id` - (Required, ForceNew, String) The VPC ID.
 
   -> **NOTE:**  If `server_group_type` is set to `Instance`, only servers in the specified VPC can be added to the server group.
 
@@ -167,7 +167,7 @@ The following arguments are supported:
 
 The connection_drain_config supports the following:
 
-* `connection_drain_enabled` - (Optional, Computed, Available since v1.236.0) Indicates whether connection draining is enabled. Valid values:
+* `connection_drain_enabled` - (Optional, Computed, Bool, Available since v1.236.0) Indicates whether connection draining is enabled. Valid values:
 
   - `true`
   - `false`
@@ -197,7 +197,7 @@ The health_check_config supports the following:
   Valid values: `1` to `300`.
 
   Default value: `5`.
-* `health_check_domain` - (Optional, Computed, Available since v1.236.0) The domain name that you want to use for health checks. Valid values:
+* `health_check_domain` - (Optional, Computed, String, Available since v1.236.0) The domain name that you want to use for health checks. Valid values:
 
   - **$SERVER_IP** (default): the private IP address of a backend server.
 
@@ -205,7 +205,7 @@ The health_check_config supports the following:
 
   -> **NOTE:**  This parameter takes effect only if you set `health_check_protocol` to `HTTP`.
 
-* `health_check_enabled` - (Optional, Computed, Available since v1.236.0) Specifies whether to enable the health check feature. Valid values:
+* `health_check_enabled` - (Optional, Computed, Bool, Available since v1.236.0) Specifies whether to enable the health check feature. Valid values:
 
   - `true` (default)
   - `false`
@@ -217,7 +217,7 @@ The health_check_config supports the following:
   Valid values: `1` to `50`.
 
   Default value: `10`.
-* `health_check_path` - (Optional, Computed, Available since v1.236.0) The URL that is used for health checks.
+* `health_check_path` - (Optional, Computed, String, Available since v1.236.0) The URL that is used for health checks.
 
   The URL must be 1 to 80 characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), percent signs (%), question marks (?), number signs (#), and ampersands (&). The URL can also contain the following extended characters: `_ ; ~ ! ( ) * [ ] @ $ ^ : ' , + =`.
 
@@ -225,7 +225,7 @@ The health_check_config supports the following:
 
   -> **NOTE:**  This parameter takes effect only if you set `health_check_protocol` to `HTTP`.
 
-* `health_check_protocol` - (Optional, Computed, Available since v1.236.0) The protocol that is used for health checks. Valid values:
+* `health_check_protocol` - (Optional, Computed, String, Available since v1.236.0) The protocol that is used for health checks. Valid values:
 
   - `TCP`: TCP health checks send TCP SYN packets to a backend server to check whether the port of the backend server is reachable.
   - `HTTP`: HTTP health checks simulate a process that uses a web browser to access resources by sending HEAD or GET requests to an instance. These requests are used to check whether the instance is healthy.
@@ -246,20 +246,20 @@ The health_check_config supports the following:
 
 The servers supports the following:
 
-* `server_id` - (Required) The backend server ID.
+* `server_id` - (Required, String) The backend server ID.
 
   - If the server group is of the `Instance` type, set this parameter to the IDs of servers of the `Ecs`, `Eni`, or `Eci` type.
   - If the server group is of the `Ip` type, set ServerId to IP addresses.
-* `server_ip` - (Optional, Computed) The IP address of the backend server.
-* `server_type` - (Required) The type of the backend server. Valid values:
+* `server_ip` - (Optional, Computed, String) The IP address of the backend server.
+* `server_type` - (Required, String) The type of the backend server. Valid values:
 
   - `Ecs`: Elastic Compute Service (ECS) instance
   - `Eni`: elastic network interface (ENI)
   - `Eci`: elastic container instance
   - `Ip`: IP address
 * `port` - (Computed, Int) The port that is used by the backend server.
-* `server_group_id` - (Computed) The server group ID.
-* `status` - (Computed) Indicates the status of the backend server. Valid values:
+* `server_group_id` - (Computed, String) The server group ID.
+* `status` - (Computed, String) Indicates the status of the backend server. Valid values:
 
   - `Adding`: The backend server is being added.
   - `Available`: The backend server is available.
@@ -272,9 +272,9 @@ The servers supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the resource was created. The time follows the ISO 8601 standard in the **yyyy-MM-ddTHH:mm:ssZ** format. The time is displayed in UTC.
+* `create_time` - (String) The time when the resource was created. The time follows the ISO 8601 standard in the **yyyy-MM-ddTHH:mm:ssZ** format. The time is displayed in UTC.
 * `draining_servers` - (Set, Available since v1.290.0) The backend servers that are being removed (in the `Draining` or `Removing` status).
-* `status` - Indicates the status of the backend server.
+* `status` - (String) Indicates the status of the backend server.
 
 ---
 
@@ -282,10 +282,10 @@ The following attributes are exported:
 
 The draining_servers supports the following attributes:
 
-* `server_id` - The backend server ID.
-* `server_ip` - The IP address of the backend server.
-* `server_type` - The type of the backend server. Valid values: `Ecs`, `Eni`, `Eci`, `Ip`.
-* `status` - The status of the backend server. Valid values: `Draining`, `Removing`.
+* `server_id` - (String) The backend server ID.
+* `server_ip` - (String) The IP address of the backend server.
+* `server_type` - (String) The type of the backend server. Valid values: `Ecs`, `Eni`, `Eci`, `Ip`.
+* `status` - (String) The status of the backend server. Valid values: `Draining`, `Removing`.
 
 ## Timeouts
 

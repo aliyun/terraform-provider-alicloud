@@ -75,11 +75,11 @@ resource "alicloud_ram_user_policy_attachment" "attach" {
 
 The following arguments are supported:
 
-* `policy_name` - (Required, ForceNew) The name of the policy.
-* `policy_type` - (Required, ForceNew) Permission policy type.
+* `policy_name` - (Required, ForceNew, String) The name of the policy.
+* `policy_type` - (Required, ForceNew, String) Permission policy type.
   - Custom: Custom policy.
   - System: System policy.
-* `user_name` - (Required, ForceNew) The name of the RAM user.
+* `user_name` - (Required, ForceNew, String) The name of the RAM user.
 
 ## Attributes Reference
 

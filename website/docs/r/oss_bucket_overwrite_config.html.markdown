@@ -78,7 +78,7 @@ resource "alicloud_oss_bucket_overwrite_config" "default" {
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket
+* `bucket` - (Required, ForceNew, String) The name of the bucket
 * `rule` - (Optional, List) Forbid overwrite rule See [`rule`](#rule) below.
 
 ---
@@ -87,11 +87,11 @@ The following arguments are supported:
 
 The rule supports the following:
 
-* `action` - (Optional) The operation type. Currently, only "forbid" is supported.
-* `id` - (Optional) Rule ID
-* `prefix` - (Optional) The prefix of the Object name, which is used to filter objects to be processed.
+* `action` - (Optional, String) The operation type. Currently, only "forbid" is supported.
+* `id` - (Optional, String) Rule ID
+* `prefix` - (Optional, String) The prefix of the Object name, which is used to filter objects to be processed.
 * `principals` - (Optional, Set) A collection of authorized principals. The usage is similar to that of the Principal of the Bucket Policy. You can enter the primary account, sub-account, or role. If this parameter is empty or not configured, overwriting is not allowed for objects that meet the preceding and suffix conditions. See [`principals`](#rule-principals) below.
-* `suffix` - (Optional) The suffix of the Object name, which is used to filter objects to be processed.
+* `suffix` - (Optional, String) The suffix of the Object name, which is used to filter objects to be processed.
 
 ---
 

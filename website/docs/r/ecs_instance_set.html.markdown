@@ -89,71 +89,71 @@ resource "alicloud_ecs_instance_set" "beijing_k" {
 
 The following arguments are supported:
 
-* `amount` - (Optional, ForceNew) The number of instances that you want to create. Valid values: `1` to `100`.
-* `resource_group_id` - (Optional, ForceNew) The ID of resource group which the instance belongs.
-* `hpc_cluster_id` - (Optional, ForceNew) The ID of the Elastic High Performance Computing (E-HPC) cluster to which to assign the instance.
-* `description` - (Optional, ForceNew) The description of the instance, This description can have a string of 2 to 256 characters, It cannot begin with `http://` or `https://`.
-* `security_group_ids` - (Required, ForceNew)  A list of security group ids to associate with.
-* `image_id` - (Required, ForceNew) The Image to use for the instance.
-* `instance_type` - (Required, ForceNew) The type of instance to start.
-* `security_enhancement_strategy` - (Optional, ForceNew) The security enhancement strategy. Valid values:
+* `amount` - (Optional, ForceNew, Int) The number of instances that you want to create. Valid values: `1` to `100`.
+* `resource_group_id` - (Optional, ForceNew, String) The ID of resource group which the instance belongs.
+* `hpc_cluster_id` - (Optional, ForceNew, String) The ID of the Elastic High Performance Computing (E-HPC) cluster to which to assign the instance.
+* `description` - (Optional, ForceNew, String) The description of the instance, This description can have a string of 2 to 256 characters, It cannot begin with `http://` or `https://`.
+* `security_group_ids` - (Required, ForceNew, Set)  A list of security group ids to associate with.
+* `image_id` - (Required, ForceNew, String) The Image to use for the instance.
+* `instance_type` - (Required, ForceNew, String) The type of instance to start.
+* `security_enhancement_strategy` - (Optional, ForceNew, String) The security enhancement strategy. Valid values:
   - `Active`: Enable security enhancement strategy, it only works on system images.
   - `Deactive`: Disable security enhancement strategy, it works on all images.
-* `instance_name` - (Optional, ForceNew) The name of the ECS. This `instance_name` can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin with a hyphen, and must not begin with `http://` or `https://`.
-* `password` - (Optional, Sensitive, ForceNew) The password to an instance is a string of 8 to 30 characters. It must contain uppercase/lowercase letters and numerals, but cannot contain special symbols.
-* `password_inherit` - (Optional, ForceNew) Whether to use the password preset in the image.
-* `zone_id` - (Optional, ForceNew, Computed)The ID of the zone in which to create the instance.
-* `host_name` - (Optional, ForceNew, Computed) The hostname of instance.
-* `auto_release_time` - (Optional, ForceNew) The automatic release time of the `PostPaid` instance.
+* `instance_name` - (Optional, ForceNew, String) The name of the ECS. This `instance_name` can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin with a hyphen, and must not begin with `http://` or `https://`.
+* `password` - (Optional, Sensitive, ForceNew, String) The password to an instance is a string of 8 to 30 characters. It must contain uppercase/lowercase letters and numerals, but cannot contain special symbols.
+* `password_inherit` - (Optional, ForceNew, Bool) Whether to use the password preset in the image.
+* `zone_id` - (Optional, ForceNew, Computed, String)The ID of the zone in which to create the instance.
+* `host_name` - (Optional, ForceNew, Computed, String) The hostname of instance.
+* `auto_release_time` - (Optional, ForceNew, String) The automatic release time of the `PostPaid` instance.
 * `data_disks` - (Optional, ForceNew) The list of data disks created with instance. See [`data_disks`](#data_disks) below.
-* `internet_charge_type` - (Optional, ForceNew, Computed) The Internet charge type of the instance. Valid values: `PayByBandwidth`, `PayByTraffic`.
-* `internet_max_bandwidth_out` - (Optional, ForceNew, Computed) The Maximum outgoing bandwidth to the public network, measured in Mbps (Mega bit per second). Valid values: `1` to `100`.
-* `system_disk_category` - (Optional, ForceNew, Computed) The category of the system disk. Valid values: `cloud_efficiency`, `cloud_ssd`, `cloud_essd`, `cloud`.
-* `system_disk_description` - (Optional, ForceNew) The description of the system disk. The description must be 2 to 256 characters in length and cannot start with `http://` or `https://`.
-* `system_disk_name` - (Optional, ForceNew) The name of the system disk.
-* `system_disk_size` - (Optional, ForceNew, Computed) The size of the system disk, measured in GiB. Valid values: `20` to `500`.
-* `system_disk_performance_level` - (Optional, ForceNew, Computed) The performance level of the ESSD used as the system disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
-* `system_disk_auto_snapshot_policy_id` - (Optional, ForceNew) The ID of the automatic snapshot policy applied to the system disk.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
-* `vswitch_id` - (Optional, ForceNew) The virtual switch ID to launch in VPC.
-* `ram_role_name` - (Optional, ForceNew) The Instance RAM role name.
-* `key_pair_name` - (Optional, ForceNew) The name of key pair that can login ECS instance successfully without password.
-* `spot_strategy` - (Optional, ForceNew, Computed) The spot strategy of a Pay-As-You-Go instance. Valid values:
+* `internet_charge_type` - (Optional, ForceNew, Computed, String) The Internet charge type of the instance. Valid values: `PayByBandwidth`, `PayByTraffic`.
+* `internet_max_bandwidth_out` - (Optional, ForceNew, Computed, Int) The Maximum outgoing bandwidth to the public network, measured in Mbps (Mega bit per second). Valid values: `1` to `100`.
+* `system_disk_category` - (Optional, ForceNew, Computed, String) The category of the system disk. Valid values: `cloud_efficiency`, `cloud_ssd`, `cloud_essd`, `cloud`.
+* `system_disk_description` - (Optional, ForceNew, String) The description of the system disk. The description must be 2 to 256 characters in length and cannot start with `http://` or `https://`.
+* `system_disk_name` - (Optional, ForceNew, String) The name of the system disk.
+* `system_disk_size` - (Optional, ForceNew, Computed, Int) The size of the system disk, measured in GiB. Valid values: `20` to `500`.
+* `system_disk_performance_level` - (Optional, ForceNew, Computed, String) The performance level of the ESSD used as the system disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
+* `system_disk_auto_snapshot_policy_id` - (Optional, ForceNew, String) The ID of the automatic snapshot policy applied to the system disk.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
+* `vswitch_id` - (Optional, ForceNew, String) The virtual switch ID to launch in VPC.
+* `ram_role_name` - (Optional, ForceNew, String) The Instance RAM role name.
+* `key_pair_name` - (Optional, ForceNew, String) The name of key pair that can login ECS instance successfully without password.
+* `spot_strategy` - (Optional, ForceNew, Computed, String) The spot strategy of a Pay-As-You-Go instance. Valid values:
   - `NoSpot`: A regular Pay-As-You-Go instance.
   - `SpotWithPriceLimit`: A price threshold for a spot instance.
   - `SpotAsPriceGo`: A price that is based on the highest Pay-As-You-Go instance.
 
   -> **NOTE:** `spot_strategy` takes effect only if `instance_charge_type` is set to `PostPaid`.
-* `spot_price_limit` - (Optional, ForceNew, Computed) The hourly price threshold of a instance. Three decimals is allowed at most.
+* `spot_price_limit` - (Optional, ForceNew, Computed, Float) The hourly price threshold of a instance. Three decimals is allowed at most.
 
   -> **NOTE:** `spot_price_limit` takes effect only if `spot_strategy` is set to `SpotWithPriceLimit`.
-* `dedicated_host_id` - (Optional, ForceNew) The ID of the dedicated host on which to create the instance. If the `dedicated_host_id` is specified, the `spot_strategy` and `spot_price_limit`  are ignored. This is because preemptible instances cannot be created on dedicated hosts.
-* `launch_template_name` - (Optional, ForceNew) The name of the launch template. To use a launch template to create an instance, you must use the `launch_template_id` or `launch_template_name` parameter to specify the launch template.
-* `launch_template_id` - (Optional, ForceNew) The ID of the launch template.
-* `launch_template_version` - (Optional, ForceNew) The version of the launch template.
-* `period_unit` - (Optional, ForceNew) The duration unit that you will buy the resource. Valid values: `Week`, `Month`.
+* `dedicated_host_id` - (Optional, ForceNew, String) The ID of the dedicated host on which to create the instance. If the `dedicated_host_id` is specified, the `spot_strategy` and `spot_price_limit`  are ignored. This is because preemptible instances cannot be created on dedicated hosts.
+* `launch_template_name` - (Optional, ForceNew, String) The name of the launch template. To use a launch template to create an instance, you must use the `launch_template_id` or `launch_template_name` parameter to specify the launch template.
+* `launch_template_id` - (Optional, ForceNew, String) The ID of the launch template.
+* `launch_template_version` - (Optional, ForceNew, String) The version of the launch template.
+* `period_unit` - (Optional, ForceNew, String) The duration unit that you will buy the resource. Valid values: `Week`, `Month`.
 
   -> **NOTE:** `period_unit` is valid only when `instance_charge_type` is set to `PrePaid`.
-* `auto_renew` - (Optional, ForceNew) Whether to enable auto-renewal for the instance.
+* `auto_renew` - (Optional, ForceNew, Bool) Whether to enable auto-renewal for the instance.
 
   -> **NOTE:** `auto_renew` is valid only when `instance_charge_type` is set to `PrePaid`.
-* `auto_renew_period` - (Optional, ForceNew) Auto renewal period of an instance, in the unit of month. Valid values:
+* `auto_renew_period` - (Optional, ForceNew, Int) Auto renewal period of an instance, in the unit of month. Valid values:
   - When `period_unit` is `Month`, Valid values: `1`, `2`, `3`, `6`, `12`.
   - When `period_unit` is `Week`, Valid values: `1`, `2`, `3`.
 
   -> **NOTE:** `auto_renew_period` is valid only when `instance_charge_type` is set to `PrePaid`.
-* `instance_charge_type` - (Optional, ForceNew) The billing method of the instance. Valid values: `PrePaid`, `PostPaid`.
-* `period` - (Optional, ForceNew) The duration that you will buy the resource, in month. Valid values:
+* `instance_charge_type` - (Optional, ForceNew, String) The billing method of the instance. Valid values: `PrePaid`, `PostPaid`.
+* `period` - (Optional, ForceNew, Int) The duration that you will buy the resource, in month. Valid values:
   - When `period_unit` is `Month`, Valid values: `1`, `2`, `3`, `4`, `5`, `6`, `7`, `8`, `9`, `12`, `24`, `36`, `48`, `60`.
   - When `period_unit` is `Week`, Valid values: `1`, `2`, `3`.
 
   -> **NOTE:** `period` is valid only when `instance_charge_type` is set to `PrePaid`.
-* `deletion_protection` - (Optional, ForceNew, Computed) Whether to enable release protection for the instance.
-* `deployment_set_id` - (Optional, ForceNew) The ID of the deployment set to which to deploy the instance.
+* `deletion_protection` - (Optional, ForceNew, Computed, Bool) Whether to enable release protection for the instance.
+* `deployment_set_id` - (Optional, ForceNew, String) The ID of the deployment set to which to deploy the instance.
 * `network_interfaces` - (Optional, ForceNew) A list of NetworkInterface. See [`network_interfaces`](#network_interfaces) below.
-* `unique_suffix` - (Optional, ForceNew) Whether to automatically append incremental suffixes to the hostname specified by the HostName parameter and to the instance name specified by the InstanceName parameter when you batch create instances. The incremental suffixes can range from `001` to `999`.
+* `unique_suffix` - (Optional, ForceNew, Bool) Whether to automatically append incremental suffixes to the hostname specified by the HostName parameter and to the instance name specified by the InstanceName parameter when you batch create instances. The incremental suffixes can range from `001` to `999`.
 * `exclude_instance_filter` - (Optional, Available since v1.176.0) The instances that need to be excluded from the Instance Set.  See [`exclude_instance_filter`](#exclude_instance_filter) below.
-* `boot_check_os_with_assistant`  - (Optional, Available since v1.177.0) Indicate how to check instance ready to use. Valid values:
+* `boot_check_os_with_assistant`  - (Optional, Bool, Available since v1.177.0) Indicate how to check instance ready to use. Valid values:
   - `false`: Default value. Means that the instances are ready when their DescribeInstances status is Running, at which time guestOS(Ecs os) may not be ready yet.
   - `true`: Checking instance ready with Ecs assistant, which means guestOs boots successfully. Premise is that the specified image `image_id` has built-in Ecs assistant. Most of the public images have assistant installed already.
 
@@ -163,19 +163,19 @@ The following arguments are supported:
 
 The `data_disks` supports the following:
 
-* `disk_name` - (Optional, ForceNew) The name of the data disk.
-* `disk_size` - (Required, ForceNew) The size of the data disk. Unit: GiB. Valid values:
+* `disk_name` - (Optional, ForceNew, String) The name of the data disk.
+* `disk_size` - (Required, ForceNew, Int) The size of the data disk. Unit: GiB. Valid values:
   - When `disk_category` is `cloud_efficiency`, Valid values: `20` to `32768`.
   - When `disk_category` is `cloud_ssd`, Valid values: `20` to `32768`.
   - When `disk_category` is `cloud_essd`, Valid values: `20` to `32768`.
   - When `disk_category` is `cloud`, Valid values: `5` to `200`.
-* `disk_category` - (Optional, ForceNew, Computed) The category of the disk. Valid values: `cloud`, `cloud_auto`, `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
+* `disk_category` - (Optional, ForceNew, Computed, String) The category of the disk. Valid values: `cloud`, `cloud_auto`, `cloud_efficiency`, `cloud_essd`, `cloud_ssd`.
 * `encrypted` - (Optional, Bool, ForceNew) Encrypted the data in this disk. Default value: `false`.
-* `performance_level` - (Optional, ForceNew, Computed) The performance level of the ESSD used as data disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
-* `kms_key_id` - (Optional, ForceNew) The KMS key ID corresponding to the data disk.
-* `snapshot_id` - (Optional, ForceNew) The snapshot ID used to initialize the data disk. If the size specified by snapshot is greater that the size of the disk, use the size specified by snapshot as the size of the data disk.
-* `auto_snapshot_policy_id` - (Optional, ForceNew) The ID of the automatic snapshot policy applied to the system disk.
-* `disk_description` - (Optional, ForceNew) The description of the data disk.
+* `performance_level` - (Optional, ForceNew, Computed, String) The performance level of the ESSD used as data disk. Valid values: `PL0`, `PL1`, `PL2`, `PL3`.
+* `kms_key_id` - (Optional, ForceNew, String) The KMS key ID corresponding to the data disk.
+* `snapshot_id` - (Optional, ForceNew, String) The snapshot ID used to initialize the data disk. If the size specified by snapshot is greater that the size of the disk, use the size specified by snapshot as the size of the data disk.
+* `auto_snapshot_policy_id` - (Optional, ForceNew, String) The ID of the automatic snapshot policy applied to the system disk.
+* `disk_description` - (Optional, ForceNew, String) The description of the data disk.
 
 ---
 
@@ -183,11 +183,11 @@ The `data_disks` supports the following:
 
 The `network_interfaces` supports the following:
 
-* `security_group_id` - (Required, ForceNew) The ID of the security group to which to assign secondary ENI.
-* `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch to which to connect ENI.
-* `description` - (Optional, ForceNew) The description of ENI.
-* `network_interface_name` - (Optional, ForceNew) The name of ENI.
-* `primary_ip_address` - (Optional, ForceNew) The primary private IP address of ENI.
+* `security_group_id` - (Required, ForceNew, String) The ID of the security group to which to assign secondary ENI.
+* `vswitch_id` - (Optional, ForceNew, String) The ID of the vSwitch to which to connect ENI.
+* `description` - (Optional, ForceNew, String) The description of ENI.
+* `network_interface_name` - (Optional, ForceNew, String) The name of ENI.
+* `primary_ip_address` - (Optional, ForceNew, String) The primary private IP address of ENI.
 
 ---
 
@@ -195,15 +195,15 @@ The `network_interfaces` supports the following:
 
 The `exclude_instance_filter` supports the following:
 
-* `key` - (Required) The type of the excluded. Valid values: `InstanceId`, `InstanceName`.
-* `value` - (Required) The value of the excluded. The identification of the excluded instances. It is a list of instance Ids or names.
+* `key` - (Required, String) The type of the excluded. Valid values: `InstanceId`, `InstanceName`.
+* `value` - (Required, List) The value of the excluded. The identification of the excluded instances. It is a list of instance Ids or names.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource. The value of the id is the Base64 encoding of `instance_ids`.
-* `instance_ids` -  A list of ECS Instance ID.
+* `instance_ids` -  (List) A list of ECS Instance ID.
 
 ## Timeouts
 

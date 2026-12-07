@@ -57,9 +57,9 @@ The following arguments are supported:
 
 * `options` - (Optional, Computed, Set, Available since v1.242.0) The function options of the multicast domain. See [`options`](#options) below.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
-* `transit_router_id` - (Required, ForceNew) The ID of the forwarding router instance.
-* `transit_router_multicast_domain_description` - (Optional) The description of the multicast domain.
-* `transit_router_multicast_domain_name` - (Optional) The name of the multicast domain.
+* `transit_router_id` - (Required, ForceNew, String) The ID of the forwarding router instance.
+* `transit_router_multicast_domain_description` - (Optional, String) The description of the multicast domain.
+* `transit_router_multicast_domain_name` - (Optional, String) The name of the multicast domain.
 
 ---
 
@@ -67,15 +67,15 @@ The following arguments are supported:
 
 The options supports the following:
 
-* `igmpv2_support` - (Optional, Computed) Whether to enable IGMP function for multicast domain. Default value: `disable`. Valid values: `enable`, `disable`.
+* `igmpv2_support` - (Optional, Computed, String) Whether to enable IGMP function for multicast domain. Default value: `disable`. Valid values: `enable`, `disable`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Transit Router Multicast Domain.
-* `region_id` - (Available since v1.242.0) The region ID of the transit router.
-* `status` - The status of the Transit Router Multicast Domain.
+* `region_id` - (String, Available since v1.242.0) The region ID of the transit router.
+* `status` - (String) The status of the Transit Router Multicast Domain.
 
 ## Timeouts
 

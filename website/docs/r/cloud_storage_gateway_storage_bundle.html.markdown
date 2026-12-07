@@ -38,8 +38,8 @@ resource "alicloud_cloud_storage_gateway_storage_bundle" "example" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of storage bundle.
-* `storage_bundle_name` - (Required) The name of storage bundle.
+* `description` - (Optional, String) The description of storage bundle.
+* `storage_bundle_name` - (Required, String) The name of storage bundle.
 
 ## Attributes Reference
 

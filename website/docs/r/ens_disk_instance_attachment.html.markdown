@@ -75,9 +75,9 @@ resource "alicloud_ens_disk_instance_attachment" "default" {
 
 The following arguments are supported:
 
-* `delete_with_instance` - (Optional) Whether the cloud disk to be mounted is released with the instance  Value: true: When the instance is released, the cloud disk is released together with the instance. false: When the instance is released, the cloud disk is retained and is not released together with the instance. Empty means false by default.
-* `disk_id` - (Required, ForceNew) The ID of the cloud disk to be mounted. The Cloud Disk (DiskId) and the instance (InstanceId) must be on the same node.
-* `instance_id` - (Required, ForceNew) Instance ID.
+* `delete_with_instance` - (Optional, String) Whether the cloud disk to be mounted is released with the instance  Value: true: When the instance is released, the cloud disk is released together with the instance. false: When the instance is released, the cloud disk is retained and is not released together with the instance. Empty means false by default.
+* `disk_id` - (Required, ForceNew, String) The ID of the cloud disk to be mounted. The Cloud Disk (DiskId) and the instance (InstanceId) must be on the same node.
+* `instance_id` - (Required, ForceNew, String) Instance ID.
 
 ## Attributes Reference
 

@@ -60,25 +60,25 @@ resource "alicloud_pai_workspace_code_source" "default" {
 
 The following arguments are supported:
 
-* `accessibility` - (Required) Visibility of the code configuration, possible values:
+* `accessibility` - (Required, String) Visibility of the code configuration, possible values:
   - PRIVATE: In this workspace, it is only visible to you and the administrator.
   - PUBLIC: In this workspace, it is visible to everyone.
-* `code_branch` - (Optional) Code repository branch.
-* `code_commit` - (Optional) The code CommitId.
-* `code_repo` - (Required) Code repository address.
-* `code_repo_access_token` - (Optional) The Token used to access the code repository.
-* `code_repo_user_name` - (Optional) The user name of the code repository.
-* `description` - (Optional) A detailed description of the code configuration.
-* `display_name` - (Required) Code source configuration name.
-* `mount_path` - (Required) The local Mount Directory of the code.
-* `workspace_id` - (Required, ForceNew) The ID of the workspace.
+* `code_branch` - (Optional, String) Code repository branch.
+* `code_commit` - (Optional, String) The code CommitId.
+* `code_repo` - (Required, String) Code repository address.
+* `code_repo_access_token` - (Optional, String) The Token used to access the code repository.
+* `code_repo_user_name` - (Optional, String) The user name of the code repository.
+* `description` - (Optional, String) A detailed description of the code configuration.
+* `display_name` - (Required, String) Code source configuration name.
+* `mount_path` - (Required, String) The local Mount Directory of the code.
+* `workspace_id` - (Required, ForceNew, String) The ID of the workspace.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
+* `create_time` - (String) The creation time of the resource
 
 ## Timeouts
 

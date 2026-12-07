@@ -72,13 +72,13 @@ output "express_connect_router_tr_associations_id_0" {
 The following attributes are exported:
 
 * `ids` - (Optional, Computed, List) A list of Tr Association IDs.
-* `ecr_id` - (Required) The ID of the Express Connect Router instance.
-* `association_id` - (Optional) The ID of the association between the Express Connect Router and the TR.
-* `transit_router_id` - (Optional) The ID of the transit router instance.
-* `association_region_id` - (Optional) The region ID of the associated TR.
-* `cen_id` - (Optional) The ID of the Cloud Enterprise Network instance.
-* `status` - (Optional) The status of the association. Valid values: `CREATING`, `ACTIVE`, `INACTIVE`, `ASSOCIATING`, `DISSOCIATING`, `UPDATING`, `DELETING`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ecr_id` - (Required, String) The ID of the Express Connect Router instance.
+* `association_id` - (Optional, String) The ID of the association between the Express Connect Router and the TR.
+* `transit_router_id` - (Optional, String) The ID of the transit router instance.
+* `association_region_id` - (Optional, String) The region ID of the associated TR.
+* `cen_id` - (Optional, String) The ID of the Cloud Enterprise Network instance.
+* `status` - (Optional, String) The status of the association. Valid values: `CREATING`, `ACTIVE`, `INACTIVE`, `ASSOCIATING`, `DISSOCIATING`, `UPDATING`, `DELETING`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -92,16 +92,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The associations supports the following attributes:
 
-* `id` - The ID of the Tr Association.
-* `ecr_id` - The ID of the Express Connect Router instance.
-* `association_id` - The ID of the association between the Express Connect Router and the TR.
-* `transit_router_id` - The ID of the TR instance.
-* `association_node_type` - The type of the associated resource.
-* `transit_router_owner_id` - The ID of the Alibaba Cloud account that owns the TR.
-* `cen_id` - The ID of the CEN instance.
-* `allowed_prefixes_mode` - The prefix-based routing mode.
+* `id` - (String) The ID of the Tr Association.
+* `ecr_id` - (String) The ID of the Express Connect Router instance.
+* `association_id` - (String) The ID of the association between the Express Connect Router and the TR.
+* `transit_router_id` - (String) The ID of the TR instance.
+* `association_node_type` - (String) The type of the associated resource.
+* `transit_router_owner_id` - (String) The ID of the Alibaba Cloud account that owns the TR.
+* `cen_id` - (String) The ID of the CEN instance.
+* `allowed_prefixes_mode` - (String) The prefix-based routing mode.
 * `description` - (String, Available since v2.4.0) The description of the association resource.
-* `status` - The status of the association.
-* `create_time` - The time when the association was created.
-* `modify_time` - The time when the association was modified.
-* `allowed_prefixes` - The prefix-based routing mode.
+* `status` - (String) The status of the association.
+* `create_time` - (String) The time when the association was created.
+* `modify_time` - (String) The time when the association was modified.
+* `allowed_prefixes` - (List) The prefix-based routing mode.

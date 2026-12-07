@@ -76,26 +76,26 @@ resource "alicloud_click_house_account" "default" {
 
 The following arguments are supported:
 
-* `account_description` - (Optional) In Chinese, English letter. May contain Chinese and English characters, lowercase letters, numbers, and underscores (_), the dash (-). Cannot start with http:// and https:// at the beginning. Length is from 2 to 256 characters.
-* `account_name` - (Required, ForceNew) Account name: lowercase letters, numbers, underscores, lowercase letter; length no more than 16 characters.
-* `account_password` - (Required) The account password: uppercase letters, lowercase letters, lowercase letters, numbers, and special characters (special character! #$%^& author (s):_+-=) in a length of 8-32 bit.
-* `db_cluster_id` - (Required, ForceNew) The db cluster id.
-* `type` - (Optional, ForceNew, Computed) The type of the database account. Valid values: `Normal` or `Super`.
-* `dml_authority` - (Optional, Computed, Available since v1.163.0) Specifies whether to grant DML permissions to the database account. Valid values: `all` and `readOnly,modify`.
-* `ddl_authority` - (Optional, Computed, Available since v1.163.0) Specifies whether to grant DDL permissions to the database account. Valid values: `true` and `false`.
+* `account_description` - (Optional, String) In Chinese, English letter. May contain Chinese and English characters, lowercase letters, numbers, and underscores (_), the dash (-). Cannot start with http:// and https:// at the beginning. Length is from 2 to 256 characters.
+* `account_name` - (Required, ForceNew, String) Account name: lowercase letters, numbers, underscores, lowercase letter; length no more than 16 characters.
+* `account_password` - (Required, String) The account password: uppercase letters, lowercase letters, lowercase letters, numbers, and special characters (special character! #$%^& author (s):_+-=) in a length of 8-32 bit.
+* `db_cluster_id` - (Required, ForceNew, String) The db cluster id.
+* `type` - (Optional, ForceNew, Computed, String) The type of the database account. Valid values: `Normal` or `Super`.
+* `dml_authority` - (Optional, Computed, String, Available since v1.163.0) Specifies whether to grant DML permissions to the database account. Valid values: `all` and `readOnly,modify`.
+* `ddl_authority` - (Optional, Computed, Bool, Available since v1.163.0) Specifies whether to grant DDL permissions to the database account. Valid values: `true` and `false`.
   -`true`: grants DDL permissions to the database account.
   -`false`: does not grant DDL permissions to the database account.
-* `allow_databases` - (Optional, Computed, Available since v1.163.0) The list of databases to which you want to grant permissions. Separate databases with commas (,).
-* `total_databases` - (Optional, Deprecated since v1.223.1) The list of all databases. Separate databases with commas (,). Field `total_databases` has been deprecated from provider version 1.223.1.
-* `allow_dictionaries` - (Optional, Computed, Available since v1.163.0) The list of dictionaries to which you want to grant permissions. Separate dictionaries with commas (,).
-* `total_dictionaries` - (Optional, Deprecated since v1.223.1) The list of all dictionaries. Separate dictionaries with commas (,). Field `total_dictionaries` has been deprecated from provider version 1.223.1.
+* `allow_databases` - (Optional, Computed, String, Available since v1.163.0) The list of databases to which you want to grant permissions. Separate databases with commas (,).
+* `total_databases` - (Optional, Deprecated since v1.223.1, String) The list of all databases. Separate databases with commas (,). Field `total_databases` has been deprecated from provider version 1.223.1.
+* `allow_dictionaries` - (Optional, Computed, String, Available since v1.163.0) The list of dictionaries to which you want to grant permissions. Separate dictionaries with commas (,).
+* `total_dictionaries` - (Optional, Deprecated since v1.223.1, String) The list of all dictionaries. Separate dictionaries with commas (,). Field `total_dictionaries` has been deprecated from provider version 1.223.1.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Account. The value formats as `<db_cluster_id>:<account_name>`.
-* `status` - The status of the resource. Valid Status: `Creating`,`Available`,`Deleting`.
+* `status` - (String) The status of the resource. Valid Status: `Creating`,`Available`,`Deleting`.
 
 ## Timeouts
 

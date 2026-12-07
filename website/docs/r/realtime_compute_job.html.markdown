@@ -114,17 +114,17 @@ resource "alicloud_realtime_compute_job" "default" {
 
 The following arguments are supported:
 
-* `deployment_id` - (Optional, ForceNew) deploymentId
+* `deployment_id` - (Optional, ForceNew, String) deploymentId
 * `local_variables` - (Optional, ForceNew, List) Local variables See [`local_variables`](#local_variables) below.
-* `namespace` - (Required, ForceNew) namespace
-* `resource_id` - (Required, ForceNew) workspace
-* `resource_queue_name` - (Optional) Resource Queue for Job Run
+* `namespace` - (Required, ForceNew, String) namespace
+* `resource_id` - (Required, ForceNew, String) workspace
+* `resource_queue_name` - (Optional, String) Resource Queue for Job Run
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `restore_strategy` - (Optional, ForceNew, List) Restore strategy See [`restore_strategy`](#restore_strategy) below.
 * `status` - (Optional, Computed, List) job status See [`status`](#status) below.
-* `stop_strategy` - (Optional) Job Stop Policy
+* `stop_strategy` - (Optional, String) Job Stop Policy
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
@@ -134,8 +134,8 @@ The following arguments are supported:
 
 The local_variables supports the following:
 
-* `name` - (Optional, ForceNew) Local variables name
-* `value` - (Optional, ForceNew) Local variables value
+* `name` - (Optional, ForceNew, String) Local variables name
+* `value` - (Optional, ForceNew, String) Local variables value
 
 ---
 
@@ -143,10 +143,10 @@ The local_variables supports the following:
 
 The restore_strategy supports the following:
 
-* `allow_non_restored_state` - (Optional, ForceNew) Stateless startup
+* `allow_non_restored_state` - (Optional, ForceNew, Bool) Stateless startup
 * `job_start_time_in_ms` - (Optional, ForceNew, Int) Stateless start time. When stateless start is selected, you can set this parameter to enable all source tables that support startTime to read data from this time.
-* `kind` - (Optional, ForceNew) Restore type
-* `savepoint_id` - (Optional, ForceNew) SavepointId
+* `kind` - (Optional, ForceNew, String) Restore type
+* `savepoint_id` - (Optional, ForceNew, String) SavepointId
 
 ---
 
@@ -154,14 +154,14 @@ The restore_strategy supports the following:
 
 The status supports the following:
 
-* `current_job_status` - (Optional, Computed) Job current status
+* `current_job_status` - (Optional, Computed, String) Job current status
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<resource_id>:<namespace>:<job_id>`.
-* `job_id` - The first ID of the resource
+* `job_id` - (String) The first ID of the resource
 * `status` - job status
 
 ---
@@ -171,8 +171,8 @@ The following attributes are exported:
 The status supports the following attributes:
 
 * `failure` - Job failure information
-* `health_score` - Job Run Health Score
-* `risk_level` - Risk level, which indicates the risk level of the operation status of the job.
+* `health_score` - (Int) Job Run Health Score
+* `risk_level` - (String) Risk level, which indicates the risk level of the operation status of the job.
 * `running` - job running status, which has value when the job is Running.
 
 ---
@@ -181,9 +181,9 @@ The status supports the following attributes:
 
 The failure supports the following attributes:
 
-* `failed_at` - Job failure time
-* `message` - Failure Information Details
-* `reason` - Failure Reason
+* `failed_at` - (Int) Job failure time
+* `message` - (String) Failure Information Details
+* `reason` - (String) Failure Reason
 
 ---
 
@@ -191,8 +191,8 @@ The failure supports the following attributes:
 
 The running supports the following attributes:
 
-* `observed_flink_job_restarts` - Number of job restarts
-* `observed_flink_job_status` - Flink job status
+* `observed_flink_job_restarts` - (Int) Number of job restarts
+* `observed_flink_job_status` - (String) Flink job status
 
 ## Timeouts
 

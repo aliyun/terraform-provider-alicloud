@@ -56,42 +56,42 @@ resource "alicloud_dcdn_domain" "example" {
 
 The following arguments are supported:
 
-* `cert_id` - (Optional, Computed) The certificate ID. This parameter is required and valid only when `CertType` is set to `cas`. If you specify this parameter, an existing certificate is used.
-* `cert_name` - (Optional, Computed) The name of the new certificate. You can specify only one certificate name. This parameter is optional and valid only when `CertType` is set to `upload`.
-* `cert_region` - (Optional, Computed, Available since v1.227.1) The region of the SSL certificate. This parameter takes effect only when `CertType` is set to `cas`. Default value: `cn-hangzhou`. Valid values: `cn-hangzhou` and **ap-southeast-1**.
-* `cert_type` - (Optional, Computed) The certificate type.
+* `cert_id` - (Optional, Computed, String) The certificate ID. This parameter is required and valid only when `CertType` is set to `cas`. If you specify this parameter, an existing certificate is used.
+* `cert_name` - (Optional, Computed, String) The name of the new certificate. You can specify only one certificate name. This parameter is optional and valid only when `CertType` is set to `upload`.
+* `cert_region` - (Optional, Computed, String, Available since v1.227.1) The region of the SSL certificate. This parameter takes effect only when `CertType` is set to `cas`. Default value: `cn-hangzhou`. Valid values: `cn-hangzhou` and **ap-southeast-1**.
+* `cert_type` - (Optional, Computed, String) The certificate type.
   * `upload`: a user-uploaded SSL certificate.
   * `cas`: a certificate that is acquired through Certificate Management Service.
 
   -> **NOTE:**  If the value of the `cert_type` parameter is `cas`, the `ssl_pri` parameter is not required.
 
-* `check_url` - (Optional) The URL that is used for health checks.
-* `domain_name` - (Required, ForceNew) The accelerated domain name. You can specify multiple domain names and separate them with commas (,). You can specify up to 500 domain names in each request. The query results of multiple domain names are aggregated. If you do not specify this parameter, data of all accelerated domain names under your account is queried.
-* `env` - (Optional, Available since v1.227.1) Specifies whether the certificate is issued in canary releases. If you set this parameter to `staging`, the certificate is issued in canary releases. If you do not specify this parameter or set this parameter to other values, the certificate is officially issued.
-* `function_type` - (Optional, ForceNew, Available since v1.227.1) Computing service type. Valid values:
+* `check_url` - (Optional, String) The URL that is used for health checks.
+* `domain_name` - (Required, ForceNew, String) The accelerated domain name. You can specify multiple domain names and separate them with commas (,). You can specify up to 500 domain names in each request. The query results of multiple domain names are aggregated. If you do not specify this parameter, data of all accelerated domain names under your account is queried.
+* `env` - (Optional, String, Available since v1.227.1) Specifies whether the certificate is issued in canary releases. If you set this parameter to `staging`, the certificate is issued in canary releases. If you do not specify this parameter or set this parameter to other values, the certificate is officially issued.
+* `function_type` - (Optional, ForceNew, String, Available since v1.227.1) Computing service type. Valid values:
   - `routine`
   - `image`
   - `cloudFunction`
 
-* `resource_group_id` - (Optional, Computed) The ID of the resource group. If you do not specify a value for this parameter, the system automatically assigns the ID of the default resource group.
-* `scene` - (Optional, ForceNew, Available since v1.227.1) The Acceleration scen. Supported:
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group. If you do not specify a value for this parameter, the system automatically assigns the ID of the default resource group.
+* `scene` - (Optional, ForceNew, String, Available since v1.227.1) The Acceleration scen. Supported:
   - `apiscene`: API acceleration.
   - `webservicescene`: accelerate website business.
   - `staticscene`: video and graphic acceleration.
   - (Empty): no scene.
-* `scope` - (Optional) The region where the acceleration service is deployed. Valid values:
+* `scope` - (Optional, String) The region where the acceleration service is deployed. Valid values:
   - `domestic`: Chinese mainland
   - `overseas`: global (excluding mainland China)
   - `global`: global
 
 * `sources` - (Optional) Source  See [`sources`](#sources) below.
-* `ssl_pri` - (Optional, Sensitive) The private key. Specify the private key only if you want to enable the SSL certificate.
-* `ssl_protocol` - (Optional) Specifies whether to enable the SSL certificate. Valid values:
+* `ssl_pri` - (Optional, Sensitive, String) The private key. Specify the private key only if you want to enable the SSL certificate.
+* `ssl_protocol` - (Optional, String) Specifies whether to enable the SSL certificate. Valid values:
   - `on`
   - `off`
 
-* `ssl_pub` - (Optional, Computed) The content of the SSL certificate. Specify the content of the SSL certificate only if you want to enable the SSL certificate.
-* `status` - (Optional, Computed) The status of the domain name. Valid values:
+* `ssl_pub` - (Optional, Computed, String) The content of the SSL certificate. Specify the content of the SSL certificate only if you want to enable the SSL certificate.
+* `status` - (Optional, Computed, String) The status of the domain name. Valid values:
   - `online`: enabled
   - `offline`: disabled
   - `configuring`: configuring
@@ -100,7 +100,7 @@ The following arguments are supported:
   - `check_failed`: review failed
 
 * `tags` - (Optional, Map, Available since v1.204.1) The tag of the resource
-* `top_level_domain` - (Optional) The top-level domain.
+* `top_level_domain` - (Optional, String) The top-level domain.
 
 ---
 
@@ -108,22 +108,22 @@ The following arguments are supported:
 
 The sources supports the following:
 
-* `content` - (Optional) The address of the source station.
-* `port` - (Optional, Computed) The port number. Valid values: `443` and `80`. Default to `80`.
-* `priority` - (Optional, Computed) The priority of the origin if multiple origins are specified. Default to `20`.
-* `type` - (Optional) The type of the origin. Valid values:
+* `content` - (Optional, String) The address of the source station.
+* `port` - (Optional, Computed, Int) The port number. Valid values: `443` and `80`. Default to `80`.
+* `priority` - (Optional, Computed, String) The priority of the origin if multiple origins are specified. Default to `20`.
+* `type` - (Optional, String) The type of the origin. Valid values:
   - `ipaddr`: The origin is configured using an IP address.
   - `domain`: The origin is configured using a domain name.
   - `oss`: The origin is configured using the Internet domain name of an Alibaba Cloud Object Storage Service (OSS) bucket.
-* `weight` - (Optional, Computed) The weight of the origin if multiple origins are specified. Default to `10`.
+* `weight` - (Optional, Computed, String) The weight of the origin if multiple origins are specified. Default to `10`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. It is the same as the `domain_name`.
-* `cname` - The CNAME domain name corresponding to the accelerated domain name.
-* `create_time` - The time when the accelerated domain name was created.
+* `cname` - (String) The CNAME domain name corresponding to the accelerated domain name.
+* `create_time` - (String) The time when the accelerated domain name was created.
 
 ## Timeouts
 

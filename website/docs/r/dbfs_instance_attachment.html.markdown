@@ -93,15 +93,15 @@ resource "alicloud_dbfs_instance_attachment" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the Database File System.
-* `ecs_id` - (Required, ForceNew) The ID of the ECS instance.
+* `instance_id` - (Required, ForceNew, String) The ID of the Database File System.
+* `ecs_id` - (Required, ForceNew, String) The ID of the ECS instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Instance Attachment. It formats as `<instance_id>:<ecs_id>`.
-* `status` -The status of Instance Attachment.
+* `status` -(String) The status of Instance Attachment.
 
 ## Timeouts
 

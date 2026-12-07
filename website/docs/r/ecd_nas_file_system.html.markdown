@@ -55,19 +55,19 @@ resource "alicloud_ecd_nas_file_system" "example" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Optional, Computed) The filesystem id of nas file system.
-* `description` - (Optional, ForceNew) The description of nas file system.
-* `mount_target_domain` - (Optional, Computed) The domain of mount target.
-* `nas_file_system_name` - (Optional, ForceNew) The name of nas file system.
-* `office_site_id` - (Required, ForceNew) The ID of office site.
-* `reset` - (Optional) The mount point is in an inactive state, reset the mount point of the NAS file system. Default to `false`.
+* `file_system_id` - (Optional, Computed, String) The filesystem id of nas file system.
+* `description` - (Optional, ForceNew, String) The description of nas file system.
+* `mount_target_domain` - (Optional, Computed, String) The domain of mount target.
+* `nas_file_system_name` - (Optional, ForceNew, String) The name of nas file system.
+* `office_site_id` - (Required, ForceNew, String) The ID of office site.
+* `reset` - (Optional, Bool) The mount point is in an inactive state, reset the mount point of the NAS file system. Default to `false`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Nas File System.
-* `status` - The status of nas file system. Valid values: `Pending`, `Running`, `Stopped`,`Deleting`, `Deleted`, `Invalid`.
+* `status` - (String) The status of nas file system. Valid values: `Pending`, `Running`, `Stopped`,`Deleting`, `Deleted`, `Invalid`.
 
 ## Timeouts
 

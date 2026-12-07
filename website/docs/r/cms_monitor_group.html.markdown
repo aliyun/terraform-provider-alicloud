@@ -72,10 +72,10 @@ resource "alicloud_cms_monitor_group" "resource_group" {
 The following arguments are supported:
 
 * `contact_groups` - (Optional, List) A list of alarm contact group names. Required when `resource_group_id` is set. Use a list even for one group, for example `contact_groups = [alicloud_cms_alarm_contact_group.default.id]`. On `alicloud_cms_group_metric_rule`, the argument with the same name takes a string.
-* `monitor_group_name` - (Optional, Computed) The name of the application group.
-* `resource_group_id` - (Optional, Available since v1.141.0) The ID of the resource group.
-* `resource_group_name` - (Optional, Available since v1.141.0) The name of the resource group.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `monitor_group_name` - (Optional, Computed, String) The name of the application group.
+* `resource_group_id` - (Optional, String, Available since v1.141.0) The ID of the resource group.
+* `resource_group_name` - (Optional, String, Available since v1.141.0) The name of the resource group.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 

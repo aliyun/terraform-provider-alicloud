@@ -63,16 +63,16 @@ resource "alicloud_pai_workspace_member" "default" {
 The following arguments are supported:
 
 * `roles` - (Required, Set) The list of roles. see [how to use it](https://www.alibabacloud.com/help/en/pai/developer-reference/api-aiworkspace-2021-02-04-createmember).
-* `user_id` - (Required, ForceNew) The ID of the User.
-* `workspace_id` - (Required, ForceNew) The ID of the Workspace.
+* `user_id` - (Required, ForceNew, String) The ID of the User.
+* `workspace_id` - (Required, ForceNew, String) The ID of the Workspace.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<workspace_id>:<member_id>`.
-* `create_time` - The time when the workspace is created, in UTC. The time follows the ISO 8601 standard.
-* `member_id` - The member ID.
+* `create_time` - (String) The time when the workspace is created, in UTC. The time follows the ISO 8601 standard.
+* `member_id` - (String) The member ID.
 
 ## Timeouts
 

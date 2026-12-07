@@ -46,10 +46,10 @@ resource "alicloud_nas_access_group" "foo" {
 
 The following arguments are supported:
 
-* `access_group_name` - (Optional, ForceNew, Computed) The name of the permission group.
-* `access_group_type` - (Optional, ForceNew, Computed) Permission group types, including Vpc.
-* `description` - (Optional) Permission group description information.
-* `file_system_type` - (Optional, ForceNew) File system type.
+* `access_group_name` - (Optional, ForceNew, Computed, String) The name of the permission group.
+* `access_group_type` - (Optional, ForceNew, Computed, String) Permission group types, including Vpc.
+* `description` - (Optional, String) Permission group description information.
+* `file_system_type` - (Optional, ForceNew, String) File system type.
 
 Value:
 
@@ -58,16 +58,16 @@ Value:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.218.0) Field `name` has been deprecated from provider version 1.218.0. New field `access_group_name` instead.
-* `type` - (Deprecated since v1.218.0) Field `type` has been deprecated from provider version 1.218.0. New field `access_group_type` instead.
+* `name` - (Deprecated since v1.218.0, String) Field `name` has been deprecated from provider version 1.218.0. New field `access_group_name` instead.
+* `type` - (Deprecated since v1.218.0, String) Field `type` has been deprecated from provider version 1.218.0. New field `access_group_type` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<access_group_name>:<file_system_type>`.
-* `create_time` - (Available since v1.218.0) Creation time.
-* `region_id` - (Available since v1.256.0) The region ID.
+* `create_time` - (String, Available since v1.218.0) Creation time.
+* `region_id` - (String, Available since v1.256.0) The region ID.
 
 ## Timeouts
 

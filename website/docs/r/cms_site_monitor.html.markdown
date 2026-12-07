@@ -83,20 +83,20 @@ resource "alicloud_cms_site_monitor" "basic" {
 
 The following arguments are supported:
 
-* `address` - (Required) The URL or IP address monitored by the site monitoring task.
-* `agent_group` - (Optional, ForceNew, Computed, Available since v1.262.0) The type of the detection point. Default value: `PC`. Valid values: `PC`, `MOBILE`.
+* `address` - (Required, String) The URL or IP address monitored by the site monitoring task.
+* `agent_group` - (Optional, ForceNew, Computed, String, Available since v1.262.0) The type of the detection point. Default value: `PC`. Valid values: `PC`, `MOBILE`.
 * `custom_schedule` - (Optional, Set, Available since v1.262.0) Custom probing period. Only a certain period of time from Monday to Sunday can be selected for detection. See [`custom_schedule`](#custom_schedule) below.
-* `interval` - (Optional, Computed) The monitoring interval of the site monitoring task. Unit: minutes. Valid values: `1`, `5`, `15`, `30` and `60`. Default value: `1`.
+* `interval` - (Optional, Computed, String) The monitoring interval of the site monitoring task. Unit: minutes. Valid values: `1`, `5`, `15`, `30` and `60`. Default value: `1`.
 
   -> **NOTE:** From version 1.207.0, `interval` can be set to `30`, `60`.
 * `isp_cities` - (Optional, Computed, Set) The detection points in a JSON array. For example, `[{"city":"546","isp":"465"},{"city":"572","isp":"465"},{"city":"738","isp":"465"}]` indicates the detection points in Beijing, Hangzhou, and Qingdao respectively. You can call the [DescribeSiteMonitorISPCityList](https://www.alibabacloud.com/help/en/doc-detail/115045.htm) operation to query detection point information. If this parameter is not specified, three detection points will be chosen randomly for monitoring. See [`isp_cities`](#isp_cities) below.
-* `status` - (Optional, Computed, Available since v1.262.0) The status of the site monitoring task. Valid values:
+* `status` - (Optional, Computed, String, Available since v1.262.0) The status of the site monitoring task. Valid values:
   - `1`: The task is enabled.
   - `2`: The task is disabled.
-* `task_name` - (Required) The name of the site monitoring task. The name must be 4 to 100 characters in length. The name can contain the following types of characters: letters, digits, and underscores.
-* `task_type` - (Required, ForceNew) The protocol of the site monitoring task. Currently, site monitoring supports the following protocols: HTTP, PING, TCP, UDP, DNS, SMTP, POP3, and FTP.
+* `task_name` - (Required, String) The name of the site monitoring task. The name must be 4 to 100 characters in length. The name can contain the following types of characters: letters, digits, and underscores.
+* `task_type` - (Required, ForceNew, String) The protocol of the site monitoring task. Currently, site monitoring supports the following protocols: HTTP, PING, TCP, UDP, DNS, SMTP, POP3, and FTP.
 * `option_json` - (Optional, Computed, Set, Available since v1.262.0) The extended options of the protocol that is used by the site monitoring task. See [`option_json`](#option_json) below.
-* `options_json` - (Optional, Deprecated since v1.262.0) Field `options_json` has been deprecated from provider version 1.262.0. New field `option_json` instead.
+* `options_json` - (Optional, Deprecated since v1.262.0, String) Field `options_json` has been deprecated from provider version 1.262.0. New field `option_json` instead.
 * `alert_ids` - (Optional, List, Deprecated since v1.262.0) Field `alert_ids` has been deprecated from provider version 1.262.0.
 
 ---
@@ -108,7 +108,7 @@ The custom_schedule supports the following:
 * `days` - (Optional, List, Available since v1.262.0) The days in a week.
 * `end_hour` - (Optional, Int, Available since v1.262.0) The end time of the detection. Unit: hours.
 * `start_hour` - (Optional, Int, Available since v1.262.0) The start time of the detection. Unit: hours.
-* `time_zone` - (Optional, Available since v1.262.0) The time zone of the detection.
+* `time_zone` - (Optional, String, Available since v1.262.0) The time zone of the detection.
 
 ---
 
@@ -116,9 +116,9 @@ The custom_schedule supports the following:
 
 The isp_cities supports the following:
 
-* `city` - (Optional, Computed) The ID of the city.
-* `isp` - (Optional, Computed) The ID of the carrier.
-* `type` - (Optional, Computed, Available since v1.262.0) The network type of the detection point. Valid values: `IDC`, `LASTMILE`, and `MOBILE`.
+* `city` - (Optional, Computed, String) The ID of the city.
+* `isp` - (Optional, Computed, String) The ID of the carrier.
+* `type` - (Optional, Computed, String, Available since v1.262.0) The network type of the detection point. Valid values: `IDC`, `LASTMILE`, and `MOBILE`.
 
 ---
 
@@ -128,67 +128,67 @@ The option_json supports the following:
 
 * `assertions` - (Optional, List, Available since v1.262.0) Assertion configuration group. See [`assertions`](#option_json-assertions) below.
 * `attempts` - (Optional, Int, Available since v1.262.0) Number of retries after DNS failed.
-* `cookie` - (Optional, Available since v1.262.0) The Cookie that sends the HTTP request.
-* `diagnosis_mtr` - (Optional, Available since v1.262.0) Whether to enable automatic MTR network diagnosis after a task failure. Value:
+* `cookie` - (Optional, String, Available since v1.262.0) The Cookie that sends the HTTP request.
+* `diagnosis_mtr` - (Optional, Bool, Available since v1.262.0) Whether to enable automatic MTR network diagnosis after a task failure. Value:
   - false: does not enable automatic MTR network diagnosis.
   - true to turn on automatic MTR network diagnostics.
-* `diagnosis_ping` - (Optional, Available since v1.262.0) Whether to enable the automatic PING network delay detection after the task fails. Value:
+* `diagnosis_ping` - (Optional, Bool, Available since v1.262.0) Whether to enable the automatic PING network delay detection after the task fails. Value:
   - false: does not enable automatic PING network delay detection.
   - true: Enable automatic PING network delay detection.
-* `dns_hijack_whitelist` - (Optional, Available since v1.262.0) List of DNS hijacking configurations.
-* `dns_match_rule` - (Optional, Available since v1.262.0) Matching Rules for DNS. Value:
+* `dns_hijack_whitelist` - (Optional, String, Available since v1.262.0) List of DNS hijacking configurations.
+* `dns_match_rule` - (Optional, String, Available since v1.262.0) Matching Rules for DNS. Value:
   - IN_DNS: The alias or IP address that is expected to be resolved is in the DNS response.
   - DNS_IN: All DNS responses appear in the alias or IP address that is expected to be resolved.
   - EQUAL: the DNS response is exactly the same as the alias or IP address that is expected to be resolved.
   - ANY:DNS response and the alias or IP address expected to be resolved have an intersection.
-* `dns_server` - (Optional, Available since v1.262.0) The IP address of the DNS server.
+* `dns_server` - (Optional, String, Available since v1.262.0) The IP address of the DNS server.
 
   -> **NOTE:**  only applicable to DNS probe types.
 
-* `dns_type` - (Optional, Available since v1.262.0) DNS resolution type. Only applicable to DNS probe types. Value:
+* `dns_type` - (Optional, String, Available since v1.262.0) DNS resolution type. Only applicable to DNS probe types. Value:
   - A (default): specifies the IP address corresponding to the host name or domain name.
   - CNAME: maps multiple domain names to another domain name.
   - NS: specifies that the domain name is resolved by a DNS server.
   - MX: point domain name to a mail server address.
   - TXT: Description of host name or domain name. The text length is limited to 512 bytes, which is usually used as SPF(Sender Policy Framework) record, that is, anti-spam.
-* `expect_value` - (Optional, Available since v1.262.0) The alias or address to be resolved.
+* `expect_value` - (Optional, String, Available since v1.262.0) The alias or address to be resolved.
 
   -> **NOTE:**  This parameter applies only to DNS probe types.
 
-* `failure_rate` - (Optional, Available since v1.262.0) Packet loss rate.
+* `failure_rate` - (Optional, String, Available since v1.262.0) Packet loss rate.
 
   -> **NOTE:**  This parameter only applies to PING probe types.
 
-* `header` - (Optional, Available since v1.262.0) HTTP request header.
-* `http_method` - (Optional, Available since v1.262.0) HTTP request method. Value:
+* `header` - (Optional, String, Available since v1.262.0) HTTP request header.
+* `http_method` - (Optional, String, Available since v1.262.0) HTTP request method. Value:
   - get
   - post
   - head
-* `is_base_encode` - (Optional, ForceNew, Computed, Available since v1.262.0) Whether the parameter' Password' is Base64 encoded.
+* `is_base_encode` - (Optional, ForceNew, Computed, Bool, Available since v1.262.0) Whether the parameter' Password' is Base64 encoded.
   - true: Yes.
   - false: No.
 * `match_rule` - (Optional, Int, Available since v1.262.0) Whether alarm rules are included. Value:
   - 0: Yes.
   - 1: No.
-* `min_tls_version` - (Optional, Available since v1.262.0) Minimum TLS version. By default, TLS1.2 and later versions are supported. TLS1.0 and 1.1 have been disabled. If they still need to be supported, the configuration can be changed.
-* `password` - (Optional, Sensitive, Available since v1.262.0) The password of the SMTP, POP3, or FTP probe type.
+* `min_tls_version` - (Optional, String, Available since v1.262.0) Minimum TLS version. By default, TLS1.2 and later versions are supported. TLS1.0 and 1.1 have been disabled. If they still need to be supported, the configuration can be changed.
+* `password` - (Optional, Sensitive, String, Available since v1.262.0) The password of the SMTP, POP3, or FTP probe type.
 * `ping_num` - (Optional, Int, Available since v1.262.0) The heartbeat of the PING probe type.
 * `ping_port` - (Optional, Int, Available since v1.262.0) PING the port. Applies to TCP PING.
-* `ping_type` - (Optional, Available since v1.262.0) The PING protocol type. Value:
+* `ping_type` - (Optional, String, Available since v1.262.0) The PING protocol type. Value:
   - icmp
   - tcp
   - udp
 * `port` - (Optional, Int, Available since v1.262.0) Ports of TCP, UDP, SMTP, and POP3 probe types.
-* `request_content` - (Optional, Available since v1.262.0) The request content of the HTTP probe type.
-* `request_format` - (Optional, Available since v1.262.0) HTTP request content format. Value:
+* `request_content` - (Optional, String, Available since v1.262.0) The request content of the HTTP probe type.
+* `request_format` - (Optional, String, Available since v1.262.0) HTTP request content format. Value:
   - hex: hexadecimal format.
   - text: text format.
-* `response_content` - (Optional, Available since v1.262.0) Match the response content.
-* `response_format` - (Optional, Available since v1.262.0) HTTP response content format. Value:
+* `response_content` - (Optional, String, Available since v1.262.0) Match the response content.
+* `response_format` - (Optional, String, Available since v1.262.0) HTTP response content format. Value:
   - hex: hexadecimal format.
   - text: text format.
 * `timeout` - (Optional, Int, Available since v1.262.0) Timeout time. Unit: milliseconds.
-* `user_name` - (Optional, Available since v1.262.0) The username of FTP, SMTP, or pop3.
+* `user_name` - (Optional, String, Available since v1.262.0) The username of FTP, SMTP, or pop3.
 
 ---
 
@@ -196,7 +196,7 @@ The option_json supports the following:
 
 The option_json-assertions supports the following:
 
-* `operator` - (Optional, Available since v1.262.0) Assertion comparison operator. Value:
+* `operator` - (Optional, String, Available since v1.262.0) Assertion comparison operator. Value:
   - contains: contains.
   - doesNotContain: does not contain.
   - matches: regular matching.
@@ -205,8 +205,8 @@ The option_json-assertions supports the following:
   - isNot: not equal.
   - Lesthan: less.
   - moreThan: Greater.
-* `target` - (Optional, Available since v1.262.0) Assertion matches the target numeric value or character of the comparison.
-* `type` - (Optional, Available since v1.262.0) Assertion type. Value:
+* `target` - (Optional, String, Available since v1.262.0) Assertion matches the target numeric value or character of the comparison.
+* `type` - (Optional, String, Available since v1.262.0) Assertion type. Value:
   - response_time: determines whether the response time is as expected.
   - status_code: determines whether the HTTP response status code is as expected.
   - header: determines whether the fields in the response Header are as expected.
@@ -219,9 +219,9 @@ The option_json-assertions supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `task_state` - (Deprecated since v1.262.0) Field `task_state` has been deprecated from provider version 1.262.0. New field `status` instead.
-* `create_time` - (Deprecated since v1.262.0) Field `create_time` has been deprecated from provider version 1.262.0.
-* `update_time` - (Deprecated since v1.262.0) Field `update_time` has been deprecated from provider version 1.262.0.
+* `task_state` - (Deprecated since v1.262.0, String) Field `task_state` has been deprecated from provider version 1.262.0. New field `status` instead.
+* `create_time` - (Deprecated since v1.262.0, String) Field `create_time` has been deprecated from provider version 1.262.0.
+* `update_time` - (Deprecated since v1.262.0, String) Field `update_time` has been deprecated from provider version 1.262.0.
 
 ## Timeouts
 

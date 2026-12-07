@@ -58,15 +58,15 @@ resource "alicloud_arms_prometheus_alert_rule" "example" {
 The following arguments are supported:
 
 * `annotations` - (Optional) The annotations of the alert rule. See [`annotations`](#annotations) below.
-* `cluster_id` - (Required, ForceNew) The ID of the cluster.
-* `dispatch_rule_id` - (Optional) The ID of the notification policy. This parameter is required when the `notify_type` parameter is set to `DISPATCH_RULE`.
-* `duration` - (Required, ForceNew) The duration of the alert.
-* `expression` - (Required, ForceNew) The alert rule expression that follows the PromQL syntax.
+* `cluster_id` - (Required, ForceNew, String) The ID of the cluster.
+* `dispatch_rule_id` - (Optional, String) The ID of the notification policy. This parameter is required when the `notify_type` parameter is set to `DISPATCH_RULE`.
+* `duration` - (Required, ForceNew, String) The duration of the alert.
+* `expression` - (Required, ForceNew, String) The alert rule expression that follows the PromQL syntax.
 * `labels` - (Optional) The labels of the resource. See [`labels`](#labels) below.
-* `message` - (Required, ForceNew) The message of the alert notification.
-* `notify_type` - (Optional, Computed) The method of sending the alert notification. Valid values: `ALERT_MANAGER`, `DISPATCH_RULE`.
-* `prometheus_alert_rule_name` - (Required, ForceNew) The name of the resource.
-* `type` - (Optional, ForceNew, Computed) The type of the alert rule.
+* `message` - (Required, ForceNew, String) The message of the alert notification.
+* `notify_type` - (Optional, Computed, String) The method of sending the alert notification. Valid values: `ALERT_MANAGER`, `DISPATCH_RULE`.
+* `prometheus_alert_rule_name` - (Required, ForceNew, String) The name of the resource.
+* `type` - (Optional, ForceNew, Computed, String) The type of the alert rule.
 
 ---
 
@@ -74,8 +74,8 @@ The following arguments are supported:
 
 The labels supports the following:
 
-* `name` - (Optional) The name of the label.
-* `value` - (Optional) The value of the label.
+* `name` - (Optional, String) The name of the label.
+* `value` - (Optional, String) The value of the label.
 
 ---
 
@@ -83,16 +83,16 @@ The labels supports the following:
 
 The annotations supports the following:
 
-* `name` - (Optional) The name of the annotation.
-* `value` - (Optional) The value of the annotation.
+* `name` - (Optional, String) The name of the annotation.
+* `value` - (Optional, String) The value of the annotation.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID of Prometheus Alert Rule. The value formats as `<cluster_id>:<prometheus_alert_rule_id>`.
-* `prometheus_alert_rule_id` - The first ID of the resource.
-* `status` -  The status of the resource. Valid values: `0`, `1`.
+* `prometheus_alert_rule_id` - (Int) The first ID of the resource.
+* `status` -  (Int) The status of the resource. Valid values: `0`, `1`.
 
 ## Import
 

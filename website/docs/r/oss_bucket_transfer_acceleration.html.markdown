@@ -69,8 +69,8 @@ Terraform cannot destroy resource `alicloud_oss_bucket_transfer_acceleration`. T
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the Bucket.
-* `enabled` - (Optional) Specifies whether to enable transfer acceleration for the bucket. Valid values: `true`: transfer acceleration for the bucket is enabled. false: transfer acceleration for the bucket is disabled.
+* `bucket` - (Required, ForceNew, String) The name of the Bucket.
+* `enabled` - (Optional, Bool) Specifies whether to enable transfer acceleration for the bucket. Valid values: `true`: transfer acceleration for the bucket is enabled. false: transfer acceleration for the bucket is disabled.
 
 ## Attributes Reference
 

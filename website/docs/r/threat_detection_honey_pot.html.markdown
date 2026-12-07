@@ -53,20 +53,20 @@ resource "alicloud_threat_detection_honey_pot" "default" {
 
 The following arguments are supported:
 
-* `honeypot_image_id` - (Required, ForceNew) The image ID of the honeypot.
-* `honeypot_image_name` - (Required, ForceNew) Honeypot mirror name.
-* `honeypot_name` - (Required) Honeypot custom name.
-* `node_id` - (Required, ForceNew) The ID of the honeypot management node.
+* `honeypot_image_id` - (Required, ForceNew, String) The image ID of the honeypot.
+* `honeypot_image_name` - (Required, ForceNew, String) Honeypot mirror name.
+* `honeypot_name` - (Required, String) Honeypot custom name.
+* `node_id` - (Required, ForceNew, String) The ID of the honeypot management node.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. The value is the same as `honeypot_id`.
-* `honeypot_id` - Honeypot ID.
-* `preset_id` - The custom parameter ID of honeypot.
-* `state` - Honeypot status.
-* `status` - The status of the resource.
+* `honeypot_id` - (String) Honeypot ID.
+* `preset_id` - (String) The custom parameter ID of honeypot.
+* `state` - (List) Honeypot status.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

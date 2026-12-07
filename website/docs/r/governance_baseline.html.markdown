@@ -80,8 +80,8 @@ The following arguments are supported:
 * `baseline_items` - (Optional) List of baseline items.
 
   You can invoke [ListAccountFactoryBaselineItems](https://next.api.aliyun.com/document/governance/2021-01-20/ListAccountFactoryBaselineItems) to get a list of account factory baseline items supported by the Cloud Governance Center. See [`baseline_items`](#baseline_items) below.
-* `baseline_name` - (Optional) Baseline Name.
-* `description` - (Optional) Baseline Description.
+* `baseline_name` - (Optional, String) Baseline Name.
+* `description` - (Optional, String) Baseline Description.
 
 ---
 
@@ -89,9 +89,9 @@ The following arguments are supported:
 
 The baseline_items supports the following:
 
-* `config` - (Optional) Baseline item configuration. The format is a JSON string.
-* `name` - (Optional) The baseline item name.
-* `version` - (Optional, Computed) The baseline item version.
+* `config` - (Optional, String) Baseline item configuration. The format is a JSON string.
+* `name` - (Optional, String) The baseline item name.
+* `version` - (Optional, Computed, String) The baseline item version.
 
 ## Attributes Reference
 

@@ -39,16 +39,16 @@ output "first_metric_store_name" {
 
 The following arguments are supported:
 
-* `project_name` - (Required) The name of the SLS project.
-* `ids` - (Optional, Computed) A list of MetricStore names to filter results.
-* `name_regex` - (Optional) A regex string to apply to the MetricStore name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform apply`).
+* `project_name` - (Required, String) The name of the SLS project.
+* `ids` - (Optional, Computed, List) A list of MetricStore names to filter results.
+* `name_regex` - (Optional, String) A regex string to apply to the MetricStore name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform apply`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of MetricStore names.
+* `names` - (List) A list of MetricStore names.
 * `metric_stores` - A list of MetricStores.
 
 ---
@@ -57,14 +57,14 @@ The following attributes are exported in addition to the arguments listed above:
 
 The metric_stores supports the following attributes:
 
-* `id` - The ID of the MetricStore. The value is formatted as `<project_name>:<metric_store_name>`.
-* `metric_store_name` - The name of the MetricStore.
-* `ttl` - The data retention period in days.
-* `shard_count` - The number of shards.
-* `auto_split` - Whether automatic shard splitting is enabled.
-* `max_split_shard_count` - The maximum number of shards to split.
-* `append_meta` - Whether to record the IP address of the requester.
-* `hot_ttl` - The data retention period in the hot storage tier, in days.
-* `mode` - The type of the MetricStore.
-* `create_time` - The time when the MetricStore was created.
-* `last_modify_time` - The time when the MetricStore was last modified.
+* `id` - (String) The ID of the MetricStore. The value is formatted as `<project_name>:<metric_store_name>`.
+* `metric_store_name` - (String) The name of the MetricStore.
+* `ttl` - (Int) The data retention period in days.
+* `shard_count` - (Int) The number of shards.
+* `auto_split` - (Bool) Whether automatic shard splitting is enabled.
+* `max_split_shard_count` - (Int) The maximum number of shards to split.
+* `append_meta` - (Bool) Whether to record the IP address of the requester.
+* `hot_ttl` - (Int) The data retention period in the hot storage tier, in days.
+* `mode` - (String) The type of the MetricStore.
+* `create_time` - (Int) The time when the MetricStore was created.
+* `last_modify_time` - (Int) The time when the MetricStore was last modified.

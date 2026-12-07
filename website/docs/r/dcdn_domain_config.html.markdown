@@ -85,9 +85,9 @@ resource "alicloud_dcdn_domain_config" "filetype_based_ttl_set" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
-* `function_name` - (Required, ForceNew) The name of the domain config.
-* `parent_id` - (Optional, Computed, Available since v1.221.0) By configuring the function condition (rule engine) in the domain name configuration function parameters, Rule conditions can be created (Rule conditions can match and filter user requests by identifying various parameters carried in user requests). After each rule condition is created, a corresponding ConfigId will be generated, and the ConfigId can be referenced by other functions as a ParentId parameter, in this way, the rule conditions can be combined with the functional configuration to form a more flexible configuration.
+* `domain_name` - (Required, ForceNew, String) Name of the accelerated domain. This name without suffix can have a string of 1 to 63 characters, must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
+* `function_name` - (Required, ForceNew, String) The name of the domain config.
+* `parent_id` - (Optional, Computed, String, Available since v1.221.0) By configuring the function condition (rule engine) in the domain name configuration function parameters, Rule conditions can be created (Rule conditions can match and filter user requests by identifying various parameters carried in user requests). After each rule condition is created, a corresponding ConfigId will be generated, and the ConfigId can be referenced by other functions as a ParentId parameter, in this way, the rule conditions can be combined with the functional configuration to form a more flexible configuration.
 * `function_args` - (Required, Set) The args of the domain config. See [`function_args`](#function_args) below.
 
 ---
@@ -96,16 +96,16 @@ The following arguments are supported:
 
 The function_args block supports the following:
 
-* `arg_name` - (Required) The name of arg.
-* `arg_value` - (Required) The value of arg.
+* `arg_name` - (Required, String) The name of arg.
+* `arg_value` - (Required, String) The value of arg.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Config. It formats as `<domain_name>:<function_name>:<config_id>`.
-* `config_id` - The ID of the configuration.
-* `status` -  The status of the Config.
+* `config_id` - (String) The ID of the configuration.
+* `status` -  (String) The status of the Config.
 
 ## Import
 

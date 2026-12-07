@@ -73,15 +73,15 @@ resource "alicloud_arms_remote_write" "default" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The ID of the Prometheus instance.
-* `remote_write_yaml` - (Required) The details of the Remote Write configuration item. Specify the value in the YAML format.
+* `cluster_id` - (Required, ForceNew, String) The ID of the Prometheus instance.
+* `remote_write_yaml` - (Required, String) The details of the Remote Write configuration item. Specify the value in the YAML format.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Remote Write. It formats as `<cluster_id>:<remote_write_name>`.
-* `remote_write_name` - The name of the Remote Write configuration item.
+* `remote_write_name` - (String) The name of the Remote Write configuration item.
 
 ## Timeouts
 

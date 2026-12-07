@@ -70,11 +70,11 @@ resource "alicloud_resource_manager_policy_attachment" "example" {
 
 The following arguments are supported:
 
-* `policy_name` - (Required, ForceNew) The name of the policy. name must be 1 to 128 characters in length and can contain letters, digits, and hyphens (-).
-* `policy_type` - (Required, ForceNew) The type of the policy. Valid values: `Custom`, `System`.
-* `principal_name` - (Required, ForceNew) The name of the object to which you want to attach the policy.
-* `principal_type` - (Required, ForceNew) The type of the object to which you want to attach the policy. Valid values: `IMSUser`: RAM user, `IMSGroup`: RAM user group, `ServiceRole`: RAM role.
-* `resource_group_id` - (Required, ForceNew) The ID of the resource group or the ID of the Alibaba Cloud account to which the resource group belongs.
+* `policy_name` - (Required, ForceNew, String) The name of the policy. name must be 1 to 128 characters in length and can contain letters, digits, and hyphens (-).
+* `policy_type` - (Required, ForceNew, String) The type of the policy. Valid values: `Custom`, `System`.
+* `principal_name` - (Required, ForceNew, String) The name of the object to which you want to attach the policy.
+* `principal_type` - (Required, ForceNew, String) The type of the object to which you want to attach the policy. Valid values: `IMSUser`: RAM user, `IMSGroup`: RAM user group, `ServiceRole`: RAM role.
+* `resource_group_id` - (Required, ForceNew, String) The ID of the resource group or the ID of the Alibaba Cloud account to which the resource group belongs.
 
 ## Attributes Reference
 

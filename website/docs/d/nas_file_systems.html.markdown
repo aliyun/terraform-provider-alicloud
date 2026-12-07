@@ -31,32 +31,32 @@ output "alicloud_nas_file_systems_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of FileSystemId.
-* `storage_type` - (Optional) The storage type of the file system.
+* `ids` - (Optional, Computed, List) A list of FileSystemId.
+* `storage_type` - (Optional, String) The storage type of the file system.
   * Valid values:
     * `Performance` (Available when the `file_system_type` is `standard`)
     * `Capacity` (Available when the `file_system_type` is `standard`)
     * `standard` (Available in v1.140.0+ and when the `file_system_type` is `extreme`)
     * `advance` (Available in v1.140.0+ and when the `file_system_type` is `extreme`)
-* `protocol_type` - (Optional) The protocol type of the file system.
+* `protocol_type` - (Optional, String) The protocol type of the file system.
                                      Valid values:
                                            `NFS`,
                                            `SMB` (Available when the `file_system_type` is `standard`).
-* `description_regex` - (Optional) A regex string to filter the results by the ：FileSystem description.
-* `file_system_type` - (Optional, Available in v1.140.0+) The type of the file system. Filter file systems by the specified type. If not specified, all file system types are returned.
+* `description_regex` - (Optional, String) A regex string to filter the results by the ：FileSystem description.
+* `file_system_type` - (Optional, String, Available in v1.140.0+) The type of the file system. Filter file systems by the specified type. If not specified, all file system types are returned.
                                       Valid values:
                                             `standard`,
                                             `extreme`,
                                             `cpfs`,
                                             `cpfsse`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of FileSystem Id.
-* `descriptions` - A list of FileSystem descriptions.
+* `ids` - (List) A list of FileSystem Id.
+* `descriptions` - (List) A list of FileSystem descriptions.
 * `systems` - A list of VPCs.
 
 ---
@@ -65,27 +65,27 @@ The following attributes are exported in addition to the arguments listed above:
 
 The systems supports the following attributes:
 
-* `id` - ID of the FileSystem.
+* `id` - (String) ID of the FileSystem.
 * `auto_upgrade_config` - (List, Available since v2.1.0) The automatic capacity expansion configuration.
-* `region_id` - ID of the region where the FileSystem is located.
-* `description` - Description of the FileSystem.
+* `region_id` - (String) ID of the region where the FileSystem is located.
+* `description` - (String) Description of the FileSystem.
 
   -> **NOTE:** For `standard` file system types, the NAS server writes `description` asynchronously after the file system is created. The resource Provider waits for this field to be persisted before the first read so that the value is correctly populated in state.
 
-* `protocol_type` - ProtocolType block of the FileSystem
-* `storage_type` - StorageType block of the FileSystem.
-* `metered_size` - MeteredSize of the FileSystem.
-* `create_time` - Time of creation.
-* `capacity` - (Computed, Available in v1.140.0+) The capacity of the file system.
-* `file_system_type` - (Computed, Available in v1.140.0+) The type of the file system.
+* `protocol_type` - (String) ProtocolType block of the FileSystem
+* `storage_type` - (String) StorageType block of the FileSystem.
+* `metered_size` - (Int) MeteredSize of the FileSystem.
+* `create_time` - (String) Time of creation.
+* `capacity` - (Computed, Int, Available in v1.140.0+) The capacity of the file system.
+* `file_system_type` - (Computed, String, Available in v1.140.0+) The type of the file system.
                           Valid values:
                           `standard`,
                           `extreme`,
                           `cpfs`,
                           `cpfsse`.
-* `encrypt_type` - (Computed, Available in v1.121.2+) Whether the file system is encrypted. Valid values: `0` (The file system is not encrypted), `1` (The file system is encrypted with a managed secret key), `2` (User management key).
-* `kms_key_id` - (Computed, Available in v1.140.0+) The id of the KMS key.
-* `zone_id` - (Computed, Available in v1.140.0+) The id of the zone. Each region consists of multiple isolated locations known as zones. Each zone has an independent power supply and network.
+* `encrypt_type` - (Computed, Int, Available in v1.121.2+) Whether the file system is encrypted. Valid values: `0` (The file system is not encrypted), `1` (The file system is encrypted with a managed secret key), `2` (User management key).
+* `kms_key_id` - (Computed, String, Available in v1.140.0+) The id of the KMS key.
+* `zone_id` - (Computed, String, Available in v1.140.0+) The id of the zone. Each region consists of multiple isolated locations known as zones. Each zone has an independent power supply and network.
 
 ---
 

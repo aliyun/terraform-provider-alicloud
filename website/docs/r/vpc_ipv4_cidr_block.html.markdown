@@ -51,20 +51,20 @@ resource "alicloud_vpc_ipv4_cidr_block" "default" {
 
 The following arguments are supported:
 
-* `ipv4_ipam_pool_id` - (Optional, Available since v1.242.0) The ID of the IP Address Manager (IPAM) pool that contains IPv4 addresses.
-* `secondary_cidr_block` - (Optional, ForceNew, Computed) Additional network segment information.
+* `ipv4_ipam_pool_id` - (Optional, String, Available since v1.242.0) The ID of the IP Address Manager (IPAM) pool that contains IPv4 addresses.
+* `secondary_cidr_block` - (Optional, ForceNew, Computed, String) Additional network segment information.
 * `secondary_cidr_mask` - (Optional, Int, Available since v1.242.0) Add an additional CIDR block from the IPAM address pool to the VPC by entering a mask.
 
   -> **NOTE:**  Specify the IPAM address pool to add an additional CIDR block to the VPC. Enter at least one of the SecondaryCidrBlock or SecondaryCidrMask parameters.
 
-* `vpc_id` - (Required, ForceNew) The ID of the VPC.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<vpc_id>:<secondary_cidr_block>`.
-* `region_id` - The ID of the region where the VPC resides.
+* `region_id` - (String) The ID of the region where the VPC resides.
 
 ## Timeouts
 

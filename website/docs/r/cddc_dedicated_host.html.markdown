@@ -80,32 +80,32 @@ You can resume managing the subscription host instance via the AlibabaCloud Cons
 
 The following arguments are supported:
 
-* `allocation_status` - (Optional, Computed) Specifies whether instances can be created on the host. Valid values: `Allocatable` or `Suspended`. `Allocatable`: Instances can be created on the host. `Suspended`: Instances cannot be created on the host.
-* `auto_renew` - (Optional) Specifies whether to enable the auto-renewal feature.
-* `dedicated_host_group_id` - (Required, ForceNew) The ID of the dedicated cluster.
-* `host_class` - (Required) The instance type of the host. For more information about the supported instance types of hosts, see [Host specification details](https://www.alibabacloud.com/help/doc-detail/206343.htm).
-* `host_name` - (Optional, Computed) The name of the host. The name must be `1` to `64` characters in length and can contain letters, digits, underscores (_), and hyphens (-). The name must start with a letter.
-* `image_category` - (Optional) Host Image Category. Valid values: `WindowsWithMssqlEntAlwaysonLicense`, `WindowsWithMssqlStdLicense`, `WindowsWithMssqlEntLicense`, `WindowsWithMssqlWebLicense`, `AliLinux`.
-* `os_password` - (Optional, Sensitive) Host password.
+* `allocation_status` - (Optional, Computed, String) Specifies whether instances can be created on the host. Valid values: `Allocatable` or `Suspended`. `Allocatable`: Instances can be created on the host. `Suspended`: Instances cannot be created on the host.
+* `auto_renew` - (Optional, Bool) Specifies whether to enable the auto-renewal feature.
+* `dedicated_host_group_id` - (Required, ForceNew, String) The ID of the dedicated cluster.
+* `host_class` - (Required, String) The instance type of the host. For more information about the supported instance types of hosts, see [Host specification details](https://www.alibabacloud.com/help/doc-detail/206343.htm).
+* `host_name` - (Optional, Computed, String) The name of the host. The name must be `1` to `64` characters in length and can contain letters, digits, underscores (_), and hyphens (-). The name must start with a letter.
+* `image_category` - (Optional, String) Host Image Category. Valid values: `WindowsWithMssqlEntAlwaysonLicense`, `WindowsWithMssqlStdLicense`, `WindowsWithMssqlEntLicense`, `WindowsWithMssqlWebLicense`, `AliLinux`.
+* `os_password` - (Optional, Sensitive, String) Host password.
 
   -> **NOTE:** The creation of a host password is supported only when the database type is `Tair-PMem`.
-* `payment_type` - (Required) The payment type of the resource. Valid values: `Subscription`.
-* `period` - (Optional) The unit of the subscription duration. Valid values: `Year`, `Month`, `Week`.
-* `used_time` - (Optional) The subscription duration of the host. Valid values:
+* `payment_type` - (Required, String) The payment type of the resource. Valid values: `Subscription`.
+* `period` - (Optional, String) The unit of the subscription duration. Valid values: `Year`, `Month`, `Week`.
+* `used_time` - (Optional, Int) The subscription duration of the host. Valid values:
   * If the Period parameter is set to `Year`, the value of the UsedTime parameter ranges from `1` to `5`.
   * If the Period parameter is set to `Month`, the value of the UsedTime parameter ranges from `1` to `9`.
   * If the Period parameter is set to `Week`, the value of the UsedTime parameter ranges from `1`, `2` and `3`.
-* `vswitch_id` - (Required, ForceNew) The ID of the vSwitch to which the host is connected.
-* `zone_id` - (Required, ForceNew) The ID of the zone.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `vswitch_id` - (Required, ForceNew, String) The ID of the vSwitch to which the host is connected.
+* `zone_id` - (Required, ForceNew, String) The ID of the zone.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Dedicated Host. The value formats as `<dedicated_host_group_id>:<dedicated_host_id>`.
-* `dedicated_host_id` - The ID of the host.
-* `status` - The state of the host. Valid values: `0:` The host is being created. `1`: The host is running. `2`: The host is faulty. `3`: The host is ready for deactivation. `4`: The host is being maintained. `5`: The host is deactivated. `6`: The host is restarting. `7`: The host is locked.
+* `dedicated_host_id` - (String) The ID of the host.
+* `status` - (String) The state of the host. Valid values: `0:` The host is being created. `1`: The host is running. `2`: The host is faulty. `3`: The host is ready for deactivation. `4`: The host is being maintained. `5`: The host is deactivated. `6`: The host is restarting. `7`: The host is locked.
 
 ## Timeouts
 

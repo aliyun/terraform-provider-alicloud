@@ -55,27 +55,27 @@ resource "alicloud_vod_domain" "default" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) The domain name for CDN that you want to add to ApsaraVideo VOD. Wildcard domain names are supported. Start the domain name with a period (.). Example: `.example.com.`.
-* `scope` - (Optional, ForceNew) This parameter is applicable to users of level 3 or higher in mainland China and users outside mainland China. Default value: `domestic`. Valid values:
+* `domain_name` - (Required, ForceNew, String) The domain name for CDN that you want to add to ApsaraVideo VOD. Wildcard domain names are supported. Start the domain name with a period (.). Example: `.example.com.`.
+* `scope` - (Optional, ForceNew, String) This parameter is applicable to users of level 3 or higher in mainland China and users outside mainland China. Default value: `domestic`. Valid values:
   - `domestic`: mainland China.
   - `overseas`: outside mainland China.
   - `global`: regions in and outside mainland China.
-* `ssl_protocol` - (Optional, Computed, Available since v2.2.0) Specifies whether to enable the HTTPS certificate. Default value: `off`. Valid values:
+* `ssl_protocol` - (Optional, Computed, String, Available since v2.2.0) Specifies whether to enable the HTTPS certificate. Default value: `off`. Valid values:
   - `on`: Enabled.
   - `off`: Disabled.
-* `cert_id` - (Optional, Computed, Available since v2.2.0) The ID of the certificate.
-* `cert_name` - (Optional, Computed, Available since v2.2.0) The name of the certificate.
-* `cert_type` - (Optional, Computed, Available since v2.2.0) The type of the certificate. Valid values:
+* `cert_id` - (Optional, Computed, String, Available since v2.2.0) The ID of the certificate.
+* `cert_name` - (Optional, Computed, String, Available since v2.2.0) The name of the certificate.
+* `cert_type` - (Optional, Computed, String, Available since v2.2.0) The type of the certificate. Valid values:
   - `upload`: Uploaded certificate.
   - `cas`: Certificate from SSL Certificates Service.
-* `cert_region` - (Optional, Computed, Available since v2.2.0) The region of the certificate. Valid values: `cn-hangzhou`, `ap-southeast-1`.
-* `ssl_pub` - (Optional, Computed, Available since v2.2.0) The content of the security certificate.
-* `ssl_pri` - (Optional, Sensitive, Available since v2.2.0) The content of the private key.
-* `env` - (Optional, Available since v2.3.0) Specifies whether the certificate is deployed in canary mode. Valid values: `staging`, `production`. `staging` deploys the certificate in canary mode and requires canary deployment to be enabled for the domain; if you set `production` or do not set this parameter, the certificate is deployed in production mode. This parameter is not returned by the query APIs.
-* `check_url` - (Optional) The URL for health checks.
-* `top_level_domain` - (Optional) The top-level domain name.
+* `cert_region` - (Optional, Computed, String, Available since v2.2.0) The region of the certificate. Valid values: `cn-hangzhou`, `ap-southeast-1`.
+* `ssl_pub` - (Optional, Computed, String, Available since v2.2.0) The content of the security certificate.
+* `ssl_pri` - (Optional, Sensitive, String, Available since v2.2.0) The content of the private key.
+* `env` - (Optional, String, Available since v2.3.0) Specifies whether the certificate is deployed in canary mode. Valid values: `staging`, `production`. `staging` deploys the certificate in canary mode and requires canary deployment to be enabled for the domain; if you set `production` or do not set this parameter, the certificate is deployed in production mode. This parameter is not returned by the query APIs.
+* `check_url` - (Optional, String) The URL for health checks.
+* `top_level_domain` - (Optional, String) The top-level domain name.
 * `sources` - (Required, Set) The list of origin addresses. See [`sources`](#sources) below.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
   - `Key`: It can be up to 64 characters in length. It cannot be a null string.
   - `Value`: It can be up to 128 characters in length. It can be a null string.
 
@@ -85,25 +85,25 @@ The following arguments are supported:
 
 The sources supports the following:
 
-* `source_type` - (Required) The origin server type. Valid values:
+* `source_type` - (Required, String) The origin server type. Valid values:
   * `ipaddr` - a server that you can access by using an IP address.
   * `domain` - a server that you can access by using a domain name.
   * `oss` - an Object Storage Service (OSS) bucket.
-* `source_content` - (Required) The address of the origin server. You can specify an IP address or a domain name.
-* `source_port` - (Required) The port number. You can specify port 443 or 80. If you specify port 443, Alibaba Cloud CDN communicates with the origin server over HTTPS. You can also customize a port.
-* `source_priority` - (Optional, Computed) The priority of the origin server if multiple origin servers are specified. Valid values: `20`, `30`. Default value: `20`. A value of 20 indicates that the origin server is the primary origin server. A value of 30 indicates that the origin server is a secondary origin server.
+* `source_content` - (Required, String) The address of the origin server. You can specify an IP address or a domain name.
+* `source_port` - (Required, String) The port number. You can specify port 443 or 80. If you specify port 443, Alibaba Cloud CDN communicates with the origin server over HTTPS. You can also customize a port.
+* `source_priority` - (Optional, Computed, String) The priority of the origin server if multiple origin servers are specified. Valid values: `20`, `30`. Default value: `20`. A value of 20 indicates that the origin server is the primary origin server. A value of 30 indicates that the origin server is a secondary origin server.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Domain. Its value is same as `domain_name`.
-* `cname` - The CNAME that is assigned to the domain name for CDN. You must add a CNAME record in the system of your Domain Name System (DNS) service provider to map the domain name for CDN to the CNAME.
-* `weight` - The weight of the origin server.
-* `description` - The description of the ApsaraVideo VOD accelerated domain name.
-* `status` - The running status of the accelerated domain name.
-* `gmt_created` - The creation time. The format is yyyy-MM-ddTHH:mm:ssZ (UTC).
-* `gmt_modified` - The last modification time. The format is yyyy-MM-ddTHH:mm:ssZ (UTC).
+* `cname` - (String) The CNAME that is assigned to the domain name for CDN. You must add a CNAME record in the system of your Domain Name System (DNS) service provider to map the domain name for CDN to the CNAME.
+* `weight` - (String) The weight of the origin server.
+* `description` - (String) The description of the ApsaraVideo VOD accelerated domain name.
+* `status` - (String) The running status of the accelerated domain name.
+* `gmt_created` - (String) The creation time. The format is yyyy-MM-ddTHH:mm:ssZ (UTC).
+* `gmt_modified` - (String) The last modification time. The format is yyyy-MM-ddTHH:mm:ssZ (UTC).
 
 ## Timeouts
 

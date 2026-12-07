@@ -66,8 +66,8 @@ output "db_cluster" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of DBCluster IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of DBCluster IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -81,22 +81,22 @@ The following attributes are exported in addition to the arguments listed above:
 
 The clusters supports the following:
 
-* `id` - The resource ID in terraform of DBCluster. It formats as `<db_instance_id>:<db_cluster_id>`.
-* `db_cluster_id` - The cluster ID.
-* `db_instance_id` - The instance ID.
-* `db_cluster_class` - The DBCluster class. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
-* `db_cluster_description` - The DBCluster description.
-* `engine` - The Engine of the DBCluster.
-* `engine_version` - The engine version of the DBCluster.
-* `create_time` - The creation time of the resource.
-* `status` - The status of the DBCluster. Valid values: `ACTIVATION`,`CREATING`,`DELETING`,`RESTARTING`,`ORDER_PREPARING`.
-* `payment_type` - The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
-* `cpu` - The cpu resource amount of DBCluster. Depends on `db_cluster_class`.
-* `memory` - The memory resource amount of DBCluster. Depends on `db_cluster_class`.
-* `cache_size` - The cache size for DBCluster.
-* `region_id` - The ID of region for the cluster.
-* `zone_id` - The ID of zone for the cluster.
-* `vpc_id` - The ID of the VPC for the cluster.
+* `id` - (String) The resource ID in terraform of DBCluster. It formats as `<db_instance_id>:<db_cluster_id>`.
+* `db_cluster_id` - (String) The cluster ID.
+* `db_instance_id` - (String) The instance ID.
+* `db_cluster_class` - (String) The DBCluster class. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
+* `db_cluster_description` - (String) The DBCluster description.
+* `engine` - (String) The Engine of the DBCluster.
+* `engine_version` - (String) The engine version of the DBCluster.
+* `create_time` - (String) The creation time of the resource.
+* `status` - (String) The status of the DBCluster. Valid values: `ACTIVATION`,`CREATING`,`DELETING`,`RESTARTING`,`ORDER_PREPARING`.
+* `payment_type` - (String) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
+* `cpu` - (Int) The cpu resource amount of DBCluster. Depends on `db_cluster_class`.
+* `memory` - (Int) The memory resource amount of DBCluster. Depends on `db_cluster_class`.
+* `cache_size` - (Int) The cache size for DBCluster.
+* `region_id` - (String) The ID of region for the cluster.
+* `zone_id` - (String) The ID of zone for the cluster.
+* `vpc_id` - (String) The ID of the VPC for the cluster.
 * `params` - The details about each parameter in DBCluster returned.
 * `param_change_logs` - The configuration change logs of parameters.
 
@@ -106,14 +106,14 @@ The clusters supports the following:
 
 The params supports the following:
 
-* `name` - Parameter name.
-* `value` - The new value of Parameter.
-* `optional` - The value range of the parameter.
-* `comment` - The comments on the parameter.
-* `param_category` - The category of the parameter.
-* `default_value` - The default value of the parameter.
-* `is_dynamic` - Indicates whether the parameter immediately takes effect without requiring a restart.
-* `is_user_modifiable` - Indicates whether the parameter is modifiable.
+* `name` - (String) Parameter name.
+* `value` - (String) The new value of Parameter.
+* `optional` - (String) The value range of the parameter.
+* `comment` - (String) The comments on the parameter.
+* `param_category` - (String) The category of the parameter.
+* `default_value` - (String) The default value of the parameter.
+* `is_dynamic` - (Int) Indicates whether the parameter immediately takes effect without requiring a restart.
+* `is_user_modifiable` - (Int) Indicates whether the parameter is modifiable.
 
 ---
 
@@ -121,10 +121,10 @@ The params supports the following:
 
 The param_change_logs supports the following:
 
-* `name` - Changed parameter name.
-* `old_value` - The old value of parameter.
-* `new_value` - The new value of parameter.
-* `gmt_created` - When the parameter change is created.
-* `gmt_modified` - When the parameter change is modified.
-* `config_id` - The id of parameter change.
-* `is_applied` - Whether the parameter changing is applied.
+* `name` - (String) Changed parameter name.
+* `old_value` - (String) The old value of parameter.
+* `new_value` - (String) The new value of parameter.
+* `gmt_created` - (String) When the parameter change is created.
+* `gmt_modified` - (String) When the parameter change is modified.
+* `config_id` - (Int) The id of parameter change.
+* `is_applied` - (Int) Whether the parameter changing is applied.

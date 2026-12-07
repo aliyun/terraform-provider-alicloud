@@ -107,30 +107,30 @@ resource "alicloud_star_rocks_node_group" "default" {
 
 The following arguments are supported:
 
-* `auto_renew` - (Optional) Whether auto-renewal is enabled.
+* `auto_renew` - (Optional, Bool) Whether auto-renewal is enabled.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `cu` - (Optional, Int) Number of CUs. CU (Compute Unit) is the basic unit of service measurement, where 1 CU = 1 vCPU + 4 GiB memory. When SpecType is memory-optimized, 1 CU = 1 vCPU + 8 GiB memory.
-* `description` - (Optional, ForceNew) Description of node group.
+* `description` - (Optional, ForceNew, String) Description of node group.
 * `disk_number` - (Optional, Int) Number of disks.
 * `duration` - (Optional, Int) Duration of node group.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `fast_mode` - (Optional) Whether to restart in fast restart mode. The default is false.
+* `fast_mode` - (Optional, Bool) Whether to restart in fast restart mode. The default is false.
   - true: Reboots the compute node in fast restart mode. Restart computing nodes in multiple batches, restart in parallel within a batch, and execute serially between batches;
   - false: Restarts the compute node in rolling restart mode.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `instance_id` - (Optional, ForceNew, Computed) The ID of the instance.
-* `local_storage_instance_type` - (Optional, ForceNew) Node group local SSD instance specification. This value is only relevant when based on ECS instances and SpecType is set to local SSD/large-scale storage.
-* `node_group_name` - (Optional, ForceNew) The name of the node group.
-* `pay_type` - (Optional, ForceNew) Payment type:
+* `instance_id` - (Optional, ForceNew, Computed, String) The ID of the instance.
+* `local_storage_instance_type` - (Optional, ForceNew, String) Node group local SSD instance specification. This value is only relevant when based on ECS instances and SpecType is set to local SSD/large-scale storage.
+* `node_group_name` - (Optional, ForceNew, String) The name of the node group.
+* `pay_type` - (Optional, ForceNew, String) Payment type:
   - PrePaid: Subscription (prepaid).
   - PostPaid: Pay-as-you-go (postpaid).
-* `pricing_cycle` - (Optional) Unit of purchase duration:
+* `pricing_cycle` - (Optional, String) Unit of purchase duration:
   - Month
   - Year
 
@@ -138,18 +138,18 @@ This is only applicable when payType is set to PrePaid.
 
 -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `promotion_option_no` - (Optional) ID of promotion option.
+* `promotion_option_no` - (Optional, String) ID of promotion option.
 
   -> **NOTE:** This parameter only applies during resource creation, update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
 * `resident_node_number` - (Optional, Int) Number of nodes.
-* `spec_type` - (Optional) Node group spec types include the following:
+* `spec_type` - (Optional, String) Node group spec types include the following:
   - standard: Standard edition.
   - localSSD: Local SSD.
   - bigData: Large-scale storage.
   - ramEnhanced: Memory-enhanced type.
   - networkEnhanced: Network-enhanced type.
-* `storage_performance_level` - (Optional) Performance levels of the cloud disk. Includes the following values:
+* `storage_performance_level` - (Optional, String) Performance levels of the cloud disk. Includes the following values:
   - pl0: Maximum random read/write IOPS of a single disk is 10,000.
   - pl1: Maximum random read/write IOPS of a single disk is 50,000.
   - pl2: Maximum random read/write IOPS of a single disk is 100,000.
@@ -161,10 +161,10 @@ This is only applicable when payType is set to PrePaid.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<node_group_id>`.
-* `create_time` - The creation time of the node group.
-* `node_group_id` - The ID of the node group.
-* `region_id` - The region ID of the node group.
-* `status` - Node group status, including the following values:_FAILED: Creation failed._CONFIG: Modifying configuration._TIMEZONE: Modifying timezone._SCALING_OUT: Elastic scaling out._SCALING_IN: Elastic scaling in._OUT: Scaling out._IN: Scaling in._UP: Scaling up (upgrading configuration)._DOWN: Scaling down (downgrading configuration)._PUBLIC_NETWORK: Enabling public network._PUBLIC_NETWORK: Disabling public network._AZ: Switching availability zones.
+* `create_time` - (String) The creation time of the node group.
+* `node_group_id` - (String) The ID of the node group.
+* `region_id` - (String) The region ID of the node group.
+* `status` - (String) Node group status, including the following values:_FAILED: Creation failed._CONFIG: Modifying configuration._TIMEZONE: Modifying timezone._SCALING_OUT: Elastic scaling out._SCALING_IN: Elastic scaling in._OUT: Scaling out._IN: Scaling in._UP: Scaling up (upgrading configuration)._DOWN: Scaling down (downgrading configuration)._PUBLIC_NETWORK: Enabling public network._PUBLIC_NETWORK: Disabling public network._AZ: Switching availability zones.
 
 ## Timeouts
 

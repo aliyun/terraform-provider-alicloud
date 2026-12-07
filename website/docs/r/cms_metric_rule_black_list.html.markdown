@@ -88,17 +88,17 @@ resource "alicloud_cms_metric_rule_black_list" "default" {
 
 The following arguments are supported:
 
-* `category` - (Required) Cloud service classification. For example, Redis includes `kvstore_standard`, `kvstore_sharding`, and `kvstore_splitrw`.
-* `effective_time` - (Optional) The effective time range of the alert blacklist policy.
-* `enable_end_time` - (Optional) The start timestamp of the alert blacklist policy.Unit: milliseconds.
-* `enable_start_time` - (Optional) The end timestamp of the alert blacklist policy.Unit: milliseconds.
-* `instances` - (Required) The list of instances of cloud services specified in the alert blacklist policy.
-* `is_enable` - (Optional, Computed) The status of the alert blacklist policy. Value:-true: enabled.-false: disabled.
-* `metric_rule_black_list_name` - (Required, ForceNew) The name of the alert blacklist policy.
+* `category` - (Required, String) Cloud service classification. For example, Redis includes `kvstore_standard`, `kvstore_sharding`, and `kvstore_splitrw`.
+* `effective_time` - (Optional, String) The effective time range of the alert blacklist policy.
+* `enable_end_time` - (Optional, String) The start timestamp of the alert blacklist policy.Unit: milliseconds.
+* `enable_start_time` - (Optional, String) The end timestamp of the alert blacklist policy.Unit: milliseconds.
+* `instances` - (Required, List) The list of instances of cloud services specified in the alert blacklist policy.
+* `is_enable` - (Optional, Computed, Bool) The status of the alert blacklist policy. Value:-true: enabled.-false: disabled.
+* `metric_rule_black_list_name` - (Required, ForceNew, String) The name of the alert blacklist policy.
 * `metrics` - (Optional) Monitoring metrics in the instance. See [`metrics`](#metrics) below.
-* `namespace` - (Required, ForceNew) The data namespace of the cloud service.
-* `scope_type` - (Optional, Computed) The effective range of the alert blacklist policy. Value:-USER: The alert blacklist policy only takes effect in the current Alibaba cloud account.-GROUP: The alert blacklist policy takes effect in the specified application GROUP.
-* `scope_value` - (Optional) Application Group ID list. The format is JSON Array. This parameter is displayed only when `ScopeType` is `GROUP`.
+* `namespace` - (Required, ForceNew, String) The data namespace of the cloud service.
+* `scope_type` - (Optional, Computed, String) The effective range of the alert blacklist policy. Value:-USER: The alert blacklist policy only takes effect in the current Alibaba cloud account.-GROUP: The alert blacklist policy takes effect in the specified application GROUP.
+* `scope_value` - (Optional, List) Application Group ID list. The format is JSON Array. This parameter is displayed only when `ScopeType` is `GROUP`.
 
 ---
 
@@ -106,17 +106,17 @@ The following arguments are supported:
 
 The metrics supports the following:
 
-* `metric_name` - (Required) The name of the monitoring indicator.
-* `resource` - (Optional) The extended dimension information of the instance. For example, '{"device":"C:"}' indicates that the blacklist policy is applied to all C disks under the ECS instance.
+* `metric_name` - (Required, String) The name of the monitoring indicator.
+* `resource` - (Optional, String) The extended dimension information of the instance. For example, '{"device":"C:"}' indicates that the blacklist policy is applied to all C disks under the ECS instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the blacklist policy.
-* `metric_rule_black_list_id` - The ID of the blacklist policy.
-* `create_time` - The timestamp for creating an alert blacklist policy.Unit: milliseconds.
-* `update_time` - Modify the timestamp of the alert blacklist policy.Unit: milliseconds.
+* `metric_rule_black_list_id` - (String) The ID of the blacklist policy.
+* `create_time` - (String) The timestamp for creating an alert blacklist policy.Unit: milliseconds.
+* `update_time` - (String) Modify the timestamp of the alert blacklist policy.Unit: milliseconds.
 
 ## Timeouts
 

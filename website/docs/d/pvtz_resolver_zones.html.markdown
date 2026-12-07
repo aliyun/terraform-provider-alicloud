@@ -31,8 +31,8 @@ output "first_zones_id" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the Zone. Valid values: `NORMAL`, `SOLD_OUT`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the Zone. Valid values: `NORMAL`, `SOLD_OUT`.
 
 ## Attributes Reference
 
@@ -46,5 +46,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `zone_id` - The zone ID.
-* `status` - The status of the Zone.
+* `zone_id` - (String) The zone ID.
+* `status` - (String) The status of the Zone.

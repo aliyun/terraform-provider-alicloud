@@ -69,16 +69,16 @@ resource "alicloud_pvtz_zone_record" "foo" {
 
 The following arguments are supported:
 
-* `zone_id` - (Required, ForceNew) The name of the Private Zone Record.
-* `lang` - (Optional, Available since v1.109.0) User language.
-* `resource_record` - (Optional, Deprecated since v1.109.0) The resource record of the Private Zone Record.
-* `rr` - (Optional, Computed) The rr of the Private Zone Record.
+* `zone_id` - (Required, ForceNew, String) The name of the Private Zone Record.
+* `lang` - (Optional, String, Available since v1.109.0) User language.
+* `resource_record` - (Optional, Deprecated since v1.109.0, String) The resource record of the Private Zone Record.
+* `rr` - (Optional, Computed, String) The rr of the Private Zone Record.
 * `type` - (Required, String) The type of the Private Zone Record. Valid values: `A`, `AAAA`, `CNAME`, `MX`, `PTR`, `SRV`, `TXT`.
-* `value` - (Required) The value of the Private Zone Record.
-* `ttl` - (Optional) The ttl of the Private Zone Record. Default to `60`.
-* `priority` - (Optional) The priority of the Private Zone Record. At present, only can "MX" record support it. Valid values: `1-99`. Default to `1`.
-* `remark` - (Optional, Available since v1.103.2) The remark of the Private Zone Record.
-* `status` - (Optional, Available since v1.109.0) Resolve record status. Value:
+* `value` - (Required, String) The value of the Private Zone Record.
+* `ttl` - (Optional, Int) The ttl of the Private Zone Record. Default to `60`.
+* `priority` - (Optional, Int) The priority of the Private Zone Record. At present, only can "MX" record support it. Valid values: `1-99`. Default to `1`.
+* `remark` - (Optional, String, Available since v1.103.2) The remark of the Private Zone Record.
+* `status` - (Optional, String, Available since v1.109.0) Resolve record status. Value:
   - ENABLE: enable resolution.
   - DISABLE: pause parsing.
 * `user_client_ip` - (Optional, String, Available since v1.109.0) The user client ip of the Private Zone Record.
@@ -88,7 +88,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - This ID of this resource. The value is formate as `<record_id>:<zone_id>`.
-* `record_id` - The Private Zone Record ID.
+* `record_id` - (String) The Private Zone Record ID.
 
 ## Timeouts
 

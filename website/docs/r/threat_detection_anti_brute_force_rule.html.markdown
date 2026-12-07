@@ -42,8 +42,8 @@ resource "alicloud_threat_detection_anti_brute_force_rule" "default" {
 
 The following arguments are supported:
 
-* `anti_brute_force_rule_name` - (Required) The name of the defense rule.
-* `default_rule` - (Optional) Specifies whether to set the defense rule as the default rule. Valid values:
+* `anti_brute_force_rule_name` - (Required, String) The name of the defense rule.
+* `default_rule` - (Optional, Bool) Specifies whether to set the defense rule as the default rule. Valid values:
 
   -`true`: yes
   -`false`: no
@@ -82,9 +82,9 @@ The following arguments are supported:
 
 The protocol_type supports the following:
 
-* `rdp` - (Optional, Computed) Whether to enable RDP interception. Default value: `on`. Valid values: `on`, `off`.
-* `sql_server` - (Optional, Computed) Whether to enable the SqlServer interception method. Default value: `off`. Valid values: `on`, `off`.
-* `ssh` - (Optional, Computed) Whether to enable SSH interception. Default value: `on`. Valid values: `on`, `off`.
+* `rdp` - (Optional, Computed, String) Whether to enable RDP interception. Default value: `on`. Valid values: `on`, `off`.
+* `sql_server` - (Optional, Computed, String) Whether to enable the SqlServer interception method. Default value: `off`. Valid values: `on`, `off`.
+* `ssh` - (Optional, Computed, String) Whether to enable SSH interception. Default value: `on`. Valid values: `on`, `off`.
 
 ## Attributes Reference
 

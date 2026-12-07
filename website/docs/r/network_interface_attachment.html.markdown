@@ -93,11 +93,11 @@ resource "alicloud_network_interface_attachment" "attachment" {
 
 The following argument are supported:
 
-* `instance_id` - (Required, ForceNew) The instance ID to attach.
-* `network_interface_id` - (Required, ForceNew) The ENI ID to attach.
-* `trunk_network_instance_id` - (Optional, ForceNew) The ID of the trunk network instance.
-* `network_card_index` - (Optional, ForceNew) The index of the network card.
-* `wait_for_network_configuration_ready` - (Optional) Whether to wait for the network configuration to be ready.
+* `instance_id` - (Required, ForceNew, String) The instance ID to attach.
+* `network_interface_id` - (Required, ForceNew, String) The ENI ID to attach.
+* `trunk_network_instance_id` - (Optional, ForceNew, String) The ID of the trunk network instance.
+* `network_card_index` - (Optional, ForceNew, Int) The index of the network card.
+* `wait_for_network_configuration_ready` - (Optional, Bool) Whether to wait for the network configuration to be ready.
 
 ## Attributes Reference
 

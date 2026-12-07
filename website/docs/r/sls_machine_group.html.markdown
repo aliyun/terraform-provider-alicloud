@@ -62,21 +62,21 @@ resource "alicloud_sls_machine_group" "default" {
 The following arguments are supported:
 
 * `group_attribute` - (Optional, ForceNew, Set) Properties of machine groups. For details, please refer to the groupAttribute parameter description in the following table. See [`group_attribute`](#group_attribute) below.
-* `group_name` - (Required, ForceNew) The name of the machine group. The name must meet the following requirements:
+* `group_name` - (Required, ForceNew, String) The name of the machine group. The name must meet the following requirements:
 
   - The name of each machine group in a project must be unique.
   - It can contain only lowercase letters, digits, hyphens (-), and underscores (\_).
   - It must start and end with a lowercase letter or a digit.
   - It must be 3 to 128 characters in length.
-* `group_type` - (Optional, ForceNew) The type of the machine group. Set the value to an empty string.
-* `machine_identify_type` - (Required, ForceNew) The identifier type of the machine group. Valid values:
+* `group_type` - (Optional, ForceNew, String) The type of the machine group. Set the value to an empty string.
+* `machine_identify_type` - (Required, ForceNew, String) The identifier type of the machine group. Valid values:
 
   - ip: The machine group uses IP addresses as identifiers.
   - userdefined: The machine group uses custom identifiers.
 * `machine_list` - (Required, ForceNew, Set) The identification information of the machine group.
   - If machineidentifiytype is configured to ip, enter the ip address of the server.
   - If machineidentifiytype is configured to userdefined, enter a custom identifier here.
-* `project_name` - (Required, ForceNew) The name of the project.
+* `project_name` - (Required, ForceNew, String) The name of the project.
 
 ---
 
@@ -84,8 +84,8 @@ The following arguments are supported:
 
 The group_attribute supports the following:
 
-* `external_name` - (Optional, ForceNew) The identifier of the external management system on which the machine group depends. This parameter is empty by default.
-* `group_topic` - (Optional, ForceNew) The log topic of the machine group.
+* `external_name` - (Optional, ForceNew, String) The identifier of the external management system on which the machine group depends. This parameter is empty by default.
+* `group_topic` - (Optional, ForceNew, String) The log topic of the machine group.
 
 ## Attributes Reference
 

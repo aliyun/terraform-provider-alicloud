@@ -65,9 +65,9 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter configures deletion behavior and is only evaluated when Terraform attempts to destroy the resource. Changes to this parameter during updates are stored but have no immediate effect.
 
-* `integration_policy_name` - (Required) The policy name.
-* `policy_type` - (Required, ForceNew) The policy type.
-* `workspace` - (Required, ForceNew) The workspace.
+* `integration_policy_name` - (Required, String) The policy name.
+* `policy_type` - (Required, ForceNew, String) The policy type.
+* `workspace` - (Required, ForceNew, String) The workspace.
 
 ---
 
@@ -75,11 +75,11 @@ The following arguments are supported:
 
 The entity_group supports the following:
 
-* `cluster_entity_type` - (Optional, ForceNew, Computed) The cluster entity type.
-* `cluster_id` - (Optional, ForceNew) The cluster ID.
-* `entity_user_id` - (Optional, ForceNew, Computed, Available since v2.1.0) The ID of the user who owns the cluster.
+* `cluster_entity_type` - (Optional, ForceNew, Computed, String) The cluster entity type.
+* `cluster_id` - (Optional, ForceNew, String) The cluster ID.
+* `entity_user_id` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The ID of the user who owns the cluster.
 * `disable_policy_share` - (Optional, Bool, ForceNew, Available since v2.1.0) Specifies whether to disable unique policy binding. Default Value: `false`. Valid values: `true`, `false`.
-* `cluster_namespace` - (Optional, ForceNew, Available since v2.1.0) The cluster Namespace.
+* `cluster_namespace` - (Optional, ForceNew, String, Available since v2.1.0) The cluster Namespace.
 
   -> **NOTE:** If `disable_policy_share` is set to `true`, you can create multiple policies for a container cluster, and `cluster_namespace` is required.
 
@@ -88,7 +88,7 @@ The entity_group supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The region ID of the resource.
+* `region_id` - (String) The region ID of the resource.
 
 ## Timeouts
 

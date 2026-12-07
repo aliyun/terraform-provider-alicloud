@@ -120,46 +120,46 @@ resource "alicloud_dms_enterprise_instance" "default" {
 
 The following arguments are supported:
 
-* `tid` - (Optional) The tenant ID.
-* `instance_type` - (Required) Database type. Valid values: `MySQL`, `SQLServer`, `PostgreSQL`, `Oracle,` `DRDS`, `OceanBase`, `Mongo`, `Redis`.
-* `instance_source` - (Required) The source of the database instance. Valid values: `PUBLIC_OWN`, `RDS`, `ECS_OWN`, `VPC_IDC`.
-* `network_type` - (Required, ForceNew) Network type. Valid values: `CLASSIC`, `VPC`.
-* `env_type` - (Required) Environment type. Valid values: `product` production environment, `dev` development environment, `pre` pre-release environment, `test` test environment, `sit` SIT environment, `uat` UAT environment, `pet` pressure test environment, `stag` STAG environment.
-* `host` - (Required, ForceNew) Host address of the target database.
-* `port` - (Required, ForceNew) Access port of the target database.
-* `database_user` - (Required) Database access account.
-* `database_password` - (Required, Sensitive) Database access password.
-* `sell_trust` - (Required, Available since v1.273.0) Whether to enable the security hosting feature for the database instance. Possible values: `true`, `false`.
+* `tid` - (Optional, Int) The tenant ID.
+* `instance_type` - (Required, String) Database type. Valid values: `MySQL`, `SQLServer`, `PostgreSQL`, `Oracle,` `DRDS`, `OceanBase`, `Mongo`, `Redis`.
+* `instance_source` - (Required, String) The source of the database instance. Valid values: `PUBLIC_OWN`, `RDS`, `ECS_OWN`, `VPC_IDC`.
+* `network_type` - (Required, ForceNew, String) Network type. Valid values: `CLASSIC`, `VPC`.
+* `env_type` - (Required, String) Environment type. Valid values: `product` production environment, `dev` development environment, `pre` pre-release environment, `test` test environment, `sit` SIT environment, `uat` UAT environment, `pet` pressure test environment, `stag` STAG environment.
+* `host` - (Required, ForceNew, String) Host address of the target database.
+* `port` - (Required, ForceNew, Int) Access port of the target database.
+* `database_user` - (Required, String) Database access account.
+* `database_password` - (Required, Sensitive, String) Database access password.
+* `sell_trust` - (Required, Bool, Available since v1.273.0) Whether to enable the security hosting feature for the database instance. Possible values: `true`, `false`.
 
   ~> **NOTE:** The `database_user` will be encrypted if `sell_trust` set to `false`.
 
-* `instance_alias` - It has been deprecated from provider version 1.100.0 and `instance_name` instead.
-* `instance_name` - (Optional, Computed, Available since v1.100.0) Instance name, to help users quickly distinguish positioning.
-* `dba_uid` - (Required, ForceNew)  The DBA of the instance is passed into the Alibaba Cloud uid of the DBA.
-* `safe_rule` - (Required, ForceNew) The security rule of the instance is passed into the name of the security rule in the enterprise.
-* `query_timeout` - (Required) Query timeout time, unit: s (seconds).
-* `export_timeout` - (Required) Export timeout, unit: s (seconds).
-* `ecs_instance_id` - (Optional, Computed) ECS instance ID. The value of InstanceSource is the ECS self-built library. This value must be passed.
-* `vpc_id` - (Optional) VPC ID. This value must be passed when the value of InstanceSource is VPC dedicated line IDC.
-* `ecs_region` - (Optional) The region where the instance is located. This value must be passed when the value of InstanceSource is RDS, ECS self-built library, and VPC dedicated line IDC.
-* `sid` - (Optional) The SID. This value must be passed when InstanceType is PostgreSQL or Oracle.
-* `data_link_name` - (Optional, Computed) Cross-database query datalink name.
-* `ddl_online` - (Optional) Whether to use online services, currently only supports MySQL and PolarDB. Valid values: `0` Not used, `1` Native online DDL priority, `2` DMS lock-free table structure change priority.
-* `use_dsql` - (Optional, Computed) Whether to enable cross-instance query. Valid values: `0` not open, `1` open.
-* `instance_id` - (Optional, Computed) The instance id of the database instance.
-* `dba_id` - (Optional, Computed) The dba id of the database instance.
-* `skip_test` - (Optional) Whether the instance ignores test connectivity. Valid values: `true`, `false`.
-* `safe_rule_id` - (Optional, Computed) The safe rule id of the database instance.
-* `instance_alias` - (Optional, Deprecated from v1.100.0) Field `instance_alias` has been deprecated from version 1.100.0. Use `instance_name` instead.
-* `state` - (Deprecated) It has been deprecated from provider version 1.100.0 and `status` instead.
+* `instance_alias` - (Optional, Computed, Deprecated since v1.100.0, String) It has been deprecated from provider version 1.100.0 and `instance_name` instead.
+* `instance_name` - (Optional, Computed, String, Available since v1.100.0) Instance name, to help users quickly distinguish positioning.
+* `dba_uid` - (Required, ForceNew, Int)  The DBA of the instance is passed into the Alibaba Cloud uid of the DBA.
+* `safe_rule` - (Required, ForceNew, String) The security rule of the instance is passed into the name of the security rule in the enterprise.
+* `query_timeout` - (Required, Int) Query timeout time, unit: s (seconds).
+* `export_timeout` - (Required, Int) Export timeout, unit: s (seconds).
+* `ecs_instance_id` - (Optional, Computed, String) ECS instance ID. The value of InstanceSource is the ECS self-built library. This value must be passed.
+* `vpc_id` - (Optional, String) VPC ID. This value must be passed when the value of InstanceSource is VPC dedicated line IDC.
+* `ecs_region` - (Optional, String) The region where the instance is located. This value must be passed when the value of InstanceSource is RDS, ECS self-built library, and VPC dedicated line IDC.
+* `sid` - (Optional, String) The SID. This value must be passed when InstanceType is PostgreSQL or Oracle.
+* `data_link_name` - (Optional, Computed, String) Cross-database query datalink name.
+* `ddl_online` - (Optional, Int) Whether to use online services, currently only supports MySQL and PolarDB. Valid values: `0` Not used, `1` Native online DDL priority, `2` DMS lock-free table structure change priority.
+* `use_dsql` - (Optional, Computed, Int) Whether to enable cross-instance query. Valid values: `0` not open, `1` open.
+* `instance_id` - (Optional, Computed, String) The instance id of the database instance.
+* `dba_id` - (Optional, Computed, String) The dba id of the database instance.
+* `skip_test` - (Optional, Bool) Whether the instance ignores test connectivity. Valid values: `true`, `false`.
+* `safe_rule_id` - (Optional, Computed, String) The safe rule id of the database instance.
+* `instance_alias` - (Optional, Computed, Deprecated from v1.100.0, String) Field `instance_alias` has been deprecated from version 1.100.0. Use `instance_name` instead.
+* `state` - (Deprecated, String) It has been deprecated from provider version 1.100.0 and `status` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The id of the DMS enterprise instance and format as `<host>:<port>`.
-* `dba_nick_name` - The instance dba nickname.
-* `status` - The instance status.
+* `dba_nick_name` - (String) The instance dba nickname.
+* `status` - (String) The instance status.
 
 ## Timeouts
 

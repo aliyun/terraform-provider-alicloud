@@ -40,27 +40,27 @@ resource "alicloud_video_surveillance_system_group" "default" {
 ## Argument Reference
 
 The following arguments are supported:
-* `group_name` - (Required) The Group Name.
-* `in_protocol` - (Required) The use of the access protocol support gb28181, Real Time Messaging Protocol (rtmp). Valid values: `gb28181`, `rtmp`.
-* `out_protocol` - (Required) The playback protocol used by the space, multiple values are separated by commas (,). Valid values: `flv`,`hls`, `rtmp`.
-* `play_domain` - (Required, ForceNew) The domain name of plan streaming used by the group.
-* `push_domain` - (Required) The domain name of push streaming used by the group.
-* `callback` - (Optional) The space within the device status update of the callback, need to start with http:// or https:// at the beginning.
-* `enabled` - (Optional, Computed) Whether to open Group.
-* `description` - (Optional) The description of Group.
+* `group_name` - (Required, String) The Group Name.
+* `in_protocol` - (Required, String) The use of the access protocol support gb28181, Real Time Messaging Protocol (rtmp). Valid values: `gb28181`, `rtmp`.
+* `out_protocol` - (Required, String) The playback protocol used by the space, multiple values are separated by commas (,). Valid values: `flv`,`hls`, `rtmp`.
+* `play_domain` - (Required, ForceNew, String) The domain name of plan streaming used by the group.
+* `push_domain` - (Required, String) The domain name of push streaming used by the group.
+* `callback` - (Optional, String) The space within the device status update of the callback, need to start with http:// or https:// at the beginning.
+* `enabled` - (Optional, Computed, Bool) Whether to open Group.
+* `description` - (Optional, String) The description of Group.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Group.
-* `capture_image` - The capture image.
-* `capture_interval` - The capture interval.
-* `capture_oss_bucket` - The capture oss bucket.
-* `capture_oss_path` - The capture oss path.
-* `capture_video` - The capture video.
-* `lazy_pull` - Whether to enable on-demand streaming. Default value: `false`.
-* `status` - Whether to open Group. Valid values: `on`,`off`.
+* `capture_image` - (Int) The capture image.
+* `capture_interval` - (Int) The capture interval.
+* `capture_oss_bucket` - (String) The capture oss bucket.
+* `capture_oss_path` - (String) The capture oss path.
+* `capture_video` - (Int) The capture video.
+* `lazy_pull` - (Bool) Whether to enable on-demand streaming. Default value: `false`.
+* `status` - (Bool) Whether to open Group. Valid values: `on`,`off`.
 
 ## Import
 

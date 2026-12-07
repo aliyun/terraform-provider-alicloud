@@ -31,16 +31,16 @@ output "instance" {
 
 The following arguments are supported:
 
-* `description_regex` - (Optional) A regex string to filter results by the instance description.
-* `ids` - (Optional, Computed) Matched instance IDs to filter data source result.
-* `output_file` - (Optional) File name to persist data source output.
-* `tags` - (Optional) A map of tags assigned to the bastionhost instance.
+* `description_regex` - (Optional, String) A regex string to filter results by the instance description.
+* `ids` - (Optional, Computed, List) Matched instance IDs to filter data source result.
+* `output_file` - (Optional, String) File name to persist data source output.
+* `tags` - (Optional, Map) A map of tags assigned to the bastionhost instance.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `descriptions` - A list of descriptions of the matched instances.
+* `descriptions` - (List) A list of descriptions of the matched instances.
 * `instances` - A list of apis.
 
 ---
@@ -49,15 +49,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `id` - The instance's id.
-* `description` - The instance's remark.
-* `user_vswitch_id` - The instance's vSwitch ID.
-* `private_domain` - The instance's private domain name.
-* `public_domain` - The instance's public domain name.
-* `instance_status` - The instance's status.
-* `public_network_access` - The instance's public network access configuration.
-* `security_group_ids` - The instance's security group configuration.
-* `license_code` - The instance's license code.
-* `tags` - A map of tags assigned to the bastionhost instance.
-* `storage` - The storage of Cloud Bastionhost instance in TB.
-* `bandwidth` - The bandwidth of Cloud Bastionhost instance.
+* `id` - (String) The instance's id.
+* `description` - (String) The instance's remark.
+* `user_vswitch_id` - (String) The instance's vSwitch ID.
+* `private_domain` - (String) The instance's private domain name.
+* `public_domain` - (String) The instance's public domain name.
+* `instance_status` - (String) The instance's status.
+* `public_network_access` - (Bool) The instance's public network access configuration.
+* `security_group_ids` - (List) The instance's security group configuration.
+* `license_code` - (String) The instance's license code.
+* `tags` - (Map) A map of tags assigned to the bastionhost instance.
+* `storage` - (String) The storage of Cloud Bastionhost instance in TB.
+* `bandwidth` - (String) The bandwidth of Cloud Bastionhost instance.

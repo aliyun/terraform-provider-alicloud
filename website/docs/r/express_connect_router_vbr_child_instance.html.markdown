@@ -67,23 +67,23 @@ resource "alicloud_express_connect_router_vbr_child_instance" "default" {
 
 The following arguments are supported:
 
-* `child_instance_id` - (Required, ForceNew) The ID of the leased line gateway subinstance.
+* `child_instance_id` - (Required, ForceNew, String) The ID of the leased line gateway subinstance.
 * `child_instance_owner_id` - (Optional, ForceNew, Computed, String) The ID of the Alibaba Cloud account (primary account) to which the VBR instance belongs.
 
   -> **NOTE:**  This parameter is required if you want to load a cross-account network instance.
 
-* `child_instance_region_id` - (Required, ForceNew) Region of the leased line gateway sub-instance
-* `child_instance_type` - (Required, ForceNew) The type of the network instance. Value: `VBR`: VBR instance.
-* `description` - (Optional, Available since v1.235.0) Resource attribute fields that represent descriptive information
-* `ecr_id` - (Required, ForceNew) ID of the representative leased line gateway instance.
+* `child_instance_region_id` - (Required, ForceNew, String) Region of the leased line gateway sub-instance
+* `child_instance_type` - (Required, ForceNew, String) The type of the network instance. Value: `VBR`: VBR instance.
+* `description` - (Optional, String, Available since v1.235.0) Resource attribute fields that represent descriptive information
+* `ecr_id` - (Required, ForceNew, String) ID of the representative leased line gateway instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<ecr_id>:<child_instance_id>:<child_instance_type>`.
-* `create_time` - The creation time of the resource.
-* `status` - Binding relationship status of leased line gateway subinstances.
+* `create_time` - (String) The creation time of the resource.
+* `status` - (String) Binding relationship status of leased line gateway subinstances.
 
 ## Timeouts
 

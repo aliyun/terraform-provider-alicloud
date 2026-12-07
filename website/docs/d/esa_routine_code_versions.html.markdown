@@ -32,10 +32,10 @@ output "code_versions" {
 
 The following arguments are supported:
 
-* `routine_name` - (Required) The name of the routine to query code versions for.
-* `search_key_word` - (Optional) A keyword used to fuzzy-match code versions.
-* `ids` - (Optional, Computed) A list of code version IDs (code version numbers) used to filter the result.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `routine_name` - (Required, String) The name of the routine to query code versions for.
+* `search_key_word` - (Optional, String) A keyword used to fuzzy-match code versions.
+* `ids` - (Optional, Computed, List) A list of code version IDs (code version numbers) used to filter the result.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -49,11 +49,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The versions supports the following attributes:
 
-* `id` - The ID of the code version. Same as `code_version`.
-* `code_version` - The code version number.
-* `code_description` - The description of the code version.
-* `create_time` - The time when the code version was created, in RFC 3339 (UTC) format.
-* `status` - The status of the code version.
-* `deploy_env` - The environment bundled with the code version. Valid values: `staging`, `production`.
-* `build_id` - The build ID of the code version.
-* `has_env_vars` - Whether the code version bundles environment variables.
+* `id` - (String) The ID of the code version. Same as `code_version`.
+* `code_version` - (String) The code version number.
+* `code_description` - (String) The description of the code version.
+* `create_time` - (String) The time when the code version was created, in RFC 3339 (UTC) format.
+* `status` - (String) The status of the code version.
+* `deploy_env` - (String) The environment bundled with the code version. Valid values: `staging`, `production`.
+* `build_id` - (Int) The build ID of the code version.
+* `has_env_vars` - (Bool) Whether the code version bundles environment variables.

@@ -39,7 +39,7 @@ resource "alicloud_event_bridge_slr" "default" {
 
 The following arguments are supported:
 
-* `product_name` - (Required, ForceNew) The name of the cloud service or the name of the service-linked role with which the cloud service is associated. For more information, see [How to use it](https://www.alibabacloud.com/help/en/eventbridge/developer-reference/api-eventbridge-2020-04-01-createservicelinkedroleforproduct).
+* `product_name` - (Required, ForceNew, String) The name of the cloud service or the name of the service-linked role with which the cloud service is associated. For more information, see [How to use it](https://www.alibabacloud.com/help/en/eventbridge/developer-reference/api-eventbridge-2020-04-01-createservicelinkedroleforproduct).
 
 ## Attributes Reference
 

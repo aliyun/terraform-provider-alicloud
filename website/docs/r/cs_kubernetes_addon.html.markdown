@@ -97,20 +97,20 @@ When a cluster is created, some system addons and those specified at the time of
 
 The following arguments are supported:
 
-* `cluster_id` - (Required, ForceNew) The id of kubernetes cluster.
-* `name` - (Required, ForceNew) The name of addon.
-* `version` - (Optional, Computed) The current version of addon.
-* `config` - (Optional, Computed, Available since v1.166.0) The customized configuration of addon. Your customized configuration will be merged to existed configuration stored in server. If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. You can checkout the customized configuration of the addon through datasource `alicloud_cs_kubernetes_addon_metadata`, the returned format is the standard json schema. If return empty, it means that the addon does not support custom configuration yet. You can also checkout the current custom configuration through the data source `alicloud_cs_kubernetes_addons`.
-* `cleanup_cloud_resources` - (Optional) Whether to clean up cloud resources when deleting. Currently only works for addon `ack-virtual-node` and you must specify it when uninstall addon `ack-virtual-node`. Valid values: `true`: clean up, `false`: do not clean up.
+* `cluster_id` - (Required, ForceNew, String) The id of kubernetes cluster.
+* `name` - (Required, ForceNew, String) The name of addon.
+* `version` - (Optional, Computed, String) The current version of addon.
+* `config` - (Optional, Computed, String, Available since v1.166.0) The customized configuration of addon. Your customized configuration will be merged to existed configuration stored in server. If you want to clean one configuration, you must set the configuration to empty value, removing from code cannot make effect. You can checkout the customized configuration of the addon through datasource `alicloud_cs_kubernetes_addon_metadata`, the returned format is the standard json schema. If return empty, it means that the addon does not support custom configuration yet. You can also checkout the current custom configuration through the data source `alicloud_cs_kubernetes_addons`.
+* `cleanup_cloud_resources` - (Optional, Bool) Whether to clean up cloud resources when deleting. Currently only works for addon `ack-virtual-node` and you must specify it when uninstall addon `ack-virtual-node`. Valid values: `true`: clean up, `false`: do not clean up.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The id of addon, which consists of the cluster id and the addon name, with the structure `<cluster_ud>:<addon_name>`.
-* `next_version` - (Deprecated since v1.273.0) The version which addon can be upgraded to.
-* `can_upgrade` - (Deprecated since v1.273.0) Is the addon ready for upgrade.
-* `required` - Is it a mandatory addon to be installed.
+* `next_version` - (Deprecated since v1.273.0, String) The version which addon can be upgraded to.
+* `can_upgrade` - (Deprecated since v1.273.0, Bool) Is the addon ready for upgrade.
+* `required` - (Bool) Is it a mandatory addon to be installed.
 
 ## Timeouts
 

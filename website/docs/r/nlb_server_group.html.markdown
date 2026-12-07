@@ -67,59 +67,59 @@ resource "alicloud_nlb_server_group" "default" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Optional, ForceNew, Computed) The protocol version. Valid values:
+* `address_ip_version` - (Optional, ForceNew, Computed, String) The protocol version. Valid values:
 
   - `ipv4` (default): IPv4
   - `DualStack`: dual stack
-* `ip_version_affinity_mode` - (Optional, Computed, Available since v1.295.0) The traffic scheduling policy for dual-stack server groups. Valid values:
+* `ip_version_affinity_mode` - (Optional, Computed, String, Available since v1.295.0) The traffic scheduling policy for dual-stack server groups. Valid values:
 
   - `NonAffinity` (default): forwards requests to healthy backends regardless of IP version.
   - `Affinity`: IPv4 requests are forwarded only to IPv4 backends; IPv6 requests are forwarded only to IPv6 backends.
 
   -> **NOTE:** This parameter takes effect only when `address_ip_version` is set to `DualStack`.
 
-* `any_port_enabled` - (Optional, ForceNew, Computed) Specifies whether to enable all-port forwarding. Valid values:
+* `any_port_enabled` - (Optional, ForceNew, Computed, Bool) Specifies whether to enable all-port forwarding. Valid values:
 
   - `true`
   - `false` (default)
-* `connection_drain_enabled` - (Optional, Computed) Specifies whether to enable connection draining. Valid values:
+* `connection_drain_enabled` - (Optional, Computed, Bool) Specifies whether to enable connection draining. Valid values:
 
   - `true`
   - `false` (default)
 * `connection_drain_timeout` - (Optional, Computed, Int) The timeout period of connection draining. Unit: seconds. Valid values: `10` to `900`.
 * `health_check` - (Optional, Computed, List) Health check configuration information. See [`health_check`](#health_check) below.
-* `preserve_client_ip_enabled` - (Optional, Computed) Specifies whether to enable client IP preservation. Valid values:
+* `preserve_client_ip_enabled` - (Optional, Computed, Bool) Specifies whether to enable client IP preservation. Valid values:
 
   - `true`
   - `false` (default)
-* `protocol` - (Optional, ForceNew, Computed) The protocol used to forward requests to the backend servers. Valid values:
+* `protocol` - (Optional, ForceNew, Computed, String) The protocol used to forward requests to the backend servers. Valid values:
 
   - `TCP` (default)
   - `UDP`
   - `TCP_UDP`
-* `resource_group_id` - (Optional, Computed) The ID of the new resource group.
+* `resource_group_id` - (Optional, Computed, String) The ID of the new resource group.
 You can log on to the [Resource Management console](https://resourcemanager.console.aliyun.com/resource-groups) to view resource group IDs.
-* `scheduler` - (Optional, Computed) The scheduling algorithm. Valid values:
+* `scheduler` - (Optional, Computed, String) The scheduling algorithm. Valid values:
 
   - **Wrr:** The weighted round-robin algorithm is used. Backend servers with higher weights receive more requests than backend servers with lower weights. This is the default value.
   - **Rr:** The round-robin algorithm is used. Requests are forwarded to backend servers in sequence.
   - **Sch:** Source IP hashing is used. Requests from the same source IP address are forwarded to the same backend server.
   - **Tch:** Four-element hashing is used. It specifies consistent hashing that is based on four factors: source IP address, destination IP address, source port, and destination port. Requests that contain the same information based on the four factors are forwarded to the same backend server.
   - `Qch`: QUIC ID hashing. Requests that contain the same QUIC ID are forwarded to the same backend server.
-* `server_group_name` - (Required) The new name of the server group.
+* `server_group_name` - (Required, String) The new name of the server group.
 The name must be 2 to 128 characters in length, and can contain letters, digits, periods (.), underscores (\_), and hyphens (-). The name must start with a letter.
-* `server_group_type` - (Optional, ForceNew, Computed) The type of server group. Valid values:
+* `server_group_type` - (Optional, ForceNew, Computed, String) The type of server group. Valid values:
 
   - `Instance`: allows you to add servers of the `Ecs`, `Eni`, or `Eci` type. This is the default value.
   - `Ip`: allows you to add servers by specifying IP addresses.
 * `tags` - (Optional, Map) Label.
-* `vpc_id` - (Required, ForceNew) The ID of the virtual private cloud (VPC) to which the server group belongs.
+* `vpc_id` - (Required, ForceNew, String) The ID of the virtual private cloud (VPC) to which the server group belongs.
 
   -> **NOTE:**  If `ServerGroupType` is set to `Instance`, only servers in the specified VPC can be added to the server group.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `connection_drain` - (Deprecated since v1.231.0). Field `connection_drain` has been deprecated from provider version 1.231.0. New field `connection_drain_enabled` instead.
+* `connection_drain` - (Deprecated since v1.231.0, Bool). Field `connection_drain` has been deprecated from provider version 1.231.0. New field `connection_drain_enabled` instead.
 
 ---
 
@@ -131,17 +131,17 @@ The health_check supports the following:
 Valid values: `0` to `65535`.
 Default value: `0`. If you set the value to 0, the port of the backend server is used for health checks.
 * `health_check_connect_timeout` - (Optional, Computed, Int) The maximum timeout period of a health check. Unit: seconds. Valid values: `1` to `300`. Default value: `5`.
-* `health_check_domain` - (Optional, Computed) The domain name that you want to use for health checks. Valid values:
+* `health_check_domain` - (Optional, Computed, String) The domain name that you want to use for health checks. Valid values:
   - `$SERVER_IP`: the private IP address of a backend server.
   - `domain`: a specified domain name. The domain name must be 1 to 80 characters in length, and can contain lowercase letters, digits, hyphens (-), and periods (.).
 
   -> **NOTE:**  This parameter takes effect only when `HealthCheckType` is set to `HTTP`.
 
-* `health_check_enabled` - (Optional, Computed) Specifies whether to enable the health check feature. Valid values:
+* `health_check_enabled` - (Optional, Computed, Bool) Specifies whether to enable the health check feature. Valid values:
 
   - `true` (default)
   - `false`
-* `health_check_exp` - (Optional, Available since v1.243.0) health check response character string. The value contains a maximum of 512 characters
+* `health_check_exp` - (Optional, String, Available since v1.243.0) health check response character string. The value contains a maximum of 512 characters
 * `health_check_http_code` - (Optional, Computed, List) The HTTP status codes to return for health checks. Separate multiple HTTP status codes with commas (,). Valid values: `http\_2xx` (default), `http\_3xx`, `http\_4xx`, and `http\_5xx`.
 
   -> **NOTE:**  This parameter takes effect only when `HealthCheckType` is set to `HTTP`.
@@ -149,13 +149,13 @@ Default value: `0`. If you set the value to 0, the port of the backend server is
 * `health_check_interval` - (Optional, Computed, Int) The interval at which health checks are performed. Unit: seconds.
 Valid values: `5` to `50`.
 Default value: `10`.
-* `health_check_req` - (Optional, Available since v1.243.0) UDP healthy check request string, the value is a character string of 512 characters
-* `health_check_type` - (Optional, Computed) The protocol that you want to use for health checks. Valid values: `HTTP`, `TCP`, `UDP`.
-* `health_check_http_version` - (Optional, Computed, Available since v1.274.0) The HTTP protocol version for health checks. Valid values: `HTTP1.0` (default) and `HTTP1.1`.
+* `health_check_req` - (Optional, String, Available since v1.243.0) UDP healthy check request string, the value is a character string of 512 characters
+* `health_check_type` - (Optional, Computed, String) The protocol that you want to use for health checks. Valid values: `HTTP`, `TCP`, `UDP`.
+* `health_check_http_version` - (Optional, Computed, String, Available since v1.274.0) The HTTP protocol version for health checks. Valid values: `HTTP1.0` (default) and `HTTP1.1`.
 
   -> **NOTE:**  This parameter takes effect only when `HealthCheckType` is set to `HTTP`.
 
-* `health_check_url` - (Optional, Computed) The path to which health check requests are sent.
+* `health_check_url` - (Optional, Computed, String) The path to which health check requests are sent.
 
 The path must be 1 to 80 characters in length, and can contain only letters, digits, and the following special characters: `- / . % ? # & =`. It can also contain the following extended characters: `_ ; ~ ! ( ) * [ ] @ $ ^ : ' , +`. The path must start with a forward slash (/).
 
@@ -164,7 +164,7 @@ The path must be 1 to 80 characters in length, and can contain only letters, dig
 * `healthy_threshold` - (Optional, Computed, Int) The number of times that an unhealthy backend server must consecutively pass health checks before it is declared healthy. In this case, the health status changes from `fail` to `success`.
 Valid values: `2` to `10`.
 Default value: `2`.
-* `http_check_method` - (Optional, Computed) The HTTP method that is used for health checks. Valid values: `GET` (default) and `HEAD`.
+* `http_check_method` - (Optional, Computed, String) The HTTP method that is used for health checks. Valid values: `GET` (default) and `HEAD`.
 
   -> **NOTE:**  This parameter takes effect only when `HealthCheckType` is set to `HTTP`.
 
@@ -177,8 +177,8 @@ Default value: `2`.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - The ID of the region where the NLB instance is deployed.
-* `status` - Server group status. Value:
+* `region_id` - (String) The ID of the region where the NLB instance is deployed.
+* `status` - (String) Server group status. Value:
 
 ## Timeouts
 

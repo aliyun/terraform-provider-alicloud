@@ -31,8 +31,8 @@ output "click_house_backup_policy_id_1" {
 
 The following arguments are supported:
 
-* `db_cluster_id` - (Required) The db cluster id.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `db_cluster_id` - (Required, String) The db cluster id.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -46,9 +46,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The policies supports the following attributes:
 
-* `backup_retention_period` - Data backup days. Valid values: `7` to `730`.
-* `db_cluster_id` - The db cluster id.
-* `id` - The ID of the Backup Policy.
-* `preferred_backup_period` - DBCluster Backup period.
-* `preferred_backup_time` - Backup Time, UTC time.
-* `status` - The status of the resource.
+* `backup_retention_period` - (Int) Data backup days. Valid values: `7` to `730`.
+* `db_cluster_id` - (String) The db cluster id.
+* `id` - (String) The ID of the Backup Policy.
+* `preferred_backup_period` - (Set) DBCluster Backup period.
+* `preferred_backup_time` - (String) Backup Time, UTC time.
+* `status` - (String) The status of the resource.

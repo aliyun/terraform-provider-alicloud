@@ -97,8 +97,8 @@ The error_pages_redirect supports the following:
 
 The following attributes are exported:
 * `id` - The ID of the resource supplied above. The value is formulated as `<site_id>:<config_id>`.
-* `config_id` - Configuration ID.
-* `config_type` - Configuration type. `global` for a site-level global configuration (created by omitting `rule`, `rule_name` and `rule_enable`), `rule` for a rule-based configuration.
+* `config_id` - (Int) Configuration ID.
+* `config_type` - (String) Configuration type. `global` for a site-level global configuration (created by omitting `rule`, `rule_name` and `rule_enable`), `rule` for a rule-based configuration.
 
 ## Timeouts
 

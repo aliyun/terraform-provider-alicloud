@@ -65,19 +65,19 @@ output "esa_origin_rules_id_0" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Origin Rule IDs. It formats as `<site_id>:<config_id>`.
-* `name_regex` - (Optional) A regex string to filter results by Origin Rule name.
-* `site_id` - (Required) The ID of the Site.
-* `config_id` - (Optional) The ID of the Configuration.
-* `config_type` - (Optional) The type of the Configuration. Valid values: `global`, `rule`.
-* `rule_name` - (Optional) The name of the rule.
-* `site_version` - (Optional) The version of the site.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by Origin Rule name.
+* `site_id` - (Required, String) The ID of the Site.
+* `config_id` - (Optional, String) The ID of the Configuration.
+* `config_type` - (Optional, String) The type of the Configuration. Valid values: `global`, `rule`.
+* `rule_name` - (Optional, String) The name of the rule.
+* `site_version` - (Optional, Int) The version of the site.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Origin Rule names.
+* `names` - (List) A list of Origin Rule names.
 * `rules` - A list of Origin Rules.
 
 ---
@@ -86,27 +86,27 @@ The following attributes are exported in addition to the arguments listed above:
 
 The rules supports the following attributes:
 
-* `id` - The ID of the Origin Rule.
-* `config_id` - The ID of the Configuration.
-* `config_type` - The type of the Configuration.
-* `site_version` - The version of the site.
-* `rule_enable` - Rule switch.
-* `rule_name` - Rule name.
-* `rule` - Rule content.
-* `sequence` - The rule execution order prioritizes lower numerical values.
-* `origin_host` - The Host header carried in the origin request.
-* `origin_scheme` - The protocol used for origin requests.
-* `origin_sni` - The SNI carried in the origin request.
-* `origin_http_port` - The origin server port used for origin requests over HTTP.
-* `origin_https_port` - The origin server port used for origin requests over HTTPS.
-* `origin_read_timeout` - The read timeout, in seconds, for the origin server.
-* `dns_record` - Overrides the DNS record for the origin request.
-* `origin_verify` - Specifies whether to verify the origin server certificate.
-* `origin_mtls` - Specifies whether mTLS is enabled.
-* `follow302_enable` - Specifies whether to follow 302 redirects from the origin.
-* `follow302_max_tries` - The maximum number of 302 redirects to follow.
-* `follow302_target_host` - The host to use for the origin request after following a 302 redirect.
-* `follow302_retain_header` - Specifies whether to retain the original request header when following a redirect.
-* `follow302_retain_args` - Specifies whether to retain the original request parameters when following a redirect.
-* `range` - Specifies whether to use range-based requests to retrieve files from the origin.
-* `range_chunk_size` - The size of each chunk for range requests.
+* `id` - (String) The ID of the Origin Rule.
+* `config_id` - (String) The ID of the Configuration.
+* `config_type` - (String) The type of the Configuration.
+* `site_version` - (Int) The version of the site.
+* `rule_enable` - (String) Rule switch.
+* `rule_name` - (String) Rule name.
+* `rule` - (String) Rule content.
+* `sequence` - (Int) The rule execution order prioritizes lower numerical values.
+* `origin_host` - (String) The Host header carried in the origin request.
+* `origin_scheme` - (String) The protocol used for origin requests.
+* `origin_sni` - (String) The SNI carried in the origin request.
+* `origin_http_port` - (String) The origin server port used for origin requests over HTTP.
+* `origin_https_port` - (String) The origin server port used for origin requests over HTTPS.
+* `origin_read_timeout` - (String) The read timeout, in seconds, for the origin server.
+* `dns_record` - (String) Overrides the DNS record for the origin request.
+* `origin_verify` - (String) Specifies whether to verify the origin server certificate.
+* `origin_mtls` - (String) Specifies whether mTLS is enabled.
+* `follow302_enable` - (String) Specifies whether to follow 302 redirects from the origin.
+* `follow302_max_tries` - (String) The maximum number of 302 redirects to follow.
+* `follow302_target_host` - (String) The host to use for the origin request after following a 302 redirect.
+* `follow302_retain_header` - (String) Specifies whether to retain the original request header when following a redirect.
+* `follow302_retain_args` - (String) Specifies whether to retain the original request parameters when following a redirect.
+* `range` - (String) Specifies whether to use range-based requests to retrieve files from the origin.
+* `range_chunk_size` - (String) The size of each chunk for range requests.

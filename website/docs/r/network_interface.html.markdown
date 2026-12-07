@@ -60,37 +60,37 @@ resource "alicloud_network_interface" "default" {
 
 The following arguments are supported:
 
-* `vswitch_id` - (Required, ForceNew) The VSwitch to create the ENI in.
-* `network_interface_name` - (Optional, Computed) Name of the ENI.
-* `description` - (Optional) Description of the ENI. This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Default value is null.
-* `primary_ip_address` - (Optional, ForceNew, Computed) The primary private IP of the ENI.
-* `private_ip` - (Optional, ForceNew, Deprecated) Deprecated, use `primary_ip_address` instead.
-* `private_ip_addresses` - (Optional, Computed) List of secondary private IPs to assign to the ENI.
-* `private_ips` - (Optional, Deprecated) Deprecated, use `private_ip_addresses` instead.
-* `queue_number` - (Optional, Computed) The queue number of the ENI.
-* `resource_group_id` - (Optional, ForceNew) The Id of resource group which the network interface belongs.
-* `secondary_private_ip_address_count` - (Optional, Computed) Number of secondary private IPs to assign to the ENI.
-* `private_ips_count` - (Optional, Deprecated) Deprecated, use `secondary_private_ip_address_count` instead.
-* `security_group_ids` - (Optional, Computed) A list of security group ids to associate with.
-* `security_groups` - (Optional, Deprecated) Deprecated, use `security_group_ids` instead.
-* `name` - (Optional, Deprecated) Deprecated, use `network_interface_name` instead.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
-* `ipv6_address_count` - (Optional, Computed) The number of IPv6 addresses to assign to the ENI. It conflicts with `ipv6_addresses`.
-* `ipv6_addresses` - (Optional, Computed) A list of IPv6 addresses to assign to the ENI. It conflicts with `ipv6_address_count`.
-* `ipv4_prefix_count` - (Optional, Computed) The number of IPv4 prefixes to assign to the ENI.
-* `ipv4_prefixes` - (Optional, Computed) A list of IPv4 prefixes to assign to the ENI.
-* `instance_type` - (Optional, ForceNew, Computed) The instance type of the ENI.
-* `network_interface_traffic_mode` - (Optional, ForceNew, Computed) The traffic mode of the ENI.
-* `source_dest_check` - (Optional) Whether to enable SourceDestCheck of the ENI.
-* `delete_on_release` - (Optional, Computed) Whether to delete the ENI when it is released.
+* `vswitch_id` - (Required, ForceNew, String) The VSwitch to create the ENI in.
+* `network_interface_name` - (Optional, Computed, String) Name of the ENI.
+* `description` - (Optional, String) Description of the ENI. This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Default value is null.
+* `primary_ip_address` - (Optional, ForceNew, Computed, String) The primary private IP of the ENI.
+* `private_ip` - (Optional, ForceNew, Deprecated, String) Deprecated, use `primary_ip_address` instead.
+* `private_ip_addresses` - (Optional, Computed, Set) List of secondary private IPs to assign to the ENI.
+* `private_ips` - (Optional, Deprecated, Set) Deprecated, use `private_ip_addresses` instead.
+* `queue_number` - (Optional, Computed, Int) The queue number of the ENI.
+* `resource_group_id` - (Optional, ForceNew, String) The Id of resource group which the network interface belongs.
+* `secondary_private_ip_address_count` - (Optional, Computed, Int) Number of secondary private IPs to assign to the ENI.
+* `private_ips_count` - (Optional, Deprecated, Int) Deprecated, use `secondary_private_ip_address_count` instead.
+* `security_group_ids` - (Optional, Computed, Set) A list of security group ids to associate with.
+* `security_groups` - (Optional, Deprecated, Set) Deprecated, use `security_group_ids` instead.
+* `name` - (Optional, Deprecated, String) Deprecated, use `network_interface_name` instead.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
+* `ipv6_address_count` - (Optional, Computed, Int) The number of IPv6 addresses to assign to the ENI. It conflicts with `ipv6_addresses`.
+* `ipv6_addresses` - (Optional, Computed, Set) A list of IPv6 addresses to assign to the ENI. It conflicts with `ipv6_address_count`.
+* `ipv4_prefix_count` - (Optional, Computed, Int) The number of IPv4 prefixes to assign to the ENI.
+* `ipv4_prefixes` - (Optional, Computed, Set) A list of IPv4 prefixes to assign to the ENI.
+* `instance_type` - (Optional, ForceNew, Computed, String) The instance type of the ENI.
+* `network_interface_traffic_mode` - (Optional, ForceNew, Computed, String) The traffic mode of the ENI.
+* `source_dest_check` - (Optional, Bool) Whether to enable SourceDestCheck of the ENI.
+* `delete_on_release` - (Optional, Computed, Bool) Whether to delete the ENI when it is released.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ENI ID.
-* `mac` - (Available since v1.54.0) The MAC address of an ENI.
-* `status` - The status of the ENI.
+* `mac` - (String, Available since v1.54.0) The MAC address of an ENI.
+* `status` - (String) The status of the ENI.
 
 ## Timeouts
 

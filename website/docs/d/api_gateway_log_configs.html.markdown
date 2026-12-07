@@ -39,9 +39,9 @@ output "api_gateway_log_config_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Log Config IDs.
-* `log_type` - (Optional) The type the of log. Valid values: `PROVIDER`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Log Config IDs.
+* `log_type` - (Optional, String) The type the of log. Valid values: `PROVIDER`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -55,8 +55,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The configs supports the following attributes:
 
-* `id` - The ID of the Log Config.
-* `log_type` - The type the of log.
-* `sls_project` - The name of the Project.
-* `sls_log_store` - The name of the Log Store.
-* `region_id` - The region ID of the Log Config.
+* `id` - (String) The ID of the Log Config.
+* `log_type` - (String) The type the of log.
+* `sls_project` - (String) The name of the Project.
+* `sls_log_store` - (String) The name of the Log Store.
+* `region_id` - (String) The region ID of the Log Config.

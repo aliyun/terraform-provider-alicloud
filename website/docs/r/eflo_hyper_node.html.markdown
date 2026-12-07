@@ -58,34 +58,34 @@ resource "alicloud_eflo_hyper_node" "default" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Optional, Available since v1.267.0) Cluster ID
+* `cluster_id` - (Optional, String, Available since v1.267.0) Cluster ID
 * `data_disk` - (Optional, List, Available since v1.267.0) List of disk information of attaching to each sub computing node.  See [`data_disk`](#data_disk) below.
 
   -> **NOTE:** This parameter only applies during resource update. If modified in isolation without other property changes, Terraform will not trigger any action.
 
-* `hostname` - (Optional, Available since v1.267.0) The host name prefix of the sub computing node
-* `hpn_zone` - (Optional, ForceNew) Number of the cluster to which the hyper computing node belongs
-* `login_password` - (Optional, Sensitive, Available since v1.267.0) Login Password of the sub computing node
-* `machine_type` - (Optional, ForceNew) The model used by the hyper computing node
-* `node_group_id` - (Optional) Node group ID
+* `hostname` - (Optional, String, Available since v1.267.0) The host name prefix of the sub computing node
+* `hpn_zone` - (Optional, ForceNew, String) Number of the cluster to which the hyper computing node belongs
+* `login_password` - (Optional, Sensitive, String, Available since v1.267.0) Login Password of the sub computing node
+* `machine_type` - (Optional, ForceNew, String) The model used by the hyper computing node
+* `node_group_id` - (Optional, String) Node group ID
 * `payment_duration` - (Optional, Int) The duration of the instance purchase, in units.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_type` - (Required, ForceNew) The payment type of the resource
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource
 * `renewal_duration` - (Optional, Int) Number of auto-renewal cycles
-* `renewal_status` - (Optional, Computed) Automatic renewal status. Value: AutoRenewal: automatic renewal. ManualRenewal: manual renewal. The default ManualRenewal.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
-* `server_arch` - (Optional, ForceNew) Hyper Node Architecture
-* `stage_num` - (Optional) The number of installments of the hyper computing node of the fixed fee installment.
+* `renewal_status` - (Optional, Computed, String) Automatic renewal status. Value: AutoRenewal: automatic renewal. ManualRenewal: manual renewal. The default ManualRenewal.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
+* `server_arch` - (Optional, ForceNew, String) Hyper Node Architecture
+* `stage_num` - (Optional, String) The number of installments of the hyper computing node of the fixed fee installment.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
 * `tags` - (Optional, Map) The tag of the resource
-* `user_data` - (Optional, Available since v1.267.0) Custom user data for the sub computing node
-* `vswitch_id` - (Optional, Available since v1.267.0) The ID of the vswitch to which the sub computing node
-* `vpc_id` - (Optional, Available since v1.267.0) The ID of the vpc to which the sub computing node
-* `zone_id` - (Optional, ForceNew) The zone where the hyper compute node is located
+* `user_data` - (Optional, String, Available since v1.267.0) Custom user data for the sub computing node
+* `vswitch_id` - (Optional, String, Available since v1.267.0) The ID of the vswitch to which the sub computing node
+* `vpc_id` - (Optional, String, Available since v1.267.0) The ID of the vpc to which the sub computing node
+* `zone_id` - (Optional, ForceNew, String) The zone where the hyper compute node is located
 
 ---
 
@@ -93,11 +93,11 @@ The following arguments are supported:
 
 The data_disk supports the following:
 
-* `bursting_enabled` - (Optional) Whether to enable Burst (performance Burst).
-* `category` - (Optional) The disk type. Value range:
+* `bursting_enabled` - (Optional, Bool) Whether to enable Burst (performance Burst).
+* `category` - (Optional, String) The disk type. Value range:
   - cloud_essd:ESSD cloud disk.
-* `delete_with_node` - (Optional) Whether the data disk is unsubscribed and deleted with the node.
-* `performance_level` - (Optional) When creating an ESSD cloud disk to use as a system disk, set the performance level of the cloud disk. Value range:
+* `delete_with_node` - (Optional, Bool) Whether the data disk is unsubscribed and deleted with the node.
+* `performance_level` - (Optional, String) When creating an ESSD cloud disk to use as a system disk, set the performance level of the cloud disk. Value range:
   - PL0: maximum random read/write IOPS 10000 for a single disk.
   - PL1: maximum random read/write IOPS 50000 for a single disk.
 * `provisioned_iops` - (Optional, Int) ESSD AutoPL cloud disk (single disk) pre-configuration performance of IOPS.
@@ -108,9 +108,9 @@ The data_disk supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - The region ID of the resource
-* `status` - The status of the resource
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) The region ID of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

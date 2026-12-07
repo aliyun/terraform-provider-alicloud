@@ -29,17 +29,17 @@ output "first_role_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Resource Manager Role IDs.
-* `name_regex` - (Optional) A regex string to filter results by role name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` -(Optional, Available in v1.114.0+) Default to `false`. Set it to true can output more details.
+* `ids` - (Optional, Computed, List) A list of Resource Manager Role IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by role name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` -(Optional, Bool, Available in v1.114.0+) Default to `false`. Set it to true can output more details.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of role IDs.
-* `names` - A list of role names.
+* `ids` - (List) A list of role IDs.
+* `names` - (List) A list of role names.
 * `roles` - A list of roles.
 
 ---
@@ -48,11 +48,11 @@ The following attributes are exported in addition to the arguments listed above:
 
 The roles supports the following attributes:
 
-* `id` - The ID of the role.
-* `role_id`- The ID of the role.
-* `role_name`- The name of the role.
-* `arn`- The Alibaba Cloud Resource Name (ARN) of the RAM role.
-* `update_date`- The time when the RAM role was updated.
-* `description`- The description of the RAM role.
-* `max_session_duration`- The maximum session duration of the RAM role.
-* `assume_role_policy_document`- (Available in v1.114.0+) The assume role policy document.
+* `id` - (String) The ID of the role.
+* `role_id`- (String) The ID of the role.
+* `role_name`- (String) The name of the role.
+* `arn`- (String) The Alibaba Cloud Resource Name (ARN) of the RAM role.
+* `update_date`- (String) The time when the RAM role was updated.
+* `description`- (String) The description of the RAM role.
+* `max_session_duration`- (Int) The maximum session duration of the RAM role.
+* `assume_role_policy_document`- (String, Available in v1.114.0+) The assume role policy document.

@@ -54,16 +54,16 @@ resource "alicloud_ecd_network_package" "default" {
 
 The following arguments are supported:
 
-* `bandwidth` - (Required) The bandwidth of package public network bandwidth peak. Valid values: `1~200`. Unit:Mbps.
-* `office_site_id` - (Required, ForceNew) The ID of office site.
+* `bandwidth` - (Required, Int) The bandwidth of package public network bandwidth peak. Valid values: `1~200`. Unit:Mbps.
+* `office_site_id` - (Required, ForceNew, String) The ID of office site.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Network Package.
-* `status` - The status of network package. Valid values: `Creating`, `InUse`, `Releasing`,`Released`.
-* `internet_charge_type` - (Computed) The internet charge type  of  package.
+* `status` - (String) The status of network package. Valid values: `Creating`, `InUse`, `Releasing`,`Released`.
+* `internet_charge_type` - (Computed, String) The internet charge type  of  package.
 
 ## Import
 

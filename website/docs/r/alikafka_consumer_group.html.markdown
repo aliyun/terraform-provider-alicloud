@@ -46,19 +46,19 @@ resource "alicloud_alikafka_consumer_group" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) ID of the ALIKAFKA Instance that owns the groups.
-* `consumer_id` - (Required, ForceNew) ID of the consumer group.
-* `tags` - (Optional, Available since v1.63.0) A mapping of tags to assign to the resource.
-* `remark` - (Optional, ForceNew, Computed, Available since v1.268.0) The remark of the resource.
-* `description` - (Deprecated since v1.268.0) Field `description` has been deprecated from provider version 1.268.0. New field `remark` instead.
+* `instance_id` - (Required, ForceNew, String) ID of the ALIKAFKA Instance that owns the groups.
+* `consumer_id` - (Required, ForceNew, String) ID of the consumer group.
+* `tags` - (Optional, Map, Available since v1.63.0) A mapping of tags to assign to the resource.
+* `remark` - (Optional, ForceNew, Computed, String, Available since v1.268.0) The remark of the resource.
+* `description` - (Deprecated since v1.268.0, String) Field `description` has been deprecated from provider version 1.268.0. New field `remark` instead.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<consumer_id>`.
-* `create_time` - (Available since v1.268.0) The timestamp of when the group was created.
-* `region_id` - (Available since v1.268.0) The region ID.
+* `create_time` - (Int, Available since v1.268.0) The timestamp of when the group was created.
+* `region_id` - (String, Available since v1.268.0) The region ID.
 
 ## Timeouts
 

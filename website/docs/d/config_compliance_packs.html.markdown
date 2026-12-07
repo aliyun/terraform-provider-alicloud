@@ -32,17 +32,17 @@ output "first_config_compliance_pack_id" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Compliance Pack IDs.
-* `name_regex` - (Optional) A regex string to filter results by Compliance Pack name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values `ACTIVE`, `CREATING`, `INACTIVE`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Compliance Pack IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Compliance Pack name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid values `ACTIVE`, `CREATING`, `INACTIVE`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Compliance Pack names.
+* `names` - (List) A list of Compliance Pack names.
 * `packs` - A list of Config Compliance Packs.
 
 ---
@@ -51,15 +51,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The packs supports the following attributes:
 
-* `account_id` - The Aliyun User Id.
-* `compliance_pack_id` - The Compliance Package ID.
-* `compliance_pack_name` - The Compliance Package Name.
-* `compliance_pack_template_id` - The template ID of the Compliance Package.
+* `account_id` - (String) The Aliyun User Id.
+* `compliance_pack_id` - (String) The Compliance Package ID.
+* `compliance_pack_name` - (String) The Compliance Package Name.
+* `compliance_pack_template_id` - (String) The template ID of the Compliance Package.
 * `config_rules` - A list of The Compliance Package Rules.
-* `description` - The description of compliance pack.
-* `id` - The ID of the Compliance Pack.
-* `risk_level` - The Ris Level.
-* `status` - The status of the resource.
+* `description` - (String) The description of compliance pack.
+* `id` - (String) The ID of the Compliance Pack.
+* `risk_level` - (Int) The Ris Level.
+* `status` - (String) The status of the resource.
 
 ---
 
@@ -67,9 +67,9 @@ The packs supports the following attributes:
 
 The config_rules supports the following attributes:
 
-* `config_rule_id` - The ID of the rule.
+* `config_rule_id` - (String) The ID of the rule.
 * `config_rule_parameters` - A list of parameter rules.
-* `managed_rule_identifier` - Managed Rule Identifier.
+* `managed_rule_identifier` - (String) Managed Rule Identifier.
 
 ---
 
@@ -77,6 +77,6 @@ The config_rules supports the following attributes:
 
 The config_rule_parameters supports the following attributes:
 
-* `parameter_name` - The Parameter Name.
-* `parameter_value` - The Parameter Value.
-* `required` - Required.
+* `parameter_name` - (String) The Parameter Name.
+* `parameter_value` - (String) The Parameter Value.
+* `required` - (Bool) Required.

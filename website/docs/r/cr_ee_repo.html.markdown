@@ -69,15 +69,15 @@ resource "alicloud_cr_ee_repo" "example" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the Container Registry Enterprise Edition instance.
-* `namespace` - (Required, ForceNew) The name of the namespace to which the image repository belongs.
-* `name` - (Required, ForceNew) The name of the image repository.
-* `repo_type` - (Required) The type of the repository. Valid values:
+* `instance_id` - (Required, ForceNew, String) The ID of the Container Registry Enterprise Edition instance.
+* `namespace` - (Required, ForceNew, String) The name of the namespace to which the image repository belongs.
+* `name` - (Required, ForceNew, String) The name of the image repository.
+* `repo_type` - (Required, String) The type of the repository. Valid values:
   - `PUBLIC`: The repository is a public repository.
   - `PRIVATE`: The repository is a private repository.
-* `summary` - (Required) The summary about the repository.
-* `detail` - (Optional) The description of the repository.
-* `tag_immutability` - (Optional, Computed, Available since v1.283.0) Whether to enable image tag immutability. Valid values:
+* `summary` - (Required, String) The summary about the repository.
+* `detail` - (Optional, String) The description of the repository.
+* `tag_immutability` - (Optional, Computed, Bool, Available since v1.283.0) Whether to enable image tag immutability. Valid values:
   - `true`: Image tag immutability is enabled. Existing image tags in the repository cannot be overwritten.
   - `false`: Image tag immutability is disabled. Existing image tags can be overwritten.
 
@@ -86,7 +86,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Repository. It formats as `<instance_id>:<namespace>:<name>`.
-* `repo_id` - The ID of the repository.
+* `repo_id` - (String) The ID of the repository.
 
 ## Import
 

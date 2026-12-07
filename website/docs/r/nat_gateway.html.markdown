@@ -107,31 +107,31 @@ resource "alicloud_nat_gateway" "default" {
 
 The following arguments are supported:
 
-* `vpc_id` - (Required, ForceNew) The VPC ID.
-* `specification` - (Optional, Computed) The specification of the nat gateway. Valid values are `Large`, `Middle`, `Small`, `XLarge.1`. Effective when `internet_charge_type` is `PayBySpec` and `network_type` is `internet`. Details refer to [Nat Gateway Specification](https://help.aliyun.com/document_detail/203500.html).
-* `nat_gateway_name` - (Optional, Computed, Available since v1.121.0) Name of the nat gateway. The value can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin or end with a hyphen, and must not begin with http:// or https://. Defaults to `null`.
-* `description` - (Optional) Description of the nat gateway, This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Defaults to `null`.
-* `dry_run` - (Optional) Specifies whether to only precheck this request. Default value: `false`.
-* `force` - (Optional) Specifies whether to forcefully delete the NAT gateway.
-* `payment_type` - (Optional, ForceNew, Computed, Available since v1.121.0) The billing method of the NAT gateway. Valid values are `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`.
-* `period` - (Optional, Available since v1.45.0) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Valid values: `1-9`, `12`, `24`, `36`. At present, the provider does not support modify "period" and you can do that via web console.
+* `vpc_id` - (Required, ForceNew, String) The VPC ID.
+* `specification` - (Optional, Computed, String) The specification of the nat gateway. Valid values are `Large`, `Middle`, `Small`, `XLarge.1`. Effective when `internet_charge_type` is `PayBySpec` and `network_type` is `internet`. Details refer to [Nat Gateway Specification](https://help.aliyun.com/document_detail/203500.html).
+* `nat_gateway_name` - (Optional, Computed, String, Available since v1.121.0) Name of the nat gateway. The value can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin or end with a hyphen, and must not begin with http:// or https://. Defaults to `null`.
+* `description` - (Optional, String) Description of the nat gateway, This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Defaults to `null`.
+* `dry_run` - (Optional, Bool) Specifies whether to only precheck this request. Default value: `false`.
+* `force` - (Optional, Bool) Specifies whether to forcefully delete the NAT gateway.
+* `payment_type` - (Optional, ForceNew, Computed, String, Available since v1.121.0) The billing method of the NAT gateway. Valid values are `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`.
+* `period` - (Optional, Int, Available since v1.45.0) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Valid values: `1-9`, `12`, `24`, `36`. At present, the provider does not support modify "period" and you can do that via web console.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 
   -> **NOTE:** International station only supports `Subscription`.
-* `nat_type` - (Optional, Computed, Available since v1.102.0) The type of NAT gateway. Valid values: `Enhanced`, `Normal`.
+* `nat_type` - (Optional, Computed, String, Available since v1.102.0) The type of NAT gateway. Valid values: `Enhanced`, `Normal`.
 
   -> **NOTE:** From version 1.137.0, `nat_type` cannot be set to `Normal`. The parameter is immutable after resource creation.
-* `vswitch_id` - (Optional, Available since v1.102.0) The id of VSwitch. The parameter is immutable after resource creation.
-* `internet_charge_type` - (Optional, ForceNew, Computed, Available since v1.121.0) The internet charge type. Valid values `PayByLcu`, `PayBySpec`. The `PayByLcu` is only support enhanced NAT.
+* `vswitch_id` - (Optional, String, Available since v1.102.0) The id of VSwitch. The parameter is immutable after resource creation.
+* `internet_charge_type` - (Optional, ForceNew, Computed, String, Available since v1.121.0) The internet charge type. Valid values `PayByLcu`, `PayBySpec`. The `PayByLcu` is only support enhanced NAT.
 
   -> **NOTE:** From version 1.137.0, `internet_charge_type` cannot be set to `PayBySpec`.
-* `tags` - (Optional, Available since v1.121.0) The tags of NAT gateway.
-* `deletion_protection` - (Optional, Computed, Available since v1.124.4) Whether enable the deletion protection or not. Default value: `false`.
+* `tags` - (Optional, Map, Available since v1.121.0) The tags of NAT gateway.
+* `deletion_protection` - (Optional, Computed, Bool, Available since v1.124.4) Whether enable the deletion protection or not. Default value: `false`.
   - true: Enable deletion protection.
   - false: Disable deletion protection.
-* `network_type` - (Optional, Computed, Available since v1.136.0) Indicates the type of the created NAT gateway. Valid values `internet` and `intranet`. `internet`: Internet NAT Gateway. `intranet`: VPC NAT Gateway. The parameter is immutable after resource creation.
-* `eip_bind_mode` - (Optional, Computed, Available since v1.184.0) The EIP binding mode of the NAT gateway. Default value: `MULTI_BINDED`. Valid values:
+* `network_type` - (Optional, Computed, String, Available since v1.136.0) Indicates the type of the created NAT gateway. Valid values `internet` and `intranet`. `internet`: Internet NAT Gateway. `intranet`: VPC NAT Gateway. The parameter is immutable after resource creation.
+* `eip_bind_mode` - (Optional, Computed, String, Available since v1.184.0) The EIP binding mode of the NAT gateway. Default value: `MULTI_BINDED`. Valid values:
   - `MULTI_BINDED`: Multi EIP network card visible mode.
   - `NAT`: EIP normal mode, compatible with IPv4 gateway.
 * `icmp_reply_enabled` - (Optional, Computed, Bool, Available since v1.235.0) Specifies whether to enable ICMP retrieval. Default value: `true`. Valid values:
@@ -141,14 +141,14 @@ The following arguments are supported:
   - `true`: Enable.
   - `false`: Disable.
 * `access_mode` - (Optional, ForceNew, Computed, Set, Available since v1.235.0) The access mode for reverse access to the VPC NAT gateway. See [`access_mode`](#access_mode) below.
-* `availability_mode` - (Optional, ForceNew, Computed, Available since v1.285.0) The disaster recovery mode of the NAT gateway.
+* `availability_mode` - (Optional, ForceNew, Computed, String, Available since v1.285.0) The disaster recovery mode of the NAT gateway.
 
   -> **NOTE:** `availability_mode` requires `nat_type` to be set to `Enhanced`. Valid values:
 
   - `CrossAZ`: cross-zone disaster recovery (default). The NAT gateway is deployed across multiple zones.
   - `SingleAZ`: single-zone disaster recovery. The NAT gateway is deployed in a single zone.
-* `name` - (Optional, Deprecated since v1.121.0) Field `name` has been deprecated from provider version 1.121.0. New field `nat_gateway_name` instead.
-* `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.121.0) Field `instance_charge_type` has been deprecated from provider version 1.121.0. New field `payment_type` instead.
+* `name` - (Optional, Deprecated since v1.121.0, String) Field `name` has been deprecated from provider version 1.121.0. New field `nat_gateway_name` instead.
+* `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.121.0, String) Field `instance_charge_type` has been deprecated from provider version 1.121.0. New field `payment_type` instead.
 
   -> **NOTE:** From version 1.194.0, `eip_bind_mode` can be modified. If the `eip_bind_mode` parameter is set to `MULTI_BINDED` when the NAT gateway is created, you can change the value of this parameter from `MULTI_BINDED` to `NAT`. If the `eip_bind_mode` parameter is set to `NAT` when the NAT gateway is created, you cannot change the value of this parameter from `NAT` to `MULTI_BINDED`.
 
@@ -160,12 +160,12 @@ The following arguments are supported:
 
 The access_mode supports the following:
 
-* `mode_value` - (Optional, ForceNew, Computed) The mode of Access. Valid values:
+* `mode_value` - (Optional, ForceNew, Computed, String) The mode of Access. Valid values:
   - `route`: Route mode.
   - `tunnel`: Tunnel mode.
 
   -> **NOTE:** If `mode_value` is specified, `private_link_enabled` must be set to `true`.
-* `tunnel_type` - (Optional, ForceNew, Computed) The type of Tunnel. Valid values: `geneve`.
+* `tunnel_type` - (Optional, ForceNew, Computed, String) The type of Tunnel. Valid values: `geneve`.
 
   -> **NOTE:** `tunnel_type` takes effect only if `mode_value` is set to `tunnel`.
 
@@ -174,9 +174,9 @@ The access_mode supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the nat gateway.
-* `snat_table_ids` - The nat gateway will auto create a snat item.
-* `forward_table_ids` - The nat gateway will auto create a forward item.
-* `status` - (Available since v1.121.0) The status of NAT gateway.
+* `snat_table_ids` - (String) The nat gateway will auto create a snat item.
+* `forward_table_ids` - (String) The nat gateway will auto create a forward item.
+* `status` - (String, Available since v1.121.0) The status of NAT gateway.
 
 ## Timeouts
 

@@ -55,18 +55,18 @@ resource "alicloud_ssl_certificates_service_company" "default" {
 
 The following arguments are supported:
 
-* `city` - (Required) The city where the company is located.
-* `company_address` - (Required) The address of the company.
-* `company_code` - (Required) The code of the company.
-* `company_email` - (Optional) The email address of the company.
-* `company_name` - (Required) The name of the company.
-* `company_phone` - (Required) The contact phone number of the company.
+* `city` - (Required, String) The city where the company is located.
+* `company_address` - (Required, String) The address of the company.
+* `company_code` - (Required, String) The code of the company.
+* `company_email` - (Optional, String) The email address of the company.
+* `company_name` - (Required, String) The name of the company.
+* `company_phone` - (Required, String) The contact phone number of the company.
 * `company_type` - (Required, Int) The type of the company.
-* `country_code` - (Required) The country code of the company.
-* `department` - (Optional) The department of the company.
-* `lang` - (Required) The natural language of the content within the request and response.
-* `post_code` - (Required) The postal code of the company.
-* `province` - (Required) The province where the company is located.
+* `country_code` - (Required, String) The country code of the company.
+* `department` - (Optional, String) The department of the company.
+* `lang` - (Required, String) The natural language of the content within the request and response.
+* `post_code` - (Required, String) The postal code of the company.
+* `province` - (Required, String) The province where the company is located.
 
 ## Attributes Reference
 

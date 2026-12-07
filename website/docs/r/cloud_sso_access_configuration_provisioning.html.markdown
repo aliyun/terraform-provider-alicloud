@@ -73,11 +73,11 @@ resource "alicloud_cloud_sso_access_configuration_provisioning" "default" {
 
 The following arguments are supported:
 
-* `access_configuration_id` - (Required, ForceNew) The Access configuration ID.
-* `directory_id` - (Required, ForceNew) The ID of the Directory.
-* `target_id` - (Required, ForceNew) The ID of the target to create the resource range.
-* `target_type` - (Required, ForceNew) The type of the resource range target to be accessed. Valid values: `RD-Account`.
-* `status` - (Optional, Computed) The status of the resource. Valid values: `Provisioned`.
+* `access_configuration_id` - (Required, ForceNew, String) The Access configuration ID.
+* `directory_id` - (Required, ForceNew, String) The ID of the Directory.
+* `target_id` - (Required, ForceNew, String) The ID of the target to create the resource range.
+* `target_type` - (Required, ForceNew, String) The type of the resource range target to be accessed. Valid values: `RD-Account`.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Provisioned`.
 
 ## Attributes Reference
 

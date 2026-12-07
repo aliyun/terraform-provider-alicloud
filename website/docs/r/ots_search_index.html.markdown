@@ -235,10 +235,10 @@ resource "alicloud_ots_search_index" "default" {
 
 The following arguments are supported:
 
-* `instance_name` - (Required, ForceNew) The name of the OTS instance in which table will located.
-* `table_name` - (Required, ForceNew) The name of the OTS table. If changed, a new table would be created.
-* `index_name` - (Required, ForceNew) The index name of the OTS Table. If changed, a new index would be created.
-* `time_to_live` - (Optional, ForceNew) The index type of the OTS Table. Specifies the retention period of data in the search index. Unit: seconds. Default value: `-1`.
+* `instance_name` - (Required, ForceNew, String) The name of the OTS instance in which table will located.
+* `table_name` - (Required, ForceNew, String) The name of the OTS table. If changed, a new table would be created.
+* `index_name` - (Required, ForceNew, String) The index name of the OTS Table. If changed, a new index would be created.
+* `time_to_live` - (Optional, ForceNew, Int) The index type of the OTS Table. Specifies the retention period of data in the search index. Unit: seconds. Default value: `-1`.
   If the retention period exceeds the TTL value, OTS automatically deletes expired data.
 * `schema` - (Required, ForceNew) The schema of the search index. If changed, a new index would be created. See [`schema`](#schema) below.
 
@@ -258,16 +258,16 @@ The schema supports the following:
 
 The field_schema supports the following:
 
-* `field_name` - (Required, ForceNew) Specifies the name of the field in the search index. The value is used as a column name. A field in a search index can be a primary key column or an attribute column.
-* `field_type` - (Required, ForceNew) Specifies the type of the field. Type: String. Valid values: `Text`, `Long`, `Double`, `Boolean`, `Keyword`, `Date`, `GeoPoint`, `FuzzyKeyword`, `Nested`, `Vector`. The Provider supports `Nested` and `Vector` only as top-level fields.
-* `is_array` - (Optional, ForceNew) Specifies whether the value is an array. Type: Boolean. This parameter is not supported for `Nested`, `Vector` or `FuzzyKeyword` fields.
-* `index` - (Optional, ForceNew) Specifies whether to enable indexing for the column. Type: Boolean. Defaults to `true`. A `Nested` container may set this to `false`; virtual fields must set it to `true`.
-* `analyzer` - (Optional, ForceNew) Specifies the type of the analyzer that you want to use. Type: String. If fieldType is set to Text, you can configure this parameter. Otherwise, the default analyzer type single-word tokenization is used. Valid values: `SingleWord`, `Split`, `MinWord`, `MaxWord`, `Fuzzy`.
-* `enable_sort_and_agg` - (Optional, ForceNew) Specifies whether to enable sorting and aggregation. Type: Boolean. Sorting can be enabled only for fields for which `enable_sort_and_agg` is set to true. `Nested`, `Text` and `FuzzyKeyword` fields do not support sorting or aggregation.
-* `store` - (Optional, ForceNew) Specifies whether to store the value of the field in the search index. Type: Boolean. If you set store to true, you can read the value of the field from the search index without querying the data table. This improves query performance. This parameter is not supported for `Nested` fields. When omitted, `Vector`, `FuzzyKeyword` and virtual fields follow the SDK default (`false` for `Text`, `true` for the other types), while the other top-level field types (all except `Nested`, which does not support `store`) keep the previous behavior and are created with `store = false`.
+* `field_name` - (Required, ForceNew, String) Specifies the name of the field in the search index. The value is used as a column name. A field in a search index can be a primary key column or an attribute column.
+* `field_type` - (Required, ForceNew, String) Specifies the type of the field. Type: String. Valid values: `Text`, `Long`, `Double`, `Boolean`, `Keyword`, `Date`, `GeoPoint`, `FuzzyKeyword`, `Nested`, `Vector`. The Provider supports `Nested` and `Vector` only as top-level fields.
+* `is_array` - (Optional, ForceNew, Bool) Specifies whether the value is an array. Type: Boolean. This parameter is not supported for `Nested`, `Vector` or `FuzzyKeyword` fields.
+* `index` - (Optional, ForceNew, Bool) Specifies whether to enable indexing for the column. Type: Boolean. Defaults to `true`. A `Nested` container may set this to `false`; virtual fields must set it to `true`.
+* `analyzer` - (Optional, ForceNew, String) Specifies the type of the analyzer that you want to use. Type: String. If fieldType is set to Text, you can configure this parameter. Otherwise, the default analyzer type single-word tokenization is used. Valid values: `SingleWord`, `Split`, `MinWord`, `MaxWord`, `Fuzzy`.
+* `enable_sort_and_agg` - (Optional, ForceNew, Bool) Specifies whether to enable sorting and aggregation. Type: Boolean. Sorting can be enabled only for fields for which `enable_sort_and_agg` is set to true. `Nested`, `Text` and `FuzzyKeyword` fields do not support sorting or aggregation.
+* `store` - (Optional, ForceNew, Bool) Specifies whether to store the value of the field in the search index. Type: Boolean. If you set store to true, you can read the value of the field from the search index without querying the data table. This improves query performance. This parameter is not supported for `Nested` fields. When omitted, `Vector`, `FuzzyKeyword` and virtual fields follow the SDK default (`false` for `Text`, `true` for the other types), while the other top-level field types (all except `Nested`, which does not support `store`) keep the previous behavior and are created with `store = false`.
 * `date_format_list` - (Optional, ForceNew, Set) Specifies the date formats supported by a `Date` field; other field types do not support this argument. For backward compatibility, the Provider preserves the legacy passthrough behavior for a top-level `Date` field that omits this argument and does not add a local validation error. The OTS service currently requires a format for `Date` fields and may reject an omitted value. A `Date` sub-field of a `Nested` field must configure this argument. Use `epoch_second`, `epoch_millis`, `epoch_micros` or `epoch_nanos` for numeric timestamps, or a custom format matching string date values such as `yyyy-MM-dd HH:mm:ss.SSS`. The Provider does not validate the format strings and the service performs the final check. Available since v2.4.0.
-* `is_virtual_field` - (Optional, ForceNew) Specifies whether the field is a virtual column. Type: Boolean. When set to `true`, `source_field_name` is required and `index` must be `true`. This parameter is not supported for `Nested` fields. Available since v2.4.0.
-* `source_field_name` - (Optional, ForceNew) Specifies the data table column that provides the values of a virtual column. Type: String. Exactly one source column is supported, it must exist in the data table, and its type must map to the target search index field type. Only valid together with `is_virtual_field = true`. See [Virtual columns](https://help.aliyun.com/zh/tablestore/table-store-service/virtual-columns). Available since v2.4.0.
+* `is_virtual_field` - (Optional, ForceNew, Bool) Specifies whether the field is a virtual column. Type: Boolean. When set to `true`, `source_field_name` is required and `index` must be `true`. This parameter is not supported for `Nested` fields. Available since v2.4.0.
+* `source_field_name` - (Optional, ForceNew, String) Specifies the data table column that provides the values of a virtual column. Type: String. Exactly one source column is supported, it must exist in the data table, and its type must map to the target search index field type. Only valid together with `is_virtual_field = true`. See [Virtual columns](https://help.aliyun.com/zh/tablestore/table-store-service/virtual-columns). Available since v2.4.0.
 * `vector_options` - (Optional, ForceNew, List) The vector settings of a field whose `field_type` is `Vector`. Required for `Vector` fields and not supported for other field types. See [`vector_options`](#schema-field_schema-vector_options) below. Available since v2.4.0.
 * `sub_field_schemas` - (Optional, ForceNew, Set) The sub-fields of a top-level field whose `field_type` is `Nested`; required in that case. Only one nesting level is supported. See [`sub_field_schemas`](#schema-field_schema-sub_field_schemas) below. Available since v2.4.0.
 
@@ -279,9 +279,9 @@ The field_schema supports the following:
 
 The vector_options supports the following:
 
-* `data_type` - (Optional, ForceNew) The data type of the vector. Type: String. Valid values: `float32`. Required by the service. Available since v2.4.0.
-* `dimension` - (Optional, ForceNew) The number of dimensions of the vector. Type: Int. Valid values: `1` to `4096`. Required by the service. Available since v2.4.0.
-* `metric_type` - (Optional, ForceNew) The similarity metric. Type: String. Valid values: `euclidean`, `cosine`, `dot_product`. Required by the service. Available since v2.4.0.
+* `data_type` - (Optional, ForceNew, String) The data type of the vector. Type: String. Valid values: `float32`. Required by the service. Available since v2.4.0.
+* `dimension` - (Optional, ForceNew, Int) The number of dimensions of the vector. Type: Int. Valid values: `1` to `4096`. Required by the service. Available since v2.4.0.
+* `metric_type` - (Optional, ForceNew, String) The similarity metric. Type: String. Valid values: `euclidean`, `cosine`, `dot_product`. Required by the service. Available since v2.4.0.
 
 ---
 
@@ -289,16 +289,16 @@ The vector_options supports the following:
 
 The sub_field_schemas describes one sub-field of a `Nested` field and supports the following:
 
-* `field_name` - (Required, ForceNew) Specifies the name of the sub-field in the search index. Type: String. Available since v2.4.0.
-* `field_type` - (Required, ForceNew) Specifies the type of the sub-field. Type: String. Valid values: `Text`, `Long`, `Double`, `Boolean`, `Keyword`, `Date`, `GeoPoint`, `FuzzyKeyword`. The Provider does not support `Nested` or `Vector` sub-fields. Available since v2.4.0.
-* `is_array` - (Optional, ForceNew) Specifies whether the value of the sub-field is an array. Type: Boolean. `FuzzyKeyword` sub-fields do not support arrays. Available since v2.4.0.
-* `index` - (Optional, ForceNew) Specifies whether to enable indexing for the sub-field. Type: Boolean. Defaults to `true`. Available since v2.4.0.
-* `analyzer` - (Optional, ForceNew) Specifies the type of the analyzer of the sub-field. Type: String. Applies to `Text` sub-fields. Valid values: `SingleWord`, `Split`, `MinWord`, `MaxWord`, `Fuzzy`. Available since v2.4.0.
-* `enable_sort_and_agg` - (Optional, ForceNew) Specifies whether to enable sorting and aggregation for the sub-field. Type: Boolean. `Text` and `FuzzyKeyword` sub-fields do not support sorting or aggregation. Available since v2.4.0.
-* `store` - (Optional, ForceNew) Specifies whether to store the value of the sub-field in the search index. Type: Boolean. When omitted, the field follows the SDK default: `false` for `Text` and `true` for the other supported sub-field types. Available since v2.4.0.
+* `field_name` - (Required, ForceNew, String) Specifies the name of the sub-field in the search index. Type: String. Available since v2.4.0.
+* `field_type` - (Required, ForceNew, String) Specifies the type of the sub-field. Type: String. Valid values: `Text`, `Long`, `Double`, `Boolean`, `Keyword`, `Date`, `GeoPoint`, `FuzzyKeyword`. The Provider does not support `Nested` or `Vector` sub-fields. Available since v2.4.0.
+* `is_array` - (Optional, ForceNew, Bool) Specifies whether the value of the sub-field is an array. Type: Boolean. `FuzzyKeyword` sub-fields do not support arrays. Available since v2.4.0.
+* `index` - (Optional, ForceNew, Bool) Specifies whether to enable indexing for the sub-field. Type: Boolean. Defaults to `true`. Available since v2.4.0.
+* `analyzer` - (Optional, ForceNew, String) Specifies the type of the analyzer of the sub-field. Type: String. Applies to `Text` sub-fields. Valid values: `SingleWord`, `Split`, `MinWord`, `MaxWord`, `Fuzzy`. Available since v2.4.0.
+* `enable_sort_and_agg` - (Optional, ForceNew, Bool) Specifies whether to enable sorting and aggregation for the sub-field. Type: Boolean. `Text` and `FuzzyKeyword` sub-fields do not support sorting or aggregation. Available since v2.4.0.
+* `store` - (Optional, ForceNew, Bool) Specifies whether to store the value of the sub-field in the search index. Type: Boolean. When omitted, the field follows the SDK default: `false` for `Text` and `true` for the other supported sub-field types. Available since v2.4.0.
 * `date_format_list` - (Optional, ForceNew, Set) Specifies the date formats supported by a `Date` sub-field; other sub-field types do not support this argument. This parameter is required when the sub-field `field_type` is `Date`. Use `epoch_second`, `epoch_millis`, `epoch_micros` or `epoch_nanos` for numeric timestamps, or a custom format matching string date values such as `yyyy-MM-dd HH:mm:ss.SSS`. The Provider does not validate the format strings and the service performs the final check. Available since v2.4.0.
-* `is_virtual_field` - (Optional, ForceNew) Specifies whether the sub-field is a virtual column. Type: Boolean. When set to `true`, `source_field_name` is required and `index` must be `true`. Available since v2.4.0.
-* `source_field_name` - (Optional, ForceNew) Specifies the data table column that provides the values of a virtual sub-field. Type: String. Exactly one source column is supported, it must exist in the data table, and its type must map to the target search index sub-field type. Only valid together with `is_virtual_field = true`. See [Virtual columns](https://help.aliyun.com/zh/tablestore/table-store-service/virtual-columns). Available since v2.4.0.
+* `is_virtual_field` - (Optional, ForceNew, Bool) Specifies whether the sub-field is a virtual column. Type: Boolean. When set to `true`, `source_field_name` is required and `index` must be `true`. Available since v2.4.0.
+* `source_field_name` - (Optional, ForceNew, String) Specifies the data table column that provides the values of a virtual sub-field. Type: String. Exactly one source column is supported, it must exist in the data table, and its type must map to the target search index sub-field type. Only valid together with `is_virtual_field = true`. See [Virtual columns](https://help.aliyun.com/zh/tablestore/table-store-service/virtual-columns). Available since v2.4.0.
 
 ---
 
@@ -306,7 +306,7 @@ The sub_field_schemas describes one sub-field of a `Nested` field and supports t
 
 The index_setting supports the following:
 
-* `routing_fields` - (Optional, ForceNew) Specifies custom routing fields. You can specify some primary key columns as routing fields. Tablestore distributes data that is written to a search index across different partitions based on the specified routing fields. The data whose routing field values are the same is distributed to the same partition.
+* `routing_fields` - (Optional, ForceNew, List) Specifies custom routing fields. You can specify some primary key columns as routing fields. Tablestore distributes data that is written to a search index across different partitions based on the specified routing fields. The data whose routing field values are the same is distributed to the same partition.
 
 ---
 
@@ -322,19 +322,19 @@ The index_sort supports the following:
 
 The sorter supports the following:
 
-* `sorter_type` - (Optional, ForceNew) Data is sorted by Which fields or keys. valid values: `PrimaryKeySort`, `FieldSort`.
-* `order` - (Optional, ForceNew) The sort order. Data can be sorted in ascending(`Asc`) or descending(`Desc`) order. Default value: `Asc`.
-* `field_name` - (Optional, ForceNew) The name of the field that is used to sort data. only required if `sorter_type` is FieldSort.
-* `mode` - (Optional, ForceNew) The sorting method that is used when the field contains multiple values. valid values: `Min`, `Max`, `Avg`. only required if `sorter_type` is FieldSort.
+* `sorter_type` - (Optional, ForceNew, String) Data is sorted by Which fields or keys. valid values: `PrimaryKeySort`, `FieldSort`.
+* `order` - (Optional, ForceNew, String) The sort order. Data can be sorted in ascending(`Asc`) or descending(`Desc`) order. Default value: `Asc`.
+* `field_name` - (Optional, ForceNew, String) The name of the field that is used to sort data. only required if `sorter_type` is FieldSort.
+* `mode` - (Optional, ForceNew, String) The sorting method that is used when the field contains multiple values. valid values: `Min`, `Max`, `Avg`. only required if `sorter_type` is FieldSort.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
-* `index_id` - The index id of the search index which could not be changed.
-* `create_time` - The search index create time.
-* `sync_phase` - The search index sync phase. possible values: `Full`, `Incr`.
-* `current_sync_timestamp` - The timestamp for sync phase.
+* `index_id` - (String) The index id of the search index which could not be changed.
+* `create_time` - (Int) The search index create time.
+* `sync_phase` - (String) The search index sync phase. possible values: `Full`, `Incr`.
+* `current_sync_timestamp` - (Int) The timestamp for sync phase.
 
 ## Timeouts
 

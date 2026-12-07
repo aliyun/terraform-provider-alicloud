@@ -28,10 +28,10 @@ output "oos_state_configuration_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of State Configuration IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `resource_group_id` - (Optional) The ID of the resource group.
-* `tags` - (Optional) The tag of the resource.
+* `ids` - (Optional, Computed, List)  A list of State Configuration IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `resource_group_id` - (Optional, String) The ID of the resource group.
+* `tags` - (Optional, Map) The tag of the resource.
 
 ## Attributes Reference
 
@@ -45,18 +45,18 @@ The following attributes are exported in addition to the arguments listed above:
 
 The configurations supports the following attributes:
 
-* `configure_mode` - The configuration mode.
-* `create_time` - The creation time.
-* `update_time` - The time when the configuration is updated.
-* `description` - The description.
-* `id` - The ID of the State Configuration.
-* `parameters` - The parameters.
-* `resource_group_id` - The ID of the resource group.
-* `schedule_expression` - The schedule expression.
-* `schedule_type` - The schedule type.
-* `state_configuration_id` - The ID of the final state configuration.
-* `tags` - The tag of the resource.
-* `targets` - The target resource.
-* `template_id` - The ID of the template.
-* `template_name` - The name of the template.
-* `template_version` - The version of the template.
+* `configure_mode` - (String) The configuration mode.
+* `create_time` - (String) The creation time.
+* `update_time` - (String) The time when the configuration is updated.
+* `description` - (String) The description.
+* `id` - (String) The ID of the State Configuration.
+* `parameters` - (String) The parameters.
+* `resource_group_id` - (String) The ID of the resource group.
+* `schedule_expression` - (String) The schedule expression.
+* `schedule_type` - (String) The schedule type.
+* `state_configuration_id` - (String) The ID of the final state configuration.
+* `tags` - (Map) The tag of the resource.
+* `targets` - (String) The target resource.
+* `template_id` - (String) The ID of the template.
+* `template_name` - (String) The name of the template.
+* `template_version` - (String) The version of the template.

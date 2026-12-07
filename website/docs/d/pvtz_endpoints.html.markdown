@@ -39,16 +39,16 @@ output "pvtz_endpoint_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Endpoint IDs.
-* `name_regex` - (Optional) A regex string to filter results by Endpoint name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid values: `CHANGE_FAILED`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
+* `ids` - (Optional, Computed, List)  A list of Endpoint IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Endpoint name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid values: `CHANGE_FAILED`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Endpoint names.
+* `names` - (List) A list of Endpoint names.
 * `endpoints` - A list of Pvtz Endpoints.
 
 ---
@@ -57,15 +57,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The endpoints supports the following attributes:
 
-* `create_time` - The creation time of the resource.
-* `endpoint_name` - The name of the resource.
-* `id` - The ID of the Endpoint.
+* `create_time` - (String) The creation time of the resource.
+* `endpoint_name` - (String) The name of the resource.
+* `id` - (String) The ID of the Endpoint.
 * `ip_configs` - The Ip Configs.
-* `security_group_id` - The ID of the Security Group.
-* `status` - The status of the resource. Valid values: `CHANGE_FAILED`, `CHANGE_INIT`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
-* `vpc_id` - The VPC ID.
-* `vpc_name` - The name of the VPC.
-* `vpc_region_id` - The Region of the VPC.
+* `security_group_id` - (String) The ID of the Security Group.
+* `status` - (String) The status of the resource. Valid values: `CHANGE_FAILED`, `CHANGE_INIT`, `EXCEPTION`, `FAILED`, `INIT`, `SUCCESS`.
+* `vpc_id` - (String) The VPC ID.
+* `vpc_name` - (String) The name of the VPC.
+* `vpc_region_id` - (String) The Region of the VPC.
 
 ---
 
@@ -73,9 +73,9 @@ The endpoints supports the following attributes:
 
 The ip_configs supports the following attributes:
 
-* `ip` - The IP address within the parameter range of the subnet mask.
+* `ip` - (String) The IP address within the parameter range of the subnet mask.
 
   -> **NOTE:** It is recommended to use the IP address assigned by the system.
-* `vswitch_id` - The Vswitch id.
-* `zone_id` - The Zone ID.
-* `cidr_block` - The Subnet mask.
+* `vswitch_id` - (String) The Vswitch id.
+* `zone_id` - (String) The Zone ID.
+* `cidr_block` - (String) The Subnet mask.

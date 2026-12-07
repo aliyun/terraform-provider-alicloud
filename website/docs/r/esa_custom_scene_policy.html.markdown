@@ -56,16 +56,16 @@ resource "alicloud_esa_custom_scene_policy" "default" {
 
 The following arguments are supported:
 
-* `custom_scene_policy_name` - (Required) The policy name.
-* `start_time` - (Optional, Computed, Available since v1.281.0) The time when the policy takes effect.
+* `custom_scene_policy_name` - (Required, String) The policy name.
+* `start_time` - (Optional, Computed, String, Available since v1.281.0) The time when the policy takes effect.
 The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
-* `end_time` - (Required) The time when the policy expires.
+* `end_time` - (Required, String) The time when the policy expires.
 The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
-* `site_ids` - (Required) The IDs of the sites to associate with the policy. Separate multiple site IDs with commas.
-* `template` - (Required) The name of the policy template. Valid value:
+* `site_ids` - (Required, String) The IDs of the sites to associate with the policy. Separate multiple site IDs with commas.
+* `template` - (Required, String) The name of the policy template. Valid value:
   - `promotion`: major events.
-* `status` - (Optional, Computed) Policy effective status. Valid values: `Disabled`, `Running`.
-* `create_time` - (Optional, Deprecated since v1.281.0) Field `create_time` has been deprecated from provider version 1.281.0. New field `start_time` instead.
+* `status` - (Optional, Computed, String) Policy effective status. Valid values: `Disabled`, `Running`.
+* `create_time` - (Optional, Deprecated since v1.281.0, String) Field `create_time` has been deprecated from provider version 1.281.0. New field `start_time` instead.
 
 ## Attributes Reference
 

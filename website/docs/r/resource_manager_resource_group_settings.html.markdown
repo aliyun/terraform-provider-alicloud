@@ -43,8 +43,8 @@ Terraform cannot destroy resource `alicloud_resource_manager_resource_group_sett
 
 The following arguments are supported:
 
-* `resource_group_admin_setting_status` - (Required) Specifies whether to designate the resource creator as the administrator of the resource group. When enabled, the user who creates a resource is automatically set as the administrator of the resource group that the resource belongs to. This maps to the `CreatorAsAdmin` parameter of the UpdateResourceGroupAdminSetting API.
-* `resource_group_notification_setting_status` - (Optional) Specifies whether to enable notifications when resources are automatically transferred to the default resource group. When enabled, a notification is sent upon automatic transfer of resources to the default resource group. This maps to the `ResourceGroupNotificationEnableStatus` field returned by GetResourceGroupNotificationSetting, and is toggled through the EnableResourceGroupNotification and DisableResourceGroupNotification APIs.
+* `resource_group_admin_setting_status` - (Required, Bool) Specifies whether to designate the resource creator as the administrator of the resource group. When enabled, the user who creates a resource is automatically set as the administrator of the resource group that the resource belongs to. This maps to the `CreatorAsAdmin` parameter of the UpdateResourceGroupAdminSetting API.
+* `resource_group_notification_setting_status` - (Optional, Bool) Specifies whether to enable notifications when resources are automatically transferred to the default resource group. When enabled, a notification is sent upon automatic transfer of resources to the default resource group. This maps to the `ResourceGroupNotificationEnableStatus` field returned by GetResourceGroupNotificationSetting, and is toggled through the EnableResourceGroupNotification and DisableResourceGroupNotification APIs.
 
 ## Attributes Reference
 

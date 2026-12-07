@@ -15,21 +15,21 @@ description: |-
 
 The following arguments are supported:
 
-* `domain_name` - (Required) The domain name associated with the records.
-* `host_record_regex` - (Optional) A regex string to filter results by host record.
-* `value_regex` - (Optional) A regex string to filter results by record value.
-* `type` - (Optional) The type of the domain record. Valid values: `A`, `NS`, `MX`, `TXT`, `CNAME`, `SRV`, `AAAA`, `CAA`, `REDIRECT_URL` and `FORWORD_URL`.
-* `line` - (Optional) The ISP line of the record.
-* `status` - (Optional) The status of the record. Valid values: `enable` and `disable`.
-* `is_locked` - (Optional) Whether the record is locked.
-* `ids` - (Optional, Computed) A list of record IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `domain_name` - (Required, String) The domain name associated with the records.
+* `host_record_regex` - (Optional, String) A regex string to filter results by host record.
+* `value_regex` - (Optional, String) A regex string to filter results by record value.
+* `type` - (Optional, String) The type of the domain record. Valid values: `A`, `NS`, `MX`, `TXT`, `CNAME`, `SRV`, `AAAA`, `CAA`, `REDIRECT_URL` and `FORWORD_URL`.
+* `line` - (Optional, String) The ISP line of the record.
+* `status` - (Optional, String) The status of the record. Valid values: `enable` and `disable`.
+* `is_locked` - (Optional, Bool) Whether the record is locked.
+* `ids` - (Optional, Computed, List) A list of record IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `urls` - A list of record URLs.
+* `urls` - (List) A list of record URLs.
 * `records` - A list of records.
 
 ---
@@ -38,13 +38,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The records supports the following attributes:
 
-* `record_id` - The ID of the record.
-* `domain_name` - The domain name associated with the record.
-* `host_record` - The host record.
-* `type` - The type of the record.
-* `value` - The value of the record.
-* `ttl` - The TTL of the record.
-* `priority` - The priority of the MX record.
-* `line` - The ISP line of the record.
-* `status` - The status of the record.
-* `locked` - Whether the record is locked.
+* `record_id` - (String) The ID of the record.
+* `domain_name` - (String) The domain name associated with the record.
+* `host_record` - (String) The host record.
+* `type` - (String) The type of the record.
+* `value` - (String) The value of the record.
+* `ttl` - (Float) The TTL of the record.
+* `priority` - (Int) The priority of the MX record.
+* `line` - (String) The ISP line of the record.
+* `status` - (String) The status of the record.
+* `locked` - (Bool) Whether the record is locked.

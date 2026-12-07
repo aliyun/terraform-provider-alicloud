@@ -69,21 +69,21 @@ resource "alicloud_hbr_replication_vault" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of the backup vault.
-* `encrypt_type` - (Optional, ForceNew, Computed, Available since v1.252.0) The encryption type of the backup vault.
-* `kms_key_id` - (Optional, ForceNew, Available since v1.252.0) Alibaba Cloud KMS custom Key or Alias. This parameter is required only when EncryptType = KMS.
-* `replication_source_region_id` - (Required, ForceNew) The region ID of the source backup vault.
-* `replication_source_vault_id` - (Required, ForceNew) The vault ID of the source backup vault.
-* `vault_name` - (Required) The name of the backup vault.
-* `vault_storage_class` - (Optional, ForceNew, Computed) Backup Vault Storage Class
+* `description` - (Optional, String) The description of the backup vault.
+* `encrypt_type` - (Optional, ForceNew, Computed, String, Available since v1.252.0) The encryption type of the backup vault.
+* `kms_key_id` - (Optional, ForceNew, String, Available since v1.252.0) Alibaba Cloud KMS custom Key or Alias. This parameter is required only when EncryptType = KMS.
+* `replication_source_region_id` - (Required, ForceNew, String) The region ID of the source backup vault.
+* `replication_source_vault_id` - (Required, ForceNew, String) The vault ID of the source backup vault.
+* `vault_name` - (Required, String) The name of the backup vault.
+* `vault_storage_class` - (Optional, ForceNew, Computed, String) Backup Vault Storage Class
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `region_id` - RegionId
-* `status` - The status of the mirror backup vault.
+* `region_id` - (String) RegionId
+* `status` - (String) The status of the mirror backup vault.
 
 ## Timeouts
 

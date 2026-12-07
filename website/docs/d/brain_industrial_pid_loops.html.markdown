@@ -35,19 +35,19 @@ output "first_brain_industrial_pid_loop_id" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Whether to detail the Pid Loops. Default to `false`. When it is set to `true`, the data source will query the Pid Loop details by `GetLoop`.
-* `ids` - (Optional, Computed)  A list of Pid Loop IDs.
-* `name_regex` - (Optional) A regex string to filter results by Pid Loop name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `pid_loop_name` - (Optional) The name of Pid Loop.
-* `pid_project_id` - (Required) The pid project id.
-* `status` - (Optional) The status of Pid Loop.
+* `enable_details` - (Optional, Bool) Whether to detail the Pid Loops. Default to `false`. When it is set to `true`, the data source will query the Pid Loop details by `GetLoop`.
+* `ids` - (Optional, Computed, List)  A list of Pid Loop IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Pid Loop name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `pid_loop_name` - (Optional, String) The name of Pid Loop.
+* `pid_project_id` - (Required, String) The pid project id.
+* `status` - (Optional, String) The status of Pid Loop.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Pid Loop names.
+* `names` - (List) A list of Pid Loop names.
 * `loops` - A list of Brain Industrial Pid Loops.
 
 ---
@@ -56,13 +56,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The loops supports the following attributes:
 
-* `id` - The ID of the Pid Loop.
-* `pid_loop_configuration` - The configuration of Pid Loop.
-* `pid_loop_dcs_type` - The dcs type of Pid Loop.
-* `pid_loop_desc` - The description of Pid Loop.
-* `pid_loop_id` - The ID of the Pid Loop.
-* `pid_loop_is_crucial` - Whether is crucial Pid Loop.
-* `pid_loop_name` - The name of Pid Loop.
-* `pid_loop_type` - The type of Pid Loop.
-* `pid_project_id` - The pid project id of Pid Loop.
-* `status` - The status of Pid Loop.
+* `id` - (String) The ID of the Pid Loop.
+* `pid_loop_configuration` - (String) The configuration of Pid Loop.
+* `pid_loop_dcs_type` - (String) The dcs type of Pid Loop.
+* `pid_loop_desc` - (String) The description of Pid Loop.
+* `pid_loop_id` - (String) The ID of the Pid Loop.
+* `pid_loop_is_crucial` - (Bool) Whether is crucial Pid Loop.
+* `pid_loop_name` - (String) The name of Pid Loop.
+* `pid_loop_type` - (String) The type of Pid Loop.
+* `pid_project_id` - (String) The pid project id of Pid Loop.
+* `status` - (String) The status of Pid Loop.

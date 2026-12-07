@@ -59,9 +59,9 @@ resource "alicloud_event_bridge_event_source" "default" {
 
 The following arguments are supported:
 
-* `event_bus_name` - (Required, ForceNew) The name of the event bus to which the event source is attached.
-* `event_source_name` - (Required, ForceNew) The name of the event source.
-* `external_source_type` - (Optional) The type of the external data source. Valid values: `RabbitMQ`, `RocketMQ` and `MNS`.
+* `event_bus_name` - (Required, ForceNew, String) The name of the event bus to which the event source is attached.
+* `event_source_name` - (Required, ForceNew, String) The name of the event source.
+* `external_source_type` - (Optional, String) The type of the external data source. Valid values: `RabbitMQ`, `RocketMQ` and `MNS`.
 * `external_source_config`- (Optional, Map) The configuration of the external data source.
   When `external_source_type` is `RabbitMQ`, The following attributes are supported:
   `RegionId` - The region ID of RabbitMQ.
@@ -76,8 +76,8 @@ The following arguments are supported:
   `GroupID` - The group ID of consumer.
   When `external_source_type` is `MNS`, The following attributes are supported:
   `QueueName` - The queue name of MNS.
-* `description` - (Optional) The description of the event source.
-* `linked_external_source` - (Optional) Specifies whether to connect to an external data source. Default value: `false`.
+* `description` - (Optional, String) The description of the event source.
+* `linked_external_source` - (Optional, Bool) Specifies whether to connect to an external data source. Default value: `false`.
 
 ## Attributes Reference
 

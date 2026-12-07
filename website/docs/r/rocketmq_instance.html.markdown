@@ -98,15 +98,15 @@ resource "alicloud_rocketmq_instance" "default" {
 The following arguments are supported:
 
 * `acl_info` - (Optional, Computed, Set, Available since v1.245.0) The access control list for the instance. See [`acl_info`](#acl_info) below.
-* `auto_renew` - (Optional) Whether to enable auto-renewal. This parameter is only applicable when the payment type for the instance is Subscription (prepaid).
+* `auto_renew` - (Optional, Bool) Whether to enable auto-renewal. This parameter is only applicable when the payment type for the instance is Subscription (prepaid).
   - true: Enable auto-renewal
   - false: Disable auto-renewal
 * `auto_renew_period` - (Optional, Int) Auto-renewal period. This parameter is only valid when auto-renewal is enabled. Unit: months.
 
   The values can be as follows:
   - Monthly renewal: 1, 2, 3, 6, 12
-* `auto_renew_period_unit` - (Optional, Computed) The minimum periodic unit for the duration of auto-renewal. This parameter is only valid when auto-renewal is enabled. Valid values: `Month`, `Year`.
-* `commodity_code` - (Optional, ForceNew, Computed, Available since v1.231.0) Commodity code
+* `auto_renew_period_unit` - (Optional, Computed, String) The minimum periodic unit for the duration of auto-renewal. This parameter is only valid when auto-renewal is enabled. Valid values: `Month`, `Year`.
+* `commodity_code` - (Optional, ForceNew, Computed, String, Available since v1.231.0) Commodity code
 
   Domestic station (China) values:
 
@@ -123,10 +123,10 @@ The following arguments are supported:
   ons_rmqpost_public_intl: Pay-As-You-Go instance
 
   ons_rmqsrvlesspost_public_intl: Serverless instance
-* `instance_name` - (Optional) The name of instance
+* `instance_name` - (Optional, String) The name of instance
 * `ip_whitelists` - (Optional, Computed, Set, Available since v1.245.0) The ip whitelist.
 * `network_info` - (Required, Set) Instance network configuration information See [`network_info`](#network_info) below.
-* `payment_type` - (Required, ForceNew) The payment type for the instance. Alibaba Cloud Message Queue RocketMQ version supports two types of payment:
+* `payment_type` - (Required, ForceNew, String) The payment type for the instance. Alibaba Cloud Message Queue RocketMQ version supports two types of payment:
 
   The parameter values are as follows:
   - PayAsYouGo: Pay-as-you-go, a post-payment model where you pay after usage.
@@ -138,23 +138,23 @@ The following arguments are supported:
   The values can be as follows:
   - Monthly purchase: 1, 2, 3, 4, 5, 6
   - Annual purchase: 1, 2, 3
-* `period_unit` - (Optional, Computed) The minimum periodic unit for the duration of purchase.
+* `period_unit` - (Optional, Computed, String) The minimum periodic unit for the duration of purchase.
 
   The parameter values are as follows:
   - Month: Purchase on a monthly basis
   - Year: Purchase on an annual basis
 * `product_info` - (Optional, ForceNew, List) product info See [`product_info`](#product_info) below.
-* `remark` - (Optional) Custom description
-* `resource_group_id` - (Optional, Computed) The ID of the resource group
-* `series_code` - (Required, ForceNew) The primary series encoding for the instance. For specific differences between the primary series, please refer to [Product Selection](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-selection).
+* `remark` - (Optional, String) Custom description
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group
+* `series_code` - (Required, ForceNew, String) The primary series encoding for the instance. For specific differences between the primary series, please refer to [Product Selection](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-selection).
 
   The parameter values are as follows:
   - standard: Standard Edition
   - ultimate: Platinum Edition
   - professional: Professional Edition
-* `service_code` - (Required, ForceNew) The code of the service code instance. The code of the RocketMQ is rmq.
+* `service_code` - (Required, ForceNew, String) The code of the service code instance. The code of the RocketMQ is rmq.
 * `software` - (Optional, Computed, List) Instance software information. See [`software`](#software) below.
-* `sub_series_code` - (Required, ForceNew) The sub-series encoding for the instance. For specific differences between the sub-series, please refer to [Product Selection](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-selection).
+* `sub_series_code` - (Required, ForceNew, String) The sub-series encoding for the instance. For specific differences between the sub-series, please refer to [Product Selection](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-selection).
 
   The parameter values are as follows:
   - cluster_ha: Cluster High Availability Edition
@@ -194,10 +194,10 @@ The network_info supports the following:
 The network_info-internet_info supports the following:
 
 * `flow_out_bandwidth` - (Optional, ForceNew, Int) Public network bandwidth specification. Unit: Mb/s.  This field should only be filled when the public network billing type is set to payByBandwidth.  The value range is [1 - 1000].
-* `flow_out_type` - (Required, ForceNew) Public network billing type.  Parameter values are as follows:
+* `flow_out_type` - (Required, ForceNew, String) Public network billing type.  Parameter values are as follows:
   - payByBandwidth: Fixed bandwidth billing. This parameter must be set to the value when public network access is enabled.
   - uninvolved: Not involved. This parameter must be set to the value when public network access is disabled.
-* `internet_spec` - (Required, ForceNew) Whether to enable public network access.  The parameter values are as follows:
+* `internet_spec` - (Required, ForceNew, String) Whether to enable public network access.  The parameter values are as follows:
   - enable: Enable public network access
   - disable: Disable public network access   Instances by default support VPC access. If public network access is enabled, Alibaba Cloud Message Queue RocketMQ version will incur charges for public network outbound bandwidth. For specific billing information, please refer to [Public Network Access Fees](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/internet-access-fee).
 * `ip_whitelist` - (Optional, List, Deprecated since v1.245.0) Field `ip_whitelist` has been deprecated from provider version 1.245.0. New field `ip_whitelists` instead.
@@ -208,10 +208,10 @@ The network_info-internet_info supports the following:
 
 The network_info-vpc_info supports the following:
 
-* `security_group_ids` - (Optional, ForceNew, Available since v1.231.0) Security group id.
-* `vswitch_id` - (Optional, ForceNew, Deprecated since v1.231.0) Field `vswitch_id` has been deprecated from provider version 1.245.0. New field `vswitches` instead.
+* `security_group_ids` - (Optional, ForceNew, String, Available since v1.231.0) Security group id.
+* `vswitch_id` - (Optional, ForceNew, Deprecated since v1.231.0, String) Field `vswitch_id` has been deprecated from provider version 1.245.0. New field `vswitches` instead.
 * `vswitches` - (Optional, ForceNew, Computed, Set, Available since v1.231.0) Multiple VSwitches. At least two VSwitches are required for a serverless instance. See [`vswitches`](#network_info-vpc_info-vswitches) below.
-* `vpc_id` - (Required, ForceNew) Proprietary Network.
+* `vpc_id` - (Required, ForceNew, String) Proprietary Network.
 
 ---
 
@@ -219,7 +219,7 @@ The network_info-vpc_info supports the following:
 
 The network_info-vpc_info-vswitches supports the following:
 
-* `vswitch_id` - (Optional, ForceNew, Computed) VPC switch id.
+* `vswitch_id` - (Optional, ForceNew, Computed, String) VPC switch id.
 
 ---
 
@@ -227,12 +227,12 @@ The network_info-vpc_info-vswitches supports the following:
 
 The product_info supports the following:
 
-* `auto_scaling` - (Optional) is open auto scaling.
+* `auto_scaling` - (Optional, Bool) is open auto scaling.
 * `message_retention_time` - (Optional, Int) Duration of message retention. Unit: hours.  For the range of values, please refer to [Usage Limits](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/usage-limits)>Resource Quotas>Limitations on Message Retention.  The message storage in AlibabaCloud RocketMQ is fully implemented in a serverless and elastic manner, with charges based on the actual storage space. You can control the storage capacity of messages by adjusting the duration of message retention. For more information, please see [Storage Fees](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/storage-fees).
-* `msg_process_spec` - (Required, ForceNew) Message sending and receiving calculation specifications. For details about the upper limit for sending and receiving messages, see [Instance Specifications](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-specifications).
+* `msg_process_spec` - (Required, ForceNew, String) Message sending and receiving calculation specifications. For details about the upper limit for sending and receiving messages, see [Instance Specifications](https://help.aliyun.com/zh/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/product-overview/instance-specifications).
 * `send_receive_ratio` - (Optional, Computed, Float) message send receive ratio.  Value range: [0.05, 0.5].
 * `storage_encryption` - (Optional, ForceNew, Bool, Available since v1.245.0) Specifies whether to enable the encryption at rest feature. Valid values: `true`, `false`.
-* `storage_secret_key` - (Optional, ForceNew, Available since v1.245.0) The key for encryption at rest.
+* `storage_secret_key` - (Optional, ForceNew, String, Available since v1.245.0) The key for encryption at rest.
 * `trace_on` - (Optional, Computed, Bool, Available since v1.245.0) Whether to enable the message trace function. Valid values: `true`, `false`.
 
 ---
@@ -241,19 +241,19 @@ The product_info supports the following:
 
 The software supports the following:
 
-* `maintain_time` - (Optional, Deprecated) The RocketMQ API has deprecated this maintenance-window setting. Omit it from new configurations; existing state remains readable. See [GetInstance](https://help.aliyun.com/en/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/developer-reference/api-rocketmq-2022-08-01-getinstance).
+* `maintain_time` - (Optional, Deprecated, String) The RocketMQ API has deprecated this maintenance-window setting. Omit it from new configurations; existing state remains readable. See [GetInstance](https://help.aliyun.com/en/apsaramq-for-rocketmq/cloud-message-queue-rocketmq-5-x-series/developer-reference/api-rocketmq-2022-08-01-getinstance).
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
+* `create_time` - (String) The creation time of the resource
 * `network_info` - Instance network configuration information
 * `product_info` - product info
-* `region_id` - (Available since v1.245.0) The ID of the region in which the instance resides.
+* `region_id` - (String, Available since v1.245.0) The ID of the region in which the instance resides.
 * `software` - Instance software information.
-* `status` - The status of the instance
+* `status` - (String) The status of the instance
 
 ---
 
@@ -269,9 +269,9 @@ The network_info supports the following attributes:
 
 The endpoints supports the following attributes:
 
-* `endpoint_type` - Access point type.
-* `endpoint_url` - Access point address.
-* `ip_white_list` - White list of access addresses.
+* `endpoint_type` - (String) Access point type.
+* `endpoint_url` - (String) Access point address.
+* `ip_white_list` - (List) White list of access addresses.
 
 ---
 
@@ -279,7 +279,7 @@ The endpoints supports the following attributes:
 
 The product_info supports the following attributes:
 
-* `support_auto_scaling` - is support auto scaling.
+* `support_auto_scaling` - (Bool) is support auto scaling.
 
 ---
 
@@ -287,8 +287,8 @@ The product_info supports the following attributes:
 
 The software supports the following attributes:
 
-* `software_version` - Software version.
-* `upgrade_method` - Upgrade method.
+* `software_version` - (String) Software version.
+* `upgrade_method` - (String) Upgrade method.
 
 ## Timeouts
 

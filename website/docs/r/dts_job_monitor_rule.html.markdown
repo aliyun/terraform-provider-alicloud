@@ -149,11 +149,11 @@ resource "alicloud_dts_job_monitor_rule" "example" {
 
 The following arguments are supported:
 
-* `dts_job_id` - (Required, ForceNew) Migration, synchronization or subscription task ID can be by calling the [DescribeDtsJobs] get.
-* `type` - (Required, ForceNew)  Monitoring rules of type, valid values: `delay`, `error`. **delay**: delay alarm. **error**: abnormal alarm.
-* `delay_rule_time` - (Optional, Computed) Trigger delay alarm threshold, which is measured in seconds.
-* `phone` - (Optional) The alarm is triggered after notification of the contact phone number, A plurality of phone numbers between them with a comma (,) to separate.
-* `state` - (Optional, Computed) Whether to enable monitoring rules, valid values: `Y`, `N`.
+* `dts_job_id` - (Required, ForceNew, String) Migration, synchronization or subscription task ID can be by calling the [DescribeDtsJobs] get.
+* `type` - (Required, ForceNew, String)  Monitoring rules of type, valid values: `delay`, `error`. **delay**: delay alarm. **error**: abnormal alarm.
+* `delay_rule_time` - (Optional, Computed, String) Trigger delay alarm threshold, which is measured in seconds.
+* `phone` - (Optional, String) The alarm is triggered after notification of the contact phone number, A plurality of phone numbers between them with a comma (,) to separate.
+* `state` - (Optional, Computed, String) Whether to enable monitoring rules, valid values: `Y`, `N`.
 
 ## Attributes Reference
 

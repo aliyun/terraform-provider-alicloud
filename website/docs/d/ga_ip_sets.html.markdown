@@ -32,10 +32,10 @@ output "first_ga_ip_set_id" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required) The ID of the Global Accelerator (GA) instance.
-* `ids` - (Optional, Computed)  A list of Ip Set IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional)  The status of the acceleration region. Valid values: `active`, `deleting`, `init`, `updating`.
+* `accelerator_id` - (Required, String) The ID of the Global Accelerator (GA) instance.
+* `ids` - (Optional, Computed, List)  A list of Ip Set IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String)  The status of the acceleration region. Valid values: `active`, `deleting`, `init`, `updating`.
 
 ## Attributes Reference
 
@@ -49,10 +49,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The sets supports the following attributes:
 
-* `accelerate_region_id` -  The ID of an acceleration region.
-* `bandwidth` - The bandwidth allocated to the acceleration region.
-* `id` - The ID of the Ip Set.
-* `ip_address_list` - The list of accelerated IP addresses in the acceleration region.
-* `ip_set_id` -  Accelerated area ID.
-* `ip_version` - The IP protocol used by the GA instance.
-* `status` -  The status of the acceleration region.
+* `accelerate_region_id` -  (String) The ID of an acceleration region.
+* `bandwidth` - (Int) The bandwidth allocated to the acceleration region.
+* `id` - (String) The ID of the Ip Set.
+* `ip_address_list` - (List) The list of accelerated IP addresses in the acceleration region.
+* `ip_set_id` -  (String) Accelerated area ID.
+* `ip_version` - (String) The IP protocol used by the GA instance.
+* `status` -  (String) The status of the acceleration region.

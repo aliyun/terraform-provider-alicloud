@@ -70,14 +70,14 @@ You can resume managing the subscription yundun_dbaudit_instance via the Alibaba
 
 The following arguments are supported:
 
-* `plan_code` - (Required) Plan code of the Cloud DBAudit to produce. (alpha.professional, alpha.basic, alpha.premium)
-* `description` - (Required) Description of the instance. This name can have a string of 1 to 63 characters.
-* `period` - (Required) Duration for initially producing the instance. Valid values: `1~9`, 12, 24, 36. At present, the provider does not support modify "period".
+* `plan_code` - (Required, String) Plan code of the Cloud DBAudit to produce. (alpha.professional, alpha.basic, alpha.premium)
+* `description` - (Required, String) Description of the instance. This name can have a string of 1 to 63 characters.
+* `period` - (Required, Int) Duration for initially producing the instance. Valid values: `1~9`, 12, 24, 36. At present, the provider does not support modify "period".
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
-* `vswitch_id` - (Required, ForceNew) vSwtich ID configured to audit
-* `tags` - (Optional, Available in v1.67.0+) A mapping of tags to assign to the resource.
-* `resource_group_id` - (Optional, Available in v1.87.0+) The Id of resource group which the DBaudit Instance belongs. If not set, the resource is created in the default resource group.
+* `vswitch_id` - (Required, ForceNew, String) vSwtich ID configured to audit
+* `tags` - (Optional, Map, Available in v1.67.0+) A mapping of tags to assign to the resource.
+* `resource_group_id` - (Optional, String, Available in v1.87.0+) The Id of resource group which the DBaudit Instance belongs. If not set, the resource is created in the default resource group.
 
 ## Attributes Reference
 

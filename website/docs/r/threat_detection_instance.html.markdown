@@ -68,26 +68,26 @@ Terraform cannot destroy resource `alicloud_threat_detection_instance`. Terrafor
 
 The following arguments are supported:
 
-* `buy_number` - (Optional) Number of servers.
-* `container_image_scan` - (Optional, Deprecated since v1.247.0) Container Image security scan. Interval type, value interval:[0,200000].
+* `buy_number` - (Optional, String) Number of servers.
+* `container_image_scan` - (Optional, Deprecated since v1.247.0, String) Container Image security scan. Interval type, value interval:[0,200000].
 
   -> **NOTE:**  The step size is 20, that is, only multiples of 20 can be filled in.
 
-* `container_image_scan_new` - (Optional, Available since v1.212.0) Container Image security scan. Interval type, value interval:[0,200000].
+* `container_image_scan_new` - (Optional, String, Available since v1.212.0) Container Image security scan. Interval type, value interval:[0,200000].
 
   -> **NOTE:**  The step size is 20, that is, only multiples of 20 can be filled in.
 
-* `honeypot` - (Optional) Number of cloud honeypot licenses. Interval type, value interval:[20,500].
+* `honeypot` - (Optional, String) Number of cloud honeypot licenses. Interval type, value interval:[20,500].
 
   -> **NOTE:**  This module can only be purchased when honeypot_switch = 1, starting with 20.
 
-* `honeypot_switch` - (Optional, Computed) Cloud honeypot. Value:
+* `honeypot_switch` - (Optional, Computed, String) Cloud honeypot. Value:
   - 1: Yes.
   - 2: No.
-* `modify_type` - (Optional) Change configuration type, value
+* `modify_type` - (Optional, String) Change configuration type, value
   - Upgrade: Upgrade.
   - Downgrade: Downgrade.
-* `payment_type` - (Required, ForceNew) The payment type of the resource
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource
 * `period` - (Optional, Int) Prepaid cycle. The unit is Monthly, please enter an integer multiple of 12 for annual paid products.
 
   -> **NOTE:**  must be set when creating a prepaid instance.
@@ -119,85 +119,85 @@ The following arguments are supported:
 
   -> **NOTE:** Field `post_pay_module_switch` has been deprecated from provider version 1.269.0. New field `post_pay_module_switch_obj` instead.
 
-* `rasp_count` - (Optional, Available since v1.212.0) Number of application protection licenses. Interval type, value interval:[1,100000000].
+* `rasp_count` - (Optional, String, Available since v1.212.0) Number of application protection licenses. Interval type, value interval:[1,100000000].
 * `renew_period` - (Optional, Computed, Int) Automatic renewal cycle, in months.
 
   -> **NOTE:**  When `RenewalStatus` is set to `AutoRenewal`, it must be set.
 
-* `renewal_period_unit` - (Optional, Computed) Automatic renewal period unit, value:
+* `renewal_period_unit` - (Optional, Computed, String) Automatic renewal period unit, value:
   - M: month.
   - Y: years.
 
   -> **NOTE:**  Must be set when RenewalStatus = AutoRenewal.
 
-* `renewal_status` - (Optional, Computed) Automatic renewal status, value:
+* `renewal_status` - (Optional, Computed, String) Automatic renewal status, value:
   - AutoRenewal: automatic renewal.
   - ManualRenewal: manual renewal.
 
 Default ManualRenewal.
 
-* `sas_anti_ransomware` - (Optional) Anti-ransomware capacity. Unit: GB. Interval type, value interval:[0,9999999999].
+* `sas_anti_ransomware` - (Optional, String) Anti-ransomware capacity. Unit: GB. Interval type, value interval:[0,9999999999].
 
   -> **NOTE:**  The step size is 10, that is, only multiples of 10 can be filled in.
 
-* `sas_cspm` - (Optional, Available since v1.212.0) Cloud platform configuration check scan times, interval type, value range:[15000,9999999999].
+* `sas_cspm` - (Optional, String, Available since v1.212.0) Cloud platform configuration check scan times, interval type, value range:[15000,9999999999].
 
   -> **NOTE:**  You must have sas_cspm_switch = 1 to purchase this module. The step size is 55000, that is, only multiples of 55000 can be filled in.
 
-* `sas_cspm_switch` - (Optional, Computed, Available since v1.212.0) Cloud platform configuration check switch. Value:
+* `sas_cspm_switch` - (Optional, Computed, String, Available since v1.212.0) Cloud platform configuration check switch. Value:
   - 0: No.
   - 1: Yes.
-* `sas_sc` - (Optional) Security screen. Value:
+* `sas_sc` - (Optional, Bool) Security screen. Value:
   - true: Yes.
   - false: No.
-* `sas_sdk` - (Optional) Number of malicious file detections. Unit: 10,000 times. Interval type, value interval:[10,9999999999].
+* `sas_sdk` - (Optional, String) Number of malicious file detections. Unit: 10,000 times. Interval type, value interval:[10,9999999999].
 
   -> **NOTE:**  This module can only be purchased when sas_sdk_switch = 1. The step size is 10, that is, only multiples of 10 can be filled in.
 
-* `sas_sdk_switch` - (Optional, Computed) Malicious file detection SDK.
-* `sas_sls_storage` - (Optional) Log analysis storage capacity. Unit: GB. Interval type, value interval:[0,600000].
+* `sas_sdk_switch` - (Optional, Computed, String) Malicious file detection SDK.
+* `sas_sls_storage` - (Optional, String) Log analysis storage capacity. Unit: GB. Interval type, value interval:[0,600000].
 
   -> **NOTE:**  The step size is 10, that is, only multiples of 10 can be filled in.
 
-* `sas_webguard_boolean` - (Optional, Computed) Web tamper-proof switch. Value:
+* `sas_webguard_boolean` - (Optional, Computed, String) Web tamper-proof switch. Value:
   - 0: No.
   - 1: Yes.
-* `sas_webguard_order_num` - (Optional) Tamper-proof authorization number. Value:
+* `sas_webguard_order_num` - (Optional, String) Tamper-proof authorization number. Value:
   - 0: No
 1: Yes.
-* `subscription_type` - (Optional, Available since v1.247.0) The subscription type. Value:
+* `subscription_type` - (Optional, String, Available since v1.247.0) The subscription type. Value:
   - Subscription: Prepaid.
   - PayAsYouGo: Post-paid.
-* `threat_analysis` - (Optional) Threat Analysis log storage capacity. Interval type, value interval:[0,9999999999].
+* `threat_analysis` - (Optional, String) Threat Analysis log storage capacity. Interval type, value interval:[0,9999999999].
 
   -> **NOTE:**  This module can only be purchased when Threat_analysis_switch = 1. The step size is 10, that is, only multiples of 10 can be filled in.
 
-* `threat_analysis_flow` - (Optional, Available since v1.232.0) Threat analysis and response log access traffic. After ThreatAnalysisSwitch1 is selected, it must be selected. Interval type, value interval:[0,9999999999].
+* `threat_analysis_flow` - (Optional, String, Available since v1.232.0) Threat analysis and response log access traffic. After ThreatAnalysisSwitch1 is selected, it must be selected. Interval type, value interval:[0,9999999999].
 
   -> **NOTE:**  Step size is 100.
 
-* `threat_analysis_sls_storage` - (Optional, Available since v1.232.0) Threat analysis and response log storage capacity. Interval type, value interval:[0,9999999999].
+* `threat_analysis_sls_storage` - (Optional, String, Available since v1.232.0) Threat analysis and response log storage capacity. Interval type, value interval:[0,9999999999].
 
   -> **NOTE:**  The step size is 1000, that is, only multiples of 1000 can be filled in.
 
-* `threat_analysis_switch` - (Optional, Computed) Threat analysis. Value:
+* `threat_analysis_switch` - (Optional, Computed, String) Threat analysis. Value:
   - 0: No.
   - 1: Yes.
-* `threat_analysis_switch1` - (Optional, Computed, Available since v1.232.0) Threat analysis and response switch (new), values:
+* `threat_analysis_switch1` - (Optional, Computed, String, Available since v1.232.0) Threat analysis and response switch (new), values:
   - 0: No
   - 1: Yes
-* `v_core` - (Optional) Number of cores.
-* `version_code` - (Optional) Select the security center version. Value:
+* `v_core` - (Optional, String) Number of cores.
+* `version_code` - (Optional, String) Select the security center version. Value:
   - level7: Antivirus Edition.
   - level3: Premium version.
   - level2: Enterprise Edition.
   - level8: Ultimate.
   - level10: Purchase value-added services only.
-* `vul_count` - (Optional, Available since v1.212.0) Vulnerability repair times, interval type, value range:[20,100000000].
+* `vul_count` - (Optional, String, Available since v1.212.0) Vulnerability repair times, interval type, value range:[20,100000000].
 
   -> **NOTE:**  This module can only be purchased when vul_switch = 1. Only when the version_code value is level7 or level10. other versions do not need to be purchased separately.
 
-* `vul_switch` - (Optional, Computed) Vulnerability fix switch. Value:
+* `vul_switch` - (Optional, Computed, String) Vulnerability fix switch. Value:
   - 0: No.
   - 1: Yes.
 
@@ -262,8 +262,8 @@ The post_pay_module_switch_obj supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `status` - The resource attribute field representing the resource status.
+* `create_time` - (String) The creation time of the resource
+* `status` - (String) The resource attribute field representing the resource status.
 
 ## Timeouts
 

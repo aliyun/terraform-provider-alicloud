@@ -97,8 +97,8 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_vpc_firewall_acl_engi
 The following arguments are supported:
 
 * `strict_mode` - (Required, Int) The mode of the ACL engine. Possible values are `0`, `1`.
-* `vpc_firewall_id` - (Required, ForceNew) The ID of the VPC firewall.
-* `member_uid` - (Optional, ForceNew) The ID of member account.
+* `vpc_firewall_id` - (Required, ForceNew, String) The ID of the VPC firewall.
+* `member_uid` - (Optional, ForceNew, String) The ID of member account.
 
 ## Attributes Reference
 

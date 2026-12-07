@@ -29,10 +29,10 @@ output "account_alias" {
 
 The following arguments are supported:
 
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `account_alias` - Alias of the account.
+* `account_alias` - (String) Alias of the account.

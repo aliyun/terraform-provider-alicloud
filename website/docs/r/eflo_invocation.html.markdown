@@ -221,23 +221,23 @@ Terraform cannot destroy resource `alicloud_eflo_invocation`. Terraform will rem
 
 The following arguments are supported:
 
-* `command_content` - (Optional) The command content. You need to pay attention:
+* `command_content` - (Optional, String) The command content. You need to pay attention:
   - Specify the parameter 'EnableParameter = true' to enable the custom parameter feature in the command content.
   - Define custom parameters in the form of {{}} inclusion, and spaces and line breaks before and after the parameter name in '{{}}' are ignored.
   - The number of custom parameters cannot exceed 20.
   - Custom parameter names can a-zA-Z0-9 a combination of-_. Other characters are not supported. Parameter names are not case-sensitive.
   - A single custom parameter name cannot exceed 64 bytes.
-* `command_id` - (Optional) Command ID
-* `content_encoding` - (Optional) The encoding of the script content. Value range:
+* `command_id` - (Optional, String) Command ID
+* `content_encoding` - (Optional, String) The encoding of the script content. Value range:
   - PlainText: no encoding, using PlainText transmission.
   - Base64:Base64 encoding.
 
 Default value: `PlainText`. If you fill it randomly or wrongly, the value will be treated as a PlainText.
 
-* `description` - (Optional) The command description.
-* `enable_parameter` - (Optional) Whether custom parameters are included in the command.
+* `description` - (Optional, String) The command description.
+* `enable_parameter` - (Optional, Bool) Whether custom parameters are included in the command.
 Default value: `false`.
-* `frequency` - (Optional) The execution time of the scheduled execution command. Currently, three scheduled execution methods are supported: fixed interval execution (based on Rate expression), only once at a specified time, and timed execution based on clock (based on Cron expression).
+* `frequency` - (Optional, String) The execution time of the scheduled execution command. Currently, three scheduled execution methods are supported: fixed interval execution (based on Rate expression), only once at a specified time, and timed execution based on clock (based on Cron expression).
   - Fixed time interval execution: Based on the Rate expression, the command is executed at the set time interval. Time intervals can be selected by seconds (s), minutes (m), hours (h), and days (d), which is suitable for scenarios where tasks are executed at fixed time intervals. The format is rate( ). If the execution is performed every 5 minutes, the format is rate(5m). Executing with a fixed time interval has the following limitations:
   - The set time interval is no more than 7 days and no less than 60 seconds, and must be greater than the timeout period of the scheduled task.
   - The execution interval is based only on a fixed frequency, independent of the time the task actually takes to execute. For example, if the command is executed every 5 minutes and the task takes 2 minutes to complete, the next round will be executed 3 minutes after the task is completed.
@@ -251,8 +251,8 @@ If it is specified to be executed once 13:15:30 June 06, 2022, China/Shanghai ti
 
 For example, in China/Shanghai time, the command will be executed once every day at 10:15 am in 2022 in the format 0 15 10? ** 2022 Asia/Shanghai; In the eastern 8th District time, it will be executed every half hour from 10:00 a.m. to 11:30 a.m. every day in 2022, in the format of 0 0/30 10-11 * *? 2022 GMT +8:00; In UTC time, starting from 2022, it will be executed every 5 minutes from 14:00 P.M. to 14:55 p. M. Every two years in October, in the format of 0 0/5 14*10? 2022/2 UTC.
 
-* `launcher` - (Optional) The bootstrapper for script execution. The length cannot exceed 1KB.
-* `name` - (Optional) The command name.
+* `launcher` - (Optional, String) The bootstrapper for script execution. The length cannot exceed 1KB.
+* `name` - (Optional, String) The command name.
 * `node_id_list` - (Optional, ForceNew, List) A list of nodes.
 * `parameters` - (Optional, Map) When the command contains custom parameters, the key-value pair of the custom parameters passed in when the command is executed. For example, if the command content is 'echo {{name}}', the key-value pair'{"name":"Jack"}'can be passed through the 'Parameter' parameter'. The custom parameter will automatically replace the variable value `name` to get a new command that actually executes 'echo Jack '.
 
@@ -265,7 +265,7 @@ The number of custom parameters ranges from 0 to 10, and you need to pay attenti
 
 The default value is empty, which means that the parameter is unset and the custom parameter is disabled.
 
-* `repeat_mode` - (Optional) Sets the way the command is executed. Value range:
+* `repeat_mode` - (Optional, String) Sets the way the command is executed. Value range:
   - Once: Execute the command immediately.
   - Period: executes the command regularly. When the value of this parameter is `Period`, the `Frequency` parameter must also be specified.
   - NextRebootOnly: Automatically execute the command when the instance is next started.
@@ -276,13 +276,13 @@ Default:
 - When the'frequency' parameter is not specified, the default value is `once`.
 - When the'frequency' parameter is specified, regardless of whether the parameter value has been set or not, it will be processed according to'period.
 
-* `termination_mode` - (Optional) The mode when the task is stopped (manually stopped or execution time-out interrupted). Possible values:
+* `termination_mode` - (Optional, String) The mode when the task is stopped (manually stopped or execution time-out interrupted). Possible values:
 Process: Stops the current script Process.
 ProcessTree: Stops the current process tree (the script process and the collection of all child processes it created)
 * `timeout` - (Optional, Int) The timeout period for command execution. Unit: seconds. A timeout occurs when a command cannot be run due to a process, a missing module, or a missing cloud assistant Agent. After the timeout, the command process is forcibly terminated. Default value: `60`.
-* `username` - (Optional) The name of the user who executed the command in the instance. The length must not exceed 255 characters.
+* `username` - (Optional, String) The name of the user who executed the command in the instance. The length must not exceed 255 characters.
 The instance of the Linux system. By default, the root user runs commands.
-* `working_dir` - (Optional) You can customize the command execution path. The default path is as follows:
+* `working_dir` - (Optional, String) You can customize the command execution path. The default path is as follows:
 Linux instance: the execution path is in the/home directory of the root user by default.
 
 ## Attributes Reference

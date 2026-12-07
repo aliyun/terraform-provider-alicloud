@@ -60,11 +60,11 @@ resource "alicloud_resource_manager_control_policy" "example" {
 
 The following arguments are supported:
 
-* `control_policy_name` - (Required) The new name of the access control policy.
+* `control_policy_name` - (Required, String) The new name of the access control policy.
 The name must be 1 to 128 characters in length. The name can contain letters, digits, and hyphens (-) and must start with a letter.
-* `description` - (Optional) The new description of the access control policy.
+* `description` - (Optional, String) The new description of the access control policy.
 The description must be 1 to 1,024 characters in length. The description can contain letters, digits, underscores (\_), and hyphens (-) and must start with a letter.
-* `effect_scope` - (Required, ForceNew) The effective scope of the access control policy. Valid values:
+* `effect_scope` - (Required, ForceNew, String) The effective scope of the access control policy. Valid values:
 
   - All: The access control policy is in effect for Alibaba Cloud accounts, RAM users, and RAM roles.
   - RAM: The access control policy is in effect only for RAM users and RAM roles.
@@ -80,7 +80,7 @@ You can specify a maximum of 20 tags.
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the access control policy was created.
+* `create_time` - (String) The time when the access control policy was created.
 
 ## Timeouts
 

@@ -43,7 +43,7 @@ resource "alicloud_threat_detection_service_linked_role" "default" {
 
 The following arguments are supported:
 
-* `service_linked_role` - (Optional, ForceNew, Available since v1.283.0) The name of the service linked role. Defaults to `AliyunServiceRoleForSas`. Valid values:
+* `service_linked_role` - (Optional, ForceNew, String, Available since v1.283.0) The name of the service linked role. Defaults to `AliyunServiceRoleForSas`. Valid values:
   - `AliyunServiceRoleForSas`
   - `AliyunServiceRoleForSasCspm`
   - `AliyunServiceRoleForSasAgentless`
@@ -58,7 +58,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `role_status` - Whether the service linked role exists.
+* `role_status` - (Bool) Whether the service linked role exists.
 
 ## Timeouts
 

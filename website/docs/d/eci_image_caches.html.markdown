@@ -29,20 +29,20 @@ output "image_cache" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list ids of ECI Image Cache.
-* `name_regex` - (Optional) A regex string to filter results by the image cache name.
-* `image` - (Optional) Find the mirror cache containing it according to the image name.
-* `image_cache_name` - (Optional) The name of ECI Image Cache.
-* `snapshot_id` - (Optional) The id of snapshot.
-* `status` - (Optional) The status of ECI Image Cache.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list ids of ECI Image Cache.
+* `name_regex` - (Optional, String) A regex string to filter results by the image cache name.
+* `image` - (Optional, String) Find the mirror cache containing it according to the image name.
+* `image_cache_name` - (Optional, String) The name of ECI Image Cache.
+* `snapshot_id` - (Optional, String) The id of snapshot.
+* `status` - (Optional, String) The status of ECI Image Cache.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list ids of ECI Image Cache.
-* `names` - A list of ECI Image Cache names.
+* `ids` - (List) A list ids of ECI Image Cache.
+* `names` - (List) A list of ECI Image Cache names.
 * `caches` - A list of caches.
 
 ---
@@ -51,15 +51,15 @@ The following attributes are exported in addition to the arguments listed above:
 
 The caches supports the following attributes:
 
-* `id` - The ID of the ECI Image Cache.
-* `container_group_id` - The id of container group.
-* `expire_date_time` - The time of expired.
-* `image_cache_id` - The id of the ECI Image Cache.
-* `image_cache_name` - The name of the ECI Image Cache.
-* `images` - The list of cached images.
-* `progress` - The progress of ECI Image Cache.
-* `snapshot_id` - The id of snapshot.
-* `status` - The status of ECI Image Cache.
+* `id` - (String) The ID of the ECI Image Cache.
+* `container_group_id` - (String) The id of container group.
+* `expire_date_time` - (String) The time of expired.
+* `image_cache_id` - (String) The id of the ECI Image Cache.
+* `image_cache_name` - (String) The name of the ECI Image Cache.
+* `images` - (List) The list of cached images.
+* `progress` - (String) The progress of ECI Image Cache.
+* `snapshot_id` - (String) The id of snapshot.
+* `status` - (String) The status of ECI Image Cache.
 * `events` - Image cache pulls image event information.
 
 ---
@@ -68,9 +68,9 @@ The caches supports the following attributes:
 
 The events supports the following attributes:
 
-* `first_timestamp` - Start time.
-* `last_timestamp` - End time.
-* `count` - Number of events.
-* `message` - The content of the event.
-* `name` - The name of event.
-* `type` - The type of event.
+* `first_timestamp` - (String) Start time.
+* `last_timestamp` - (String) End time.
+* `count` - (Int) Number of events.
+* `message` - (String) The content of the event.
+* `name` - (String) The name of event.
+* `type` - (String) The type of event.

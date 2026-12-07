@@ -93,17 +93,17 @@ output "ssl_certificates_service_certificates_id_0" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Ssl Certificates IDs.
-* `name_regex` - (Optional) A regex string to filter results by Ssl Certificates name.
-* `keyword` - (Optional, Available since v1.232.0) The domain name that is bound or the ID of the resource. Fuzzy match is supported.
+* `name_regex` - (Optional, String) A regex string to filter results by Ssl Certificates name.
+* `keyword` - (Optional, String, Available since v1.232.0) The domain name that is bound or the ID of the resource. Fuzzy match is supported.
 * `enable_details` - (Optional, Bool) Whether to query the detailed list of resource attributes. Default value: `false`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `lang` - (Optional, ForceNew, Deprecated since v1.232.0) The language of the content within the request and response.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `lang` - (Optional, ForceNew, Deprecated since v1.232.0, String) The language of the content within the request and response.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Ssl Certificates names.
+* `names` - (List) A list of Ssl Certificates names.
 * `certificates` - A list of Ssl Certificates Service Certificates.
 
 ---
@@ -112,27 +112,27 @@ The following attributes are exported in addition to the arguments listed above:
 
 The certificates supports the following attributes:
 
-* `id` - The ID of the Ssl Certificates Service Certificate.
-* `cert_id` - The ID of the certificate.
-* `certificate_name` - The name of the certificate.
-* `fingerprint` - The fingerprint of the certificate.
-* `common` - The parent domain name of the certificate.
-* `sans` - All domain names that are bound to the certificate.
-* `org_name` - The name of the organization that is associated with the certificate.
-* `issuer` - The issuer of the certificate.
-* `country` - The code of the country in which the organization is located.
-* `province` - The province or autonomous region in which the organization is located.
-* `city` - The city in which the organization is located.
-* `expired` - Whether the certificate has expired.
-* `start_date` - The time at which the certificate starts to take effect.
-* `end_date` - The time at which the certificate expires.
-* `cert` - The Cert of the certificate.
+* `id` - (String) The ID of the Ssl Certificates Service Certificate.
+* `cert_id` - (String) The ID of the certificate.
+* `certificate_name` - (String) The name of the certificate.
+* `fingerprint` - (String) The fingerprint of the certificate.
+* `common` - (String) The parent domain name of the certificate.
+* `sans` - (String) All domain names that are bound to the certificate.
+* `org_name` - (String) The name of the organization that is associated with the certificate.
+* `issuer` - (String) The issuer of the certificate.
+* `country` - (String) The code of the country in which the organization is located.
+* `province` - (String) The province or autonomous region in which the organization is located.
+* `city` - (String) The city in which the organization is located.
+* `expired` - (Bool) Whether the certificate has expired.
+* `start_date` - (String) The time at which the certificate starts to take effect.
+* `end_date` - (String) The time at which the certificate expires.
+* `cert` - (String) The Cert of the certificate.
 
   -> **NOTE:** `cert` takes effect only if `enable_details` is set to `true`.
-* `key` - The Key of the certificate.
+* `key` - (String) The Key of the certificate.
 
   -> **NOTE:** `key` takes effect only if `enable_details` is set to `true`.
-* `buy_in_aliyun` - Whether the certificate was purchased from Aliyun.
+* `buy_in_aliyun` - (Bool) Whether the certificate was purchased from Aliyun.
 
   -> **NOTE:** From version 1.232.0, `buy_in_aliyun` takes effect only if `enable_details` is set to `true`.
-* `name` - (Deprecated since v1.129.0) The name of the certificate. Use `certificate_name` instead.
+* `name` - (Deprecated since v1.129.0, String) The name of the certificate. Use `certificate_name` instead.

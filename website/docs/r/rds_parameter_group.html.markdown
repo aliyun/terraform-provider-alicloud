@@ -52,11 +52,11 @@ resource "alicloud_rds_parameter_group" "default" {
 
 The following arguments are supported:
 
-* `engine` - (Required, ForceNew) The database engine. Valid values: `mysql`, `mariadb`, `PostgreSQL`.
-* `engine_version` - (Required, ForceNew) The version of the database engine. Valid values: `10.0`, `10.3`, `11.0`, `12.0`, `13.0`, `14.0`, `15.0`, `5.1`, `5.5`, `5.6`, `5.7`, `8.0`, `8.4`.
+* `engine` - (Required, ForceNew, String) The database engine. Valid values: `mysql`, `mariadb`, `PostgreSQL`.
+* `engine_version` - (Required, ForceNew, String) The version of the database engine. Valid values: `10.0`, `10.3`, `11.0`, `12.0`, `13.0`, `14.0`, `15.0`, `5.1`, `5.5`, `5.6`, `5.7`, `8.0`, `8.4`.
 * `param_detail` - (Required) Parameter list. See [`param_detail`](#param_detail) below.
-* `parameter_group_desc` - (Optional) The description of the parameter template.
-* `parameter_group_name` - (Required) The name of the parameter template.
+* `parameter_group_desc` - (Optional, String) The description of the parameter template.
+* `parameter_group_name` - (Required, String) The name of the parameter template.
 
 ---
 
@@ -64,8 +64,8 @@ The following arguments are supported:
 
 The param_detail supports the following:
 
-* `param_name` - (Required) The name of a parameter.
-* `param_value` - (Required) The value of a parameter.
+* `param_name` - (Required, String) The name of a parameter.
+* `param_value` - (Required, String) The value of a parameter.
 
 ## Attributes Reference
 

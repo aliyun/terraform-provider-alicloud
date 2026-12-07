@@ -71,24 +71,24 @@ The following arguments are supported:
 * `account_id` - (Optional, ForceNew, Computed, Int) The ID of the enrolled account.
   - If you are creating a new resource account, this parameter is not required.
   - If you are enrolling a existing account to account factory, this parameter is required.
-* `account_name_prefix` - (Optional) Account name prefix.
+* `account_name_prefix` - (Optional, String) Account name prefix.
   - This parameter is required if you are creating a new resource account.
   - If the registration application is applied to an existing account, this parameter does not need to be filled in.
 * `account_tags` - (Optional, List, Available since v1.233.1) The tags of the account See [`account_tags`](#account_tags) below.
-* `baseline_id` - (Required) The baseline ID.
+* `baseline_id` - (Required, String) The baseline ID.
 
   If it is left blank, the system default baseline is used by default.
-* `display_name` - (Optional) The account display name.
+* `display_name` - (Optional, String) The account display name.
   - This parameter is required if you are creating a new resource account.
   - If the registration application is applied to an existing account, this parameter does not need to be filled in.
-* `folder_id` - (Optional) The ID of the parent resource folder.
+* `folder_id` - (Optional, String) The ID of the parent resource folder.
 
   If you want to create a new resource account and leave this parameter blank, the account is created in the Root folder by default.
 
   If the registration application is applied to an existing account, this parameter does not need to be filled in.
 * `payer_account_id` - (Optional, Int) The ID of the billing account. If you leave this parameter empty, the current account is used as the billing account.
 
-* `default_domain_name` - (Optional, Available since v1.231.0) The domain name is used to qualify the login name of RAM users and RAM roles.
+* `default_domain_name` - (Optional, String, Available since v1.231.0) The domain name is used to qualify the login name of RAM users and RAM roles.
 
 ---
 
@@ -96,15 +96,15 @@ The following arguments are supported:
 
 The account_tags supports the following:
 
-* `tag_key` - (Optional, Available since v1.233.1) The key of the tags
-* `tag_value` - (Optional) The value of the tags
+* `tag_key` - (Optional, String, Available since v1.233.1) The key of the tags
+* `tag_value` - (Optional, String) The value of the tags
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - Account registration status. Value:
+* `status` - (String) Account registration status. Value:
 
 ## Timeouts
 

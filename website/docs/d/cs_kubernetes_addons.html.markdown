@@ -59,14 +59,14 @@ output "addons" {
 
 The following arguments are supported.
 
-* `cluster_id` - (Required) The id of kubernetes cluster.
-* `ids` - (Optional, Computed) A list of addon IDs. The id of addon consists of the cluster id and the addon name, with the structure `<cluster_ud>:<addon_name>`.
-* `name_regex` - (Optional) A regex string to filter results by addon name.
+* `cluster_id` - (Required, String) The id of kubernetes cluster.
+* `ids` - (Optional, Computed, List) A list of addon IDs. The id of addon consists of the cluster id and the addon name, with the structure `<cluster_ud>:<addon_name>`.
+* `name_regex` - (Optional, String) A regex string to filter results by addon name.
 
 ## Attributes Reference
 
-* `cluster_id` - The id of kubernetes cluster.
-* `names` - A list of addon names.
+* `cluster_id` - (String) The id of kubernetes cluster.
+* `names` - (List) A list of addon names.
 * `addons` - A list of addons.
 
 ---
@@ -75,9 +75,9 @@ The following arguments are supported.
 
 The addons supports the following attributes:
 
-* `name` - The name of addon.
-* `current_version` - The current version of addon, if this field is an empty string, it means that the addon is not installed.
-* `next_version` - The next version of this addon can be upgraded to.
-* `required` - Whether the addon is a system addon.
-* `current_config` - (Available since v1.166.0) The current custom configuration of the addon.
-* `supported_actions` - (Available since v1.274.0) A set of actions supported by the addon, such as `Install`, `Upgrade`, `Modify`, `Uninstall`.
+* `name` - (String) The name of addon.
+* `current_version` - (String) The current version of addon, if this field is an empty string, it means that the addon is not installed.
+* `next_version` - (String) The next version of this addon can be upgraded to.
+* `required` - (Bool) Whether the addon is a system addon.
+* `current_config` - (String, Available since v1.166.0) The current custom configuration of the addon.
+* `supported_actions` - (Set, Available since v1.274.0) A set of actions supported by the addon, such as `Install`, `Upgrade`, `Modify`, `Uninstall`.

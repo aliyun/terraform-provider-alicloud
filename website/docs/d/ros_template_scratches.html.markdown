@@ -45,11 +45,11 @@ output "ros_template_scratch_id_3" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Template Scratch IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `status` - (Optional) The status of the resource. Valid Values: `GENERATE_IN_PROGRESS`, `GENERATE_COMPLETE` and `GENERATE_FAILED`.
-* `template_scratch_type` - (Optional) The type of the template scratch. Valid Values: `ResourceImport`, `ArchitectureReplication`.
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Template Scratch IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `status` - (Optional, String) The status of the resource. Valid Values: `GENERATE_IN_PROGRESS`, `GENERATE_COMPLETE` and `GENERATE_FAILED`.
+* `template_scratch_type` - (Optional, String) The type of the template scratch. Valid Values: `ResourceImport`, `ArchitectureReplication`.
 
 ## Attributes Reference
 
@@ -61,49 +61,49 @@ The following attributes are exported in addition to the arguments listed above:
 
 ### `scratches`
 
-* `create_time` - The creation time of the resource.
-* `description` - The description of the Template Scratch.
-* `id` - The ID of the Template Scratch.
-* `logical_id_strategy` - The Logical ID generation strategy of the Template Scratch.
+* `create_time` - (String) The creation time of the resource.
+* `description` - (String) The description of the Template Scratch.
+* `id` - (String) The ID of the Template Scratch.
+* `logical_id_strategy` - (String) The Logical ID generation strategy of the Template Scratch.
 * `preference_parameters` - Priority parameter. See [`preference_parameters`](#scratches-preference_parameters) below.
 * `source_tag` - The Source label list. See [`source_tag`](#scratches-source_tag) below.
 * `source_resource_group` - Source resource grouping. See [`source_resource_group`](#scratches-source_resource_group) below.
 * `source_resources` - Source resource. See [`source_resources`](#scratches-source_resources) below.
 * `stacks` - A list of resource stacks associated with the resource scene. See [`stacks`](#scratches-stacks) below.
-* `status` - The status of the resource.
-* `template_scratch_id` - The ID of the Template Scratch.
-* `template_scratch_type` - The type of the Template Scratch.
+* `status` - (String) The status of the resource.
+* `template_scratch_id` - (String) The ID of the Template Scratch.
+* `template_scratch_type` - (String) The type of the Template Scratch.
 
 ---
 
 ### `scratches-preference_parameters`
 
-* `parameter_key` - Priority parameter key.
-* `parameter_value` - Priority parameter value.
+* `parameter_key` - (String) Priority parameter key.
+* `parameter_value` - (String) Priority parameter value.
 
 ---
 
 ### `scratches-source_tag`
 
-* `resource_tags` - Source label.
-* `resource_type_filter` - Source resource type filter list.
+* `resource_tags` - (Map) Source label.
+* `resource_type_filter` - (List) Source resource type filter list.
 
 ---
 
 ### `scratches-source_resource_group`
 
-* `resource_type_filter` - Source resource type filter list.
-* `resource_group_id` - The ID of the Source Resource Group.
+* `resource_type_filter` - (List) Source resource type filter list.
+* `resource_group_id` - (String) The ID of the Source Resource Group.
 
 ---
 
 ### `scratches-source_resources`
 
-* `resource_id` - The ID of the Source Resource.
-* `resource_type` - The type of the Source resource.
+* `resource_id` - (String) The ID of the Source Resource.
+* `resource_type` - (String) The type of the Source resource.
 
 ---
 
 ### `scratches-stacks`
 
-* `stack_id` - The ID of the Resource stack.
+* `stack_id` - (String) The ID of the Resource stack.

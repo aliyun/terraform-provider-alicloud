@@ -51,7 +51,7 @@ Terraform cannot destroy resource `alicloud_cloud_monitor_service_agent_config`.
 
 The following arguments are supported:
 
-* `enable_install_agent_new_ecs` - (Optional) Whether the cloud monitoring plug-in is automatically installed on the newly purchased ECS host. Value:
+* `enable_install_agent_new_ecs` - (Optional, Bool) Whether the cloud monitoring plug-in is automatically installed on the newly purchased ECS host. Value:
   - true (default): The cloud monitoring plug-in is automatically installed on the newly purchased ECS host.
   - false: The cloud monitoring plug-in is not automatically installed on the newly purchased ECS host.
 

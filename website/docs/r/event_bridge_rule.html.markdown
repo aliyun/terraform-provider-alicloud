@@ -82,11 +82,11 @@ resource "alicloud_event_bridge_rule" "example" {
 
 The following arguments are supported:
 
-* `event_bus_name` - (Required, ForceNew) The name of the event bus.
-* `rule_name` - (Required, ForceNew) The name of the event rule.
-* `filter_pattern` - (Required) The pattern to match interested events. Event mode, JSON format. The value description is as follows: `stringEqual` mode. `stringExpression` mode. Each field has up to 5 expressions (map structure).
-* `description` - (Optional) The description of the event rule.
-* `status` - (Optional, Computed) The status of the event rule. Valid values: `ENABLE`, `DISABLE`.
+* `event_bus_name` - (Required, ForceNew, String) The name of the event bus.
+* `rule_name` - (Required, ForceNew, String) The name of the event rule.
+* `filter_pattern` - (Required, String) The pattern to match interested events. Event mode, JSON format. The value description is as follows: `stringEqual` mode. `stringExpression` mode. Each field has up to 5 expressions (map structure).
+* `description` - (Optional, String) The description of the event rule.
+* `status` - (Optional, Computed, String) The status of the event rule. Valid values: `ENABLE`, `DISABLE`.
 * `targets` - (Required, Set) The targets of rule. See [`targets`](#targets) below.
 
 ---
@@ -95,12 +95,12 @@ The following arguments are supported:
 
 The targets supports the following:
 
-* `target_id` - (Required, ForceNew) The ID of the custom event target.
-* `type` - (Required) The type of the event target. Valid values: `acs.alikafka`, `acs.api.destination`, `acs.arms.loki`, `acs.datahub`, `acs.dingtalk`, `acs.eventbridge`, `acs.eventbridge.olap`, `acs.eventbus.SLSCloudLens`, `acs.fc.function`, `acs.fnf`, `acs.k8s`, `acs.mail`, `acs.mns.queue`, `acs.mns.topic`, `acs.openapi`, `acs.rabbitmq`, `acs.rds.mysql`, `acs.rocketmq`, `acs.sae`, `acs.sls`, `acs.sms`, `ApacheKafkaSelf`, `http`,`https` and `mysql`.
+* `target_id` - (Required, ForceNew, String) The ID of the custom event target.
+* `type` - (Required, String) The type of the event target. Valid values: `acs.alikafka`, `acs.api.destination`, `acs.arms.loki`, `acs.datahub`, `acs.dingtalk`, `acs.eventbridge`, `acs.eventbridge.olap`, `acs.eventbus.SLSCloudLens`, `acs.fc.function`, `acs.fnf`, `acs.k8s`, `acs.mail`, `acs.mns.queue`, `acs.mns.topic`, `acs.openapi`, `acs.rabbitmq`, `acs.rds.mysql`, `acs.rocketmq`, `acs.sae`, `acs.sls`, `acs.sms`, `ApacheKafkaSelf`, `http`,`https` and `mysql`.
 
   -> **NOTE:** From version 1.208.1, `type` can be set to `acs.alikafka`, `acs.api.destination`, `acs.arms.loki`, `acs.datahub`, `acs.eventbridge.olap`, `acs.eventbus.SLSCloudLens`, `acs.fnf`, `acs.k8s`, `acs.openapi`, `acs.rds.mysql`, `acs.sae`, `acs.sls`, `mysql`.
-* `endpoint` - (Required) The endpoint of the event target.
-* `push_retry_strategy` - (Optional, Computed, Available since v1.184.0) The retry policy that is used to push the event. Valid values:
+* `endpoint` - (Required, String) The endpoint of the event target.
+* `push_retry_strategy` - (Optional, Computed, String, Available since v1.184.0) The retry policy that is used to push the event. Valid values:
   - `BACKOFF_RETRY`: Backoff retry. The request can be retried up to three times. The interval between two consecutive retries is a random value between 10 and 20 seconds.
   - `EXPONENTIAL_DECAY_RETRY`: Exponential decay retry. The request can be retried up to 176 times. The interval between two consecutive retries exponentially increases to 512 seconds, and the total retry time is one day. The specific retry intervals are 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 512, ..., and 512 seconds, including a maximum of one hundred and sixty-seven 512 seconds in total.
 * `dead_letter_queue` - (Optional, Set, Available since v1.184.0) The dead letter queue. Events that are not processed or exceed the number of retries will be written to the dead letter. Support message service MNS and message queue RocketMQ. See [`dead_letter_queue`](#targets-dead_letter_queue) below.
@@ -112,7 +112,7 @@ The targets supports the following:
 
 The dead_letter_queue supports the following:
 
-* `arn` - (Optional) The Alibaba Cloud Resource Name (ARN) of the dead letter queue. Events that are not processed or whose maximum retries are exceeded are written to the dead-letter queue. The ARN feature is supported by the following queue types: MNS and Message Queue for Apache RocketMQ.
+* `arn` - (Optional, String) The Alibaba Cloud Resource Name (ARN) of the dead letter queue. Events that are not processed or whose maximum retries are exceeded are written to the dead-letter queue. The ARN feature is supported by the following queue types: MNS and Message Queue for Apache RocketMQ.
 
 ---
 
@@ -120,10 +120,10 @@ The dead_letter_queue supports the following:
 
 The param_list supports the following:
 
-* `resource_key` - (Required) The resource parameter of the event target. For more information, see [How to use it](https://www.alibabacloud.com/help/en/eventbridge/latest/event-target-parameters)
-* `form` - (Required) The format of the event target parameter. Valid values: `ORIGINAL`, `TEMPLATE`, `JSONPATH`, `CONSTANT`.
-* `template` - (Optional) The template of the event target parameter.
-* `value` - (Optional) The value of the event target parameter.
+* `resource_key` - (Required, String) The resource parameter of the event target. For more information, see [How to use it](https://www.alibabacloud.com/help/en/eventbridge/latest/event-target-parameters)
+* `form` - (Required, String) The format of the event target parameter. Valid values: `ORIGINAL`, `TEMPLATE`, `JSONPATH`, `CONSTANT`.
+* `template` - (Optional, String) The template of the event target parameter.
+* `value` - (Optional, String) The value of the event target parameter.
 
   -> **NOTE:** There exists a potential diff error that the backend service will return a default param as following:
 

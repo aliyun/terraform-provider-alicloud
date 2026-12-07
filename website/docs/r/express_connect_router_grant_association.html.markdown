@@ -70,11 +70,11 @@ resource "alicloud_express_connect_router_grant_association" "default" {
 
 The following arguments are supported:
 
-* `ecr_id` - (Required, ForceNew) The ID of the associated Leased Line Gateway instance.
+* `ecr_id` - (Required, ForceNew, String) The ID of the associated Leased Line Gateway instance.
 * `ecr_owner_ali_uid` - (Required, ForceNew, Int) The ID of the Alibaba Cloud account (primary account) to which the leased line gateway instance is authorized.
-* `instance_id` - (Required, ForceNew) The ID of the network instance.
-* `instance_region_id` - (Required, ForceNew) The ID of the region where the authorized network instance is located.
-* `instance_type` - (Required, ForceNew) The type of the network instance. Value:
+* `instance_id` - (Required, ForceNew, String) The ID of the network instance.
+* `instance_region_id` - (Required, ForceNew, String) The ID of the region where the authorized network instance is located.
+* `instance_type` - (Required, ForceNew, String) The type of the network instance. Value:
   - `VBR`: the VBR instance.
   - `VPC`: VPC instance.
 
@@ -83,7 +83,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<ecr_id>:<instance_id>:<instance_region_id>:<ecr_owner_ali_uid>:<instance_type>`.
-* `status` - The status of the resource
+* `status` - (String) The status of the resource
 
 ## Timeouts
 

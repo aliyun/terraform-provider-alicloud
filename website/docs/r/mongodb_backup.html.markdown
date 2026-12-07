@@ -81,26 +81,26 @@ resource "alicloud_mongodb_backup" "default" {
 
 The following arguments are supported:
 
-* `backup_method` - (Optional, ForceNew) Backup Method. Valid values: `Snapshot`, `Physical`, `Logical`. Default value: `Physical`.
+* `backup_method` - (Optional, ForceNew, String) Backup Method. Valid values: `Snapshot`, `Physical`, `Logical`. Default value: `Physical`.
 * `backup_retention_period` - (Optional, ForceNew, Int) Backup retention days. Valid values: `7` - `730`, `-1` (Long-term retention). Not passing means consistent with the default backup policy.
-* `db_instance_id` - (Required, ForceNew) The ID of the MongoDB instance.
+* `db_instance_id` - (Required, ForceNew, String) The ID of the MongoDB instance.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<db_instance_id>:<backup_id>`.
-* `backup_db_names` - Backup DB Names.
-* `backup_download_url` - Backup Download URL.
-* `backup_id` - Backup Id.
-* `backup_intranet_download_url` - Backup Intranet DownloadURL.
-* `backup_job_id` - The backup task ID.
-* `backup_mode` - Backup Mode. Valid values: `Automated`, `Manual`.
-* `backup_size` - Backup Size in Bytes.
-* `backup_start_time` - The start time of this backup, in the format of `yyyy-MM-ddTHH:mm:ssZ` (UTC time).
-* `backup_end_time` - The end time of this backup, in the format of `yyyy-MM-ddTHH:mm:ssZ` (UTC time).
-* `backup_type` - Backup Type. Valid values: `FullBackup`, `IncrementalBackup`.
-* `status` - The status of the resource. Valid values: `Success`, `Failed`.
+* `backup_db_names` - (String) Backup DB Names.
+* `backup_download_url` - (String) Backup Download URL.
+* `backup_id` - (String) Backup Id.
+* `backup_intranet_download_url` - (String) Backup Intranet DownloadURL.
+* `backup_job_id` - (String) The backup task ID.
+* `backup_mode` - (String) Backup Mode. Valid values: `Automated`, `Manual`.
+* `backup_size` - (Int) Backup Size in Bytes.
+* `backup_start_time` - (String) The start time of this backup, in the format of `yyyy-MM-ddTHH:mm:ssZ` (UTC time).
+* `backup_end_time` - (String) The end time of this backup, in the format of `yyyy-MM-ddTHH:mm:ssZ` (UTC time).
+* `backup_type` - (String) Backup Type. Valid values: `FullBackup`, `IncrementalBackup`.
+* `status` - (String) The status of the resource. Valid values: `Success`, `Failed`.
 
 ## Timeouts
 

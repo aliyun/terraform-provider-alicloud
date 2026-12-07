@@ -44,12 +44,12 @@ resource "alicloud_alidns_domain" "default" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) Name of the domain. This name without suffix can have a string of 1 to 63 characters(domain name subject, excluding suffix), must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
-* `group_id` - (Optional) Id of the group in which the domain will add. If not supplied, then use default group.
-* `resource_group_id` - (Optional, ForceNew, Computed) The Id of resource group which the dns domain belongs.
-* `lang` - (Optional) User language.
-* `remark` - (Optional) Remarks information for your domain name.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `domain_name` - (Required, ForceNew, String) Name of the domain. This name without suffix can have a string of 1 to 63 characters(domain name subject, excluding suffix), must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
+* `group_id` - (Optional, String) Id of the group in which the domain will add. If not supplied, then use default group.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The Id of resource group which the dns domain belongs.
+* `lang` - (Optional, String) User language.
+* `remark` - (Optional, String) Remarks information for your domain name.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
   - Key: It can be [1, 20] characters in length. It can contain A-Z, a-z, numbers, underscores (_), and hyphens (-). It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be [1, 20] characters in length. It can contain A-Z, a-z, numbers, underscores (_), and hyphens (-). It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
 
@@ -58,10 +58,10 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - This ID of this resource. The value is set to `domain_name`.
-* `domain_id` - The domain ID.
-* `dns_servers` - A list of the dns server name.
-* `group_name` - Domain name group name.
-* `puny_code` - Only return punycode codes for Chinese domain names.
+* `domain_id` - (String) The domain ID.
+* `dns_servers` - (Set) A list of the dns server name.
+* `group_name` - (String) Domain name group name.
+* `puny_code` - (String) Only return punycode codes for Chinese domain names.
 
 ## Timeouts
 

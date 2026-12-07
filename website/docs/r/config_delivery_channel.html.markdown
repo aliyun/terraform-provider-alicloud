@@ -61,16 +61,16 @@ resource "alicloud_config_delivery_channel" "example" {
 
 The following arguments are supported:
 
-* `delivery_channel_name` - (Optional, Computed) The name of the delivery channel.
-* `description` - (Optional, Computed) The description of the delivery method.
-* `status` - (Optional, Computed) The status of the delivery method. Valid values: `0`: The delivery method is disabled., `1`: The delivery destination is enabled. This is the default value.
-* `delivery_channel_assume_role_arn` - (Required) The Alibaba Cloud Resource Name (ARN) of the role to be assumed by the delivery method.
-* `delivery_channel_type` - (Required, ForceNew) - The type of the delivery method. This parameter is required when you create a delivery method. Valid values: `OSS`: Object Storage, `MNS`: Message Service, `SLS`: Log Service.
-* `delivery_channel_target_arn` - (Required) - The ARN of the delivery destination. This parameter is required when you create a delivery method. The value must be in one of the following formats:
+* `delivery_channel_name` - (Optional, Computed, String) The name of the delivery channel.
+* `description` - (Optional, Computed, String) The description of the delivery method.
+* `status` - (Optional, Computed, Int) The status of the delivery method. Valid values: `0`: The delivery method is disabled., `1`: The delivery destination is enabled. This is the default value.
+* `delivery_channel_assume_role_arn` - (Required, String) The Alibaba Cloud Resource Name (ARN) of the role to be assumed by the delivery method.
+* `delivery_channel_type` - (Required, ForceNew, String) - The type of the delivery method. This parameter is required when you create a delivery method. Valid values: `OSS`: Object Storage, `MNS`: Message Service, `SLS`: Log Service.
+* `delivery_channel_target_arn` - (Required, String) - The ARN of the delivery destination. This parameter is required when you create a delivery method. The value must be in one of the following formats:
   - `acs:oss:{RegionId}:{Aliuid}:{bucketName}`: if your delivery destination is an Object Storage Service (OSS) bucket.
   - `acs:mns:{RegionId}:{Aliuid}:/topics/{topicName}`: if your delivery destination is a Message Service (MNS) topic.
   - `acs:log:{RegionId}:{Aliuid}:project/{projectName}/logstore/{logstoreName}`: if your delivery destination is a Log Service Logstore.
-* `delivery_channel_condition` - (Optional, Computed) The rule attached to the delivery method. This parameter is applicable only to delivery methods of the MNS type. Please refer to api [PutDeliveryChannel](https://www.alibabacloud.com/help/en/doc-detail/174253.htm) for example format.
+* `delivery_channel_condition` - (Optional, Computed, String) The rule attached to the delivery method. This parameter is applicable only to delivery methods of the MNS type. Please refer to api [PutDeliveryChannel](https://www.alibabacloud.com/help/en/doc-detail/174253.htm) for example format.
 
 ## Attributes Reference
 

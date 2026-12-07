@@ -93,21 +93,21 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `auto_renew_duration` - (Optional) The auto-renewal period of the subscription instance. It only takes effect when `payment_type = "Subscription"` and `renew_status = "AutoRenewal"`. Valid values: `1`, `2`, `3`, `6`, `12`. The unit is specified by `renewal_duration_unit`.
-* `duration` - (Optional) The number of subscription periods. If the payment type is PRE, this parameter is required.
-* `payment_type` - (Required, ForceNew) The payment type of the resource.
-* `pricing_cycle` - (Optional) The subscription period. If the payment type is PRE, this parameter is required.
-* `renew_status` - (Optional, Computed) The renewal status of the subscription instance. It only takes effect when `payment_type = "Subscription"`. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.
-* `renewal_duration_unit` - (Optional, Computed) The unit of the auto-renewal period. It only takes effect when `payment_type = "Subscription"` and `renew_status = "AutoRenewal"`. Valid values: `M` (month), `Y` (year).
-* `resource_group_id` - (Optional, Computed) The resource group to which the newly purchased instance belongs.
+* `auto_renew_duration` - (Optional, Int) The auto-renewal period of the subscription instance. It only takes effect when `payment_type = "Subscription"` and `renew_status = "AutoRenewal"`. Valid values: `1`, `2`, `3`, `6`, `12`. The unit is specified by `renewal_duration_unit`.
+* `duration` - (Optional, Int) The number of subscription periods. If the payment type is PRE, this parameter is required.
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource.
+* `pricing_cycle` - (Optional, String) The subscription period. If the payment type is PRE, this parameter is required.
+* `renew_status` - (Optional, Computed, String) The renewal status of the subscription instance. It only takes effect when `payment_type = "Subscription"`. Valid values: `AutoRenewal`, `ManualRenewal`, `NotRenewal`.
+* `renewal_duration_unit` - (Optional, Computed, String) The unit of the auto-renewal period. It only takes effect when `payment_type = "Subscription"` and `renew_status = "AutoRenewal"`. Valid values: `M` (month), `Y` (year).
+* `resource_group_id` - (Optional, Computed, String) The resource group to which the newly purchased instance belongs.
 * `resource_spec` - (Optional, Computed) Resource specifications. See [`resource_spec`](#resource_spec) below.
 * `storage` - (Required, ForceNew) Store information. See [`storage`](#storage) below.
 * `default_namespace_resource_spec` - (Optional, ForceNew, Available since v2.2.0) The default namespace resource configuration. See [`default_namespace_resource_spec`](#default_namespace_resource_spec) below.
-* `vswitch_ids` - (Required, ForceNew) Virtual Switch ID.
-* `vpc_id` - (Required, ForceNew) The VPC ID of the user.
-* `vvp_instance_name` - (Required, ForceNew) The name of the workspace.
-* `tags` - (Optional) The tags of the resource.
-* `zone_id` - (Optional, ForceNew, Deprecated since v2.3.0) The zone ID of the resource. Field `zone_id` has been deprecated from version 2.3.0.
+* `vswitch_ids` - (Required, ForceNew, List) Virtual Switch ID.
+* `vpc_id` - (Required, ForceNew, String) The VPC ID of the user.
+* `vvp_instance_name` - (Required, ForceNew, String) The name of the workspace.
+* `tags` - (Optional, Map) The tags of the resource.
+* `zone_id` - (Optional, ForceNew, Deprecated since v2.3.0, String) The zone ID of the resource. Field `zone_id` has been deprecated from version 2.3.0.
 
 ---
 
@@ -115,8 +115,8 @@ The following arguments are supported:
 
 The resource_spec supports the following:
 
-* `cpu` - (Optional, Computed) CPU number.
-* `memory_gb` - (Optional, Computed) Memory size.
+* `cpu` - (Optional, Computed, Int) CPU number.
+* `memory_gb` - (Optional, Computed, Int) Memory size.
 
 ---
 
@@ -132,7 +132,7 @@ The storage supports the following:
 
 The oss supports the following:
 
-* `bucket` - (Required, ForceNew) OSS Bucket name.
+* `bucket` - (Required, ForceNew, String) OSS Bucket name.
 
 ---
 
@@ -140,17 +140,17 @@ The oss supports the following:
 
 The default_namespace_resource_spec supports the following:
 
-* `cpu` - (Optional) The number of CPUs.
-* `memory_gb` - (Optional) The memory size.
+* `cpu` - (Optional, Int) The number of CPUs.
+* `memory_gb` - (Optional, Int) The memory size.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `resource_id` - (Available since v1.264.0) The ID of the K8s cluster.
-* `create_time` - The creation time of the resource.
-* `status` - The status of the resource.
+* `resource_id` - (String, Available since v1.264.0) The ID of the K8s cluster.
+* `create_time` - (String) The creation time of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

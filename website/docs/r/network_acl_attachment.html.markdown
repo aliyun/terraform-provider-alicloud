@@ -71,7 +71,7 @@ resource "alicloud_network_acl_attachment" "default" {
 
 The following arguments are supported:
 
-* `network_acl_id` - (Required, ForceNew) The id of the network acl, the field can't be changed.
+* `network_acl_id` - (Required, ForceNew, String) The id of the network acl, the field can't be changed.
 * `resources` - (Required) List of the resources associated with the network acl. See [`resources`](#resources) below.
 
 ---
@@ -80,8 +80,8 @@ The following arguments are supported:
 
 The resources mapping supports the following:
 
-* `resource_id` - (Required) The resource id that the network acl will associate with.
-* `resource_type` - (Required) The resource id that the network acl will associate with. Only support `VSwitch` now.
+* `resource_id` - (Required, String) The resource id that the network acl will associate with.
+* `resource_type` - (Required, String) The resource id that the network acl will associate with. Only support `VSwitch` now.
 
 ## Attributes Reference
 

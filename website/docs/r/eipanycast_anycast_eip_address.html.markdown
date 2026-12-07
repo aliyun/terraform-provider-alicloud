@@ -47,13 +47,13 @@ resource "alicloud_eipanycast_anycast_eip_address" "default" {
 
 The following arguments are supported:
 
-* `anycast_eip_address_name` - (Optional) Anycast EIP instance name.
+* `anycast_eip_address_name` - (Optional, String) Anycast EIP instance name.
 * `bandwidth` - (Optional, Computed, Int)  The peak bandwidth of the Anycast EIP instance, in Mbps.
-* `description` - (Optional) Anycast EIP instance description
-* `internet_charge_type` - (Optional, ForceNew) The billing method of Anycast EIP instance. "PayByBandwidth": refers to the method of billing based on traffic.
-* `payment_type` - (Optional, ForceNew) The payment model of Anycast EIP instance. "PayAsYouGo": Refers to the post-paid mode
-* `resource_group_id` - (Optional, Computed, Available since v1.208.1) The ID of the resource group to which the instance belongs.
-* `service_location` - (Required, ForceNew) Anycast EIP instance access area. "international": Refers to areas outside of Mainland China.
+* `description` - (Optional, String) Anycast EIP instance description
+* `internet_charge_type` - (Optional, ForceNew, String) The billing method of Anycast EIP instance. "PayByBandwidth": refers to the method of billing based on traffic.
+* `payment_type` - (Optional, ForceNew, String) The payment model of Anycast EIP instance. "PayAsYouGo": Refers to the post-paid mode
+* `resource_group_id` - (Optional, Computed, String, Available since v1.208.1) The ID of the resource group to which the instance belongs.
+* `service_location` - (Required, ForceNew, String) Anycast EIP instance access area. "international": Refers to areas outside of Mainland China.
 * `tags` - (Optional, Map, Available since v1.208.0) List of resource-bound tags.
 
 ## Attributes Reference
@@ -61,8 +61,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` -  Anycast EIP instance creation time.
-* `status` - The status of the resource.
+* `create_time` -  (String) Anycast EIP instance creation time.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

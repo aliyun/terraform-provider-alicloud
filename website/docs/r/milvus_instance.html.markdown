@@ -89,48 +89,48 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `auto_backup` - (Optional, Computed) Whether to enable automatic backup
-* `auto_pay` - (Optional, Available since v1.282.0) Whether to pay automatically.
+* `auto_backup` - (Optional, Computed, Bool) Whether to enable automatic backup
+* `auto_pay` - (Optional, Bool, Available since v1.282.0) Whether to pay automatically.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 
-* `auto_renew` - (Optional, ForceNew, Available since v1.294.0) Whether auto-renewal is enabled when the instance is created.
+* `auto_renew` - (Optional, ForceNew, Bool, Available since v1.294.0) Whether auto-renewal is enabled when the instance is created.
 * `components` - (Optional, Computed, Set) Instance component information. Includes Starter Edition/Standard Edition.
   - Starter version: Array including standalone
   - Standard Edition: The configuration is different according to the 2.5 version and 2.6 version.
 2.5: proxy ,mix_coordinator,data,query,index
 2.6 need to configure: proxy,mix_coordinator,data,query,streaming See [`components`](#components) below.
-* `configuration` - (Optional) User-defined configuration
-* `db_admin_password` - (Optional, Sensitive) DB administrator password, which can be used to log in to attu.
-* `db_version` - (Required, ForceNew) Milvus kernel version. Supported versions: 2.4, 2.5, 2.6.
-* `encrypted` - (Optional, ForceNew) Whether to use kms encryption. After enabling, you need to configure KmsKeyId. The default is false.
-* `ha` - (Optional) Whether to enable multiple copies of data
-* `instance_name` - (Required) Instance name. The length is limited to 1-64 characters and can only contain Chinese, letters, numbers,-,_
-* `is_multi_az_storage` - (Optional, ForceNew, Available since v1.294.0) Whether multi-zone storage is enabled when the instance is created.
-* `kms_key_id` - (Optional, ForceNew) Kms Key encryption id, need to be encrypted set to true.
+* `configuration` - (Optional, String) User-defined configuration
+* `db_admin_password` - (Optional, Sensitive, String) DB administrator password, which can be used to log in to attu.
+* `db_version` - (Required, ForceNew, String) Milvus kernel version. Supported versions: 2.4, 2.5, 2.6.
+* `encrypted` - (Optional, ForceNew, Bool) Whether to use kms encryption. After enabling, you need to configure KmsKeyId. The default is false.
+* `ha` - (Optional, Bool) Whether to enable multiple copies of data
+* `instance_name` - (Required, String) Instance name. The length is limited to 1-64 characters and can only contain Chinese, letters, numbers,-,_
+* `is_multi_az_storage` - (Optional, ForceNew, Bool, Available since v1.294.0) Whether multi-zone storage is enabled when the instance is created.
+* `kms_key_id` - (Optional, ForceNew, String) Kms Key encryption id, need to be encrypted set to true.
 * `load_replicas` - (Optional, ForceNew, Int, Available since v1.294.0) The number of load replicas configured when the instance is created.
-* `multi_zone_mode` - (Optional, ForceNew) Availability Zone mode. The default Single.
+* `multi_zone_mode` - (Optional, ForceNew, String) Availability Zone mode. The default Single.
   - Single: Single zone.
   - Two: Dual Availability Zones.
 * `payment_duration` - (Optional, Int) Instance Payment Duration
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_duration_unit` - (Optional) Paid unit , Enumeration value:
+* `payment_duration_unit` - (Optional, String) Paid unit , Enumeration value:
   - Month: Month
   - Year: Year
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `payment_type` - (Required, ForceNew) Payment Type ,Enumeration value:
+* `payment_type` - (Required, ForceNew, String) Payment Type ,Enumeration value:
   - PayAsYouGo: Pay by volume
   - Subscription: Package year package month
-* `promotion_no` - (Optional, ForceNew, Available since v1.294.0) The promotion code used to create the instance.
-* `resource_group_id` - (Optional, Computed) Resource Group ID
+* `promotion_no` - (Optional, ForceNew, String, Available since v1.294.0) The promotion code used to create the instance.
+* `resource_group_id` - (Optional, Computed, String) Resource Group ID
 * `tags` - (Optional, Map) User Defined Label
 * `vswitch_ids` - (Optional, ForceNew, List) Switch list, configure the switch and zone. See [`vswitch_ids`](#vswitch_ids) below.
-* `vpc_id` - (Required, ForceNew) The VPC network ID. vpc-xxx.
-* `zone_id` - (Optional, ForceNew) The zone id. When multi-zone is enabled, it represents the primary zone.
+* `vpc_id` - (Required, ForceNew, String) The VPC network ID. vpc-xxx.
+* `zone_id` - (Optional, ForceNew, String) The zone id. When multi-zone is enabled, it represents the primary zone.
 
 ---
 
@@ -139,14 +139,14 @@ The following arguments are supported:
 The components supports the following:
 
 * `cu_num` - (Required, Int) The number of CU. For example: 4
-* `cu_type` - (Optional, Computed) The calculation type. The default value is general, and the ram type needs to be opened with a work order.
+* `cu_type` - (Optional, Computed, String) The calculation type. The default value is general, and the ram type needs to be opened with a work order.
   - general: Generic
   - ram: Capacity
 * `data_disk` - (Optional, Computed, Set, Available since v1.294.0) The QueryNode data disk configuration. Only Type=query is supported. See [`data_disk`](#components-data_disk) below.
-* `disk_size_type` - (Optional, ForceNew, Computed) Default Normal. The Query Node is configured with the capacity type, performance type, and capacity type Large, and the rest are configured with Normal.
-* `pay_type` - (Computed, Available since v1.294.0) The default is consistent with the cluster.
+* `disk_size_type` - (Optional, ForceNew, Computed, String) Default Normal. The Query Node is configured with the capacity type, performance type, and capacity type Large, and the rest are configured with Normal.
+* `pay_type` - (Computed, String, Available since v1.294.0) The default is consistent with the cluster.
 * `replica` - (Required, Int) The number of component replicas. The number of highly available replicas must be greater than or equal to 2.
-* `type` - (Required) The component type. Different types need to be configured according to different versions.
+* `type` - (Required, String) The component type. Different types need to be configured according to different versions.
   - Starter version: Array including standalone
   - Standard Edition: The configuration is different according to the 2.5 version and 2.6 version.
 2.5: proxy ,mix_coordinator,data,query,index
@@ -158,10 +158,10 @@ The components supports the following:
 
 The components-data_disk supports the following:
 
-* `enabled` - (Optional, Computed, Available since v1.294.0) Whether to enable the QueryNode data disk.
-* `performance_level` - (Optional, Computed, Available since v1.294.0) The ESSD performance level. Supported values: PL0, PL1, PL2, and PL3.
+* `enabled` - (Optional, Computed, Bool, Available since v1.294.0) Whether to enable the QueryNode data disk.
+* `performance_level` - (Optional, Computed, String, Available since v1.294.0) The ESSD performance level. Supported values: PL0, PL1, PL2, and PL3.
 * `size` - (Optional, Computed, Int, Available since v1.294.0) The data disk size in GiB.
-* `storage_class` - (Optional, Computed, Available since v1.294.0) The data disk StorageClass. Supported values: alicloud-disk-essd-pl0, alicloud-disk-essd-pl1, alicloud-disk-essd-pl2, and alicloud-disk-essd-pl3.
+* `storage_class` - (Optional, Computed, String, Available since v1.294.0) The data disk StorageClass. Supported values: alicloud-disk-essd-pl0, alicloud-disk-essd-pl1, alicloud-disk-essd-pl2, and alicloud-disk-essd-pl3.
 
 ---
 
@@ -169,21 +169,21 @@ The components-data_disk supports the following:
 
 The vswitch_ids supports the following:
 
-* `vsw_id` - (Optional, ForceNew) VSwitch id, which must correspond to the zone id.
-* `zone_id` - (Optional, ForceNew) The availability zone must correspond to the vswId.
+* `vsw_id` - (Optional, ForceNew, String) VSwitch id, which must correspond to the zone id.
+* `zone_id` - (Optional, ForceNew, String) The availability zone must correspond to the vswId.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Instance.
-* `create_time` - Instance creation time.
-* `expire_time` - (Available since v1.294.0) The expiration time of the instance, which is returned by the package year and month cluster.
-* `order_id` - (Available since v1.294.0) Alibaba Cloud Order Number.
-* `running_time` - (Available since v1.294.0) Instance running time.
-* `security_group_ids` - (Available since v1.294.0) Configured Security Group id.
-* `region_id` - The regionId.
-* `status` - Instance status.
+* `create_time` - (String) Instance creation time.
+* `expire_time` - (String, Available since v1.294.0) The expiration time of the instance, which is returned by the package year and month cluster.
+* `order_id` - (String, Available since v1.294.0) Alibaba Cloud Order Number.
+* `running_time` - (Int, Available since v1.294.0) Instance running time.
+* `security_group_ids` - (List, Available since v1.294.0) Configured Security Group id.
+* `region_id` - (String) The regionId.
+* `status` - (String) Instance status.
 
 ## Timeouts
 

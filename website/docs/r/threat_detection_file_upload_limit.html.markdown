@@ -49,7 +49,7 @@ Terraform cannot destroy resource `alicloud_threat_detection_file_upload_limit`.
 
 The following arguments are supported:
 
-* `limit` - (Required) File Upload Threshold.
+* `limit` - (Required, Int) File Upload Threshold.
 
 ## Attributes Reference
 

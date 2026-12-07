@@ -81,34 +81,34 @@ resource "alicloud_oos_execution" "example" {
 
 The following arguments are supported:
 
-* `description` - (Optional, ForceNew) The description of OOS Execution.
-* `loop_mode` - (Optional, ForceNew) The loop mode of OOS Execution.
-* `mode` - (Optional, ForceNew) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default to `Automatic`.
-* `parameters` - (Optional, ForceNew) The parameters required by the template. Default to `{}`.
-* `parent_execution_id` - (Optional, ForceNew) The id of parent execution.
-* `safety_check` - (Optional, ForceNew, Computed) The mode of safety check. If not specified, the mode returned by the server is used.
-* `template_name` - (Required, ForceNew) The name of execution template.
-* `template_version` - (Optional, ForceNew, Computed) The version of execution template.
-* `template_content` - (Optional, ForceNew, Available in v1.114.0+) The content of template. When the user selects an existing template to create and execute a task, it is not necessary to pass in this field.
-* `tags` - (Optional, ForceNew, Available since v1.284.0) A mapping of tags to assign to the resource.
+* `description` - (Optional, ForceNew, String) The description of OOS Execution.
+* `loop_mode` - (Optional, ForceNew, String) The loop mode of OOS Execution.
+* `mode` - (Optional, ForceNew, String) The mode of OOS Execution. Valid: `Automatic`, `Debug`. Default to `Automatic`.
+* `parameters` - (Optional, ForceNew, String) The parameters required by the template. Default to `{}`.
+* `parent_execution_id` - (Optional, ForceNew, String) The id of parent execution.
+* `safety_check` - (Optional, ForceNew, Computed, String) The mode of safety check. If not specified, the mode returned by the server is used.
+* `template_name` - (Required, ForceNew, String) The name of execution template.
+* `template_version` - (Optional, ForceNew, Computed, String) The version of execution template.
+* `template_content` - (Optional, ForceNew, String, Available in v1.114.0+) The content of template. When the user selects an existing template to create and execute a task, it is not necessary to pass in this field.
+* `tags` - (Optional, ForceNew, Map, Available since v1.284.0) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The id of OOS Execution.
-* `counters` - The counters of OOS Execution.
-* `create_date` - The time when the execution was created.
-* `end_date` - The time when the execution was ended.
-* `executed_by` - The user who execute the template.
-* `is_parent` - Whether to include subtasks.
-* `outputs` - The outputs of OOS Execution.
-* `ram_role` - The role that executes the current template.
-* `start_date` - The time when the execution was started.
-* `status` - The status of OOS Execution.
-* `status_message` - The message of status.
-* `template_id` - The id of template.
-* `update_date` - The time when the execution was updated.
+* `counters` - (String) The counters of OOS Execution.
+* `create_date` - (String) The time when the execution was created.
+* `end_date` - (String) The time when the execution was ended.
+* `executed_by` - (String) The user who execute the template.
+* `is_parent` - (Bool) Whether to include subtasks.
+* `outputs` - (String) The outputs of OOS Execution.
+* `ram_role` - (String) The role that executes the current template.
+* `start_date` - (String) The time when the execution was started.
+* `status` - (String) The status of OOS Execution.
+* `status_message` - (String) The message of status.
+* `template_id` - (String) The id of template.
+* `update_date` - (String) The time when the execution was updated.
 
 ## Timeouts
 

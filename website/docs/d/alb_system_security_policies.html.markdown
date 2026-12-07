@@ -31,15 +31,15 @@ output "alb_system_security_policy_id_1" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of System Security Policy IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `tags` - (Optional) A mapping of tags of the resource.
+* `ids` - (Optional, Computed, List)  A list of System Security Policy IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `tags` - (Optional, Map) A mapping of tags of the resource.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of System Security Policy IDs.
+* `ids` - (List) A list of System Security Policy IDs.
 * `policies` - A list of ALB Security Policies.
 
 ---
@@ -48,7 +48,7 @@ The following attributes are exported in addition to the arguments listed above:
 
 The policies supports the following attributes:
 
-* `id` - The ID of the Security Policy.
-* `security_policy_id` - The first ID of the resource.
-* `tls_versions` - The TLS protocol versions are supported. Valid values: `TLSv1.0`, `TLSv1.1`, `TLSv1.2` and `TLSv1.3`.
-* `ciphers` - The supported cipher suites, which are determined by the TLS protocol version.
+* `id` - (String) The ID of the Security Policy.
+* `security_policy_id` - (String) The first ID of the resource.
+* `tls_versions` - (List) The TLS protocol versions are supported. Valid values: `TLSv1.0`, `TLSv1.1`, `TLSv1.2` and `TLSv1.3`.
+* `ciphers` - (List) The supported cipher suites, which are determined by the TLS protocol version.

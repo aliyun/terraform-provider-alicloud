@@ -73,31 +73,31 @@ to create a security group and add several rules one-click.
 
 The following arguments are supported:
 
-* `security_group_id` - (Required, ForceNew) The ID of the Security Group.
-* `type` - (Required, ForceNew) The type of the Security Group Rule. Valid values:
+* `security_group_id` - (Required, ForceNew, String) The ID of the Security Group.
+* `type` - (Required, ForceNew, String) The type of the Security Group Rule. Valid values:
   - `ingress`: inbound.
   - `egress`: outbound.
-* `ip_protocol` - (Required, ForceNew) The transport layer protocol of the Security Group Rule. Valid values: `tcp`, `udp`, `icmp`, `icmpv6`, `gre`, `all`.
+* `ip_protocol` - (Required, ForceNew, String) The transport layer protocol of the Security Group Rule. Valid values: `tcp`, `udp`, `icmp`, `icmpv6`, `gre`, `all`.
 
   -> **NOTE:** From version 1.262.0, `ip_protocol` can be set to `icmpv6`.
-* `policy` - (Optional, ForceNew) The action of the Security Group Rule that determines whether to allow inbound access. Default value: `accept`. Valid values: `accept`, `drop`.
+* `policy` - (Optional, ForceNew, String) The action of the Security Group Rule that determines whether to allow inbound access. Default value: `accept`. Valid values: `accept`, `drop`.
 * `priority` - (Optional, ForceNew, Int) The priority of the Security Group Rule. Default value: `1`. Valid values: `1` to `100`.
 * `cidr_ip` - (Optional, ForceNew, String) The target IPv4 CIDR address range. Other supported formats include 10.159.6.18/12. Only IPv4 is supported. The value must be a single IPv4 address or CIDR block, without leading or trailing whitespace or a trailing comma; a comma or whitespace separated list of CIDRs is rejected by the provider during plan because one rule carries exactly one CIDR — define one `alicloud_security_group_rule` resource per CIDR instead. At least one of `cidr_ip`, `ipv6_cidr_ip`, `source_security_group_id` and `prefix_list_id` must be specified.
 
   -> **NOTE:** This field has no default value; leaving it empty does not open traffic to all sources but instead fails with `MissingParameter.Source` (ingress) or `MissingParameter.Dest` (egress). To allow all IPv4 traffic, set `cidr_ip = "0.0.0.0/0"` explicitly.
-* `ipv6_cidr_ip`- (Optional, ForceNew, Available since v1.174.0) Source IPv6 CIDR address block that requires access. Supports IP address ranges in CIDR format and IPv6 format. It conflicts with `cidr_ip`.
+* `ipv6_cidr_ip`- (Optional, ForceNew, String, Available since v1.174.0) Source IPv6 CIDR address block that requires access. Supports IP address ranges in CIDR format and IPv6 format. It conflicts with `cidr_ip`.
 
   -> **NOTE:** This parameter cannot be set at the same time as the `cidr_ip` parameter.
-* `source_security_group_id` - (Optional, ForceNew) The target security group ID within the same region. If this field is specified, the `nic_type` can only select `intranet`. It conflicts with `cidr_ip`.
-* `source_group_owner_account` - (Optional, ForceNew, Deprecated) The Alibaba Cloud account of the target security group owner when security groups are authorized across accounts. This field may not take effect. Use `source_group_owner_id` instead. This parameter is invalid if `cidr_ip` has already been set.
-* `source_group_owner_id` - (Optional, ForceNew) The Alibaba Cloud account ID of the target security group owner when security groups are authorized across accounts.
-* `prefix_list_id`- (Optional, ForceNew, Computed) The ID of the source/destination prefix list to which you want to control access.
+* `source_security_group_id` - (Optional, ForceNew, String) The target security group ID within the same region. If this field is specified, the `nic_type` can only select `intranet`. It conflicts with `cidr_ip`.
+* `source_group_owner_account` - (Optional, ForceNew, Deprecated, String) The Alibaba Cloud account of the target security group owner when security groups are authorized across accounts. This field may not take effect. Use `source_group_owner_id` instead. This parameter is invalid if `cidr_ip` has already been set.
+* `source_group_owner_id` - (Optional, ForceNew, String) The Alibaba Cloud account ID of the target security group owner when security groups are authorized across accounts.
+* `prefix_list_id`- (Optional, ForceNew, Computed, String) The ID of the source/destination prefix list to which you want to control access.
 
   -> **NOTE:** If you specify `cidr_ip`,`source_security_group_id`,`ipv6_cidr_ip` parameter, this parameter is ignored.
-* `port_range` - (Optional, ForceNew) The range of port numbers relevant to the IP protocol. Defaults to `-1/-1`. When the protocol is tcp or udp, each side port number range from 1 to 65535 and `-1/-1` will be invalid.
+* `port_range` - (Optional, ForceNew, String) The range of port numbers relevant to the IP protocol. Defaults to `-1/-1`. When the protocol is tcp or udp, each side port number range from 1 to 65535 and `-1/-1` will be invalid.
   For example, `1/200` means that the range of the port numbers is 1-200. Other protocols' `port_range` can only be "-1/-1", and other values will be invalid.
 * `nic_type` - (Optional, Computed, ForceNew, String) The network interface type. Valid values: `internet`, `intranet`. For a VPC security group, only `intranet` is supported and the service uses it when this argument is omitted. For a classic network security group, the service default is `internet`. Specify `intranet` when authorizing access from another security group.
-* `description` - (Optional) The description of the security group rule. The description can be up to 1 to 512 characters in length. Defaults to `null`.
+* `description` - (Optional, String) The description of the security group rule. The description can be up to 1 to 512 characters in length. Defaults to `null`.
 
   -> **NOTE:**  You must specify one of the following field: `cidr_ip`,`source_security_group_id`,`prefix_list_id`,`ipv6_cidr_ip`.
 
@@ -105,7 +105,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `security_group_rule_id` - The ID of the Security Group Rule.
+* `security_group_rule_id` - (String) The ID of the Security Group Rule.
 * `id` - The resource ID in terraform, which is composed by terraform provider.
 
   -> **NOTE:** if `cidr_ip` is set, the `id` formats as `<security_group_id>:<type>:<ip_protocol>:<port_range>:<nic_type>:<cidr_ip>:<policy>:<priority>`.

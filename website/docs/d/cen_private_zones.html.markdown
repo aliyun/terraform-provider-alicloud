@@ -31,19 +31,19 @@ output "first_cen_private_zones_id" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required) The ID of the CEN instance.
-* `ids` - (Optional, Computed) A list of CEN private zone IDs. Each element format as `<cen_id>:<access_region_id>`.
+* `cen_id` - (Required, String) The ID of the CEN instance.
+* `ids` - (Optional, Computed, List) A list of CEN private zone IDs. Each element format as `<cen_id>:<access_region_id>`.
 
   -> **NOTE:** Before 1.162.0, each element same as `access_region_id`.
-* `host_region_id` - (Optional) The service region is the target region of the PrivateZone service accessed through CEN.
-* `status` - (Optional) The status of the PrivateZone service, including `Creating`, `Active` and `Deleting`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `host_region_id` - (Optional, String) The service region is the target region of the PrivateZone service accessed through CEN.
+* `status` - (Optional, String) The status of the PrivateZone service, including `Creating`, `Active` and `Deleting`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of CEN private zone IDs. Each element format as `<cen_id>:<access_region_id>`.
+* `ids` - (List) A list of CEN private zone IDs. Each element format as `<cen_id>:<access_region_id>`.
 
   -> **NOTE:** Before 1.162.0, each element same as `access_region_id`.
 * `zones` - A list of CEN private zones.
@@ -54,10 +54,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The zones supports the following attributes:
 
-* `id` - The ID of the private zone. It formats as `<cen_id>:<access_region_id>`.
-* `cen_id` - The ID of the CEN instance.
-* `private_zone_dns_servers` - The DNS IP addresses of the PrivateZone service.
-* `access_region_id` - The access region. The access region is the region of the cloud resource that accesses the PrivateZone service through CEN.
-* `host_region_id` - The service region. The service region is the target region of the PrivateZone service accessed through CEN.
-* `host_vpc_id` - The VPC that belongs to the service region.
-* `status` - The status of the PrivateZone service.
+* `id` - (String) The ID of the private zone. It formats as `<cen_id>:<access_region_id>`.
+* `cen_id` - (String) The ID of the CEN instance.
+* `private_zone_dns_servers` - (String) The DNS IP addresses of the PrivateZone service.
+* `access_region_id` - (String) The access region. The access region is the region of the cloud resource that accesses the PrivateZone service through CEN.
+* `host_region_id` - (String) The service region. The service region is the target region of the PrivateZone service accessed through CEN.
+* `host_vpc_id` - (String) The VPC that belongs to the service region.
+* `status` - (String) The status of the PrivateZone service.

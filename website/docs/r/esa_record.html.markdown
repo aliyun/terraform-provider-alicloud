@@ -73,22 +73,22 @@ resource "alicloud_esa_record" "default" {
 The following arguments are supported:
 
 * `auth_conf` - (Optional, List) The origin authentication information of the CNAME record. See [`auth_conf`](#auth_conf) below.
-* `biz_name` - (Optional) The business scenario of the record for acceleration. Leave the parameter empty if your record is not proxied. Valid values:
+* `biz_name` - (Optional, String) The business scenario of the record for acceleration. Leave the parameter empty if your record is not proxied. Valid values:
   - `image_video`: video and image.
   - `api`: API.
   - `web`: web page.
-* `comment` - (Optional) The comment of the record. The maximum length is 100 characters.
+* `comment` - (Optional, String) The comment of the record. The maximum length is 100 characters.
 * `data` - (Required, List) The DNS record information. The format of this field varies based on the record type. For more information, see [References](https://www.alibabacloud.com/help/doc-detail/2708761.html?spm=openapi-amp.newDocPublishment.0.0.6a0f281feoeVWr). See [`data`](#data) below.
-* `host_policy` - (Optional) The origin host policy. This policy takes effect when the record type is CNAME. You can set the policy in two modes:
+* `host_policy` - (Optional, String) The origin host policy. This policy takes effect when the record type is CNAME. You can set the policy in two modes:
   - `follow_hostname`: Follow the host record.
   - `follow_origin_domain`: match the origin's domain name.
-* `proxied` - (Optional) Specifies whether to proxy the record. Only CNAME and A/AAAA records can be proxied. Valid values:
+* `proxied` - (Optional, Bool) Specifies whether to proxy the record. Only CNAME and A/AAAA records can be proxied. Valid values:
   - `true`
   - `false`
-* `record_name` - (Required, ForceNew) The record name. This parameter specifies a filter condition for the query.
-* `record_type` - (Required, ForceNew) The type of the DNS record, such as A/AAAA, CNAME, and TXT.
-* `site_id` - (Required, ForceNew) The website ID.
-* `source_type` - (Optional) The origin type for the CNAME record. This parameter is required when you add a CNAME record. Valid values:
+* `record_name` - (Required, ForceNew, String) The record name. This parameter specifies a filter condition for the query.
+* `record_type` - (Required, ForceNew, String) The type of the DNS record, such as A/AAAA, CNAME, and TXT.
+* `site_id` - (Required, ForceNew, String) The website ID.
+* `source_type` - (Optional, String) The origin type for the CNAME record. This parameter is required when you add a CNAME record. Valid values:
   - `OSS`: OSS bucket.
   - `S3`: S3 bucket.
   - `LB`: load balancer.
@@ -103,15 +103,15 @@ The following arguments are supported:
 
 The auth_conf supports the following:
 
-* `access_key` - (Optional, Sensitive) The access key of the account to which the origin server belongs. This parameter is required when the SourceType is OSS, and AuthType is `private_cross_account`, or when the SourceType is S3 and AuthType is private.
-* `auth_type` - (Optional) The authentication type of the origin server. Different origins support different authentication types. The type of origin refers to the SourceType parameter in this operation. If the type of origin is OSS or S3, you must specify the authentication type of the origin. Valid values:
+* `access_key` - (Optional, Sensitive, String) The access key of the account to which the origin server belongs. This parameter is required when the SourceType is OSS, and AuthType is `private_cross_account`, or when the SourceType is S3 and AuthType is private.
+* `auth_type` - (Optional, String) The authentication type of the origin server. Different origins support different authentication types. The type of origin refers to the SourceType parameter in this operation. If the type of origin is OSS or S3, you must specify the authentication type of the origin. Valid values:
   - `public`: public read. Select this value when the origin type is OSS or S3 and the origin access is public read.
   - `private`: private read. Select this value when the origin type is S3 and the origin access is private read.
   - `private_same_account`: private read under the same account. Select this value when the origin type is OSS, the origins belong to the same Alibaba Cloud account, and the origins have private read access.
   - `private_cross_account`(Available since v1.270.0): private read cross accounts. Select this value when the origin type is OSS, the origins belong to different Alibaba Cloud accounts, and the origins have private read access.
-* `region` - (Optional) The region of the origin. If the origin type is S3, you must specify this value. You can get the region information from the official website of S3.
-* `secret_key` - (Optional, Sensitive) The secret access key of the account to which the origin server belongs. This parameter is required when the SourceType is OSS, and AuthType is `private_same_account`, or when the SourceType is S3 and AuthType is private.
-* `version` - (Optional) The version of the signature algorithm. This parameter is required when the origin type is S3 and AuthType is private. The following two types are supported:
+* `region` - (Optional, String) The region of the origin. If the origin type is S3, you must specify this value. You can get the region information from the official website of S3.
+* `secret_key` - (Optional, Sensitive, String) The secret access key of the account to which the origin server belongs. This parameter is required when the SourceType is OSS, and AuthType is `private_same_account`, or when the SourceType is S3 and AuthType is private.
+* `version` - (Optional, String) The version of the signature algorithm. This parameter is required when the origin type is S3 and AuthType is private. The following two types are supported:
   - `v2`
   - `v4`
   - If you leave this parameter empty, the default value v4 is used.
@@ -123,21 +123,21 @@ The auth_conf supports the following:
 The data supports the following:
 
 * `algorithm` - (Optional, Int) The encryption algorithm used for the record, specified within the range from 0 to 255. This parameter is required when you add CERT or SSHFP records.
-* `certificate` - (Optional) The public key of the certificate. This parameter is required when you add CERT, SMIMEA, or TLSA records.
-* `fingerprint` - (Optional) The public key fingerprint of the record. This parameter is required when you add a SSHFP record.
+* `certificate` - (Optional, String) The public key of the certificate. This parameter is required when you add CERT, SMIMEA, or TLSA records.
+* `fingerprint` - (Optional, String) The public key fingerprint of the record. This parameter is required when you add a SSHFP record.
 * `flag` - (Optional, Int) The flag bit of the record. The Flag for a CAA record indicates its priority and how it is processed, specified within the range of 0 to 255. This parameter is required when you add a CAA record.
 * `key_tag` - (Optional, Int) The public key identification for the record, specified within the range of 0 to 65,535. This parameter is required when you add a CAA record.
 * `matching_type` - (Optional, Int) The algorithm policy used to match or validate the certificate, specified within the range 0 to 255. This parameter is required when you add SMIMEA or TLSA records.
 * `port` - (Optional, Int) The port of the record, specified within the range of 0 to 65,535. This parameter is required when you add an SRV record.
 * `priority` - (Optional, Int) The priority of the record, specified within the range of 0 to 65,535. A smaller value indicates a higher priority. This parameter is required when you add MX, SRV, and URI records.
 * `selector` - (Optional, Int) The type of certificate or public key, specified within the range of 0 to 255. This parameter is required when you add SMIMEA or TLSA records.
-* `tag` - (Optional) The label of the record. The Tag of a CAA record indicate its specific type and usage. This parameter is required when you add a CAA record. Valid values:
+* `tag` - (Optional, String) The label of the record. The Tag of a CAA record indicate its specific type and usage. This parameter is required when you add a CAA record. Valid values:
   - `issue`: indicates that a CA is authorized to issue a certificate for the domain name. This is usually followed by the domain name of the CA.
   - `issuewild`: indicates that a CA is authorized to issue a wildcard certificate (such as *.example.com) for the domain name.
   - `iodef`: specifies a URI to receive reports about CAA record violations.
 * `type` - (Optional, Int) The certificate type of the record (in CERT records), or the public key type (in SSHFP records). This parameter is required when you add CERT or SSHFP records.
 * `usage` - (Optional, Int) The usage identifier of the record, specified within the range of 0 to 255. This parameter is required when you add SMIMEA or TLSA records.
-* `value` - (Optional) Record value or part of the record content. This parameter is required when you add A/AAAA, CNAME, NS, MX, TXT, CAA, SRV, and URI records. It has different meanings based on types of records:
+* `value` - (Optional, String) Record value or part of the record content. This parameter is required when you add A/AAAA, CNAME, NS, MX, TXT, CAA, SRV, and URI records. It has different meanings based on types of records:
   - `A/AAAA`: the IP address(es). Separate IP addresses with commas (,). You must have at least one IPv4 address.
   - `CNAME`: the target domain name.
   - `NS`: the name servers for the domain name.
@@ -153,7 +153,7 @@ The data supports the following:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The time when the record was created. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
+* `create_time` - (String) The time when the record was created. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
 
 ## Timeouts
 

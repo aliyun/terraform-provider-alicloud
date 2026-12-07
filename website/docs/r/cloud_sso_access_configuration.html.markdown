@@ -67,11 +67,11 @@ resource "alicloud_cloud_sso_access_configuration" "default" {
 
 The following arguments are supported:
 
-* `directory_id` - (Required, ForceNew) The ID of the Directory.
-* `access_configuration_name` - (Required, ForceNew) The name of the access configuration. The name can be up to `32` characters long and can contain letters, digits, and hyphens (-).
+* `directory_id` - (Required, ForceNew, String) The ID of the Directory.
+* `access_configuration_name` - (Required, ForceNew, String) The name of the access configuration. The name can be up to `32` characters long and can contain letters, digits, and hyphens (-).
 * `session_duration` - (Optional, Computed, Int) The SessionDuration of the Access Configuration. Unit: Seconds. Valid values: `900` to `43200`.
-* `relay_state` - (Optional) The RelayState of the Access Configuration, Cloud SSO users use this access configuration to access the RD account, the initial access page address. Must be the Alibaba Cloud console page, the default is the console home page.
-* `description` - (Optional) The description of the access configuration. The description can be up to `1024` characters in length.
+* `relay_state` - (Optional, String) The RelayState of the Access Configuration, Cloud SSO users use this access configuration to access the RD account, the initial access page address. Must be the Alibaba Cloud console page, the default is the console home page.
+* `description` - (Optional, String) The description of the access configuration. The description can be up to `1024` characters in length.
 * `permission_policies` - (Optional, Set) The Policy List. See [`permission_policies`](#permission_policies) below.
 * `force_remove_permission_policies` - (Optional, Bool) This parameter is used to force deletion `permission_policies`. Valid Value: `true`, `false`.
 
@@ -83,9 +83,9 @@ The following arguments are supported:
 
 The permission_policies supports the following:
 
-* `permission_policy_type` - (Required) The type of the policy. Valid values: `System`, `Inline`.
-* `permission_policy_name` - (Required) The name of the policy.
-* `permission_policy_document` - (Optional) The configurations of the inline policy.
+* `permission_policy_type` - (Required, String) The type of the policy. Valid values: `System`, `Inline`.
+* `permission_policy_name` - (Required, String) The name of the policy.
+* `permission_policy_document` - (Optional, String) The configurations of the inline policy.
 
   -> **NOTE:** If `permission_policy_type` is set to `Inline`, `permission_policy_document` is required.
 
@@ -94,7 +94,7 @@ The permission_policies supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Access Configuration. It formats as `<directory_id>:<access_configuration_id>`.
-* `access_configuration_id` - The ID of the Access Configuration.
+* `access_configuration_id` - (String) The ID of the Access Configuration.
 
 ## Timeouts
 

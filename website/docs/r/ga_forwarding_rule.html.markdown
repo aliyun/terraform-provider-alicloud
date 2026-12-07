@@ -146,10 +146,10 @@ resource "alicloud_ga_forwarding_rule" "example" {
 
 The following arguments are supported:
 
-* `accelerator_id` - (Required, ForceNew) The ID of the Global Accelerator instance.
-* `listener_id` - (Required, ForceNew) The ID of the listener.
+* `accelerator_id` - (Required, ForceNew, String) The ID of the Global Accelerator instance.
+* `listener_id` - (Required, ForceNew, String) The ID of the listener.
 * `priority` - (Optional, Computed, Int) Forwarding policy priority.
-* `forwarding_rule_name` - (Optional) Forwarding policy name. The length of the name is 2-128 English or Chinese characters. It must start with uppercase and lowercase letters or Chinese characters. It can contain numbers, half width period (.), underscores (_) And dash (-).
+* `forwarding_rule_name` - (Optional, String) Forwarding policy name. The length of the name is 2-128 English or Chinese characters. It must start with uppercase and lowercase letters or Chinese characters. It can contain numbers, half width period (.), underscores (_) And dash (-).
 * `rule_conditions` - (Required, Set) Forwarding condition list. See [`rule_conditions`](#rule_conditions) below.
 * `rule_actions` - (Required, Set) Forward action. See [`rule_actions`](#rule_actions) below.
 
@@ -160,8 +160,8 @@ The following arguments are supported:
 The rule_actions supports the following:
 
 * `order` - (Required, Int) Forwarding priority.
-* `rule_action_type` - (Required) The type of the forwarding action. Valid values: `ForwardGroup`, `Redirect`, `FixResponse`, `Rewrite`, `AddHeader`, `RemoveHeader`, `Drop`.
-* `rule_action_value` - (Optional, Available since v1.207.0) The value of the forwarding action type. For more information, see [How to use it](https://www.alibabacloud.com/help/en/global-accelerator/latest/api-ga-2019-11-20-createforwardingrules).
+* `rule_action_type` - (Required, String) The type of the forwarding action. Valid values: `ForwardGroup`, `Redirect`, `FixResponse`, `Rewrite`, `AddHeader`, `RemoveHeader`, `Drop`.
+* `rule_action_value` - (Optional, String, Available since v1.207.0) The value of the forwarding action type. For more information, see [How to use it](https://www.alibabacloud.com/help/en/global-accelerator/latest/api-ga-2019-11-20-createforwardingrules).
 * `forward_group_config` - (Optional, Set) Forwarding configuration. See [`forward_group_config`](#rule_actions-forward_group_config) below.
 
   -> **NOTE:** From version 1.207.0, We recommend that you do not use `forward_group_config`, and we recommend that you use the `rule_action_type` and `rule_action_value` to configure forwarding actions.
@@ -180,7 +180,7 @@ The forward_group_config supports the following:
 
 The server_group_tuples supports the following:
 
-* `endpoint_group_id` - (Required) The ID of the endpoint group.
+* `endpoint_group_id` - (Required, String) The ID of the endpoint group.
 
 ---
 
@@ -188,10 +188,10 @@ The server_group_tuples supports the following:
 
 The rule_conditions supports the following:
 
-* `rule_condition_type` - (Required) The type of the forwarding conditions. Valid values: `Host`, `Path`, `RequestHeader`, `Query`, `Method`, `Cookie`, `SourceIP`.
+* `rule_condition_type` - (Required, String) The type of the forwarding conditions. Valid values: `Host`, `Path`, `RequestHeader`, `Query`, `Method`, `Cookie`, `SourceIP`.
 
   -> **NOTE:** From version 1.231.0, `rule_condition_type` can be set to `RequestHeader`, `Query`, `Method`, `Cookie`, `SourceIP`.
-* `rule_condition_value` - (Optional, Available since v1.231.0) The value of the forwarding condition type. For more information, see [How to use it](https://www.alibabacloud.com/help/en/global-accelerator/latest/api-ga-2019-11-20-createforwardingrules).
+* `rule_condition_value` - (Optional, String, Available since v1.231.0) The value of the forwarding condition type. For more information, see [How to use it](https://www.alibabacloud.com/help/en/global-accelerator/latest/api-ga-2019-11-20-createforwardingrules).
 * `path_config` - (Optional, Set) The configuration of the path. See [`path_config`](#rule_conditions-path_config) below.
 * `host_config` - (Optional, Set) The configuration of the domain name. See [`host_config`](#rule_conditions-host_config) below.
 
@@ -218,8 +218,8 @@ The host_config supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Forwarding Rule. It formats as `<accelerator_id>:<listener_id>:<forwarding_rule_id>`.
-* `forwarding_rule_id` - The ID of the Forwarding Rule.
-* `forwarding_rule_status` - The status of the Forwarding Rule.
+* `forwarding_rule_id` - (String) The ID of the Forwarding Rule.
+* `forwarding_rule_status` - (String) The status of the Forwarding Rule.
 
 ## Timeouts
 

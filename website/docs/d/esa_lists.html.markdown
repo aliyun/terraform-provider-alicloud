@@ -44,9 +44,9 @@ This data source automatically retrieves all pages of results; you do not need t
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of List IDs used to filter the returned results locally.
-* `name_regex` - (Optional) A regex string used to filter the returned results locally by List name.
+* `name_regex` - (Optional, String) A regex string used to filter the returned results locally by List name.
 * `query_args` - (Optional, Set) The query parameters sent to the server. At most one block is supported. See [`query_args`](#query_args) below.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ---
 
@@ -54,13 +54,13 @@ The following arguments are supported:
 
 The query_args supports the following:
 
-* `id_like` - (Optional) The fuzzy search for list ID.
-* `name_like` - (Optional) The fuzzy search for list name.
-* `description_like` - (Optional) The fuzzy search for list description.
-* `name_item_like` - (Optional) The fuzzy search matching a list name or its items.
-* `item_like` - (Optional) The value passed to the ListLists API to filter list contents.
-* `kind` - (Optional) The type of the custom list, e.g. `ip`.
-* `order_by` - (Optional) Specify the column to sort by.
+* `id_like` - (Optional, String) The fuzzy search for list ID.
+* `name_like` - (Optional, String) The fuzzy search for list name.
+* `description_like` - (Optional, String) The fuzzy search for list description.
+* `name_item_like` - (Optional, String) The fuzzy search matching a list name or its items.
+* `item_like` - (Optional, String) The value passed to the ListLists API to filter list contents.
+* `kind` - (Optional, String) The type of the custom list, e.g. `ip`.
+* `order_by` - (Optional, String) Specify the column to sort by.
 * `desc` - (Optional, Bool) Whether to sort in descending order. Valid values: `true`, `false`.
 
 QueryArgs values are passed unchanged for server-side interpretation; filtering behavior depends on the ESA API.
@@ -69,7 +69,7 @@ QueryArgs values are passed unchanged for server-side interpretation; filtering 
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of List names.
+* `names` - (List) A list of List names.
 * `lists` - A list of Lists.
 
 ---
@@ -78,10 +78,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The lists supports the following attributes:
 
-* `id` - The ID of the List.
-* `list_id` - The ID of the List.
-* `name` - The name of the List.
-* `kind` - The type of the List.
-* `description` - The description of the List.
-* `length` - The number of items contained in the List.
-* `update_time` - The last modification time of the List.
+* `id` - (String) The ID of the List.
+* `list_id` - (String) The ID of the List.
+* `name` - (String) The name of the List.
+* `kind` - (String) The type of the List.
+* `description` - (String) The description of the List.
+* `length` - (Int) The number of items contained in the List.
+* `update_time` - (String) The last modification time of the List.

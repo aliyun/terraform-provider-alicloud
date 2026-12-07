@@ -33,22 +33,22 @@ output "first_record_id" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required) The domain name associated to the records.
-* `host_record_regex` - (Optional) Host record regex.
-* `value_regex` - (Optional) Host record value regex.
-* `type` - (Optional) Record type. Valid items are `A`, `NS`, `MX`, `TXT`, `CNAME`, `SRV`, `AAAA`, `REDIRECT_URL`, `FORWORD_URL` .
-* `line` - (Optional) ISP line. Valid items are `default`, `telecom`, `unicom`, `mobile`, `oversea`, `edu`, `drpeng`, `btvn`, .etc. For checking all resolution lines enumeration please visit [Alibaba Cloud DNS doc](https://www.alibabacloud.com/help/en/doc-detail/29807.htm)
-* `status` - (Optional) Record status. Valid items are `ENABLE` and `DISABLE`.
-* `is_locked` - (Optional, type: bool) Whether the record is locked or not.
-* `ids` - (Optional, Computed, Available 1.52.2+) A list of record IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `domain_name` - (Required, String) The domain name associated to the records.
+* `host_record_regex` - (Optional, String) Host record regex.
+* `value_regex` - (Optional, String) Host record value regex.
+* `type` - (Optional, String) Record type. Valid items are `A`, `NS`, `MX`, `TXT`, `CNAME`, `SRV`, `AAAA`, `REDIRECT_URL`, `FORWORD_URL` .
+* `line` - (Optional, String) ISP line. Valid items are `default`, `telecom`, `unicom`, `mobile`, `oversea`, `edu`, `drpeng`, `btvn`, .etc. For checking all resolution lines enumeration please visit [Alibaba Cloud DNS doc](https://www.alibabacloud.com/help/en/doc-detail/29807.htm)
+* `status` - (Optional, String) Record status. Valid items are `ENABLE` and `DISABLE`.
+* `is_locked` - (Optional, type: bool, Bool) Whether the record is locked or not.
+* `ids` - (Optional, Computed, List, Available 1.52.2+) A list of record IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of record IDs.
-* `urls` - A list of entire URLs. Each item format as `<host_record>.<domain_name>`.
+* `ids` - (List) A list of record IDs.
+* `urls` - (List) A list of entire URLs. Each item format as `<host_record>.<domain_name>`.
 * `records` - A list of records.
 
 ---
@@ -57,13 +57,13 @@ The following attributes are exported in addition to the arguments listed above:
 
 The records supports the following attributes:
 
-* `record_id` - ID of the record.
-* `domain_name` - Name of the domain the record belongs to.
-* `host_record` - Host record of the domain.
-* `value` - Host record value of the domain.
-* `type` - Type of the record.
-* `ttl` - TTL of the record.
-* `priority` - Priority of the `MX` record.
-* `line` - ISP line of the record.
-* `status` - Status of the record.
-* `locked` - Indicates whether the record is locked.
+* `record_id` - (String) ID of the record.
+* `domain_name` - (String) Name of the domain the record belongs to.
+* `host_record` - (String) Host record of the domain.
+* `value` - (String) Host record value of the domain.
+* `type` - (String) Type of the record.
+* `ttl` - (Float) TTL of the record.
+* `priority` - (Int) Priority of the `MX` record.
+* `line` - (String) ISP line of the record.
+* `status` - (String) Status of the record.
+* `locked` - (Bool) Indicates whether the record is locked.

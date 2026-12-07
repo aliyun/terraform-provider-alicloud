@@ -53,20 +53,20 @@ output "cen_transit_router_route_table_id_0" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Transit Router Route Table IDs.
-* `name_regex` - (Optional) A regex string to filter results by Transit Router Route Table name.
-* `transit_router_id` - (Required) The ID of the Enterprise Edition transit router.
-* `transit_router_route_table_type` - (Optional, Available since v1.229.1.) The type of the route table. Valid values: `System`, `Custom`.
-* `transit_router_route_table_status` - (Optional) The status of the route table. Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
-* `status` - (Optional) The status of the route table. Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
+* `name_regex` - (Optional, String) A regex string to filter results by Transit Router Route Table name.
+* `transit_router_id` - (Required, String) The ID of the Enterprise Edition transit router.
+* `transit_router_route_table_type` - (Optional, String, Available since v1.229.1.) The type of the route table. Valid values: `System`, `Custom`.
+* `transit_router_route_table_status` - (Optional, String) The status of the route table. Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
+* `status` - (Optional, String) The status of the route table. Valid values: `Active`, `Creating`, `Deleting`, `Updating`.
 * `transit_router_route_table_ids` - (Optional, List) A list of ID of the CEN Transit Router Route Table.
 * `transit_router_route_table_names` - (Optional, List) A list of name of the CEN Transit Router Route Table.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Transit Router Route Table names.
+* `names` - (List) A list of Transit Router Route Table names.
 * `tables` - A list of Transit Router Route Tables.
 
 ---
@@ -75,9 +75,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The tables supports the following attributes:
 
-* `id` - The ID of the Transit Router Route Table.
-* `transit_router_route_table_id` - The ID of the Transit Router Route Table.
-* `transit_router_route_table_type` - The type of the route table.
-* `transit_router_route_table_name` - The name of the route table.
-* `transit_router_route_table_description` - The description of the route table.
-* `status` - The status of the route table.
+* `id` - (String) The ID of the Transit Router Route Table.
+* `transit_router_route_table_id` - (String) The ID of the Transit Router Route Table.
+* `transit_router_route_table_type` - (String) The type of the route table.
+* `transit_router_route_table_name` - (String) The name of the route table.
+* `transit_router_route_table_description` - (String) The description of the route table.
+* `status` - (String) The status of the route table.

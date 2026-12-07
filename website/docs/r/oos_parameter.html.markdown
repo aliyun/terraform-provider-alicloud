@@ -50,19 +50,19 @@ resource "alicloud_oos_parameter" "example" {
 
 The following arguments are supported:
 
-* `constraints` - (Optional, ForceNew) The constraints of the common parameter. This value follows the json format. By default, this parameter is null. Valid values:
+* `constraints` - (Optional, ForceNew, String) The constraints of the common parameter. This value follows the json format. By default, this parameter is null. Valid values:
   * `AllowedValues`: The value that is allowed for the common parameter. It must be an array string.
   * `AllowedPattern`: The pattern that is allowed for the common parameter. It must be a regular expression.
   * `MinLength`: The minimum length of the common parameter.
   * `MaxLength`: The maximum length of the common parameter.
-* `description` - (Optional, Computed) The description of the common parameter. The description must be `1` to `200` characters in length.
-* `parameter_name` - (Required, ForceNew) The name of the common parameter. The name must be `2` to `180` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/) and underscores (_). It cannot start with `ALIYUN`, `ACS`, `ALIBABA`, `ALICLOUD`, or `OOS`.
-* `resource_group_id` - (Optional, Computed) The ID of the Resource Group.
-* `type` - (Required, ForceNew) The data type of the common parameter. Valid values: `String` and `StringList`.
-* `value` - (Optional, Computed) The value of the common parameter. The value must be `1` to `4096` characters in length. Exactly one of `value` and `value_wo` can be set.
-* `value_wo` - (Optional, Available since v2.0.0-beta5) The write-only value of the common parameter. It is only sent to the server when the resource is created or updated and is never stored in the state or plan. The value must be `1` to `4096` characters in length. It requires Terraform v1.11.0 or later and must be used together with `value_wo_version`. Exactly one of `value` and `value_wo` can be set.
-* `value_wo_version` - (Optional, Available since v2.0.0-beta5) The version of the write-only value. The write-only value is re-sent to the server only when this argument changes, so it must be changed whenever `value_wo` changes.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `description` - (Optional, Computed, String) The description of the common parameter. The description must be `1` to `200` characters in length.
+* `parameter_name` - (Required, ForceNew, String) The name of the common parameter. The name must be `2` to `180` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/) and underscores (_). It cannot start with `ALIYUN`, `ACS`, `ALIBABA`, `ALICLOUD`, or `OOS`.
+* `resource_group_id` - (Optional, Computed, String) The ID of the Resource Group.
+* `type` - (Required, ForceNew, String) The data type of the common parameter. Valid values: `String` and `StringList`.
+* `value` - (Optional, Computed, String) The value of the common parameter. The value must be `1` to `4096` characters in length. Exactly one of `value` and `value_wo` can be set.
+* `value_wo` - (Optional, WriteOnly, String, Available since v2.0.0-beta5) The write-only value of the common parameter. It is only sent to the server when the resource is created or updated and is never stored in the state or plan. The value must be `1` to `4096` characters in length. It requires Terraform v1.11.0 or later and must be used together with `value_wo_version`. Exactly one of `value` and `value_wo` can be set.
+* `value_wo_version` - (Optional, Int, Available since v2.0.0-beta5) The version of the write-only value. The write-only value is re-sent to the server only when this argument changes, so it must be changed whenever `value_wo` changes.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 

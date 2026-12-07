@@ -40,10 +40,10 @@ resource "alicloud_iot_device_group" "example" {
 
 The following arguments are supported:
 
-* `group_desc` - (Optional) The GroupDesc of the device group.
-* `group_name` - (Required, ForceNew) The GroupName of the device group.
-* `iot_instance_id` - (Optional) The id of the Iot Instance.
-* `super_group_id` - (Optional, ForceNew) The id of the SuperGroup.
+* `group_desc` - (Optional, String) The GroupDesc of the device group.
+* `group_name` - (Required, ForceNew, String) The GroupName of the device group.
+* `iot_instance_id` - (Optional, String) The id of the Iot Instance.
+* `super_group_id` - (Optional, ForceNew, String) The id of the SuperGroup.
 
 ## Attributes Reference
 

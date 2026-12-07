@@ -81,9 +81,9 @@ resource "alicloud_slb_acl_entry_attachment" "attachment" {
 
 The following arguments are supported:
 
-* `acl_id` - (Required, ForceNew) The ID of the Acl.
-* `entry` - (Optional, ForceNew, Deprecated) The CIDR block of the acl entry. Field `entry` has been deprecated from provider version 2.1.0 and it will be removed in the future version. Please use the new field `entries`. Exactly one of `entry` and `entries` must be specified.
-* `comment` - (Optional, ForceNew) The comment of the entry. Only valid when `entry` is set.
+* `acl_id` - (Required, ForceNew, String) The ID of the Acl.
+* `entry` - (Optional, ForceNew, Deprecated, String) The CIDR block of the acl entry. Field `entry` has been deprecated from provider version 2.1.0 and it will be removed in the future version. Please use the new field `entries`. Exactly one of `entry` and `entries` must be specified.
+* `comment` - (Optional, ForceNew, String) The comment of the entry. Only valid when `entry` is set.
 * `entries` - (Optional, Available since v2.1.0) One or more entry blocks. Exactly one of `entry` and `entries` must be specified. The order of the blocks is not significant. See [`entries`](#entries) below for details.
 
 ---
@@ -92,8 +92,8 @@ The following arguments are supported:
 
 The entries supports the following:
 
-* `entry` - (Required) The CIDR block of the acl entry.
-* `comment` - (Optional) The comment of the acl entry.
+* `entry` - (Required, String) The CIDR block of the acl entry.
+* `comment` - (Optional, String) The comment of the acl entry.
 
 ## Attributes Reference
 

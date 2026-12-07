@@ -116,12 +116,12 @@ resource "alicloud_adb_lake_account" "default" {
 
 The following arguments are supported:
 
-* `account_description` - (Optional) The description of the account.
-* `account_name` - (Required, ForceNew) The name of the account.
-* `account_password` - (Required, Sensitive) AccountPassword.
+* `account_description` - (Optional, String) The description of the account.
+* `account_name` - (Required, ForceNew, String) The name of the account.
+* `account_password` - (Required, Sensitive, String) AccountPassword.
 * `account_privileges` - (Optional, Computed) List of permissions granted. See [`account_privileges`](#account_privileges) below.
-* `account_type` - (Optional, ForceNew) The type of the account.
-* `db_cluster_id` - (Required, ForceNew) The DBCluster ID.
+* `account_type` - (Optional, ForceNew, String) The type of the account.
+* `db_cluster_id` - (Required, ForceNew, String) The DBCluster ID.
 * `ram_user_list` - (Optional, Computed, Set, Available since v1.274.0) List of Alibaba Cloud RAM user IDs to bind.
 
 ---
@@ -131,8 +131,8 @@ The following arguments are supported:
 The account_privileges supports the following:
 
 * `privilege_object` - (Optional) Object associated to privileges. See [`privilege_object`](#account_privileges-privilege_object) below.
-* `privilege_type` - (Optional) The type of privileges.
-* `privileges` - (Optional) privilege list.
+* `privilege_type` - (Optional, String) The type of privileges.
+* `privileges` - (Optional, List) privilege list.
 
 ---
 
@@ -140,16 +140,16 @@ The account_privileges supports the following:
 
 The privilege_object supports the following:
 
-* `column` - (Optional, Computed) The name of column.
-* `database` - (Optional, Computed) The name of database.
-* `table` - (Optional, Computed) The name of table.
+* `column` - (Optional, Computed, String) The name of column.
+* `database` - (Optional, Computed, String) The name of database.
+* `table` - (Optional, Computed, String) The name of table.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<db_cluster_id>:<account_name>`.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

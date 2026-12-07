@@ -61,21 +61,21 @@ resource "alicloud_adb_account" "default" {
 
 The following arguments are supported:
 
-* `account_description` - (Optional) The description of the account.
-* `account_name` - (Required, ForceNew) The name of the database account. The name must meet the following requirements:
+* `account_description` - (Optional, String) The description of the account.
+* `account_name` - (Required, ForceNew, String) The name of the database account. The name must meet the following requirements:
   - Start with a lowercase letter and end with a lowercase letter or a digit.
   - Contain only lowercase letters, digits, and underscores (_).
   - Its length must be between 2 and 16 characters.
   - Cannot be a reserved name, such as root, admin, or opsadmin.
-* `account_password` - (Optional, Sensitive) The password of the database account. The password must meet the following requirements:
+* `account_password` - (Optional, Sensitive, String) The password of the database account. The password must meet the following requirements:
   - It must consist of uppercase letters, lowercase letters, digits, and special characters.
   - The allowed special characters are: (!), (@), (#), ($), (%), (^), (&), (*), (()), (_), (+), (-), (=).
   - Its length must be between 8 and 32 characters.
-* `account_type` - (Optional, ForceNew, Computed, Available since v1.273.0) The type of the account. Valid values:
+* `account_type` - (Optional, ForceNew, Computed, String, Available since v1.273.0) The type of the account. Valid values:
   - `Super` (default): A privileged account. You can create only one privileged account for a cluster.
-* `db_cluster_id` - (Required, ForceNew) The cluster ID of the data warehouse edition.
-* `kms_encrypted_password` - (Optional) An KMS encrypts password used to a db account. If the `account_password` is filled in, this field will be ignored.
-* `kms_encryption_context` - (Optional) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a db account with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
+* `db_cluster_id` - (Required, ForceNew, String) The cluster ID of the data warehouse edition.
+* `kms_encrypted_password` - (Optional, String) An KMS encrypts password used to a db account. If the `account_password` is filled in, this field will be ignored.
+* `kms_encryption_context` - (Optional, Map) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating a db account with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
 * `tags` - (Optional, ForceNew, Map, Available since v1.273.0) The tag of the resource.
 
 ## Attributes Reference
@@ -83,7 +83,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. The value is formulated as `<db_cluster_id>:<account_name>`.
-* `status` - (Available since v1.273.0) The status of the account.
+* `status` - (String, Available since v1.273.0) The status of the account.
 
 ## Timeouts
 

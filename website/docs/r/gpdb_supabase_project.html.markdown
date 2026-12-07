@@ -57,30 +57,30 @@ resource "alicloud_gpdb_supabase_project" "default" {
 
 The following arguments are supported:
 
-* `account_password` - (Required, Sensitive) The password for the initial account.
+* `account_password` - (Required, Sensitive, String) The password for the initial account.
   - Consists of three or more of uppercase letters, lowercase letters, numbers, and special characters.
   - Support for special characters:! @#$%^& *()_+-=
   - Length is 8~32 characters.
-* `disk_performance_level` - (Optional, ForceNew, Computed) cloud disk performance level
-* `project_name` - (Required, ForceNew) The project name. The naming rules are as follows:
+* `disk_performance_level` - (Optional, ForceNew, Computed, String) cloud disk performance level
+* `project_name` - (Required, ForceNew, String) The project name. The naming rules are as follows:
   - 1~128 characters in length.
   - Can only contain English letters, numbers, dashes (-) and underscores (_).
   - Must begin with an English letter or an underscore (_).
-* `project_spec` - (Required, ForceNew) The performance level of the Supabase instance.
+* `project_spec` - (Required, ForceNew, String) The performance level of the Supabase instance.
 * `security_ip_list` - (Required, Set) The IP address whitelist.
 * `storage_size` - (Optional, ForceNew, Computed, Int) The storage capacity of the instance. Unit: GB.
-* `vswitch_id` - (Required, ForceNew) The vSwitch ID.
-* `vpc_id` - (Required, ForceNew) The VPC ID.
-* `zone_id` - (Required, ForceNew) The Zone ID.
+* `vswitch_id` - (Required, ForceNew, String) The vSwitch ID.
+* `vpc_id` - (Required, ForceNew, String) The VPC ID.
+* `zone_id` - (Required, ForceNew, String) The Zone ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `region_id` - The region ID.
-* `status` - The status of the Supabase instance.
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) The region ID.
+* `status` - (String) The status of the Supabase instance.
 
 ## Timeouts
 

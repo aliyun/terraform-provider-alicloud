@@ -102,15 +102,15 @@ output "alicloud_amqp_open_source_account_example_id" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required) Instance ID.
-* `ids` - (Optional, Computed) A list of Open Source Account IDs. The value is formulated as `<user_name>:<instance_id>`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `instance_id` - (Required, String) Instance ID.
+* `ids` - (Optional, Computed, List) A list of Open Source Account IDs. The value is formulated as `<user_name>:<instance_id>`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Open Source Account IDs.
+* `ids` - (List) A list of Open Source Account IDs.
 * `accounts` - A list of Open Source Account Entries.
 
 ---
@@ -119,8 +119,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The accounts supports the following attributes:
 
-* `description` - Description.
-* `instance_id` - Instance ID.
-* `password` - (Sensitive) User password.
-* `user_name` - User name.
-* `id` - The ID of the resource supplied above.
+* `description` - (String) Description.
+* `instance_id` - (String) Instance ID.
+* `password` - (Sensitive, String) User password.
+* `user_name` - (String) User name.
+* `id` - (String) The ID of the resource supplied above.

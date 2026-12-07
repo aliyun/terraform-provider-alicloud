@@ -130,44 +130,44 @@ resource "alicloud_dbs_backup_plan" "default" {
 
 The following arguments are supported:
 
-* `backup_gateway_id` - (Optional, ForceNew, Computed) The ID of the backup gateway. This parameter is required when the `source_endpoint_instance_type` is `Agent`.
-* `backup_log_interval_seconds` - (Optional) The backup log interval seconds.
-* `backup_method` - (Required, ForceNew) Backup method. Valid values: `duplication`, `logical`, `physical`.
-* `backup_objects` - (Optional, ForceNew, Computed) The backup object.
-* `backup_period` - (Optional, ForceNew, Computed) Full backup cycle, Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`. supports the selection of multiple fetch values, separated by English commas (,).
-* `backup_plan_name` - (Required, ForceNew) The name of the resource.
-* `backup_rate_limit` - (Optional) The backup rate limit.
-* `backup_retention_period` - (Optional, ForceNew, Computed) The retention time of backup data. Valid values: `0` to `1825`. Default value: `730` days.
-* `backup_speed_limit` - (Optional) The backup speed limit.
-* `backup_start_time` - (Optional, ForceNew, Computed) The start time of full Backup. The format is `<I> HH:mm</I>` Z(UTC time).
-* `backup_storage_type` - (Optional, ForceNew, Computed) Built-in storage type, Valid values: `system`.
-* `backup_strategy_type` - (Optional) The backup strategy type. Valid values: `simple`, `manual`.
-* `cross_aliyun_id` - (Optional, ForceNew, Computed) The UID that is backed up across Alibaba cloud accounts.
-* `cross_role_name` - (Optional, ForceNew, Computed) The name of the RAM role that is backed up across Alibaba cloud accounts.
-* `database_region` - (Optional) The database region.
-* `database_type` - (Required, ForceNew) Database type. Valid values: `DRDS`, `FIle`, `MSSQL`, `MariaDB`, `MongoDB`, `MySQL`, `Oracle`, `PPAS`, `PostgreSQL`, `Redis`.
-* `duplication_archive_period` - (Optional, ForceNew, Computed) The storage time for conversion to archive cold standby is 365 days by default.
-* `duplication_infrequent_access_period` - (Optional, ForceNew, Computed) The storage time is converted to low-frequency access. The default time is 180 days.
-* `enable_backup_log` - (Optional, ForceNew, Computed) Whether to enable incremental log Backup.
-* `instance_class` - (Required, ForceNew) The instance class. Valid values: `large`, `medium`, `micro`, `small`, `xlarge`.
-* `instance_type` - (Optional) The instance type. Valid values: `RDS`, `PolarDB`, `DDS`, `Kvstore`, `Other`.
-* `oss_bucket_name` - (Optional, ForceNew, Computed) The OSS Bucket name. The system automatically generates a new name by default.
-* `payment_type` - (Optional, ForceNew, Computed) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
-* `period` - (Optional) Specify that the prepaid instance is of the package year or monthly type. Valid values: `Month`, `Year`.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `source_endpoint_database_name` - (Optional, ForceNew, Computed) The name of the database. This parameter is required when the `database_type` is `PostgreSQL` or `MongoDB`.
-* `source_endpoint_instance_id` - (Optional, ForceNew, Computed) The ID of the database instance. This parameter is required when the `source_endpoint_instance_type` is `RDS`, `ECS`, `DDS`, or `Express`.
-* `source_endpoint_instance_type` - (Required, ForceNew) The location of the database. Valid values: `RDS`, `ECS`, `Express`, `Agent`, `DDS`, `Other`.
-* `source_endpoint_ip` - (Optional) The source endpoint ip.
-* `source_endpoint_password` - (Optional, ForceNew, Sensitive) The source endpoint password.  This parameter is not required when the `database_type` is `Redis`, or when the `source_endpoint_instance_type` is `Agent` and the `database_type` is `MSSQL`. This parameter is required in other scenarios.
-* `source_endpoint_port` - (Optional) The source endpoint port.
-* `source_endpoint_region` - (Optional, ForceNew, Computed) The region of the database. This parameter is required when the `source_endpoint_instance_type` is `RDS`, `ECS`, `DDS`, `Express`, or `Agent`.
-* `source_endpoint_sid` - (Optional, ForceNew, Computed) Oracle SID name. This parameter is required when the `database_type` is `Oracle`.
-* `source_endpoint_user_name` - (Optional, ForceNew, Computed) The source endpoint username. This parameter is not required when the `database_type` is `Redis`, or when the `source_endpoint_instance_type` is `Agent` and the `database_type` is `MSSQL`. This parameter is required in other scenarios.
-* `status` - (Optional, Computed) The status of the resource. Valid values: `pause`, `running`.
-* `storage_region` - (Optional) The storage region.
-* `used_time` - (Optional) Specify purchase duration. When the parameter `period` is `Year`, the `used_time` value is 1 to 9. When the parameter `period` is `Month`, the `used_time` value is 1 to 11.
-* `source_endpoint_oracle_sid` - (Optional) Oracle SID name. This parameter is required when the `database_type` is `Oracle`.
+* `backup_gateway_id` - (Optional, ForceNew, Computed, String) The ID of the backup gateway. This parameter is required when the `source_endpoint_instance_type` is `Agent`.
+* `backup_log_interval_seconds` - (Optional, Int) The backup log interval seconds.
+* `backup_method` - (Required, ForceNew, String) Backup method. Valid values: `duplication`, `logical`, `physical`.
+* `backup_objects` - (Optional, ForceNew, Computed, String) The backup object.
+* `backup_period` - (Optional, ForceNew, Computed, String) Full backup cycle, Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`. supports the selection of multiple fetch values, separated by English commas (,).
+* `backup_plan_name` - (Required, ForceNew, String) The name of the resource.
+* `backup_rate_limit` - (Optional, String) The backup rate limit.
+* `backup_retention_period` - (Optional, ForceNew, Computed, Int) The retention time of backup data. Valid values: `0` to `1825`. Default value: `730` days.
+* `backup_speed_limit` - (Optional, String) The backup speed limit.
+* `backup_start_time` - (Optional, ForceNew, Computed, String) The start time of full Backup. The format is `<I> HH:mm</I>` Z(UTC time).
+* `backup_storage_type` - (Optional, ForceNew, Computed, String) Built-in storage type, Valid values: `system`.
+* `backup_strategy_type` - (Optional, String) The backup strategy type. Valid values: `simple`, `manual`.
+* `cross_aliyun_id` - (Optional, ForceNew, Computed, String) The UID that is backed up across Alibaba cloud accounts.
+* `cross_role_name` - (Optional, ForceNew, Computed, String) The name of the RAM role that is backed up across Alibaba cloud accounts.
+* `database_region` - (Optional, String) The database region.
+* `database_type` - (Required, ForceNew, String) Database type. Valid values: `DRDS`, `FIle`, `MSSQL`, `MariaDB`, `MongoDB`, `MySQL`, `Oracle`, `PPAS`, `PostgreSQL`, `Redis`.
+* `duplication_archive_period` - (Optional, ForceNew, Computed, Int) The storage time for conversion to archive cold standby is 365 days by default.
+* `duplication_infrequent_access_period` - (Optional, ForceNew, Computed, Int) The storage time is converted to low-frequency access. The default time is 180 days.
+* `enable_backup_log` - (Optional, ForceNew, Computed, Bool) Whether to enable incremental log Backup.
+* `instance_class` - (Required, ForceNew, String) The instance class. Valid values: `large`, `medium`, `micro`, `small`, `xlarge`.
+* `instance_type` - (Optional, String) The instance type. Valid values: `RDS`, `PolarDB`, `DDS`, `Kvstore`, `Other`.
+* `oss_bucket_name` - (Optional, ForceNew, Computed, String) The OSS Bucket name. The system automatically generates a new name by default.
+* `payment_type` - (Optional, ForceNew, Computed, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
+* `period` - (Optional, String) Specify that the prepaid instance is of the package year or monthly type. Valid values: `Month`, `Year`.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `source_endpoint_database_name` - (Optional, ForceNew, Computed, String) The name of the database. This parameter is required when the `database_type` is `PostgreSQL` or `MongoDB`.
+* `source_endpoint_instance_id` - (Optional, ForceNew, Computed, String) The ID of the database instance. This parameter is required when the `source_endpoint_instance_type` is `RDS`, `ECS`, `DDS`, or `Express`.
+* `source_endpoint_instance_type` - (Required, ForceNew, String) The location of the database. Valid values: `RDS`, `ECS`, `Express`, `Agent`, `DDS`, `Other`.
+* `source_endpoint_ip` - (Optional, String) The source endpoint ip.
+* `source_endpoint_password` - (Optional, ForceNew, Sensitive, String) The source endpoint password.  This parameter is not required when the `database_type` is `Redis`, or when the `source_endpoint_instance_type` is `Agent` and the `database_type` is `MSSQL`. This parameter is required in other scenarios.
+* `source_endpoint_port` - (Optional, Int) The source endpoint port.
+* `source_endpoint_region` - (Optional, ForceNew, Computed, String) The region of the database. This parameter is required when the `source_endpoint_instance_type` is `RDS`, `ECS`, `DDS`, `Express`, or `Agent`.
+* `source_endpoint_sid` - (Optional, ForceNew, Computed, String) Oracle SID name. This parameter is required when the `database_type` is `Oracle`.
+* `source_endpoint_user_name` - (Optional, ForceNew, Computed, String) The source endpoint username. This parameter is not required when the `database_type` is `Redis`, or when the `source_endpoint_instance_type` is `Agent` and the `database_type` is `MSSQL`. This parameter is required in other scenarios.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `pause`, `running`.
+* `storage_region` - (Optional, String) The storage region.
+* `used_time` - (Optional, Int) Specify purchase duration. When the parameter `period` is `Year`, the `used_time` value is 1 to 9. When the parameter `period` is `Month`, the `used_time` value is 1 to 11.
+* `source_endpoint_oracle_sid` - (Optional, String) Oracle SID name. This parameter is required when the `database_type` is `Oracle`.
 
 ## Attributes Reference
 

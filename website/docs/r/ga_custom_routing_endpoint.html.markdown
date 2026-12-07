@@ -101,10 +101,10 @@ resource "alicloud_ga_custom_routing_endpoint" "default" {
 
 The following arguments are supported:
 
-* `endpoint_group_id` - (Required, ForceNew) The ID of the endpoint group in which to create endpoints.
-* `endpoint` - (Required, ForceNew) The ID of the endpoint (vSwitch).
-* `type` - (Required, ForceNew) The backend service type of the endpoint. Valid values: `PrivateSubNet`.
-* `traffic_to_endpoint_policy` - (Optional, Computed) The access policy of traffic to the endpoint. Default value: `DenyAll`. Valid values:
+* `endpoint_group_id` - (Required, ForceNew, String) The ID of the endpoint group in which to create endpoints.
+* `endpoint` - (Required, ForceNew, String) The ID of the endpoint (vSwitch).
+* `type` - (Required, ForceNew, String) The backend service type of the endpoint. Valid values: `PrivateSubNet`.
+* `traffic_to_endpoint_policy` - (Optional, Computed, String) The access policy of traffic to the endpoint. Default value: `DenyAll`. Valid values:
   - `DenyAll`: denies all traffic to the endpoint.
   - `AllowAll`: allows all traffic to the endpoint.
   - `AllowCustom`: allows traffic only to specified destinations in the endpoint.
@@ -114,10 +114,10 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Custom Routing Endpoint. It formats as `<endpoint_group_id>:<custom_routing_endpoint_id>`.
-* `accelerator_id` - The ID of the GA instance with which the endpoint is associated.
-* `listener_id` - The ID of the listener with which the endpoint is associated.
-* `custom_routing_endpoint_id` - The ID of the Custom Routing Endpoint.
-* `status` - The status of the Custom Routing Endpoint.
+* `accelerator_id` - (String) The ID of the GA instance with which the endpoint is associated.
+* `listener_id` - (String) The ID of the listener with which the endpoint is associated.
+* `custom_routing_endpoint_id` - (String) The ID of the Custom Routing Endpoint.
+* `status` - (String) The status of the Custom Routing Endpoint.
 
 ## Timeouts
 

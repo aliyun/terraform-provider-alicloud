@@ -44,21 +44,21 @@ resource "alicloud_smartag_flow_log" "example" {
 
 The following arguments are supported:
 
-* `active_aging` - (Optional, Computed) The time interval at which log data of active connections is collected. Valid values: `60` to `6000`. Default value: `300`. Unit: second.
-* `description` - (Optional) The description of the flow log.
-* `flow_log_name` - (Optional) The name of the flow log.
-* `inactive_aging` - (Optional, Computed) The time interval at which log data of inactive connections is connected. Valid values: `10` to `600`. Default value: `15`. Unit: second.
-* `logstore_name` - (Optional) The Logstore in Log Service. If `output_type` is set to `sls` or `all`, this parameter is required.
-* `netflow_server_ip` - (Optional) The IP address of the NetFlow collector where the flow log is stored. If `output_type` is set to `netflow` or `all`, this parameter is required.
-* `netflow_server_port` - (Optional, Computed) The port of the NetFlow collector. Default value: `9995`. If `output_type` is set to `netflow` or `all`, this parameter is required.
-* `netflow_version` - (Optional, Computed) The NetFlow version. Default value: `V9`. Valid values: `V10`, `V5`, `V9`. If `output_type` is set to `netflow` or `all`, this parameter is required.
-* `output_type` - (Required) The location where the flow log is stored. Valid values:
+* `active_aging` - (Optional, Computed, Int) The time interval at which log data of active connections is collected. Valid values: `60` to `6000`. Default value: `300`. Unit: second.
+* `description` - (Optional, String) The description of the flow log.
+* `flow_log_name` - (Optional, String) The name of the flow log.
+* `inactive_aging` - (Optional, Computed, Int) The time interval at which log data of inactive connections is connected. Valid values: `10` to `600`. Default value: `15`. Unit: second.
+* `logstore_name` - (Optional, String) The Logstore in Log Service. If `output_type` is set to `sls` or `all`, this parameter is required.
+* `netflow_server_ip` - (Optional, String) The IP address of the NetFlow collector where the flow log is stored. If `output_type` is set to `netflow` or `all`, this parameter is required.
+* `netflow_server_port` - (Optional, Computed, Int) The port of the NetFlow collector. Default value: `9995`. If `output_type` is set to `netflow` or `all`, this parameter is required.
+* `netflow_version` - (Optional, Computed, String) The NetFlow version. Default value: `V9`. Valid values: `V10`, `V5`, `V9`. If `output_type` is set to `netflow` or `all`, this parameter is required.
+* `output_type` - (Required, String) The location where the flow log is stored. Valid values:
   - `sls`: The flow log is stored in Log Service.
   - `netflow`: The flow log is stored on a NetFlow collector.
   - `all`: The flow log is stored both in Log Service and on a NetFlow collector.
-* `project_name` - (Optional) The project in Log Service. If `output_type` is set to `sls` or `all`, this parameter is required.
-* `sls_region_id` - (Optional) The ID of the region where Log Service is deployed. If `output_type` is set to `sls` or `all`, this parameter is required.
-* `status` - (Optional, Computed) The status of the flow log. Valid values:  `Active`, `Inactive`. `Inactive`: The flow log is disabled.
+* `project_name` - (Optional, String) The project in Log Service. If `output_type` is set to `sls` or `all`, this parameter is required.
+* `sls_region_id` - (Optional, String) The ID of the region where Log Service is deployed. If `output_type` is set to `sls` or `all`, this parameter is required.
+* `status` - (Optional, Computed, String) The status of the flow log. Valid values:  `Active`, `Inactive`. `Inactive`: The flow log is disabled.
 
 ## Attributes Reference
 

@@ -36,24 +36,24 @@ resource "alicloud_polardb_gateway_budget_policy" "example" {
 
 ## Argument Reference
 
-* `gateway_id` - (Required, ForceNew, Available since v2.1.0) The ID of the PolarDB AI gateway.
-* `budget_type` - (Required, ForceNew, Available since v2.1.0) The budget type. Valid values: `GlobalTotal`, `ConsumerTotal`, `ConsumerGroupTotal`.
-* `budget_dimension_ref_id` - (Optional, ForceNew, Available since v2.1.0) The consumer or consumer group ID. It is required for `ConsumerTotal` and `ConsumerGroupTotal` and must be omitted for `GlobalTotal`.
-* `reset_day_of_month` - (Required, Available since v2.1.0) The monthly reset day. Valid values: `1` to `28`.
-* `budget_points` - (Required, Available since v2.1.0) The budget amount in points.
-* `alert_threshold_pct` - (Optional, Available since v2.1.0) The alert threshold percentage. Valid values: `0` to `100`. The service does not support clearing this value after it is set; removing it from the configuration retains the remote value.
+* `gateway_id` - (Required, ForceNew, String, Available since v2.1.0) The ID of the PolarDB AI gateway.
+* `budget_type` - (Required, ForceNew, String, Available since v2.1.0) The budget type. Valid values: `GlobalTotal`, `ConsumerTotal`, `ConsumerGroupTotal`.
+* `budget_dimension_ref_id` - (Optional, ForceNew, String, Available since v2.1.0) The consumer or consumer group ID. It is required for `ConsumerTotal` and `ConsumerGroupTotal` and must be omitted for `GlobalTotal`.
+* `reset_day_of_month` - (Required, Int, Available since v2.1.0) The monthly reset day. Valid values: `1` to `28`.
+* `budget_points` - (Required, String, Available since v2.1.0) The budget amount in points.
+* `alert_threshold_pct` - (Optional, Int, Available since v2.1.0) The alert threshold percentage. Valid values: `0` to `100`. The service does not support clearing this value after it is set; removing it from the configuration retains the remote value.
 
 ## Attributes Reference
 
 * `id` - The resource ID in the format `<gateway_id>:<budget_policy_id>`.
-* `budget_policy_id` - (Available since v2.1.0) The budget policy ID.
-* `status` - (Available since v2.1.0) The policy status.
-* `budget_dimension_type` - (Available since v2.1.0) The policy dimension.
-* `used_points` - (Available since v2.1.0) The used points.
-* `alert_triggered` - (Available since v2.1.0) Whether the alert threshold was triggered.
-* `exceeded` - (Available since v2.1.0) Whether the budget was exceeded.
-* `create_time` - (Available since v2.1.0) The creation time.
-* `modify_time` - (Available since v2.1.0) The last modification time.
+* `budget_policy_id` - (String, Available since v2.1.0) The budget policy ID.
+* `status` - (String, Available since v2.1.0) The policy status.
+* `budget_dimension_type` - (String, Available since v2.1.0) The policy dimension.
+* `used_points` - (Int, Available since v2.1.0) The used points.
+* `alert_triggered` - (Bool, Available since v2.1.0) Whether the alert threshold was triggered.
+* `exceeded` - (String, Available since v2.1.0) Whether the budget was exceeded.
+* `create_time` - (String, Available since v2.1.0) The creation time.
+* `modify_time` - (String, Available since v2.1.0) The last modification time.
 
 ## Timeouts
 

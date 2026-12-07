@@ -90,9 +90,9 @@ resource "alicloud_arms_dispatch_rule" "default" {
 
 The following arguments are supported:
 
-* `dispatch_rule_name` - (Required) The name of the dispatch policy.
-* `dispatch_type` - (Optional) The alert handling method. Valid values: `CREATE_ALERT`, `DISCARD_ALERT`. DISCARD_ALERT: discards the alert event and generates no alert.
-* `is_recover` - (Optional) Specifies whether to send the restored alert. Valid values: `true`: sends the alert. false: does not send the alert.
+* `dispatch_rule_name` - (Required, String) The name of the dispatch policy.
+* `dispatch_type` - (Optional, String) The alert handling method. Valid values: `CREATE_ALERT`, `DISCARD_ALERT`. DISCARD_ALERT: discards the alert event and generates no alert.
+* `is_recover` - (Optional, Bool) Specifies whether to send the restored alert. Valid values: `true`: sends the alert. false: does not send the alert.
 * `group_rules` - (Required) Sets the event group. See [`group_rules`](#group_rules) below. It will be ignored  when `dispatch_type = "DISCARD_ALERT"`.
 * `label_match_expression_grid` - (Required) Sets the dispatch rule. See [`label_match_expression_grid`](#label_match_expression_grid) below.
 * `notify_rules` - (Required) Sets the notification rule. See [`notify_rules`](#notify_rules) below. It will be ignored  when `dispatch_type = "DISCARD_ALERT"`.
@@ -104,11 +104,11 @@ The following arguments are supported:
 
 The group_rules supports the following:
 
-* `group_wait_time` - (Required) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
-* `group_interval` - (Required) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
-* `grouping_fields` - (Required， List<String>) The fields that are used to group events. Events with the same field content are assigned to a group. Alerts with the same specified grouping field are sent to the handler in separate notifications.
-* `repeat_interval` - (Optional, Computed) The silence period of repeated alerts. All alerts are repeatedly sent at specified intervals until the alerts are cleared. The minimum value is 61. Default to `600`.
-* `group_id` - (Computed) The ID of the group rule.
+* `group_wait_time` - (Required, Int) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
+* `group_interval` - (Required, Int) The duration for which the system waits after the first alert is sent. After the duration, all alerts are sent in a single notification to the handler.
+* `grouping_fields` - (Required, List<String>, List) The fields that are used to group events. Events with the same field content are assigned to a group. Alerts with the same specified grouping field are sent to the handler in separate notifications.
+* `repeat_interval` - (Optional, Computed, Int) The silence period of repeated alerts. All alerts are repeatedly sent at specified intervals until the alerts are cleared. The minimum value is 61. Default to `600`.
+* `group_id` - (Computed, Int) The ID of the group rule.
 
 ---
 
@@ -132,7 +132,7 @@ The label_match_expression_groups supports the following:
 
 The label_match_expressions supports the following:
 
-* `key` - (Required) The key of the tag of the dispatch rule. Valid values:
+* `key` - (Required, String) The key of the tag of the dispatch rule. Valid values:
   * _aliyun_arms_userid: user ID
   * _aliyun_arms_involvedObject_kind: type of the associated object
   * _aliyun_arms_involvedObject_id: ID of the associated object
@@ -142,8 +142,8 @@ The label_match_expressions supports the following:
   * _aliyun_arms_alert_type: alert type
   * _aliyun_arms_alert_level: alert severity
 
-* `value` - (Required) The value of the tag.
-* `operator` - (Required) The operator used in the dispatch rule. Valid values:
+* `value` - (Required, String) The value of the tag.
+* `operator` - (Required, String) The operator used in the dispatch rule. Valid values:
   * eq: equals to.
   * re: matches a regular expression.
 
@@ -154,9 +154,9 @@ The label_match_expressions supports the following:
 The notify_rules supports the following:
 
 * `notify_objects` - (Required) Sets the notification object. See [`notify_objects`](#notify_rules-notify_objects) below.
-* `notify_channels` - (Required, List<String>) The notification method. Valid values: `dingTalk`, `sms`, `webhook`, `email`, and `wechat`.
-* `notify_start_time` - (Required, Available since v1.237.0) Start time of notification.
-* `notify_end_time` - (Required, Available since v1.237.0) End time of notification.
+* `notify_channels` - (Required, List<String>, List) The notification method. Valid values: `dingTalk`, `sms`, `webhook`, `email`, and `wechat`.
+* `notify_start_time` - (Required, String, Available since v1.237.0) Start time of notification.
+* `notify_end_time` - (Required, String, Available since v1.237.0) End time of notification.
 
 ---
 
@@ -164,15 +164,15 @@ The notify_rules supports the following:
 
 The notify_template supports the following:
 
-* `email_title` - (Required) The title of the email notification.
-* `email_content` - (Required) The content of the email notification.
-* `email_recover_title` - (Required) The title of the email notification for restored alerts.
-* `email_recover_content` - (Required) The content of the email notification for restored alerts.
-* `sms_content` - (Required) The content of the SMS notification.
-* `sms_recover_content` - (Required) The content of the SMS notification for restored alerts.
-* `tts_content` - (Required) The content of the TTS notification.
-* `tts_recover_content` - (Required) The content of the TTS notification for restored alerts.
-* `robot_content` - (Required) The content of the robot notification.
+* `email_title` - (Required, String) The title of the email notification.
+* `email_content` - (Required, String) The content of the email notification.
+* `email_recover_title` - (Required, String) The title of the email notification for restored alerts.
+* `email_recover_content` - (Required, String) The content of the email notification for restored alerts.
+* `sms_content` - (Required, String) The content of the SMS notification.
+* `sms_recover_content` - (Required, String) The content of the SMS notification for restored alerts.
+* `tts_content` - (Required, String) The content of the TTS notification.
+* `tts_recover_content` - (Required, String) The content of the TTS notification for restored alerts.
+* `robot_content` - (Required, String) The content of the robot notification.
 
 ---
 
@@ -180,16 +180,16 @@ The notify_template supports the following:
 
 The notify_objects supports the following:
 
-* `notify_object_id` - (Required) The ID of the contact or contact group.
-* `name` - (Required) The name of the contact or contact group.
-* `notify_type` - (Required) The type of the alert contact. Valid values: `ARMS_CONTACT`, `ARMS_CONTACT_GROUP`, `ARMS_ROBOT`. ARMS_CONTACT: contact. ARMS_CONTACT_GROUP: contact group.
+* `notify_object_id` - (Required, String) The ID of the contact or contact group.
+* `name` - (Required, String) The name of the contact or contact group.
+* `notify_type` - (Required, String) The type of the alert contact. Valid values: `ARMS_CONTACT`, `ARMS_CONTACT_GROUP`, `ARMS_ROBOT`. ARMS_CONTACT: contact. ARMS_CONTACT_GROUP: contact group.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Alert Contact.
-* `status` - The resource status of Alert Dispatch Rule.
+* `status` - (String) The resource status of Alert Dispatch Rule.
 
 ## Import
 

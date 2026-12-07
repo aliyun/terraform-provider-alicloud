@@ -92,16 +92,16 @@ output "realtime_compute_variables_id_0" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List) A list of Variable IDs. It formats as `<workspace>:<namespace>:<name>`.
-* `name_regex` - (Optional) A regex string to filter results by Variable name.
-* `namespace` - (Required) The name of the namespace.
-* `workspace` - (Required) The ID of the workspace.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by Variable name.
+* `namespace` - (Required, String) The name of the namespace.
+* `workspace` - (Required, String) The ID of the workspace.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Variable names.
+* `names` - (List) A list of Variable names.
 * `variables` - A list of Variables.
 
 ---
@@ -110,10 +110,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The variables supports the following attributes:
 
-* `id` - The ID of the Variable.
-* `workspace` - The workspace ID.
-* `namespace` - The name of the namespace.
-* `name` - The name of the variable.
-* `kind` - The kind of the variable, currently supports Plain.
-* `value` - The value of the variable.
-* `description` - The description of the variable.
+* `id` - (String) The ID of the Variable.
+* `workspace` - (String) The workspace ID.
+* `namespace` - (String) The name of the namespace.
+* `name` - (String) The name of the variable.
+* `kind` - (String) The kind of the variable, currently supports Plain.
+* `value` - (String) The value of the variable.
+* `description` - (String) The description of the variable.

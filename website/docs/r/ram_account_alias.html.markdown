@@ -43,7 +43,7 @@ Terraform cannot destroy resource `alicloud_ram_account_alias`. Terraform will r
 
 The following arguments are supported:
 
-* `account_alias` - (Required) The alias of the account.
+* `account_alias` - (Required, String) The alias of the account.
 It can be 3 to 32 characters in length and can contain lowercase letters, digits, and dashes (-).
 
 ## Attributes Reference

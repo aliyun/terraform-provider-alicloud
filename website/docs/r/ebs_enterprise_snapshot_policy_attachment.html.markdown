@@ -70,8 +70,8 @@ resource "alicloud_ebs_enterprise_snapshot_policy_attachment" "default" {
 
 The following arguments are supported:
 
-* `disk_id` - (Optional, ForceNew, Computed) Cloud Disk ID.
-* `policy_id` - (Required, ForceNew) the enterprise snapshot policy id.
+* `disk_id` - (Optional, ForceNew, Computed, String) Cloud Disk ID.
+* `policy_id` - (Required, ForceNew, String) the enterprise snapshot policy id.
 
 ## Attributes Reference
 

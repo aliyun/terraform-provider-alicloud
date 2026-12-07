@@ -38,12 +38,12 @@ resource "alicloud_dns_domain" "dns" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) Name of the domain. This name without suffix can have a string of 1 to 63 characters(domain name subject, excluding suffix), must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
-* `group_id` - (Optional) Id of the group in which the domain will add. If not supplied, then use default group.
-* `resource_group_id` - (Optional, ForceNew, Computed) The Id of resource group which the dns domain belongs.
-* `lang` - (Optional) User language.
-* `remark` - (Optional) Remarks information for your domain name.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `domain_name` - (Required, ForceNew, String) Name of the domain. This name without suffix can have a string of 1 to 63 characters(domain name subject, excluding suffix), must contain only alphanumeric characters or "-", and must not begin or end with "-", and "-" must not in the 3th and 4th character positions at the same time. Suffix `.sh` and `.tel` are not supported.
+* `group_id` - (Optional, String) Id of the group in which the domain will add. If not supplied, then use default group.
+* `resource_group_id` - (Optional, ForceNew, Computed, String) The Id of resource group which the dns domain belongs.
+* `lang` - (Optional, String) User language.
+* `remark` - (Optional, String) Remarks information for your domain name.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
 
@@ -52,10 +52,10 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - This ID of this resource. The value is set to `domain_name`.
-* `domain_id` - The domain ID.
-* `dns_servers` - A list of the dns servers.
-* `group_name` - The group name of the domain.
-* `puny_code` - The punycode of the domain.
+* `domain_id` - (String) The domain ID.
+* `dns_servers` - (Set) A list of the dns servers.
+* `group_name` - (String) The group name of the domain.
+* `puny_code` - (String) The punycode of the domain.
 
 ## Timeouts
 

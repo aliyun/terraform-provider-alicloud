@@ -48,29 +48,29 @@ The following arguments are supported:
 * `cfw_log` - (Optional, Computed, Bool) Whether to use log audit. Valid values:
   - `true`: Enabled.
   - `false`: Disabled.
-* `modify_type` - (Optional) The type of modification. Valid values: `Upgrade`, `Downgrade`.
+* `modify_type` - (Optional, String) The type of modification. Valid values: `Upgrade`, `Downgrade`.
 
   -> **NOTE:** The `modify_type` is required when you execute an update operation.
-* `payment_type` - (Required) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
+* `payment_type` - (Required, String) The payment type of the resource. Valid values: `PayAsYouGo`, `Subscription`.
 
   -> **NOTE:** The billing method of an existing instance cannot be converted through the API. Changing this value on an existing instance is rejected unless the instance has already been converted to the target billing method in the Cloud Firewall console; in that case the state is aligned with the converted instance without destroying or recreating it. A change of this value combined with a change of `product_type` or `spec` is rejected during planning, so no replacement is planned.
-* `period` - (Optional) The prepaid period.
+* `period` - (Optional, Int) The prepaid period.
 
   -> **NOTE:** If `payment_type` is set to `Subscription`, `period` is required.
-* `product_code` - (Required, ForceNew) The product code. Valid values: `cfw`.
-* `product_type` - (Required, ForceNew) The product type. Valid values: `cfw_elasticity_public_cn`, `cfw_elasticity_public_intl`, `cfw_sub_public_cn`, `cfw_sub_public_intl`.
+* `product_code` - (Required, ForceNew, String) The product code. Valid values: `cfw`.
+* `product_type` - (Required, ForceNew, String) The product type. Valid values: `cfw_elasticity_public_cn`, `cfw_elasticity_public_intl`, `cfw_sub_public_cn`, `cfw_sub_public_intl`.
 * `renewal_duration` - (Optional, Int) The auto-renewal duration.
 
   -> **NOTE:** `renewal_duration` takes effect only if `payment_type` is set to `Subscription`, and `renewal_status` is set to `AutoRenewal`.
-* `renewal_duration_unit` - (Optional, Computed) The unit of the auto-renewal period. Valid values:
+* `renewal_duration_unit` - (Optional, Computed, String) The unit of the auto-renewal period. Valid values:
   - `M`: Month.
   - `Y`: Year.
-* `renewal_status` - (Optional, Computed) Whether to renew an instance automatically or not.
+* `renewal_status` - (Optional, Computed, String) Whether to renew an instance automatically or not.
   - `AutoRenewal`: Auto renewal.
   - `ManualRenewal`: Manual renewal.
   - `NotRenewal`: No renewal any longer. After you specify this value, Alibaba Cloud stop sending notification of instance expiry, and only gives a brief reminder on the third day before the instance expiry.
 * `sdl` - (Optional, Bool) Data leakage protection status. Valid values: `true`, `false`.
-* `spec` - (Required, ForceNew) The edition of the Cloud Firewall instance. Valid values: `payg_version`, `premium_version`, `enterprise_version`,`ultimate_version`.
+* `spec` - (Required, ForceNew, String) The edition of the Cloud Firewall instance. Valid values: `payg_version`, `premium_version`, `enterprise_version`,`ultimate_version`.
 
   -> **NOTE:** Changing `spec` replaces the instance; an in-place edition change of an existing instance is not supported through this resource.
 
@@ -79,11 +79,11 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time.
-* `end_time` - The end time.
-* `release_time` - The release time.
-* `status` - The status of Cloud Firewall Instance.
-* `user_status` - The user status of Cloud Firewall Instance.
+* `create_time` - (String) The creation time.
+* `end_time` - (String) The end time.
+* `release_time` - (String) The release time.
+* `status` - (String) The status of Cloud Firewall Instance.
+* `user_status` - (String) The user status of Cloud Firewall Instance.
 
 ## Timeouts
 

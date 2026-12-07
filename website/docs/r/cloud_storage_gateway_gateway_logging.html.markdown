@@ -89,10 +89,10 @@ resource "alicloud_cloud_storage_gateway_gateway_logging" "default" {
 
 The following arguments are supported:
 
-* `gateway_id` - (Required, ForceNew) The ID of the Gateway.
-* `sls_logstore` - (Required, ForceNew) The name of the Log Store.
-* `sls_project` - (Required, ForceNew) The name of the Project.
-* `status` - (Optional, Computed) The status of the resource. Valid values: `Enabled`, `Disabled`.
+* `gateway_id` - (Required, ForceNew, String) The ID of the Gateway.
+* `sls_logstore` - (Required, ForceNew, String) The name of the Log Store.
+* `sls_project` - (Required, ForceNew, String) The name of the Project.
+* `status` - (Optional, Computed, String) The status of the resource. Valid values: `Enabled`, `Disabled`.
 
 ## Attributes Reference
 

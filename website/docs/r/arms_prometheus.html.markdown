@@ -73,19 +73,19 @@ resource "alicloud_arms_prometheus" "default" {
 
 The following arguments are supported:
 
-* `cluster_type` - (Required, ForceNew) The type of the Prometheus instance. Valid values: `remote-write`, `ecs`, `global-view`, `aliyun-cs`.
-* `grafana_instance_id` - (Required) The ID of the Grafana dedicated instance. When using the shared version of Grafana, you can set `grafana_instance_id` to `free`.
-* `vpc_id` - (Optional, ForceNew) The ID of the VPC. This parameter is required, if you set `cluster_type` to `ecs` or `aliyun-cs`(ASK instance).
-* `vswitch_id` - (Optional, ForceNew) The ID of the VSwitch. This parameter is required, if you set `cluster_type` to `ecs` or `aliyun-cs`(ASK instance).
-* `security_group_id` - (Optional, ForceNew) The ID of the security group. This parameter is required, if you set `cluster_type` to `ecs` or `aliyun-cs`(ASK instance).
-* `cluster_id` - (Optional, ForceNew, Computed) The ID of the Kubernetes cluster. This parameter is required, if you set `cluster_type` to `aliyun-cs`.
-* `cluster_name` - (Optional, ForceNew, Computed) The name of the created cluster. This parameter is required, if you set `cluster_type` to `remote-write`, `ecs` or `global-view`.
-* `sub_clusters_json` - (Optional) The child instance json string of the globalView instance.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `duration` - (Optional, Computed, Available since v1.286.0) The data storage duration, in days.
-* `archive_duration` - (Optional, Computed, Available since v1.286.0) The number of days for which data is automatically archived after the storage duration expires. Valid values: `60`, `90`, `180`, `365`. `0` indicates that data is not archived.
-* `payment_type` - (Optional, Computed, Available since v1.286.0) The billing method. Valid values: `POSTPAY` (pay-as-you-go based on the amount of reported metrics), `POSTPAY_GB` (pay-as-you-go based on the amount of written metrics).
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `cluster_type` - (Required, ForceNew, String) The type of the Prometheus instance. Valid values: `remote-write`, `ecs`, `global-view`, `aliyun-cs`.
+* `grafana_instance_id` - (Required, String) The ID of the Grafana dedicated instance. When using the shared version of Grafana, you can set `grafana_instance_id` to `free`.
+* `vpc_id` - (Optional, ForceNew, String) The ID of the VPC. This parameter is required, if you set `cluster_type` to `ecs` or `aliyun-cs`(ASK instance).
+* `vswitch_id` - (Optional, ForceNew, String) The ID of the VSwitch. This parameter is required, if you set `cluster_type` to `ecs` or `aliyun-cs`(ASK instance).
+* `security_group_id` - (Optional, ForceNew, String) The ID of the security group. This parameter is required, if you set `cluster_type` to `ecs` or `aliyun-cs`(ASK instance).
+* `cluster_id` - (Optional, ForceNew, Computed, String) The ID of the Kubernetes cluster. This parameter is required, if you set `cluster_type` to `aliyun-cs`.
+* `cluster_name` - (Optional, ForceNew, Computed, String) The name of the created cluster. This parameter is required, if you set `cluster_type` to `remote-write`, `ecs` or `global-view`.
+* `sub_clusters_json` - (Optional, String) The child instance json string of the globalView instance.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `duration` - (Optional, Computed, Int, Available since v1.286.0) The data storage duration, in days.
+* `archive_duration` - (Optional, Computed, Int, Available since v1.286.0) The number of days for which data is automatically archived after the storage duration expires. Valid values: `60`, `90`, `180`, `365`. `0` indicates that data is not archived.
+* `payment_type` - (Optional, Computed, String, Available since v1.286.0) The billing method. Valid values: `POSTPAY` (pay-as-you-go based on the amount of reported metrics), `POSTPAY_GB` (pay-as-you-go based on the amount of written metrics).
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
 

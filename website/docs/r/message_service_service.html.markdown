@@ -46,7 +46,7 @@ Terraform cannot destroy resource `alicloud_message_service_service`. Terraform 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `status` - The status of the Service.
+* `status` - (String) The status of the Service.
 
 ## Timeouts
 

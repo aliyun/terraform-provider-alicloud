@@ -96,28 +96,28 @@ output "eni0_name" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of ENI IDs.
-* `name_regex` - (Optional) A regex string to filter results by ENI name.
-* `vpc_id` - (Optional) The VPC ID linked to ENIs.
-* `vswitch_id` - (Optional) The vSwitch ID linked to ENIs.
-* `private_ip` - (Optional, Deprecated) The primary private IP address of the ENI. Deprecated; use `primary_ip_address` instead.
-* `security_group_id` - (Optional) The security group ID linked to ENIs.
-* `name` - (Optional, Deprecated) The name of the ENIs. Deprecated; use `network_interface_name` instead.
-* `type` - (Optional) The type of ENIs, Only support for "Primary" or "Secondary".
-* `instance_id` - (Optional) The ECS instance ID that the ENI is attached to.
-* `tags` - (Optional) A map of tags assigned to ENIs.
-* `output_file` - (Optional) The name of output file that saves the filter results.
-* `resource_group_id` - (Optional, Available since v1.57.0) The Id of resource group which the network interface belongs.
-* `network_interface_name` - (Optional) The name of the ENI.
-* `primary_ip_address` - (Optional) The primary private IP address of the ENI.
-* `service_managed` - (Optional) Whether the ENI is service managed.
-* `status` - (Optional) The status of the ENI.
+* `ids` - (Optional, Computed, List)  A list of ENI IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by ENI name.
+* `vpc_id` - (Optional, String) The VPC ID linked to ENIs.
+* `vswitch_id` - (Optional, String) The vSwitch ID linked to ENIs.
+* `private_ip` - (Optional, Deprecated, String) The primary private IP address of the ENI. Deprecated; use `primary_ip_address` instead.
+* `security_group_id` - (Optional, String) The security group ID linked to ENIs.
+* `name` - (Optional, Deprecated, String) The name of the ENIs. Deprecated; use `network_interface_name` instead.
+* `type` - (Optional, String) The type of ENIs, Only support for "Primary" or "Secondary".
+* `instance_id` - (Optional, String) The ECS instance ID that the ENI is attached to.
+* `tags` - (Optional, Map) A map of tags assigned to ENIs.
+* `output_file` - (Optional, String) The name of output file that saves the filter results.
+* `resource_group_id` - (Optional, String, Available since v1.57.0) The Id of resource group which the network interface belongs.
+* `network_interface_name` - (Optional, String) The name of the ENI.
+* `primary_ip_address` - (Optional, String) The primary private IP address of the ENI.
+* `service_managed` - (Optional, Bool) Whether the ENI is service managed.
+* `status` - (Optional, String) The status of the ENI.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of ENI names.
+* `names` - (List) A list of ENI names.
 * `interfaces` - A list of ENIs.
 
 ---
@@ -126,34 +126,34 @@ The following attributes are exported in addition to the arguments listed above:
 
 The interfaces supports the following attributes:
 
-* `id` - ID of the ENI.
-* `status` - Current status of the ENI.
-* `vpc_id` - ID of the VPC that the ENI belongs to.
-* `vswitch_id` - ID of the vSwitch that the ENI is linked to.
-* `zone_id` - ID of the availability zone that the ENI belongs to.
-* `private_ip` - Primary private IP of the ENI.
-* `private_ips` - A list of secondary private IP address that is assigned to the ENI.
-* `mac` - MAC address of the ENI.
-* `security_groups` - A list of security group that the ENI belongs to.
-* `name` - Name of the ENI.
-* `description` - Description of the ENI.
-* `instance_id` - ID of the instance that the ENI is attached to.
-* `creation_time` - Creation time of the ENI.
-* `tags` - A map of tags assigned to the ENI.
-* `resource_group_id` - The Id of resource group.
-* `network_interface_id` - The ID of the ENI.
-* `network_interface_name` - The name of the ENI.
-* `primary_ip_address` - The primary private IP address.
-* `private_ip_addresses` - A list of private IP addresses.
-* `queue_number` - The queue number.
-* `security_group_ids` - A list of security group IDs.
-* `service_id` - The service ID.
-* `service_managed` - Whether the ENI is service managed.
-* `type` - The type of the ENI.
-* `network_interface_traffic_mode` - The traffic mode.
-* `owner_id` - The owner ID.
+* `id` - (String) ID of the ENI.
+* `status` - (String) Current status of the ENI.
+* `vpc_id` - (String) ID of the VPC that the ENI belongs to.
+* `vswitch_id` - (String) ID of the vSwitch that the ENI is linked to.
+* `zone_id` - (String) ID of the availability zone that the ENI belongs to.
+* `private_ip` - (String) Primary private IP of the ENI.
+* `private_ips` - (List) A list of secondary private IP address that is assigned to the ENI.
+* `mac` - (String) MAC address of the ENI.
+* `security_groups` - (List) A list of security group that the ENI belongs to.
+* `name` - (String) Name of the ENI.
+* `description` - (String) Description of the ENI.
+* `instance_id` - (String) ID of the instance that the ENI is attached to.
+* `creation_time` - (String) Creation time of the ENI.
+* `tags` - (Map) A map of tags assigned to the ENI.
+* `resource_group_id` - (String) The Id of resource group.
+* `network_interface_id` - (String) The ID of the ENI.
+* `network_interface_name` - (String) The name of the ENI.
+* `primary_ip_address` - (String) The primary private IP address.
+* `private_ip_addresses` - (List) A list of private IP addresses.
+* `queue_number` - (Int) The queue number.
+* `security_group_ids` - (List) A list of security group IDs.
+* `service_id` - (Int) The service ID.
+* `service_managed` - (Bool) Whether the ENI is service managed.
+* `type` - (String) The type of the ENI.
+* `network_interface_traffic_mode` - (String) The traffic mode.
+* `owner_id` - (String) The owner ID.
 * `associated_public_ip` - The associated public IP.
-* `ipv6_sets` - A list of IPv6 addresses.
+* `ipv6_sets` - (List) A list of IPv6 addresses.
 
 ---
 
@@ -161,4 +161,4 @@ The interfaces supports the following attributes:
 
 The associated_public_ip supports the following attributes:
 
-* `public_ip_address` - The public IP address.
+* `public_ip_address` - (String) The public IP address.

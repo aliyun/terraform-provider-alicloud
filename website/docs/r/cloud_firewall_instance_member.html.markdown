@@ -54,18 +54,18 @@ resource "alicloud_cloud_firewall_instance_member" "default" {
 
 The following arguments are supported:
 
-* `member_desc` - (Optional) Remarks of cloud firewall member accounts.
-* `member_uid` - (Required, ForceNew) The UID of the cloud firewall member account.
+* `member_desc` - (Optional, String) Remarks of cloud firewall member accounts.
+* `member_uid` - (Required, ForceNew, String) The UID of the cloud firewall member account.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the resource supplied above. Its value same as `member_uid`.
-* `create_time` - When the cloud firewall member account was added.> use second-level timestamp format.
-* `member_display_name` - The name of the cloud firewall member account.
-* `modify_time` - The last modification time of the cloud firewall member account.> use second-level timestamp format.
-* `status` - The resource attribute field that represents the resource status.
+* `create_time` - (Int) When the cloud firewall member account was added.> use second-level timestamp format.
+* `member_display_name` - (String) The name of the cloud firewall member account.
+* `modify_time` - (Int) The last modification time of the cloud firewall member account.> use second-level timestamp format.
+* `status` - (String) The resource attribute field that represents the resource status.
 
 ## Timeouts
 

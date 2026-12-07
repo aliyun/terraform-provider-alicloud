@@ -120,17 +120,17 @@ output "first_slb_server_group_id" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required) ID of the SLB.
-* `ids` - (Optional, Computed) A list of master slave server group IDs to filter results.
-* `name_regex` - (Optional) A regex string to filter results by master slave server group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `load_balancer_id` - (Required, String) ID of the SLB.
+* `ids` - (Optional, Computed, List) A list of master slave server group IDs to filter results.
+* `name_regex` - (Optional, String) A regex string to filter results by master slave server group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of SLB master slave server groups IDs.
-* `names` - A list of SLB master slave server groups names.
+* `ids` - (List) A list of SLB master slave server groups IDs.
+* `names` - (List) A list of SLB master slave server groups names.
 * `groups` - A list of SLB master slave server groups.
 
 ---
@@ -139,8 +139,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `id` - master slave server group ID.
-* `name` - master slave server group name.
+* `id` - (String) master slave server group ID.
+* `name` - (String) master slave server group name.
 * `servers` - ECS instances associated to the group.
 
 ---
@@ -149,8 +149,8 @@ The groups supports the following attributes:
 
 The servers supports the following attributes:
 
-* `instance_id` - ID of the attached ECS instance.
-* `weight` - Weight associated to the ECS instance.
-* `port` - The port used by the master slave server group.
-* `server_type` - The server type of the attached ECS instance.
+* `instance_id` - (String) ID of the attached ECS instance.
+* `weight` - (Int) Weight associated to the ECS instance.
+* `port` - (Int) The port used by the master slave server group.
+* `server_type` - (String) The server type of the attached ECS instance.
 * `description` - (String) The description of the backend server. Available since v2.4.0.

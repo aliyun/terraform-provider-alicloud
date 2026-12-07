@@ -55,13 +55,13 @@ resource "alicloud_fc_layer_version" "example" {
 
 The following arguments are supported:
 
-* `layer_name` - (Required, ForceNew) The name of the layer.
-* `description` - (Optional, ForceNew) The description of the layer version.
-* `skip_destroy` - (Optional) Whether to retain the old version of a previously deployed Lambda Layer. Default is `false`. When this is not set to `true`, changing any of `compatible_runtimes`, `description`, `layer_name`, `oss_bucket_name`,  `oss_object_name`, or `zip_file` forces deletion of the existing layer version and creation of a new layer version.
-* `compatible_runtime` - (Required, ForceNew) The list of runtime environments that are supported by the layer. Valid values: `nodejs14`, `nodejs12`, `nodejs10`, `nodejs8`, `nodejs6`, `python3.9`, `python3`, `python2.7`, `java11`, `java8`, `php7.2`, `go1`,`dotnetcore2.1`, `custom`.
-* `oss_bucket_name` - (Optional, ForceNew) The name of the OSS bucket that stores the ZIP package of the function code. It conflicts with `zip_file`.
-* `oss_object_name` - (Optional, ForceNew) The name of the OSS object (ZIP package) that contains the function code. It conflicts with `zip_file`.
-* `zip_file` - (Optional, ForceNew) The ZIP package of the function code that is encoded in the Base64 format. It conflicts with `oss_object_name` and `oss_bucket_name`.
+* `layer_name` - (Required, ForceNew, String) The name of the layer.
+* `description` - (Optional, ForceNew, String) The description of the layer version.
+* `skip_destroy` - (Optional, Bool) Whether to retain the old version of a previously deployed Lambda Layer. Default is `false`. When this is not set to `true`, changing any of `compatible_runtimes`, `description`, `layer_name`, `oss_bucket_name`,  `oss_object_name`, or `zip_file` forces deletion of the existing layer version and creation of a new layer version.
+* `compatible_runtime` - (Required, ForceNew, Set) The list of runtime environments that are supported by the layer. Valid values: `nodejs14`, `nodejs12`, `nodejs10`, `nodejs8`, `nodejs6`, `python3.9`, `python3`, `python2.7`, `java11`, `java8`, `php7.2`, `go1`,`dotnetcore2.1`, `custom`.
+* `oss_bucket_name` - (Optional, ForceNew, String) The name of the OSS bucket that stores the ZIP package of the function code. It conflicts with `zip_file`.
+* `oss_object_name` - (Optional, ForceNew, String) The name of the OSS object (ZIP package) that contains the function code. It conflicts with `zip_file`.
+* `zip_file` - (Optional, ForceNew, String) The ZIP package of the function code that is encoded in the Base64 format. It conflicts with `oss_object_name` and `oss_bucket_name`.
 
   -> **NOTE:** `zip_file` and `oss_bucket_name`, `oss_object_name` cannot be used together.
 
@@ -70,10 +70,10 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The resource ID of Layer Version. The value formats as `<layer_name>:<version>`.
-* `version` - The version of Layer Version.
-* `acl` - The access mode of Layer Version.
-* `arn` - The arn of Layer Version.
-* `code_check_sum` - The checksum of the layer code package.
+* `version` - (String) The version of Layer Version.
+* `acl` - (String) The access mode of Layer Version.
+* `arn` - (String) The arn of Layer Version.
+* `code_check_sum` - (String) The checksum of the layer code package.
 
 ## Timeouts
 

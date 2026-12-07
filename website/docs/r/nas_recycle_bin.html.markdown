@@ -50,15 +50,15 @@ resource "alicloud_nas_recycle_bin" "example" {
 
 The following arguments are supported:
 
-* `file_system_id` - (Required, ForceNew) The ID of the file system for which you want to enable the recycle bin feature.
-* `reserved_days` - (Optional, Computed) The period for which the files in the recycle bin are retained. Unit: days. Valid values: `1` to `180`.
+* `file_system_id` - (Required, ForceNew, String) The ID of the file system for which you want to enable the recycle bin feature.
+* `reserved_days` - (Optional, Computed, Int) The period for which the files in the recycle bin are retained. Unit: days. Valid values: `1` to `180`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Recycle Bin. Its value is same as `file_system_id`.
-* `status` - The status of the recycle bin.
+* `status` - (String) The status of the recycle bin.
 
 ## Import
 

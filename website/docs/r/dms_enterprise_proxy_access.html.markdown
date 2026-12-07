@@ -44,26 +44,26 @@ resource "alicloud_dms_enterprise_proxy_access" "default" {
 
 The following arguments are supported:
 
-* `indep_account` - (ForceNew, Optional) Database account.
-* `indep_password` - (ForceNew, Optional, Sensitive) Database password.
-* `proxy_id` - (Required, ForceNew) The ID of the security agent.
-* `user_id` - (Required, ForceNew) The user ID.
+* `indep_account` - (ForceNew, Optional, String) Database account.
+* `indep_password` - (ForceNew, Optional, Sensitive, String) Database password.
+* `proxy_id` - (Required, ForceNew, String) The ID of the security agent.
+* `user_id` - (Required, ForceNew, String) The user ID.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The `key` of the proxy access resource.
-* `access_id` - The authorized account of the security agent.
-* `access_secret` - (Sensitive) Secure access agent authorization password.
-* `create_time` - The authorization time of the security access agent permission.
-* `instance_id` - The ID of the instance.
-* `origin_info` - The source information of the security access agent permission is enabled, and the return value is as follows:
+* `access_id` - (String) The authorized account of the security agent.
+* `access_secret` - (Sensitive, String) Secure access agent authorization password.
+* `create_time` - (String) The authorization time of the security access agent permission.
+* `instance_id` - (String) The ID of the instance.
+* `origin_info` - (String) The source information of the security access agent permission is enabled, and the return value is as follows:
   * **Owner Authorization**: The UID of the owner in parentheses.
   * **Work Order Authorization**: The ticket number in parentheses is the number of the user to apply for permission.
-* `proxy_access_id` - (Optional) Security Protection authorization ID. After the target user is authorized by the security protection agent, the system automatically generates a security protection authorization ID, which is globally unique.
-* `user_name` - User nickname.
-* `user_uid` - User UID.
+* `proxy_access_id` - (Optional, String) Security Protection authorization ID. After the target user is authorized by the security protection agent, the system automatically generates a security protection authorization ID, which is globally unique.
+* `user_name` - (String) User nickname.
+* `user_uid` - (String) User UID.
 
 ## Timeouts
 

@@ -126,20 +126,20 @@ output "builtin_policy_rules" {
 
 The following arguments are supported:
 
-* `cluster_id` - (Required) The ID of the ACK cluster.
-* `ids` - (Optional, Computed) A list of auto repair policy IDs. The ID consists of the cluster ID and the policy ID, in the format of `<cluster_id>:<policy_id>`.
-* `name_regex` - (Optional) A regex string to filter results by policy name.
-* `type` - (Optional, Available since v2.3.0) The type of the auto repair policy. Valid values: `custom`, `builtin`.
-* `resource_sub_type` - (Optional, Available since v2.3.0) The subtype of the node pool that the policy applies to. Valid values: `ess`, `lingjun`. Builtin policies that cover several node pool types match every one of them.
-* `nodepool_id` - (Optional, Available since v2.3.0) The ID of the node pool. Only policies bound to this node pool are returned.
+* `cluster_id` - (Required, String) The ID of the ACK cluster.
+* `ids` - (Optional, Computed, List) A list of auto repair policy IDs. The ID consists of the cluster ID and the policy ID, in the format of `<cluster_id>:<policy_id>`.
+* `name_regex` - (Optional, String) A regex string to filter results by policy name.
+* `type` - (Optional, String, Available since v2.3.0) The type of the auto repair policy. Valid values: `custom`, `builtin`.
+* `resource_sub_type` - (Optional, String, Available since v2.3.0) The subtype of the node pool that the policy applies to. Valid values: `ess`, `lingjun`. Builtin policies that cover several node pool types match every one of them.
+* `nodepool_id` - (Optional, String, Available since v2.3.0) The ID of the node pool. Only policies bound to this node pool are returned.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the data source. It is the hash of the returned policy IDs.
-* `ids` - A list of auto repair policy IDs.
-* `names` - A list of auto repair policy names.
+* `ids` - (List) A list of auto repair policy IDs.
+* `names` - (List) A list of auto repair policy names.
 * `policies` - A list of auto repair policies.
 
 ---
@@ -148,11 +148,11 @@ The following attributes are exported:
 
 The policies supports the following attributes:
 
-* `id` - The ID of the auto repair policy, in the format of `<cluster_id>:<policy_id>`.
-* `policy_id` - The ID of the auto repair policy.
-* `name` - The name of the auto repair policy.
-* `type` - The type of the auto repair policy. Valid values: `custom`, `builtin`.
-* `resource_type` - The type of the resource that the policy applies to.
-* `resource_sub_type` - The subtype of the node pool that the policy applies to. Multiple values are separated by `|`.
-* `resource_ids` - The IDs of the node pools that the policy is bound to.
-* `rules` - The repair rules of the policy, in JSON format.
+* `id` - (String) The ID of the auto repair policy, in the format of `<cluster_id>:<policy_id>`.
+* `policy_id` - (String) The ID of the auto repair policy.
+* `name` - (String) The name of the auto repair policy.
+* `type` - (String) The type of the auto repair policy. Valid values: `custom`, `builtin`.
+* `resource_type` - (String) The type of the resource that the policy applies to.
+* `resource_sub_type` - (String) The subtype of the node pool that the policy applies to. Multiple values are separated by `|`.
+* `resource_ids` - (List) The IDs of the node pools that the policy is bound to.
+* `rules` - (String) The repair rules of the policy, in JSON format.

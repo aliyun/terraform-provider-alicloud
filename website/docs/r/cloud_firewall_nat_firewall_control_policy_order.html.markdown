@@ -56,15 +56,15 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_nat_firewall_control_
 
 The following arguments are supported:
 
-* `acl_uuid` - (Required, ForceNew) The unique identifier ID of the security access control policy.
-* `current_page` - (Optional) The page number of the current page for paginated queries.
+* `acl_uuid` - (Required, ForceNew, String) The unique identifier ID of the security access control policy.
+* `current_page` - (Optional, String) The page number of the current page for paginated queries.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and update. Modifying it in isolation will not trigger any action.
 
-* `direction` - (Optional, ForceNew, Computed) The traffic direction controlled by the access control policy. Valid values:
+* `direction` - (Optional, ForceNew, Computed, String) The traffic direction controlled by the access control policy. Valid values:
   - `out`: Access control for outbound traffic (from internal to external).
-* `nat_gateway_id` - (Required, ForceNew) The ID of the NAT gateway to query.
-* `order` - (Required) The priority at which the access control policy takes effect.
+* `nat_gateway_id` - (Required, ForceNew, String) The ID of the NAT gateway to query.
+* `order` - (Required, String) The priority at which the access control policy takes effect.
 Priority numbers start from 1 and increment sequentially. A smaller priority number indicates a higher priority.
 
 ## Attributes Reference

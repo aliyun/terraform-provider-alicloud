@@ -60,8 +60,8 @@ Terraform cannot destroy resource `alicloud_oss_bucket_access_monitor`. Terrafor
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket.
-* `status` - (Required) Specifies whether to enable access tracking for the bucket. Valid values: `Enabled`: enables access tracking. Disabled: disables access tracking.
+* `bucket` - (Required, ForceNew, String) The name of the bucket.
+* `status` - (Required, String) Specifies whether to enable access tracking for the bucket. Valid values: `Enabled`: enables access tracking. Disabled: disables access tracking.
 
 ## Attributes Reference
 

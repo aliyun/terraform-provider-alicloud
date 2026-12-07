@@ -60,16 +60,16 @@ output "alicloud_sls_machine_group_example_id" {
 
 The following arguments are supported:
 
-* `group_name` - (Optional) Machine Group name
-* `project_name` - (Required) Project name
-* `ids` - (Optional, Computed) A list of Machine Group IDs. The value is formulated as `<project_name>:<group_name>`.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `group_name` - (Optional, String) Machine Group name
+* `project_name` - (Required, String) Project name
+* `ids` - (Optional, Computed, List) A list of Machine Group IDs. The value is formulated as `<project_name>:<group_name>`.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Machine Group IDs.
+* `ids` - (List) A list of Machine Group IDs.
 * `groups` - A list of Machine Group Entries.
 
 ---
@@ -78,5 +78,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `group_name` - Machine Group name
-* `id` - The ID of the resource supplied above.
+* `group_name` - (String) Machine Group name
+* `id` - (String) The ID of the resource supplied above.

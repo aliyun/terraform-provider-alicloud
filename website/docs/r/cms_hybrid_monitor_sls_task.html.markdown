@@ -111,12 +111,12 @@ resource "alicloud_cms_hybrid_monitor_sls_task" "default" {
 The following arguments are supported:
 
 * `attach_labels` - (Optional) The label of the monitoring task. See [`attach_labels`](#attach_labels) below.
-* `collect_interval` - (Optional, Computed) The interval at which metrics are collected. Valid values: `15`, `60`(default value). Unit: seconds.
-* `collect_target_type` - (Required, ForceNew) The type of the collection target, enter the name of the Logstore group.
-* `description` - (Optional) The description of the metric import task.
-* `namespace` - (Required, ForceNew) The name of the namespace.
+* `collect_interval` - (Optional, Computed, Int) The interval at which metrics are collected. Valid values: `15`, `60`(default value). Unit: seconds.
+* `collect_target_type` - (Required, ForceNew, String) The type of the collection target, enter the name of the Logstore group.
+* `description` - (Optional, String) The description of the metric import task.
+* `namespace` - (Required, ForceNew, String) The name of the namespace.
 * `sls_process_config` - (Required) The configurations of the logs that are imported from Log Service. See [`sls_process_config`](#sls_process_config) below.
-* `task_name` - (Required, ForceNew) The name of the metric import task, enter the name of the metric for logs imported from Log Service.
+* `task_name` - (Required, ForceNew, String) The name of the metric import task, enter the name of the metric for logs imported from Log Service.
 
 ---
 
@@ -135,15 +135,15 @@ The sls_process_config supports the following:
 
 The statistics supports the following:
 
-* `alias` - (Optional) The alias of the aggregation result.
-* `function` - (Optional) The function that is used to aggregate log data within a statistical period. Valid values: `count`, `sum`, `avg`, `max`, `min`, `value`, `countps`, `sumps`, `distinct`, `distribution`, `percentile`.
-* `parameter_one` - (Optional) The value of the function that is used to aggregate logs imported from Log Service.
+* `alias` - (Optional, String) The alias of the aggregation result.
+* `function` - (Optional, String) The function that is used to aggregate log data within a statistical period. Valid values: `count`, `sum`, `avg`, `max`, `min`, `value`, `countps`, `sumps`, `distinct`, `distribution`, `percentile`.
+* `parameter_one` - (Optional, String) The value of the function that is used to aggregate logs imported from Log Service.
   - If you set the `function` parameter to `distribution`, this parameter specifies the lower limit of the statistical interval. For example, if you want to calculate the number of HTTP requests whose status code is 2XX, set this parameter to 200.
   - If you set the `function` parameter to `percentile`, this parameter specifies the percentile at which the expected value is. For example, 0.5 specifies P50.
-* `parameter_two` - (Optional) The value of the function that is used to aggregate logs imported from Log Service.
+* `parameter_two` - (Optional, String) The value of the function that is used to aggregate logs imported from Log Service.
 
   -> **NOTE:** This parameter is required only if the `function` parameter is set to `distribution`. This parameter specifies the upper limit of the statistical interval.
-* `sls_key_name` - (Optional) The name of the key that is used to aggregate logs imported from Log Service.
+* `sls_key_name` - (Optional, String) The name of the key that is used to aggregate logs imported from Log Service.
 
 ---
 
@@ -151,8 +151,8 @@ The statistics supports the following:
 
 The group_by supports the following:
 
-* `alias` - (Optional) The alias of the aggregation result.
-* `sls_key_name` - (Optional) The name of the key that is used to aggregate logs imported from Log Service.
+* `alias` - (Optional, String) The alias of the aggregation result.
+* `sls_key_name` - (Optional, String) The name of the key that is used to aggregate logs imported from Log Service.
 
 ---
 
@@ -161,7 +161,7 @@ The group_by supports the following:
 The filter supports the following:
 
 * `filters` - (Optional) The conditions that are used to filter logs imported from Log Service. See [`filters`](#sls_process_config-filter-filters) below.
-* `relation` - (Optional) The relationship between multiple filter conditions. Valid values: `and`(default value), `or`.
+* `relation` - (Optional, String) The relationship between multiple filter conditions. Valid values: `and`(default value), `or`.
 
 ---
 
@@ -169,9 +169,9 @@ The filter supports the following:
 
 The filters supports the following:
 
-* `operator` - (Optional) The method that is used to filter logs imported from Log Service. Valid values: `>`, `>=`, `=`, `<=`, `<`, `!=`, `contain`, `notContain`.
-* `sls_key_name` - (Optional) The name of the key that is used to filter logs imported from Log Service.
-* `value` - (Optional) The value of the key that is used to filter logs imported from Log Service.
+* `operator` - (Optional, String) The method that is used to filter logs imported from Log Service. Valid values: `>`, `>=`, `=`, `<=`, `<`, `!=`, `contain`, `notContain`.
+* `sls_key_name` - (Optional, String) The name of the key that is used to filter logs imported from Log Service.
+* `value` - (Optional, String) The value of the key that is used to filter logs imported from Log Service.
 
 ---
 
@@ -179,8 +179,8 @@ The filters supports the following:
 
 The express supports the following:
 
-* `alias` - (Optional) The alias of the extended field that specifies the result of basic operations that are performed on aggregation results.
-* `express` - (Optional) The extended field that specifies the result of basic operations that are performed on aggregation results.
+* `alias` - (Optional, String) The alias of the extended field that specifies the result of basic operations that are performed on aggregation results.
+* `express` - (Optional, String) The extended field that specifies the result of basic operations that are performed on aggregation results.
 
 ---
 
@@ -188,8 +188,8 @@ The express supports the following:
 
 The attach_labels supports the following:
 
-* `name` - (Optional) The tag key of the metric.
-* `value` - (Optional) The tag value of the metric.
+* `name` - (Optional, String) The tag key of the metric.
+* `value` - (Optional, String) The tag value of the metric.
 
 ## Attributes Reference
 

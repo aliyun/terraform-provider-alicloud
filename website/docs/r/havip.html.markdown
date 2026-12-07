@@ -54,29 +54,29 @@ resource "alicloud_havip" "example" {
 
 The following arguments are supported:
 
-* `vswitch_id` - (Required, ForceNew) The `vswitch_id` of the HaVip, the field can't be changed.
-* `ip_address` - (Optional, ForceNew, Computed) The ip address of the HaVip. If not filled, the default will be assigned one from the vswitch.
-* `description` - (Optional) The description of the HaVip instance.
-* `havip_name` - (Optional, Deprecated) The name of the HaVip instance.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group to which the HAVIP belongs.
-* `ha_vip_name` - (Optional, Computed) The name of the HAVIP.
-* `tags` - (Optional) The list of tags.
+* `vswitch_id` - (Required, ForceNew, String) The `vswitch_id` of the HaVip, the field can't be changed.
+* `ip_address` - (Optional, ForceNew, Computed, String) The ip address of the HaVip. If not filled, the default will be assigned one from the vswitch.
+* `description` - (Optional, String) The description of the HaVip instance.
+* `havip_name` - (Optional, Deprecated, String) The name of the HaVip instance.
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group to which the HAVIP belongs.
+* `ha_vip_name` - (Optional, Computed, String) The name of the HAVIP.
+* `tags` - (Optional, Map) The list of tags.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the HaVip instance id.
-* `status` - (Available since v1.120.0) The status of the HaVip instance.
-* `associated_instances` - (Computed) The ID of the instance with which the HAVIP is associated.
-* `ha_vip_id` - (Computed) The ID of the HAVIP.
-* `associated_eip_addresses` - (Computed) The elastic IP address (EIP) associated with the HAVIP.
-* `associated_instance_type` - (Computed) The type of the instance with which the HAVIP is associated. Valid values:
+* `status` - (String, Available since v1.120.0) The status of the HaVip instance.
+* `associated_instances` - (Computed, List) The ID of the instance with which the HAVIP is associated.
+* `ha_vip_id` - (Computed, String) The ID of the HAVIP.
+* `associated_eip_addresses` - (Computed, List) The elastic IP address (EIP) associated with the HAVIP.
+* `associated_instance_type` - (Computed, String) The type of the instance with which the HAVIP is associated. Valid values:
   - `EcsInstance`: an ECS instance.
   - `NetworkInterface`: an ENI.
-* `vpc_id` - (Computed) The ID of the VPC to which the HAVIP belongs.
-* `create_time` - (Computed) The time when the HAVIP was created.
-* `master_instance_id` - (Computed) The ID of the active instance that is associated with the HAVIP.
+* `vpc_id` - (Computed, String) The ID of the VPC to which the HAVIP belongs.
+* `create_time` - (Computed, String) The time when the HAVIP was created.
+* `master_instance_id` - (Computed, String) The ID of the active instance that is associated with the HAVIP.
 
 ## Timeouts
 

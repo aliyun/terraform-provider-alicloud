@@ -59,17 +59,17 @@ output "first_slb_server_group_id" {
 
 The following arguments are supported:
 
-* `load_balancer_id` - (Required) ID of the SLB.
-* `ids` - (Optional, Computed) A list of VServer group IDs to filter results.
-* `name_regex` - (Optional) A regex string to filter results by VServer group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `load_balancer_id` - (Required, String) ID of the SLB.
+* `ids` - (Optional, Computed, List) A list of VServer group IDs to filter results.
+* `name_regex` - (Optional, String) A regex string to filter results by VServer group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of SLB VServer groups IDs.
-* `names` - A list of SLB VServer groups names.
+* `ids` - (List) A list of SLB VServer groups IDs.
+* `names` - (List) A list of SLB VServer groups names.
 * `slb_server_groups` - A list of SLB VServer groups.
 
 ---
@@ -78,8 +78,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The slb_server_groups supports the following attributes:
 
-* `id` - VServer group ID.
-* `name` - VServer group name.
+* `id` - (String) VServer group ID.
+* `name` - (String) VServer group name.
 * `servers` - ECS instances associated to the group.
 
 ---
@@ -88,5 +88,5 @@ The slb_server_groups supports the following attributes:
 
 The servers supports the following attributes:
 
-* `instance_id` - ID of the attached ECS instance.
-* `weight` - Weight associated to the ECS instance.
+* `instance_id` - (String) ID of the attached ECS instance.
+* `weight` - (Int) Weight associated to the ECS instance.

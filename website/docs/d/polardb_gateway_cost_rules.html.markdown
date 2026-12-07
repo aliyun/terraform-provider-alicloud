@@ -24,9 +24,9 @@ data "alicloud_polardb_gateway_cost_rules" "example" {
 
 ## Argument Reference
 
-* `gateway_id` - (Required, Available since v2.1.0) The gateway ID.
-* `model_name` - (Optional, Available since v2.1.0) The model name.
-* `model_service_id` - (Optional, Available since v2.1.0) The model service ID.
+* `gateway_id` - (Required, String, Available since v2.1.0) The gateway ID.
+* `model_name` - (Optional, String, Available since v2.1.0) The model name.
+* `model_service_id` - (Optional, String, Available since v2.1.0) The model service ID.
 
 ## Attributes Reference
 
@@ -38,11 +38,11 @@ data "alicloud_polardb_gateway_cost_rules" "example" {
 
 The rules supports the following attributes:
 
-* `id` - The cost rule ID.
-* `model_name` - The model name.
-* `model_service_id` - The model service ID.
-* `input_cost_points_per_million` - The input cost points.
-* `output_cost_points_per_million` - The output cost points.
-* `cache_cost_points_per_million` - The cached-token cost points.
-* `create_time` - The creation time.
-* `modify_time` - The last modification time.
+* `id` - (String) The cost rule ID.
+* `model_name` - (String) The model name.
+* `model_service_id` - (String) The model service ID.
+* `input_cost_points_per_million` - (String) The input cost points.
+* `output_cost_points_per_million` - (String) The output cost points.
+* `cache_cost_points_per_million` - (String) The cached-token cost points.
+* `create_time` - (String) The creation time.
+* `modify_time` - (String) The last modification time.

@@ -88,13 +88,13 @@ resource "alicloud_cen_transit_router_route_entry" "example" {
 
 The following arguments are supported:
 
-* `transit_router_route_table_id` - (Required, ForceNew) The ID of the transit router route table.
-* `transit_router_route_entry_destination_cidr_block` - (Required, ForceNew) The CIDR of the transit router route entry.
-* `transit_router_route_entry_next_hop_type` - (Required, ForceNew) The Type of the transit router route entry next hop,Valid values `Attachment` and `BlackHole`.
-* `transit_router_route_entry_name` - (Optional) The name of the transit router route entry.
-* `transit_router_route_entry_description` - (Optional) The description of the transit router route entry.
-* `transit_router_route_entry_next_hop_id` - (Optional, ForceNew) The ID of the transit router route entry next hop.
-* `dry_run` - (Optional) The dry run.
+* `transit_router_route_table_id` - (Required, ForceNew, String) The ID of the transit router route table.
+* `transit_router_route_entry_destination_cidr_block` - (Required, ForceNew, String) The CIDR of the transit router route entry.
+* `transit_router_route_entry_next_hop_type` - (Required, ForceNew, String) The Type of the transit router route entry next hop,Valid values `Attachment` and `BlackHole`.
+* `transit_router_route_entry_name` - (Optional, String) The name of the transit router route entry.
+* `transit_router_route_entry_description` - (Optional, String) The description of the transit router route entry.
+* `transit_router_route_entry_next_hop_id` - (Optional, ForceNew, String) The ID of the transit router route entry next hop.
+* `dry_run` - (Optional, Bool) The dry run.
 
   -> **NOTE:** If transit_router_route_entry_next_hop_type is `Attachment`, transit_router_route_entry_next_hop_id is required.
   If transit_router_route_entry_next_hop_type is `BlackHole`, transit_router_route_entry_next_hop_id cannot be filled.
@@ -104,8 +104,8 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - ID of the resource, It is formatted to `<transit_router_route_table_id>:<transit_router_route_entry_id>`.
-* `transit_router_route_entry_id` - The ID of the route entry.
-* `status` - The associating status of the Transit Router.
+* `transit_router_route_entry_id` - (String) The ID of the route entry.
+* `status` - (String) The associating status of the Transit Router.
 
 ## Timeouts
 

@@ -35,17 +35,17 @@ resource "alicloud_polardb_polar_fs_endpoint" "example" {
 
 ## Argument Reference
 
-* `db_cluster_id` - (Required, ForceNew, Available since v2.1.0) The ID of the PolarDB cluster associated with the PolarFS instance.
-* `polar_fs_instance_id` - (Required, ForceNew, Available since v2.1.0) The PolarFS instance ID.
-* `endpoint_type` - (Required, ForceNew, Available since v2.1.0) The endpoint type. Valid values: `Nas` and `S3Gateway`.
-* `vpc_id` - (Optional, ForceNew, Available since v2.1.0) The VPC ID.
-* `vswitch_id` - (Optional, ForceNew, Available since v2.1.0) The vSwitch ID.
-* `db_endpoint_description` - (Optional, ForceNew, Computed, Available since v2.1.0) The endpoint description.
+* `db_cluster_id` - (Required, ForceNew, String, Available since v2.1.0) The ID of the PolarDB cluster associated with the PolarFS instance.
+* `polar_fs_instance_id` - (Required, ForceNew, String, Available since v2.1.0) The PolarFS instance ID.
+* `endpoint_type` - (Required, ForceNew, String, Available since v2.1.0) The endpoint type. Valid values: `Nas` and `S3Gateway`.
+* `vpc_id` - (Optional, ForceNew, String, Available since v2.1.0) The VPC ID.
+* `vswitch_id` - (Optional, ForceNew, String, Available since v2.1.0) The vSwitch ID.
+* `db_endpoint_description` - (Optional, ForceNew, Computed, String, Available since v2.1.0) The endpoint description.
 
 ## Attributes Reference
 
 * `id` - (Available since v2.1.0) The resource ID in the format `<db_cluster_id>:<db_endpoint_id>`.
-* `db_endpoint_id` - (Available since v2.1.0) The endpoint ID.
+* `db_endpoint_id` - (String, Available since v2.1.0) The endpoint ID.
 * `address_items` - (Available since v2.1.0) Endpoint addresses.
 
 ---
@@ -54,13 +54,13 @@ resource "alicloud_polardb_polar_fs_endpoint" "example" {
 
 The address_items supports the following attributes:
 
-* `connection_string` - (Available since v2.1.0) The connection string.
-* `private_zone_connection_string` - (Available since v2.1.0) The PrivateZone connection string.
-* `ip_address` - (Available since v2.1.0) The IP address.
-* `port` - (Available since v2.1.0) The port.
-* `vpc_id` - (Available since v2.1.0) The VPC ID.
-* `vswitch_id` - (Available since v2.1.0) The vSwitch ID.
-* `net_type` - (Available since v2.1.0) The network type.
+* `connection_string` - (String, Available since v2.1.0) The connection string.
+* `private_zone_connection_string` - (String, Available since v2.1.0) The PrivateZone connection string.
+* `ip_address` - (String, Available since v2.1.0) The IP address.
+* `port` - (String, Available since v2.1.0) The port.
+* `vpc_id` - (String, Available since v2.1.0) The VPC ID.
+* `vswitch_id` - (String, Available since v2.1.0) The vSwitch ID.
+* `net_type` - (String, Available since v2.1.0) The network type.
 
 ## Timeouts
 

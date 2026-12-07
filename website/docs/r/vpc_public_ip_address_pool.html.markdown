@@ -45,12 +45,12 @@ resource "alicloud_vpc_public_ip_address_pool" "default" {
 
 The following arguments are supported:
 
-* `biz_type` - (Optional, ForceNew, Computed) The name of the VPC Public IP address pool.
-* `description` - (Optional) Description.
-* `isp` - (Optional, ForceNew, Computed) The Internet service provider. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`. Default Value: `BGP`.
-* `public_ip_address_pool_name` - (Optional) The name of the VPC Public IP address pool.
-* `resource_group_id` - (Optional, Computed) The resource group ID of the VPC Public IP address pool.
-* `security_protection_types` - (Optional, ForceNew, Available since v1.227.1) Security protection level.
+* `biz_type` - (Optional, ForceNew, Computed, String) The name of the VPC Public IP address pool.
+* `description` - (Optional, String) Description.
+* `isp` - (Optional, ForceNew, Computed, String) The Internet service provider. Valid values: `BGP`, `BGP_PRO`, `ChinaTelecom`, `ChinaUnicom`, `ChinaMobile`, `ChinaTelecom_L2`, `ChinaUnicom_L2`, `ChinaMobile_L2`, `BGP_FinanceCloud`. Default Value: `BGP`.
+* `public_ip_address_pool_name` - (Optional, String) The name of the VPC Public IP address pool.
+* `resource_group_id` - (Optional, Computed, String) The resource group ID of the VPC Public IP address pool.
+* `security_protection_types` - (Optional, ForceNew, List, Available since v1.227.1) Security protection level.
   - If the configuration is empty, the default value is DDoS protection (Basic edition).
   - `AntiDDoS_Enhanced` indicates DDoS protection (enhanced version).
 * `tags` - (Optional, Map) The tags of PrefixList.
@@ -60,12 +60,12 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource
-* `ip_address_remaining` - Whether there is a free IP address.
-* `public_ip_address_pool_id` - The resource ID in terraform of VPC Public Ip Address Pool.
-* `status` - The status of the VPC Public IP address pool.
-* `total_ip_num` - The total number of public IP address pools.
-* `used_ip_num` - The number of used IP addresses in the public IP address pool.
+* `create_time` - (String) The creation time of the resource
+* `ip_address_remaining` - (Bool) Whether there is a free IP address.
+* `public_ip_address_pool_id` - (String) The resource ID in terraform of VPC Public Ip Address Pool.
+* `status` - (String) The status of the VPC Public IP address pool.
+* `total_ip_num` - (Int) The total number of public IP address pools.
+* `used_ip_num` - (Int) The number of used IP addresses in the public IP address pool.
 
 ## Timeouts
 

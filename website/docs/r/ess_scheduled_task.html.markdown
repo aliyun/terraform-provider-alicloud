@@ -136,25 +136,25 @@ to create scheduled task, different type rules and alarm task one-click.
 
 The following arguments are supported:
 
-* `scheduled_action` - (Optional) The operation to be performed when a scheduled task is triggered. Enter the unique identifier of a scaling rule.
+* `scheduled_action` - (Optional, String) The operation to be performed when a scheduled task is triggered. Enter the unique identifier of a scaling rule.
 
   -> **NOTE:** You cannot specify `scheduled_action` and `scaling_group_id` at the same time.
-* `scheduled_task_name` - (Optional) Display name of the scheduled task, which must be 2-40 characters (English or Chinese) long.
-* `scaling_group_id` - (Optional, Computed, Available in 1.90.0+) The ID of the scaling group where the number of instances is modified when the scheduled task is triggered. After the `ScalingGroupId` parameter is specified, the scaling method of the scheduled task is to specify the number of instances in a scaling group. You must specify at least one of the following parameters: `MinValue`, `MaxValue`, and `DesiredCapacity`.
+* `scheduled_task_name` - (Optional, String) Display name of the scheduled task, which must be 2-40 characters (English or Chinese) long.
+* `scaling_group_id` - (Optional, Computed, String, Available in 1.90.0+) The ID of the scaling group where the number of instances is modified when the scheduled task is triggered. After the `ScalingGroupId` parameter is specified, the scaling method of the scheduled task is to specify the number of instances in a scaling group. You must specify at least one of the following parameters: `MinValue`, `MaxValue`, and `DesiredCapacity`.
 
   -> **NOTE:** You cannot specify `scheduled_action` and `scaling_group_id` at the same time.
-* `min_value` - (Optional, Available in 1.90.0+) The minimum number of instances in a scaling group when the scaling method of the scheduled task is to specify the number of instances in a scaling group.
-* `max_value` - (Optional, Available in 1.90.0+) The maximum number of instances in a scaling group when the scaling method of the scheduled task is to specify the number of instances in a scaling group.
-* `desired_capacity` - (Optional, Available in 1.90.0+) The expected number of instances in a scaling group when the scaling method of the scheduled task is to specify the number of instances in a scaling group.
+* `min_value` - (Optional, Int, Available in 1.90.0+) The minimum number of instances in a scaling group when the scaling method of the scheduled task is to specify the number of instances in a scaling group.
+* `max_value` - (Optional, Int, Available in 1.90.0+) The maximum number of instances in a scaling group when the scaling method of the scheduled task is to specify the number of instances in a scaling group.
+* `desired_capacity` - (Optional, Int, Available in 1.90.0+) The expected number of instances in a scaling group when the scaling method of the scheduled task is to specify the number of instances in a scaling group.
 
   -> **NOTE:** You must specify the `DesiredCapacity` parameter when you create the scaling group.
-* `description` - (Optional, Computed) Description of the scheduled task, which is 2-200 characters (English or Chinese) long.
-* `launch_time` - (Optional) The time at which the scheduled task is triggered. Specify the time in the ISO 8601 standard in the YYYY-MM-DDThh:mmZ format.
+* `description` - (Optional, Computed, String) Description of the scheduled task, which is 2-200 characters (English or Chinese) long.
+* `launch_time` - (Optional, String) The time at which the scheduled task is triggered. Specify the time in the ISO 8601 standard in the YYYY-MM-DDThh:mmZ format.
 The time must be in UTC. You cannot enter a time point later than 90 days from the date of scheduled task creation.
 If the `recurrence_type` parameter is specified, the task is executed repeatedly at the time specified by LaunchTime.
 Otherwise, the task is only executed once at the date and time specified by LaunchTime.
-* `launch_expiration_time` - (Optional) The time period during which a failed scheduled task is retried. Unit: seconds. Valid values: `0` to `1800`, Available since v1.240.0. Default value: `600`
-* `recurrence_type` - (Optional, Computed) Specifies the recurrence type of the scheduled task.
+* `launch_expiration_time` - (Optional, Int) The time period during which a failed scheduled task is retried. Unit: seconds. Valid values: `0` to `1800`, Available since v1.240.0. Default value: `600`
+* `recurrence_type` - (Optional, Computed, String) Specifies the recurrence type of the scheduled task.
 
   -> **NOTE:** You must specify `RecurrenceType`, `RecurrenceValue`, and `RecurrenceEndTime` at the same time. Valid values:
 
@@ -162,7 +162,7 @@ Otherwise, the task is only executed once at the date and time specified by Laun
   - `Weekly`: The scheduled task is executed on each specified day of a week.
   - `Monthly`: The scheduled task is executed on each specified day of a month.
   - `Cron`: (Available in 1.60.0+) The scheduled task is executed based on the specified cron expression.
-* `recurrence_value` - (Optional, Computed) Specifies how often a scheduled task recurs.
+* `recurrence_value` - (Optional, Computed, String) Specifies how often a scheduled task recurs.
 
   -> **NOTE:** You must specify `RecurrenceType`, `RecurrenceValue`, and `RecurrenceEndTime` at the same time. The valid value depends on `recurrence_type`
 
@@ -173,7 +173,7 @@ Otherwise, the task is only executed once at the date and time specified by Laun
 * `recurrence_end_time` - (Optional, Computed, String) Specifies the end time after which the scheduled task is no longer repeated. Specify the time in the ISO 8601 standard in the YYYY-MM-DDThh:mmZ format. The time must be in UTC. You cannot enter a time point later than 365 days from the date of scheduled task creation.
 
   -> **NOTE:** You must specify `RecurrenceType`, `RecurrenceValue`, and `RecurrenceEndTime` at the same time.
-* `task_enabled` - (Optional) Specifies whether to start the scheduled task. Default to `true`.
+* `task_enabled` - (Optional, Bool) Specifies whether to start the scheduled task. Default to `true`.
 
 ## Attributes Reference
 

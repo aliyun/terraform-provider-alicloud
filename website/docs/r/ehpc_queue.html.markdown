@@ -231,24 +231,24 @@ resource "alicloud_ehpc_queue" "default" {
 ## Argument Reference
 
 The following arguments are supported:
-* `cluster_id` - (Optional, ForceNew, Computed) The cluster ID.
+* `cluster_id` - (Optional, ForceNew, Computed, String) The cluster ID.
 You can call the [ListClusters](https://help.aliyun.com/document_detail/87116.html) operation to query the cluster ID.
 * `compute_nodes` - (Optional, Computed, List) The hardware configurations of the compute nodes in the queue. Valid values of N: 1 to 10. See [`compute_nodes`](#compute_nodes) below.
-* `enable_scale_in` - (Optional, Computed) Specifies whether to enable auto scale-in for the queue. Valid values:
+* `enable_scale_in` - (Optional, Computed, Bool) Specifies whether to enable auto scale-in for the queue. Valid values:
 
   - true
   - false
-* `enable_scale_out` - (Optional, Computed) Specifies whether to enable auto scale-out for the queue. Valid values:
+* `enable_scale_out` - (Optional, Computed, Bool) Specifies whether to enable auto scale-out for the queue. Valid values:
 
   - true
   - false
-* `hostname_prefix` - (Optional, Computed) The hostname prefix of the added compute nodes.
-* `hostname_suffix` - (Optional, Computed) The hostname suffix of the compute nodes in the queue.
+* `hostname_prefix` - (Optional, Computed, String) The hostname prefix of the added compute nodes.
+* `hostname_suffix` - (Optional, Computed, String) The hostname suffix of the compute nodes in the queue.
 * `initial_count` - (Optional, ForceNew, Computed, Int) The initial number of compute nodes in the queue.
-* `inter_connect` - (Optional, Computed) The type of the network for interconnecting compute nodes in the queue.
+* `inter_connect` - (Optional, Computed, String) The type of the network for interconnecting compute nodes in the queue.
 * `max_count` - (Optional, Computed, Int) The maximum number of compute nodes that the queue can contain.
 * `min_count` - (Optional, Computed, Int) The minimum number of compute nodes that the queue must contain.
-* `queue_name` - (Optional, ForceNew, Computed) The queue name.
+* `queue_name` - (Optional, ForceNew, Computed, String) The queue name.
 * `vswitch_ids` - (Optional, List) The vSwitches available for use by compute nodes in the queue.
 
 ---
@@ -256,17 +256,17 @@ You can call the [ListClusters](https://help.aliyun.com/document_detail/87116.ht
 ### `compute_nodes`
 
 The compute_nodes supports the following:
-* `auto_renew` - (Optional) AutoRenew
+* `auto_renew` - (Optional, Bool) AutoRenew
 * `auto_renew_period` - (Optional, Int) AutoRenewPeriod
 * `duration` - (Optional, Int) Duration
-* `enable_ht` - (Optional, Computed) Whether HT is enabled for the computing node.
-* `image_id` - (Optional) ImageId
-* `instance_charge_type` - (Optional) InstanceChargeType
-* `instance_type` - (Optional) InstanceTypes
+* `enable_ht` - (Optional, Computed, Bool) Whether HT is enabled for the computing node.
+* `image_id` - (Optional, String) ImageId
+* `instance_charge_type` - (Optional, String) InstanceChargeType
+* `instance_type` - (Optional, String) InstanceTypes
 * `period` - (Optional, Int) Period
-* `period_unit` - (Optional) PeriodUnit
+* `period_unit` - (Optional, String) PeriodUnit
 * `spot_price_limit` - (Optional, Float) SpotPriceLimit
-* `spot_strategy` - (Optional, Computed) SpotStrategy
+* `spot_strategy` - (Optional, Computed, String) SpotStrategy
 * `system_disk` - (Optional, List) SystemDisk See [`system_disk`](#compute_nodes-system_disk) below.
 
 ---
@@ -274,15 +274,15 @@ The compute_nodes supports the following:
 ### `compute_nodes-system_disk`
 
 The compute_nodes-system_disk supports the following:
-* `category` - (Optional) Category
-* `level` - (Optional) Level
+* `category` - (Optional, String) Category
+* `level` - (Optional, String) Level
 * `size` - (Optional, Int) Size
 
 ## Attributes Reference
 
 The following attributes are exported:
 * `id` - The ID of the resource supplied above.The value is formulated as `<cluster_id>:<queue_name>`.
-* `create_time` - The creation time of the resource
+* `create_time` - (String) The creation time of the resource
 
 ## Timeouts
 

@@ -39,13 +39,13 @@ resource "alicloud_cloud_firewall_fw_switch" "example" {
 
 The following arguments are supported:
 
-* `dry_run` - (Optional) Specifies whether to precheck the request only. Valid values: `true`, `false`.
+* `dry_run` - (Optional, Bool) Specifies whether to precheck the request only. Valid values: `true`, `false`.
 
   -> **NOTE:** This parameter is only evaluated during resource creation and deletion. Modifying it in isolation will not trigger any action.
 
-* `internet_address` - (Required, ForceNew) The public IP address of the internet boundary firewall asset for which to enable or disable protection. It is also the unique ID of the resource.
-* `ip_version` - (Optional, ForceNew, Computed) The IP version. Valid values: `4` (IPv4) and `6` (IPv6).
-* `lang` - (Optional) The language type of the received message.
+* `internet_address` - (Required, ForceNew, String) The public IP address of the internet boundary firewall asset for which to enable or disable protection. It is also the unique ID of the resource.
+* `ip_version` - (Optional, ForceNew, Computed, String) The IP version. Valid values: `4` (IPv4) and `6` (IPv6).
+* `lang` - (Optional, String) The language type of the received message.
   - `zh`: Chinese
   - `en`: English
 
@@ -58,21 +58,21 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `ali_uid` - AliUid.
-* `bind_instance_id` - BindInstanceId.
-* `bind_instance_name` - BindInstanceName.
-* `intranet_address` - IntranetAddress.
-* `name` - Name.
-* `note` - Note.
-* `protect_status` - The protection status of the asset. Valid values: `open`, `opening`, `closed`, `closing`.
-* `region_id` - RegionId.
-* `region_status` - RegionStatus.
-* `resource_instance_id` - ResourceInstanceId.
-* `resource_type` - The type of the asset public IP. Valid values: `BastionHostIP`, `EcsEIP`, `EcsPublicIP`, `EIP`, `EniEIP`, `NatEIP`, `NatPublicIP`, `SlbEIP`.
-* `sg_status` - SgStatus.
-* `sg_status_time` - SgStatusTime.
-* `sync_status` - SyncStatus.
-* `type` - Type.
+* `ali_uid` - (Int) AliUid.
+* `bind_instance_id` - (String) BindInstanceId.
+* `bind_instance_name` - (String) BindInstanceName.
+* `intranet_address` - (String) IntranetAddress.
+* `name` - (String) Name.
+* `note` - (String) Note.
+* `protect_status` - (String) The protection status of the asset. Valid values: `open`, `opening`, `closed`, `closing`.
+* `region_id` - (String) RegionId.
+* `region_status` - (String) RegionStatus.
+* `resource_instance_id` - (String) ResourceInstanceId.
+* `resource_type` - (String) The type of the asset public IP. Valid values: `BastionHostIP`, `EcsEIP`, `EcsPublicIP`, `EIP`, `EniEIP`, `NatEIP`, `NatPublicIP`, `SlbEIP`.
+* `sg_status` - (String) SgStatus.
+* `sg_status_time` - (Int) SgStatusTime.
+* `sync_status` - (String) SyncStatus.
+* `type` - (String) Type.
 
 ## Timeouts
 

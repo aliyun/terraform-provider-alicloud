@@ -56,8 +56,8 @@ Terraform cannot destroy resource `alicloud_oss_bucket_archive_direct_read`. Ter
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket
-* `enabled` - (Required) Specifies whether to enable real-time access of Archive objects for a bucket. Valid values: `true` and `false`.
+* `bucket` - (Required, ForceNew, String) The name of the bucket
+* `enabled` - (Required, Bool) Specifies whether to enable real-time access of Archive objects for a bucket. Valid values: `true` and `false`.
 
 ## Attributes Reference
 

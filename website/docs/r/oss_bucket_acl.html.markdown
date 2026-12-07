@@ -66,8 +66,8 @@ Terraform cannot destroy resource `alicloud_oss_bucket_acl`. Terraform will remo
 
 The following arguments are supported:
 
-* `acl` - (Required) Bucket-level Access Control List (ACL)，Valid values: `private`, `public-read`, `public-read-write`.
-* `bucket` - (Required, ForceNew) The name of the bucket to which the current ACL configuration belongs.
+* `acl` - (Required, String) Bucket-level Access Control List (ACL)，Valid values: `private`, `public-read`, `public-read-write`.
+* `bucket` - (Required, ForceNew, String) The name of the bucket to which the current ACL configuration belongs.
 
 ## Attributes Reference
 

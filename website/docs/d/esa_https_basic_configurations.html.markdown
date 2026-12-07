@@ -58,18 +58,18 @@ output "esa_waf_https_basic_configurations_id_0" {
 The following attributes are exported:
 
 * `ids` - (Optional, Computed, List) A list of Https Basic Configuration IDs.
-* `name_regex` - (Optional) A regex string to filter results by Https Basic Configuration name.
-* `site_id` - (Required) The ID of the Site.
-* `config_id` - (Optional) The ID of the Configuration.
-* `config_type` - (Optional) The type of the Configuration. Valid values: `global`, `rule`.
-* `rule_name` - (Optional) The name of the rule.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by Https Basic Configuration name.
+* `site_id` - (Required, String) The ID of the Site.
+* `config_id` - (Optional, String) The ID of the Configuration.
+* `config_type` - (Optional, String) The type of the Configuration. Valid values: `global`, `rule`.
+* `rule_name` - (Optional, String) The name of the rule.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Https Basic Configuration names.
+* `names` - (List) A list of Https Basic Configuration names.
 * `configurations` - A list of Https Basic Configurations.
 
 ---
@@ -78,20 +78,20 @@ The following attributes are exported in addition to the arguments listed above:
 
 The configurations supports the following attributes:
 
-* `id` - The ID of the Https Basic Configuration.
-* `config_id` - The ID of the Configuration.
-* `config_type` - The type of the Configuration.
-* `rule_enable` - Rule switch.
-* `rule_name` - Rule name.
-* `rule` - Rule content.
-* `sequence` - The rule execution order prioritizes lower numerical values.
-* `ciphersuite` - Custom cipher suite, indicating the specific encryption algorithm selected when CiphersuiteGroup is set to custom.
-* `ciphersuite_group` - Cipher suite group.
-* `ocsp_stapling` - Whether to enable OCSP.
-* `http2` - Whether to enable HTTP2.
-* `http3` - Whether to enable HTTP3.
-* `https` - Whether to enable HTTPS.
-* `tls10` - Whether to enable TLS1.0.
-* `tls11` - Whether to enable TLS1.1.
-* `tls12` - Whether to enable TLS1.2.
-* `tls13` - Whether to enable TLS1.3.
+* `id` - (String) The ID of the Https Basic Configuration.
+* `config_id` - (String) The ID of the Configuration.
+* `config_type` - (String) The type of the Configuration.
+* `rule_enable` - (String) Rule switch.
+* `rule_name` - (String) Rule name.
+* `rule` - (String) Rule content.
+* `sequence` - (Int) The rule execution order prioritizes lower numerical values.
+* `ciphersuite` - (String) Custom cipher suite, indicating the specific encryption algorithm selected when CiphersuiteGroup is set to custom.
+* `ciphersuite_group` - (String) Cipher suite group.
+* `ocsp_stapling` - (String) Whether to enable OCSP.
+* `http2` - (String) Whether to enable HTTP2.
+* `http3` - (String) Whether to enable HTTP3.
+* `https` - (String) Whether to enable HTTPS.
+* `tls10` - (String) Whether to enable TLS1.0.
+* `tls11` - (String) Whether to enable TLS1.1.
+* `tls12` - (String) Whether to enable TLS1.2.
+* `tls13` - (String) Whether to enable TLS1.3.

@@ -77,39 +77,39 @@ resource "alicloud_log_oss_export" "example" {
 
 The following arguments are supported:
 
-* `project_name` - (Required, ForceNew) The name of the log project. It is the only in one Alicloud account.
-* `logstore_name` - (Required，ForceNew) The name of the log logstore.
-* `export_name` - (Required，ForceNew) Delivery configuration name, it can only contain lowercase letters, numbers, dashes `-` and underscores `_`. It must start and end with lowercase letters or numbers, and the name must be 2 to 128 characters long.
-* `display_name` - (Optional) The display name for oss export.
-* `from_time` - (Optional) The log from when to export to oss.
-* `prefix` - (Optional) The data synchronized from Log Service to OSS will be stored in this directory of Bucket.
-* `suffix` - (Optional) The suffix for the objects in which the shipped data is stored.
-* `bucket` - (Required) The name of the oss bucket.
-* `buffer_interval` - (Required) How often is it delivered every interval.
-* `buffer_size` - (Required) Automatically control the creation interval of delivery tasks and set the upper limit of an OSS object size (calculated in uncompressed), unit: `MB`.
-* `role_arn` - (Optional) Used to write to oss bucket, the OSS Bucket owner creates the role mark which has the oss bucket write policy, such as `acs:ram::13234:role/logrole`.
-* `log_read_role_arn` - (Optional, Available since v1.188.0) Used for logstore reading, the role should have log read policy, such as `acs:ram::13234:role/logrole`, if `log_read_role_arn` is not set, `role_arn` is used to read logstore.
-* `compress_type` - (Optional, Computed) OSS data storage compression method, support: `none`, `snappy`, `zstd`, `gzip`. Among them, none means that the original data is not compressed, and snappy means that the data is compressed using the snappy algorithm, which can reduce the storage space usage of the `OSS Bucket`.
-* `path_format` - (Required) The OSS Bucket directory is dynamically generated according to the creation time of the export task, it cannot start with a forward slash `/`, the default value is `%Y/%m/%d/%H/%M`.
-* `time_zone` - (Required) This time zone that is used to format the time, `+0800` e.g.
-* `content_type` - (Required) Storage format, only supports three types: `json`, `parquet`, `orc`, `csv`.
+* `project_name` - (Required, ForceNew, String) The name of the log project. It is the only in one Alicloud account.
+* `logstore_name` - (Required, ForceNew, String) The name of the log logstore.
+* `export_name` - (Required, ForceNew, String) Delivery configuration name, it can only contain lowercase letters, numbers, dashes `-` and underscores `_`. It must start and end with lowercase letters or numbers, and the name must be 2 to 128 characters long.
+* `display_name` - (Optional, String) The display name for oss export.
+* `from_time` - (Optional, Int) The log from when to export to oss.
+* `prefix` - (Optional, String) The data synchronized from Log Service to OSS will be stored in this directory of Bucket.
+* `suffix` - (Optional, String) The suffix for the objects in which the shipped data is stored.
+* `bucket` - (Required, String) The name of the oss bucket.
+* `buffer_interval` - (Required, Int) How often is it delivered every interval.
+* `buffer_size` - (Required, Int) Automatically control the creation interval of delivery tasks and set the upper limit of an OSS object size (calculated in uncompressed), unit: `MB`.
+* `role_arn` - (Optional, String) Used to write to oss bucket, the OSS Bucket owner creates the role mark which has the oss bucket write policy, such as `acs:ram::13234:role/logrole`.
+* `log_read_role_arn` - (Optional, String, Available since v1.188.0) Used for logstore reading, the role should have log read policy, such as `acs:ram::13234:role/logrole`, if `log_read_role_arn` is not set, `role_arn` is used to read logstore.
+* `compress_type` - (Optional, Computed, String) OSS data storage compression method, support: `none`, `snappy`, `zstd`, `gzip`. Among them, none means that the original data is not compressed, and snappy means that the data is compressed using the snappy algorithm, which can reduce the storage space usage of the `OSS Bucket`.
+* `path_format` - (Required, String) The OSS Bucket directory is dynamically generated according to the creation time of the export task, it cannot start with a forward slash `/`, the default value is `%Y/%m/%d/%H/%M`.
+* `time_zone` - (Required, String) This time zone that is used to format the time, `+0800` e.g.
+* `content_type` - (Required, String) Storage format, only supports three types: `json`, `parquet`, `orc`, `csv`.
   **According to the different format, please select the following parameters**
-* `json_enable_tag` - (Optional) Whether to deliver the label when `content_type` = `json`.
-* `csv_config_delimiter` - (Optional) Separator configuration in csv `content_type`.
-* `csv_config_columns` - (Optional) Field configuration in csv `content_type`.
-* `csv_config_null` - (Optional) Invalid field content in csv `content_type`.
-* `csv_config_quote` - (Optional) Escape character in csv `content_type`.
-* `csv_config_header` - (Optional) Indicates whether to write the field name to the CSV file, the default value is `false`.
-* `csv_config_linefeed` - (Optional) lineFeed in csv `content_type`.
-* `csv_config_escape` - (Optional) escape in csv `content_type`.
+* `json_enable_tag` - (Optional, Bool) Whether to deliver the label when `content_type` = `json`.
+* `csv_config_delimiter` - (Optional, String) Separator configuration in csv `content_type`.
+* `csv_config_columns` - (Optional, List) Field configuration in csv `content_type`.
+* `csv_config_null` - (Optional, String) Invalid field content in csv `content_type`.
+* `csv_config_quote` - (Optional, String) Escape character in csv `content_type`.
+* `csv_config_header` - (Optional, Bool) Indicates whether to write the field name to the CSV file, the default value is `false`.
+* `csv_config_linefeed` - (Optional, String) lineFeed in csv `content_type`.
+* `csv_config_escape` - (Optional, String) escape in csv `content_type`.
 * `config_columns` - (Optional) Configure columns when `content_type` is `parquet` or `orc`. See [`config_columns`](#config_columns) below.
 
 ---
 
 ### `config_columns`
 
-* `name` - (Required) The name of the key.
-* `type` - (Required) Type of configuration name.
+* `name` - (Required, String) The name of the key.
+* `type` - (Required, String) Type of configuration name.
 
 ## Attributes Reference
 

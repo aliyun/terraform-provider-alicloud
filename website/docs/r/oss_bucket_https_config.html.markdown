@@ -59,9 +59,9 @@ Terraform cannot destroy resource `alicloud_oss_bucket_https_config`. Terraform 
 
 The following arguments are supported:
 
-* `bucket` - (Required, ForceNew) The name of the bucket
+* `bucket` - (Required, ForceNew, String) The name of the bucket
 * `cipher_suit` - (Optional, Computed, List, Available since v1.267.0.) TLS encryption algorithm suite configuration See [`cipher_suit`](#cipher_suit) below.
-* `enable` - (Required) Specifies whether to enable TLS version management for the bucket. Valid values: `true`, `false`.
+* `enable` - (Required, Bool) Specifies whether to enable TLS version management for the bucket. Valid values: `true`, `false`.
 * `tls_versions` - (Optional, Set) Specifies the TLS versions allowed to access this buckets.
 
 ---
@@ -71,10 +71,10 @@ The following arguments are supported:
 The cipher_suit supports the following:
 
 * `custom_cipher_suite` - (Optional, Set) This field is used to configure custom encryption algorithm suites for TLS 1.2.
-* `enable` - (Optional, Computed) Configures TLS encryption algorithm suites. Valid values:
+* `enable` - (Optional, Computed, Bool) Configures TLS encryption algorithm suites. Valid values:
 true: strong encryption algorithm suites or custom encryption algorithm suites.
 false: all encryption algorithm suites (default).
-* `strong_cipher_suite` - (Optional) Specifies whether to use strong encryption algorithm suites. Valid values:
+* `strong_cipher_suite` - (Optional, Bool) Specifies whether to use strong encryption algorithm suites. Valid values:
 true: uses strong encryption algorithm suites.
 false: uses custom encryption algorithm suites.
 * `tls13_custom_cipher_suite` - (Optional, Set) Specifies custom encryption algorithm suites. You can specify multiple suites. This field is used to configure custom encryption algorithm suites for TLS 1.3.

@@ -57,13 +57,13 @@ resource "alicloud_config_report_template" "default" {
 
 The following arguments are supported:
 
-* `report_file_formats` - (Optional) Report Format
-* `report_granularity` - (Optional) Report Aggregation Granularity
-* `report_language` - (Optional) This property does not have a description in the spec, please add it before generating code.
+* `report_file_formats` - (Optional, String) Report Format
+* `report_granularity` - (Optional, String) Report Aggregation Granularity
+* `report_language` - (Optional, String) This property does not have a description in the spec, please add it before generating code.
 * `report_scope` - (Optional, ForceNew, List) Report range, yes and logic between multiple sets of k-v pairs. See [`report_scope`](#report_scope) below.
-* `report_template_description` - (Optional) Report Template Description
-* `report_template_name` - (Required) Report Template Name
-* `subscription_frequency` - (Optional) Report subscription frequency. If this field is not empty, it is a Cron expression in Quartz format triggered by the subscription notification.
+* `report_template_description` - (Optional, String) Report Template Description
+* `report_template_name` - (Required, String) Report Template Name
+* `subscription_frequency` - (Optional, String) Report subscription frequency. If this field is not empty, it is a Cron expression in Quartz format triggered by the subscription notification.
 
 The format is: Seconds, time, day, month, week. The following are examples of commonly used Cron expressions:
 
@@ -87,12 +87,12 @@ Among them:
 
 The report_scope supports the following:
 
-* `key` - (Optional) Key for reporting scope, currently supported:
+* `key` - (Optional, String) Key for reporting scope, currently supported:
   - AggregatorId
   - CompliancePackId
   - RuleId
-* `match_type` - (Optional) The matching logic. Currently, only In is supported.
-* `value` - (Optional) The value of the report range. Each k-v pair is an OR logic. For example, multiple rule IDs can be separated by commas (,).
+* `match_type` - (Optional, String) The matching logic. Currently, only In is supported.
+* `value` - (Optional, String) The value of the report range. Each k-v pair is an OR logic. For example, multiple rule IDs can be separated by commas (,).
 
 ## Attributes Reference
 

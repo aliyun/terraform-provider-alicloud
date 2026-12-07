@@ -77,18 +77,18 @@ resource "alicloud_amqp_binding" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `virtual_host_name` - (Required, ForceNew) The name of the vhost.
-* `source_exchange` - (Required, ForceNew) The name of the source exchange.
-* `destination_name` - (Required, ForceNew) The name of the object that you want to bind to the source exchange.
-* `binding_type` - (Required, ForceNew) The type of the object that you want to bind to the source exchange. Valid values: `EXCHANGE`, `QUEUE`.
-* `binding_key` - (Required, ForceNew) The Binding Key.
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `virtual_host_name` - (Required, ForceNew, String) The name of the vhost.
+* `source_exchange` - (Required, ForceNew, String) The name of the source exchange.
+* `destination_name` - (Required, ForceNew, String) The name of the object that you want to bind to the source exchange.
+* `binding_type` - (Required, ForceNew, String) The type of the object that you want to bind to the source exchange. Valid values: `EXCHANGE`, `QUEUE`.
+* `binding_key` - (Required, ForceNew, String) The Binding Key.
   * For a non-topic source exchange: The binding key can contain only letters, digits, hyphens (-), underscores (_), periods (.), and at signs (@).
     The binding key must be 1 to 255 characters in length.
   * For a topic source exchange: The binding key can contain letters, digits, hyphens (-), underscores (_), periods (.), and at signs (@).
     If the binding key contains a number sign (#), the binding key must start with a number sign (#) followed by a period (.) or end with a number sign (#) that follows a period (.).
     The binding key must be 1 to 255 characters in length.
-* `argument` - (Optional, ForceNew, Computed) The key-value pairs that are configured for the headers attributes of a message. Default value: `x-match:all`. Valid values:
+* `argument` - (Optional, ForceNew, Computed, String) The key-value pairs that are configured for the headers attributes of a message. Default value: `x-match:all`. Valid values:
   - `x-match:all`: A headers exchange routes a message to a queue only if all binding attributes of the queue except for x-match match the headers attributes of the message.
   - `x-match:any`: A headers exchange routes a message to a queue if one or more binding attributes of the queue except for x-match match the headers attributes of the message.
 

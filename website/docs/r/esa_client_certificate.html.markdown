@@ -43,28 +43,28 @@ resource "alicloud_esa_client_certificate" "default" {
 
 The following arguments are supported:
 
-* `csr` - (Optional) Certificate signing request content.
+* `csr` - (Optional, String) Certificate signing request content.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `pkey_type` - (Optional) The private key algorithm type.
+* `pkey_type` - (Optional, String) The private key algorithm type.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `site_id` - (Required, ForceNew) Site Id
-* `validity_days` - (Required) Certificate validity period.
+* `site_id` - (Required, ForceNew, String) Site Id
+* `validity_days` - (Required, String) Certificate validity period.
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
-* `status` - (Optional, Computed) The certificate status. Valid values: `revoked`, `active`.
+* `status` - (Optional, Computed, String) The certificate status. Valid values: `revoked`, `active`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<client_cert_id>`.
-* `client_cert_id` - ClientCertificate Id
-* `create_time` - The time when the certificate was created.
+* `client_cert_id` - (String) ClientCertificate Id
+* `create_time` - (String) The time when the certificate was created.
 
 ## Timeouts
 

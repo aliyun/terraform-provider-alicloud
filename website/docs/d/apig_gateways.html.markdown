@@ -73,21 +73,21 @@ output "alicloud_apig_gateway_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of Gateway IDs.
-* `name_regex` - (Optional) A regex string to filter results by Gateway name.
-* `gateway_id` - (Optional) Cloud-native API gateway ID.
-* `gateway_name` - (Optional) The name of the gateway.
-* `resource_group_id` - (Optional) The ID of the resource group.
+* `ids` - (Optional, Computed, List) A list of Gateway IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Gateway name.
+* `gateway_id` - (Optional, String) Cloud-native API gateway ID.
+* `gateway_name` - (Optional, String) The name of the gateway.
+* `resource_group_id` - (Optional, String) The ID of the resource group.
 * `tags` - (Optional, Map) The tag of the resource.
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of Gateway IDs.
-* `names` - A list of name of Gateways.
+* `ids` - (List) A list of Gateway IDs.
+* `names` - (List) A list of name of Gateways.
 * `gateways` - A list of Gateway Entries.
 
 ---
@@ -96,33 +96,33 @@ The following attributes are exported in addition to the arguments listed above:
 
 The gateways supports the following attributes:
 
-* `create_from` - The source from which the gateway was created.
-* `create_time` - Creation timestamp.
+* `create_from` - (String) The source from which the gateway was created.
+* `create_time` - (Int) Creation timestamp.
 * `environments` - The list of environments associated with the gateway.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `expire_time` - Timestamp indicating when the subscription expires.
-* `gateway_edition` - Gateway instance edition:.
-* `gateway_id` - Cloud-native API gateway ID.
-* `gateway_name` - Query by exact match of the gateway name.
-* `gateway_type` - The gateway type.
+* `expire_time` - (Int) Timestamp indicating when the subscription expires.
+* `gateway_edition` - (String) Gateway instance edition:.
+* `gateway_id` - (String) Cloud-native API gateway ID.
+* `gateway_name` - (String) Query by exact match of the gateway name.
+* `gateway_type` - (String) The gateway type.
 * `load_balancers` - The list of Gateway ingress addresses.
-* `payment_type` - Payment type:.
-* `resource_group_id` - The ID of the destination resource group.
+* `payment_type` - (String) Payment type:.
+* `resource_group_id` - (String) The ID of the destination resource group.
 * `security_group` - Security group of the gateway.
-* `spec` - Gateway specification:.
-* `status` - Gateway status:.
+* `spec` - (String) Gateway specification:.
+* `status` - (String) Gateway status:.
 * `sub_domain_infos` - List of second-level domain names.
-* `tags` - The tag of the resource.
-* `target_version` - The target version of the gateway instance.
-* `update_time` - The timestamp when the resource was last updated.
+* `tags` - (Map) The tag of the resource.
+* `target_version` - (String) The target version of the gateway instance.
+* `update_time` - (Int) The timestamp when the resource was last updated.
 * `vswitch` - The vSwitch associated with the gateway.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `version` - The current running version of the gateway instance.
+* `version` - (String) The current running version of the gateway instance.
 * `vpc` - The Virtual Private Cloud (VPC) associated with the gateway.
 * `zones` - The list of zones associated with the gateway.
-* `id` - The ID of the resource supplied above.
+* `id` - (String) The ID of the resource supplied above.
 
 ---
 
@@ -130,9 +130,9 @@ The gateways supports the following attributes:
 
 The environments supports the following attributes:
 
-* `alias` - The alias of the environment.
-* `environment_id` - The ID of the environment.
-* `name` - The name of the environment.
+* `alias` - (String) The alias of the environment.
+* `environment_id` - (String) The ID of the environment.
+* `name` - (String) The name of the environment.
 
 ---
 
@@ -140,17 +140,17 @@ The environments supports the following attributes:
 
 The load_balancers supports the following attributes:
 
-* `address` - The address of the load balancer for the gateway.
-* `address_ip_version` - IP version:.
-* `address_type` - Load balancer address type:.
-* `gateway_default` - Indicates whether this is the default ingress address of the gateway.
-* `ipv4_addresses` - The list of IPv4 addresses.
-* `ipv6_addresses` - The list of IPv6 addresses.
-* `load_balancer_id` - The ID of the load balancer associated with the gateway.
-* `mode` - Load balancing provisioning mode for the gateway:.
+* `address` - (String) The address of the load balancer for the gateway.
+* `address_ip_version` - (String) IP version:.
+* `address_type` - (String) Load balancer address type:.
+* `gateway_default` - (Bool) Indicates whether this is the default ingress address of the gateway.
+* `ipv4_addresses` - (List) The list of IPv4 addresses.
+* `ipv6_addresses` - (List) The list of IPv6 addresses.
+* `load_balancer_id` - (String) The ID of the load balancer associated with the gateway.
+* `mode` - (String) Load balancing provisioning mode for the gateway:.
 * `ports` - The list of listening ports.
-* `status` - Load balancer status:.
-* `type` - Load balancer type:.
+* `status` - (String) Load balancer status:.
+* `type` - (String) Load balancer type:.
 
 ---
 
@@ -158,8 +158,8 @@ The load_balancers supports the following attributes:
 
 The ports supports the following attributes:
 
-* `port` - The port number of the load balancer listener.
-* `protocol` - Protocol:.
+* `port` - (Int) The port number of the load balancer listener.
+* `protocol` - (String) Protocol:.
 
 ---
 
@@ -167,10 +167,10 @@ The ports supports the following attributes:
 
 The security_group supports the following attributes:
 
-* `name` - The name of the security group.
+* `name` - (String) The name of the security group.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `security_group_id` - The ID of the security group.
+* `security_group_id` - (String) The ID of the security group.
 
 ---
 
@@ -178,10 +178,10 @@ The security_group supports the following attributes:
 
 The sub_domain_infos supports the following attributes:
 
-* `domain_id` - The ID of the secondary domain name for the gateway.
-* `name` - The name of the secondary domain associated with the gateway.
-* `network_type` - Network type:.
-* `protocol` - The protocol used by the secondary domain name.
+* `domain_id` - (String) The ID of the secondary domain name for the gateway.
+* `name` - (String) The name of the secondary domain associated with the gateway.
+* `network_type` - (String) Network type:.
+* `protocol` - (String) The protocol used by the secondary domain name.
 
 ---
 
@@ -189,8 +189,8 @@ The sub_domain_infos supports the following attributes:
 
 The vswitch supports the following attributes:
 
-* `name` - The name of the virtual switch associated with the gateway.
-* `vswitch_id` - The ID of the virtual switch.
+* `name` - (String) The name of the virtual switch associated with the gateway.
+* `vswitch_id` - (String) The ID of the virtual switch.
 
 ---
 
@@ -198,10 +198,10 @@ The vswitch supports the following attributes:
 
 The vpc supports the following attributes:
 
-* `name` - The name of the VPC gateway.
+* `name` - (String) The name of the VPC gateway.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `vpc_id` - The ID of the VPC network associated with the gateway.
+* `vpc_id` - (String) The ID of the VPC network associated with the gateway.
 
 ---
 
@@ -209,8 +209,8 @@ The vpc supports the following attributes:
 
 The zones supports the following attributes:
 
-* `name` - The name of the availability zone for the gateway.
+* `name` - (String) The name of the availability zone for the gateway.
 
   -> **NOTE:** This field is only available when `enable_details` is `true`.
-* `vswitch_id` - The ID of the virtual switch in the availability zone.
-* `zone_id` - The ID of the availability zone for the gateway.
+* `vswitch_id` - (String) The ID of the virtual switch in the availability zone.
+* `zone_id` - (String) The ID of the availability zone for the gateway.

@@ -31,18 +31,18 @@ output "output" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of ids to filter results by instance id.
-* `name_regex` - (Optional) A regex string to filter results by instance name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `enable_details` - (Optional, Available in 1.132.0+) Default to `false`. Set it to true can output instance authorization token.
-* `tags` - (Optional, Available since v1.288.0) A mapping of tags to filter results by. An instance is returned only when it carries every tag listed here with the same value.
+* `ids` - (Optional, Computed, List) A list of ids to filter results by instance id.
+* `name_regex` - (Optional, String) A regex string to filter results by instance name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool, Available in 1.132.0+) Default to `false`. Set it to true can output instance authorization token.
+* `tags` - (Optional, Map, Available since v1.288.0) A mapping of tags to filter results by. An instance is returned only when it carries every tag listed here with the same value.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of matched Container Registry Enterprise Edition instances. Its element is an instance uuid.
-* `names` - A list of instance names.
+* `ids` - (List) A list of matched Container Registry Enterprise Edition instances. Its element is an instance uuid.
+* `names` - (List) A list of instance names.
 * `instances` - A list of matched Container Registry Enterprise Editioninstances.
 
 ---
@@ -51,16 +51,16 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `id` - ID of Container Registry Enterprise Edition instance.
-* `name` - Name of Container Registry Enterprise Edition instance.
-* `region` - Region of Container Registry Enterprise Edition instance.
-* `specification` - Specification of Container Registry Enterprise Edition instance.
-* `namespace_quota` - The max number of namespaces that an instance can create.
-* `namespace_usage` - The number of namespaces already created.
-* `repo_quota` - The max number of repos that an instance can create.
-* `repo_usage` - The number of repos already created.
-* `vpc_endpoints` - A list of domains for access on vpc network.
-* `public_endpoints` - A list of domains for access on internet network.
-* `authorization_token` - The password that was used to log on to the registry.
-* `temp_username` - The username that was used to log on to the registry.
-* `tags` - (Available since v1.288.0) A mapping of tags assigned to the instance.
+* `id` - (String) ID of Container Registry Enterprise Edition instance.
+* `name` - (String) Name of Container Registry Enterprise Edition instance.
+* `region` - (String) Region of Container Registry Enterprise Edition instance.
+* `specification` - (String) Specification of Container Registry Enterprise Edition instance.
+* `namespace_quota` - (String) The max number of namespaces that an instance can create.
+* `namespace_usage` - (String) The number of namespaces already created.
+* `repo_quota` - (String) The max number of repos that an instance can create.
+* `repo_usage` - (String) The number of repos already created.
+* `vpc_endpoints` - (List) A list of domains for access on vpc network.
+* `public_endpoints` - (List) A list of domains for access on internet network.
+* `authorization_token` - (String) The password that was used to log on to the registry.
+* `temp_username` - (String) The username that was used to log on to the registry.
+* `tags` - (Map, Available since v1.288.0) A mapping of tags assigned to the instance.

@@ -74,16 +74,16 @@ output "api_gateway_apis_id_0" {
 The following arguments are supported:
 
 * `ids` - (Optional, Computed, List, Available since v1.52.2) A list of API IDs.
-* `name_regex` - (Optional) A regex string to filter results by API name.
-* `group_id` - (Optional) The ID of the API group.
-* `api_id` - (Optional) The ID of the API.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by API name.
+* `group_id` - (Optional, String) The ID of the API group.
+* `api_id` - (Optional, String) The ID of the API.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of API names.
+* `names` - (List) A list of API names.
 * `apis` - A list of APIs.
 
 ---
@@ -92,10 +92,10 @@ The following attributes are exported in addition to the arguments listed above:
 
 The apis supports the following attributes:
 
-* `id` - The resource ID in terraform of API. It formats as `<group_id>:<api_id>`.
-* `group_id` - The ID of the API group.
-* `api_id` - (Available since v1.224.0) The ID of the API.
-* `name` - The name of the API.
-* `description` - The description of the API.
-* `group_name` - The name of the API group.
-* `region_id` - The region ID of the API.
+* `id` - (String) The resource ID in terraform of API. It formats as `<group_id>:<api_id>`.
+* `group_id` - (String) The ID of the API group.
+* `api_id` - (String, Available since v1.224.0) The ID of the API.
+* `name` - (String) The name of the API.
+* `description` - (String) The description of the API.
+* `group_name` - (String) The name of the API group.
+* `region_id` - (String) The region ID of the API.

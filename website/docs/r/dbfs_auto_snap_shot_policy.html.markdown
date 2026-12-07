@@ -45,21 +45,21 @@ resource "alicloud_dbfs_auto_snap_shot_policy" "default" {
 ## Argument Reference
 
 The following arguments are supported:
-* `policy_name` - (Required) Automatic snapshot policy name
-* `repeat_weekdays` - (Required) A collection of automatic snapshots performed on several days of the week. Value range: 1~7, for example, `1` means Monday.
-* `retention_days` - (Required) Automatic snapshot retention days.
-* `time_points` - (Required) The set of times at which the snapshot is taken on the day the automatic snapshot is executed. Value range: `00` to `23`, representing 24 time points from 00:00 to 23:00, for example, `01` indicates 01:00.
+* `policy_name` - (Required, String) Automatic snapshot policy name
+* `repeat_weekdays` - (Required, List) A collection of automatic snapshots performed on several days of the week. Value range: 1~7, for example, `1` means Monday.
+* `retention_days` - (Required, Int) Automatic snapshot retention days.
+* `time_points` - (Required, List) The set of times at which the snapshot is taken on the day the automatic snapshot is executed. Value range: `00` to `23`, representing 24 time points from 00:00 to 23:00, for example, `01` indicates 01:00.
 
 ## Attributes Reference
 
 The following attributes are exported:
 * `id` - The `key` of the resource supplied above.
-* `applied_dbfs_number` - The number of database file systems set by the automatic snapshot policy.
-* `create_time` - The creation time of the resource
-* `last_modified` - Last modification time of automatic snapshot policy
-* `policy_id` - Automatic snapshot policy ID
-* `status` - Automatic snapshot policy status
-* `status_detail` - Automatic snapshot policy status details
+* `applied_dbfs_number` - (Int) The number of database file systems set by the automatic snapshot policy.
+* `create_time` - (String) The creation time of the resource
+* `last_modified` - (String) Last modification time of automatic snapshot policy
+* `policy_id` - (String) Automatic snapshot policy ID
+* `status` - (String) Automatic snapshot policy status
+* `status_detail` - (String) Automatic snapshot policy status details
 
 ## Timeouts
 

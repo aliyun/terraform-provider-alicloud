@@ -120,8 +120,8 @@ resource "alicloud_fc_custom_domain" "default" {
 
 The following arguments are supported:
 
-* `domain_name` - (Required, ForceNew) The custom domain name. For example, "example.com".
-* `protocol` - (Required) The protocol, `HTTP` or `HTTP,HTTPS`.
+* `domain_name` - (Required, ForceNew, String) The custom domain name. For example, "example.com".
+* `protocol` - (Required, String) The protocol, `HTTP` or `HTTP,HTTPS`.
 * `route_config` - (Optional) The configuration of domain route, mapping the path and Function Compute function.See [`route_config`](#route_config) below.
 * `cert_config` - (Optional) The configuration of HTTPS certificate.See [`cert_config`](#cert_config) below.
 
@@ -131,11 +131,11 @@ The following arguments are supported:
 
 The route_config supports the following:
 
-* `path` - (Required) The path that requests are routed from.
-* `service_name` - (Required) The name of the Function Compute service that requests are routed to.
-* `function_name` - (Required) The name of the Function Compute function that requests are routed to.
-* `qualifier` - (Optional) The version or alias of the Function Compute service that requests are routed to. For example, qualifier v1 indicates that the requests are routed to the version 1 Function Compute service. For detail information about version and alias, please refer to the [developer guide](https://www.alibabacloud.com/help/doc-detail/96464.htm).
-* `methods` - (Optional) The requests of the specified HTTP methos are routed from. Valid method: GET, POST, DELETE, HEAD, PUT and PATCH. For example, "GET, HEAD" methods indicate that only requests from GET and HEAD methods are routed.
+* `path` - (Required, String) The path that requests are routed from.
+* `service_name` - (Required, String) The name of the Function Compute service that requests are routed to.
+* `function_name` - (Required, String) The name of the Function Compute function that requests are routed to.
+* `qualifier` - (Optional, String) The version or alias of the Function Compute service that requests are routed to. For example, qualifier v1 indicates that the requests are routed to the version 1 Function Compute service. For detail information about version and alias, please refer to the [developer guide](https://www.alibabacloud.com/help/doc-detail/96464.htm).
+* `methods` - (Optional, List) The requests of the specified HTTP methos are routed from. Valid method: GET, POST, DELETE, HEAD, PUT and PATCH. For example, "GET, HEAD" methods indicate that only requests from GET and HEAD methods are routed.
 
 ---
 
@@ -143,19 +143,19 @@ The route_config supports the following:
 
 The cert_config supports the following:
 
-* `cert_name` - (Required) The name of the certificate, used to distinguish different certificates.
-* `private_key` - (Required, Sensitive) Private key of the HTTPS certificates, follow the `pem` format.
-* `certificate` - (Required) Certificate data of the HTTPS certificates, follow the `pem` format.
+* `cert_name` - (Required, String) The name of the certificate, used to distinguish different certificates.
+* `private_key` - (Required, Sensitive, String) Private key of the HTTPS certificates, follow the `pem` format.
+* `certificate` - (Required, String) Certificate data of the HTTPS certificates, follow the `pem` format.
 
 ## Attributes Reference
 
 The following arguments are exported:
 
 * `id` -The id of the custom domain. It is the same as the domain name.
-* `account_id` - The account id.
-* `api_version` - The api version of Function Compute.
-* `created_time` - The date this resource was created.
-* `last_modified_time` - The date this resource was last modified.
+* `account_id` - (String) The account id.
+* `api_version` - (String) The api version of Function Compute.
+* `created_time` - (String) The date this resource was created.
+* `last_modified_time` - (String) The date this resource was last modified.
 
 ## Import
 

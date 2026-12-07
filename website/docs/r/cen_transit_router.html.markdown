@@ -46,15 +46,15 @@ resource "alicloud_cen_transit_router" "example" {
 
 The following arguments are supported:
 
-* `cen_id` - (Required, ForceNew) The ID of the Cloud Enterprise Network (CEN) instance.
+* `cen_id` - (Required, ForceNew, String) The ID of the Cloud Enterprise Network (CEN) instance.
 * `support_multicast` - (Optional, ForceNew, Computed, Bool, Available since v1.195.0) Specifies whether to enable the multicast feature for the Enterprise Edition transit router. Valid values:
   - `false` (default): no
   - `true`: yes
 The multicast feature is supported only in specific regions. You can call [ListTransitRouterAvailableResource](https://www.alibabacloud.com/help/en/doc-detail/261356.html) to query the regions that support multicast.
 * `tags` - (Optional, Map, Available since v1.193.1) The tag of the resource
-* `transit_router_description` - (Optional) The description of the Enterprise Edition transit router instance.
+* `transit_router_description` - (Optional, String) The description of the Enterprise Edition transit router instance.
 The description must be 1 to 256 characters in length, and cannot start with http:// or https://. You can also leave this parameter empty.
-* `transit_router_name` - (Optional) The name of the Enterprise Edition transit router.
+* `transit_router_name` - (Optional, String) The name of the Enterprise Edition transit router.
 The name must be 1 to 128 characters in length, and cannot start with http:// or https://. You can also leave this parameter empty.
 * `dry_run` - (Optional, Bool) The dry run.
 
@@ -63,11 +63,11 @@ The name must be 1 to 128 characters in length, and cannot start with http:// or
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above. It formats as `<cen_id>:<transit_router_id>`.
-* `create_time` - (Available since v1.247.0) The time when the transit router was created.
-* `region_id` - (Available since v1.247.0) The ID of the region where the transit router is deployed.
-* `status` - The status of the transit router.
-* `transit_router_id` - The ID of the transit router.
-* `type` - The edition of the transit router.
+* `create_time` - (String, Available since v1.247.0) The time when the transit router was created.
+* `region_id` - (String, Available since v1.247.0) The ID of the region where the transit router is deployed.
+* `status` - (String) The status of the transit router.
+* `transit_router_id` - (String) The ID of the transit router.
+* `type` - (String) The edition of the transit router.
 
 ## Timeouts
 

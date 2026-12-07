@@ -66,28 +66,28 @@ resource "alicloud_ecp_instance" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Ecp Instances IDs.
-* `image_id` - (Optional) The ID Of The Image.
-* `payment_type` - (Optional) The payment type.Valid values: `PayAsYouGo`,`Subscription`
-* `instance_name` - (Optional) The name of the instance. It must be 2 to 128 characters in length and must start with an
+* `ids` - (Optional, Computed, List)  A list of Ecp Instances IDs.
+* `image_id` - (Optional, String) The ID Of The Image.
+* `payment_type` - (Optional, String) The payment type.Valid values: `PayAsYouGo`,`Subscription`
+* `instance_name` - (Optional, String) The name of the instance. It must be 2 to 128 characters in length and must start with an
   uppercase letter or Chinese. It cannot start with http:// or https. It can contain Chinese, English, numbers,
   half-width colons (:), underscores (_), half-width periods (.), or dashes (-). The default value is the InstanceId of
   the instance.
-* `instance_type` - (Optional) Instance Type.
-* `key_pair_name` - (Optional) The name of the key pair of the mobile phone instance.
-* `resolution` - (Optional) The selected resolution for the cloud mobile phone instance.
-* `status` - (Optional) Instance status. Valid values: `Pending`, `Running`, `Starting`, `Stopped`, `Stopping`
+* `instance_type` - (Optional, String) Instance Type.
+* `key_pair_name` - (Optional, String) The name of the key pair of the mobile phone instance.
+* `resolution` - (Optional, String) The selected resolution for the cloud mobile phone instance.
+* `status` - (Optional, String) Instance status. Valid values: `Pending`, `Running`, `Starting`, `Stopped`, `Stopping`
   .
-* `name_regex` - (Optional) A regex string to filter results by mobile phone name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
-* `zone_id` - (Optional) The zone ID of the ECP instance.
-* `enable_details` - (Optional) Specifies whether to fetch the VNC login address of the instance. Default value: `false`.
+* `name_regex` - (Optional, String) A regex string to filter results by mobile phone name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
+* `zone_id` - (Optional, String) The zone ID of the ECP instance.
+* `enable_details` - (Optional, Bool) Specifies whether to fetch the VNC login address of the instance. Default value: `false`.
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Instance names.
+* `names` - (List) A list of Instance names.
 * `instances` - A list of Ecp Instances.
 
 ---
@@ -96,19 +96,19 @@ The following attributes are exported in addition to the arguments listed above:
 
 The instances supports the following attributes:
 
-* `description` - Instance Description.
-* `id` - The ID of the Instance.
-* `image_id` - The ID Of The Image.
-* `instance_id` - InstanceId.
-* `instance_name` - Instance Name.
-* `instance_type` - Instance Type.
-* `key_pair_name` - The Key Name.
-* `resolution` - Resolution.
-* `security_group_id` - Security Group ID.
-* `private_ip` - (Available since v2.5.0) The private IP address of the instance.
-* `public_ip` - (Available since v2.5.0) The elastic public IP address of the instance. It is empty if no EIP is allocated.
-* `status` - Instance Status.
-* `vnc_url` - VNC login address.
-* `vswitch_id` - The vswitch id.
-* `payment_type` - The payment type of the instance.
-* `zone_id` - The zone ID of the instance.
+* `description` - (String) Instance Description.
+* `id` - (String) The ID of the Instance.
+* `image_id` - (String) The ID Of The Image.
+* `instance_id` - (String) InstanceId.
+* `instance_name` - (String) Instance Name.
+* `instance_type` - (String) Instance Type.
+* `key_pair_name` - (String) The Key Name.
+* `resolution` - (String) Resolution.
+* `security_group_id` - (String) Security Group ID.
+* `private_ip` - (String, Available since v2.5.0) The private IP address of the instance.
+* `public_ip` - (String, Available since v2.5.0) The elastic public IP address of the instance. It is empty if no EIP is allocated.
+* `status` - (String) Instance Status.
+* `vnc_url` - (String) VNC login address.
+* `vswitch_id` - (String) The vswitch id.
+* `payment_type` - (String) The payment type of the instance.
+* `zone_id` - (String) The zone ID of the instance.

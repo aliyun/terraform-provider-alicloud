@@ -78,15 +78,15 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `auto_pay` - (Optional) Whether to pay automatically. The default value is true. Value:
+* `auto_pay` - (Optional, Bool) Whether to pay automatically. The default value is true. Value:
   - true: automatic payment
   - false: only generate orders, not pay
 
   -> **NOTE:**  The default value is true. If the balance of your payment method is insufficient, you can set the parameter AutoPay to false, and an unpaid order will be generated. You can log in to the user Center to pay by yourself.
-* `cold_storage_size` - (Optional) Instance low-frequency storage space. Unit: GB.
+* `cold_storage_size` - (Optional, Int) Instance low-frequency storage space. Unit: GB.
 
   -> **NOTE:**  PayAsYouGo (PostPaid) instances ignore this parameter.
-* `cpu` - (Optional, Computed) Instance specifications. Value:
+* `cpu` - (Optional, Computed, Int) Instance specifications. Value:
   - 8 cores 32 GB (number of compute nodes: 1)
   - 16 cores 64 GB (number of compute nodes: 1)
   - 32 core 128 GB (number of compute nodes: 2)
@@ -95,37 +95,37 @@ The following arguments are supported:
   - 128 core 512 GB (number of compute nodes: 8)
 
   -> **NOTE:** Just fill in the audit number. Please submit a work order application for purchasing 1024 or above specifications. Shared instance types do not need to specify specifications. The specification of - 8 core 32GB (number of computing nodes: 1) is only for experience use and cannot be used for production.
-* `duration` - (Optional) The buying cycle. Buy for 2 months. If the Payment type is PayAsYouGo (PostPaid), you do not need to specify it.
-* `enable_ssl` - (Optional, Available since v1.266.0) Specifies whether to enable SSL encryption. Default Value: `false`. Valid values: `true`, `false`.
+* `duration` - (Optional, Int) The buying cycle. Buy for 2 months. If the Payment type is PayAsYouGo (PostPaid), you do not need to specify it.
+* `enable_ssl` - (Optional, Bool, Available since v1.266.0) Specifies whether to enable SSL encryption. Default Value: `false`. Valid values: `true`, `false`.
 * `endpoints` - (Optional, Computed) List of domain names. See [`endpoints`](#endpoints) below.
-* `gateway_count` - (Optional) Number of gateway nodes.
-* `initial_databases` - (Optional) Initialize the database and split multiple database names ",".
-* `instance_name` - (Required) The name of the resource.
-* `instance_type` - (Required, ForceNew) The instance type. Value:
+* `gateway_count` - (Optional, Int) Number of gateway nodes.
+* `initial_databases` - (Optional, String) Initialize the database and split multiple database names ",".
+* `instance_name` - (Required, String) The name of the resource.
+* `instance_type` - (Required, ForceNew, String) The instance type. Value:
   - Standard: Universal.
   - Follower: Read-only slave instance.
   - Warehouse: calculation group type.
   - Shared: Shared.
   - Serverless: (Available since v1.259.0) Serverless.
-* `leader_instance_id` - (Optional, ForceNew) The ID of the primary instance.
-* `payment_type` - (Required, ForceNew) The payment type of the resource.
-* `pricing_cycle` - (Optional) Billing cycle. Value:
+* `leader_instance_id` - (Optional, ForceNew, String) The ID of the primary instance.
+* `payment_type` - (Required, ForceNew, String) The payment type of the resource.
+* `pricing_cycle` - (Optional, String) Billing cycle. Value:
   - Month: monthly billing
   - Hour: hourly billing
 
   -> **NOTE:**  Subscription instances (PrePaid) only supports Month. PayAsYouGo instances (PostPaid) only supports Hour. The Shared type is automatically set to Hour without specifying it.
-* `resource_group_id` - (Optional, Computed) The ID of the resource group.
-* `scale_type` - (Optional) Change matching type. Value:
+* `resource_group_id` - (Optional, Computed, String) The ID of the resource group.
+* `scale_type` - (Optional, String) Change matching type. Value:
   - UPGRADE: UPGRADE
   - DOWNGRADE: Downgrading
 
   -> **NOTE:** The upgrade specification cannot be less than the original specification. A blank field indicates that the original specification remains unchanged. On this basis, at least one specification is larger than the original specification. The downgrading specification cannot be greater than the original specification. A blank field indicates that the original specification remains unchanged. On this basis, at least one specification is smaller than the original specification.
-* `status` - (Optional, Computed) The status of the resource.
-* `storage_size` - (Optional) The standard storage space of the instance. Unit: GB.
+* `status` - (Optional, Computed, String) The status of the resource.
+* `storage_size` - (Optional, Int) The standard storage space of the instance. Unit: GB.
 
   -> **NOTE:**  PayAsYouGo instances (PostPaid) ignore this parameter.
 * `tags` - (Optional, Map) Instance tag.
-* `zone_id` - (Required, ForceNew) The zone Id. Refer to "Instructions for Use".
+* `zone_id` - (Required, ForceNew, String) The zone Id. Refer to "Instructions for Use".
 
 ---
 
@@ -133,17 +133,17 @@ The following arguments are supported:
 
 The endpoints supports the following:
 
-* `type` - (Optional, Computed) The network type.
-* `vswitch_id` - (Optional, Computed) The ID of the virtual switch.
-* `vpc_id` - (Optional, Computed) VPC primary key.
+* `type` - (Optional, Computed, String) The network type.
+* `vswitch_id` - (Optional, Computed, String) The ID of the virtual switch.
+* `vpc_id` - (Optional, Computed, String) VPC primary key.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
-* `create_time` - The creation time of the resource.
-* `region_id` - (Available since v1.259.0) The region ID.
+* `create_time` - (String) The creation time of the resource.
+* `region_id` - (String, Available since v1.259.0) The region ID.
 * `endpoints` - List of domain names.
 
 ---
@@ -152,10 +152,10 @@ The following attributes are exported:
 
 The endpoints supports the following attributes:
 
-* `alternative_endpoints` - Some old instances have both AnyTunnel and SingleTunnel enabled. When switching from AnyTunnel to SingleTunnel, the endpoints of both are retained. Therefore, one more field is required to store the Endpoint.
-* `enabled` - Whether to turn on the network.
-* `endpoint` - Domain name.
-* `vpc_instance_id` - The vpc instance ID.
+* `alternative_endpoints` - (String) Some old instances have both AnyTunnel and SingleTunnel enabled. When switching from AnyTunnel to SingleTunnel, the endpoints of both are retained. Therefore, one more field is required to store the Endpoint.
+* `enabled` - (Bool) Whether to turn on the network.
+* `endpoint` - (String) Domain name.
+* `vpc_instance_id` - (String) The vpc instance ID.
 
 ## Timeouts
 

@@ -32,16 +32,16 @@ output "first_log_store_id" {
 
 The following arguments are supported:
 
-* `project` - (Required) The name of the log project.
-* `ids` - (Optional, Computed) A list of store IDs.
-* `name_regex` - (Optional) A regex string to filter results by store name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `project` - (Required, String) The name of the log project.
+* `ids` - (Optional, Computed, List) A list of store IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by store name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of store names.
+* `names` - (List) A list of store names.
 * `stores` - A list of Log Stores.
 
 ---
@@ -50,5 +50,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The stores supports the following attributes:
 
-* `id` - The ID of the store.
-* `store_name` - The name of the store.
+* `id` - (String) The ID of the store.
+* `store_name` - (String) The name of the store.

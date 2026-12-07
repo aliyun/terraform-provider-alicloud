@@ -123,8 +123,8 @@ resource "alicloud_ga_custom_routing_endpoint_traffic_policy" "default" {
 
 The following arguments are supported:
 
-* `endpoint_id` - (Required, ForceNew) The ID of the Custom Routing Endpoint.
-* `address` - (Required) The IP address of the destination to which traffic is allowed.
+* `endpoint_id` - (Required, ForceNew, String) The ID of the Custom Routing Endpoint.
+* `address` - (Required, String) The IP address of the destination to which traffic is allowed.
 * `port_ranges` - (Optional, Set) Port rangeSee the following. See [`port_ranges`](#port_ranges) below.
 
 ---
@@ -141,11 +141,11 @@ The port_ranges supports the following:
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Custom Routing Endpoint Traffic Policy. It formats as `<endpoint_id>:<custom_routing_endpoint_traffic_policy_id>`.
-* `accelerator_id` - The ID of the GA instance.
-* `listener_id` - The ID of the listener.
-* `endpoint_group_id` - The ID of the endpoint group.
-* `custom_routing_endpoint_traffic_policy_id` - The ID of the Custom Routing Endpoint Traffic Policy.
-* `status` - The status of the Custom Routing Endpoint Traffic Policy.
+* `accelerator_id` - (String) The ID of the GA instance.
+* `listener_id` - (String) The ID of the listener.
+* `endpoint_group_id` - (String) The ID of the endpoint group.
+* `custom_routing_endpoint_traffic_policy_id` - (String) The ID of the Custom Routing Endpoint Traffic Policy.
+* `status` - (String) The status of the Custom Routing Endpoint Traffic Policy.
 
 ## Timeouts
 

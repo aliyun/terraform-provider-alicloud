@@ -39,17 +39,17 @@ output "bastionhost_host_share_key_id_2" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed)  A list of Host Share Key IDs.
-* `instance_id` - (Required) The ID of the Bastion instance.
-* `name_regex` - (Optional) A regex string to filter results by Host Share Key name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List)  A list of Host Share Key IDs.
+* `instance_id` - (Required, String) The ID of the Bastion instance.
+* `name_regex` - (Optional, String) A regex string to filter results by Host Share Key name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Host Share Key names.
+* `names` - (List) A list of Host Share Key names.
 * `keys` - A list of Bastionhost Host Share Keys.
 
 ---
@@ -58,8 +58,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The keys supports the following attributes:
 
-* `host_share_key_id` - The first ID of the resource.
-* `host_share_key_name` - The name of the host shared key.
-* `id` - The ID of the Host Share Key.
-* `instance_id` - The ID of the Bastion instance.
-* `private_key_finger_print` - The fingerprint of the private key.
+* `host_share_key_id` - (String) The first ID of the resource.
+* `host_share_key_name` - (String) The name of the host shared key.
+* `id` - (String) The ID of the Host Share Key.
+* `instance_id` - (String) The ID of the Bastion instance.
+* `private_key_finger_print` - (String) The fingerprint of the private key.

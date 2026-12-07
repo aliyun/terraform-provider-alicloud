@@ -44,12 +44,12 @@ resource "alicloud_ga_acl_entry_attachment" "default" {
 
 The following arguments are supported:
 
-* `address_ip_version` - (Required, ForceNew) The IP version. Valid values: `IPv4` and `IPv6`.
-* `acl_name` - (Optional) The name of the ACL. The name must be `1` to `128` characters in length, and can contain digits, periods (.), underscores (_), and hyphens (-). It must start with a letter or a Chinese character.
-* `resource_group_id` - (Optional, Computed, Available since v1.226.0) The ID of the resource group.
+* `address_ip_version` - (Required, ForceNew, String) The IP version. Valid values: `IPv4` and `IPv6`.
+* `acl_name` - (Optional, String) The name of the ACL. The name must be `1` to `128` characters in length, and can contain digits, periods (.), underscores (_), and hyphens (-). It must start with a letter or a Chinese character.
+* `resource_group_id` - (Optional, Computed, String, Available since v1.226.0) The ID of the resource group.
 
   -> **NOTE:** Once you set a value of this property, you cannot set it to an empty string anymore.
-* `tags` - (Optional, Available since v1.207.1) A mapping of tags to assign to the resource.
+* `tags` - (Optional, Map, Available since v1.207.1) A mapping of tags to assign to the resource.
 * `acl_entries` - (Optional, Set, Deprecated since v1.190.0) The entries of the Acl. See [`acl_entries`](#acl_entries) below.
 
   -> **NOTE:** "Field `acl_entries` has been deprecated from provider version 1.190.0 and it will be removed in the future version. Please use the new resource `alicloud_ga_acl_entry_attachment`."
@@ -61,15 +61,15 @@ The following arguments are supported:
 
 The acl_entries supports the following:
 
-* `entry` - (Optional, Computed) The IP address(192.168.XX.XX) or CIDR(10.0.XX.XX/24) block that you want to add to the network ACL.
-* `entry_description` - (Optional, Computed) The description of the IP entry. The description must be `1` to `256` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), underscores (_), and Chinese characters.
+* `entry` - (Optional, Computed, String) The IP address(192.168.XX.XX) or CIDR(10.0.XX.XX/24) block that you want to add to the network ACL.
+* `entry_description` - (Optional, Computed, String) The description of the IP entry. The description must be `1` to `256` characters in length, and can contain letters, digits, hyphens (-), forward slashes (/), periods (.), underscores (_), and Chinese characters.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of Acl. Its value is same as `acl_id`.
-* `status` - The status of the resource.
+* `status` - (String) The status of the resource.
 
 ## Timeouts
 

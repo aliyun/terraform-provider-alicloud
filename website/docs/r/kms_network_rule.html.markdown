@@ -43,9 +43,9 @@ resource "alicloud_kms_network_rule" "default" {
 
 The following arguments are supported:
 
-* `description` - (Optional) Description.
-* `network_rule_name` - (Optional, ForceNew, Computed) Network Rule Name.
-* `source_private_ip` - (Required) Allowed private network addresses.
+* `description` - (Optional, String) Description.
+* `network_rule_name` - (Optional, ForceNew, Computed, String) Network Rule Name.
+* `source_private_ip` - (Required, List) Allowed private network addresses.
 
 ## Attributes Reference
 

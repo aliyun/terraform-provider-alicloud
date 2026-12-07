@@ -101,25 +101,25 @@ resource "alicloud_resource_manager_handshake_acceptance" "example" {
 
 The following arguments are supported:
 
-* `handshake_id` - (Required, ForceNew) The ID of the invitation.
+* `handshake_id` - (Required, ForceNew, String) The ID of the invitation.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource. The value is the same as `handshake_id`.
-* `create_time` - The time when the invitation was created. The time is displayed in UTC.
-* `expire_time` - The time when the invitation expires. The time is displayed in UTC.
-* `invited_account_real_name` - The real-name verification information of the invited account.
-* `master_account_id` - The ID of the management account of the resource directory.
-* `master_account_name` - The name of the management account of the resource directory.
-* `master_account_real_name` - The real-name verification information of the management account.
-* `modify_time` - The time when the invitation was modified. The time is displayed in UTC.
-* `note` - The note of the invitation.
-* `resource_directory_id` - The ID of the resource directory.
-* `status` - The status of the invitation. The acceptance resource exists only when the status is `Accepted`.
-* `target_entity` - The invited account. The value is an account ID when `target_type` is `Account`, or a logon email address when `target_type` is `Email`.
-* `target_type` - The type of the invited account. Valid values: `Account` and `Email`.
+* `create_time` - (String) The time when the invitation was created. The time is displayed in UTC.
+* `expire_time` - (String) The time when the invitation expires. The time is displayed in UTC.
+* `invited_account_real_name` - (String) The real-name verification information of the invited account.
+* `master_account_id` - (String) The ID of the management account of the resource directory.
+* `master_account_name` - (String) The name of the management account of the resource directory.
+* `master_account_real_name` - (String) The real-name verification information of the management account.
+* `modify_time` - (String) The time when the invitation was modified. The time is displayed in UTC.
+* `note` - (String) The note of the invitation.
+* `resource_directory_id` - (String) The ID of the resource directory.
+* `status` - (String) The status of the invitation. The acceptance resource exists only when the status is `Accepted`.
+* `target_entity` - (String) The invited account. The value is an account ID when `target_type` is `Account`, or a logon email address when `target_type` is `Email`.
+* `target_type` - (String) The type of the invited account. Valid values: `Account` and `Email`.
 
 ## Timeouts
 

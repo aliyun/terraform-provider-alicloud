@@ -38,15 +38,15 @@ output "direct_mail_tag_id_2" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed)  A list of Tag IDs.
-* `name_regex` - (Optional) A regex string to filter results by Tag name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List)  A list of Tag IDs.
+* `name_regex` - (Optional, String) A regex string to filter results by Tag name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Tag names.
+* `names` - (List) A list of Tag names.
 * `tags` -  A list of Direct Mail Tags.
 
 ---
@@ -55,6 +55,6 @@ The following attributes are exported in addition to the arguments listed above:
 
 The tags supports the following attributes:
 
-* `id` - The ID of the tag.
-* `tag_id` - The ID of the tag.
-* `tag_name` - The name of the tag.
+* `id` - (String) The ID of the tag.
+* `tag_id` - (String) The ID of the tag.
+* `tag_name` - (String) The name of the tag.

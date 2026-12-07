@@ -34,16 +34,16 @@ resource "alicloud_cloud_connect_network" "default" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, Computed) A list of CCN instances IDs.
-* `name_regex` - (Optional) A regex string to filter CCN instances by name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `ids` - (Optional, Computed, List) A list of CCN instances IDs.
+* `name_regex` - (Optional, String) A regex string to filter CCN instances by name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of CCN instances IDs.
-* `names` - A list of CCN instances names.
+* `ids` - (List) A list of CCN instances IDs.
+* `names` - (List) A list of CCN instances names.
 * `networks` - A list of CCN instances.
 
 ---
@@ -52,8 +52,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The networks supports the following attributes:
 
-* `id` - ID of the CCN instance.
-* `name` - Name of the CCN instance.
-* `description` - The description of the CCN instance.
-* `cidr_block` - CidrBlock of the CCN instance.
-* `is_default` - IsDefault of the CCN instance.
+* `id` - (String) ID of the CCN instance.
+* `name` - (String) Name of the CCN instance.
+* `description` - (String) The description of the CCN instance.
+* `cidr_block` - (String) CidrBlock of the CCN instance.
+* `is_default` - (Bool) IsDefault of the CCN instance.

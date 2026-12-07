@@ -127,19 +127,19 @@ You can resume managing the subscription instance via the AlibabaCloud Console.
 
 The following arguments are supported:
 
-* `category` - (Optional) EAIS instance category, valid values: `eais`, `ei`, default is `eais`.
-* `client_instance_id` - (Required, ForceNew) The ID of the ECS or ECI instance bound to the EAIS instance.
-* `ei_instance_type` - (Optional, ForceNew, Computed) The Ei instance specification, which is used to filter matching specifications for updating.
-* `instance_id` - (Required, ForceNew) The EAIS instance ID.
-* `status` - (Optional, Computed) The status of the resource
+* `category` - (Optional, String) EAIS instance category, valid values: `eais`, `ei`, default is `eais`.
+* `client_instance_id` - (Required, ForceNew, String) The ID of the ECS or ECI instance bound to the EAIS instance.
+* `ei_instance_type` - (Optional, ForceNew, Computed, String) The Ei instance specification, which is used to filter matching specifications for updating.
+* `instance_id` - (Required, ForceNew, String) The EAIS instance ID.
+* `status` - (Optional, Computed, String) The status of the resource
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<instance_id>:<client_instance_id>`.
-* `create_time` - The creation time of the resource
-* `region_id` - The region ID of the resource
+* `create_time` - (String) The creation time of the resource
+* `region_id` - (String) The region ID of the resource
 
 ## Timeouts
 

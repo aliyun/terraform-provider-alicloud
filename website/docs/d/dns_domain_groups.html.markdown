@@ -15,15 +15,15 @@ description: |-
 
 The following arguments are supported:
 
-* `name_regex` - (Optional) A regex string to filter results by group name.
-* `ids` - (Optional, Computed) A list of group IDs.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `name_regex` - (Optional, String) A regex string to filter results by group name.
+* `ids` - (Optional, Computed, List) A list of group IDs.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of group names.
+* `names` - (List) A list of group names.
 * `groups` - A list of groups.
 
 ---
@@ -32,5 +32,5 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `group_id` - The ID of the group.
-* `group_name` - The name of the group.
+* `group_id` - (String) The ID of the group.
+* `group_name` - (String) The name of the group.

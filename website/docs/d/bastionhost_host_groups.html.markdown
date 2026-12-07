@@ -40,17 +40,17 @@ output "bastionhost_host_group_id_2" {
 
 The following arguments are supported:
 
-* `host_group_name` - (Optional) Specify the New Host Group Name, Supports up to 128 Characters.
-* `ids` - (Optional, Computed)  A list of Host Group IDs.
-* `instance_id` - (Required) Specify the New Host Group Where the Bastion Host ID of.
-* `name_regex` - (Optional) A regex string to filter results by Host Group name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `host_group_name` - (Optional, String) Specify the New Host Group Name, Supports up to 128 Characters.
+* `ids` - (Optional, Computed, List)  A list of Host Group IDs.
+* `instance_id` - (Required, String) Specify the New Host Group Where the Bastion Host ID of.
+* `name_regex` - (Optional, String) A regex string to filter results by Host Group name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `names` - A list of Host Group names.
+* `names` - (List) A list of Host Group names.
 * `groups` - A list of Bastionhost Host Groups.
 
 ---
@@ -59,8 +59,8 @@ The following attributes are exported in addition to the arguments listed above:
 
 The groups supports the following attributes:
 
-* `comment` - Specify the New Host Group of Notes, Supports up to 500 Characters.
-* `host_group_id` - Host Group ID.
-* `host_group_name` - Specify the New Host Group Name, Supports up to 128 Characters.
-* `id` - The ID of the Host Group.
-* `instance_id` - Specify the New Host Group Where the Bastion Host ID of.
+* `comment` - (String) Specify the New Host Group of Notes, Supports up to 500 Characters.
+* `host_group_id` - (String) Host Group ID.
+* `host_group_name` - (String) Specify the New Host Group Name, Supports up to 128 Characters.
+* `id` - (String) The ID of the Host Group.
+* `instance_id` - (String) Specify the New Host Group Where the Bastion Host ID of.

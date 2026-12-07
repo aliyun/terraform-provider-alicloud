@@ -97,11 +97,11 @@ data "alicloud_route_entries" "foo" {
 
 The following arguments are supported:
 
-* `route_table_id` - (Required) The ID of the router table to which the route entry belongs.
-* `instance_id` - (Optional) The instance ID of the next hop.
-* `type` - (Optional) The type of the route entry.
-* `cidr_block` - (Optional) The destination CIDR block of the route entry.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `route_table_id` - (Required, String) The ID of the router table to which the route entry belongs.
+* `instance_id` - (Optional, String) The instance ID of the next hop.
+* `type` - (Optional, String) The type of the route entry.
+* `cidr_block` - (Optional, String) The destination CIDR block of the route entry.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
@@ -115,9 +115,9 @@ The following attributes are exported in addition to the arguments listed above:
 
 The entries supports the following attributes:
 
-* `type` - The type of the route entry.
-* `next_hop_type` - The type of the next hop.
-* `status` - The status of the route entry.
-* `instance_id` - The instance ID of the next hop.
-* `route_table_id` - The ID of the router table to which the route entry belongs.
-* `cidr_block` - The destination CIDR block of the route entry.
+* `type` - (String) The type of the route entry.
+* `next_hop_type` - (String) The type of the next hop.
+* `status` - (String) The status of the route entry.
+* `instance_id` - (String) The instance ID of the next hop.
+* `route_table_id` - (String) The ID of the router table to which the route entry belongs.
+* `cidr_block` - (String) The destination CIDR block of the route entry.

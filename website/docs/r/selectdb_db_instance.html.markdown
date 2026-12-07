@@ -62,20 +62,20 @@ resource "alicloud_selectdb_db_instance" "default" {
 
 The following arguments are supported:
 
-* `db_instance_class` - (Required) The class for default cluster in DBInstance. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
-* `cache_size` - (Required) The cache size in DBInstance on creating default cluster. The number should be divided by 100.
-* `payment_type` - (Required) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
-* `db_instance_description` - (Required) The DBInstance description.
-* `engine_minor_version` - (Optional, Computed, Available since 1.248.0) The DBInstance minor version. Valid values: `3.0.12`,`4.0.4`.
-* `upgraded_engine_minor_version` - (Deprecated since 1.248.0) Field `upgraded_engine_minor_version` has been deprecated from provider version 1.248.0. New field `engine_minor_version` instead.
-* `period` - (Optional) It is valid when `payment_type` is `Subscription`. Valid values are `Year`, `Month`.
-* `period_time` - (Optional) The duration that you will buy DBInstance. It is valid when `payment_type` is `Subscription`. Valid values: `1~9`, 12, 24, 36.
-* `zone_id` - (Required, ForceNew) The ID of zone for DBInstance.
-* `vpc_id` - (Required, ForceNew) The ID of the VPC for DBInstance.
-* `vswitch_id` - (Required, ForceNew) The ID of vswitch for DBInstance.
-* `enable_public_network` - (Optional) If DBInstance need to open public network, set it to `true`.
-* `admin_pass` - (Optional, Sensitive, Available since 1.245.0) The password for DBInstance using admin account.
-* `tags` - (Optional) A mapping of tags to assign to the resource.
+* `db_instance_class` - (Required, String) The class for default cluster in DBInstance. `db_cluster_class` has a range of class from `selectdb.xlarge` to `selectdb.256xlarge`.
+* `cache_size` - (Required, Int) The cache size in DBInstance on creating default cluster. The number should be divided by 100.
+* `payment_type` - (Required, String) The payment type of the resource. Valid values: `PayAsYouGo`,`Subscription`.
+* `db_instance_description` - (Required, String) The DBInstance description.
+* `engine_minor_version` - (Optional, Computed, String, Available since 1.248.0) The DBInstance minor version. Valid values: `3.0.12`,`4.0.4`.
+* `upgraded_engine_minor_version` - (Deprecated since 1.248.0, String) Field `upgraded_engine_minor_version` has been deprecated from provider version 1.248.0. New field `engine_minor_version` instead.
+* `period` - (Optional, String) It is valid when `payment_type` is `Subscription`. Valid values are `Year`, `Month`.
+* `period_time` - (Optional, Int) The duration that you will buy DBInstance. It is valid when `payment_type` is `Subscription`. Valid values: `1~9`, 12, 24, 36.
+* `zone_id` - (Required, ForceNew, String) The ID of zone for DBInstance.
+* `vpc_id` - (Required, ForceNew, String) The ID of the VPC for DBInstance.
+* `vswitch_id` - (Required, ForceNew, String) The ID of vswitch for DBInstance.
+* `enable_public_network` - (Optional, Bool) If DBInstance need to open public network, set it to `true`.
+* `admin_pass` - (Optional, Sensitive, String, Available since 1.245.0) The password for DBInstance using admin account.
+* `tags` - (Optional, Map) A mapping of tags to assign to the resource.
   - Key: It can be up to 64 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It cannot be a null string.
   - Value: It can be up to 128 characters in length. It cannot begin with "aliyun", "acs:", "http://", or "https://". It can be a null string.
 * `desired_security_ip_lists` - (Optional) The modified IP address whitelists. See [`desired_security_ip_lists`](#desired_security_ip_lists) below.
@@ -86,31 +86,31 @@ The following arguments are supported:
 
 The desired_security_ip_lists supports the following:
 
-* `group_name` - (Optional) Security group name.
-* `security_ip_list` - (Optional) The IP list of Security group. Each single IP value should be Separated by comma.
+* `group_name` - (Optional, String) Security group name.
+* `security_ip_list` - (Optional, String) The IP list of Security group. Each single IP value should be Separated by comma.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The resource ID in terraform of DBInstance.
-* `region_id` - The region ID of the instance.
-* `engine` - The engine of DBInstance. Always `selectdb`.
-* `status` - The status of the resource. Valid values: `ACTIVATION`,`STOPPED`,`STARTING`,`RESTART`.
-* `cpu_prepaid` - The sum of cpu resource amount for every `Subscription` clusters in DBInstance.
-* `memory_prepaid` - The sum of memory resource amount offor every `Subscription` clusters in DBInstance.
-* `cache_size_prepaid` - The sum of cache size for every `Subscription` clusters in DBInstance.
-* `cluster_count_prepaid` - The sum of cluster counts for `Subscription` clusters in DBInstance.
-* `cpu_postpaid` - The sum of cpu resource amount for every `PayAsYouGo` clusters in DBInstance.
-* `memory_postpaid` - The sum of memory resource amount offor every `PayAsYouGo` clusters in DBInstance.
-* `cache_size_postpaid` - The sum of cache size for every `PayAsYouGo` clusters in DBInstance.
-* `cluster_count_postpaid` - The sum of cluster counts for `PayAsYouGo` clusters in DBInstance.
-* `sub_domain` - The sub domain of DBInstance.
-* `gmt_created` - The time when DBInstance is created.
-* `gmt_modified` - The time when DBInstance is modified.
-* `gmt_expired` - The time when DBInstance will be expired. Available on `Subscription` DBInstance.
-* `lock_mode` - The lock mode of the instance. Set the value to lock, which specifies that the instance is locked when it automatically expires or has an overdue payment.
-* `lock_reason` - The reason why the instance is locked.
+* `region_id` - (String) The region ID of the instance.
+* `engine` - (String) The engine of DBInstance. Always `selectdb`.
+* `status` - (String) The status of the resource. Valid values: `ACTIVATION`,`STOPPED`,`STARTING`,`RESTART`.
+* `cpu_prepaid` - (Int) The sum of cpu resource amount for every `Subscription` clusters in DBInstance.
+* `memory_prepaid` - (Int) The sum of memory resource amount offor every `Subscription` clusters in DBInstance.
+* `cache_size_prepaid` - (Int) The sum of cache size for every `Subscription` clusters in DBInstance.
+* `cluster_count_prepaid` - (Int) The sum of cluster counts for `Subscription` clusters in DBInstance.
+* `cpu_postpaid` - (Int) The sum of cpu resource amount for every `PayAsYouGo` clusters in DBInstance.
+* `memory_postpaid` - (Int) The sum of memory resource amount offor every `PayAsYouGo` clusters in DBInstance.
+* `cache_size_postpaid` - (Int) The sum of cache size for every `PayAsYouGo` clusters in DBInstance.
+* `cluster_count_postpaid` - (Int) The sum of cluster counts for `PayAsYouGo` clusters in DBInstance.
+* `sub_domain` - (String) The sub domain of DBInstance.
+* `gmt_created` - (String) The time when DBInstance is created.
+* `gmt_modified` - (String) The time when DBInstance is modified.
+* `gmt_expired` - (String) The time when DBInstance will be expired. Available on `Subscription` DBInstance.
+* `lock_mode` - (String) The lock mode of the instance. Set the value to lock, which specifies that the instance is locked when it automatically expires or has an overdue payment.
+* `lock_reason` - (String) The reason why the instance is locked.
 * `instance_net_infos` - The net infos for instances.
 * `security_ip_lists` - The details about each IP address whitelist returned.
 
@@ -120,11 +120,11 @@ The following attributes are exported:
 
 The instance_net_infos supports the following:
 
-* `db_ip` - The IP address of the instance.
-* `vpc_instance_id` - The VPC ID.
-* `connection_string` - The connection string of the instance.
-* `net_type` - The network type of the instance.
-* `vswitch_id` - The ID of vswitch.
+* `db_ip` - (String) The IP address of the instance.
+* `vpc_instance_id` - (String) The VPC ID.
+* `connection_string` - (String) The connection string of the instance.
+* `net_type` - (String) The network type of the instance.
+* `vswitch_id` - (String) The ID of vswitch.
 * `port_list` - A list for port provides SelectDB service.
 
 ---
@@ -133,8 +133,8 @@ The instance_net_infos supports the following:
 
 The port_list supports the following:
 
-* `protocol` - The protocol of the port.
-* `port` - The port that is used to connect.
+* `protocol` - (String) The protocol of the port.
+* `port` - (String) The port that is used to connect.
 
 ---
 
@@ -142,11 +142,11 @@ The port_list supports the following:
 
 The security_ip_lists supports the following:
 
-* `group_name` - Security group name.
-* `security_ip_type` - The IP address type. Valid values: `ipv4`, `ipv6` (not supported).
-* `security_ip_list` - The IP list of Security group. Each single IP value should be Separated by comma.
-* `group_tag` - The tag of Security group.
-* `list_net_type` - The network type of Security group.
+* `group_name` - (String) Security group name.
+* `security_ip_type` - (String) The IP address type. Valid values: `ipv4`, `ipv6` (not supported).
+* `security_ip_list` - (String) The IP list of Security group. Each single IP value should be Separated by comma.
+* `group_tag` - (String) The tag of Security group.
+* `list_net_type` - (String) The network type of Security group.
 
 ## Timeouts
 

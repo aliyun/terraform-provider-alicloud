@@ -90,46 +90,46 @@ resource "alicloud_esa_waiting_room_event" "default" {
 
 The following arguments are supported:
 
-* `custom_page_html` - (Optional) User-defined waiting room page content, when the waiting room type is custom type, you need to enter. The incoming content needs to be base64 encoded.
-* `description` - (Optional) Waiting room description.
-* `disable_session_renewal_enable` - (Optional) Disable session renewal. Value:
+* `custom_page_html` - (Optional, String) User-defined waiting room page content, when the waiting room type is custom type, you need to enter. The incoming content needs to be base64 encoded.
+* `description` - (Optional, String) Waiting room description.
+* `disable_session_renewal_enable` - (Optional, String) Disable session renewal. Value:
   - `on`: open.
   - `off`: closed.
-* `end_time` - (Required) The timestamp of the end time of the event.
-* `json_response_enable` - (Optional) JSON response switch. Value:
+* `end_time` - (Required, String) The timestamp of the end time of the event.
+* `json_response_enable` - (Optional, String) JSON response switch. Value:
   - `on`: open.
   - `off`: closed.
-* `language` - (Optional) Default language setting. Values include:
+* `language` - (Optional, String) Default language setting. Values include:
   - `enus`: English.
   - `zhcn`: Simplified Chinese.
   - `zhhk`: Traditional Chinese.
-* `new_users_per_minute` - (Required) Number of new users per minute.
-* `pre_queue_enable` - (Optional) Pre-queue switch.
+* `new_users_per_minute` - (Required, String) Number of new users per minute.
+* `pre_queue_enable` - (Optional, String) Pre-queue switch.
   - `on`: open.
   - `off`: closed.
-* `pre_queue_start_time` - (Optional) Pre-queue start time.
-* `queuing_method` - (Required) Way of queuing. Value:
+* `pre_queue_start_time` - (Optional, String) Pre-queue start time.
+* `queuing_method` - (Required, String) Way of queuing. Value:
   - `random`: random.
   - `fifo`: first in, first out.
   - `passthrough`: through.
   - `reject-all`: reject all.
-* `queuing_status_code` - (Required) Waiting room status code. Value:
+* `queuing_status_code` - (Required, String) Waiting room status code. Value:
   - `200`
   - `202`
   - `429`
-* `random_pre_queue_enable` - (Optional) Random queue switch.
+* `random_pre_queue_enable` - (Optional, String) Random queue switch.
   - `on`: open.
   - `off`: closed.
-* `session_duration` - (Required) User session duration in minutes.
-* `site_id` - (Required, ForceNew) The site ID, which can be obtained by calling the ListSites API.
-* `start_time` - (Required) The timestamp of the event start time.
-* `status` - (Required) Enabled status. Value:
+* `session_duration` - (Required, String) User session duration in minutes.
+* `site_id` - (Required, ForceNew, String) The site ID, which can be obtained by calling the ListSites API.
+* `start_time` - (Required, String) The timestamp of the event start time.
+* `status` - (Required, String) Enabled status. Value:
   - `on`: Enable waiting room events
   - `off`: Disable waiting room events
-* `total_active_users` - (Required) Total number of active users.
-* `waiting_room_event_name` - (Required) Event name, custom event description.
-* `waiting_room_id` - (Optional, ForceNew, Computed) Waiting room ID, used to identify a specific waiting room. It can be obtained by calling the [listwaitingroom](https://help.aliyun.com/document_detail/2850279.html) interface.
-* `waiting_room_type` - (Required) Waiting room type. The following types are supported:
+* `total_active_users` - (Required, String) Total number of active users.
+* `waiting_room_event_name` - (Required, String) Event name, custom event description.
+* `waiting_room_id` - (Optional, ForceNew, Computed, String) Waiting room ID, used to identify a specific waiting room. It can be obtained by calling the [listwaitingroom](https://help.aliyun.com/document_detail/2850279.html) interface.
+* `waiting_room_type` - (Required, String) Waiting room type. The following types are supported:
   - `default`: the default type.
   - `custom`: custom type.
 
@@ -138,7 +138,7 @@ The following arguments are supported:
 The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<waiting_room_id>:<waiting_room_event_id>`.
-* `waiting_room_event_id` - The waiting room event ID, which can be obtained by calling the [ListWaitingRoomEvents](https://help.aliyun.com/document_detail/2850279.html) operation.
+* `waiting_room_event_id` - (Int) The waiting room event ID, which can be obtained by calling the [ListWaitingRoomEvents](https://help.aliyun.com/document_detail/2850279.html) operation.
 
 ## Timeouts
 

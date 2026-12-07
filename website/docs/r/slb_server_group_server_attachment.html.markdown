@@ -103,14 +103,14 @@ resource "alicloud_slb_server_group_server_attachment" "server_attachment" {
 
 The following arguments are supported:
 
-* `server_group_id` - (Required, ForceNew) The ID of the server group.
-* `server_id` - (Required, ForceNew) The ID of the backend server. You can specify the ID of an Elastic Compute Service (ECS) instance or an elastic network interface (ENI).
-* `port` - (Required, ForceNew) The port that is used by the backend server. Valid values: `1` to `65535`.
-* `type` - (Optional, ForceNew, Computed) The type of backend server. Valid values: `ecs`, `eni`, `eci`.
+* `server_group_id` - (Required, ForceNew, String) The ID of the server group.
+* `server_id` - (Required, ForceNew, String) The ID of the backend server. You can specify the ID of an Elastic Compute Service (ECS) instance or an elastic network interface (ENI).
+* `port` - (Required, ForceNew, Int) The port that is used by the backend server. Valid values: `1` to `65535`.
+* `type` - (Optional, ForceNew, Computed, String) The type of backend server. Valid values: `ecs`, `eni`, `eci`.
 
   -> **NOTE:** From version 1.246.0, `type` can be set to `eci`.
-* `weight` - (Optional, ForceNew, Computed) The weight of the backend server. Valid values: `0` to `100`. Default value: `100`. If the value is set to `0`, no requests are forwarded to the backend server.
-* `description` - (Optional, ForceNew, Computed) The description of the backend server.
+* `weight` - (Optional, ForceNew, Computed, Int) The weight of the backend server. Valid values: `0` to `100`. Default value: `100`. If the value is set to `0`, no requests are forwarded to the backend server.
+* `description` - (Optional, ForceNew, Computed, String) The description of the backend server.
 
 ## Attributes Reference
 

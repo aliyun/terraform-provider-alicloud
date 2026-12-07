@@ -32,19 +32,19 @@ output "alicloud_alb_ascript_example_id" {
 
 The following arguments are supported:
 
-* `enable_details` - (Optional) Default to `false`. Set it to `true` can output more details about resource attributes.
-* `ids` - (Optional, Computed) A list of AScript IDs.
-* `ascript_name` - (Optional) Script name.
-* `listener_id` - (Optional) Listener ID of script attribution
-* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
-* `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
+* `enable_details` - (Optional, Bool) Default to `false`. Set it to `true` can output more details about resource attributes.
+* `ids` - (Optional, Computed, List) A list of AScript IDs.
+* `ascript_name` - (Optional, String) Script name.
+* `listener_id` - (Optional, String) Listener ID of script attribution
+* `name_regex` - (Optional, String) A regex string to filter results by Group Metric Rule name.
+* `output_file` - (Optional, String) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
 
 The following attributes are exported in addition to the arguments listed above:
 
-* `ids` - A list of AScript IDs.
-* `names` - A list of name of AScripts.
+* `ids` - (List) A list of AScript IDs.
+* `names` - (List) A list of name of AScripts.
 * `ascripts` - A list of AScript Entries.
 
 ---
@@ -53,17 +53,17 @@ The following attributes are exported in addition to the arguments listed above:
 
 The ascripts supports the following attributes:
 
-* `id` - The ID of the AScript.
-* `ascript_id` - Script identification.
-* `ascript_name` - Script name.
-* `enabled` - Whether scripts are enabled.
-* `ext_attribute_enabled` - Whether extension parameters are enabled.
+* `id` - (String) The ID of the AScript.
+* `ascript_id` - (String) Script identification.
+* `ascript_name` - (String) Script name.
+* `enabled` - (Bool) Whether scripts are enabled.
+* `ext_attribute_enabled` - (Bool) Whether extension parameters are enabled.
 * `ext_attributes` - Extended attribute list.
-* `listener_id` - Listener ID of script attribution.
-* `load_balancer_id` - The ID of the load balancer to which the listener belongs.
-* `position` - Script execution location.
-* `script_content` - Script content.
-* `status` - Script status.
+* `listener_id` - (String) Listener ID of script attribution.
+* `load_balancer_id` - (String) The ID of the load balancer to which the listener belongs.
+* `position` - (String) Script execution location.
+* `script_content` - (String) Script content.
+* `status` - (String) Script status.
 
 ---
 
@@ -71,5 +71,5 @@ The ascripts supports the following attributes:
 
 The ext_attributes supports the following attributes:
 
-* `attribute_key` - The key of the extended attribute.
-* `attribute_value` - The value of the extended attribute.
+* `attribute_key` - (String) The key of the extended attribute.
+* `attribute_value` - (String) The value of the extended attribute.

@@ -51,7 +51,7 @@ Terraform cannot destroy resource `alicloud_cloud_firewall_policy_advanced_confi
 
 The following arguments are supported:
 
-* `internet_switch` - (Required) Access control policy strict mode of on-state. Valid values:
+* `internet_switch` - (Required, String) Access control policy strict mode of on-state. Valid values:
   - `on`: strict mode enabled.
   - `off`: strict mode is turned off.
 

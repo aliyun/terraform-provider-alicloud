@@ -85,32 +85,32 @@ resource "alicloud_rds_instance_cross_backup_policy" "default" {
 
 The following arguments are supported:
 
-* `instance_id` - (Required, ForceNew) The ID of the instance.
-* `log_backup_enabled` - (Optional, Computed) The status of the cross-region log backup feature on the instance. Valid values:
+* `instance_id` - (Required, ForceNew, String) The ID of the instance.
+* `log_backup_enabled` - (Optional, Computed, String) The status of the cross-region log backup feature on the instance. Valid values:
   - Enable: Enables the feature.
   - Disabled: Disables the feature.
-* `cross_backup_region` - (Required) The ID of the destination region where the cross-region backup files of the instance are stored.
-* `retention` - (Optional, Computed) The number of days for which the cross-region backup files of the instance are retained. Valid values: `7` to `1825`. Default value: `7`.
+* `cross_backup_region` - (Required, String) The ID of the destination region where the cross-region backup files of the instance are stored.
+* `retention` - (Optional, Computed, Int) The number of days for which the cross-region backup files of the instance are retained. Valid values: `7` to `1825`. Default value: `7`.
 
 ## Attributes Reference
 
 The following attributes are exported:
 
 * `id` - The Id of DB instance.
-* `backup_enabled` - The status of the overall cross-region backup switch on the instance. Valid values:
+* `backup_enabled` - (String) The status of the overall cross-region backup switch on the instance. Valid values:
   - Disabled
   - Enable
-* `backup_enabled_time` - The time when cross-region backup was enabled on the instance. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
-* `log_backup_enabled_time` - The time when cross-region log backup was enabled on the instance. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
-* `db_instance_status` - The state of the instance. For more information, see Instance status.
-* `lock_mode` - The lock status of the instance. Valid values:
+* `backup_enabled_time` - (String) The time when cross-region backup was enabled on the instance. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
+* `log_backup_enabled_time` - (String) The time when cross-region log backup was enabled on the instance. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
+* `db_instance_status` - (String) The state of the instance. For more information, see Instance status.
+* `lock_mode` - (String) The lock status of the instance. Valid values:
   - Unlock: The instance is not locked.
   - ManualLock: The instance is manually locked.
   - LockByExpiration: The instance is locked upon expiration.
   - LockByRestoration: The instance is automatically locked before a rollback.
   - LockByDiskQuota: The instance is automatically locked because its storage space is exhausted. In this situation, the instance is inaccessible.
-* `retent_type` - The policy that is used to retain cross-region backups of the instance. Default value: `1`. The default value 1 indicate that cross-region backups are retained based on the specified retention period.
-* `cross_backup_type` - The policy that is used to save cross-region backups of the instance. Default value: `1`. The default value 1 indicates that all cross-region backups are saved.
+* `retent_type` - (String) The policy that is used to retain cross-region backups of the instance. Default value: `1`. The default value 1 indicate that cross-region backups are retained based on the specified retention period.
+* `cross_backup_type` - (String) The policy that is used to save cross-region backups of the instance. Default value: `1`. The default value 1 indicates that all cross-region backups are saved.
 
 ## Timeouts
 
