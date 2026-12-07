@@ -28,5 +28,14 @@ func ServicePackage() conns.ServicePackage {
 			{TypeName: "alicloud_kvstore_accounts", Factory: dataSourceAlicloudKvstoreAccounts},
 			{TypeName: "alicloud_redis_global_security_ip_groups", Factory: dataSourceAliCloudRedisGlobalSecurityIpGroups},
 		},
+		// The Tair AI gateway types are Framework-native (the platform v2 policy for new types);
+		// they live alongside the SDKv2 resources in the same ServicePackage and fwadapt adapts
+		// them into the provider.
+		Resources: []conns.Resource{
+			{TypeName: "alicloud_redis_tair_ai_gateway_instance", Factory: NewRedisTairAIGatewayInstanceResource},
+		},
+		DataSources: []conns.DataSource{
+			{TypeName: "alicloud_redis_tair_ai_gateway_instances", Factory: NewRedisTairAIGatewayInstancesDataSource},
+		},
 	}
 }
