@@ -30,14 +30,21 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `urls` - A list of record URLs.
-* `records` - A list of records. Each element contains the following attributes:
-  * `record_id` - The ID of the record.
-  * `domain_name` - The domain name associated with the record.
-  * `host_record` - The host record.
-  * `type` - The type of the record.
-  * `value` - The value of the record.
-  * `ttl` - The TTL of the record.
-  * `priority` - The priority of the MX record.
-  * `line` - The ISP line of the record.
-  * `status` - The status of the record.
-  * `locked` - Whether the record is locked.
+* `records` - A list of records.
+
+---
+
+### `records`
+
+The records supports the following attributes:
+
+* `record_id` - The ID of the record.
+* `domain_name` - The domain name associated with the record.
+* `host_record` - The host record.
+* `type` - The type of the record.
+* `value` - The value of the record.
+* `ttl` - The TTL of the record.
+* `priority` - The priority of the MX record.
+* `line` - The ISP line of the record.
+* `status` - The status of the record.
+* `locked` - Whether the record is locked.

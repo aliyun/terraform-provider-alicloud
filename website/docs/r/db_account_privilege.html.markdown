@@ -90,7 +90,7 @@ The following arguments are supported:
   - DDLOnly: (Available in 1.64.0+) This value is only for MySQL and MariaDB
   - DMLOnly: (Available in 1.64.0+) This value is only for MySQL and MariaDB
   - DBOwner: (Available in 1.64.0+) This value is only for SQL Server and PostgreSQL.
-    Default to "ReadOnly".
+    Default to `ReadOnly`.
 * `db_names` - (Required) List of specified database name.
 
 ## Attributes Reference

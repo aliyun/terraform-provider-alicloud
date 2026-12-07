@@ -51,10 +51,17 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.The value is formulated as ``.
 * `create_time` - The service trace creation timestamp, in milliseconds.
 * `service_trail` - Service trace configuration information.
-  * `config` - Service tracking on status. The value is:
   - **on:** Open
   - **off:** off.
-  * `update_time` - The timestamp of the last service update. Unit: milliseconds.
+
+---
+
+### `service_trail`
+
+The service_trail supports the following attributes:
+
+* `config` - Service tracking on status. The value is:
+* `update_time` - The timestamp of the last service update. Unit: milliseconds.
 
 ## Timeouts
 
@@ -68,5 +75,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 Threat Detection Sas Trail can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_threat_detection_sas_trail.example 
+$ terraform import alicloud_threat_detection_sas_trail.example
 ```

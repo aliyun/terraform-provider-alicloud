@@ -108,7 +108,7 @@ The following arguments are supported:
   - `DenyAll`: denies all traffic to the endpoint.
   - `AllowAll`: allows all traffic to the endpoint.
   - `AllowCustom`: allows traffic only to specified destinations in the endpoint.
-  
+
 ## Attributes Reference
 
 The following attributes are exported:

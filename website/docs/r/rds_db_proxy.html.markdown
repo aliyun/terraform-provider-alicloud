@@ -99,7 +99,7 @@ resource "alicloud_rds_db_proxy" "default" {
 The following arguments are supported:
 
 * `instance_id` - (Required, ForceNew) The Id of instance that can run database.
-* `db_proxy_instance_num` - (Required)The number of proxy instances that are enabled. Valid values: 1 to 60.
+* `db_proxy_instance_num` - (Required)The number of proxy instances that are enabled. Valid values: `1` to `60`.
 * `instance_network_type` - (Required, ForceNew)The network type of the instance. Set the value to VPC.
 * `vpc_id` - (Required, ForceNew)The ID of the virtual private cloud (VPC) to which the instance belongs.
 * `vswitch_id` - (Required, ForceNew)The ID of the vSwitch that is associated with the specified VPC.
@@ -116,7 +116,7 @@ The following arguments are supported:
   -> **NOTE:** Note If you set the EffectiveTime parameter to SpecificTime, you must specify the EffectiveSpecificTime parameter.
 
 * `effective_specific_time` - (Optional) The point in time at which you want to apply the new database proxy settings. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
-* `read_only_instance_max_delay_time` - (Optional) The maximum latency threshold that is allowed for read/write splitting. If the latency on a read-only instance exceeds the threshold that you specified, ApsaraDB RDS no longer forwards read requests to the read-only instance. If you do not specify this parameter, the default value of this parameter is retained. Unit: seconds. Valid values: 0 to 3600.
+* `read_only_instance_max_delay_time` - (Optional) The maximum latency threshold that is allowed for read/write splitting. If the latency on a read-only instance exceeds the threshold that you specified, ApsaraDB RDS no longer forwards read requests to the read-only instance. If you do not specify this parameter, the default value of this parameter is retained. Unit: seconds. Valid values: `0` to `3600`.
 
   -> **NOTE:** Note If the instance runs PostgreSQL, you can enable only the read/write splitting feature, which is specified by ReadWriteSpliting.
 
@@ -136,7 +136,7 @@ The following arguments are supported:
 
   -> **NOTE:** Note If you set the ReadOnlyInstanceDistributionType parameter to Custom, you must specify the ReadOnlyInstanceWeight parameter.
 
-* `read_only_instance_weight` - (Optional) A list of the read weights of the instance and its read-only instances.  It contains two sub-fields(instance_id and weight). Read weights increase in increments of 100, and the maximum read weight is 10000. See [`read_only_instance_weight`](#read_only_instance_weight) below.
+* `read_only_instance_weight` - (Optional) A list of the read weights of the instance and its read-only instances.  It contains two sub-fields(`instance_id` and weight). Read weights increase in increments of 100, and the maximum read weight is 10000. See [`read_only_instance_weight`](#read_only_instance_weight) below.
 * `db_proxy_endpoint_read_write_mode` - (Optional) The read and write attributes of the proxy terminal. Valid values:
   - ReadWrite: The proxy terminal connects to the primary instance and can receive both read and write requests.
   - ReadOnly: The proxy terminal does not connect to the primary instance and can receive only read requests. This is the default value.
@@ -153,6 +153,8 @@ The following arguments are supported:
   - SpecificTime: ApsaraDB RDS performs the upgrade at a specified point in time.
 * `switch_time` - (Optional) The point in time at which you want to upgrade the database proxy version of the instance. Specify the time in the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time must be in UTC.
 * `resource_group_id` - (Optional) The ID of the resource group.
+
+---
 
 ### `read_only_instance_weight`
 

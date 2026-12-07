@@ -60,6 +60,8 @@ The following arguments are supported:
 * `sources` - (Required) Sources. See [`sources`](#sources) below.
 * `status` - (Optional) The status of DCDN Ipa Domain. Valid values: `online`, `offline`. Default to `online`.
 
+---
+
 ### `sources`
 
 The sources supports the following:

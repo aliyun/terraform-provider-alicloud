@@ -51,16 +51,16 @@ The following arguments are supported:
 
 * `account_id` - (Optional, ForceNew, Computed) Account UID
 
-1. If the user is a primary account, the AccountId format is UID.  
+1. If the user is a primary account, the AccountId format is UID.
    Example: 200231703336555555
 
-2. If the user is a RAM user, the AccountId format is p4_UID.  
+2. If the user is a RAM user, the AccountId format is p4_UID.
    Example: p4_200531704446555555
 
-3. If the user is a RAM role, the AccountId format is v4_UID.  
+3. If the user is a RAM role, the AccountId format is v4_UID.
    Example: v4_300007628597555555
 
-* `tenant_role` - (Optional, ForceNew, Computed) Tenant role. By default, admin and super_administrator are available. You can add more roles in the console.
+* `tenant_role` - (Optional, ForceNew, Computed) Tenant role. By default, admin and `super_administrator` are available. You can add more roles in the console.
 
 ## Attributes Reference
 

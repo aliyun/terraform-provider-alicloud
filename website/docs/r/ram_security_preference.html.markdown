@@ -68,8 +68,8 @@ The following arguments are supported:
 Configure a maximum of 40 logon masks, with a total length of 512 characters.
 
 * `login_session_duration` - (Optional, Computed, Int) The validity period of the logon session of RAM users.
-Valid values: 1 to 24. Unit: hours.
-Default value: 6.
+Valid values: `1` to `24`. Unit: hours.
+Default value: `6`.
 * `max_idle_days_for_access_keys` - (Optional, Computed, Int, Available since v1.268.0) The maximum idle time (in days) of an access key for a RAM user. After the access key is not used for this period, it is automatically disabled on the next day. Possible values are `90`, `180`, `365`, `730`. Defaults to `730`.
 * `max_idle_days_for_users` - (Optional, Computed, Int, Available since v1.268.0) The maximum idle time (days) of the RAM user. If the RAM user has the console logon enabled, the console logon will be automatically disabled on the next day after the continuous logon time (excluding SSO logon time) reaches this time. Possible values are `90`, `180`, `365`, `730`. Defaults to `730`.
 * `mfa_operation_for_login` - (Optional, Computed, Available since v1.248.0) MFA must be used during logon (replace the original EnforceMFAForLogin parameter, the original parameter is still valid, we recommend that you update it to a new parameter). Value:
@@ -108,5 +108,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 RAM Security Preference can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_ram_security_preference.example 
+$ terraform import alicloud_ram_security_preference.example
 ```

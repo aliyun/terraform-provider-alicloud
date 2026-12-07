@@ -72,6 +72,8 @@ The following arguments are supported:
 * `policy_name` - (Required) The name of the resource
 * `type` - (Required, ForceNew) Type
 
+---
+
 ### `content`
 
 The content supports the following:
@@ -81,7 +83,7 @@ The content supports the following:
 * `enable_drop_icmp` - (Optional) Switch to discard ICMP.
 * `enable_intelligence` - (Optional) Whether the intelligent switch is on.
 * `finger_print_rule_list` - (Optional) Fingerprint Rules. See [`finger_print_rule_list`](#content-finger_print_rule_list) below.
-* `intelligence_level` - (Optional) Smart mode. Valid values: weak, hard, and default.
+* `intelligence_level` - (Optional) Smart mode. Valid values: `weak`, `hard`, and `default`.
 * `layer4_rule_list` - (Optional) L4 protection rules. See [`layer4_rule_list`](#content-layer4_rule_list) below.
 * `port_rule_list` - (Optional) Port Rule List. See [`port_rule_list`](#content-port_rule_list) below.
 * `reflect_block_udp_port_list` - (Optional) Reflective port filtering.
@@ -91,6 +93,8 @@ The content supports the following:
 * `source_limit` - (Optional) Do not fill in when the source speed limit is deleted. See [`source_limit`](#content-source_limit) below.
 * `whiten_gfbr_nets` - (Optional) Add white high protection back to source network segment switch.
 
+---
+
 ### `content-finger_print_rule_list`
 
 The content-finger_print_rule_list supports the following:
@@ -98,16 +102,18 @@ The content-finger_print_rule_list supports the following:
 * `dst_port_end` - (Required) End of destination port 0-65535.
 * `dst_port_start` - (Required) Destination Port start 0-65535.
 * `finger_print_rule_id` - (Optional) The UUID of the rule is required to be deleted and modified, and it is not required to be created.
-* `match_action` - (Required) Actions. Currently, drop, accept, session_rate, and ip_rate are supported.
+* `match_action` - (Required) Actions. Currently, drop, accept, `session_rate`, and `ip_rate` are supported.
 * `max_pkt_len` - (Required) Maximum bag length.
 * `min_pkt_len` - (Required) Minimum package length.
 * `offset` - (Optional) Offset.
-* `payload_bytes` - (Optional) Load match, hexadecimal string; Similar to 'abcd'.
+* `payload_bytes` - (Optional) Load match, hexadecimal string; Similar to `abcd`.
 * `protocol` - (Required) Protocol, tcp or udp.
 * `rate_value` - (Optional) Speed limit value 1-100000.
 * `seq_no` - (Required) Serial number 1-100 ● Affects the order issued by the bottom layer ● The larger the number, the lower it is.
 * `src_port_end` - (Required) Source Port end 0-65535.
 * `src_port_start` - (Required) Source port start 0-65535.
+
+---
 
 ### `content-layer4_rule_list`
 
@@ -120,6 +126,8 @@ The content-layer4_rule_list supports the following:
 * `method` - (Required) Char indicates a string match hex match.
 * `name` - (Required) Rule Name.
 * `priority` - (Required) 1-100, priority, the lower the number, the higher the priority.
+
+---
 
 ### `content-port_rule_list`
 
@@ -134,6 +142,8 @@ The content-port_rule_list supports the following:
 * `src_port_end` - (Required) Source Port end 0-65535.
 * `src_port_start` - (Required) Source port start 0-65535.
 
+---
+
 ### `content-source_block_list`
 
 The content-source_block_list supports the following:
@@ -143,6 +153,8 @@ The content-source_block_list supports the following:
 * `exceed_limit_times` - (Required) The number of times the speed limit is exceeded in a statistical period ranges from 1 to 1200.
 * `type` - (Required) The type of black is optional source PPS speed limit Black: 3 source BPS speed limit Black: 4 SYNPPS speed limit Black: 5 SYNBPS speed limit Black: 6.
 
+---
+
 ### `content-source_limit`
 
 The content-source_limit supports the following:
@@ -151,6 +163,8 @@ The content-source_limit supports the following:
 * `pps` - (Optional) Pps range 32~500000.
 * `syn_bps` - (Optional) SynBps range 1024~268435456.
 * `syn_pps` - (Optional) SynPps range 1~100000.
+
+---
 
 ### `content-layer4_rule_list-condition_list`
 

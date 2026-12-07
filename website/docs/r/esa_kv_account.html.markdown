@@ -57,5 +57,5 @@ The `timeouts` block allows you to specify [timeouts](https://developer.hashicor
 ESA Kv Account can be imported using the id, e.g.
 
 ```shell
-$ terraform import alicloud_esa_kv_account.example 
+$ terraform import alicloud_esa_kv_account.example
 ```

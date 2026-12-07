@@ -99,7 +99,7 @@ Value:
 * `file_system_id` - (Required, ForceNew) The ID of the file system.
 * `protocol_spec` - (Required, ForceNew) The specification of the protocol machine cluster.
   - Value range: General、CL1、CL2
-  - Default value: General
+  - Default value: `General`
 * `protocol_throughput` - (Optional, ForceNew, Computed, Int) The throughput of the protocol service. Unit: MB/s.
 * `protocol_type` - (Required, ForceNew) The protocol type supported by the protocol service.
 

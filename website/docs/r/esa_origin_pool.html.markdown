@@ -109,6 +109,8 @@ The following arguments are supported:
 * `origins` - (Optional, Set) The Source station information added to the source address pool. Multiple Source stations use arrays to transfer values. See [`origins`](#origins) below.
 * `site_id` - (Required, ForceNew) The site ID.
 
+---
+
 ### `origins`
 
 The origins supports the following:
@@ -131,18 +133,20 @@ The origins supports the following:
   - `ipv6_first`: Prioritizes IPv6 origins.
   - `follow`: Uses the same IP protocol version as the client's request.
 
+---
+
 ### `origins-auth_conf`
 
 The origins-auth_conf supports the following:
 
-* `access_key` - (Optional) The AccessKey to be passed when AuthType is set to private_cross_account or private.
+* `access_key` - (Optional) The AccessKey to be passed when AuthType is set to `private_cross_account` or private.
 * `auth_type` - (Optional) Authentication type.
   - `public`: public read/write, which is used when the source station is OSS or S3 and is public read/write;
   - `private_same_account`: Used when the same account is private, the source station is OSS, and the authentication type is private authentication of the same account;
   - `private_cross_account`: private cross-account, used when the origin station is OSS and the authentication type is cross-account private authentication;
   - `private`: Used when the source station is S3 and the authentication type is private.
 * `region` - (Optional) The Region of the source station to be transmitted when the source station is AWS S3.
-* `secret_key` - (Optional) The SecretKey to be passed when AuthType is set to private_cross_account or private.
+* `secret_key` - (Optional) The SecretKey to be passed when AuthType is set to `private_cross_account` or private.
 * `version` - (Optional) The signature version to be transmitted when the source station is AWS S3.
 
 ## Attributes Reference
@@ -152,7 +156,14 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.The value is formulated as `<site_id>:<origin_pool_id>`.
 * `origin_pool_id` - OriginPool Id
 * `origins` - The Source station information added to the source address pool. Multiple Source stations use arrays to transfer values.
-  * `origin_id` - Origin ID.
+
+---
+
+### `origins`
+
+The origins supports the following attributes:
+
+* `origin_id` - Origin ID.
 
 ## Timeouts
 

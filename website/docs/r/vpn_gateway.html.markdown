@@ -93,7 +93,7 @@ The following arguments are supported:
 * `auto_propagate` - (Optional) Whether to automatically propagate the BGP route to the VPC. Value:  true: Propagate automatically.  false: does not propagate automatically.
 * `bandwidth` - (Required, ForceNew) The Bandwidth specification of the VPN gateway. Unit: Mbps.  If you want to create a public VPN gateway, the value is 5, 10, 20, 50, 100, 200, 500, or 1000. If you want to create a private VPN gateway, the value is 200 or 1000.
 * `description` - (Optional) The description of the VPN gateway.
-* `disaster_recovery_vswitch_id` - (Optional, ForceNew) The ID of the backup VSwitch to which the VPN gateway is attached.
+* `disaster_recovery_vswitch_id` - (Optional) The ID of the backup VSwitch to which the VPN gateway is attached.
 * `network_type` - (Optional, ForceNew) The network type of the VPN gateway. Value:  public (default): public VPN gateway. private: private network VPN gateway.
 * `payment_type` - (Optional, ForceNew, Computed) Type of payment. Value: Subscription: prepaid PayAsYouGo: Post-paid.
 * `resource_group_id` - (Optional, Computed) The ID of the resource group.
@@ -103,14 +103,14 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew) The ID of the VPC to which the VPN gateway belongs.
 * `vpn_gateway_name` - (Optional) The name of the VPN gateway.
 * `vpn_type` - (Optional, ForceNew) The VPN gateway type. Value:  Normal (default): Normal type. NationalStandard: National Secret type.
-* `period` - (Optional) The filed is only required while the InstanceChargeType is PrePaid. Valid values: [1-9, 12, 24, 36]. Default to 1.
+* `period` - (Optional) The filed is only required while the InstanceChargeType is PrePaid. Valid values: `1-9`, `12`, `24`, `36`. Default to `1`.
 * `enable_ipsec` - (Optional) Enable or Disable IPSec VPN. At least one type of VPN should be enabled.
 * `enable_ssl` - (Optional) Enable or Disable SSL VPN.  At least one type of VPN should be enabled.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `instance_charge_type` - (Deprecated since v1.216.0). Field 'instance_charge_type' has been deprecated from provider version 1.216.0. New field 'payment_type' instead.
-* `name` - (Deprecated since v1.216.0). Field 'name' has been deprecated from provider version 1.216.0. New field 'vpn_gateway_name' instead.
+* `instance_charge_type` - (Deprecated since v1.216.0). Field `instance_charge_type` has been deprecated from provider version 1.216.0. New field `payment_type` instead.
+* `name` - (Deprecated since v1.216.0). Field `name` has been deprecated from provider version 1.216.0. New field `vpn_gateway_name` instead.
 
 ## Attributes Reference
 

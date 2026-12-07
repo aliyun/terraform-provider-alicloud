@@ -1,11 +1,16 @@
 package cloudmonitorservice_test
 
 import (
+	"encoding/json"
 	"fmt"
 	"log"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"reflect"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/PaesslerAG/jsonpath"
@@ -13,12 +18,14 @@ import (
 	"github.com/alibabacloud-go/tea-rpc/client"
 	util "github.com/alibabacloud-go/tea-utils/service"
 	"github.com/alibabacloud-go/tea/tea"
+	"github.com/aliyun/credentials-go/credentials"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/acctest"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/connectivity"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/errs"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/helper"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/service/cloudmonitorservice"
 	"github.com/aliyun/terraform-provider-alicloud/alicloud/sweep"
+	"github.com/google/uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	tfacctest "github.com/hashicorp/terraform-plugin-testing/helper/acctest"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -105,6 +112,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testAcc%sCmsGroupMetricRuletf-testacc-rule-name%d", acctest.DefaultRegionToTest, rand)
+	ruleID := uuid.NewString()
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceAliCloudCmsGroupMetricRuleBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -115,7 +123,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"rule_id":                "4a9a8978-a9cc-55ca-aa7c-530ccd91ae57",
+					"rule_id":                ruleID,
 					"group_id":               "${alicloud_cms_monitor_group.default.id}",
 					"group_metric_rule_name": name,
 					"metric_name":            "disk_writebytes",
@@ -135,7 +143,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"rule_id":                "4a9a8978-a9cc-55ca-aa7c-530ccd91ae57",
+						"rule_id":                ruleID,
 						"group_id":               acctest.CHECKSET,
 						"group_metric_rule_name": name,
 						"metric_name":            "disk_writebytes",
@@ -256,6 +264,38 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 			},
 			{
 				Config: testAccConfig(map[string]interface{}{
+					"interval": "60",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"interval": "60",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"category"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"interval": "90",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"interval": "90",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"category"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
 					"targets": []map[string]interface{}{
 						{
 							"id":          "1",
@@ -338,7 +378,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"category", "interval"},
+				ImportStateVerifyIgnore: []string{"category"},
 			},
 		},
 	})
@@ -355,6 +395,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 	testAccCheck := rac.ResourceAttrMapUpdateSet()
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testAcc%sCmsGroupMetricRuletf-testacc-rule-name%d", acctest.DefaultRegionToTest, rand)
+	ruleID := uuid.NewString()
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceAliCloudCmsGroupMetricRuleBasicDependence)
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
@@ -366,7 +407,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccConfig(map[string]interface{}{
-					"rule_id":                "4a9a8978-a9cc-55ca-aa7c-530ccd91ae57",
+					"rule_id":                ruleID,
 					"group_id":               "${alicloud_cms_monitor_group.default.id}",
 					"group_metric_rule_name": name,
 					"metric_name":            "disk_writebytes",
@@ -420,7 +461,7 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 				}),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
-						"rule_id":                "4a9a8978-a9cc-55ca-aa7c-530ccd91ae57",
+						"rule_id":                ruleID,
 						"group_id":               acctest.CHECKSET,
 						"group_metric_rule_name": name,
 						"metric_name":            "disk_writebytes",
@@ -442,10 +483,135 @@ func TestAccAliCloudCmsGroupMetricRule_basic0_twin(t *testing.T) {
 				ResourceName:            resourceId,
 				ImportState:             true,
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{"category", "interval"},
+				ImportStateVerifyIgnore: []string{"category"},
 			},
 		},
 	})
+}
+
+func TestAccAliCloudCmsGroupMetricRule_interval_update(t *testing.T) {
+	var v map[string]interface{}
+	resourceId := "alicloud_cms_group_metric_rule.default"
+	ra := acctest.ResourceAttrInit(resourceId, resourceAliCloudCmsGroupMetricRuleMap)
+	rc := acctest.ResourceCheckInitWithDescribeMethod(resourceId, &v, func() interface{} {
+		return cloudmonitorservice.NewCmsService(acctest.Provider.Meta().(*connectivity.AliyunClient))
+	}, "DescribeCmsGroupMetricRule")
+	rac := acctest.ResourceAttrCheckInit(rc, ra)
+	testAccCheck := rac.ResourceAttrMapUpdateSet()
+	rand := tfacctest.RandIntRange(10000, 99999)
+	ruleId := fmt.Sprintf("4a9a8978-a9cc-55ca-aa7c-%012d", rand)
+	name := fmt.Sprintf("tf-testAcc%sCmsGroupMetricRuleInterval%d", acctest.DefaultRegionToTest, rand)
+	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, resourceAliCloudCmsGroupMetricRuleIntervalDependence)
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			acctest.PreCheck(t)
+		},
+		ProtoV5ProviderFactories: acctest.ProtoV5ProviderFactories(),
+		CheckDestroy:             rac.CheckResourceDestroy(),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"rule_id":                ruleId,
+					"group_id":               "${alicloud_cms_monitor_group.default.id}",
+					"group_metric_rule_name": name,
+					"metric_name":            "disk_writebytes",
+					"namespace":              "acs_ecs_dashboard",
+					"contact_groups":         "${alicloud_cms_alarm_contact_group.default.id}",
+					"interval":               "60",
+					"period":                 180,
+					"silence_time":           85800,
+					"escalations": []map[string]interface{}{
+						{
+							"critical": []map[string]interface{}{
+								{
+									"comparison_operator": "GreaterThanOrEqualToThreshold",
+									"statistics":          "Average",
+									"threshold":           "90",
+									"times":               "1",
+								},
+							},
+						},
+					},
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"rule_id":                ruleId,
+						"group_id":               acctest.CHECKSET,
+						"group_metric_rule_name": name,
+						"metric_name":            "disk_writebytes",
+						"namespace":              "acs_ecs_dashboard",
+						"contact_groups":         acctest.CHECKSET,
+						"interval":               "60",
+						"period":                 "180",
+						"silence_time":           "85800",
+						"escalations.#":          "1",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"category"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"interval": "90",
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"rule_id":                ruleId,
+						"group_id":               acctest.CHECKSET,
+						"group_metric_rule_name": name,
+						"metric_name":            "disk_writebytes",
+						"contact_groups":         acctest.CHECKSET,
+						"escalations.#":          "1",
+						"interval":               "90",
+						"period":                 "180",
+						"silence_time":           "85800",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"category"},
+			},
+			{
+				Config: testAccConfig(map[string]interface{}{
+					"interval": acctest.REMOVEKEY,
+				}),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"rule_id":      ruleId,
+						"interval":     "90",
+						"period":       "180",
+						"silence_time": "85800",
+					}),
+				),
+			},
+			{
+				ResourceName:            resourceId,
+				ImportState:             true,
+				ImportStateVerify:       true,
+				ImportStateVerifyIgnore: []string{"category"},
+			},
+		},
+	})
+}
+
+func resourceAliCloudCmsGroupMetricRuleIntervalDependence(name string) string {
+	return fmt.Sprintf(`
+resource "alicloud_cms_monitor_group" "default" {
+  monitor_group_name = "%s-mg"
+  contact_groups     = [alicloud_cms_alarm_contact_group.default.id]
+}
+
+resource "alicloud_cms_alarm_contact_group" "default" {
+  alarm_contact_group_name = "%s-acg"
+  enable_subscribed        = false
+}`, name, name)
 }
 
 var resourceAliCloudCmsGroupMetricRuleMap = map[string]string{
@@ -485,6 +651,124 @@ func resourceAliCloudCmsGroupMetricRuleBasicDependence(name string) string {
   		contact_groups     = [alicloud_cms_alarm_contact_group.update.id]
 	}
 `, name)
+}
+
+func TestUnitAliCloudCmsGroupMetricRuleIntervalUpdate(t *testing.T) {
+	for _, tc := range []struct {
+		name             string
+		interval         string
+		responseInterval interface{}
+		wantInterval     string
+		wantPutCalls     int32
+	}{
+		{"changed", "90", 90, "90", 1},
+		{"unchanged", "60", "60", "60", 0},
+		{"remote_drift", "60", 120, "120", 0},
+		{"response_omits_interval", "90", nil, "90", 1},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := unitTestProviderResources()["alicloud_cms_group_metric_rule"]
+			attributes := map[string]interface{}{
+				"rule_id": "existing-rule", "group_id": "123", "group_metric_rule_name": "existing-rule",
+				"metric_name": "cpu_total", "namespace": "acs_ecs_dashboard", "interval": "60",
+			}
+			d := schema.TestResourceDataRaw(t, r.Schema, attributes)
+			d.SetId("existing-rule")
+			state := d.State()
+			diff, err := acctest.NewInstanceDiff("alicloud_cms_group_metric_rule", attributes, map[string]interface{}{"interval": tc.interval}, state)
+			if !assert.NoError(t, err) {
+				return
+			}
+			d, err = schema.InternalMap(r.Schema).Data(state, diff)
+			if !assert.NoError(t, err) {
+				return
+			}
+			for key := range diff.Attributes {
+				assert.Equal(t, "interval", key, "the regression must change only interval")
+			}
+			assert.False(t, d.IsNewResource())
+			// Capture the HTTP request because RpcPost can be inlined past monkey patches.
+			var putCalls int32
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if err := r.ParseForm(); err != nil {
+					t.Error(err)
+					return
+				}
+				switch r.Form.Get("Action") {
+				case "PutGroupMetricRule":
+					atomic.AddInt32(&putCalls, 1)
+					assert.Equal(t, "existing-rule", r.Form.Get("RuleId"))
+					assert.Equal(t, tc.interval, r.Form.Get("Interval"))
+					w.Header().Set("Content-Type", "application/json")
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{"Code": "200", "Success": true})
+				case "DescribeMetricRuleList":
+					object := map[string]interface{}{
+						"RuleId": "existing-rule", "Dimensions": "[]",
+						"Period": 60, "SilenceTime": 86400,
+					}
+					if tc.responseInterval != nil {
+						object["Interval"] = tc.responseInterval
+					}
+					w.Header().Set("Content-Type", "application/json")
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"Code":    "200",
+						"Success": true,
+						"Alarms": map[string]interface{}{
+							"Alarm": []interface{}{
+								object,
+							},
+						},
+					})
+				case "DescribeMetricRuleTargets":
+					w.Header().Set("Content-Type", "application/json")
+					_ = json.NewEncoder(w).Encode(map[string]interface{}{
+						"Code":    "200",
+						"Success": true,
+						"Targets": map[string]interface{}{"Target": []interface{}{}},
+					})
+				default:
+					t.Errorf("unexpected RPC action: %s", r.Form.Get("Action"))
+					w.WriteHeader(http.StatusBadRequest)
+				}
+			}))
+			defer server.Close()
+			credential, err := credentials.NewCredential(new(credentials.Config).SetType("access_key").SetAccessKeyId("mock-access-key").SetAccessKeySecret("mock-secret-key"))
+			if !assert.NoError(t, err) {
+				return
+			}
+			endpoint := strings.TrimPrefix(server.URL, "http://")
+			t.Setenv("NO_PROXY", endpoint)
+			conf := connectivity.Config{
+				RegionId:             "cn-hangzhou",
+				AccessKey:            "mock-access-key",
+				SecretKey:            "mock-secret-key",
+				Credential:           credential,
+				AccountType:          "Domestic",
+				SkipRegionValidation: true,
+				Protocol:             "http",
+				Endpoints:            new(sync.Map),
+				SignVersion:          new(sync.Map),
+			}
+			aliyunClient, err := connectivity.NewClient(&conf)
+			if !assert.NoError(t, err) {
+				return
+			}
+			conf.Endpoints.Store("cms", endpoint)
+			assert.NoError(t, r.Update(d, aliyunClient))
+			assert.Equal(t, tc.wantPutCalls, atomic.LoadInt32(&putCalls))
+			assert.Equal(t, "existing-rule", d.Id())
+			assert.Equal(t, tc.wantInterval, d.Get("interval"))
+
+			imported := schema.TestResourceDataRaw(t, r.Schema, map[string]interface{}{})
+			imported.SetId("existing-rule")
+			assert.NoError(t, r.Read(imported, aliyunClient))
+			wantImported := ""
+			if tc.responseInterval != nil {
+				wantImported = fmt.Sprint(tc.responseInterval)
+			}
+			assert.Equal(t, wantImported, imported.Get("interval"))
+		})
+	}
 }
 
 // lintignore: R001

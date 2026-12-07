@@ -108,6 +108,8 @@ The following arguments are supported:
 * `sub_region_pools` - (Optional) Address pools corresponding to secondary regions. When multiple secondary regions share a set of address pools, the keys can be concatenated with commas.
 * `ttl` - (Optional, Int) TTL value, the time-to-live for DNS records. The default value is 30. The value range is 10-600.
 
+---
+
 ### `adaptive_routing`
 
 The adaptive_routing supports the following:
@@ -115,6 +117,8 @@ The adaptive_routing supports the following:
 * `failover_across_pools` - (Optional) Whether to failover across pools.
   - `true`: Yes.
   - `false`: No.
+
+---
 
 ### `monitor`
 
@@ -129,7 +133,7 @@ The monitor supports the following:
 * `header` - (Optional) The HTTP headers to be included in the health check request.
 * `interval` - (Optional, Int) The monitoring interval, such as 60 seconds, checks the frequency.
 * `method` - (Optional) Monitor request methods, such as GET, methods in the HTTP protocol.
-* `monitoring_region` - (Optional, Computed) Probe Point Region, default to Global
+* `monitoring_region` - (Optional, Computed) Probe Point Region, default to `Global`
   - `Global`: Global.
   - `ChineseMainland`: Chinese mainland.
   - `OutsideChineseMainland`: Global (excluding the Chinese mainland).
@@ -138,12 +142,16 @@ The monitor supports the following:
 * `timeout` - (Optional, Int) The timeout for the health check, in seconds. The value range is 1-10.
 * `type` - (Optional) The type of monitor protocol, such as HTTP, used for health checks. When the value is off, it indicates that no check is performed.
 
+---
+
 ### `random_steering`
 
 The random_steering supports the following:
 
 * `default_weight` - (Optional, Int) The default round-robin weight, used for all pools that do not have individually specified weights. The value range is 0-100.
 * `pool_weights` - (Optional, Map) Weight configuration for each backend server pool, where the key is the pool ID and the value is the weight coefficient. The weight coefficient represents the proportion of relative traffic distribution.
+
+---
 
 ### `rules`
 
@@ -162,6 +170,8 @@ The rules supports the following:
 * `terminates` - (Optional) Whether to terminate the execution of subsequent rules.
   - `true`: Yes.
   - `false`: No.
+
+---
 
 ### `rules-fixed_response`
 

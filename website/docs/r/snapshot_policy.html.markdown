@@ -48,7 +48,7 @@ The following arguments are supported:
   - -1: The automatic snapshots are retained permanently.
   - [1, 65536]: The number of days retained.
 
-    Default value: -1.
+    Default value: `-1`.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 * `target_copy_regions` - (Optional) The target regions for cross-region copy.
 * `target_tags` - (Optional) The tags to be added to the snapshot. See [`target_tags`](#target_tags) below.
@@ -56,12 +56,16 @@ The following arguments are supported:
   - A maximum of 24 time points can be selected.
   - The format is  an JSON array of ["0", "1", … "23"] and the time points are separated by commas (,).
 
+---
+
 ### `copy_encryption_configuration`
 
 The copy_encryption_configuration supports the following:
 
 * `encrypted` - (Optional) Whether to encrypt the snapshot.
 * `kms_key_id` - (Optional) The KMS key ID used for encryption.
+
+---
 
 ### `target_tags`
 

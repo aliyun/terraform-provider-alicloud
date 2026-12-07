@@ -66,12 +66,16 @@ The following arguments are supported:
 
   -> **NOTE:** The parameter is immutable after resource creation. It only applies during resource creation and has no effect when modified post-creation.
 
+---
+
 ### `resource_properties`
 
 The resource_properties supports the following:
 
 * `property` - (Optional, Available since v1.274.0) The resource property.
 * `resource_arn` - (Optional, Available since v1.274.0) The ARN of the resource.
+
+---
 
 ### `resources`
 
@@ -81,7 +85,7 @@ The resources supports the following:
 
 The value range of N: 1 to 5, that is, a maximum of 5 shared resources are added at a time.
 
--> **NOTE:**  'Resources.N.ResourceId' and'resources. N.ResourceType' appear in pairs and need to be set at the same time.
+-> **NOTE:**  `Resources.N.ResourceId` and'resources. N.ResourceType' appear in pairs and need to be set at the same time.
 
 * `resource_type` - (Optional) Shared resource type.
 
@@ -89,7 +93,7 @@ The value range of N: 1 to 5, that is, a maximum of 5 shared resources are added
 
 For the types of resources that support sharing, see [Cloud services that support sharing](https://www.alibabacloud.com/help/en/resource-management/resource-sharing/product-overview/services-that-work-with-resource-sharing).
 
--> **NOTE:**  'Resources.N.ResourceId' and'resources. N.ResourceType' appear in pairs and need to be set at the same time.
+-> **NOTE:**  `Resources.N.ResourceId` and'resources. N.ResourceType' appear in pairs and need to be set at the same time.
 
 ## Attributes Reference
 

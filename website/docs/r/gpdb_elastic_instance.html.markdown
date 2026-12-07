@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_gpdb_elastic_instance
 
-Provides a AnalyticDB for PostgreSQL instance resource which storage type is flexible. Compared to the reserved storage ADB PG instance, you can scale up each disk and smoothly scale out nodes online.  
+Provides a AnalyticDB for PostgreSQL instance resource which storage type is flexible. Compared to the reserved storage ADB PG instance, you can scale up each disk and smoothly scale out nodes online.
 For more detail product introduction, see [AnalyticDB for PostgreSQL documentation](https://www.alibabacloud.com/help/doc-detail/141368.htm).
 
 -> **DEPRECATED:**  This resource  has been deprecated from version `1.147.0`. Please use new resource [alicloud_gpdb_instance](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/gpdb_instance).
@@ -68,10 +68,10 @@ The following arguments are supported:
 * `db_instance_description` - (Optional) The description of ADB PG instance. It is a string of 2 to 256 characters.
 * `instance_network_type` - (Optional, ForceNew) The network type of ADB PG instance. Only `VPC` supported now.
 * `payment_type` - (Optional, ForceNew) Valid values are `PayAsYouGo`, `Subscription`. Default to `PayAsYouGo`.
-* `payment_duration_unit` - (Optional) The unit of the subscription period. Valid values: `Month`, `Year`. It is valid when payment_type is `Subscription`.  
+* `payment_duration_unit` - (Optional) The unit of the subscription period. Valid values: `Month`, `Year`. It is valid when `payment_type` is `Subscription`.
 
   -> **NOTE:** Will not take effect after modifying `payment_duration_unit` for now, if you want to renew a PayAsYouGo instance, need to do in on aliyun console.
-* `payment_duration` - (Optional) The subscription period. Valid values: [1~12]. It is valid when payment_type is `Subscription`.  
+* `payment_duration` - (Optional) The subscription period. Valid values: `1~12`. It is valid when `payment_type` is `Subscription`.
 
   -> **NOTE:** Will not take effect after modifying `payment_duration` for now, if you want to renew a PayAsYouGo instance, need to do in on aliyun console.
 * `zone_id` - (Optional, ForceNew) The Zone to launch the ADB PG instance. If specified, must be consistent with the zone where the vswitch is located.

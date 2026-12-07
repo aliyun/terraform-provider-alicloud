@@ -29,7 +29,7 @@ Basic Usage
 
 ```terraform
 variable "name" {
-  default = "testacc"
+  default = "terraform-example"
 }
 
 data "alicloud_nas_zones" "default" {

@@ -20,7 +20,7 @@ After that, all of the two router interfaces will be active.
 
 -> **NOTE:** A integrated router interface connection tunnel requires both InitiatingSide and AcceptingSide configuring opposite router interface.
 
--> **NOTE:** Please remember to add a `depends_on` clause in the router interface connection from the InitiatingSide to the AcceptingSide, because the connection from the AcceptingSide to the InitiatingSide must be done first.
+-> **NOTE:** The router interface connection from the InitiatingSide to the AcceptingSide must reference the AcceptingSide connection, because the connection from the AcceptingSide to the InitiatingSide must be established first.
 
 ## Example Usage
 
@@ -72,9 +72,9 @@ resource "alicloud_router_interface" "opposite" {
 
 // A integrated router interface connection tunnel requires both InitiatingSide and AcceptingSide configuring opposite router interface.
 resource "alicloud_router_interface_connection" "foo" {
-  interface_id          = alicloud_router_interface.initiate.id
+  # This reference ensures that the accepting-side connection is established first.
+  interface_id          = alicloud_router_interface_connection.bar.opposite_interface_id
   opposite_interface_id = alicloud_router_interface.opposite.id
-  depends_on            = [alicloud_router_interface_connection.bar] // The connection must start from the accepting side.
 }
 
 resource "alicloud_router_interface_connection" "bar" {
@@ -92,10 +92,10 @@ resource "alicloud_router_interface_connection" "bar" {
 The following arguments are supported:
 
 * `interface_id` - (Required, ForceNew) One side router interface ID.
-* `opposite_interface_id` - (Required, ForceNew) Another side router interface ID. It must belong the specified "opposite_interface_owner_id" account.
-* `opposite_interface_owner_id` - (Optional, ForceNew) Another side router interface account ID. Log on to the Alibaba Cloud console, select User Info > Account Management to check the account ID. Default to [Provider account_id](https://www.terraform.io/docs/providers/alicloud/index.html#account_id).
-* `opposite_router_id` - (Optional, ForceNew) Another side router ID. It must belong the specified "opposite_interface_owner_id" account. It is valid when field "opposite_interface_owner_id" is specified.
-* `opposite_router_type` - (Optional, ForceNew) Another side router Type. Optional value: VRouter, VBR. It is valid when field "opposite_interface_owner_id" is specified.
+* `opposite_interface_id` - (Required, ForceNew) Another side router interface ID. It must belong the specified "`opposite_interface_owner_id`" account.
+* `opposite_interface_owner_id` - (Optional, ForceNew) Another side router interface account ID. Log on to the Alibaba Cloud console, select User Info > Account Management to check the account ID. When omitted, the [Provider `account_id`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs#account_id) is used.
+* `opposite_router_id` - (Optional, ForceNew) Another side router ID. It must belong the specified "`opposite_interface_owner_id`" account. It is valid when field "`opposite_interface_owner_id`" is specified.
+* `opposite_router_type` - (Optional, ForceNew) Another side router Type. Optional value: VRouter, VBR. It is valid when field "`opposite_interface_owner_id`" is specified.
 
   -> **NOTE:** The value of "opposite_interface_owner_id" or "account_id" must be main account and not be sub account.
 
@@ -103,7 +103,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - Router interface ID. The value is equal to "interface_id".
+* `id` - Router interface ID. The value is equal to "`interface_id`".
 
 ## Import
 

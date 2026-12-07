@@ -97,22 +97,26 @@ The following arguments are supported:
   - If you do not pass this parameter or if you leave its value empty, Domain is used by default.
 * `ttl` - (Optional, Int) The TTL of the record. Unit: seconds. If the value is 1, the TTL of the record is determined by the system.
 
+---
+
 ### `auth_conf`
 
 The auth_conf supports the following:
 
-* `access_key` - (Optional) The access key of the account to which the origin server belongs. This parameter is required when the SourceType is OSS, and AuthType is private_cross_account, or when the SourceType is S3 and AuthType is private.
+* `access_key` - (Optional) The access key of the account to which the origin server belongs. This parameter is required when the SourceType is OSS, and AuthType is `private_cross_account`, or when the SourceType is S3 and AuthType is private.
 * `auth_type` - (Optional) The authentication type of the origin server. Different origins support different authentication types. The type of origin refers to the SourceType parameter in this operation. If the type of origin is OSS or S3, you must specify the authentication type of the origin. Valid values:
   - `public`: public read. Select this value when the origin type is OSS or S3 and the origin access is public read.
   - `private`: private read. Select this value when the origin type is S3 and the origin access is private read.
   - `private_same_account`: private read under the same account. Select this value when the origin type is OSS, the origins belong to the same Alibaba Cloud account, and the origins have private read access.
   - `private_cross_account`(Available since v1.270.0): private read cross accounts. Select this value when the origin type is OSS, the origins belong to different Alibaba Cloud accounts, and the origins have private read access.
 * `region` - (Optional) The region of the origin. If the origin type is S3, you must specify this value. You can get the region information from the official website of S3.
-* `secret_key` - (Optional) The secret access key of the account to which the origin server belongs. This parameter is required when the SourceType is OSS, and AuthType is private_same_account, or when the SourceType is S3 and AuthType is private.
+* `secret_key` - (Optional) The secret access key of the account to which the origin server belongs. This parameter is required when the SourceType is OSS, and AuthType is `private_same_account`, or when the SourceType is S3 and AuthType is private.
 * `version` - (Optional) The version of the signature algorithm. This parameter is required when the origin type is S3 and AuthType is private. The following two types are supported:
   - `v2`
   - `v4`
   - If you leave this parameter empty, the default value v4 is used.
+
+---
 
 ### `data`
 

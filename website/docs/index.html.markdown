@@ -272,7 +272,7 @@ $ export TF_APPEND_USER_AGENT="ArgoAgent/argo-12345678 NodeID/1234 (Optional Ext
 
 ### Custom Product Sign Version
 
-Some Alibaba Cloud products support more than one API signature version. The provider lets you override the signature version per product through the [`sign_version`](#sign_version) block. Currently `oss` and `sls` are supported. Note that the OSS SDK client defaults to signature `v4` since v1.278.0 (it was `v1` in earlier versions); set `oss = "v1"` explicitly if you still need the legacy signature.
+Use the [`sign_version`](#sign_version) block to configure request signing for a provider instance. Set `default = "v4"` for an EO provider instance with the station's product endpoints and physical signing region. A separate public cloud provider instance can keep its existing signing behavior by omitting this setting. Product-specific values take precedence.
 
 Usage:
 
@@ -342,7 +342,7 @@ In addition to [generic `provider` arguments](https://developer.hashicorp.com/te
   It used to indicate caller identity's account type. Can also be set with the `ALIBABA_CLOUD_ACCOUNT_TYPE` environment variable. Valid values:
   - `Domestic`(Default): China-Site Account.
   - `International`: International-Site Account.
-  
+
 * `shared_credentials_file` - (Optional, Available since v1.49.0) This is the path to the shared credentials file.
   Can also be set with the `ALIBABA_CLOUD_CREDENTIALS_FILE` environment variable since v1.228.0.
   Environment variable `ALICLOUD_SHARED_CREDENTIALS_FILE` has been deprecated since v1.228.0.
@@ -365,7 +365,7 @@ In addition to [generic `provider` arguments](https://developer.hashicorp.com/te
 
 * `endpoints` - (Optional) An [`endpoints`](#endpoints) block to support custom endpoints.
 
-* `sign_version` - (Optional, Available since v1.215.0) A [`sign_version`](#sign_version) block to specify the signature version used for the API requests of certain cloud products (currently `oss` and `sls`). Only one `sign_version` block may be in the configuration.
+* `sign_version` - (Optional, Available since v1.215.0) A [`sign_version`](#sign_version) block to specify default and product-specific request signing. Only one block may be configured per provider instance.
 
 * `skip_region_validation` - (Optional, Available since v1.52.0) Skip static validation of region ID. Used by users of alternative AlibabaCloud-like APIs or users w/ access to regions that are not public (yet).
   Can also be set with the `ALICLOUD_SKIP_REGION_VALIDATION` environment variable since v1.287.0.
@@ -377,9 +377,9 @@ The length should not more than 1024(Before 1.283.0, it should not more than 128
 
 * `protocol` - (Optional, Available since v1.72.0) The Protocol of used by API request. Valid values: `HTTP` and `HTTPS`. Default to `HTTPS`.
 
-* `client_read_timeout` - (Optional, Available since v1.125.0) The maximum timeout in millisecond second of the client read request. Default to 60000. The value must be non-negative.
+* `client_read_timeout` - (Optional, Available since v1.125.0) The maximum timeout in millisecond second of the client read request. Default to `60000`. The value must be non-negative.
 
-* `client_connect_timeout` - (Optional, Available since v1.125.0) The maximum timeout in millisecond second of the client connection server. Default to 60000. The value must be non-negative.
+* `client_connect_timeout` - (Optional, Available since v1.125.0) The maximum timeout in millisecond second of the client connection server. Default to `60000`. The value must be non-negative.
 
 * `max_retry_timeout` - (Optional, Available since v1.183.0) The maximum retry timeout in second of the request. Default to `0`.
 
@@ -397,11 +397,11 @@ The length should not more than 1024(Before 1.283.0, it should not more than 128
 * `policy` - (Optional) A more restrictive policy to apply to the temporary credentials. This gives you a way to further restrict the permissions for the resulting temporary
   security credentials. You cannot use the passed policy to grant permissions that are in excess of those allowed by the access policy of the role that is being assumed.
 
-* `session_name` - (Optional) The session name to use when assuming the role. If omitted, 'terraform' is passed to the AssumeRole call as session name.
+* `session_name` - (Optional) The session name to use when assuming the role. If omitted, `terraform` is passed to the AssumeRole call as session name.
   Can also be set with the `ALIBABA_CLOUD_ROLE_SESSION_NAME` environment variable since v1.228.0.
   Environment variable `ALICLOUD_ASSUME_ROLE_SESSION_NAME` has been deprecated since v1.228.0.
 
-* `session_expiration` - (Optional) The time after which the established session for assuming role expires. Valid value range: [900-43200] seconds. Default to 3600 (in this case Alicloud use own default value). It supports environment variable `ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION`.
+* `session_expiration` - (Optional) The time after which the established session for assuming role expires. Valid value range: [900-43200] seconds. Default to `3600` (in this case Alicloud use own default value). It supports environment variable `ALICLOUD_ASSUME_ROLE_SESSION_EXPIRATION`.
 
 * `external_id` - (Optional, Available since v1.207.1) The external ID of the RAM role.
   This parameter is provided by an external party and is used to prevent the confused deputy problem.
@@ -421,20 +421,36 @@ The `assume_role_with_oidc` configuration block supports the following arguments
   Can also be set with the `ALIBABA_CLOUD_OIDC_TOKEN_FILE` environment variable.
   The file is re-read and the role is re-assumed whenever the STS session is about to expire, so applies longer than one session are supported
   as long as the file keeps containing a valid OIDC token.
-* `role_session_name` - (Optional) The session name to use when assuming the role. If omitted, 'terraform' is passed to the AssumeRoleWithOIDC call as session name.
+* `role_session_name` - (Optional) The session name to use when assuming the role. If omitted, `terraform` is passed to the AssumeRoleWithOIDC call as session name.
   Can also be set with the `ALIBABA_CLOUD_ROLE_SESSION_NAME` environment variable.
-* `session_expiration` - (Optional) The validity period of the STS token. Unit: seconds. Valid value range: 900 to 3600. Default value: 3600.
+* `session_expiration` - (Optional) The validity period of the STS token. Unit: seconds. Valid value range: 900 to 3600. Default value: `3600`.
 * `policy` - (Optional) The policy that specifies the permissions of the returned STS token. You can use this parameter to grant the STS token fewer permissions than the permissions granted to the RAM role.
 
 ### `sign_version`
 
-The `sign_version` configuration block overrides the signature version used by the SDK client of specific cloud products. See [Custom Product Sign Version](#custom-product-sign-version) for an example. The following arguments are supported:
+The `sign_version` configuration block applies to one provider instance. See [Custom Product Sign Version](#custom-product-sign-version) for an example.
+
+* `default` - (Optional) Set to `v4` to sign supported API requests with V4 using the configured physical region. Set the product endpoints for your EO station. For regions outside the built-in region list, use `skip_region_validation = true`. Omitting this setting preserves existing signing behavior. Explicit `oss`, `sls` and `mns` settings override the default for their respective products. The `alicloud_fc_*` resources and data sources built on the FC 1.0 client are signed with V4 as well. Calls that still use a legacy SDK send its original signature to the endpoint. An endpoint that requires V4 can reject those calls.
 
 * `oss` - (Optional) The signature version used by the OSS SDK client. Valid values: `v1`, `v4`. Starting from v1.278.0, the default value is changed from `v1` to `v4`; in earlier versions the default was `v1`. Set this field to `v1` explicitly if you need to keep using the legacy signature.
 
   -> **NOTE:** `v2` is no longer accepted starting from v1.278.0; the value will be treated as the default and the client will fall back to `v4`.
 
 * `sls` - (Optional) The signature version used by the SLS (Log Service) SDK client. Valid values: `v1`, `v4`. Defaults to `v1`. Full v4 signature support across all `alicloud_sls_*` / `alicloud_log_*` resources is available since v1.276.0.
+
+* `mns` - (Optional) The signature version used by the MNS message queue data plane requests. Valid values: `v1`, `v4`. Defaults to `v1`; setting `default = "v4"` (without an explicit `mns = "v1"`) signs the queue, topic, subscription and account-level (OpenService) operations of the deprecated `alicloud_mns_*` resources and data sources with V4. The `mns` (or `mns_endpoint`) endpoint and the provider `region` are used as the data plane endpoint and the physical signing region.
+
+* `ecs` - (Optional) Overrides `default` for the ECS calls this provider makes (including the `alicloud_regions` data source). Valid values: `v1`, `v4`. Takes effect only when `default = "v4"`; with any other default the legacy `v1` signature is used.
+
+* `cms` - (Optional) Overrides `default` for the CMS (Cloud Monitor) calls this provider makes (alarm contacts, contact groups and site monitors). Valid values: `v1`, `v4`. Takes effect only when `default = "v4"`; with any other default the legacy `v1` signature is used.
+
+* `nas` - (Optional) Overrides `default` for the NAS calls this provider makes (including the open-service call of the `alicloud_nas_service` data source). Valid values: `v1`, `v4`. Takes effect only when `default = "v4"`; with any other default the legacy `v1` signature is used.
+
+  -> **NOTE:** Unlike `oss` and `sls`, the `ecs`, `cms` and `nas` keys reject any other value at plan time — a misspelled version would otherwise silently fall back to the default signing path instead of the intended override.
+
+* `ots` - (Optional) The signature version used by the OTS (Tablestore) request paths: the control plane, the REST data plane, the table client, and the tunnel client. Set `default = "v4"` to enable V4; set `ots = "v1"` to keep OTS on its legacy signature under that default. An explicit `ots = "v4"` requires `default = "v4"`. Valid values: `v1`, `v4`. Defaults to `v1`. Under `v4` the instance endpoint set in the `endpoints` block (`ots` key) or the deprecated `ots_endpoint` argument is also used for the REST data plane.
+
+* `vpc` - (Optional) Overrides `default` for VPC requests, including cross-product VPC lookups. Set `v1` to keep legacy signing when `default = "v4"`, or `v4` to use V4. Other values fail validation.
 
 ### `features`
 
@@ -452,7 +468,7 @@ provider "alicloud" {
 
 The following arguments are supported:
 
-* `ecs_instance` - (Optional) An [`ecs_instance`](#features-ecs_instance) block that changes how the [alicloud_instance](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/instance) resource behaves. Only one `ecs_instance` block may be in the configuration.
+* `ecs_instance` - (Optional) An [`ecs_instance`](#features-ecs_instance) block that changes how the [`alicloud_instance`](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/resources/instance) resource behaves. Only one `ecs_instance` block may be in the configuration.
 
 ### `features-ecs_instance`
 
@@ -514,7 +530,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `gpdb` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom GPDB endpoints.
 
-* `kvstore` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom R-KVStore endpoints.
+* `kvstore` - (Optional, Deprecated) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom R-KVStore endpoints. Deprecated: use `r_kvstore` instead; this value still takes effect through the `r_kvstore` fallback when `r_kvstore` and `redisa` are not set.
 
 * `polardb` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom PolarDB endpoints.
 
@@ -613,7 +629,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 * `edas` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom EDAS endpoints.
 
 * `dmsenterprise` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom DMS Enterprise endpoints.
-  
+
 * `servicemesh` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom Service Mesh endpoints.
 
 * `computenest` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom computenest endpoints.
@@ -626,7 +642,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `eflo_controller` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom efloctrl endpoints.
 
-* `eflo_cnp` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom eflo_cnp endpoints.
+* `eflo_cnp` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `eflo_cnp` endpoints.
 
 * `srvcatalog` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom srvcatalog endpoints.
 
@@ -662,7 +678,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `ddosbasic` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ddosbasic endpoints.
 
-* `antiddos_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom antiddos_public endpoints.
+* `antiddos_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `antiddos_public` endpoints.
 
 * `smartag` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom smartag endpoints.
 
@@ -674,7 +690,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `edsuser` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom edsuser endpoints.
 
-* `eds_user` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom eds_user endpoints.
+* `eds_user` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `eds_user` endpoints.
 
 * `acr` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom acr endpoints.
 
@@ -684,7 +700,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `mhub` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom mhub endpoints.
 
-* `quickbi_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom quickbi_public endpoints.
+* `quickbi_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `quickbi_public` endpoints.
 
 * `gdb` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom gdb endpoints.
 
@@ -692,7 +708,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `devopsrdc` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom devopsrdc endpoints.
 
-* `swas_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom swas_open endpoints.
+* `swas_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `swas_open` endpoints.
 
 * `selectdb` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom selectdb endpoints.
 
@@ -700,13 +716,13 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `mscopensubscription` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom mscopensubscription endpoints.
 
-* `dataworks_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom dataworks_public endpoints.
+* `dataworks_public` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `dataworks_public` endpoints.
 
-* `hcs_sgw` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom hcs_sgw endpoints.
+* `hcs_sgw` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `hcs_sgw` endpoints.
 
 * `cloudphone` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom cloudphone endpoints.
 
-* `redisa` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom redisa endpoints.
+* `redisa` - (Optional, Deprecated) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom R-KVStore endpoints. Deprecated: use `r_kvstore` instead; this value still takes effect through the `r_kvstore` fallback when `r_kvstore` is not set.
 
 * `gwsecd` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom gwsecd endpoints.
 
@@ -724,7 +740,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `cds` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom cds endpoints.
 
-* `eventbridge` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom eventbridge_share endpoints.
+* `eventbridge` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `eventbridge_share` endpoints.
 
 * `sgw` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom sgw endpoints.
 
@@ -732,7 +748,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `ims` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ims endpoints.
 
-* `brain_industrial` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom brain_industrial endpoints.
+* `brain_industrial` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `brain_industrial` endpoints.
 
 * `ressharing` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ressharing endpoints.
 
@@ -748,7 +764,7 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `ros` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom ros endpoints.
 
-* `r_kvstore` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom r_kvstore endpoints.
+* `r_kvstore` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom R-KVStore endpoints. The deprecated `kvstore` and `redisa` keys are accepted aliases with lower precedence.
 
 * `config` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom config endpoints.
 
@@ -764,21 +780,21 @@ The `ecs_instance` configuration block applies to the [alicloud_instance](https:
 
 * `resourcemanager` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom resourcemanager endpoints.
 
-* `waf_openapi` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom waf_openapi endpoints.
+* `waf_openapi` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `waf_openapi` endpoints.
 
 * `cassandra` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom cassandra endpoints.
 
 * `polardbx` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom polardbx endpoints.
 
-* `fc_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom fc_open endpoints.
+* `fc_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `fc_open` endpoints.
 
 * `cloudapi` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom cloudapi endpoints.
 
 * `apig` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom apig endpoints.
 
-* `devops_rdc` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom devops_rdc endpoints.
+* `devops_rdc` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `devops_rdc` endpoints.
 
-* `mns_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom mns_open endpoints.
+* `mns_open` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom `mns_open` endpoints.
 
 * `rocketmq` - (Optional) Use this to override the default endpoint URL constructed from the `region`. It's typically used to connect to custom rocketmq endpoints.
 

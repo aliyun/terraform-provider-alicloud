@@ -102,8 +102,15 @@ The following attributes are exported:
 * `status` - The status of the resource
 * `user_provisioning_id` - The first ID of the resource
 * `user_provisioning_statistics` - User Provisioning statistics
-  * `failed_event_count` - Number of failed events
-  * `gmt_latest_sync` - Last Provisioning time
+
+---
+
+### `user_provisioning_statistics`
+
+The user_provisioning_statistics supports the following attributes:
+
+* `failed_event_count` - Number of failed events
+* `gmt_latest_sync` - Last Provisioning time
 
 ## Timeouts
 

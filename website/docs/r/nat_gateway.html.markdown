@@ -13,7 +13,7 @@ Provides a resource to create a VPC NAT Gateway.
 
 -> **NOTE:** Resource bandwidth packages will not be supported since 00:00 on November 4, 2017, and public IP can be replaced be elastic IPs.
 If a Nat Gateway has already bought some bandwidth packages, it can not bind elastic IP and you have to submit the [work order](https://selfservice.console.aliyun.com/ticket/createIndex) to solve.
-If you want to add public IP, you can use resource 'alicloud_eip_association' to bind several elastic IPs for one Nat Gateway.
+If you want to add public IP, you can use resource `alicloud_eip_association` to bind several elastic IPs for one Nat Gateway.
 
 -> **NOTE:** When you create an enhanced NAT gateway for the first time, the system automatically creates the service-linked role AliyunServiceRoleForNatgw. Then, the system attaches the permission policy AliyunServiceRolePolicyForNatgw to the role. This allows the NAT gateway to access other resources on Alibaba Cloud. For more information, see Service-linked roles.
 
@@ -109,12 +109,12 @@ The following arguments are supported:
 
 * `vpc_id` - (Required, ForceNew) The VPC ID.
 * `specification` - (Optional) The specification of the nat gateway. Valid values are `Small`, `Middle` and `Large`. Effective when `internet_charge_type` is `PayBySpec` and `network_type` is `internet`. Details refer to [Nat Gateway Specification](https://help.aliyun.com/document_detail/203500.html).
-* `nat_gateway_name` - (Optional, Available since v1.121.0) Name of the nat gateway. The value can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin or end with a hyphen, and must not begin with http:// or https://. Defaults to null.
-* `description` - (Optional) Description of the nat gateway, This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Defaults to null.
+* `nat_gateway_name` - (Optional, Available since v1.121.0) Name of the nat gateway. The value can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin or end with a hyphen, and must not begin with http:// or https://. Defaults to `null`.
+* `description` - (Optional) Description of the nat gateway, This description can have a string of 2 to 256 characters, It cannot begin with http:// or https://. Defaults to `null`.
 * `dry_run` - (Optional) Specifies whether to only precheck this request. Default value: `false`.
 * `force` - (Optional) Specifies whether to forcefully delete the NAT gateway.
 * `payment_type` - (Optional, ForceNew, Available since v1.121.0) The billing method of the NAT gateway. Valid values are `PayAsYouGo`. Default to `PayAsYouGo`.
-* `period` - (Optional, Available since v1.45.0) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Valid values: [1-9, 12, 24, 36]. At present, the provider does not support modify "period" and you can do that via web console.
+* `period` - (Optional, Available since v1.45.0) The duration that you will buy the resource, in month. It is valid when `payment_type` is `Subscription`. Valid values: `1-9`, `12`, `24`, `36`. At present, the provider does not support modify "period" and you can do that via web console.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 
@@ -147,12 +147,14 @@ The following arguments are supported:
 
   - `CrossAZ`: cross-zone disaster recovery (default). The NAT gateway is deployed across multiple zones.
   - `SingleAZ`: single-zone disaster recovery. The NAT gateway is deployed in a single zone.
-* `name` - (Optional, ForceNew, Deprecated since v1.121.0) Field `name` has been deprecated from provider version 1.121.0. New field `nat_gateway_name` instead.
+* `name` - (Optional, Deprecated since v1.121.0) Field `name` has been deprecated from provider version 1.121.0. New field `nat_gateway_name` instead.
 * `instance_charge_type` - (Optional, ForceNew, Deprecated since v1.121.0) Field `instance_charge_type` has been deprecated from provider version 1.121.0. New field `payment_type` instead.
 
   -> **NOTE:** From version 1.194.0, `eip_bind_mode` can be modified. If the `eip_bind_mode` parameter is set to `MULTI_BINDED` when the NAT gateway is created, you can change the value of this parameter from `MULTI_BINDED` to `NAT`. If the `eip_bind_mode` parameter is set to `NAT` when the NAT gateway is created, you cannot change the value of this parameter from `NAT` to `MULTI_BINDED`.
 
   -> **NOTE:** The `Normal` Nat Gateway has been offline and please using `Enhanced` Nat Gateway to get the better performance.
+
+---
 
 ### `access_mode`
 

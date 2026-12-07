@@ -75,6 +75,10 @@ func dataSourceAlicloudVpnCustomerGateways() *schema.Resource {
 							Type:     schema.TypeInt,
 							Computed: true,
 						},
+						"resource_group_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 					},
 				},
 			},
@@ -91,9 +95,7 @@ func dataSourceAlicloudVpnCgwsRead(d *schema.ResourceData, meta interface{}) err
 	var allCgws []vpc.CustomerGateway
 
 	for {
-		raw, err := client.WithVpcClient(func(vpcClient *vpc.Client) (interface{}, error) {
-			return vpcClient.DescribeCustomerGateways(request)
-		})
+		raw, err := client.VpcSdkRpc(request, vpc.CreateDescribeCustomerGatewaysResponse())
 		if err != nil {
 			return errs.WrapErrorf(err, errs.DataDefaultErrorMsg, "aliclioud_vpn_customer_gateways", request.GetActionName(), errs.AlibabaCloudSdkGoERROR)
 		}
@@ -160,12 +162,13 @@ func vpnCgwsDecriptionAttributes(d *schema.ResourceData, vpnSetTypes []vpc.Custo
 	var s []map[string]interface{}
 	for _, vpn := range vpnSetTypes {
 		mapping := map[string]interface{}{
-			"id":          vpn.CustomerGatewayId,
-			"name":        vpn.Name,
-			"ip_address":  vpn.IpAddress,
-			"description": vpn.Description,
-			"create_time": TimestampToStr(vpn.CreateTime),
-			"asn":         vpn.Asn,
+			"id":                vpn.CustomerGatewayId,
+			"name":              vpn.Name,
+			"ip_address":        vpn.IpAddress,
+			"description":       vpn.Description,
+			"create_time":       TimestampToStr(vpn.CreateTime),
+			"asn":               vpn.Asn,
+			"resource_group_id": vpn.ResourceGroupId,
 		}
 		ids = append(ids, vpn.CustomerGatewayId)
 		names = append(names, vpn.Name)

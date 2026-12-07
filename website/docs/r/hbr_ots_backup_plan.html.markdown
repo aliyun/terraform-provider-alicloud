@@ -126,6 +126,8 @@ The following arguments are supported:
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`.
 
+---
+
 ### `ots_detail`
 
 The ots_detail supports the following:
@@ -133,6 +135,8 @@ The ots_detail supports the following:
 * `table_names` - (Optional) The names of the destination tables in the Tablestore instance.
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`.
+
+---
 
 ### `rules`
 
@@ -150,10 +154,10 @@ The rules support the following:
 * `rule_name` - (Optional)  The name of the backup rule.
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`. `rule_name` should be unique for the specific user.
-* `backup_type` - (Optional) The name of the tableStore instance. Valid values: `COMPLETE`, `INCREMENTAL`.
+* `backup_type` - (Optional) The backup type. Valid values: `COMPLETE`, `INCREMENTAL`.
 
   -> **NOTE:** Required while source_type equals `OTS_TABLE`.
-* `disabled` - (Optional) Whether to disable the backup task. Valid values: true, false.
+* `disabled` - (Optional) Whether to disable the backup task. Valid values: `true`, `false`.
 
 ## Attributes Reference
 

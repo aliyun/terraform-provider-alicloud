@@ -87,6 +87,8 @@ The following arguments are supported:
 * `vpc_id` - (Required, ForceNew) The VPC ID.
 * `vpc_region_id` - (Required, ForceNew) The Region of the VPC.
 
+---
+
 ### `ip_configs`
 
 The ip_configs supports the following:

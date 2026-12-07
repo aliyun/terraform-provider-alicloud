@@ -50,7 +50,7 @@ func TestAccAliCloudSlsOssExportSink_basic9137(t *testing.T) {
 									"content_detail":   "{\\\"enableTag\\\": false} ",
 									"buffer_interval":  "300",
 									"buffer_size":      "256",
-									"endpoint":         "https://oss-cn-shanghai-internal.aliyuncs.com",
+									"endpoint":         "https://oss-cn-hangzhou-internal.aliyuncs.com",
 								},
 							},
 							"from_time": "1732165733",
@@ -76,7 +76,7 @@ func TestAccAliCloudSlsOssExportSink_basic9137(t *testing.T) {
 							"role_arn": "acs:ram::1395891111111111111:role/aliyunlogdefaultrole",
 							"sink": []map[string]interface{}{
 								{
-									"bucket":           "gyhuolang",
+									"bucket":           "${alicloud_oss_bucket.default2iwj0xO.bucket}",
 									"role_arn":         "acs:ram::1395891111111111111:role/aliyunlogdefaultrole",
 									"time_zone":        "+0800",
 									"content_type":     "csv",
@@ -84,7 +84,7 @@ func TestAccAliCloudSlsOssExportSink_basic9137(t *testing.T) {
 									"content_detail":   "{\\\"null\\\": \\\"-\\\", \\\"header\\\": false, \\\"lineFeed\\\": \\\"\\\\n\\\", \\\"quote\\\": \\\"\\\", \\\"delimiter\\\": \\\",\\\", \\\"columns\\\": [\\\"a\\\", \\\"b\\\", \\\"c\\\", \\\"d\\\"]}",
 									"buffer_interval":  "300",
 									"buffer_size":      "256",
-									"endpoint":         "https://oss-cn-beijing-internal.aliyuncs.com",
+									"endpoint":         "https://oss-cn-hangzhou-internal.aliyuncs.com",
 								},
 							},
 							"from_time": "1",
@@ -108,7 +108,7 @@ func TestAccAliCloudSlsOssExportSink_basic9137(t *testing.T) {
 							"sink": []map[string]interface{}{
 								{
 									"endpoint":         "https://oss-cn-hangzhou-internal.aliyuncs.com",
-									"bucket":           "gyhuolang",
+									"bucket":           "${alicloud_oss_bucket.default2iwj0xO.bucket}",
 									"prefix":           "terraform22",
 									"suffix":           ".csv",
 									"role_arn":         "acs:ram::1311111111111111111:role/aliyunlogdefaultrole",
@@ -142,7 +142,7 @@ func TestAccAliCloudSlsOssExportSink_basic9137(t *testing.T) {
 							"role_arn": "acs:ram::12345678901234567:role/aliyunlogdefaultrole",
 							"sink": []map[string]interface{}{
 								{
-									"endpoint":         "https://oss-cn-beijing-internal.aliyuncs.com",
+									"endpoint":         "https://oss-cn-hangzhou-internal.aliyuncs.com",
 									"bucket":           "${alicloud_oss_bucket.defaultiwj0xO.bucket}",
 									"prefix":           "terraform",
 									"suffix":           ".gzip",
@@ -173,10 +173,16 @@ func TestAccAliCloudSlsOssExportSink_basic9137(t *testing.T) {
 				),
 			},
 			{
-				ResourceName:            resourceId,
-				ImportState:             true,
+				ResourceName: resourceId,
+				ImportState:  true,
+				// SLS only accepts the project-region internal OSS endpoint for
+				// the export sink (public and cross-region endpoints are
+				// rejected by the service), so the endpoint value cannot vary
+				// between the steps above; exempt it from the import
+				// comparison here while basic9051's import still verifies the
+				// endpoint round-trip.
 				ImportStateVerify:       true,
-				ImportStateVerifyIgnore: []string{},
+				ImportStateVerifyIgnore: []string{"configuration.0.sink.0.endpoint"},
 			},
 		},
 	})
@@ -207,6 +213,10 @@ resource "alicloud_log_store" "defaultxeHfXC" {
 }
 
 resource "alicloud_oss_bucket" "defaultiwj0xO" {
+  storage_class = "Standard"
+}
+
+resource "alicloud_oss_bucket" "default2iwj0xO" {
   storage_class = "Standard"
 }
 

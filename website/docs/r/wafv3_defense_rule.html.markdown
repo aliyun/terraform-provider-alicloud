@@ -126,6 +126,8 @@ When the protection rule type `DefenseType` is set to `resource`, the value is a
   - `1`: indicates open.
 * `template_id` - (Optional, ForceNew, Int) The protection template ID of the protection rule to be created.
 
+---
+
 ### `config`
 
 The config supports the following:
@@ -135,8 +137,8 @@ The config supports the following:
 * `auto_update` - (Optional, Available since v1.269.0) Whether the new Web core protection rules are automatically updated. Values:
   - `true`: indicates that automatic update is enabled.
   - `false`: Automatic updates are turned off.
-* `bypass_regular_rules` - (Optional, List) The list of regular rule IDs that are not detected. The value is in the ["XX1", "XX2",...] format. This parameter is required only when the module to which the whitelist applies is set to specific regular rules in basic protection (BypassTags is set to regular_rule).
-* `bypass_regular_types` - (Optional, List) The regular rule type is not detected. This parameter is configured only when the whitelist module is configured as the Web application regular type (the value of the BypassTags parameter is regular_type). Value:
+* `bypass_regular_rules` - (Optional, List) The list of regular rule IDs that are not detected. The value is in the ["XX1", "XX2",...] format. This parameter is required only when the module to which the whitelist applies is set to specific regular rules in basic protection (BypassTags is set to `regular_rule`).
+* `bypass_regular_types` - (Optional, List) The regular rule type is not detected. This parameter is configured only when the whitelist module is configured as the Web application regular type (the value of the BypassTags parameter is `regular_type`). Value:
   - sqli: Indicates SQL injection.
   - xss: Indicates cross-site scripting (XSS).
   - cmdi: Indicates OS command injection.
@@ -208,7 +210,7 @@ The config supports the following:
 * `mode` - (Optional, Int) The HTTP flood protection mode. Valid values:
   - 0 (default): indicates normal protection.
   - 1: indicates emergency protection.
-* `protocol` - (Optional) The protocol type of the cached page address. Valid values: http, https.
+* `protocol` - (Optional) The protocol type of the cached page address. Valid values: `http`, `https`.
 * `rate_limit` - (Optional, Set) The detailed speed limit configuration, which is described in the JSON string format. This information is configured only when CcStatus is set to 1. For specific configuration information, see detailed configuration of Ratelimit. See [`rate_limit`](#config-rate_limit) below.
 * `remote_addr` - (Optional, List) The IP addresses that you want to add to the blacklist. Specify the value of this parameter in the ["ip1","ip2",...] format.
 * `rule_action` - (Optional) Protection rule action. Value:
@@ -232,6 +234,8 @@ The config supports the following:
 * `url` - (Optional) The address of the cached page.
 * `waf_base_config` - (Optional, List) The configuration of the Web core protection rules to be modified. See [`waf_base_config`](#config-waf_base_config) below.
 
+---
+
 ### `config-account_identifiers`
 
 The config-account_identifiers supports the following:
@@ -240,16 +244,18 @@ The config-account_identifiers supports the following:
   - plain: indicates plaintext.
   - basic: indicates Basic authentication.
   - jwt: indicates JWT authentication. For JWT authentication, you must specify the field that stores the decoded account information (position).
-* `key` - (Optional) The field from which you want to extract account information. Valid values: Query-Arg, Cookie-Exact, Post-Arg, Header.
+* `key` - (Optional) The field from which you want to extract account information. Valid values: `Query-Arg`, `Cookie-Exact`, `Post-Arg`, `Header`.
 * `position` - (Optional) The field that stores the decoded account information.
-* `priority` - (Optional, Int) The priority of the current extraction configuration. Each traffic can match at most one extraction policy. Valid values: [0,20]. A smaller value indicates a higher priority. The priority value must be unique.
+* `priority` - (Optional, Int) The priority of the current extraction configuration. Each traffic can match at most one extraction policy. Valid values: `0`, `20`. A smaller value indicates a higher priority. The priority value must be unique.
 * `sub_key` - (Optional) The child match field.
+
+---
 
 ### `config-conditions`
 
 The config-conditions supports the following:
 
-* `key` - (Optional) Match field. Valid values: URL, URLPath, IP, Referer, User-Agent, Params, Cookie, Content-Type, Content-Length, X-Forwarded-For, Post-Body, Http-Method, Header, Host, HttpCode, and SensitiveInfo.
+* `key` - (Optional) Match field. Valid values: `URL`, `URLPath`, `IP`, `Referer`, `User-Agent`, `Params`, `Cookie`, `Content-Type`, `Content-Length`, `X-Forwarded-For`, `Post-Body`, `Http-Method`, `Header`, `Host`, `HttpCode`, and `SensitiveInfo`.
 
   -> **NOTE:**  Support for matching fields is based on the display in the WAF console. HttpCode and SensitiveInfo are the matching fields supported by the information leakage prevention rule (dlp).
 
@@ -291,6 +297,8 @@ The config-conditions supports the following:
 
   -> **NOTE:**  The value range of the logical (opValue) and matching content (values) parameters in the matching condition parameter is related to the specified matching field (key).
 
+---
+
 ### `config-gray_config`
 
 The config-gray_config supports the following:
@@ -304,12 +312,14 @@ The config-gray_config supports the following:
   - `queryarg`: Custom parameter. If you select this value, you must specify the custom parameter in the `GraySubKey` parameter.
   - `cookie`: Custom cookie. If you select this value, you must specify the cookie in the `GraySubKey` parameter.
 
+---
+
 ### `config-rate_limit`
 
 The config-rate_limit supports the following:
 
 * `interval` - (Optional, Int) The statistical period, in seconds. This parameter specifies the period during which access counts are collected, and works with the Threshold parameter.
-Valid values: 1 to 1800 seconds.
+Valid values: `1` to `1800` seconds.
 * `status` - (Optional, Set) Response code frequency setting. The description is in the JSON string format. See [`status`](#config-rate_limit-status) below.
 * `sub_key` - (Optional) The characteristics of the statistical object. When the Target parameter is set to cookie, header, or queryarg, you must specify the corresponding information in the Subkey parameter.
 * `target` - (Optional) The type of the statistical object. Valid values:
@@ -320,7 +330,9 @@ Valid values: 1 to 1800 seconds.
   - cookie: indicates custom cookies. If you use custom cookies, you must specify the cookies in subkey.
 * `threshold` - (Optional, Int) The maximum number of requests that can be sent from a statistical object.
 * `ttl` - (Optional, Int) The period of time during which you want the specified action to be valid. Unit: seconds.
-Valid values: 60 to 86400.
+Valid values: `60` to `86400`.
+
+---
 
 ### `config-time_config`
 
@@ -333,6 +345,8 @@ The config-time_config supports the following:
   - `cycle`: The rule is effective periodically.
 * `time_zone` - (Optional, Computed, Int) The time zone in which the rule is effective. The default value is `8`. The value must be in the range of - 12 to 12. `0` indicates UTC. `8` indicates UTC+8. **-8** indicates UTC-8.
 * `week_time_periods` - (Optional, List) The periodic time period during which the rule is effective. This parameter is required when you set the `TimeScope` parameter to `cycle`. A maximum of five time periods can be set. See [`week_time_periods`](#config-time_config-week_time_periods) below.
+
+---
 
 ### `config-waf_base_config`
 
@@ -349,6 +363,8 @@ The config-waf_base_config supports the following:
   - `system`: a system rule for basic protection.
   - `custom`: a custom regular expression rule for basic protection.
 
+---
+
 ### `config-waf_base_config-rule_detail`
 
 The config-waf_base_config-rule_detail supports the following:
@@ -359,12 +375,16 @@ The config-waf_base_config-rule_detail supports the following:
 * `rule_id` - (Optional, Available since v1.269.0) The ID of the core Web protection rule.
 * `rule_status` - (Optional, Int) The status of Web core protection rules.
 
+---
+
 ### `config-time_config-time_periods`
 
 The config-time_config-time_periods supports the following:
 
 * `end` - (Optional, Int) The end time of the rule. This is a UNIX timestamp in milliseconds.
 * `start` - (Optional, Int) The start time of the rule. This is a UNIX timestamp in milliseconds.
+
+---
 
 ### `config-time_config-week_time_periods`
 
@@ -373,6 +393,8 @@ The config-time_config-week_time_periods supports the following:
 * `day` - (Optional) The time period of each day when the rule is effective. It includes the start time start and end time end. You can specify multiple time periods.
 * `day_periods` - (Optional, List) The time period of each day when the rule is effective.  See [`day_periods`](#config-time_config-week_time_periods-day_periods) below.
 
+---
+
 ### `config-time_config-week_time_periods-day_periods`
 
 The config-time_config-week_time_periods-day_periods supports the following:
@@ -380,13 +402,15 @@ The config-time_config-week_time_periods-day_periods supports the following:
 * `end` - (Optional, Int) The end time of each day when the rule is effective. This is a millisecond-level timestamp relative to 00:00 of the day. The value must be in the range of [0-86400000).
 * `start` - (Optional, Int) The start time of each day when the rule is effective. This is a millisecond-level timestamp relative to 00:00 of the day. The value must be in the range of [0-86400000).
 
+---
+
 ### `config-rate_limit-status`
 
 The config-rate_limit-status supports the following:
 
 * `code` - (Optional, Int) Required. Specifies the response code.
-* `count` - (Optional, Int) The threshold for the number of occurrences. When the number of occurrences of the specified HTTP status code exceeds this threshold, the protection rule is triggered. Valid values: 2 to 50000. You can specify Count or Ratio. You cannot specify the two parameters at the same time.
-* `ratio` - (Optional, Int) The threshold for the proportion of occurrences (percentage). When the proportion of occurrences of the specified HTTP status code exceeds this threshold, the protection rule is triggered. Valid values: 1 to 100. You can specify Count or Ratio. You cannot specify the two parameters at the same time.
+* `count` - (Optional, Int) The threshold for the number of occurrences. When the number of occurrences of the specified HTTP status code exceeds this threshold, the protection rule is triggered. Valid values: `2` to `50000`. You can specify Count or Ratio. You cannot specify the two parameters at the same time.
+* `ratio` - (Optional, Int) The threshold for the proportion of occurrences (percentage). When the proportion of occurrences of the specified HTTP status code exceeds this threshold, the protection rule is triggered. Valid values: `1` to `100`. You can specify Count or Ratio. You cannot specify the two parameters at the same time.
 
 ## Attributes Reference
 

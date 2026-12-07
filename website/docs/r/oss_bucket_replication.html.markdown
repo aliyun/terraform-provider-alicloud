@@ -135,6 +135,8 @@ The following arguments are supported:
 * `progress` - (Optional) Specifies the progress for querying the progress of a data replication task of a bucket.
 * `rtc` - (Computed, Optional, Available since v1.262.0) Configures the Replication Time Control (RTC) feature for a data replication task of a bucket. See [`rtc`](#rtc) below.
 
+---
+
 ### `prefix_set`
 
 The prefix_set configuration block supports the following:
@@ -142,6 +144,8 @@ The prefix_set configuration block supports the following:
 * `prefixes` - (Required, ForceNew) The list of object key name prefix identifying one or more objects to which the rule applies.
 
 `NOTE`: The prefix must be less than or equal to 1024 characters in length.
+
+---
 
 ### `destination`
 
@@ -153,17 +157,23 @@ The destination configuration block supports the following:
 
 `NOTE`: You can set transfer_type to oss_acc only when you create cross-region replication (CRR) rules.
 
+---
+
 ### `source_selection_criteria`
 
 The source_selection_criteria configuration block supports the following:
 
 * `sse_kms_encrypted_objects` - (Optional, ForceNew) Filter source objects encrypted by using SSE-KMS. See [`sse_kms_encrypted_objects`](#source_selection_criteria-sse_kms_encrypted_objects) below.
 
+---
+
 ### `source_selection_criteria-sse_kms_encrypted_objects`
 
 The sse_kms_encrypted_objects configuration block supports the following:
 
 * `status` - (Optional, ForceNew) Specifies whether to replicate objects encrypted by using SSE-KMS. Can be `Enabled` or `Disabled`.
+
+---
 
 ### `encryption_configuration`
 
@@ -172,6 +182,8 @@ The encryption_configuration configuration block supports the following:
 * `replica_kms_key_id` - (Required, ForceNew) The CMK ID used in SSE-KMS.
 
 `NOTE`: If the status of sse_kms_encrypted_objects is set to Enabled, you must specify the replica_kms_key_id.
+
+---
 
 ### `rtc`
 
@@ -186,12 +198,19 @@ The rtc configuration block supports the following:
 
 The following attributes are exported:
 
-* `id` - The current replication configuration resource ID. Composed of bucket name and rule_id with format `<bucket>:<rule_id>`.
+* `id` - The current replication configuration resource ID. Composed of bucket name and `rule_id` with format `<bucket>:<rule_id>`.
 * `rule_id` - The ID of the data replication rule.
 * `status` - The status of the data replication task. Can be starting, doing and closing.
 * `progress` - Retrieves the progress of the data replication task. This status is returned only when the data replication task is in the doing state.
-  * `historical_object` - The percentage of the replicated historical data. This element is valid only when historical_object_replication is set to enabled.
-  * `new_object` - The time used to distinguish new data from historical data. Data that is written to the source bucket before the time is replicated to the destination bucket as new data. The value of this element is in GMT.
+
+---
+
+### `progress`
+
+The progress supports the following attributes:
+
+* `historical_object` - The percentage of the replicated historical data. This element is valid only when `historical_object_replication` is set to enabled.
+* `new_object` - The time used to distinguish new data from historical data. Data that is written to the source bucket before the time is replicated to the destination bucket as new data. The value of this element is in GMT.
 
 ## Timeouts
 

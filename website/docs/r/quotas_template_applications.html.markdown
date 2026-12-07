@@ -97,6 +97,8 @@ The following arguments are supported:
 
   -> **NOTE:**  The quota request is approved by the technical support of each cloud service. If you want to increase the chance of passing, please fill in a reasonable application value and detailed application reasons when applying for quota.
 
+---
+
 ### `dimensions`
 
 The dimensions supports the following:
@@ -111,6 +113,8 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `quota_application_details` - List of quota application details. Each element contains the following attributes:
 
+---
+
 ### `quota_application_details`
 
 The quota_application_details supports the following attributes:
@@ -122,7 +126,7 @@ The quota_application_details supports the following attributes:
 * `dimensions` - Quota dimension.
 * `env_language` - The language of the quota alert notification. Value: zh: Chinese, en: English.
 * `notice_type` - Whether to notify the quota increase application result. Value: 0: No, 3: Yes.
-* `period` - Quota calculation period. See [`period`](#quota_application_detailsperiod) below.
+* `period` - Quota calculation period. See [`period`](#quota_application_details-period) below.
 * `quota_arn` - Quota ARN.
 * `quota_description` - The quota description.
 * `quota_name` - The quota name.
@@ -134,7 +138,9 @@ The quota_application_details supports the following attributes:
   - Process: under review.
   - Cancel: Closed.
 
-### `quota_application_details.period`
+---
+
+### `quota_application_details-period`
 
 The period supports the following attributes:
 

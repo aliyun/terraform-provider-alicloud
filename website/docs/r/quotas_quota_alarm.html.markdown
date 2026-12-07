@@ -68,12 +68,14 @@ The following arguments are supported:
   - usable: alarm for the remaining available quota.
 * `web_hook` - (Optional) The WebHook of Quota Alarm.
 
+---
+
 ### `quota_dimensions`
 
 The quota_dimensions supports the following:
 
-* `key` - (Optional, ForceNew) The Key of quota_dimensions.
-* `value` - (Optional, ForceNew) The Value of quota_dimensions.
+* `key` - (Optional, ForceNew) The Key of `quota_dimensions`.
+* `value` - (Optional, ForceNew) The Value of `quota_dimensions`.
 
 ## Attributes Reference
 

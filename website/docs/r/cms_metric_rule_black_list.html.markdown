@@ -88,7 +88,7 @@ resource "alicloud_cms_metric_rule_black_list" "default" {
 
 The following arguments are supported:
 
-* `category` - (Required) Cloud service classification. For example, Redis includes kvstore_standard, kvstore_sharding, and kvstore_splitrw.
+* `category` - (Required) Cloud service classification. For example, Redis includes `kvstore_standard`, `kvstore_sharding`, and `kvstore_splitrw`.
 * `effective_time` - (Optional) The effective time range of the alert blacklist policy.
 * `enable_end_time` - (Optional) The start timestamp of the alert blacklist policy.Unit: milliseconds.
 * `enable_start_time` - (Optional) The end timestamp of the alert blacklist policy.Unit: milliseconds.
@@ -98,7 +98,9 @@ The following arguments are supported:
 * `metrics` - (Optional) Monitoring metrics in the instance. See [`metrics`](#metrics) below.
 * `namespace` - (Required, ForceNew) The data namespace of the cloud service.
 * `scope_type` - (Optional) The effective range of the alert blacklist policy. Value:-USER: The alert blacklist policy only takes effect in the current Alibaba cloud account.-GROUP: The alert blacklist policy takes effect in the specified application GROUP.
-* `scope_value` - (Optional) Application Group ID list. The format is JSON Array.> This parameter is displayed only when 'ScopeType' is 'GROUP.
+* `scope_value` - (Optional) Application Group ID list. The format is JSON Array. This parameter is displayed only when `ScopeType` is `GROUP`.
+
+---
 
 ### `metrics`
 

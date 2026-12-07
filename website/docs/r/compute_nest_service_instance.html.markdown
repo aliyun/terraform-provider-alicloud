@@ -85,7 +85,7 @@ resource "alicloud_compute_nest_service_instance" "default" {
   operation_metadata {
     operation_start_time = "1681281179000"
     operation_end_time   = "1681367579000"
-    resources            = <<EOF
+    resources            = <<-EOF
     {
       "Type": "ResourceIds",
       "RegionId": "cn-hangzhou",
@@ -93,7 +93,7 @@ resource "alicloud_compute_nest_service_instance" "default" {
       "ALIYUN::ECS::INSTANCE": [
         "${alicloud_instance.default.id}"
         ]
-      } 
+      }
     }
     EOF
   }
@@ -128,6 +128,8 @@ The following arguments are supported:
 * `commodity` - (Optional) The order information of cloud market. See [`commodity`](#commodity) below.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
+---
+
 ### `operation_metadata`
 
 The operation_metadata supports the following:
@@ -136,6 +138,8 @@ The operation_metadata supports the following:
 * `operation_end_time` - (Optional, ForceNew) The end time of O&M.
 * `resources` - (Optional, ForceNew) The list of imported resources.
 * `operated_service_instance_id` - (Optional, ForceNew) The ID of the imported service instance.
+
+---
 
 ### `commodity`
 

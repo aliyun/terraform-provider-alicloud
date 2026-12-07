@@ -39,12 +39,19 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of instance IDs.
-* `instances` - A list of instances. Each element contains the following attributes:
-  * `id` - Id of the instance.
-  * `domain_numbers` - Number of domain names bound.
-  * `dns_security` - DNS security level.
-  * `instance_id` - Id of the instance resource.
-  * `version_code` - Paid package version.
-  * `version_name` - Paid package version name.
-  * `domain` - (Available in 1.124.1+) The domain name.
-  * `payment_type` - (Available in 1.124.1+) The payment type of alidns instance.
+* `instances` - A list of instances.
+
+---
+
+### `instances`
+
+The instances supports the following attributes:
+
+* `id` - Id of the instance.
+* `domain_numbers` - Number of domain names bound.
+* `dns_security` - DNS security level.
+* `instance_id` - Id of the instance resource.
+* `version_code` - Paid package version.
+* `version_name` - Paid package version name.
+* `domain` - (Available in 1.124.1+) The domain name.
+* `payment_type` - (Available in 1.124.1+) The payment type of alidns instance.

@@ -87,7 +87,7 @@ The following arguments are supported:
 * `run_options` - (Optional, String) The parameters that are configured for the runtime environment. The value is a JSON string, for example `{"ErrorsTolerance":"ALL","MaximumTasks":1}`.
 * `transforms` - (Optional, String) The rules that are used to transform events. The value is a JSON array string, for example `[{"Arn":"acs:fc:cn-hangzhou:ACCOUNT_ID:functions/example"}]`.
 * `description` - (Optional) The description of the event streaming.
-* `status` - (Optional) The expected status of the event streaming. Valid values: `RUNNING` and `PAUSED`. If you set this parameter to `RUNNING`, the event streaming is started. If you set this parameter to `PAUSED`, the event streaming is paused. If you do not set this parameter, the event streaming stays in the `READY` status after it is created.
+* `status` - (Optional, Computed) The expected status of the event streaming. Valid values for configuration: `RUNNING` and `PAUSED`. If you set this parameter to `RUNNING`, the event streaming is started. If you set this parameter to `PAUSED`, the event streaming is paused. If you do not set this parameter, the event streaming stays in the `READY` status after it is created. When read back from the service, possible values are `READY`, `STARTING`, `STARTING_FAILED`, `RUNNING`, `RUNNING_FAILED` and `PAUSED`.
 * `tags` - (Optional, Map) A mapping of tags to assign to the resource.
 
 ## Attributes Reference
@@ -99,7 +99,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://www.terraform.io/docs/configuration-0-11/resources.html#timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 10 mins) Used when create the Event Streaming.
 * `delete` - (Defaults to 10 mins) Used when delete the Event Streaming.

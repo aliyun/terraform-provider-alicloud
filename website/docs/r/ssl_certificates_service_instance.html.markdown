@@ -87,11 +87,11 @@ disable: Disabled
 | `online` | The system generates the CSR and `domain` is used as you set it. Leave `csr` unset; the generated value is read back into state. |
 | `upload` | The domain is taken from the `CN` field of the CSR you upload, so leave `domain` unset and let it be read back from the certificate. Setting it to a value that disagrees with the CSR is rejected by the API. |
 
-* `generate_csr_method` - (Optional, Computed) The method used to generate the Certificate Signing Request (CSR). Default value: online.
+* `generate_csr_method` - (Optional, Computed) The method used to generate the Certificate Signing Request (CSR). Default value: `online`.
 online: The system generates the CSR. In this case, the Csr parameter is ignored.
 upload: You upload the CSR. In this case, the Csr parameter is required.
 * `instance_name` - (Optional, Computed) The name of the instance. When a certificate is issued, this value is used as the default name of the certificate.
-* `key_algorithm` - (Optional, Computed) The certificate algorithm. Default value: RSA_2048.
+* `key_algorithm` - (Optional, Computed) The certificate algorithm. Default value: `RSA_2048`.
   - `RSA_2048`
   - `RSA_3072`
   - `RSA_4096`
@@ -110,7 +110,7 @@ upload: You upload the CSR. In this case, the Csr parameter is required.
   - PricingCycle=2: The unit of the subscription period is month.
   - PricingCycle=3: The unit of the subscription period is day.
 
-Default value: PricingCycle=2
+Default value: `PricingCycle=2`
 
 This parameter applies only to specific product types (ProductType is ddos_originpre_public_cn, ddosDip, ddoscoo, ddos_originpre_public_intl, ddosDip_intl, or ddoscoo_intl).
 
@@ -126,12 +126,14 @@ This parameter applies only to specific product types (ProductType is ddos_origi
 DNS: DNS verification, using TXT or CNAME records.
 HTTP: File verification.
 
+---
+
 ### `parameter`
 
 The parameter supports the following:
 
-* `code` - (Required, ForceNew) The module code. Common values are `fullSpec` (certificate brand and grade for a single-domain certificate), `wildcardSpec` (the same for a wildcard certificate), `fullDomainCount` (number of single domain names) and `wildcardDomainCount` (number of wildcard domain names).
-* `value` - (Required, ForceNew) The value of the module identified by `code`. For the domain-count modules this is an integer from 1 to 150. For `fullSpec` and `wildcardSpec` this is a specification code such as `ws.dv.f`.
+* `code` - (Required) The module code. Common values are `fullSpec` (certificate brand and grade for a single-domain certificate), `wildcardSpec` (the same for a wildcard certificate), `fullDomainCount` (number of single domain names) and `wildcardDomainCount` (number of wildcard domain names).
+* `value` - (Required) The value of the module identified by `code`. For the domain-count modules this is an integer from 1 to 150. For `fullSpec` and `wildcardSpec` this is a specification code such as `ws.dv.f`.
 
 Specification codes accepted by `fullSpec` follow a `brand.grade.type` pattern, for example:
 

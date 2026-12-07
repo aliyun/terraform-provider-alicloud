@@ -3,13 +3,22 @@ package helper
 import (
 	"context"
 	"errors"
+	"io"
+	"net/url"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/alibabacloud-go/tea/tea"
 	sdkErrors "github.com/aliyun/alibaba-cloud-sdk-go/sdk/errors"
+	"github.com/denverdino/aliyungo/common"
 )
+
+type retryPolicyHTTPStatusError int
+
+func (e retryPolicyHTTPStatusError) Error() string       { return "unreadable response" }
+func (e retryPolicyHTTPStatusError) HTTPStatusCode() int { return int(e) }
 
 func TestNeedRetry(t *testing.T) {
 	testCases := []struct {
@@ -116,7 +125,7 @@ func TestUnitIncrementalWaitContextStopsWhenCancelled(t *testing.T) {
 	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
 
 	ctx, cancel := context.WithCancel(context.Background())
-	wait := incrementalWaitContext(ctx, 3*time.Second, 5*time.Second)
+	wait := incrementalWaitContext(ctx, time.Now().Add(time.Minute), 3*time.Second, 5*time.Second)
 	cancel()
 
 	start := time.Now()
@@ -125,5 +134,598 @@ func TestUnitIncrementalWaitContextStopsWhenCancelled(t *testing.T) {
 	}
 	if elapsed := time.Since(start); elapsed > time.Second {
 		t.Fatalf("incrementalWaitContext slept %s after cancellation", elapsed)
+	}
+}
+
+func TestUnitIncrementalWaitContextHonorsDeadline(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	deadline := time.Now().Add(50 * time.Millisecond)
+	wait := incrementalWaitContext(context.Background(), deadline, time.Hour, time.Hour)
+	start := time.Now()
+	if !wait() {
+		t.Fatal("the first wait should complete when capped at the remaining deadline")
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("deadline-capped wait took %v", elapsed)
+	}
+	if wait() {
+		t.Fatal("an expired operation deadline must not start another backoff")
+	}
+}
+
+func TestUnitRetryRpcPostHonorsTimeoutDuringBackoff(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	calls := 0
+	start := time.Now()
+	_, err := RetryRpcPost(context.Background(), "Test", func() (map[string]interface{}, error) {
+		calls++
+		return nil, errors.New("transient")
+	}, 50*time.Millisecond, func(error) bool { return true })
+	if err == nil {
+		t.Fatal("RetryRpcPost must return an error after its timeout")
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("RetryRpcPost slept past its timeout: %v", elapsed)
+	}
+	if calls != 1 {
+		t.Fatalf("expected no retry after the timeout, got %d calls", calls)
+	}
+}
+
+func TestUnitRetryRpcPostZeroTimeout(t *testing.T) {
+	calls := 0
+	start := time.Now()
+	_, err := RetryRpcPost(context.Background(), "Test", func() (map[string]interface{}, error) {
+		calls++
+		return nil, errors.New("transient")
+	}, 0, func(error) bool { return true })
+	if !strings.Contains(err.Error(), context.DeadlineExceeded.Error()) {
+		t.Fatalf("zero timeout must return DeadlineExceeded, got %v", err)
+	}
+	if calls != 0 {
+		t.Fatalf("zero timeout must not invoke the API, got %d calls", calls)
+	}
+	if elapsed := time.Since(start); elapsed > time.Second {
+		t.Fatalf("zero timeout took %v", elapsed)
+	}
+}
+
+func TestUnitNeedRetryNilSafe(t *testing.T) {
+	// tea.SDKError fields can be nil; NeedRetry must not dereference them.
+	if NeedRetry(&tea.SDKError{}) {
+		t.Fatalf("all-nil SDKError must not be retryable")
+	}
+	if !NeedRetry(&tea.SDKError{Code: tea.String("Throttling.User"), Message: tea.String("throttled")}) {
+		t.Fatalf("throttling error must be retryable")
+	}
+}
+
+func TestUnitClassifyRetryError(t *testing.T) {
+	testCases := []struct {
+		name  string
+		err   error
+		extra func(error) bool
+		want  RetryErrorClass
+	}{
+		{
+			name: "nil error",
+			err:  nil,
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "throttling by code",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("Throttling.User"), Message: tea.String("code: 400, throttled")},
+			want: RetryClassThrottling,
+		},
+		{
+			name: "rejected throttling",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("Rejected.Throttling"), Message: tea.String("rejected")},
+			want: RetryClassThrottling,
+		},
+		{
+			name: "http 429 status code",
+			err:  &tea.SDKError{StatusCode: tea.Int(429), Code: tea.String("TooManyRequests"), Message: tea.String("too many requests")},
+			want: RetryClassThrottling,
+		},
+		{
+			name: "http 429 in message only",
+			err:  &tea.SDKError{Code: tea.String("FlowControl"), Message: tea.String("code: 429, slow down")},
+			want: RetryClassThrottling,
+		},
+		{
+			name: "service unavailable code",
+			err:  &tea.SDKError{StatusCode: tea.Int(503), Code: tea.String("ServiceUnavailable"), Message: tea.String("code: 503, unavailable")},
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "http 502 bad gateway",
+			err:  &tea.SDKError{StatusCode: tea.Int(502), Code: tea.String("BadGateway"), Message: tea.String("code: 502, bad gateway")},
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "http 504 gateway timeout in message",
+			err:  &tea.SDKError{Code: tea.String("GatewayTimeout"), Message: tea.String("code: 504, gateway timeout")},
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "client timeout in tea message",
+			err:  &tea.SDKError{Code: tea.String("Timeout"), Message: tea.String("Client.Timeout exceeded while awaiting headers")},
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "transport post failure",
+			err:  errors.New(`Post "https://adb.aliyuncs.com": dial tcp: connection reset`),
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "sdk client timeout error",
+			err:  sdkErrors.NewClientError(sdkErrors.TimeoutErrorCode, "timeout", nil),
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "generic 500 MDS.InternalError",
+			err:  &tea.SDKError{StatusCode: tea.Int(500), Code: tea.String("MDS.InternalError"), Message: tea.String("code: 500, internal error")},
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "generic 500 parsed from message without StatusCode",
+			err:  &tea.SDKError{Code: tea.String("InternalError"), Message: tea.String("code: 500, internal error")},
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "tea HTTP 400 preserves leading message 500",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InternalError"), Message: tea.String("code: 500, internal error")},
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "tea HTTP 400 message 503 remains transient infrastructure",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InternalError"), Message: tea.String("code: 503, temporarily unavailable")},
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "SDK server HTTP 400 preserves leading message 500",
+			err:  sdkErrors.NewServerError(400, `{"Code":"InternalError","Message":"code: 500, internal error"}`, ""),
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "common HTTP 400 preserves leading message 500",
+			err:  &common.Error{StatusCode: 400, ErrorResponse: common.ErrorResponse{Code: "InternalError", Message: "code: 500, internal error"}},
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "excluded already-enabled 500",
+			err:  &tea.SDKError{StatusCode: tea.Int(500), Code: tea.String("OrderFailed"), Message: tea.String("code: 500, 您已开通过")},
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "terminal 400 error",
+			err:  &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("InvalidParameter"), Message: tea.String("code: 400, bad input")},
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "unreadable 503 exposes HTTP status",
+			err:  retryPolicyHTTPStatusError(503),
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "unreadable 500 exposes HTTP status",
+			err:  retryPolicyHTTPStatusError(500),
+			want: RetryClassServer5xx,
+		},
+		{
+			name: "unreadable 400 remains terminal",
+			err:  retryPolicyHTTPStatusError(400),
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "unexpected EOF is transient infrastructure",
+			err:  io.ErrUnexpectedEOF,
+			want: RetryClassTransientInfra,
+		},
+		{
+			name: "caller cancellation is terminal",
+			err:  context.Canceled,
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "operation deadline is terminal",
+			err:  context.DeadlineExceeded,
+			want: RetryClassNonRetryable,
+		},
+		{
+			name: "per request deadline is transient infrastructure",
+			err:  &url.Error{Op: "Get", URL: "https://example.invalid", Err: context.DeadlineExceeded},
+			want: RetryClassTransientInfra,
+		},
+		{
+			name:  "custom extra retryable overrides 400",
+			err:   &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("IncorrectDBClusterStatus"), Message: tea.String("code: 400, updating")},
+			extra: func(err error) bool { return matchRetryErrorCodes(err, []string{"IncorrectDBClusterStatus"}) },
+			want:  RetryClassCustom,
+		},
+		{
+			name: "nil fields on tea.SDKError do not panic",
+			err:  &tea.SDKError{},
+			want: RetryClassNonRetryable,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := ClassifyRetryError(tc.err, tc.extra); got != tc.want {
+				t.Errorf("ClassifyRetryError() = %v, want %v", got, tc.want)
+			}
+		})
+	}
+}
+
+func fastPolicy(p RetryPolicy) RetryPolicy {
+	p.InitialBackoff = time.Millisecond
+	p.BackoffStep = time.Millisecond
+	p.MaxBackoff = 2 * time.Millisecond
+	return p
+}
+
+func TestUnitRetryWithPolicy5xxBudgets(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	persistent500 := &tea.SDKError{
+		StatusCode: tea.Int(500),
+		Code:       tea.String("MDS.InternalError"),
+		Message:    tea.String("code: 500, internal error"),
+	}
+
+	testCases := []struct {
+		name         string
+		policy       RetryPolicy
+		wantAttempts int
+	}{
+		{
+			name:         "DefaultReadPolicy allows 2 retries (3 attempts)",
+			policy:       fastPolicy(DefaultReadPolicy()),
+			wantAttempts: 3,
+		},
+		{
+			name:         "DefaultWritePolicy allows 1 retry (2 attempts)",
+			policy:       fastPolicy(DefaultWritePolicy()),
+			wantAttempts: 2,
+		},
+		{
+			name:         "NonIdempotentWritePolicy allows 0 retries (1 attempt)",
+			policy:       fastPolicy(NonIdempotentWritePolicy()),
+			wantAttempts: 1,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			attempts := 0
+			_, err := RetryWithPolicy(context.Background(), 10*time.Second, tc.policy, func() (map[string]interface{}, error) {
+				attempts++
+				return nil, persistent500
+			})
+			if err == nil {
+				t.Fatal("expected error on persistent 500")
+			}
+			if attempts != tc.wantAttempts {
+				t.Fatalf("got %d attempts, want %d", attempts, tc.wantAttempts)
+			}
+		})
+	}
+}
+
+func TestUnitRetryWithPolicyTransientInfraAndThrottlingAndExtraCodes(t *testing.T) {
+	t.Setenv(EnvRetryMax5xx, "")
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	t.Run("transient 503 respects budget of 3 retries (4 attempts)", func(t *testing.T) {
+		attempts := 0
+		err503 := &tea.SDKError{StatusCode: tea.Int(503), Code: tea.String("ServiceUnavailable"), Message: tea.String("code: 503, busy")}
+		_, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(DefaultWritePolicy()), func() (string, error) {
+			attempts++
+			return "", err503
+		})
+		if err == nil {
+			t.Fatal("expected error")
+		}
+		if attempts != 4 {
+			t.Fatalf("got %d attempts, want 4", attempts)
+		}
+	})
+
+	t.Run("throttling retries beyond 5xx/infra budgets until recovery", func(t *testing.T) {
+		attempts := 0
+		throttled := &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("Throttling.User"), Message: tea.String("code: 400, throttled")}
+		resp, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(NonIdempotentWritePolicy()), func() (string, error) {
+			attempts++
+			if attempts <= 8 {
+				return "", throttled
+			}
+			return "ok", nil
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if resp != "ok" || attempts != 9 {
+			t.Fatalf("got resp=%q attempts=%d, want resp=\"ok\" attempts=9", resp, attempts)
+		}
+	})
+
+	t.Run("WithExtraCodes retries domain conflicts without consuming 5xx budget", func(t *testing.T) {
+		attempts := 0
+		conflict := &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("IncorrectDBClusterStatus"), Message: tea.String("updating")}
+		policy := fastPolicy(DefaultWritePolicy()).WithExtraCodes("IncorrectDBClusterStatus")
+		resp, err := RetryWithPolicy(context.Background(), 10*time.Second, policy, func() (string, error) {
+			attempts++
+			if attempts <= 5 {
+				return "", conflict
+			}
+			return "ready", nil
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if resp != "ready" || attempts != 6 {
+			t.Fatalf("got resp=%q attempts=%d, want resp=\"ready\" attempts=6", resp, attempts)
+		}
+	})
+
+	t.Run("transient 500 recovers within budget", func(t *testing.T) {
+		attempts := 0
+		err500 := &tea.SDKError{StatusCode: tea.Int(500), Code: tea.String("InternalError"), Message: tea.String("code: 500, blip")}
+		resp, err := RetryWithPolicy(context.Background(), 10*time.Second, fastPolicy(DefaultWritePolicy()), func() (string, error) {
+			attempts++
+			if attempts == 1 {
+				return "", err500
+			}
+			return "recovered", nil
+		})
+		if err != nil {
+			t.Fatalf("unexpected error: %v", err)
+		}
+		if resp != "recovered" || attempts != 2 {
+			t.Fatalf("got resp=%q attempts=%d, want resp=\"recovered\" attempts=2", resp, attempts)
+		}
+	})
+}
+
+func TestUnitRetryWithPolicyEnvCapOnlyTightens(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 0.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	err500 := &tea.SDKError{StatusCode: tea.Int(500), Code: tea.String("MDS.InternalError"), Message: tea.String("code: 500, boom")}
+
+	t.Run("ALICLOUD_RETRY_MAX_5XX=0 caps DefaultReadPolicy to 1 attempt", func(t *testing.T) {
+		t.Setenv(EnvRetryMax5xx, "0")
+		attempts := 0
+		err := Retry(context.Background(), 10*time.Second, fastPolicy(DefaultReadPolicy()), func() error {
+			attempts++
+			return err500
+		})
+		if err == nil {
+			t.Fatal("expected error")
+		}
+		if attempts != 1 {
+			t.Fatalf("got %d attempts, want 1", attempts)
+		}
+	})
+
+	t.Run("ALICLOUD_RETRY_MAX_5XX=5 never loosens NonIdempotentWritePolicy (0 retries)", func(t *testing.T) {
+		t.Setenv(EnvRetryMax5xx, "5")
+		attempts := 0
+		err := Retry(context.Background(), 10*time.Second, fastPolicy(NonIdempotentWritePolicy()), func() error {
+			attempts++
+			return err500
+		})
+		if err == nil {
+			t.Fatal("expected error")
+		}
+		if attempts != 1 {
+			t.Fatalf("got %d attempts, want 1", attempts)
+		}
+	})
+}
+
+func TestUnitRetryWithPolicyStopsOnCancelledContext(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	calls := 0
+	done := make(chan error, 1)
+	go func() {
+		err := Retry(ctx, time.Minute, DefaultReadPolicy(), func() error {
+			calls++
+			return &tea.SDKError{StatusCode: tea.Int(400), Code: tea.String("Throttling.User"), Message: tea.String("throttled")}
+		})
+		done <- err
+	}()
+
+	time.Sleep(100 * time.Millisecond)
+	cancel()
+
+	select {
+	case err := <-done:
+		if err == nil {
+			t.Fatal("Retry returned no error after cancellation")
+		}
+		if !strings.Contains(err.Error(), context.Canceled.Error()) {
+			t.Fatalf("cancellation was not reported: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("Retry kept waiting out its backoff after context cancellation")
+	}
+	if calls > 1 {
+		t.Fatalf("expected no retry after cancellation, got %d calls", calls)
+	}
+}
+
+func TestUnitRetryWithPolicyTimeoutReturnsLastError(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	throttled := &tea.SDKError{
+		StatusCode: tea.Int(400),
+		Code:       tea.String("Throttling.User"),
+		Message:    tea.String("throttled"),
+	}
+	policy := DefaultReadPolicy()
+	policy.InitialBackoff = 50 * time.Millisecond
+	policy.BackoffStep = 50 * time.Millisecond
+	policy.MaxBackoff = 100 * time.Millisecond
+
+	attempts := 0
+	err := Retry(context.Background(), 120*time.Millisecond, policy, func() error {
+		attempts++
+		return throttled
+	})
+	if err != throttled {
+		t.Fatalf("expected last API error on timeout, got: %v", err)
+	}
+	if attempts < 2 {
+		t.Fatalf("expected at least 2 attempts before timeout, got %d", attempts)
+	}
+}
+
+// Aone 89821681 P-03: a call that ignores every context and blocks on I/O
+// must not hold RetryWithPolicy past its deadline. The timeout bounds the
+// wait, the stuck attempt is abandoned, and the context error is returned.
+func TestUnitRetryWithPolicyAbandonsCallThatIgnoresDeadline(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := RetryWithPolicy(context.Background(), 80*time.Millisecond, fastPolicy(DefaultReadPolicy()), func() (struct{}, error) {
+			<-release
+			return struct{}{}, nil
+		})
+		done <- err
+	}()
+
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("expected DeadlineExceeded from the abandoned attempt, got: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("RetryWithPolicy stayed blocked on a call that ignores the deadline")
+	}
+}
+
+// Aone 89821681 P-03: a parent cancellation while the call is in flight is
+// reported the same way instead of blocking until the call returns.
+func TestUnitRetryWithPolicyAbandonsCallOnParentCancellation(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	ctx, cancel := context.WithCancel(context.Background())
+	release := make(chan struct{})
+	t.Cleanup(func() { close(release) })
+
+	done := make(chan error, 1)
+	go func() {
+		_, err := RetryWithPolicy(ctx, time.Minute, fastPolicy(DefaultReadPolicy()), func() (struct{}, error) {
+			<-release
+			return struct{}{}, nil
+		})
+		done <- err
+	}()
+
+	time.Sleep(50 * time.Millisecond)
+	cancel()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("expected Canceled from the abandoned attempt, got: %v", err)
+		}
+	case <-time.After(2 * time.Second):
+		t.Fatal("RetryWithPolicy stayed blocked on a call ignoring the cancelled parent")
+	}
+}
+
+// Aone 89821681 P-03: an attempt that already completed wins over the ended
+// context. The call is released and its result queued before the parent is
+// cancelled, so whichever arm the select takes, the success must be returned
+// rather than the context error. Repeated because the select may legally
+// resolve either arm when both are ready.
+func TestUnitRetryWithPolicyCompletedResultWinsOverEndedContext(t *testing.T) {
+	originalJitter := incrementalWaitJitter
+	incrementalWaitJitter = func() float64 { return 1.0 }
+	t.Cleanup(func() { incrementalWaitJitter = originalJitter })
+
+	for i := 0; i < 20; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		t.Cleanup(cancel)
+		proceed := make(chan struct{})
+
+		done := make(chan struct{})
+		var value string
+		var err error
+		go func() {
+			value, err = RetryWithPolicy(ctx, time.Minute, fastPolicy(DefaultReadPolicy()), func() (string, error) {
+				<-proceed
+				return "done", nil
+			})
+			close(done)
+		}()
+
+		time.Sleep(20 * time.Millisecond)
+		close(proceed)
+		// The attempt has completed and its result is queued in the buffered
+		// results channel. Cancelling now can only race the select that is
+		// about to (or already did) observe the result: whichever arm wins,
+		// the completed result must be the outcome.
+		time.Sleep(10 * time.Millisecond)
+		cancel()
+
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
+			t.Fatalf("iteration %d: RetryWithPolicy did not return", i)
+		}
+		if err != nil || value != "done" {
+			t.Fatalf("iteration %d: completed result must win over the ended context, got (%q, %v)", i, value, err)
+		}
+	}
+}
+
+// Aone 89821681 P-03 (AI review): entering the loop with an already-ended
+// context must not launch a new attempt at all — an attempt fired anyway
+// could be a non-idempotent write that succeeds server-side while the
+// caller only sees the context error.
+func TestUnitRetryWithPolicyNoNewAttemptAfterContextEnd(t *testing.T) {
+	preCancelled, preCancel := context.WithCancel(context.Background())
+	preCancel()
+
+	var attempts int32
+	_, err := RetryWithPolicy(preCancelled, time.Minute, fastPolicy(DefaultReadPolicy()), func() (string, error) {
+		atomic.AddInt32(&attempts, 1)
+		return "done", nil
+	})
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("expected Canceled without launching an attempt, got: %v", err)
+	}
+	if attempts != 0 {
+		t.Fatalf("no attempt may be launched after the context ended, got %d", attempts)
 	}
 }

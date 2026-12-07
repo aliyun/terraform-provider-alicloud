@@ -74,7 +74,7 @@ The following arguments are supported:
 * `yarm_config` - (Required) The configuration file of the Alibaba Cloud service that you want to monitor by using Hybrid Cloud Monitoring.
   - `namespace`: the namespace of the Alibaba Cloud service.
   - `metric_list`: the metrics of the Alibaba Cloud service.
-  
+
 ## Attributes Reference
 
 The following attributes are exported:

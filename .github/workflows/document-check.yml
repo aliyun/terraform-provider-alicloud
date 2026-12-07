@@ -66,6 +66,10 @@ jobs:
           CI_BASE_REPOSITORY_URL: https://github.com/${{ github.repository }}.git
           CI_BASE_REF: ${{ github.ref_name }}
         run: scripts/ci/resolve-change-range.sh >> "$GITHUB_OUTPUT"
+      - name: Set up Node.js
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '20'
       - name: Test parallel check runner
         shell: bash
         env:
@@ -82,10 +86,6 @@ jobs:
             git show "$PR_BASE_SHA:scripts/ci/run-ci-fixtures.py" > "$helper"
           fi
           python3 "$helper" document
-      - name: Set up Node.js
-        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
-        with:
-          node-version: '20'
       - name: Run documentation checks in parallel
         env:
           DOCUMENT_CHECK_FULL: ${{ github.event_name == 'push' && github.ref == 'refs/heads/master' }}
@@ -160,7 +160,7 @@ jobs:
           go-version-file: .go-version
           cache: false
       - name: Test document content checker
-        run: go test ./scripts/document/
+        run: go test ./scripts/document/...
       - name: Cache misspell binary
         id: misspell-cache
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

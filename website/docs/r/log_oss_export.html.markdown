@@ -95,14 +95,16 @@ The following arguments are supported:
 * `content_type` - (Required) Storage format, only supports three types: `json`, `parquet`, `orc`, `csv`.
   **According to the different format, please select the following parameters**
 * `json_enable_tag` - (Optional) Whether to deliver the label when `content_type` = `json`.
-* `csv_config_delimiter` - (Optional) Separator configuration in csv content_type.
-* `csv_config_columns` - (Optional) Field configuration in csv content_type.
-* `csv_config_null` - (Optional) Invalid field content in csv content_type.
-* `csv_config_quote` - (Optional) Escape character in csv content_type.
+* `csv_config_delimiter` - (Optional) Separator configuration in csv `content_type`.
+* `csv_config_columns` - (Optional) Field configuration in csv `content_type`.
+* `csv_config_null` - (Optional) Invalid field content in csv `content_type`.
+* `csv_config_quote` - (Optional) Escape character in csv `content_type`.
 * `csv_config_header` - (Optional) Indicates whether to write the field name to the CSV file, the default value is `false`.
-* `csv_config_linefeed` - (Optional) lineFeed in csv content_type.
-* `csv_config_escape` - (Optional) escape in csv content_type.
+* `csv_config_linefeed` - (Optional) lineFeed in csv `content_type`.
+* `csv_config_escape` - (Optional) escape in csv `content_type`.
 * `config_columns` - (Optional) Configure columns when `content_type` is `parquet` or `orc`. See [`config_columns`](#config_columns) below.
+
+---
 
 ### `config_columns`
 

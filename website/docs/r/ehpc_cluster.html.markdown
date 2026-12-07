@@ -104,7 +104,7 @@ The following arguments are supported:
   - `NoSpot`: The compute nodes are pay-as-you-go instances.
   - `SpotWithPriceLimit`: The compute nodes are preemptible instances that have a user-defined maximum hourly price.
   - `SpotAsPriceGo`: The compute nodes are preemptible instances for which the market price at the time of purchase is used as the bid price.
-* `deploy_mode` - (Optional, ForceNew) The mode in which the cluster is deployed. Valid values: `Standard`, `Simple`, `Tiny`. Default value: Standard.
+* `deploy_mode` - (Optional, ForceNew) The mode in which the cluster is deployed. Valid values: `Standard`, `Simple`, `Tiny`. Default value: `Standard`.
   - `Standard`: An account node, a scheduling node, a logon node, and multiple compute nodes are separately deployed.
   - `Simple`: A management node, a logon node, and multiple compute nodes are deployed. The management node consists of an account node and a scheduling node. The logon node and compute nodes are separately deployed.
   - `Tiny`: A management node and multiple compute nodes are deployed. The management node consists of an account node, a scheduling node, and a logon node. The compute nodes are separately deployed.
@@ -124,7 +124,7 @@ The following arguments are supported:
 * `login_count` - (Required, ForceNew) The number of the logon nodes. Valid values: `1`.
 * `login_instance_type` - (Required, ForceNew) The instance type of the logon nodes.
 * `manager_instance_type` - (Required, ForceNew) The instance type of the management nodes.
-* `manager_count` - (Optional, ForceNew) The number of the management nodes. Valid values: 1 and 2.
+* `manager_count` - (Optional, ForceNew) The number of the management nodes. Valid values: `1` and `2`.
 * `os_tag` - (Required, ForceNew) The image tag of the operating system.
 * `password` - (Optional, ForceNew) The root password of the logon node. The password must be 8 to 30 characters in length and contain at least three of the following items: uppercase letters, lowercase letters, digits, and special characters. The password can contain the following special characters: `( ) ~ ! @ # $ % ^ & * - + = { } [ ] : ; ‘ < > , . ? /`. You must specify either `password` or `key_pair_name`. If both are specified, the Password parameter prevails.
 * `period` - (Optional) The duration of the subscription. The unit of the duration is specified by the `period_unit` parameter. Default value: `1`.
@@ -161,7 +161,7 @@ The following arguments are supported:
 * `volume_mountpoint` - (Optional, ForceNew) The mount target of the file system. Take note of the following information:
   - If you do not specify the VolumeId parameter, you can leave the VolumeMountpoint parameter empty. A mount target is created by default.
   - If you specify the VolumeId parameter, the VolumeMountpoint parameter is required.
-* `volume_protocol` - (Optional, ForceNew) The type of the protocol that is used by the file system. Valid values: `NFS`, `SMB`. Default value: `NFS`.
+* `volume_protocol` - (Optional, ForceNew) The type of the protocol that is used by the file system. Valid values: `nfs`, `smb`.
 * `volume_type` - (Optional, ForceNew) The type of the shared storage. Only Apsara File Storage NAS file systems are supported.
 * `vswitch_id` - (Optional, ForceNew) The ID of the vSwitch. E-HPC supports only VPC networks.
 * `without_agent` - (Optional) Specifies whether not to install the agent. Default value: `false`.
@@ -169,11 +169,15 @@ The following arguments are supported:
 * `zone_id` - (Optional, ForceNew) The ID of the zone.
 * `vpc_id` - (Optional, ForceNew) The ID of the virtual private cloud (VPC) to which the cluster belongs.
 
+---
+
 ### `application`
 
 The application supports the following:
 
 * `tag` - (Optional) The tag of the software.
+
+---
 
 ### `post_install_script`
 
@@ -181,6 +185,8 @@ The post_install_script supports the following:
 
 * `args` - (Optional) The parameter that is used to run the script after the cluster is created.
 * `url` - (Optional) The URL that is used to download the script after the cluster is created.
+
+---
 
 ### `additional_volumes`
 
@@ -194,8 +200,10 @@ The additional_volumes supports the following:
 * `volume_id` - (Optional) The ID of the additional file system.
 * `volume_mount_option` - (Optional) The mount options of the file system.
 * `volume_mountpoint` - (Optional) The mount target of the additional file system.
-* `volume_protocol` - (Optional) The type of the protocol that is used by the additional file system. Valid values: `NFS`, `SMB`. Default value: `NFS`
+* `volume_protocol` - (Optional) The type of the protocol that is used by the additional file system. Valid values: `nfs`, `smb`.
 * `volume_type` - (Optional) The type of the additional shared storage. Only NAS file systems are supported.
+
+---
 
 ### `additional_volumes-roles`
 

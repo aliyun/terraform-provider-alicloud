@@ -119,7 +119,7 @@ The following arguments are supported:
   - true: forcibly deletes the custom image, ignoring whether the current image is used by other instances.
   - false: The custom image is deleted normally. Before deleting the custom image, check whether the current image is used by other instances.
 
-  Default value: false
+  Default value: `false`
 * `delete_auto_snapshot` - (Optional, Available since 1.136.0) Not the public attribute and it used to automatically delete dependence snapshots while deleting the image.
 * `image_family` - (Optional, Available since v1.227.0) The name of the image family. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with acs: or aliyun. It cannot contain http:// or https://. It can contain letters, digits, periods (.), colons (:), underscores (\_), and hyphens (-). By default, this parameter is empty.
 * `image_name` - (Optional) The name of the custom image. The name must be 2 to 128 characters in length. It must start with a letter and cannot start with acs: or aliyun. It cannot contain http:// or https://. It can contain letters, digits, periods (.), colons (:), underscores (\_), and hyphens (-). By default, this parameter is empty. In this case, the original name is retained.
@@ -139,7 +139,9 @@ The following arguments are supported:
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.227.0). Field 'name' has been deprecated from provider version 1.227.0. New field 'image_name' instead.
+* `name` - (Deprecated since v1.227.0). Field `name` has been deprecated from provider version 1.227.0. New field `image_name` instead.
+
+---
 
 ### `disk_device_mapping`
 
@@ -158,6 +160,8 @@ The disk_device_mapping supports the following:
   - If a corresponding snapshot ID is specified in the value of DiskDeviceMapping.N.SnapshotId, the value of DiskDeviceMapping.N.Size must be greater than or equal to the size of the specified snapshot. The default value of DiskDeviceMapping.N.Size is the size of the specified snapshot.
 * `snapshot_id` - (Optional, ForceNew, Computed) The ID of snapshot N to use to create the custom image. .
 
+---
+
 ### `features`
 
 The features supports the following:
@@ -173,17 +177,24 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `create_time` - The create time
 * `disk_device_mapping` - Snapshot information for the image
-  * `format` - Image format.
-  * `import_oss_object` - Import the object of the OSS to which the image file belongs.
-  * `import_oss_bucket` - Import the bucket of the OSS to which the image belongs.
-  * `progress` - Copy the progress of the task.
-  * `remain_time` - For an image being replicated, return the remaining time of the replication task, in seconds.
 * `status` - The status of the image. By default, if you do not specify this parameter, only images in the Available state are returned.
 
-  Default value: Available. You can specify multiple values for this parameter. Separate the values with commas (,).
+  Default value: `Available`. You can specify multiple values for this parameter. Separate the values with commas (,).
 * `usable` - Indicates whether the image is available. Valid values:
   * true: The image is available and can be used to create ECS instances.
   * false: The image is unavailable and cannot be used to create ECS instances.
+
+---
+
+### `disk_device_mapping`
+
+The disk_device_mapping supports the following attributes:
+
+* `format` - Image format.
+* `import_oss_object` - Import the object of the OSS to which the image file belongs.
+* `import_oss_bucket` - Import the bucket of the OSS to which the image belongs.
+* `progress` - Copy the progress of the task.
+* `remain_time` - For an image being replicated, return the remaining time of the replication task, in seconds.
 
 ## Timeouts
 

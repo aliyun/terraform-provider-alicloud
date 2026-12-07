@@ -114,17 +114,19 @@ The following arguments are supported:
 * `watermark` - (Optional, Computed) The watermark policy. Valid values: `off`, `on`.
 * `watermark_transparency` - (Optional, Computed) The watermark transparency. Valid values: `DARK`, `LIGHT`, `MIDDLE`.
 * `watermark_type` - (Optional) The type of watemark. Valid values: `EndUserId`, `HostName`.
-* `recording` - (Optional, Computed, Available in 1.171.0+) Whether to enable screen recording. Valid values: `off`, `all-time`, `period`.
+* `recording` - (Optional, Computed, Available in 1.171.0+) Whether to enable screen recording. Valid values: `off`, `alltime`, `period`.
 * `recording_start_time` - (Optional, Available in 1.171.0+) The start time of recording, value: `HH:MM:SS`. This return value is meaningful only when the value of `recording` is `period`.
 * `recording_end_time` - (Optional, Available in 1.171.0+) The end time of recording, value: `HH:MM:SS`. This return value is meaningful only when the value of `recording` is `period`.
 * `recording_fps` - (Optional, Computed, Available in 1.171.0+) The fps of recording. Valid values: `2`, `5`, `10`, `15`.
 * `camera_redirect` - (Optional, Computed, Available in 1.171.0+) Whether to enable local camera redirection. Valid values: `on`, `off`.
-* `recording_expires` - (Optional, Available in 1.186.0+) The screen recording video retention. Valid values between 30 and 180. This return value is meaningful only when the value of `recording` is `period` or `all-time`.
+* `recording_expires` - (Optional, Available in 1.186.0+) The screen recording video retention. Valid values between 30 and 180. This return value is meaningful only when the value of `recording` is `period` or `alltime`.
 * `internet_communication_protocol` - (Optional, Computed, Available in 2.2.0+) The network communication protocol. Valid values: `BOTH`, `TCP`.
 * `recording_duration` - (Optional, Computed, Available in 2.2.0+) The recording duration. Valid values: `10`, `20`, `30`, `60`.
 * `client_types` - (Optional, Available in 2.2.0+) The list of client type access rules used to control which clients can access cloud desktops. See [`client_types`](#client_types) below.
 * `end_user_apply_admin_coordinate` - (Optional, Computed, Available in 2.2.0+) Whether to allow end users to apply for administrator assistance. Valid values: `off`, `on`.
 * `end_user_group_coordinate` - (Optional, Computed, Available in 2.2.0+) Whether to allow end users to join user groups. Valid values: `off`, `on`.
+
+---
 
 ### `client_types`
 
@@ -135,6 +137,8 @@ The client_types supports the following:
 
   -> **NOTE:** `client_types` manages only the client types listed in the configuration; types that are not listed are not sent to the API and are left to the service. `DescribePolicyGroups` returns every client type, but unconfigured entries are not written back to state, and entries that omit `status` are not read back either, so out-of-band changes to those values are not detected. `terraform import` does not populate `client_types`; apply the configuration again to manage the client types. Removing all `client_types` blocks calls `ModifyPolicyGroup` without client-type parameters, which the API treats as allowing every client type.
 
+---
+
 ### `domain_resolve_rule`
 
 The domain_resolve_rule supports the following:
@@ -144,6 +148,8 @@ The domain_resolve_rule supports the following:
 * `description` - (Optional) The description of the rule.
 
   -> **NOTE:** `domain_resolve_rule` is effective only when `domain_resolve_rule_type` is `on`, and at least one rule block is required while the switch is `on`. An `on` switch without rule blocks, rule blocks together with `off`, rule blocks without the switch, and a rule block with an empty `domain` are all rejected at plan time. To remove the domain access control configuration, set `domain_resolve_rule_type` to `off` and drop the rule blocks in the same apply; `ModifyPolicyGroup` keeps omitted parameters, so dropping the blocks without disabling the switch does not clear the rules already stored on the server.
+
+---
 
 ### `authorize_security_policy_rules`
 
@@ -156,6 +162,8 @@ The authorize_security_policy_rules supports the following:
 * `port_range` - (Optional) The port range of security rules.
 * `priority` - (Optional) The priority of security rules.
 * `type` - (Optional) The type of security rules.
+
+---
 
 ### `authorize_access_policy_rules`
 

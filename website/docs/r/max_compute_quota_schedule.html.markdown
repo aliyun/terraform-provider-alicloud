@@ -179,15 +179,19 @@ The following arguments are supported:
 * `schedule_list` - (Optional, Set) schedule list See [`schedule_list`](#schedule_list) below.
 * `timezone` - (Required, ForceNew) Time zone, reference value: UTC +8
 
+---
+
 ### `schedule_list`
 
 The schedule_list supports the following:
 
 * `condition` - (Optional, List) The value of effective condition. See [`condition`](#schedule_list-condition) below.
 * `plan` - (Required) The name of the quota plan.
-* `type` - (Required, ForceNew) The type of the quota plan. Valid values: daily
+* `type` - (Required, ForceNew) The type of the quota plan. Valid values: `daily`
 
   -> **NOTE:** Currently, only daily is supported.
+
+---
 
 ### `schedule_list-condition`
 

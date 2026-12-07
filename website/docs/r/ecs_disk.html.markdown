@@ -128,7 +128,7 @@ The following arguments are supported:
 * `force_delete` - (Optional, Bool, Available since v2.1.1) Specifies whether to release the disk during destroy even when the default behavior cannot release it, for example a `payment_type = "Subscription"` disk. Defaults to `false`. When set to `true`, the provider converts the disk to `PayAsYouGo` (`ModifyDiskChargeType`), detaches it with `DeleteWithInstance=false`, waits until the disk is `Available` and then releases it (`DeleteDisk`).
 
   -> **NOTE:** `force_delete` deletes the disk and all data on it, and the release cannot be undone. It takes priority over the legacy behavior that only removes a PrePaid disk with `delete_with_instance = true` from the state. `force_delete` does not support multi-attach disks (`multi_attach = "Enabled"`); the destroy fails with an actionable error and the disk is kept. The billing method conversion requires the disk to be attached to a Subscription instance and is limited to one successful call per disk every five minutes.
-* `instance_id` - (Optional, ForceNew) The ID of the instance to which the created subscription disk is automatically attached.
+* `instance_id` - (Optional) The ID of the instance to which the created subscription disk is automatically attached.
   * After you specify the instance ID, the specified `resource_group_id`, `tags`, and `kms_key_id` parameters are ignored.
   * For `cloud_regional_disk_auto`, `zone_id` is not required. For other disk categories, specify exactly one of `zone_id` or `instance_id`.
 * `kms_key_id` - (Optional, ForceNew) The ID of the Key Management Service (KMS) key that is used for the disk.
@@ -143,7 +143,7 @@ The following arguments are supported:
   - `PL1`: A single ESSD delivers up to 50,000 random read/write IOPS.
   - `PL2`: A single ESSD delivers up to 100,000 random read/write IOPS.
   - `PL3`: A single ESSD delivers up to 1,000,000 random read/write IOPS.
-* `provisioned_iops` - (Optional, Int, Available since v1.237.0) The provisioned read/write IOPS of the ESSD AutoPL disk. Valid values: 0 to min{50,000, 1,000 × Capacity - Baseline IOPS}.
+* `provisioned_iops` - (Optional, Int, Available since v1.237.0) The provisioned read/write IOPS of the ESSD AutoPL disk. Valid values: `0` to min{50,000, 1,000 × Capacity - Baseline IOPS}.
 
   -> **NOTE:** `provisioned_iops` is only valid when `category` is `cloud_auto`.
 * `resource_group_id` - (Optional) The ID of the resource group to which to add the disk.

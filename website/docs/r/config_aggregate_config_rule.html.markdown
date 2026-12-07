@@ -19,6 +19,8 @@ For information about Cloud Config Aggregate Config Rule and how to use it, see 
 
 Basic Usage
 
+Run this example with a Resource Directory management account or a Cloud Config delegated administrator. Choose an existing account group whose members you are authorized to evaluate. The example looks up a group named `tf-example-config-rules`. Set the exact name filter below to match your dedicated group. See [Create an account group](https://www.alibabacloud.com/help/en/cloud-config/latest/create-an-account-group) for the prerequisites.
+
 <div style="display: block;margin-bottom: 40px;"><div class="oics-button" style="float: right;position: absolute;margin-bottom: 10px;">
   <a href="https://api.aliyun.com/terraform?resource=alicloud_config_aggregate_config_rule&exampleId=0b57245e-ee44-f056-7a35-37474e3366b6c5230193&activeTab=example&spm=docs.r.config_aggregate_config_rule.0.0b57245eee&intl_lang=EN_US" target="_blank">
     <img alt="Open in AliCloud" src="https://img.alicdn.com/imgextra/i1/O1CN01hjjqXv1uYUlY56FyX_!!6000000006049-55-tps-254-36.svg" style="max-height: 44px; max-width: 100%;">
@@ -26,30 +28,39 @@ Basic Usage
 </div></div>
 
 ```terraform
-variable "name" {
-  default = "tf-example"
-}
-data "alicloud_resource_manager_accounts" "default" {
-  status = "CreateSuccess"
-}
+terraform {
+  required_version = ">= 1.2"
 
-locals {
-  last = length(data.alicloud_resource_manager_accounts.default.accounts) - 1
-}
-
-resource "alicloud_config_aggregator" "default" {
-  aggregator_accounts {
-    account_id   = data.alicloud_resource_manager_accounts.default.accounts[local.last].account_id
-    account_name = data.alicloud_resource_manager_accounts.default.accounts[local.last].display_name
-    account_type = "ResourceDirectory"
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+    random = {
+      source = "hashicorp/random"
+    }
   }
-  aggregator_name = var.name
-  description     = var.name
-  aggregator_type = "CUSTOM"
 }
+
+resource "random_integer" "suffix" {
+  min = 100000
+  max = 999999
+}
+
+data "alicloud_config_aggregators" "example" {
+  name_regex = "^tf-example-config-rules$"
+  status     = "Normal"
+
+  lifecycle {
+    postcondition {
+      condition     = length(self.ids) == 1
+      error_message = "Select exactly one active Cloud Config account group dedicated to this example."
+    }
+  }
+}
+
 resource "alicloud_config_aggregate_config_rule" "default" {
-  aggregate_config_rule_name = "contains-tag"
-  aggregator_id              = alicloud_config_aggregator.default.id
+  aggregate_config_rule_name = "contains-tag-${random_integer.suffix.result}"
+  aggregator_id              = one(data.alicloud_config_aggregators.example.ids)
   config_rule_trigger_types  = "ConfigurationItemChangeNotification"
   source_owner               = "ALIYUN"
   source_identifier          = "contains-tag"
@@ -77,18 +88,20 @@ The following arguments are supported:
   -> **NOTE:** Separate multiple trigger types with commas (,).
 * `description` - (Optional) The description of the rule.
 * `exclude_resource_ids_scope` - (Optional) The rule monitors excluded resource IDs, multiple of which are separated by commas, only applies to rules created based on managed rules, , custom rule this field is empty.
-* `exclude_tags_scope` - (Optional) The rule monitors excluded tags, only applies to rules created based on managed rules. See [`exclude_tags_scope`](#exclude_tags_scope) below for details.
-* `input_parameters` - (Optional) The settings map of the input parameters for the rule.
+* `exclude_tags_scope` - (Optional, List) Tag key-value pairs used to exclude resources from evaluation. Applies only to managed rules. See [`exclude_tags_scope`](#exclude_tags_scope) below for details.
+* `input_parameters` - (Optional, Map) The input parameter names and values required by the selected rule template.
 * `source_identifier`- (Required, ForceNew) The identifier of the rule. For a managed rule, the value is the identifier of the managed rule. For a custom rule, the value is the ARN of the custom rule. Using managed rules, refer to [List of Managed rules.](https://www.alibabacloud.com/help/en/doc-detail/127404.htm)
 * `source_owner`- (Required, ForceNew) Specifies whether you or Alibaba Cloud owns and manages the rule. Valid values: `CUSTOM_FC`: The rule is a custom rule and you own the rule. `ALIYUN`: The rule is a managed rule and Alibaba Cloud owns the rule.
 * `maximum_execution_frequency` - (Optional) The frequency of the compliance evaluations. Valid values:  `One_Hour`, `Three_Hours`, `Six_Hours`, `Twelve_Hours`, `TwentyFour_Hours`. System default value is `TwentyFour_Hours` and valid when the `config_rule_trigger_types` is `ScheduledNotification`.
 * `region_ids_scope` - (Optional) The rule monitors region IDs, separated by commas, only applies to rules created based on managed rules.
 * `resource_group_ids_scope` - (Optional) The rule monitors resource group IDs, separated by commas, only applies to rules created based on managed rules.
-* `resource_types_scope` - (Required) Resource types to be evaluated. [Alibaba Cloud services that support Cloud Config.](https://www.alibabacloud.com/help/en/doc-detail/127411.htm)
+* `resource_types_scope` - (Required, List) The resource types to evaluate, such as `["ACS::ECS::Instance"]`. [Alibaba Cloud services that support Cloud Config.](https://www.alibabacloud.com/help/en/doc-detail/127411.htm)
 * `risk_level` - (Required) The risk level of the resources that are not compliant with the rule. Valid values:  `1`: critical `2`: warning `3`: info.
 * `tag_key_scope` - (Optional) The rule monitors the tag key, only applies to rules created based on managed rules.
 * `tag_value_scope` - (Optional) The rule monitors the tag value, use with the `tag_key_scope` options. only applies to rules created based on managed rules.
 * `status` - (Optional, Available since v1.145.0) The rule status. The valid values: `ACTIVE`, `INACTIVE`.
+
+---
 
 ### `exclude_tags_scope`
 

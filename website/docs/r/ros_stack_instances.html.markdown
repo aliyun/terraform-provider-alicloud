@@ -102,13 +102,15 @@ The following arguments are supported:
 
 * `operation_preferences` - (Optional) Configuration block defining preferences for how the operation is performed across multiple accounts and regions. See [`operation_preferences`](#operation_preferences) below.
 
-* `timeout_in_minutes` - (Optional) The amount of time in minutes that can elapse before the stack operation status is set to `TIMED_OUT`. Valid values: 1 to 1440. Default value: 60.
+* `timeout_in_minutes` - (Optional) The amount of time in minutes that can elapse before the stack operation status is set to `TIMED_OUT`. Valid values: `1` to `1440`. Default value: `60`.
 
 * `operation_description` - (Optional) Description of the stack instances operation. The description must be 1 to 256 characters in length.
 
 * `disable_rollback` - (Optional, ForceNew) Specifies whether to disable the rollback policy when creating stack instances fails. Valid values: `true`, `false`. Default value: `false`. This parameter cannot be modified after creation.
 
 * `deployment_options` - (Optional, ForceNew) List of deployment options for service-managed permissions. Currently only supports `IgnoreExisting`, which skips existing stack instances during deployment. This parameter cannot be modified after creation. Example: `["IgnoreExisting"]`.
+
+---
 
 ### `deployment_targets`
 
@@ -117,6 +119,8 @@ The `deployment_targets` block supports the following:
 * `account_ids` - (Optional) List of Alibaba Cloud account IDs for service-managed permissions. Maximum 50 accounts.
 * `rd_folder_ids` - (Optional) List of Resource Directory folder IDs. Maximum 20 folders.
 
+---
+
 ### `parameter_overrides`
 
 The `parameter_overrides` block supports the following:
@@ -124,14 +128,16 @@ The `parameter_overrides` block supports the following:
 * `parameter_key` - (Required) The key of the parameter to override.
 * `parameter_value` - (Optional) The value of the parameter to override. This field is sensitive and will be masked in logs.
 
+---
+
 ### `operation_preferences`
 
 The `operation_preferences` block supports the following:
 
-* `max_concurrent_count` - (Optional) Maximum number of concurrent operations per region. Valid values: 1 to 20. Conflicts with `max_concurrent_percentage`.
-* `max_concurrent_percentage` - (Optional) Maximum percentage of concurrent targets per region. Valid values: 1 to 100. Conflicts with `max_concurrent_count`.
-* `failure_tolerance_count` - (Optional) Number of failures tolerated per region. Valid values: 0 to 20. Conflicts with `failure_tolerance_percentage`.
-* `failure_tolerance_percentage` - (Optional) Percentage of failures tolerated per region. Valid values: 0 to 100. Conflicts with `failure_tolerance_count`.
+* `max_concurrent_count` - (Optional) Maximum number of concurrent operations per region. Valid values: `1` to `20`. Conflicts with `max_concurrent_percentage`.
+* `max_concurrent_percentage` - (Optional) Maximum percentage of concurrent targets per region. Valid values: `1` to `100`. Conflicts with `max_concurrent_count`.
+* `failure_tolerance_count` - (Optional) Number of failures tolerated per region. Valid values: `0` to `20`. Conflicts with `failure_tolerance_percentage`.
+* `failure_tolerance_percentage` - (Optional) Percentage of failures tolerated per region. Valid values: `0` to `100`. Conflicts with `failure_tolerance_count`.
 * `region_concurrency_type` - (Optional) Concurrency type for regions. Valid values: `SEQUENTIAL`, `PARALLEL`.
 
 ## Attributes Reference
@@ -143,6 +149,8 @@ The following attributes are exported:
 * `stack_instances` - A list of stack instances with their latest operation tracking information. See [`stack_instances`](#stack_instances) below.
 
   -> **NOTE:** The `stack_instances` attribute may be empty if the deployment targets contain no valid accounts or if all deployments failed.
+
+---
 
 ### `stack_instances`
 

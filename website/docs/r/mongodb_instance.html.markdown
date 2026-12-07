@@ -113,7 +113,7 @@ The following arguments are supported:
 * `instance_charge_type` - (Optional) The billing method of the instance. Default value: `PostPaid`. Valid values: `PrePaid`, `PostPaid`.
 
   -> **NOTE:** It can be modified from `PostPaid` to `PrePaid` after version 1.63.0.
-* `period` - (Optional, Int) The duration that you will buy DB instance (in month). It is valid when `instance_charge_type` is `PrePaid`. Default value: `1`. Valid values: [1~9], 12, 24, 36.
+* `period` - (Optional, Int) The duration that you will buy DB instance (in month). It is valid when `instance_charge_type` is `PrePaid`. Default value: `1`. Valid values: `1~9`, 12, 24, 36.
 * `security_ip_list` - (Optional, List) List of IP addresses allowed to access all databases of an instance. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
 * `security_ip_groups` - (Optional, Set) The list of named security IP groups. Each element represents a separate IP whitelist group managed independently from `security_ip_list` (which manages the `default` group). See [`security_ip_groups`](#security_ip_groups) below.
 * `account_password` - (Optional, Sensitive) Password of the root account. It is a string of 6 to 32 characters and is composed of letters, numbers, and underlines.
@@ -123,7 +123,7 @@ The following arguments are supported:
 * `kms_encryption_context` - (Optional, MapString, Available since v1.57.1) An KMS encryption context used to decrypt `kms_encrypted_password` before creating or updating instance with `kms_encrypted_password`. See [Encryption Context](https://www.alibabacloud.com/help/doc-detail/42975.htm). It is valid when `kms_encrypted_password` is set.
 * `encrypted` - (Optional, ForceNew, Bool, Available since v1.212.0) Whether to enable cloud disk encryption. Default value: `false`. Valid values: `true`, `false`.
 * `cloud_disk_encryption_key` - (Optional, ForceNew, Available since v1.212.0) The ID of the encryption key.
-* `readonly_replicas` - (Optional, Int, Available since v1.199.0) The number of read-only nodes in the replica set instance. Default value: 0. Valid values: 0 to 5.
+* `readonly_replicas` - (Optional, Int, Available since v1.199.0) The number of read-only nodes in the replica set instance. Default value: `0`. Valid values: `0` to `5`.
 * `resource_group_id` - (Optional, Available since v1.161.0) The ID of the Resource Group.
 * `auto_renew` - (Optional, Bool, Available since v1.141.0) Auto renew for prepaid. Default value: `false`. Valid values: `true`, `false`.
 * `auto_renew_duration` - (Optional, Int, Available since v1.271.0) The auto-renewal period. Unit: months. Valid values: `1` to `12`.
@@ -134,7 +134,7 @@ The following arguments are supported:
 
   -> **NOTE:** You must specify `src_db_instance_id` and `restore_time` only when you clone an instance based on a point in time.
 * `backup_time` - (Optional, Available since v1.42.0) MongoDB instance backup time. It is required when `backup_period` was existed. In the format of HH:mmZ- HH:mmZ. Time setting interval is one hour. If not set, the system will return a default, like "23:00Z-24:00Z".
-* `backup_period` - (Optional, List, Available since v1.42.0) MongoDB Instance backup period. It is required when `backup_time` was existed. Valid values: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]. Default to [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday].
+* `backup_period` - (Optional, List, Available since v1.42.0) MongoDB Instance backup period. It is required when `backup_time` was existed. Valid values: `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`. Default to `Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`.
 * `backup_retention_period` - (Optional, Int, Available since v1.213.1) The retention period of full backups.
 * `backup_retention_policy_on_cluster_deletion` - (Optional, Int, Available since v1.235.0) The backup retention policy configured for the instance. Valid values:
   - `0`: All backup sets are immediately deleted when the instance is released.
@@ -182,6 +182,8 @@ The following arguments are supported:
 * `global_security_group_list` - (Optional, List, Available since v1.257.0) The list of Global Security Group Ids.
 * `tags` - (Optional, Available since v1.66.0) A mapping of tags to assign to the resource.
 
+---
+
 ### `security_ip_groups`
 
 The security_ip_groups supports the following:
@@ -189,6 +191,8 @@ The security_ip_groups supports the following:
 * `security_ip_group_name` - (Optional) The name of the security IP group. If not specified, the default group name `default` is used. Each named group is managed independently from `security_ip_list` (which manages the `default` group).
 * `security_ip_list` - (Optional) The IP addresses in the security IP group. The list contains up to 1,000 IP addresses, separated by commas. Supported formats include 0.0.0.0/0, 10.23.12.24 (IP), and 10.23.12.24/24 (Classless Inter-Domain Routing (CIDR) mode. /24 represents the length of the prefix in an IP address. The range of the prefix length is [1,32]).
 * `security_ip_group_attribute` - (Optional) The attribute of the security IP group. It must be 1 to 120 characters in length and can contain letters and digits. Do not set this attribute to `hidden`; otherwise the group will be ignored by Read.
+
+---
 
 ### `parameters`
 
@@ -207,20 +211,34 @@ The following attributes are exported:
 * `ssl_status` - Status of the SSL feature.
 * `key_ids` - (Available since v1.271.0) A list of instance keys.
 * `zone_infos` - (Available since v1.271.0) The information of nodes in the zone.
-  * `ins_name` - The ID of the node.
-  * `node_type` - The type of the node.
-  * `role_id` - The role ID.
-  * `role_type` - The role of the node.
-  * `zone_id` - The zone ID of the node.
 * `replica_sets` - Replica set instance information.
-  * `vpc_id` - The private network ID of the node.
-  * `vswitch_id` - The virtual switch ID to launch DB instances in one VPC.
-  * `network_type` - The network type of the node.
-  * `vpc_cloud_instance_id` - VPC instance ID.
-  * `replica_set_role` - The role of the node.
-  * `connection_domain` - The connection address of the node.
-  * `connection_port` - The connection port of the node.
-  * `role_id` - The id of the role.
+
+---
+
+### `zone_infos`
+
+The zone_infos supports the following attributes:
+
+* `ins_name` - The ID of the node.
+* `node_type` - The type of the node.
+* `role_id` - The role ID.
+* `role_type` - The role of the node.
+* `zone_id` - The zone ID of the node.
+
+---
+
+### `replica_sets`
+
+The replica_sets supports the following attributes:
+
+* `vpc_id` - The private network ID of the node.
+* `vswitch_id` - The virtual switch ID to launch DB instances in one VPC.
+* `network_type` - The network type of the node.
+* `vpc_cloud_instance_id` - VPC instance ID.
+* `replica_set_role` - The role of the node.
+* `connection_domain` - The connection address of the node.
+* `connection_port` - The connection port of the node.
+* `role_id` - The id of the role.
 
 ## Timeouts
 

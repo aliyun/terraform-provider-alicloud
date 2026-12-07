@@ -60,6 +60,8 @@ The following arguments are supported:
 * `description` - (Optional) The description of the resource.
 * `current_version` - (Optional) The version of Application Group Name.
 
+---
+
 ### `quota`
 
 The quota supports the following:
@@ -69,13 +71,15 @@ The quota supports the following:
 * `qps` - (Optional) Search request. Unit: times/second.
 * `spec` - (Required) Specification. Valid values: `opensearch.share.junior` (Entry-level), `opensearch.share.common` (Shared universal), `opensearch.share.compute` (Shared computing), `opensearch.share.storage` (Shared storage type), `opensearch.private.common` (Exclusive universal type), `opensearch.private.compute` (Exclusive computing type), `opensearch.private.storage` (Exclusive storage type).
 
+---
+
 ### `order`
 
 The order supports the following:
 
 * `duration` - (Optional) Order cycle. The minimum value is not less than 0.
 * `pricing_cycle` - (Optional) Order cycle unit. Valid values: `Year` and `Month`.
-* `auto_renew` - (Optional) Whether to renew automatically. It only takes effect when the parameter payment_type takes the value `Subscription`.
+* `auto_renew` - (Optional) Whether to renew automatically. It only takes effect when the parameter `payment_type` takes the value `Subscription`.
 
 ## Attributes Reference
 

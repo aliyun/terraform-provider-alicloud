@@ -174,7 +174,7 @@ resource "alicloud_sls_collection_policy" "default" {
 The following arguments are supported:
 
 * `centralize_config` - (Optional, Computed, Set) Centralized forwarding configuration. See [`centralize_config`](#centralize_config) below.
-* `centralize_enabled` - (Optional, Computed) Specifies whether to enable centralized forwarding. Default value: false.
+* `centralize_enabled` - (Optional, Computed) Specifies whether to enable centralized forwarding. Default value: `false`.
 * `data_code` - (Required, ForceNew) Log type code.
 * `data_config` - (Optional, ForceNew, Computed, Set) This parameter can be configured only when the log type is a global log type—for example, when productCode is sls. It indicates that global logs will be collected to the specified region upon initial configuration. See [`data_config`](#data_config) below.
 * `enabled` - (Required) Whether enabled.
@@ -188,6 +188,8 @@ The following arguments are supported:
 
   -> **NOTE:** The SLS API does not support removing `resource_directory` from an existing policy. Removing the block from the configuration fails with an error, and subsequent plans keep showing the difference between the remote policy and the configuration until the block is added back or the policy is deleted and recreated.
 
+---
+
 ### `centralize_config`
 
 The centralize_config supports the following:
@@ -197,11 +199,15 @@ The centralize_config supports the following:
 * `dest_region` - (Optional) Destination region for centralized forwarding.
 * `dest_ttl` - (Optional, Int) Retention period (in days) for the destination Logstore in centralized forwarding. This setting takes effect only when the destination Logstore is created for the first time.
 
+---
+
 ### `data_config`
 
 The data_config supports the following:
 
 * `data_region` - (Optional, ForceNew) This parameter can be configured only when the log type is a global log type—for example, when productCode is sls. It indicates that global logs will be collected to the specified region upon initial configuration.
+
+---
 
 ### `policy_config`
 
@@ -210,9 +216,11 @@ The policy_config supports the following:
 * `instance_ids` - (Optional, Computed, List) The set of instance IDs. This parameter is valid only when resourceMode is set to instanceMode. Only instances whose IDs are included in this set are collected.
 * `regions` - (Optional, Computed, List) The set of regions to which instances belong. This parameter is valid only when resourceMode is set to attributeMode and supports wildcards. If the region set filter is an empty array, no region-based filtering is applied, and all instances satisfy the region condition. Otherwise, only instances whose region attribute is included in this region set are collected. The region set and resource tags work together. An instance is collected only if it satisfies both conditions.
 * `resource_mode` - (Required) Resource collection mode. If set to all, all instances under the account are collected into the default Logstore. If set to attributeMode, instances are filtered based on their region attributes and resource tags. If set to instanceMode, instances are filtered by their instance IDs.
-* `resource_tags` - (Optional, Map) Resource tags. This parameter is valid only when resourceMode is set to attributeMode.  
-If the resource tag filter is empty, no filtering by resource tags is applied, and all instances satisfy the resource tag condition. Otherwise, only instances whose resource tag attributes fully match the specified resource tag configuration are collected.  
+* `resource_tags` - (Optional, Map) Resource tags. This parameter is valid only when resourceMode is set to attributeMode.
+If the resource tag filter is empty, no filtering by resource tags is applied, and all instances satisfy the resource tag condition. Otherwise, only instances whose resource tag attributes fully match the specified resource tag configuration are collected.
 Resource tags and the region set of the instance work together. An instance is collected only if it satisfies both conditions.
+
+---
 
 ### `resource_directory`
 
@@ -227,7 +235,14 @@ The following attributes are exported:
 
 * `id` - The ID of the resource supplied above.
 * `data_config` - This parameter can be configured only when the log type is a global log type—for example, when productCode is sls.
-  * `data_project` - This setting is valid only when the log type is a global log type—for example, when productCode is sls.
+
+---
+
+### `data_config`
+
+The data_config supports the following attributes:
+
+* `data_project` - This setting is valid only when the log type is a global log type—for example, when productCode is sls.
 
 ## Timeouts
 

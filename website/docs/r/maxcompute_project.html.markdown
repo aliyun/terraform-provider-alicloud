@@ -44,10 +44,10 @@ resource "alicloud_maxcompute_project" "default" {
 The following arguments are supported:
 
 * `comment` - (Optional, ForceNew) Project description information. The length is 1 to 256 English or Chinese characters. The default value is blank.
-* `default_quota` - (Optional) Used to implement computing resource allocation. Valid values: subQuota Nickname
+* `default_quota` - (Optional) Used to implement computing resource allocation. Valid values: `subQuota` Nickname
 If the calculation Quota is not specified, the default Quota resource will be consumed by jobs initiated by the project. For more information about computing resource usage, see [Computing Resource Usage](https://www.alibabacloud.com/help/en/maxcompute/user-guide/use-of-computing-resources).
 * `ip_white_list` - (Optional, List) IP whitelist See [`ip_white_list`](#ip_white_list) below.
-* `is_logical` - (Optional) Whether to logically delete. Default value: true. Value: (ture/false),
+* `is_logical` - (Optional) Whether to logically delete. Default value: `true`. Value: (ture/false),
 
   -> **NOTE:** -- ture: In this case, the project status will be changed to' deleting' and completely deleted after 14 days. -- false: delete immediately, that is, completely deleted and permanently irrecoverable.
 
@@ -55,10 +55,12 @@ If the calculation Quota is not specified, the default Quota resource will be co
 * `project_name` - (Optional, ForceNew, Computed) The name begins with a letter, containing letters, digits, and underscores (_). It can be 3 to 28 characters in length and is globally unique.
 * `properties` - (Optional, List) Project base attributes See [`properties`](#properties) below.
 * `security_properties` - (Optional, List) Security-related attributes See [`security_properties`](#security_properties) below.
-* `status` - (Optional, Computed) The project status. Default value: AVAILABLE. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
+* `status` - (Optional, Computed) The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
 * `three_tier_model` - (Optional, Bool, Available since v1.253.0) Indicates whether data storage by schema is supported. Valid values:
   - `true`: supported.
 * `tags` - (Optional, Map) The tag of the resource
+
+---
 
 ### `ip_white_list`
 
@@ -71,6 +73,8 @@ The ip_white_list supports the following:
 * `vpc_ip_list` - (Optional) Set the IP address whitelist in the VPC network to allow only devices in the whitelist to access the project space.
 
   -> **NOTE:** If you only configure a VPC network IP address whitelist, access to the VPC network is restricted and access to the classic network is prohibited.
+
+---
 
 ### `properties`
 
@@ -101,6 +105,8 @@ Unit: scan volume (GB)* complexity.
 2: New type system introduced by MaxCompute 2.0.
 hive: the type system of the Hive compatibility mode introduced by MaxCompute 2.0.
 
+---
+
 ### `properties-encryption`
 
 The properties-encryption supports the following:
@@ -112,6 +118,8 @@ The properties-encryption supports the following:
 
 * `key` - (Optional) The encryption algorithm Key, the Key type used by the project, including the Default Key (MaxCompute Default Key) and the self-contained Key (BYOK). The MaxCompute Default Key is the Default Key created inside MaxCompute.
 
+---
+
 ### `properties-table_lifecycle`
 
 The properties-table_lifecycle supports the following:
@@ -120,6 +128,8 @@ The properties-table_lifecycle supports the following:
 mandatory: the Lifecycle clause is required. You must set the Lifecycle of the table.
 inherit: If you do not set the lifecycle of the table when creating a table, the lifecycle of the table is the value of ODPS. table.lifecycle.value, and the ODPS. table.lifecycle.value attribute sets the lifecycle of the table.
 * `value` - (Optional) The value of the life cycle, in days. The value range is 1~37231, and the default value is 37231.
+
+---
 
 ### `security_properties`
 
@@ -132,6 +142,8 @@ The security_properties supports the following:
 * `project_protection` - (Optional, List) Project protection See [`project_protection`](#security_properties-project_protection) below.
 * `using_acl` - (Optional, Bool) Set whether to use the [ACL permission control function](https://www.alibabacloud.com/help/en/maxcompute/user-guide/maxcompute-permissions), that is, set the CheckPermissionUsingACL attribute, which is in use by default.
 * `using_policy` - (Optional, Bool) Set whether to use the [Policy permission control function](https://www.alibabacloud.com/help/en/maxcompute/user-guide/policy-based-access-control-1), that is, set the CheckPermissionUsingACL attribute, which is in use by default.
+
+---
 
 ### `security_properties-project_protection`
 

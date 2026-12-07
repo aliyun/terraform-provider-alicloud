@@ -6,6 +6,7 @@ import (
 	"os"
 	"reflect"
 	"testing"
+	"time"
 
 	"github.com/agiledragon/gomonkey/v2"
 	"github.com/alibabacloud-go/tea-rpc/client"
@@ -56,6 +57,7 @@ func TestAccAliCloudEcpInstance_basic0(t *testing.T) {
 						"image_id":          "android-image-release5501072_a11_20240530.raw",
 						"vswitch_id":        acctest.CHECKSET,
 						"security_group_id": acctest.CHECKSET,
+						"private_ip":        acctest.CHECKSET,
 					}),
 				),
 			},
@@ -158,6 +160,21 @@ func TestAccAliCloudEcpInstance_basic0_twin(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%secpinstance%d", acctest.DefaultRegionToTest, rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudEcpInstanceBasicDependence0)
+	conf := map[string]interface{}{
+		"instance_type":     "${data.alicloud_ecp_instance_types.default.instance_types.0.instance_type}",
+		"image_id":          "android-image-release5501072_a11_20240530.raw",
+		"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+		"security_group_id": "${alicloud_security_group.default.id}",
+		"eip_bandwidth":     "20",
+		"resolution":        "1280*720",
+		"key_pair_name":     "${data.alicloud_ecp_key_pairs.default.pairs.0.key_pair_name}",
+		"vnc_password":      "Ps1688",
+		"payment_type":      "PayAsYouGo",
+		"instance_name":     name,
+		"description":       name,
+		"status":            "Stopped",
+		"force":             "true",
+	}
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -166,21 +183,7 @@ func TestAccAliCloudEcpInstance_basic0_twin(t *testing.T) {
 		CheckDestroy:             rac.CheckResourceDestroy(),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccConfig(map[string]interface{}{
-					"instance_type":     "${data.alicloud_ecp_instance_types.default.instance_types.0.instance_type}",
-					"image_id":          "android-image-release5501072_a11_20240530.raw",
-					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
-					"security_group_id": "${alicloud_security_group.default.id}",
-					"eip_bandwidth":     "20",
-					"resolution":        "1280*720",
-					"key_pair_name":     "${data.alicloud_ecp_key_pairs.default.pairs.0.key_pair_name}",
-					"vnc_password":      "Ps1688",
-					"payment_type":      "PayAsYouGo",
-					"instance_name":     name,
-					"description":       name,
-					"status":            "Stopped",
-					"force":             "true",
-				}),
+				Config: testAccConfig(conf),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"instance_type":     acctest.CHECKSET,
@@ -188,12 +191,27 @@ func TestAccAliCloudEcpInstance_basic0_twin(t *testing.T) {
 						"vswitch_id":        acctest.CHECKSET,
 						"security_group_id": acctest.CHECKSET,
 						"eip_bandwidth":     "20",
+						"private_ip":        acctest.CHECKSET,
 						"resolution":        "1280*720",
 						"key_pair_name":     acctest.CHECKSET,
 						"payment_type":      "PayAsYouGo",
 						"instance_name":     name,
 						"description":       name,
 						"status":            "Stopped",
+					}),
+				),
+			},
+			{
+				// The EIP is attached asynchronously after the instance reaches Running, so
+				// public_ip is still empty on the read right after create. One extra step
+				// refreshes the state after the attach window, then the field is asserted.
+				PreConfig: func() {
+					time.Sleep(90 * time.Second)
+				},
+				Config: testAccConfig(conf),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"public_ip": acctest.REGEXMATCH + `^(\d{1,3}\.){3}\d{1,3}$`,
 					}),
 				),
 			},
@@ -337,6 +355,25 @@ func TestAccAliCloudEcpInstance_basic1_twin(t *testing.T) {
 	rand := tfacctest.RandIntRange(10000, 99999)
 	name := fmt.Sprintf("tf-testacc%secpinstance%d", acctest.DefaultRegionToTest, rand)
 	testAccConfig := acctest.ResourceTestAccConfig(resourceId, name, AliCloudEcpInstanceBasicDependence0)
+	conf := map[string]interface{}{
+		"instance_type":     "${data.alicloud_ecp_instance_types.default.instance_types.0.instance_type}",
+		"image_id":          "android-image-release5501072_a11_20240530.raw",
+		"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
+		"security_group_id": "${alicloud_security_group.default.id}",
+		"eip_bandwidth":     "20",
+		"resolution":        "1280*720",
+		"key_pair_name":     "${data.alicloud_ecp_key_pairs.default.pairs.0.key_pair_name}",
+		"vnc_password":      "Ps1688",
+		"payment_type":      "Subscription",
+		"auto_pay":          "true",
+		"period":            "1",
+		"period_unit":       "Month",
+		"auto_renew":        "false",
+		"instance_name":     name,
+		"description":       name,
+		"status":            "Stopped",
+		"force":             "true",
+	}
 	resource.Test(t, resource.TestCase{
 		PreCheck: func() {
 			acctest.PreCheck(t)
@@ -346,25 +383,7 @@ func TestAccAliCloudEcpInstance_basic1_twin(t *testing.T) {
 		CheckDestroy:             nil,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccConfig(map[string]interface{}{
-					"instance_type":     "${data.alicloud_ecp_instance_types.default.instance_types.0.instance_type}",
-					"image_id":          "android-image-release5501072_a11_20240530.raw",
-					"vswitch_id":        "${data.alicloud_vswitches.default.ids.0}",
-					"security_group_id": "${alicloud_security_group.default.id}",
-					"eip_bandwidth":     "20",
-					"resolution":        "1280*720",
-					"key_pair_name":     "${data.alicloud_ecp_key_pairs.default.pairs.0.key_pair_name}",
-					"vnc_password":      "Ps1688",
-					"payment_type":      "Subscription",
-					"auto_pay":          "true",
-					"period":            "1",
-					"period_unit":       "Month",
-					"auto_renew":        "false",
-					"instance_name":     name,
-					"description":       name,
-					"status":            "Stopped",
-					"force":             "true",
-				}),
+				Config: testAccConfig(conf),
 				Check: resource.ComposeTestCheckFunc(
 					testAccCheck(map[string]string{
 						"instance_type":     acctest.CHECKSET,
@@ -372,12 +391,27 @@ func TestAccAliCloudEcpInstance_basic1_twin(t *testing.T) {
 						"vswitch_id":        acctest.CHECKSET,
 						"security_group_id": acctest.CHECKSET,
 						"eip_bandwidth":     "20",
+						"private_ip":        acctest.CHECKSET,
 						"resolution":        "1280*720",
 						"key_pair_name":     acctest.CHECKSET,
 						"payment_type":      "Subscription",
 						"instance_name":     name,
 						"description":       name,
 						"status":            "Stopped",
+					}),
+				),
+			},
+			{
+				// The EIP is attached asynchronously after the instance reaches Running, so
+				// public_ip is still empty on the read right after create. One extra step
+				// refreshes the state after the attach window, then the field is asserted.
+				PreConfig: func() {
+					time.Sleep(90 * time.Second)
+				},
+				Config: testAccConfig(conf),
+				Check: resource.ComposeTestCheckFunc(
+					testAccCheck(map[string]string{
+						"public_ip": acctest.REGEXMATCH + `^(\d{1,3}\.){3}\d{1,3}$`,
 					}),
 				),
 			},

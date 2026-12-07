@@ -52,33 +52,47 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of domain IDs.
 * `names` - A list of domain names.
-* `domains` - A list of domains. Each element contains the following attributes:
-  * `domain_id` - ID of the domain.
-  * `domain_name` - Name of the domain.
-  * `ali_domain` - Indicates whether the domain is an Alibaba Cloud domain.
-  * `group_id` - Id of group that contains the domain.
-  * `group_name` - Name of group that contains the domain.
-  * `instance_id` - Cloud analysis product ID of the domain.
-  * `version_code` - Cloud analysis version code of the domain.
-  * `puny_code` - Punycode of the Chinese domain.
-  * `dns_servers` - DNS list of the domain in the analysis system.
-  * `resource_group_id` - The Id of resource group which the dns belongs.
-  * `dns_servers` - DNS list of domain names in the resolution system.
-  * `id` - The Id of resource.
-  * `in_black_hole` - Whether it is in black hole.
-  * `in_clean` - Whether it is cleaning.
-  * `min_ttl` - Minimum TTL.
-  * `version_code` - Cloud resolution version ID.
-  * `record_line_tree_json` - Tree-like analytical line list.
-  * `region_lines` - Whether it is a regional route.
-  * `remark` - The Id of resource group which the dns belongs.
-  * `slave_dns` - Whether to allow auxiliary dns.
-  * `available_ttls` - The list of available TTLs.
-  * `line_type` - The type of the DNS line.
-  * `tags` - The tags of the domain.
-  * `version_name` - The version name of the domain.
-  * `record_lines` - The list of record lines. Each element contains the following attributes:
-    * `father_code` - The code of the parent line.
-    * `line_code` - The code of the line.
-    * `line_display_name` - The display name of the line.
-    * `line_name` - The name of the line.
+* `domains` - A list of domains.
+
+---
+
+### `domains`
+
+The domains supports the following attributes:
+
+* `domain_id` - ID of the domain.
+* `domain_name` - Name of the domain.
+* `ali_domain` - Indicates whether the domain is an Alibaba Cloud domain.
+* `group_id` - Id of group that contains the domain.
+* `group_name` - Name of group that contains the domain.
+* `instance_id` - Cloud analysis product ID of the domain.
+* `version_code` - Cloud analysis version code of the domain.
+* `puny_code` - Punycode of the Chinese domain.
+* `dns_servers` - DNS list of the domain in the analysis system.
+* `resource_group_id` - The Id of resource group which the dns belongs.
+* `dns_servers` - DNS list of domain names in the resolution system.
+* `id` - The Id of resource.
+* `in_black_hole` - Whether it is in black hole.
+* `in_clean` - Whether it is cleaning.
+* `min_ttl` - Minimum TTL.
+* `version_code` - Cloud resolution version ID.
+* `record_line_tree_json` - Tree-like analytical line list.
+* `region_lines` - Whether it is a regional route.
+* `remark` - The Id of resource group which the dns belongs.
+* `slave_dns` - Whether to allow auxiliary dns.
+* `available_ttls` - The list of available TTLs.
+* `line_type` - The type of the DNS line.
+* `tags` - The tags of the domain.
+* `version_name` - The version name of the domain.
+* `record_lines` - The list of record lines.
+
+---
+
+### `domains-record_lines`
+
+The record_lines supports the following attributes:
+
+* `father_code` - The code of the parent line.
+* `line_code` - The code of the line.
+* `line_display_name` - The display name of the line.
+* `line_name` - The name of the line.

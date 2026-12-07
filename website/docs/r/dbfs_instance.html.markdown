@@ -54,8 +54,8 @@ The following arguments are supported:
 * `advanced_features` - (Optional, Computed, Available since v1.212.0) The number of CPU cores and the upper limit of memory used by the database file storage instance.
 * `category` - (Required, ForceNew) Category of database file system.
 * `delete_snapshot` - (Optional) Whether to delete the original snapshot after creating DBFS using the snapshot.
-* `enable_raid` - (Optional, ForceNew) Whether to create DBFS in RAID mode. If created in RAID mode, the capacity is at least 66GB.Valid values: true or false. Default value: false.
-* `encryption` - (Optional, ForceNew) Whether to encrypt DBFS.Valid values: true or false. Default value: false.
+* `enable_raid` - (Optional, ForceNew) Whether to create DBFS in RAID mode. If created in RAID mode, the capacity is at least 66GB.Valid values: `true` or `false`. Default value: `false`.
+* `encryption` - (Optional, ForceNew) Whether to encrypt DBFS.Valid values: `true` or `false`. Default value: `false`.
 * `fs_name` - (Optional, Available since v1.212.0) Database file system name.
 * `instance_type` - (Optional, Available since v1.212.0) Instance type. Value range:
   - dbfs.small
@@ -77,11 +77,13 @@ The following arguments are supported:
 * `zone_id` - (Required, ForceNew) The ID of the zone to which the database file system belongs.
 * `ecs_list` - (Optional, Deprecated from v1.156.0) The collection of ECS instances mounted to the Database file system. See [`ecs_list`](#ecs_list) below.
 
-  -> **NOTE:** Field 'ecs_list' has been deprecated from provider version 1.156.0 and it will be removed in the future version. Please use the new resource 'alicloud_dbfs_instance_attachment' to attach ECS and DBFS. See [`ecs_list`](#ecs_list) below.
+  -> **NOTE:** Field `ecs_list` has been deprecated from provider version 1.156.0 and it will be removed in the future version. Please use the new resource `alicloud_dbfs_instance_attachment` to attach ECS and DBFS. See [`ecs_list`](#ecs_list) below.
 * `tags` - (Optional) A mapping of tags to assign to the resource.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
-* `instance_name` - (Deprecated since v1.212.0). Field 'instance_name' has been deprecated from provider version 1.212.0. New field 'fs_name' instead.
+* `instance_name` - (Deprecated since v1.212.0). Field `instance_name` has been deprecated from provider version 1.212.0. New field `fs_name` instead.
+
+---
 
 ### `ecs_list`
 

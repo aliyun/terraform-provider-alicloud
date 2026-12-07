@@ -215,7 +215,7 @@ Valid values: `1` to `5`. Default value: `1`.
   -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
 * `internet_max_bandwidth_out` - (Optional, Int) The maximum outbound public bandwidth for Custom for SQL Server, measured in Mbit/s.
-Valid values: 0 to 1024. Default value: 0.
+Valid values: `0` to `1024`. Default value: `0`.
 
 -> **NOTE:** This parameter is immutable. Changing it after creation has no effect.
 
@@ -287,6 +287,8 @@ Default value: `NoSpot`.
 
 * `create_extra_param` - (Optional, Available since v1.252.0) Reserved parameters are not supported.
 
+---
+
 ### `data_disk`
 
 The data_disk supports the following:
@@ -310,6 +312,8 @@ The data_disk supports the following:
   - PL1: 20 to 65,536.
   - PL2: 461 to 65,536.
   - PL3: 1,261 to 65,536.
+
+---
 
 ### `system_disk`
 

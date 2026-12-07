@@ -104,6 +104,8 @@ The following arguments are supported:
   - The length must be between 2 and 64 characters.
 * `status` - (Optional, Computed, Available since v1.271.0) The status of the scheduled SQL job.
 
+---
+
 ### `schedule`
 
 The schedule supports the following:
@@ -120,26 +122,28 @@ Weekly: Checks query and analysis results once at a fixed time on a specific day
 Daily: Checks query and analysis results once at a fixed time each day.
 Hourly: Checks query and analysis results once every hour.
 
+---
+
 ### `scheduled_sql_configuration`
 
 The scheduled_sql_configuration supports the following:
 
-* `data_format` - (Optional, ForceNew) Write mode.  
+* `data_format` - (Optional, ForceNew) Write mode.
 * `dest_endpoint` - (Optional) The destination endpoint.
 * `dest_logstore` - (Optional) The destination Logstore.
 * `dest_project` - (Optional) The destination project.
-* `dest_role_arn` - (Optional) Destination write role ARN.  
+* `dest_role_arn` - (Optional) Destination write role ARN.
 * `from_time` - (Optional, ForceNew, Int) The start time of the schedule.
-* `from_time_expr` - (Optional) SQL time window - start.  
+* `from_time_expr` - (Optional) SQL time window - start.
 * `max_retries` - (Optional, Int) Maximum number of retries.
-* `max_run_time_in_seconds` - (Optional, Int) SQL timeout.  
+* `max_run_time_in_seconds` - (Optional, Int) SQL timeout.
 * `parameters` - (Optional, Map) Parameter configuration.
-* `resource_pool` - (Optional) Resource pool.  
-* `role_arn` - (Optional) Source read role ARN.  
+* `resource_pool` - (Optional) Resource pool.
+* `role_arn` - (Optional) Source read role ARN.
 * `script` - (Optional) SQL statement.
 * `source_logstore` - (Optional, ForceNew) The source Logstore.
 * `sql_type` - (Optional) SQL type.
-* `to_time` - (Optional, ForceNew, Int) Scheduled end time.  
+* `to_time` - (Optional, ForceNew, Int) Scheduled end time.
 * `to_time_expr` - (Optional) End of the SQL time window.
 
 ## Attributes Reference

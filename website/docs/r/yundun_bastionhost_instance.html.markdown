@@ -162,7 +162,7 @@ The following arguments are supported:
   - If [China-Site Account](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/guides/getting-account#sign-up-for-an-alibaba-cloud-china-site-account), its valid values: `0` to `150`. Unit: Mbit/s. The value must be a multiple of 5.
   - If [International-Site Account](https://registry.terraform.io/providers/aliyun/alicloud/latest/docs/guides/getting-account#sign-up-for-an-alibaba-cloud-international-site-account), its valid values: `0` to `200`. Unit: Mbit/s. The value must be a multiple of 10.
 * `description` - (Required) Description of the instance. This name can have a string of 1 to 63 characters.
-* `period` - (Optional) Duration for initially producing the instance. Valid values: [1~9], 12, 24, 36. At present, the provider does not support modify "period".
+* `period` - (Optional) Duration for initially producing the instance. Valid values: `1~9`, 12, 24, 36. At present, the provider does not support modify "period".
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
 * `vswitch_id` - (Required, ForceNew) VSwitch ID configured to Bastionhost.
@@ -204,6 +204,8 @@ lifecycle {
 }
 ```
 
+---
+
 ### `ad_auth_server`
 
 The ad_auth_server supports the following:
@@ -220,6 +222,8 @@ The ad_auth_server supports the following:
 * `port` - (Required) The port that is used to access the AD server.
 * `server` - (Required) The address of the AD server.
 * `standby_server` - (Optional) The address of the secondary AD server.
+
+---
 
 ### `ldap_auth_server`
 

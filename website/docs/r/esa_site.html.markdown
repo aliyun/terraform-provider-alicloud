@@ -129,7 +129,7 @@ The following arguments are supported:
   - `on`
   - `off`
 * `ipv6_region` - (Optional, Computed, Available since v1.251.0) The region in which Ipv6 is enabled. The default value is x.x:
-  - 'x.x': Global.
+  - `x.x`: Global.
   - 'Cn.cn ': Mainland China.
 * `paused` - (Optional, Available since v1.266.0) Specifies whether to temporarily pause ESA on the website. If you set this parameter to true, all requests to the domains in your DNS records go directly to your origin server. Valid values:
   - `true`
@@ -152,6 +152,8 @@ The following arguments are supported:
 * `tags` - (Optional, Map) Resource tags
 * `version_management` - (Optional) Version management enabled. When true, version management is turned on for the table site.
 
+---
+
 ### `site_waf_settings`
 
 The site_waf_settings supports the following:
@@ -163,17 +165,23 @@ The site_waf_settings supports the following:
 * `client_ip_identifier` - (Optional, Set, Available since v1.276.0) Client IP Identification. See [`client_ip_identifier`](#site_waf_settings-client_ip_identifier) below.
 * `security_level` - (Optional, Set, Available since v1.276.0) Security Level. See [`security_level`](#site_waf_settings-security_level) below.
 
+---
+
 ### `site_waf_settings-add_bot_protection_headers`
 
 The site_waf_settings-add_bot_protection_headers supports the following:
 
 * `enable` - (Optional, Available since v1.276.0) Switch.
 
+---
+
 ### `site_waf_settings-add_security_headers`
 
 The site_waf_settings-add_security_headers supports the following:
 
 * `enable` - (Optional, Available since v1.276.0) Switch.
+
+---
 
 ### `site_waf_settings-bandwidth_abuse_protection`
 
@@ -185,6 +193,8 @@ The site_waf_settings-bandwidth_abuse_protection supports the following:
   - `captcha`: Captcha.
 * `status` - (Optional, Available since v1.276.0) Anti-theft brush Rule Status.
 
+---
+
 ### `site_waf_settings-bot_management`
 
 The site_waf_settings-bot_management supports the following:
@@ -195,6 +205,8 @@ The site_waf_settings-bot_management supports the following:
 * `likely_bots` - (Optional, Set, Available since v1.276.0) Likely Bot. See [`likely_bots`](#site_waf_settings-bot_management-likely_bots) below.
 * `verified_bots` - (Optional, Set, Available since v1.276.0) Verified Bot. See [`verified_bots`](#site_waf_settings-bot_management-verified_bots) below.
 
+---
+
 ### `site_waf_settings-client_ip_identifier`
 
 The site_waf_settings-client_ip_identifier supports the following:
@@ -203,6 +215,8 @@ The site_waf_settings-client_ip_identifier supports the following:
 * `mode` - (Optional, Available since v1.276.0) Identification Mode.Valid values:
   - `headers`: Specify headers.
   - `connection_ip`: Connection IP.
+
+---
 
 ### `site_waf_settings-security_level`
 
@@ -216,6 +230,8 @@ The site_waf_settings-security_level supports the following:
   - `essentially_off`: Essentially off.
   - `off`: Completely off.
 
+---
+
 ### `site_waf_settings-bot_management-definite_bots`
 
 The site_waf_settings-bot_management-definite_bots supports the following:
@@ -226,17 +242,23 @@ The site_waf_settings-bot_management-definite_bots supports the following:
   - `monitor`: Monitor.
   - `captcha`: Captcha.
 
+---
+
 ### `site_waf_settings-bot_management-effect_on_static`
 
 The site_waf_settings-bot_management-effect_on_static supports the following:
 
 * `enable` - (Optional, Available since v1.276.0) Switch.
 
+---
+
 ### `site_waf_settings-bot_management-js_detection`
 
 The site_waf_settings-bot_management-js_detection supports the following:
 
 * `enable` - (Optional, Available since v1.276.0) Switch.
+
+---
 
 ### `site_waf_settings-bot_management-likely_bots`
 
@@ -247,6 +269,8 @@ The site_waf_settings-bot_management-likely_bots supports the following:
   - `deny`: Deny.
   - `monitor`: Monitor.
   - `captcha`: Captcha.
+
+---
 
 ### `site_waf_settings-bot_management-verified_bots`
 
@@ -265,16 +289,58 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `create_time` - The time when the website was added. The time follows the ISO 8601 standard in the yyyy-MM-ddTHH:mm:ssZ format. The time is displayed in UTC.
 * `site_waf_settings` - Site WAF Configuration Details.
-  * `bandwidth_abuse_protection` - Anti-theft brush.
-    * `id` - Anti-theft brush Rule ID.
-  * `bot_management` - Bot Management.
-    * `definite_bots` - Definitely Bot.
-      * `id` - Rule ID.
-    * `likely_bots` - Likely Bot.
-      * `id` - Rule ID.
-    * `verified_bots` - Verified Bot.
-      * `id` - Rule ID.
 * `status` - The status of the resource
+
+---
+
+### `site_waf_settings`
+
+The site_waf_settings supports the following attributes:
+
+* `bandwidth_abuse_protection` - Anti-theft brush.
+* `bot_management` - Bot Management.
+
+---
+
+### `site_waf_settings-bandwidth_abuse_protection`
+
+The bandwidth_abuse_protection supports the following attributes:
+
+* `id` - Anti-theft brush Rule ID.
+
+---
+
+### `site_waf_settings-bot_management`
+
+The bot_management supports the following attributes:
+
+* `definite_bots` - Definitely Bot.
+* `likely_bots` - Likely Bot.
+* `verified_bots` - Verified Bot.
+
+---
+
+### `site_waf_settings-bot_management-definite_bots`
+
+The definite_bots supports the following attributes:
+
+* `id` - Rule ID.
+
+---
+
+### `site_waf_settings-bot_management-likely_bots`
+
+The likely_bots supports the following attributes:
+
+* `id` - Rule ID.
+
+---
+
+### `site_waf_settings-bot_management-verified_bots`
+
+The verified_bots supports the following attributes:
+
+* `id` - Rule ID.
 
 ## Timeouts
 

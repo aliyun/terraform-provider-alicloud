@@ -123,7 +123,7 @@ You can enter a new alert rule name or use an existing alert rule name in CloudM
 -> **NOTE:**  Entering a new alert rule name creates a threshold-based alert rule.
 
 * `send_ok` - (Optional, Computed) Specifies whether to send recovery notifications.
-* `silence_time` - (Optional) Channel silence period. Unit: seconds. Default value: 86400.
+* `silence_time` - (Optional) Channel silence period. Unit: seconds. Default value: `86400`.
 
   -> **NOTE:**  The channel silence period specifies how long to wait before resending an alarm notification if the alarm condition has not returned to normal after the initial alarm.
 
@@ -132,6 +132,8 @@ You can enter a new alert rule name or use an existing alert rule name in CloudM
   - false: disabled.
 * `targets` - (Optional, Computed, Set, Available since v1.288.0) The push channels that receive the alert, in addition to the alert contact groups. Up to 5 targets are supported. See [`targets`](#targets) below.
 * `webhook` - (Optional) The URL address specified for callback when an alert is triggered. A POST request is sent to this URL.
+
+---
 
 ### `composite_expression`
 
@@ -150,6 +152,8 @@ The composite_expression supports the following:
   - WARN: Warning.
   - INFO: Information.
 * `times` - (Optional, Int) Number of consecutive times the alert condition must be met before an alert notification is sent.
+
+---
 
 ### `composite_expression-expression_list`
 
@@ -180,6 +184,8 @@ Unit: seconds.
 
 * `threshold` - (Optional) Alert threshold.
 
+---
+
 ### `escalations`
 
 The escalations supports the following:
@@ -187,6 +193,8 @@ The escalations supports the following:
 * `critical` - (Optional, Set) The trigger condition for Critical-level alerts. See [`critical`](#escalations-critical) below.
 * `info` - (Optional, Set) Trigger conditions for Info-level alerts. See [`info`](#escalations-info) below.
 * `warn` - (Optional, Set) Trigger condition for Warn-level alerts.   See [`warn`](#escalations-warn) below.
+
+---
 
 ### `escalations-critical`
 
@@ -208,6 +216,8 @@ The escalations-critical supports the following:
 * `threshold` - (Optional) Threshold for Critical-level alerts.
 * `times` - (Optional, Int) The number of consecutive occurrences required to trigger a Critical-level alarm. An alarm is triggered only when the metric exceeds the threshold for this specified number of consecutive times.
 
+---
+
 ### `escalations-info`
 
 The escalations-info supports the following:
@@ -228,25 +238,29 @@ The escalations-info supports the following:
 * `threshold` - (Optional) Threshold value for Info-level alerts.
 * `times` - (Optional, Int) Number of consecutive occurrences required to trigger an Info-level alert. The alert is triggered only when the metric exceeds the threshold for this specified number of consecutive times.
 
+---
+
 ### `escalations-warn`
 
 The escalations-warn supports the following:
 
-* `comparison_operator` - (Optional) Comparison operator for the Warn-level threshold. Valid values:  
-  - GreaterThanOrEqualToThreshold: greater than or equal to  
-  - GreaterThanThreshold: greater than  
-  - LessThanOrEqualToThreshold: less than or equal to  
-  - LessThanThreshold: less than  
-  - NotEqualToThreshold: not equal to  
-  - GreaterThanYesterday: higher than the same time yesterday  
-  - LessThanYesterday: lower than the same time yesterday  
-  - GreaterThanLastWeek: higher than the same time last week  
-  - LessThanLastWeek: lower than the same time last week  
-  - GreaterThanLastPeriod: higher than the previous period  
-  - LessThanLastPeriod: lower than the previous period  
+* `comparison_operator` - (Optional) Comparison operator for the Warn-level threshold. Valid values:
+  - GreaterThanOrEqualToThreshold: greater than or equal to
+  - GreaterThanThreshold: greater than
+  - LessThanOrEqualToThreshold: less than or equal to
+  - LessThanThreshold: less than
+  - NotEqualToThreshold: not equal to
+  - GreaterThanYesterday: higher than the same time yesterday
+  - LessThanYesterday: lower than the same time yesterday
+  - GreaterThanLastWeek: higher than the same time last week
+  - LessThanLastWeek: lower than the same time last week
+  - GreaterThanLastPeriod: higher than the previous period
+  - LessThanLastPeriod: lower than the previous period
 * `statistics` - (Optional) Statistical method for Warn-level alerts.
 * `threshold` - (Optional) Threshold for Warn-level alerts.
-* `times` - (Optional, Int) Number of consecutive occurrences required to trigger a Warn-level alert. The alert is triggered only if the metric exceeds the threshold for this number of consecutive times.  
+* `times` - (Optional, Int) Number of consecutive occurrences required to trigger a Warn-level alert. The alert is triggered only if the metric exceeds the threshold for this number of consecutive times.
+
+---
 
 ### `labels`
 
@@ -256,6 +270,8 @@ The labels supports the following:
 * `value` - (Optional) Label value.
 
   -> **NOTE:**  The label value supports template parameters, which are replaced with actual label values.
+
+---
 
 ### `prometheus`
 
@@ -275,6 +291,8 @@ The prometheus supports the following:
 
 * `times` - (Optional, Int) The number of times the alert condition must be met before an alert notification is sent.
 
+---
+
 ### `prometheus-annotations`
 
 The prometheus-annotations supports the following:
@@ -282,13 +300,15 @@ The prometheus-annotations supports the following:
 * `key` - (Optional) The key of the annotation.
 * `value` - (Optional) The value of the annotation.
 
+---
+
 ### `targets`
 
 The targets supports the following:
 
 * `target_id` - (Optional) The ID of the alert trigger target. It only needs to be unique within the alert rule. The API rejects a target that omits it.
 * `arn` - (Optional) The Alibaba Cloud Resource Name (ARN) of the resource that receives the alert. The API rejects a target that omits it. Simple Message Queue (formerly MNS) (SMQ), Auto Scaling, Simple Log Service and Function Compute are supported:
-  - SMQ: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource that receives the alert. Valid values: queues, topics. {Resource name}: the queue name if the resource type is queues, or the topic name if the resource type is topics.
+  - SMQ: `acs:mns:{regionId}:{userId}:/{Resource type}/{Resource name}/message`. {regionId}: the region ID of the SMQ queue or topic. {userId}: the ID of the Alibaba Cloud account that owns the resource. {Resource type}: the type of the resource that receives the alert. Valid values: `queues`, `topics`. {Resource name}: the queue name if the resource type is queues, or the topic name if the resource type is topics.
   - Auto Scaling: `acs:ess:{regionId}:{userId}:scalingGroupId/{Scaling group ID}:scalingRuleId/{Scaling rule ID}`
   - Simple Log Service: `acs:log:{regionId}:{userId}:project/{Project name}/logstore/{Logstore name}`
   - Function Compute: `acs:fc:{regionId}:{userId}:services/{Service name}/functions/{Function name}`
@@ -302,13 +322,41 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `dimensions` - The monitoring dimensions for the specified resource.
 * `escalations` - The trigger conditions for alert levels.
-  * `critical` - The trigger condition for Critical-level alerts.
-    * `pre_condition` - The precondition for triggering a Critical-level alarm.
-  * `info` - Trigger conditions for Info-level alerts.
-    * `pre_condition` - Precondition for triggering an Info-level alert.
-  * `warn` - Trigger condition for Warn-level alerts.
-    * `pre_condition` - Precondition for triggering a Warn-level alert.
 * `source_type` - The type of the alarm rule.
+
+---
+
+### `escalations`
+
+The escalations supports the following attributes:
+
+* `critical` - The trigger condition for Critical-level alerts.
+* `info` - Trigger conditions for Info-level alerts.
+* `warn` - Trigger condition for Warn-level alerts.
+
+---
+
+### `escalations-critical`
+
+The critical supports the following attributes:
+
+* `pre_condition` - The precondition for triggering a Critical-level alarm.
+
+---
+
+### `escalations-info`
+
+The info supports the following attributes:
+
+* `pre_condition` - Precondition for triggering an Info-level alert.
+
+---
+
+### `escalations-warn`
+
+The warn supports the following attributes:
+
+* `pre_condition` - Precondition for triggering a Warn-level alert.
 
 ## Timeouts
 

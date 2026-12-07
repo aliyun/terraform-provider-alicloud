@@ -99,7 +99,7 @@ The following arguments are supported:
 
 The following attributes are exported:
 
-* `id` - The ID of notification resource, which is composed of 'scaling_group_id' and 'notification_arn' in the format of '<scaling_group_id>:<notification_arn>'.
+* `id` - The ID of notification resource, which is composed of `scaling_group_id` and `notification_arn` in the format of '`<scaling_group_id>:<notification_arn>`'.
 
 ## Import
 

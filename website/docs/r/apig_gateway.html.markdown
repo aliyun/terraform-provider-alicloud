@@ -16,6 +16,8 @@ For information about APIG Gateway and how to use it, see [What is Gateway](http
 
 -> **NOTE:** Available since v1.240.0.
 
+-> **NOTE:** Reading or importing a gateway requires the `apig:ListGatewayFeatures` permission. Changing `log_config` additionally requires the `apig:UpdateGatewayFeature` permission.
+
 ## Example Usage
 
 Basic Usage
@@ -31,6 +33,14 @@ variable "name" {
   default = "terraform-example"
 }
 
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 provider "alicloud" {
   region = "cn-hangzhou"
 }
@@ -44,6 +54,16 @@ data "alicloud_vswitches" "default" {
   vpc_id = data.alicloud_vpcs.default.ids.0
 }
 
+resource "random_integer" "default" {
+  max = 99999
+  min = 10000
+}
+
+resource "alicloud_log_project" "default" {
+  project_name = "terraform-example-${random_integer.default.result}"
+  description  = var.name
+}
+
 resource "alicloud_apig_gateway" "default" {
   network_access_config {
     type = "Intranet"
@@ -51,7 +71,8 @@ resource "alicloud_apig_gateway" "default" {
 
   log_config {
     sls {
-      enable = "false"
+      enable       = "true"
+      project_name = alicloud_log_project.default.project_name
     }
   }
 
@@ -93,21 +114,23 @@ The following arguments are supported:
 * `gateway_type` - (Optional, ForceNew, Computed, Available since v1.260.1) The gateway type. Valid values:
   - API: API Gateway
   - AI: AI Gateway
-* `log_config` - (Optional, Set) The log configuration for the gateway instance. See [`log_config`](#log_config) below. **Note: The parameter is immutable after resource creation.**
+* `log_config` - (Optional, List) The log configuration for the gateway instance. See [`log_config`](#log_config) below. Removing this block disables SLS logging and clears the SLS project configured on the gateway.
 * `network_access_config` - (Optional, Set) The network access type of the gateway instance. See [`network_access_config`](#network_access_config) below. **Note: The parameter is immutable after resource creation.**
 
 * `payment_type` - (Required, ForceNew) Payment type. Valid values:
   - PayAsYouGo: Pay-as-you-go.
   - Subscription: Subscription.
 * `resource_group_id` - (Optional, Computed) The ID of the destination resource group.
-* `spec` - (Optional, ForceNew) Gateway specification:  
-  - apigw.small.x1: Small specification.  
+* `spec` - (Optional, ForceNew) Gateway specification:
+  - apigw.small.x1: Small specification.
 * `tags` - (Optional, Map) The tag of the resource
 * `vswitch` - (Optional, ForceNew, Set) The vSwitch associated with the gateway. See [`vswitch`](#vswitch) below.
 * `vpc` - (Optional, ForceNew, Set) The Virtual Private Cloud (VPC) associated with the gateway. See [`vpc`](#vpc) below.
-* `zone_config` - (Required, Set) The availability zone selection option for the gateway. See [`zone_config`](#zone_config) below. **Note: The parameter is immutable after resource creation.**
+* `zone_config` - (Required, Set) The availability zone selection option for the gateway. See [`zone_config`](#zone_config) below. **Note: The parameter is immutable after resource creation. This parameter is not returned by the API and must be manually configured after import.**
 
 * `zones` - (Optional, ForceNew, Computed, List) The list of zones associated with the gateway. See [`zones`](#zones) below.
+
+---
 
 ### `log_config`
 
@@ -115,11 +138,15 @@ The log_config supports the following:
 
 * `sls` - (Optional, Set) The Simple Log Service configuration for the gateway. See [`sls`](#log_config-sls) below.
 
+---
+
 ### `log_config-sls`
 
 The log_config-sls supports the following:
+* `enable` - (Optional, Computed, Bool) Whether to enable Simple Log Service for the gateway. If omitted, the current setting on the gateway is preserved instead of being planned back to `false`.
+* `project_name` - (Optional, String, Available since v2.5.0) The name of an existing SLS project. It takes effect together with `enable`: when `enable` is `true`, the gateway writes its logs to this project. When `enable` is `false`, the project name is kept in the gateway configuration but logging stays disabled. If omitted, the SLS project currently configured on the gateway is preserved instead of being planned back to empty. Changing or explicitly removing this value updates the log configuration of the gateway in place.
 
-* `enable` - (Optional) The Simple Log Service configuration for the gateway.
+---
 
 ### `network_access_config`
 
@@ -127,11 +154,15 @@ The network_access_config supports the following:
 
 * `type` - (Optional) The network access type of the gateway instance.
 
+---
+
 ### `vswitch`
 
 The vswitch supports the following:
 
 * `vswitch_id` - (Optional, ForceNew) The ID of the virtual switch.
+
+---
 
 ### `vpc`
 
@@ -139,11 +170,15 @@ The vpc supports the following:
 
 * `vpc_id` - (Required, ForceNew) The ID of the VPC network associated with the gateway.
 
+---
+
 ### `zone_config`
 
 The zone_config supports the following:
 
 * `select_option` - (Required) Zone selection option.
+
+---
 
 ### `zones`
 
@@ -160,37 +195,86 @@ The following attributes are exported:
 * `create_from` - The source from which the gateway was created.
 * `create_time` - The creation timestamp. Unit: milliseconds.
 * `environments` - The list of environments associated with the gateway.
-  * `alias` - The alias of the environment.
-  * `environment_id` - The ID of the environment.
-  * `name` - The name of the environment.
 * `expire_time` - Timestamp indicating when the subscription expires. Unit: milliseconds.
 * `load_balancers` - The list of Gateway ingress addresses.
-  * `address` - The address of the load balancer for the gateway.
-  * `address_ip_version` - The IP version of the load balancer.
-  * `address_type` - The load balancer address type.
-  * `gateway_default` - Indicates whether this is the default ingress address of the gateway.
-  * `ipv4_addresses` - The list of IPv4 addresses.
-  * `ipv6_addresses` - The list of IPv6 addresses.
-  * `load_balancer_id` - The ID of the load balancer associated with the gateway.
-  * `mode` - The load balancing provisioning mode for the gateway.
-  * `ports` - The list of listening ports.
-    * `port` - The port number of the load balancer listener.
-    * `protocol` - The protocol of the load balancer listener.
-  * `status` - The status of the load balancer.
-  * `type` - The type of the load balancer.
 * `security_group` - The security group of the gateway.
-  * `name` - The name of the security group.
-  * `security_group_id` - The ID of the security group.
 * `status` - The status of the gateway.
 * `target_version` - The target version of the gateway instance.
 * `update_time` - The timestamp when the gateway was last updated. Unit: milliseconds.
 * `vswitch` - The vSwitch associated with the gateway.
-  * `name` - The name of the virtual switch associated with the gateway.
 * `version` - The current running version of the gateway instance.
 * `vpc` - The Virtual Private Cloud (VPC) associated with the gateway.
-  * `name` - The name of the VPC gateway.
 * `zones` - The list of zones associated with the gateway.
-  * `name` - The name of the availability zone for the gateway.
+
+---
+
+### `environments`
+
+The environments supports the following attributes:
+
+* `alias` - The alias of the environment.
+* `environment_id` - The ID of the environment.
+* `name` - The name of the environment.
+
+---
+
+### `load_balancers`
+
+The load_balancers supports the following attributes:
+
+* `address` - The address of the load balancer for the gateway.
+* `address_ip_version` - The IP version of the load balancer.
+* `address_type` - The load balancer address type.
+* `gateway_default` - Indicates whether this is the default ingress address of the gateway.
+* `ipv4_addresses` - The list of IPv4 addresses.
+* `ipv6_addresses` - The list of IPv6 addresses.
+* `load_balancer_id` - The ID of the load balancer associated with the gateway.
+* `mode` - The load balancing provisioning mode for the gateway.
+* `ports` - The list of listening ports.
+* `status` - The status of the load balancer.
+* `type` - The type of the load balancer.
+
+---
+
+### `load_balancers-ports`
+
+The ports supports the following attributes:
+
+* `port` - The port number of the load balancer listener.
+* `protocol` - The protocol of the load balancer listener.
+
+---
+
+### `security_group`
+
+The security_group supports the following attributes:
+
+* `name` - The name of the security group.
+* `security_group_id` - The ID of the security group.
+
+---
+
+### `vswitch`
+
+The vswitch supports the following attributes:
+
+* `name` - The name of the virtual switch associated with the gateway.
+
+---
+
+### `vpc`
+
+The vpc supports the following attributes:
+
+* `name` - The name of the VPC gateway.
+
+---
+
+### `zones`
+
+The zones supports the following attributes:
+
+* `name` - The name of the availability zone for the gateway.
 
 ## Timeouts
 

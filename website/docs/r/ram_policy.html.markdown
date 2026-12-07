@@ -14,7 +14,7 @@ For information about RAM Policy and how to use it, see [What is Policy](https:/
 
 -> **NOTE:** Available since v1.0.0.
 
--> **NOTE:** When you want to destroy this resource forcefully(means remove all the relationships associated with it automatically and then destroy it) without set `force`  with `true` at beginning, you need add `force = true` to configuration file and run `terraform plan`, then you can delete resource forcefully.
+-> **NOTE:** To have Terraform detach this policy from RAM users, groups, and roles and delete its non-default versions before deletion, set `force = true` and run `terraform apply` while the policy is still in the configuration. The delete operation uses the value saved in state.
 
 -> **NOTE:** Each strategy can have a maximum of five versions. When the number of versions reaches five, the oldest version is not automatically deleted by default. You need to explicitly set `rotate_strategy = DeleteOldestNonDefaultVersionWhenLimitExceeded` to automatically delete the oldest version.
 
@@ -31,6 +31,14 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+  }
+}
+
 # Create a new RAM Policy.
 resource "random_integer" "default" {
   min = 10000
@@ -39,7 +47,7 @@ resource "random_integer" "default" {
 
 resource "alicloud_ram_policy" "policy" {
   policy_name     = "tf-example-${random_integer.default.result}"
-  policy_document = <<EOF
+  policy_document = <<-EOF
   {
     "Statement": [
       {
@@ -68,27 +76,27 @@ resource "alicloud_ram_policy" "policy" {
 The following arguments are supported:
 
 * `description` - (Optional) The description of the policy. It can be 1 to 1024 characters in length.
-* `policy_document` - (Optional, Available since v1.114.0) The content of the policy. The maximum length is 6144 bytes.
+* `policy_document` - (Optional, Computed, String, Available since v1.114.0) The policy as a JSON string, up to 6144 bytes. Use `jsonencode` or a JSON heredoc. Supply this argument unless using the deprecated `document` or `statement` form; it conflicts with `document`, `version`, and `statement`.
 * `policy_name` - (Optional, ForceNew) The policy name. It can be 1 to 128 characters in length and can contain English letters, digits, and dashes (-).
 * `rotate_strategy` - (Optional, Available since v1.114.0) The automatic rotation mechanism of policy versions can delete historical policy versions. The default value is None. Valid values:
   - `None`: Turn off the rotation mechanism.
   - `DeleteOldestNonDefaultVersionWhenLimitExceeded`: When the number of permission policy versions exceeds the limit, the oldest and inactive version is deleted.
 * `tags` - (Optional, Map, Available since v1.246.0) The list of tags on the policy.
-* `force` - (Optional, Bool) Specifies whether to force delete the Policy. Default value: `false`. Valid values:
-  - `true`: Enable.
-  - `false`: Disable.
+* `force` - (Optional, Bool) Set to `true` to detach the policy from users, groups, and roles and delete its non-default versions before deletion. Defaults to `false`.
 * `name` - (Optional, ForceNew, Deprecated since v1.114.0) Field `name` has been deprecated from provider version 1.114.0. New field `policy_name` instead.
 * `document` - (Optional, Deprecated since v1.114.0) Field `document` has been deprecated from provider version 1.114.0. New field `policy_document` instead.
 * `version` - (Optional, Deprecated since v1.49.0) Field `version` has been deprecated from provider version 1.49.0. New field `document` instead.
-* `statement` - (Optional, List, Deprecated since v1.49.0) Field `statement` has been deprecated from provider version 1.49.0. New field `document` instead. See [`statement`](#statement) below.
+* `statement` - (Optional, Computed, Set, Deprecated since v1.49.0) Field `statement` has been deprecated from provider version 1.49.0. New field `document` instead. See [`statement`](#statement) below.
+
+---
 
 ### `statement`
 
 The statement support the following:
 
-* `resource` - (Deprecated since 1.49.0, Required, Type: list) (It has been deprecated since version 1.49.0, and use field `document` to replace.) List of specific objects which will be authorized. The format of each item in this list is `acs:${service}:${region}:${account_id}:${relative_id}`, such as `acs:ecs:*:*:instance/inst-002` and `acs:oss:*:1234567890000:mybucket`. The `${service}` can be `ecs`, `oss`, `ots` and so on, the `${region}` is the region info which can use `*` replace when it is not supplied, the `${account_id}` refers to someone`s Alicloud account id or you can use`*` to replace, the `${relative_id}` is the resource description section which related to the `${service}`.
-* `action` - (Deprecated since 1.49.0, Required, Type: list) (It has been deprecated since version 1.49.0, and use field `document` to replace.) List of operations for the `resource`. The format of each item in this list is `${service}:${action_name}`, such as `oss:ListBuckets` and `ecs:Describe*`. The `${service}` can be `ecs`, `oss`, `ots` and so on, the `${action_name}` refers to the name of an api interface which related to the `${service}`.
-* `effect` - (Deprecated since 1.49.0, Required) (It has been deprecated since version 1.49.0, and use field `document` to replace.) This parameter indicates whether or not the `action` is allowed. Valid values are `Allow` and `Deny`.
+* `resource` - (Required, Type: list) List of specific objects which will be authorized. The format of each item in this list is `acs:${service}:${region}:${account_id}:${relative_id}`, such as `acs:ecs:*:*:instance/inst-002` and `acs:oss:*:1234567890000:mybucket`. The `${service}` can be `ecs`, `oss`, `ots` and so on, the `${region}` is the region info which can use `*` replace when it is not supplied, the `${account_id}` refers to someone's Alicloud account id or you can use `*` to replace, the `${relative_id}` is the resource description section which related to the `${service}`.
+* `action` - (Required, Type: list) List of operations for the `resource`. The format of each item in this list is `${service}:${action_name}`, such as `oss:ListBuckets` and `ecs:Describe*`. The `${service}` can be `ecs`, `oss`, `ots` and so on, the `${action_name}` refers to the name of an api interface which related to the `${service}`.
+* `effect` - (Required) This parameter indicates whether or not the `action` is allowed. Valid values are `Allow` and `Deny`.
 
 ## Attributes Reference
 
@@ -106,7 +114,7 @@ The following attributes are exported:
 The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 mins) Used when create the Policy.
-* `delete` - (Defaults to 5 mins) Used when delete the Policy.
+* `delete` - (Defaults to 26 mins) Used when delete the Policy.
 * `update` - (Defaults to 5 mins) Used when update the Policy.
 
 ## Import

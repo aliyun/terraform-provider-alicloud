@@ -232,11 +232,11 @@ The following arguments are supported:
   - PlainText: no encoding, using PlainText transmission.
   - Base64:Base64 encoding.
 
-Default value: PlainText. If you fill it randomly or wrongly, the value will be treated as a PlainText.
+Default value: `PlainText`. If you fill it randomly or wrongly, the value will be treated as a PlainText.
 
 * `description` - (Optional) The command description.
 * `enable_parameter` - (Optional) Whether custom parameters are included in the command.
-Default value: false.
+Default value: `false`.
 * `frequency` - (Optional) The execution time of the scheduled execution command. Currently, three scheduled execution methods are supported: fixed interval execution (based on Rate expression), only once at a specified time, and timed execution based on clock (based on Cron expression).
   - Fixed time interval execution: Based on the Rate expression, the command is executed at the set time interval. Time intervals can be selected by seconds (s), minutes (m), hours (h), and days (d), which is suitable for scenarios where tasks are executed at fixed time intervals. The format is rate( ). If the execution is performed every 5 minutes, the format is rate(5m). Executing with a fixed time interval has the following limitations:
   - The set time interval is no more than 7 days and no less than 60 seconds, and must be greater than the timeout period of the scheduled task.
@@ -254,32 +254,32 @@ For example, in China/Shanghai time, the command will be executed once every day
 * `launcher` - (Optional) The bootstrapper for script execution. The length cannot exceed 1KB.
 * `name` - (Optional) The command name.
 * `node_id_list` - (Optional, ForceNew, List) A list of nodes.
-* `parameters` - (Optional, Map) When the command contains custom parameters, the key-value pair of the custom parameters passed in when the command is executed. For example, if the command content is 'echo {{name}}', the key-value pair'{"name":"Jack"}'can be passed through the 'Parameter' parameter'. The custom parameter will automatically replace the variable value 'name' to get a new command that actually executes 'echo Jack '.
+* `parameters` - (Optional, Map) When the command contains custom parameters, the key-value pair of the custom parameters passed in when the command is executed. For example, if the command content is 'echo {{name}}', the key-value pair'{"name":"Jack"}'can be passed through the 'Parameter' parameter'. The custom parameter will automatically replace the variable value `name` to get a new command that actually executes 'echo Jack '.
 
 The number of custom parameters ranges from 0 to 10, and you need to pay attention:
 
 - The key is not allowed to be an empty string and supports a maximum of 64 characters.
 - The value is allowed to be an empty string.
-- After the custom parameters and the original command content are encoded in Base64, if the command is saved, the size of the command content after Base64 encoding cannot exceed 18KB. If the command is not saved, the size of the command content after Base64 encoding cannot exceed 24KB. You can set whether to keep the command through 'KeepCommand.
+- After the custom parameters and the original command content are encoded in Base64, if the command is saved, the size of the command content after Base64 encoding cannot exceed 18KB. If the command is not saved, the size of the command content after Base64 encoding cannot exceed 24KB. You can set whether to keep the command through `KeepCommand`.
 - The set of custom parameter names must be a subset of the parameter set defined when the command is created. For parameters that are not passed in, you can use an empty string instead.
 
 The default value is empty, which means that the parameter is unset and the custom parameter is disabled.
 
 * `repeat_mode` - (Optional) Sets the way the command is executed. Value range:
   - Once: Execute the command immediately.
-  - Period: executes the command regularly. When the value of this parameter is 'Period', the 'Frequency' parameter must also be specified.
+  - Period: executes the command regularly. When the value of this parameter is `Period`, the `Frequency` parameter must also be specified.
   - NextRebootOnly: Automatically execute the command when the instance is next started.
   - EveryReboot: The command is automatically executed every time the instance is started.
 
 Default:
 
-- When the'frequency' parameter is not specified, the default value is'once '.
+- When the'frequency' parameter is not specified, the default value is `once`.
 - When the'frequency' parameter is specified, regardless of whether the parameter value has been set or not, it will be processed according to'period.
 
 * `termination_mode` - (Optional) The mode when the task is stopped (manually stopped or execution time-out interrupted). Possible values:
 Process: Stops the current script Process.
 ProcessTree: Stops the current process tree (the script process and the collection of all child processes it created)
-* `timeout` - (Optional, Int) The timeout period for command execution. Unit: seconds. A timeout occurs when a command cannot be run due to a process, a missing module, or a missing cloud assistant Agent. After the timeout, the command process is forcibly terminated. Default value: 60.
+* `timeout` - (Optional, Int) The timeout period for command execution. Unit: seconds. A timeout occurs when a command cannot be run due to a process, a missing module, or a missing cloud assistant Agent. After the timeout, the command process is forcibly terminated. Default value: `60`.
 * `username` - (Optional) The name of the user who executed the command in the instance. The length must not exceed 255 characters.
 The instance of the Linux system. By default, the root user runs commands.
 * `working_dir` - (Optional) You can customize the command execution path. The default path is as follows:

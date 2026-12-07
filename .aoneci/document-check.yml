@@ -115,6 +115,20 @@ jobs:
           eval "$range"
           bash scripts/ci/test-framework-guard.sh
 
+  RetryPolicyGuard:
+    needs: CheckScope
+    when: ${{ jobs.CheckScope.outputs.provider == 'yes' }}
+    steps:
+      - uses: checkout
+        inputs:
+          fetch-depth: '32'
+      - name: Reject new legacy or double-retry patterns
+        run: |
+          set -euo pipefail
+          range=$(python3 scripts/ci/aone-range.py)
+          eval "$range"
+          bash scripts/ci/retry-policy-guard.sh
+
   Content:
     needs: CheckScope
     when: ${{ jobs.CheckScope.outputs.docs == 'yes' }}
@@ -133,6 +147,12 @@ jobs:
           eval "$range"
           checker_dir=$(mktemp -d)
           trap 'rm -rf "$checker_dir"' EXIT
+          # scripts/document/document_check.go classifies pages by directory
+          # (r, d, actions, ephemeral-resources, functions, guides) and only
+          # applies the generated-name title template to object pages; both CI
+          # entries share that classification. The provider index page stays
+          # excluded because its argument notes and shell examples do not fit
+          # the page sections the checker walks.
           while IFS= read -r -d '' doc; do
             if [[ -f "$doc" && "$doc" != website/docs/index.html.markdown ]]; then
               if [[ ! -x "$checker_dir/document-check" ]]; then
@@ -142,12 +162,26 @@ jobs:
             fi
           done < <(git diff --name-only -z --diff-filter=ACMR "$DIFF_BASE" "$DIFF_HEAD" -- website/docs)
 
+      # Attribute descriptions owe inline code around every value, enum member
+      # and attribute name. Only the lines this change adds are judged: the
+      # stock corpus carries thousands of breaches, and this gate exists to
+      # stop the count from growing, not to block unrelated work.
+      - name: Inline code highlighting on added documentation lines
+        run: |
+          set -euo pipefail
+          range=$(python3 scripts/ci/aone-range.py)
+          eval "$range"
+          docs_diff=$(mktemp)
+          trap 'rm -f "$docs_diff"' EXIT
+          git diff "$DIFF_BASE" "$DIFF_HEAD" -- website/docs > "$docs_diff"
+          go run scripts/document/inlinecode/inline_code_check.go -diff "$docs_diff"
+
       - name: Test document checker and check spelling
         run: |
           set -euo pipefail
           range=$(python3 scripts/ci/aone-range.py)
           eval "$range"
-          go test ./scripts/document/
+          go test ./scripts/document/...
           export TF_DOC_TOOLS_DIR
           TF_DOC_TOOLS_DIR=$(mktemp -d)
           trap 'rm -rf "$TF_DOC_TOOLS_DIR"' EXIT
@@ -166,6 +200,10 @@ jobs:
       - uses: checkout
         inputs:
           fetch-depth: '32'
+      # The checker is code: its parsing regressions must fail before the run,
+      # otherwise a broken parser silently reports PASS for every entity.
+      - name: Consistency checker unit tests
+        run: go test ./scripts/consistency/
       - name: Attribute Consistency Check
         run: |
           set -euo pipefail

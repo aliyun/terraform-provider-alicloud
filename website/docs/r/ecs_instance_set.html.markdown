@@ -99,7 +99,7 @@ The following arguments are supported:
 * `security_enhancement_strategy` - (Optional, ForceNew) The security enhancement strategy. Valid values:
   - `Active`: Enable security enhancement strategy, it only works on system images.
   - `Deactive`: Disable security enhancement strategy, it works on all images.
-* `instance_name` - (Optional, ForceNew) The name of the ECS. This instance_name can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin with a hyphen, and must not begin with `http://` or `https://`.
+* `instance_name` - (Optional, ForceNew) The name of the ECS. This `instance_name` can have a string of 2 to 128 characters, must contain only alphanumeric characters or hyphens, such as "-",".","_", and must not begin with a hyphen, and must not begin with `http://` or `https://`.
 * `password` - (Optional, Sensitive, ForceNew) The password to an instance is a string of 8 to 30 characters. It must contain uppercase/lowercase letters and numerals, but cannot contain special symbols.
 * `password_inherit` - (Optional, ForceNew) Whether to use the password preset in the image.
 * `zone_id` - (Optional, ForceNew, Computed)The ID of the zone in which to create the instance.
@@ -157,6 +157,8 @@ The following arguments are supported:
   - `false`: Default value. Means that the instances are ready when their DescribeInstances status is Running, at which time guestOS(Ecs os) may not be ready yet.
   - `true`: Checking instance ready with Ecs assistant, which means guestOs boots successfully. Premise is that the specified image `image_id` has built-in Ecs assistant. Most of the public images have assistant installed already.
 
+---
+
 ### `data_disks`
 
 The `data_disks` supports the following:
@@ -175,6 +177,8 @@ The `data_disks` supports the following:
 * `auto_snapshot_policy_id` - (Optional, ForceNew) The ID of the automatic snapshot policy applied to the system disk.
 * `disk_description` - (Optional, ForceNew) The description of the data disk.
 
+---
+
 ### `network_interfaces`
 
 The `network_interfaces` supports the following:
@@ -184,6 +188,8 @@ The `network_interfaces` supports the following:
 * `description` - (Optional, ForceNew) The description of ENI.
 * `network_interface_name` - (Optional, ForceNew) The name of ENI.
 * `primary_ip_address` - (Optional, ForceNew) The primary private IP address of ENI.
+
+---
 
 ### `exclude_instance_filter`
 

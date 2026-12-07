@@ -59,7 +59,9 @@ The following arguments are supported:
 * `description` - (Optional, ForceNew) Description of the version
 * `layer_name` - (Required, ForceNew) Name of the layer
 * `license` - (Optional, ForceNew) Layer License Agreement
-* `public` - (Optional, ForceNew, Available since v1.234.0) Whether to expose the layer. Enumeration values: true, false. (Deprecated, please use acl instead)
+* `public` - (Optional, ForceNew, Available since v1.234.0) Whether to expose the layer. Enumeration values: true, false.
+
+---
 
 ### `code`
 

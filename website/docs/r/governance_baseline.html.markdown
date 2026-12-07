@@ -83,6 +83,8 @@ The following arguments are supported:
 * `baseline_name` - (Optional) Baseline Name.
 * `description` - (Optional) Baseline Description.
 
+---
+
 ### `baseline_items`
 
 The baseline_items supports the following:

@@ -55,16 +55,25 @@ The following arguments are supported:
 The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of record IDs.
-* `records` - A list of records. Each element contains the following attributes:
-  * `id` - ID of the resource.
-  * `record_id` - ID of the record.
-  * `domain_name` - Name of the domain record belongs to.
-  * `rr` - Host record of the domain.
-  * `value` - Host record value of the domain.
-  * `type` - Type of the record.
-  * `ttl` - TTL of the record.
-  * `priority` - Priority of the `MX` record.
-  * `line` - ISP line of the record.
-  * `status` - Status of the record.
-  * `locked` - Indicates whether the record is locked.
-  * `remark` - The remark of the domain record.  **NOTE:** Available in 1.144.0+.
+* `records` - A list of records.
+
+---
+
+### `records`
+
+The records supports the following attributes:
+
+* `id` - ID of the resource.
+* `record_id` - ID of the record.
+* `domain_name` - Name of the domain record belongs to.
+* `rr` - Host record of the domain.
+* `value` - Host record value of the domain.
+* `type` - Type of the record.
+* `ttl` - TTL of the record.
+* `priority` - Priority of the `MX` record.
+* `line` - ISP line of the record.
+* `status` - Status of the record.
+* `locked` - Indicates whether the record is locked.
+* `remark` - The remark of the domain record.
+
+  -> **NOTE:** Available in 1.144.0+.

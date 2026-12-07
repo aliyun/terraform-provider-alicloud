@@ -112,6 +112,8 @@ The following arguments are supported:
 * `max_receive_tps` - (Optional, Int, Available since v1.247.0) Maximum received message tps.
 * `remark` - (Optional) Custom remarks.
 
+---
+
 ### `consume_retry_policy`
 
 The consume_retry_policy supports the following:

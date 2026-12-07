@@ -51,7 +51,7 @@ The following attributes are exported:
 
 * `id` - The ID of the datahub project. It is the same as its name.
 * `create_time` - Create time of the datahub project. It is a human-readable string rather than 64-bits UTC.
-* `last_modify_time` - Last modify time of the datahub project. It is the same as *create_time* at the beginning. It is also a human-readable string rather than 64-bits UTC.
+* `last_modify_time` - Last modify time of the datahub project. It is the same as `create_time` at the beginning. It is also a human-readable string rather than 64-bits UTC.
 
 ## Import
 

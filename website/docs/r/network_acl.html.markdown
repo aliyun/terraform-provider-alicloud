@@ -92,7 +92,9 @@ The name must be 1 to 128 characters in length and cannot start with http:// or 
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `name` - (Deprecated since v1.122.0). Field 'name' has been deprecated from provider version 1.122.0. New field 'network_acl_name' instead.
+* `name` - (Deprecated since v1.122.0). Field `name` has been deprecated from provider version 1.122.0. New field `network_acl_name` instead.
+
+---
 
 ### `egress_acl_entries`
 
@@ -105,7 +107,7 @@ The description must be 1 to 256 characters in length and cannot start with http
 custom custom rule
 system system rules
 service Cloud service rules
-* `ip_version` - (Optional, Computed, Available since v1.220.0) The IP protocol version of the route entry. Valid values: "Ipv4" and "ipv6'
+* `ip_version` - (Optional, Computed, Available since v1.220.0) The IP protocol version of the route entry. Valid values: `Ipv4` and "ipv6'
 * `network_acl_entry_name` - (Optional) Name of the outbound rule entry. Currently, this name is displayed in the console.
 The name must be 1 to 128 characters in length and cannot start with http:// or https.
 * `policy` - (Optional) The action to be performed on network traffic that matches the rule. Valid values:
@@ -121,6 +123,8 @@ When the Protocol type of the outbound rule is tcp or udp, the port range is 1 t
   - udp: User Datagram Protocol.
   - all: Supports all protocols.
 
+---
+
 ### `ingress_acl_entries`
 
 The ingress_acl_entries supports the following:
@@ -131,7 +135,7 @@ The description must be 1 to 256 characters in length and cannot start with http
   - `custom` custom rule
   - `system` system rules
   - `service` Cloud service rules
-* `ip_version` - (Optional, Computed, Available since v1.220.0) The IP protocol version of the route entry. Valid values: "Ipv4" and "ipv6'
+* `ip_version` - (Optional, Computed, Available since v1.220.0) The IP protocol version of the route entry. Valid values: `Ipv4` and "ipv6'
 * `network_acl_entry_name` - (Optional) The name of the inbound rule entry. Currently, this name is displayed in the console.
 The name must be 1 to 128 characters in length and cannot start with http:// or https.
 * `policy` - (Optional) The action to be performed on network traffic that matches the rule. Valid values:
@@ -148,6 +152,8 @@ When the Protocol type of the inbound rule is tcp or udp, the port range is 1 to
   - all: Supports all protocols.
 * `source_cidr_ip` - (Optional) The source CIDR block, or the prefix list instance ID.
 
+---
+
 ### `resources`
 
 The resources supports the following:
@@ -162,8 +168,15 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `create_time` - The creation time of the resource.
 * `resources` - The associated resource.
-  * `status` - The state of the associated resource
 * `status` - The state of the network ACL.
+
+---
+
+### `resources`
+
+The resources supports the following attributes:
+
+* `status` - The state of the associated resource
 
 ## Timeouts
 

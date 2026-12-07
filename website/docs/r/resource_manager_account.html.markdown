@@ -75,7 +75,7 @@ The account name must be unique in the resource directory.
 
 The following arguments will be discarded. Please use new fields as soon as possible:
 
-* `abandon_able_check_id` - (Deprecated since v1.249.0). Field 'abandon_able_check_id' has been deprecated from provider version 1.249.0. New field 'abandonable_check_id' instead.
+* `abandon_able_check_id` - (Deprecated since v1.249.0). Field `abandon_able_check_id` has been deprecated from provider version 1.249.0. New field `abandonable_check_id` instead.
 
 ## Attributes Reference
 

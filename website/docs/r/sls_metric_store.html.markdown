@@ -72,6 +72,8 @@ The following arguments are supported:
 * `mode` - (Optional, ForceNew) The type of the MetricStore. Valid values: `standard`. Default value: `standard`.
 * `encrypt_conf` - (Optional) The encryption configuration. See [`encrypt_conf`](#encrypt_conf) below.
 
+---
+
 ### `encrypt_conf`
 
 The `encrypt_conf` block supports:
@@ -79,6 +81,8 @@ The `encrypt_conf` block supports:
 * `enable` - (Required) Specifies whether to enable encryption.
 * `encrypt_type` - (Optional, ForceNew) The encryption algorithm. Valid values: `default`.
 * `user_cmk_info` - (Optional, ForceNew) The BYOK (Bring Your Own Key) configuration. See [`user_cmk_info`](#encrypt_conf-user_cmk_info) below.
+
+---
 
 ### `encrypt_conf-user_cmk_info`
 
@@ -98,7 +102,7 @@ The following attributes are exported:
 
 ## Timeouts
 
-The `timeouts` block allows you to specify [timeouts](https://www.terraform.io/docs/configuration-0-11/resources.html#timeouts) for certain actions:
+The `timeouts` block allows you to specify [timeouts](https://developer.hashicorp.com/terraform/language/resources/configure#define-operation-timeouts) for certain actions:
 
 * `create` - (Defaults to 5 minutes) Used when creating the MetricStore.
 * `update` - (Defaults to 5 minutes) Used when updating the MetricStore.

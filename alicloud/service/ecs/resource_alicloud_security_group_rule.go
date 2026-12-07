@@ -338,11 +338,31 @@ func resourceAliyunSecurityGroupRuleRead(d *schema.ResourceData, meta interface{
 	})
 	if err != nil {
 		if NotFoundError(err) && !d.IsNewResource() {
-			log.Printf("[DEBUG] Resource alicloud_security_group_rule ecsService.DescribeSecurityGroupRule Failed!!! %s", err)
-			d.SetId("")
-			return nil
+			// The full-tuple lookup above also matches policy and priority, so
+			// a rule that drifted out of band on those attributes is missed and
+			// looks "not found" here. Dropping such a rule from state outright
+			// would make a default-refresh destroy succeed without ever
+			// reaching Delete, leaving the still-effective rule behind. Confirm
+			// by identity — ignoring the drifted attributes — before removing
+			// the resource, and refresh state to the cloud tuple so a
+			// subsequent destroy revokes the rule that is actually in effect.
+			drifted, identityErr := ecsService.DescribeSecurityGroupRuleByIdentity(d.Id())
+			if identityErr != nil {
+				return WrapError(identityErr)
+			}
+			if drifted == nil {
+				log.Printf("[DEBUG] Resource alicloud_security_group_rule ecsService.DescribeSecurityGroupRule Failed!!! %s", err)
+				d.SetId("")
+				return nil
+			}
+			object = *drifted
+			// Keep the ID in sync with the drifted tuple: Delete parses policy
+			// and priority out of it, so a stale ID would revoke with the old
+			// tuple and hit the not-exist path again.
+			d.SetId(fmt.Sprintf("%v:%v:%v:%v:%v:%v:%v:%v", parts[0], parts[1], parts[2], parts[3], parts[4], parts[5], strings.ToLower(string(drifted.Policy)), drifted.Priority))
+		} else {
+			return WrapError(err)
 		}
-		return WrapError(err)
 	}
 
 	d.Set("type", object.Direction)
@@ -405,19 +425,11 @@ func resourceAliyunSecurityGroupRuleUpdate(d *schema.ResourceData, meta interfac
 
 	if direction == string(DirectionIngress) {
 		request.ApiName = "ModifySecurityGroupRule"
-		_, err = client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
-			return ecsClient.ProcessCommonRequest(request)
-		})
 	} else {
 		request.ApiName = "ModifySecurityGroupEgressRule"
-		_, err = client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
-			return ecsClient.ProcessCommonRequest(request)
-		})
 	}
 
-	raw, err := client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
-		return ecsClient.ProcessCommonRequest(request)
-	})
+	raw, err := client.EcsCommonRpc(request)
 
 	if err != nil {
 		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
@@ -438,21 +450,22 @@ func deleteSecurityGroupRule(d *schema.ResourceData, meta interface{}) error {
 
 	if ruleType == string(DirectionIngress) {
 		request.ApiName = "RevokeSecurityGroup"
-		_, err = client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
-			return ecsClient.ProcessCommonRequest(request)
-		})
 	} else {
 		request.ApiName = "RevokeSecurityGroupEgress"
-		_, err = client.WithEcsClient(func(ecsClient *ecs.Client) (interface{}, error) {
-			return ecsClient.ProcessCommonRequest(request)
-		})
 	}
 
+	_, err = client.EcsCommonRpc(request)
 	if err != nil {
 		return WrapErrorf(err, DefaultErrorMsg, d.Id(), request.GetActionName(), AlibabaCloudSdkGoERROR)
 	}
 	return nil
 }
+
+// securityGroupRuleDeleteRetryTimeout bounds how long Delete keeps retrying a
+// failing revoke, including while a rule with the same identity is confirmed to
+// still be in effect. It is a variable so the white-box unit tests can exhaust
+// the retry loop without waiting the production five minutes.
+var securityGroupRuleDeleteRetryTimeout = 5 * time.Minute
 
 func resourceAliyunSecurityGroupRuleDelete(d *schema.ResourceData, meta interface{}) error {
 	policy := parseSecurityRuleId(d, meta, 6)
@@ -470,10 +483,36 @@ func resourceAliyunSecurityGroupRuleDelete(d *schema.ResourceData, meta interfac
 		priority = prior
 	}
 
-	err := retry.Retry(5*time.Minute, func() *retry.RetryError {
+	err := retry.Retry(securityGroupRuleDeleteRetryTimeout, func() *retry.RetryError {
 		err := deleteSecurityGroupRule(d, meta)
 		if err != nil {
-			if NotFoundError(err) || IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound"}) {
+			// A "not exist" answer alone does not prove the rule is gone: the revoke
+			// matches the full permission tuple, so the same code is returned when the
+			// rule is still in effect with a drifted attribute (for example the priority
+			// was modified out of band). Confirm the rule is really absent before
+			// treating the revoke as successful.
+			// Keep the codes inline: the breaking-change CI scans this literal to prove
+			// retry codes are only ever added.
+			if NotFoundError(err) || IsExpectedErrors(err, []string{"InvalidSecurityGroupId.NotFound", "InvalidSecurityGroupRule.RuleNotExist", "InvalidGroupAuthItem.NotFound"}) {
+				// Call the big non-inlinable DescribeSecurityGroupRuleByIdentity
+				// directly instead of a thin wrapper: an inlined wrapper escapes
+				// the gomonkey patches the white-box unit tests place on the
+				// lookup, so the real cloud call would run on the test's empty
+				// client.
+				ecsService := Service{meta.(*connectivity.AliyunClient)}
+				rule, verifyErr := ecsService.DescribeSecurityGroupRuleByIdentity(d.Id())
+				if verifyErr != nil {
+					// A failed lookup says nothing about the rule, keep retrying
+					// rather than guessing the rule away.
+					return retry.RetryableError(verifyErr)
+				}
+				if rule != nil {
+					// The rule is confirmed to still be in effect with a tuple that no
+					// longer matches: destroy must keep failing, not silently succeed.
+					return retry.RetryableError(err)
+				}
+				// The rule is confirmed gone, e.g. revoked out of band between Read and
+				// Delete: the destroy achieved the requested end state.
 				return nil
 			}
 			return retry.RetryableError(err)

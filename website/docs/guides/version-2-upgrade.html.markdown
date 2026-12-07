@@ -29,9 +29,9 @@ Upgrade topics:
 
 ## Provider Version Configuration
 
--> Before upgrading to `v2.0.0` or later, it is recommended to upgrade to the v1.X of the provider (v1.282.0) and ensure that your environment successfully runs [`terraform plan`](https://www.terraform.io/docs/commands/plan.html) without unexpected changes or deprecation notices.
+-> Before upgrading to `v2.0.0` or later, it is recommended to upgrade to the v1.X of the provider (v1.282.0) and ensure that your environment successfully runs [`terraform plan`](https://developer.hashicorp.com/terraform/cli/commands/plan) without unexpected changes or deprecation notices.
 
-We recommend using [version constraints when configuring Terraform providers](https://www.terraform.io/docs/configuration/providers.html#provider-versions). If you are following that recommendation, update the version constraints in your Terraform configuration and run [`terraform init --upgrade`](https://www.terraform.io/docs/commands/init.html) to download the new version.
+We recommend using [version constraints when configuring Terraform providers](https://developer.hashicorp.com/terraform/language/providers/requirements). If you are following that recommendation, update the version constraints in your Terraform configuration and run [`terraform init --upgrade`](https://developer.hashicorp.com/terraform/cli/commands/init) to download the new version.
 
 Update to latest 1.X version:
 

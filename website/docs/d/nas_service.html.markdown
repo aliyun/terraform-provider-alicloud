@@ -27,9 +27,11 @@ data "alicloud_nas_service" "open" {
 
 The following arguments are supported:
 
-* `enable` - (Optional) Setting the value to `On` to enable the service. If has been enabled, return the result. Valid values: "On" or "Off". Default to "Off".
+* `enable` - (Optional) Setting the value to `On` to enable the service. If has been enabled, return the result. Valid values: `On` or `Off`. Default to `Off`.
 
   -> **NOTE:** Setting `enable = "On"` to open the NAS service that means you have read and agreed the [NAS Terms of Service](https://www.alibabacloud.com/help/en/scu/latest/overview-of-scu). The service can not closed once it is opened.
+
+  -> **NOTE:** With legacy signing, `OpenNASService` uses the public activation endpoint even if a regional NAS endpoint is configured. When NAS uses V4 signing, set `endpoints.nas` to your EO activation endpoint.
 
 ## Attributes Reference
 

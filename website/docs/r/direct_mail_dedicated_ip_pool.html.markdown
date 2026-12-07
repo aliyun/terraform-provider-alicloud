@@ -74,9 +74,16 @@ The following attributes are exported:
 * `create_time` - (Computed, String, Available since v2.2.0) The creation time.
 * `ip_count` - (Computed, Int, Available since v2.2.0) The number of source IP addresses.
 * `ips` - (Computed, List, Available since v2.2.0) The list of IP addresses in the pool.
-  * `id` - (Computed, String, Available since v2.2.0) The ID of the purchased instance.
-  * `ip` - (Computed, String, Available since v2.2.0) The IP address.
-  * `zone_id` - (Computed, String, Available since v2.2.0) The zone ID.
+
+---
+
+### `ips`
+
+The ips supports the following attributes:
+
+* `id` - (Computed, String, Available since v2.2.0) The ID of the purchased instance.
+* `ip` - (Computed, String, Available since v2.2.0) The IP address.
+* `zone_id` - (Computed, String, Available since v2.2.0) The zone ID.
 
 ## Timeouts
 

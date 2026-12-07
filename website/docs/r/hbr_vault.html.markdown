@@ -42,11 +42,11 @@ resource "alicloud_hbr_vault" "example" {
 
 The following arguments are supported:
 
-* `description` - (Optional) The description of Vault. Defaults to an empty string.
-* `encrypt_type` - (Optional, ForceNew, Available since v1.173.0) Source Encryption Type，It is valid only when vault_type is `STANDARD` or `OTS_BACKUP`. Default value: `HBR_PRIVATE`. Valid values:
+* `description` - (Optional) The description of Vault. The default is an empty string.
+* `encrypt_type` - (Optional, ForceNew, Available since v1.173.0) Source Encryption Type，It is valid only when `vault_type` is `STANDARD` or `OTS_BACKUP`. Default value: `HBR_PRIVATE`. Valid values:
   - `HBR_PRIVATE`: HBR is fully hosted, uses the backup service's own encryption method.
   - `KMS`: Use Alibaba Cloud Kms to encryption.
-* `kms_key_id` - (Optional, ForceNew, Available since v1.173.0) The key id or alias name of Alibaba Cloud Kms. It is required and valid only when encrypt_type is `KMS`.
+* `kms_key_id` - (Optional, ForceNew, Available since v1.173.0) The key id or alias name of Alibaba Cloud Kms. It is required and valid only when `encrypt_type` is `KMS`.
 * `resource_group_id` - (Optional, Available since v1.243.0) The ID of the resource group.
 * `tags` - (Optional, Map, Available since v1.243.0) The tag of the resource.
 * `vault_name` - (Required) The name of Vault.

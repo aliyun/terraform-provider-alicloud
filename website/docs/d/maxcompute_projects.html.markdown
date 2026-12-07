@@ -40,8 +40,8 @@ output "alicloud_maxcompute_project_example_id" {
 
 The following arguments are supported:
 
-* `ids` - (Optional, ForceNew, Computed) A list of Project IDs.
-* `name_regex` - (Optional, ForceNew) A regex string to filter results by Group Metric Rule name.
+* `ids` - (Optional, Computed) A list of Project IDs.
+* `name_regex` - (Optional) A regex string to filter results by Group Metric Rule name.
 * `output_file` - (Optional) File name where to save data source results (after running `terraform plan`).
 
 ## Attributes Reference
@@ -51,6 +51,8 @@ The following attributes are exported in addition to the arguments listed above:
 * `ids` - A list of Project IDs.
 * `names` - A list of name of Projects.
 * `projects` - A list of Project Entries. Each element contains the following attributes:
+
+---
 
 ### `projects`
 
@@ -65,8 +67,10 @@ The projects supports the following:
 * `project_name` - The name begins with a letter, containing letters, digits, and underscores (_). It can be 3 to 28 characters in length and is globally unique.
 * `properties` - Project base attributes
 * `security_properties` - Security-related attributes
-* `status` - The project status. Default value: AVAILABLE. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
+* `status` - The project status. Default value: `AVAILABLE`. Value: (AVAILABLE/READONLY/FROZEN/DELETING)
 * `type` - Project type
+
+---
 
 ### `projects-ip_white_list`
 
@@ -79,11 +83,13 @@ The projects-ip_white_list supports the following:
 
   -> **NOTE:** If you only configure a VPC network IP address whitelist, access to the VPC network is restricted and access to the classic network is prohibited.
 
+---
+
 ### `projects-properties`
 
 The projects-properties supports the following:
 
-* `allow_full_scan` - Whether to allow full table scan. Default: false.
+* `allow_full_scan` - Whether to allow full table scan. Default: `false`.
 * `enable_decimal2` - Whether to turn on Decimal2.0.
 * `encryption` - Storage encryption. For details, see [Storage Encryption](https://www.alibabacloud.com/help/en/maxcompute/security-and-compliance/storage-encryption)->
 
@@ -94,6 +100,8 @@ The projects-properties supports the following:
 * `timezone` - Project time zone, example value: Asia/Shanghai.
 * `type_system` - Data type version. Value:(1/2/hive)1: The original MaxCompute type system.2: New type system introduced by MaxCompute 2.0.hive: the type system of the Hive compatibility mode introduced by MaxCompute 2.0.
 
+---
+
 ### `projects-properties-encryption`
 
 The projects-properties-encryption supports the following:
@@ -102,12 +110,16 @@ The projects-properties-encryption supports the following:
 * `enable` - Only enable function is supported. Value: (true).
 * `key` - The encryption algorithm Key, the Key type used by the project, including the Default Key (MaxCompute Default Key) and the self-contained Key (BYOK). The MaxCompute Default Key is the Default Key created inside MaxCompute.
 
+---
+
 ### `projects-properties-table_lifecycle`
 
 The projects-properties-table_lifecycle supports the following:
 
 * `type` - Optional: When creating a table, the Lifecycle clause is optional. If the Lifecycle of the table is not set, the table is permanently valid.mandatory: the Lifecycle clause is required. You must set the Lifecycle of the table.inherit: If you do not set the lifecycle of the table when creating a table, the lifecycle of the table is the value of ODPS. table.lifecycle.value, and the ODPS. table.lifecycle.value attribute sets the lifecycle of the table.
 * `value` - The value of the life cycle, in days. The value range is 1~37231, and the default value is 37231.
+
+---
 
 ### `projects-security_properties`
 
@@ -120,6 +132,8 @@ The projects-security_properties supports the following:
 * `project_protection` - Project protection.
 * `using_acl` - Set whether to use the [ACL permission control function](https://www.alibabacloud.com/help/en/maxcompute/user-guide/maxcompute-permissions), that is, set the CheckPermissionUsingACL attribute, which is in use by default.
 * `using_policy` - Set whether to use the [Policy permission control function](https://www.alibabacloud.com/help/en/maxcompute/user-guide/policy-based-access-control-1), that is, set the CheckPermissionUsingACL attribute, which is in use by default.
+
+---
 
 ### `projects-security_properties-project_protection`
 

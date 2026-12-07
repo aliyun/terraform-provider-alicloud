@@ -9,7 +9,7 @@ description: |-
 
 # alicloud_cr_repos
 
--> **DEPRECATION NOTICE:** This data source is deprecated and will be removed in a future release.
+-> **DEPRECATED:** This data source has been deprecated and will be removed in a future release.
 
 This data source provides a list Container Registry repositories on Alibaba Cloud.
 
@@ -44,20 +44,41 @@ The following attributes are exported in addition to the arguments listed above:
 
 * `ids` - A list of matched Container Registry Repositories. Its element is set to `names`.
 * `names` - A list of repository names.
-* `repos` - A list of matched Container Registry Namespaces. Each element contains the following attributes:
-  * `namespace` - Name of container registry namespace where repo is located.
-  * `name` - Name of container registry namespace.
-  * `summary` - The repository general information.
-  * `repo_type` - `PUBLIC` or `PRIVATE`, repository's visibility.
-  * `domain_list` - A list of repository domain:
-    * `public` - Domain of public endpoint.
-    * `internal` - Domain of internal endpoint, only in some regions.
-    * `vpc` - Domain of vpc endpoint.
-  * `tags` - A list of image tags belong to this repository. Each contains several attributes:
-    * `tag` - Tag of this image.
-    * `image_id` - Id of this image.
-    * `digest` - Digest of this image.
-    * `status` - Status of this image.
-    * `image_size` - Status of this image, in bytes.
-    * `image_update` - Last update time of this image, unix time in nanoseconds.
-    * `image_create` - Create time of this image, unix time in nanoseconds.
+* `repos` - A list of matched Container Registry Namespaces.
+
+---
+
+### `repos`
+
+The repos supports the following attributes:
+
+* `namespace` - Name of container registry namespace where repo is located.
+* `name` - Name of container registry namespace.
+* `summary` - The repository general information.
+* `repo_type` - `PUBLIC` or `PRIVATE`, repository's visibility.
+* `domain_list` - A list of repository domain.
+* `tags` - A list of image tags belong to this repository. Each contains several attributes.
+
+---
+
+### `repos-domain_list`
+
+The domain_list supports the following attributes:
+
+* `public` - Domain of public endpoint.
+* `internal` - Domain of internal endpoint, only in some regions.
+* `vpc` - Domain of vpc endpoint.
+
+---
+
+### `repos-tags`
+
+The tags supports the following attributes:
+
+* `tag` - Tag of this image.
+* `image_id` - Id of this image.
+* `digest` - Digest of this image.
+* `status` - Status of this image.
+* `image_size` - Status of this image, in bytes.
+* `image_update` - Last update time of this image, unix time in nanoseconds.
+* `image_create` - Create time of this image, unix time in nanoseconds.

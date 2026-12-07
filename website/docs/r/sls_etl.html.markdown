@@ -77,14 +77,16 @@ resource "alicloud_sls_etl" "default" {
 The following arguments are supported:
 
 * `configuration` - (Required, Set) Detailed configuration of the data processing task.   See [`configuration`](#configuration) below.
-* `description` - (Optional) Description of the data processing task.  
+* `description` - (Optional) Description of the data processing task.
 * `display_name` - (Required) The display name of the data processing task.
 * `job_name` - (Required, ForceNew) The job name. Naming rules are as follows:
   - Job names must be unique within the same project.
   - Can only contain lowercase letters, digits, hyphens (-), and underscores (_).
   - Must start and end with a lowercase letter or digit.
   - Must be 2 to 64 characters in length.
-* `project` - (Required, ForceNew) Project name.  
+* `project` - (Required, ForceNew) Project name.
+
+---
 
 ### `configuration`
 
@@ -93,17 +95,19 @@ The configuration supports the following:
 * `from_time` - (Required, ForceNew, Int) The start timestamp of the processing time (accurate to the second). Enter 0 to start consuming from the first log received in the source Logstore.
 * `lang` - (Required) The syntax type used for data transformation.
 * `logstore` - (Required, ForceNew) The name of the source Logstore.
-* `parameters` - (Optional, Map) Advanced parameter configuration.  
+* `parameters` - (Optional, Map) Advanced parameter configuration.
 * `role_arn` - (Required) The ARN of the role authorized to read the source Logstore.
-* `script` - (Required) Processing script.  
+* `script` - (Required) Processing script.
 * `sink` - (Required, List) List of output destinations for processing results.   See [`sink`](#configuration-sink) below.
-* `to_time` - (Required, ForceNew, Int) End timestamp of the processing time (accurate to the second). Enter 0 if processing continues until manually stopped.  
+* `to_time` - (Required, ForceNew, Int) End timestamp of the processing time (accurate to the second). Enter 0 if processing continues until manually stopped.
+
+---
 
 ### `configuration-sink`
 
 The configuration-sink supports the following:
 
-* `datasets` - (Required, List) Result datasets to write to.  
+* `datasets` - (Required, List) Result datasets to write to.
 * `endpoint` - (Required) The endpoint of the region where the destination project resides.
 * `logstore` - (Required) The name of the destination Logstore.
 * `name` - (Required, ForceNew) The name of the output destination.

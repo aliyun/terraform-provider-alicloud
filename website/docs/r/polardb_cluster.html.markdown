@@ -195,29 +195,28 @@ The following arguments are supported:
 * `db_version` - (Required, ForceNew) Database version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBVersion`.
 * `db_minor_version` - (Optional, ForceNew, Available since 1.247.0) Database minor version. Value options can refer to the latest docs [CreateDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/createdbcluster-1) `DBMinorVersion`. This parameter takes effect only when `db_type` is MySQL and `db_version` is 8.0.
 * `target_minor_version` - (Optional, ForceNew, Available since 1.285.0) The target minor version of the cluster. Used during creation.
-* `db_node_class` - (Optional) The db_node_class of cluster node. Required for non-distributed clusters.
+* `db_node_class` - (Optional) The `db_node_class` of cluster node. Required for non-distributed clusters.
 
   -> **NOTE:** Node specifications are divided into cluster version, single node version and History Library version. They can't change each other, but the general specification and exclusive specification of cluster version can be changed.
   From version 1.204.0, If you need to create a Serverless cluster with MySQL , `db_node_class` can be set to `polar.mysql.sl.small` for enterprise edition, and `polar.mysql.sl.small.c` for standard edition.
   From version 1.229.1, If you need to create a Serverless cluster with PostgreSQL, `db_node_class` can be set to `polar.pg.sl.small` for enterprise edition, and `polar.pg.sl.small.c` for standard edition. Region can refer to the latest docs(<https://help.aliyun.com/zh/polardb/polardb-for-postgresql/the-public-preview-of-polardb-for-postgresql-serverless-ends?spm=a2c4g.11186623.0.0.2e9f6cf0B4rIfC>).
 * `cn_node_class` - (Optional, Computed, Available since v1.293.0) The node class for CN (Coordinator Node) in a distributed cluster. For example: `polar.pg.x4.medium`. This argument conflicts with `db_node_class` and must be specified together with `dn_node_class` when creating a distributed cluster.
-* `cn_node_num` - (Optional, Computed, Int, Available since v1.293.0) The desired number of CN (Coordinator Node) nodes in a distributed cluster. Valid values: 1 or more.
+* `cn_node_num` - (Optional, Computed, Int, Available since v1.293.0) The desired number of CN (Coordinator Node) nodes in a distributed cluster. Valid values: `1` or `more`.
 * `dn_node_class` - (Optional, Computed, Available since v1.293.0) The node class for DN (Data Node) in a distributed cluster. For example: `polar.pg.x4.medium`. This argument conflicts with `db_node_class` and must be specified together with `cn_node_class` when creating a distributed cluster.
-* `dn_node_num` - (Optional, Computed, Int, Available since v1.293.0) The desired number of DN (Data Node) nodes in a distributed cluster. Valid values: 2 or more.
+* `dn_node_num` - (Optional, Computed, Int, Available since v1.293.0) The desired number of DN (Data Node) nodes in a distributed cluster. Valid values: `2` or `more`.
 * `modify_type` - (Optional, Available since 1.71.2) Defines whether a `db_node_class`, `cn_node_class`, or `dn_node_class` change is an upgrade or downgrade. Valid values are `Upgrade`, `Downgrade`. Default to `Upgrade`.
-* `db_node_count` - (Optional, Available since 1.95.0)Number of the PolarDB cluster nodes, default is 2(Each cluster must contain at least a primary node and a read-only node). Add/remove nodes by modifying this parameter, valid values: [2~16]. This argument does not apply to distributed clusters and conflicts with `cn_node_num` and `dn_node_num`.
+* `db_node_count` - (Optional, Available since 1.95.0)Number of the PolarDB cluster nodes, default is 2(Each cluster must contain at least a primary node and a read-only node). Add/remove nodes by modifying this parameter, valid values: `2~16`. This argument does not apply to distributed clusters and conflicts with `cn_node_num` and `dn_node_num`.
 
   -> **NOTE:** To avoid adding or removing multiple read-only nodes by mistake, the system allows you to add or remove one read-only node at a time.
 * `zone_id` - (Optional, ForceNew) The Zone to launch the DB cluster. it supports multiple zone.
 * `pay_type` - (Optional) Valid values are `PrePaid`, `PostPaid`, Default to `PostPaid`.
 * `renewal_status` - (Optional) Valid values are `AutoRenewal`, `Normal`, `NotRenewal`, Default to `NotRenewal`.
-* `auto_renew_period` - (Optional) Auto-renewal period of an cluster, in the unit of the month. It is valid when pay_type is `PrePaid`. Valid value:1, 2, 3, 6, 12, 24, 36, Default to 1.
-* `period` - (Optional) The duration that you will buy DB cluster (in month). It is valid when pay_type is `PrePaid`. Valid values: [1~9], 12, 24, 36.
+* `auto_renew_period` - (Optional) Auto-renewal period of an cluster, in the unit of the month. It is valid when `pay_type` is `PrePaid`. Valid values: `1`, `2`, `3`, `6`, `12`, `24` and `36`. The default value is `1`.
+* `period` - (Optional) The duration that you will buy DB cluster (in month). It is valid when `pay_type` is `PrePaid`. Valid values: `1~9`, 12, 24, 36.
 
   -> **NOTE:** The attribute `period` is only used to create Subscription instance or modify the PayAsYouGo instance to Subscription. Once effect, it will not be modified that means running `terraform apply` will not effect the resource.
-* `db_cluster_ip_array` - (Optional, Type: list, Available since 1.130.0) db_cluster_ip_array defines how users can send requests to your API. See [`db_cluster_ip_array`](#db_cluster_ip_array) below.
-* `security_ips` - (Optional, Deprecated) This attribute has been deprecated from v1.130.0 and using `db_cluster_ip_array` sub-element `security_ips` instead.
-  Its value is same as `db_cluster_ip_array` sub-element `security_ips` value and its db_cluster_ip_array_name is "default".
+* `db_cluster_ip_array` - (Optional, Type: list, Available since 1.130.0) `db_cluster_ip_array` defines how users can send requests to your API. See [`db_cluster_ip_array`](#db_cluster_ip_array) below.
+* `security_ips` - (Optional) Its value is same as `db_cluster_ip_array` sub-element `security_ips` value and its `db_cluster_ip_array_name` is "default".
 * `resource_group_id` (Optional, Computed, Available since 1.96.0) The ID of resource group which the PolarDB cluster belongs. If not specified, then it belongs to the default resource group.
 
   -> **NOTE:** From version 1.250.0, `resource_group_id` can be modified.
@@ -245,7 +244,7 @@ The following arguments are supported:
 * `security_group_ids` - (Optional, Available since 1.128.0) The ID of the security group. Separate multiple security groups with commas (,). You can add a maximum of three security groups to a cluster.
 
   -> **NOTE:** Because of data backup and migration, change DB cluster type and storage would cost 15~20 minutes. Please make full preparation before changing them.
-* `deletion_lock` - (Optional, Available since 1.169.0) turn on table deletion_lock. Valid values are 0, 1. 1 means to open the cluster protection lock, 0 means to close the cluster protection lock
+* `deletion_lock` - (Optional, Available since 1.169.0) turn on table `deletion_lock`. Valid values are 0, 1. 1 means to open the cluster protection lock, 0 means to close the cluster protection lock
 
   -> **NOTE:**  Cannot modify after created when `pay_type` is `PrePaid` .`deletion_lock` the cluster protection lock can be turned on or off when `pay_type` is `PostPaid`.
 * `backup_retention_policy_on_cluster_deletion` - (Optional, Available since 1.170.0) The retention policy for the backup sets when you delete the cluster.  Valid values are `ALL`, `LATEST`, `NONE`. Value options can refer to the latest docs [DeleteDBCluster](https://www.alibabacloud.com/help/en/polardb/latest/deletedbcluster-1)
@@ -272,7 +271,7 @@ The following arguments are supported:
   -> **NOTE:** If CreationOption is set to CloneFromRDS, the value of this parameter must be `LATEST`. When clone to a historical backup set, you must specify a specific backup set ID. When clone to a specific point in time, specify a YYYY-MM-DDThh:mm:ssZ format UTC timestamp.
 * `vpc_id` - (Optional, ForceNew, Computed, Available since v1.185.0) The id of the VPC.
 * `storage_type` - (Optional, Available since v1.203.0) The storage type of the cluster. Enterprise storage type values are `PSL5`, `PSL4`. The standard version storage type values are `ESSDPL1`, `ESSDPL2`, `ESSDPL3`, `ESSDPL0`, `ESSDAUTOPL`. The standard version only supports MySQL and PostgreSQL.
-* `provisioned_iops` - (Optional, Available since v1.229.1) The provisioned read/write IOPS of the ESSD AutoPL disk. Valid values: 0 to min{50,000, 1,000 × Capacity - Baseline IOPS}. Baseline IOPS = min{1,800 + 50 × Capacity, 50,000}.
+* `provisioned_iops` - (Optional, Available since v1.229.1) The provisioned read/write IOPS of the ESSD AutoPL disk. Valid values: `0` to min{50,000, 1,000 × Capacity - Baseline IOPS}. Baseline IOPS = min{1,800 + 50 × Capacity, 50,000}.
 
   -> **NOTE:** This parameter is available only if the StorageType parameter is set to ESSDAUTOPL.
 * `storage_space` - (Optional, Computed, Available since v1.203.0) Storage space charged by space (monthly package). Unit: GB.
@@ -294,17 +293,17 @@ The following arguments are supported:
 * `serverless_steady_switch` - (Optional, Available since v1.211.1) Serverless steady-state switch. Valid values are `ON`, `OFF`. This parameter is valid only for serverless clusters.
 
   -> **NOTE:** When serverless_steady_switch is `ON` and serverless_type is `SteadyServerless`, parameters `scale_min`, `scale_max`, `scale_ro_num_min` and `scale_ro_num_max` are all required.
-* `scale_min` - (Optional, Available since v1.204.0) The minimum number of PCUs per node for scaling. Valid values: 1 PCU to 31 PCUs when serverless_type is `AgileServerless` and 0 PCU to 8 PCUs when serverless_type is `SteadyServerless`. This parameter is valid only for serverless clusters.
-* `scale_max` - (Optional, Available since v1.204.0) The maximum number of PCUs per node for scaling. Valid values: 1 PCU to 32 PCUs when serverless_type is `AgileServerless` and 0 PCU to 8 PCUs when serverless_type is `SteadyServerless`. This parameter is valid only for serverless clusters.
-* `scale_ro_num_min` - (Optional, Available since v1.204.0) The minimum number of read-only nodes for scaling. Valid values: 0 to 15 when serverless_type is `AgileServerless` and 0 to 7 when serverless_type is `SteadyServerless`. This parameter is valid only for serverless clusters.
-* `scale_ro_num_max` - (Optional, Available since v1.204.0) The maximum number of read-only nodes for scaling. Valid values: 0 to 15 when serverless_type is `AgileServerless` and 0 to 7 when serverless_type is `SteadyServerless`. This parameter is valid only for serverless clusters.
-* `allow_shut_down` - (Optional, Computed, Available since v1.204.0) Specifies whether to enable the no-activity suspension feature. Default value: false. Valid values are `true`, `false`. This parameter is valid only for serverless clusters.
-* `seconds_until_auto_pause` - (Optional, Computed, Available since v1.204.0) The detection period for No-activity Suspension. Valid values: 300 to 86,4005. Unit: seconds. The detection duration must be a multiple of 300 seconds. This parameter is valid only for serverless clusters.
-* `scale_ap_ro_num_min` - (Optional, Available since v1.211.1) Number of Read-only Columnar Nodes. Valid values: 0 to 7. This parameter is valid only for serverless clusters. This parameter is required when there are column nodes that support steady-state serverless.
-* `scale_ap_ro_num_max` - (Optional, Available since v1.211.1) Number of Read-only Columnar Nodes. Valid values: 0 to 7. This parameter is valid only for serverless clusters. This parameter is required when there are column nodes that support steady-state serverless.
+* `scale_min` - (Optional, Available since v1.204.0) The minimum number of PCUs per node for scaling. Valid values: `1` PCU to 31 PCUs when `serverless_type` is `AgileServerless` and 0 PCU to 8 PCUs when `serverless_type` is `SteadyServerless`. This parameter is valid only for serverless clusters.
+* `scale_max` - (Optional, Available since v1.204.0) The maximum number of PCUs per node for scaling. Valid values: `1` PCU to 32 PCUs when `serverless_type` is `AgileServerless` and 0 PCU to 8 PCUs when `serverless_type` is `SteadyServerless`. This parameter is valid only for serverless clusters.
+* `scale_ro_num_min` - (Optional, Available since v1.204.0) The minimum number of read-only nodes for scaling. Valid values: `0` to `15` when `serverless_type` is `AgileServerless` and 0 to 7 when `serverless_type` is `SteadyServerless`. This parameter is valid only for serverless clusters.
+* `scale_ro_num_max` - (Optional, Available since v1.204.0) The maximum number of read-only nodes for scaling. Valid values: `0` to `15` when `serverless_type` is `AgileServerless` and 0 to 7 when `serverless_type` is `SteadyServerless`. This parameter is valid only for serverless clusters.
+* `allow_shut_down` - (Optional, Computed, Available since v1.204.0) Specifies whether to enable the no-activity suspension feature. Default value: `false`. Valid values are `true`, `false`. This parameter is valid only for serverless clusters.
+* `seconds_until_auto_pause` - (Optional, Computed, Available since v1.204.0) The detection period for No-activity Suspension. Valid values: `300` to 86,4005. Unit: seconds. The detection duration must be a multiple of 300 seconds. This parameter is valid only for serverless clusters.
+* `scale_ap_ro_num_min` - (Optional, Available since v1.211.1) Number of Read-only Columnar Nodes. Valid values: `0` to `7`. This parameter is valid only for serverless clusters. This parameter is required when there are column nodes that support steady-state serverless.
+* `scale_ap_ro_num_max` - (Optional, Available since v1.211.1) Number of Read-only Columnar Nodes. Valid values: `0` to `7`. This parameter is valid only for serverless clusters. This parameter is required when there are column nodes that support steady-state serverless.
 * `serverless_rule_mode` - (Optional, Computed, Available since v1.250.0) Elasticity sensitivity. Valid values: `normal` for standard and `flexible` for sensitive. This parameter is valid only for serverless clusters.
-* `serverless_rule_cpu_shrink_threshold` - (Optional, Computed, Available since v1.250.0) CPU downscale threshold. Valid values: 10 to 100. This parameter is valid only for serverless clusters.
-* `serverless_rule_cpu_enlarge_threshold` - (Optional, Computed, Available since v1.250.0) CPU upscale threshold. Valid values: 40 to 100. This parameter is valid only for serverless clusters.
+* `serverless_rule_cpu_shrink_threshold` - (Optional, Computed, Available since v1.250.0) CPU downscale threshold. Valid values: `10` to `100`. This parameter is valid only for serverless clusters.
+* `serverless_rule_cpu_enlarge_threshold` - (Optional, Computed, Available since v1.250.0) CPU upscale threshold. Valid values: `40` to `100`. This parameter is valid only for serverless clusters.
 
   -> **NOTE:** `serverless_rule_cpu_enlarge_threshold` should be at least 30 greater than `serverless_rule_cpu_shrink_threshold`.
 * `upgrade_type` - (Optional, Available since v1.208.1) Version upgrade type. Valid values are PROXY, DB, ALL. PROXY means upgrading the proxy version, DB means upgrading the db version, ALL means upgrading both db and proxy versions simultaneously.
@@ -314,7 +313,7 @@ The following arguments are supported:
   -> **NOTE:** The starting time range is any time point within the next 24 hours. For example, the current time is 2021-01-14T09:00:00Z, and the allowed start time range for filling in here is 2021-01-14T09:00:00Z~2021-01-15T09:00:00Z. If this parameter is left blank, the kernel version upgrade task will be executed immediately by default.
 * `planned_end_time` - (Optional, Available since v1.208.1) The latest time to start executing the target scheduled task. The format is YYYY-MM-DDThh: mm: ssZ (UTC).
 
-  -> **NOTE:** The latest time must be 30 minutes or more later than the start time. If PlannedStartTime is set but this parameter is not specified, the latest time to execute the target task defaults to the start time+30 minutes. For example, when the PlannedStartTime is set to 2021-01-14T09:00:00Z and this parameter is left blank, the target task will start executing at the latest on 2021-01-14T09:30:00Z.
+  -> **NOTE:** The latest time must be 30 minutes or more later than the start time. If PlannedStartTime is set but this parameter is not specified, the latest time to execute the target task is the start time plus 30 minutes. For example, when the PlannedStartTime is set to 2021-01-14T09:00:00Z and this parameter is left blank, the target task will start executing at the latest on 2021-01-14T09:30:00Z.
 * `proxy_type` - (Optional, Available since 1.210.0) The type of PolarProxy. Valid values are `EXCLUSIVE` `GENERAL`.
 
   -> **NOTE:** This parameter is valid for both standard and enterprise clusters.
@@ -327,7 +326,7 @@ The following arguments are supported:
 * `loose_xengine` - (Optional, Available since v1.232.0) Specifies whether to enable X-Engine. Valid values are `ON`, `OFF`.
 
   -> **NOTE:** This parameter takes effect only if you do not set `creation_option` to CreateGdnStandby and you set `db_type` to MySQL and `db_version` to 8.0. To enable X-Engine on a node, make sure that the memory of the node is greater than or equal to 8 GB in size.
-* `loose_xengine_use_memory_pct` - (Optional, Available since v1.232.0) Set the ratio to enable the X-Engine storage engine. Valid values: 10 to 90.
+* `loose_xengine_use_memory_pct` - (Optional, Available since v1.232.0) Set the ratio to enable the X-Engine storage engine. Valid values: `10` to `90`.
 
   -> **NOTE:** When the parameter `loose_xengine` is ON, `loose_xengine_use_memory_pct` takes effect.
 * `db_node_num` - (Optional, Available since 1.210.0) The number of Standard and Enterprise Edition nodes. Default value: `1` for Standard Edition, `2` for Enterprise Edition. Valid values are `1`, `2`. From version 1.235.0, Valid values for PolarDB for MySQL Standard Edition: `1` to `8`. Valid values for PolarDB for MySQL Enterprise Edition: `1` to `16`.
@@ -339,7 +338,7 @@ The following arguments are supported:
 * `lower_case_table_names`  - (Optional, ForceNew, Computed, Available since 1.210.0)  Specifies whether the table names are case-sensitive. Default value: `1`.  Valid values are `1`, `0`.
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to MySQL.
-* `default_time_zone` - (Optional, Computed, Available since 1.210.0) The time zone of the cluster. You can set the parameter to a value that is on the hour from -12:00 to +13:00 based on UTC. Example: 00:00. Default value: SYSTEM. This value indicates that the time zone of the cluster is the same as the time zone of the region.
+* `default_time_zone` - (Optional, Computed, Available since 1.210.0) The time zone of the cluster. You can set the parameter to a value that is on the hour from -12:00 to +13:00 based on UTC. Example: 00:00. Default value: `SYSTEM`. This value indicates that the time zone of the cluster is the same as the time zone of the region.
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to MySQL.
 * `db_node_id` - (Optional, Available since v1.211.2) The ID of the node or node subscript. Node subscript values: 1 to 15.
@@ -353,6 +352,8 @@ The following arguments are supported:
 
   -> **NOTE:** This parameter is valid only when the DBType parameter is set to PostgreSQL.
 
+---
+
 ### `db_cluster_ip_array`
 
 The db_cluster_ip_array supports the following:
@@ -364,6 +365,8 @@ The db_cluster_ip_array supports the following:
 * `modify_mode` - (Optional) The method for modifying the IP whitelist. Valid values are `Cover`, `Append`, `Delete`.
 
   -> **NOTE:** There does not recommend setting modify_mode to `Append` or `Delete` and it will bring a potential diff error.
+
+---
 
 ### `parameters`
 
@@ -391,11 +394,18 @@ The following attributes are exported:
 * `automatic_rotation` - (Available since v1.289.0) Indicates whether automatic rotation of the TDE encryption key is enabled.
 * `rotation_interval` - (Available since v1.289.0) The rotation interval of the TDE encryption key.
 
-* `db_revision_version_list` - (Available since v1.216.0) The db_revision_version_list supports the following:
-  * `release_type` - (Available since v1.216.0) Database version release status. Valid values are `Stable`, `Old`, `HighRisk`.
-  * `revision_version_code` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
-  * `revision_version_name` - (Available since v1.216.0) The revision version number of the database engine.
-  * `release_note` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
+* `db_revision_version_list` - (Available since v1.216.0) The `db_revision_version_list`.
+
+---
+
+### `db_revision_version_list`
+
+The db_revision_version_list supports the following attributes:
+
+* `release_type` - (Available since v1.216.0) Database version release status. Valid values are `Stable`, `Old`, `HighRisk`.
+* `revision_version_code` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
+* `revision_version_name` - (Available since v1.216.0) The revision version number of the database engine.
+* `release_note` - (Available since v1.216.0) The revised version Code of the database engine is used to specify the upgrade to the target version.
 
 ## Timeouts
 

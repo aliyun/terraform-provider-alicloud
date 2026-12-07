@@ -101,7 +101,7 @@ The following arguments are supported:
 
   Restrictions:
   - 2~128 English or Chinese characters in length.
-  - Must start with upper and lower case letters or Chinese, and cannot start with 'http://' and 'https'.
+  - Must start with upper and lower case letters or Chinese, and cannot start with 'http://' and `https`.
   - Can contain numbers, colons (:), underscores (_), or dashes (-).
 
   -> **NOTE:** For `standard` file system types, the NAS server writes `description` asynchronously after the file system is created. The Provider waits for this field to be persisted before the first read so that the value is correctly populated in state.
@@ -151,7 +151,7 @@ The following arguments are supported:
 
 * `recycle_bin` - (Optional, Computed, List) Recycle Bin See [`recycle_bin`](#recycle_bin) below.
 
-* `redundancy_type` - (Optional, ForceNew, Computed, Available since v1.267.0) Storage redundancy type. Only effective for General CPFS. Options: Locally Redundant Storage (LRS), Zone-Redundant Storage (ZRS). Default value: LRS.
+* `redundancy_type` - (Optional, ForceNew, Computed, Available since v1.267.0) Storage redundancy type. Only effective for General CPFS. Options: Locally Redundant Storage (LRS), Zone-Redundant Storage (ZRS). Default value: `LRS`.
 
 * `redundancy_vswitch_ids` - (Optional, ForceNew, List, Available since v1.267.0) Redundancy vSwitch ID list. Only set when the file system's storage redundancy type is Zone-Redundant Storage (ZRS), and must set vSwitch IDs from three different availability zones under the same VPC.
 
@@ -199,11 +199,13 @@ The following arguments are supported:
 
   -> **NOTE:** We recommend that the file system and the ECS instance belong to the same zone to avoid cross-zone latency.
 
+---
+
 ### `auto_upgrade_config`
 
 The auto_upgrade_config supports the following:
 
-* `capacity_used_ratio` - (Optional, Computed, Int, Available since v2.1.0) The capacity usage threshold. Valid values: 1 to 99. Unit: percent.
+* `capacity_used_ratio` - (Optional, Computed, Int, Available since v2.1.0) The capacity usage threshold. Valid values: `1` to `99`. Unit: percent.
 
 * `enabled` - (Optional, Computed, Bool, Available since v2.1.0) Whether to enable automatic capacity expansion.
 
@@ -215,11 +217,15 @@ The auto_upgrade_config supports the following:
 
   -> **NOTE:** This block is Optional and Computed. Removing the entire block from the configuration does **not** disable automatic capacity expansion or send a disable request to the server; the previous server value is retained as a computed value and the plan stays stable. To disable automatic capacity expansion, set `enabled = false` explicitly. When only `enabled` is configured, the other attributes (`capacity_used_ratio`, `step`, `time`) become computed and are read back from the server.
 
+---
+
 ### `nfs_acl`
 
 The nfs_acl supports the following:
 
 * `enabled` - (Optional, Computed) Whether the NFS ACL function is enabled.
+
+---
 
 ### `options`
 
@@ -231,6 +237,8 @@ The options supports the following:
 
   -> **NOTE:** Description Only file systems of the SMB protocol type are supported.
 
+---
+
 ### `recycle_bin`
 
 The recycle_bin supports the following:
@@ -238,6 +246,8 @@ The recycle_bin supports the following:
 * `reserved_days` - (Optional, Computed, Int) Retention time of files in the Recycle Bin. Unit: days.
 
 * `status` - (Optional, Computed) Recycle Bin Status
+
+---
 
 ### `smb_acl`
 
@@ -280,11 +290,18 @@ The following attributes are exported:
 * `id` - The ID of the resource supplied above.
 * `create_time` - CreateTime
 * `recycle_bin` - Recycle Bin
-  * `enable_time` - Recycle Bin open time
-  * `secondary_size` - Amount of low-frequency data stored in the recycle bin. Unit: Byte.
-  * `size` - The amount of files stored in the Recycle Bin. Unit: Byte.
 * `region_id` - RegionId
 * `status` - File system status. Includes:(such as creating a mount point) can only be performed when the file system is in the Running state.
+
+---
+
+### `recycle_bin`
+
+The recycle_bin supports the following attributes:
+
+* `enable_time` - Recycle Bin open time
+* `secondary_size` - Amount of low-frequency data stored in the recycle bin. Unit: Byte.
+* `size` - The amount of files stored in the Recycle Bin. Unit: Byte.
 
 ## Timeouts
 

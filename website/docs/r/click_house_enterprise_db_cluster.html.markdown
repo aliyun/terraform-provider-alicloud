@@ -119,16 +119,18 @@ The following arguments are supported:
 
 * `description` - (Optional, Computed, Available since v1.270.0) Cluster description.
 * `multi_zones` - (Optional, ForceNew, Computed, List) The multi-zone configuration. See [`multi_zones`](#multi_zones) below.
-* `node_count` - (Optional, Computed, Int, Available since v1.270.0) The number of nodes. Valid values: 2 to 16. This parameter is required when NodeScaleMin and NodeScaleMax are configured to define the auto-scaling range.
-* `node_scale_max` - (Optional, Computed, Int, Available since v1.270.0) Maximum value for serverless node auto scaling. Valid values range from 4 to 32 and must be greater than the minimum value.  
-* `node_scale_min` - (Optional, Computed, Int, Available since v1.270.0) The minimum value for serverless node auto-scaling. Valid values: 4–32.
+* `node_count` - (Optional, Computed, Int, Available since v1.270.0) The number of nodes. Valid values: `2` to `16`. This parameter is required when NodeScaleMin and NodeScaleMax are configured to define the auto-scaling range.
+* `node_scale_max` - (Optional, Computed, Int, Available since v1.270.0) Maximum value for serverless node auto scaling. Valid values range from 4 to 32 and must be greater than the minimum value.
+* `node_scale_min` - (Optional, Computed, Int, Available since v1.270.0) The minimum value for serverless node auto-scaling. Valid values: `4` to `32`.
 * `resource_group_id` - (Optional, Computed, Available since v1.270.0) Resource group ID of the cluster.
 * `scale_max` - (Optional, Computed) The maximum value for serverless auto scaling. This parameter is not recommended. We recommend that you use NodeCount, NodeScaleMin, and NodeScaleMax to configure auto scaling capabilities.
 * `scale_min` - (Optional, Computed) The minimum value for serverless auto scaling. This parameter is not recommended. We recommend that you use NodeCount, NodeScaleMin, and NodeScaleMax to configure auto scaling capabilities.
-* `tags` - (Optional, Map, Available since v1.270.0) Tag information.  
+* `tags` - (Optional, Map, Available since v1.270.0) Tag information.
 * `vpc_id` - (Optional, ForceNew) The VPC ID.
 * `vswitch_id` - (Optional, ForceNew) vSwitch ID.
 * `zone_id` - (Optional, ForceNew) The zone ID.
+
+---
 
 ### `multi_zones`
 
@@ -147,18 +149,6 @@ The following attributes are exported:
 * `computing_group_ids` - List of computing group IDs.
 * `create_time` - The cluster creation time, in the format yyyy-MM-ddTHH:mm:ssZ.
 * `endpoints` - List of endpoint details.
-  * `computing_group_id` - The computing group ID.
-  * `connection_string` - The instance connection string.
-  * `endpoint_name` - The endpoint name.
-  * `ip_address` - The IP address.
-  * `net_type` - The network type of the connection string.
-  * `ports` - A list of port details.
-    * `port` - The access port.
-    * `protocol` - The protocol type.
-  * `status` - Status.
-  * `vswitch_id` - The vSwitch ID.
-  * `vpc_id` - The VPC ID.
-  * `vpc_instance_id` - The VPC instance ID.
 * `engine_minor_version` - The minor version number of the cluster engine.
 * `instance_network_type` - Network type of the instance.
 * `region_id` - The region ID.
@@ -166,6 +156,32 @@ The following attributes are exported:
 * `storage_quota` - Pre-purchased storage capacity (GB).
 * `storage_size` - The storage capacity.
 * `storage_type` - The storage type.
+
+---
+
+### `endpoints`
+
+The endpoints supports the following attributes:
+
+* `computing_group_id` - The computing group ID.
+* `connection_string` - The instance connection string.
+* `endpoint_name` - The endpoint name.
+* `ip_address` - The IP address.
+* `net_type` - The network type of the connection string.
+* `ports` - A list of port details.
+* `status` - Status.
+* `vswitch_id` - The vSwitch ID.
+* `vpc_id` - The VPC ID.
+* `vpc_instance_id` - The VPC instance ID.
+
+---
+
+### `endpoints-ports`
+
+The ports supports the following attributes:
+
+* `port` - The access port.
+* `protocol` - The protocol type.
 
 ## Timeouts
 

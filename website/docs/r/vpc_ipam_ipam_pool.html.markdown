@@ -76,7 +76,7 @@ IPv4 network mask value range: 0 to 32 bits, and the IPv6 network mask value ran
 
 * `ip_version` - (Optional, ForceNew, Computed) The IP protocol version. Values: IPv4、IPv6.
 * `ipam_pool_description` - (Optional) The description of the IPAM address pool.
-It must be 2 to 256 characters in length and must start with an English letter or a Chinese character, but cannot start with 'http:// 'or 'https. If it is not filled in, it is empty. The default value is empty.
+It must be 2 to 256 characters in length and must start with an English letter or a Chinese character, but cannot start with `http://` or `https`. If it is not filled in, it is empty. The default value is empty.
 * `ipam_pool_name` - (Optional, Computed) The name of the resource.
 * `ipam_scope_id` - (Required, ForceNew) The ID of the IPAM scope.
 * `ipv6_isp` - (Optional, ForceNew, Computed, Available since v1.272.0) The type of the IPv6 CIDR block of the VPC.

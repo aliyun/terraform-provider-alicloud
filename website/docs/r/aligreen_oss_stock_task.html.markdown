@@ -103,7 +103,7 @@ The following arguments are supported:
 * `audio_scenes` - (Optional, ForceNew) The audio detection scenarios included in the oss stock scan task. Set the value to antispam.
 * `auto_freeze_type` - (Optional, ForceNew) Automatic freeze type. Value: acl: modify permissions, copy: Move files
 * `biz_type` - (Optional, ForceNew) Business scenarios used by the oss stock scan task
-* `buckets` - (Optional, ForceNew) The bucket configuration list of the oss stock scan task. Example:[{"Bucket":"bucket_01","Selected":true,"Prefixes":["img/test_"],"Type":"exclude"}]
+* `buckets` - (Optional, ForceNew) The bucket configuration list of the oss stock scan task. Example:[{"Bucket":"`bucket_01`","Selected":true,"Prefixes":["img/`test_`"],"Type":"exclude"}]
 * `callback_id` - (Optional, ForceNew, Int) The ID of the primary key of the notification message bound to the oss stock scan task.
 * `end_date` - (Optional, ForceNew) The end time of the file upload time range indicates the scanning of files uploaded before this time point.
 * `image_ad_freeze_config` - (Optional, ForceNew) Picture automatically freezes the configuration of ad scenes. Example: {"type": "suggestion", "value": "block,review"}. The result will be frozen according to the suggestion in the picture detection result.

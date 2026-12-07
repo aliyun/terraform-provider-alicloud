@@ -16,6 +16,8 @@ For information about Resource Manager Folder and how to use it, see [What is Fo
 
 -> **NOTE:** Available since v1.82.0.
 
+-> **NOTE:** Before deleting or replacing a folder, move out its member accounts and move or delete its child folders. This resource does not recursively clean up or move these objects. See [DeleteFolder](https://www.alibabacloud.com/help/en/resource-management/resource-directory/developer-reference/api-resourcemanager-2020-03-31-deletefolder).
+
 ## Example Usage
 
 Basic Usage
@@ -27,6 +29,17 @@ Basic Usage
 </div></div>
 
 ```terraform
+terraform {
+  required_providers {
+    alicloud = {
+      source = "aliyun/alicloud"
+    }
+    random = {
+      source = "hashicorp/random"
+    }
+  }
+}
+
 variable "name" {
   default = "terraform-example"
 }
@@ -47,8 +60,8 @@ resource "alicloud_resource_manager_folder" "example" {
 
 The following arguments are supported:
 
-* `folder_name` - (Required) The name of the folder.
-* `parent_folder_id` - (Optional, ForceNew) The ID of the parent folder.
+* `folder_name` - (Required, String) The name of the folder. It must be 1 to 24 characters in length and can contain Chinese characters, letters, digits, underscores (_), periods (.), and hyphens (-). The name must be unique within the parent folder. Updating this argument renames the folder in place.
+* `parent_folder_id` - (Optional, Computed, ForceNew, String) The ID of the parent folder. For a parent managed by Terraform, use `alicloud_resource_manager_folder.parent.id`; otherwise obtain the folder ID from Resource Management. When omitted, Terraform records the parent ID returned by Resource Directory; set this argument explicitly to select a specific parent. Changing this argument replaces the folder; it does not move the existing folder or its contents.
 * `tags` - (Optional, Map, Available since v1.259.0) The tag of the resource.
 
 ## Attributes Reference

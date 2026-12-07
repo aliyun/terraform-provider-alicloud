@@ -60,25 +60,29 @@ The following arguments are supported:
 * `proxy_ip` - (ForceNew, Optional) The IP address of the proxy.
 * `probe_version` - (ForceNew, Optional) The version of the probe.
 * `service_ip_list` - (Computed, Optional) Listen to the IP address list.
-* `uuid` - (ForceNew, Optional) Machine uuid, **probe_type** is `host_probe`. This value cannot be empty.
-* `vpc_id` - (ForceNew, Optional) The ID of the VPC. **probe_type** is `vpc_black_hole_probe`. This value cannot be empty.
+* `uuid` - (ForceNew, Optional) Machine uuid, `probe_type` is `host_probe`. This value cannot be empty.
+* `vpc_id` - (ForceNew, Optional) The ID of the VPC. `probe_type` is `vpc_black_hole_probe`. This value cannot be empty.
+
+---
 
 ### `honeypot_bind_list`
 
 The HoneypotBindList supports the following:
 
-* `bind_port_list` - (ForceNew, Optional) List of listening ports.See the following [`bind_port_list`](#honeypot_bind_list-bind_port_list) below.
-* `honeypot_id` - (ForceNew, Optional) Honeypot ID.
+* `bind_port_list` - (Optional) List of listening ports.See the following [`bind_port_list`](#honeypot_bind_list-bind_port_list) below.
+* `honeypot_id` - (Optional) Honeypot ID.
+
+---
 
 ### `honeypot_bind_list-bind_port_list`
 
 The BindPortList supports the following:
 
-* `bind_port` - (ForceNew, Optional) Whether to bind the port.
-* `end_port` - (ForceNew, Optional) End port.
-* `fixed` - (ForceNew, Optional) Whether the port is fixed.
-* `start_port` - (ForceNew, Optional) Start port.
-* `target_port` - (ForceNew, Optional) Destination port.
+* `bind_port` - (Optional) Whether to bind the port.
+* `end_port` - (Optional) End port.
+* `fixed` - (Optional) Whether the port is fixed.
+* `start_port` - (Optional) Start port.
+* `target_port` - (Optional) Destination port.
 
 ## Attributes Reference
 
